@@ -15,6 +15,8 @@ on:
       - "apps/frontend/packages/icp-client/**"
       - "apps/frontend/apps/control-plane/package.json"
       - "scripts/ci-icp-pocket-ic.sh"
+      - "scripts/check_icp_contract.py"
+      - "canisters/kokonut-core/kokonut_core.did"
       - "docs/refactor/icp/**"
       - ".github/workflows/icp-foundation.yml"
   push:
@@ -31,6 +33,8 @@ on:
       - "apps/frontend/packages/icp-client/**"
       - "apps/frontend/apps/control-plane/package.json"
       - "scripts/ci-icp-pocket-ic.sh"
+      - "scripts/check_icp_contract.py"
+      - "canisters/kokonut-core/kokonut_core.did"
       - "docs/refactor/icp/**"
       - ".github/workflows/icp-foundation.yml"
   workflow_dispatch:
@@ -91,6 +95,17 @@ jobs:
           cargo +${{ steps.toolchain.outputs.channel }} clippy --workspace --all-targets --locked -- -D warnings
           cargo +${{ steps.toolchain.outputs.channel }} clippy --workspace --target wasm32-unknown-unknown --locked -- -D warnings
           cargo +${{ steps.toolchain.outputs.channel }} check --workspace --target wasm32-unknown-unknown --locked
+
+      - name: Check the canister contract against the Candid interface
+        run: python3 scripts/check_icp_contract.py
+
+      - name: Install pinned cargo-audit
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-audit
+
+      - name: Audit locked dependencies for known vulnerabilities
+        run: cargo +${{ steps.toolchain.outputs.channel }} audit
 
       - name: Run unit and PocketIC canister tests
         env:
