@@ -1,5 +1,11 @@
 # Kokonut Intelligence Operator Control Plane
 
+This is the existing React Control Plane and candidate client. The approved
+target is to adapt it to the ICP canisters through the Candid/Internet Identity
+client described in the [ICP-native architecture PRD](../../docs/refactor/icp-native-architecture-and-implementation-prd.md).
+The current Gateway OIDC session and deployed routes remain in place during
+that migration; this guide describes their current behavior.
+
 This workspace builds one React application with a public landing page and
 three lazy-loaded authenticated route modules:
 

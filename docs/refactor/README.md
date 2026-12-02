@@ -1,6 +1,6 @@
 # Refactor documentation
 
-Start with the **[candidate completion guide](current-state-and-implementation.md)** for canonical gate status, decisions, and accepted evidence. The [closure checklist](closure-checklist.md) groups the remaining actions into an ordered tracker; its boxes do not override the guide. The selected finish line is candidate acceptance, separate from production cutover.
+Start with the **[ICP-native architecture and implementation PRD](icp-native-architecture-and-implementation-prd.md)** for the authoritative architecture, implementation sequence, and future finish line. It supersedes the earlier PostgreSQL/Coolify Kernel target. The [candidate completion guide](current-state-and-implementation.md) and [closure checklist](closure-checklist.md) remain the status/evidence ledger for the existing candidate only; their G1–G7 finish line does not gate or redefine the ICP-native roadmap.
 
 ## Documentation authority
 
@@ -10,8 +10,10 @@ and actual behavior.
 
 | Question | Source of truth |
 |---|---|
-| Which refactor gates are open or accepted? | [Candidate completion guide](current-state-and-implementation.md) |
-| What concrete actions close the remaining gates? | [Refactor closure checklist](closure-checklist.md); the candidate completion guide remains authoritative for gate status |
+| What is the target architecture, phase sequence, and ICP-native definition of done? | [ICP-native architecture and implementation PRD](icp-native-architecture-and-implementation-prd.md) |
+| What is the verified status/evidence for the existing PostgreSQL/Coolify candidate? | [Candidate completion guide](current-state-and-implementation.md); applies to that candidate only |
+| What concrete actions remain for the existing candidate gates? | [Refactor closure checklist](closure-checklist.md); historical/candidate tracker, not the ICP-native roadmap |
+| Which repository components are target, candidate, reference, historical, or retirement-review material? | [Repository transition inventory](icp/repository-transition-inventory.md) |
 | How do current Hub screens, form relations, sessions, and Worker routes behave? | [Control Plane guide](../../apps/frontend/README.md) |
 | Which native Gateway routes and capabilities exist in source? | [Gateway route reference](../../services/gateway/README.md), with policy context in [Gateway guide](../gateway.md) |
 | What does the optional Directus API expose? | [Directus compatibility API reference](../api-reference.md) |
@@ -19,12 +21,12 @@ and actual behavior.
 | What is the current deployment topology? | [Deployment topology](../deployment-topology.md), checked against the selected Compose/Worker configuration |
 | What did an earlier audit, test, rollout, or owner decision establish? | The explicitly dated supporting record and its linked evidence; do not treat an old snapshot as current environment state |
 
-The guide indexes supporting Markdown records and reconciles historical
-unchecked requirements. Contracts, profile/runbooks, inventories and dated
-evidence remain references; old TODOs and batch lists are not active queues.
-Preserve historical evidence and append progress without duplicating current
-status. Do not copy candidate status, migration counts, or acceptance claims
-into other documents as competing live summaries.
+The candidate guide indexes supporting Markdown records and reconciles
+historical unchecked requirements for the existing candidate. Contracts,
+profile/runbooks, inventories and dated evidence remain references. Preserve
+that history, but do not treat its PostgreSQL/Coolify completion gates as the
+future architecture or as prerequisites for ICP-native implementation. Keep
+candidate and ICP evidence distinct.
 
 The approved [front-end modernization plan](frontend-modernization.md) maps the existing operator workflows into General Operations, Field Operations, and Governance modules within one Control Plane application while preserving their API, identity, consent, and offline contracts. Delphi participation and the offline Field Collector remain separate clients. It is a supporting design plan; it does not change the candidate acceptance status.
 

@@ -1,5 +1,10 @@
 # Kokonut Gateway
 
+This guide documents the Gateway in the existing PostgreSQL/Coolify candidate.
+The ICP-native target is specified in the
+[ICP architecture PRD](refactor/icp-native-architecture-and-implementation-prd.md);
+Gateway behavior is a domain and migration reference during that transition.
+
 The FastAPI Gateway is the native application boundary between clients and
 Kokonut's domain services. It does not expose PostgreSQL directly. Its route
 classes use distinct identity and authorization mechanisms; a route being

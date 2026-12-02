@@ -1,15 +1,18 @@
 # Architecture
 
-> **Historical diagram:** [architecture-visual.html](architecture-visual.html) preserves an older full-stack deployment snapshot. Its service list, APIs, migration counts, and container topology are not current. Use this document and the [current refactor status guide](refactor/current-state-and-implementation.md) for today's Kernel architecture.
+> **Historical diagram:** [architecture-visual.html](architecture-visual.html) preserves an older full-stack deployment snapshot. Its service list, APIs, migration counts, and container topology are not current. This document and the [candidate status guide](refactor/current-state-and-implementation.md) describe the existing PostgreSQL Kernel candidate only.
+
+> **Architecture scope:** This document describes the existing PostgreSQL/Coolify Kernel candidate and its compatibility stack. The approved target architecture is the [ICP-native architecture PRD](refactor/icp-native-architecture-and-implementation-prd.md); this candidate description is retained for transition, operations, and domain-parity reference.
 
 ## System Overview
 
-Kokonut Intelligence is a governed, open-source data operating system for
+The current candidate is a governed, open-source data operating system for
 regenerative farm operations, financial performance, ecological outcomes, and
-Web3 verification. Its deployment direction is a small native Kernel around
-PostgreSQL/PostGIS, the FastAPI Gateway, and Python domain services. The older
+Web3 verification. It is a native Kernel around PostgreSQL/PostGIS, the FastAPI
+Gateway, and Python domain services. The older
 `docker-compose.yml` bundle remains a compatibility/development stack; it is
-not the Kernel profile or the default recommendation for a new deployment.
+not the candidate Kernel profile. The ICP-native deployment target is defined
+in the [ICP architecture PRD](refactor/icp-native-architecture-and-implementation-prd.md).
 
 The candidate manifests are isolated from legacy Compose and intentionally do
 not migrate, seed, or reuse existing data automatically. Current candidate

@@ -1,6 +1,11 @@
 # Platform Integrity
 
-PostgreSQL/PostGIS is the canonical schema and data store. The native Gateway and Python services provide the Kernel application/API layer; Directus is an optional compatibility/admin adapter. ClickHouse is an optional analytical projection in Kernel profiles, while the legacy Compose stack retains its existing service configuration. In the Kernel candidate, PostgreSQL is private to Compose and applications connect through the `kernel` network and service name `database`; verify the selected profile before relying on an analytics service or external route.
+This guide describes security boundaries for the existing PostgreSQL/Coolify
+candidate and legacy Compose stack. The target architecture is the
+[ICP-native architecture PRD](refactor/icp-native-architecture-and-implementation-prd.md).
+In the candidate, PostgreSQL is private to Compose and applications connect
+through the `kernel` network and service name `database`; verify the selected
+profile before relying on an analytics service or external route.
 
 ## Trust Boundaries
 

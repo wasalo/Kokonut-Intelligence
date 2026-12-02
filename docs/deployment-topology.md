@@ -1,11 +1,13 @@
 # Deployment topology
 
-This document describes the repository's current deployment definitions. A
-workflow, Compose manifest, image build, or passing health check is not by itself
-evidence that an environment is deployed, that external credentials are
-configured, or that the Kernel has passed its production gates. See the
+This document describes the existing PostgreSQL/Coolify candidate and legacy
+deployment definitions. The target architecture is the
+[ICP-native architecture PRD](refactor/icp-native-architecture-and-implementation-prd.md).
+A workflow, Compose manifest, image build, or passing health check is not by
+itself evidence that an environment is deployed, that external credentials are
+configured, or that the candidate has passed its production gates. See the
 [current refactor status and implementation guide](refactor/current-state-and-implementation.md)
-for the accepted state and open gates.
+for the existing candidate's accepted state and open gates.
 
 ## Compose isolation
 

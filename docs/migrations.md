@@ -1,5 +1,9 @@
 # PostgreSQL Migrations
 
+This guide applies to the existing PostgreSQL/Gateway candidate and legacy
+Compose databases. ICP stable-memory migrations have their own versioning and
+upgrade process in the [ICP-native architecture PRD](refactor/icp-native-architecture-and-implementation-prd.md).
+
 Kokonut Intelligence uses numbered SQL files as the source of truth for
 PostgreSQL schema evolution. The migration runner discovers schema files and
 seed files, gives each an immutable namespaced ID, validates source safety,

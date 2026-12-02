@@ -10,7 +10,7 @@
 - **Application network:** Internet Computer Protocol (ICP)
 - **Frontend:** Existing React / TypeScript Control Plane, adapted to ICP
 - **Identity:** Internet Identity
-- **Document role:** Defines the intended long-term architecture and initial implementation scope. It does not supersede the current candidate status guide for existing deployments.
+- **Document role:** Authoritative architecture, scope, and implementation roadmap for the ICP-native Kokonut Intelligence. It supersedes the prior PostgreSQL/Coolify Kernel architecture and candidate-finish-line as the target for future development. It does not rewrite historical evidence or certify, migrate, or retire an existing deployment.
 
 ---
 
@@ -32,7 +32,7 @@ ICP will become the authoritative application and coordination network for:
 - Application APIs, frontend delivery and scheduled execution.
 - Cross-chain verification and coordination.
 
-The existing React Control Plane is retained as the primary user experience and adapted to call ICP canisters through generated TypeScript bindings and Candid interfaces. Internet Identity replaces the proposed long-term ZITADEL/OIDC dependency. Rust becomes the core application and intelligence language.
+The existing React Control Plane is retained as the primary user experience and adapted to call ICP canisters through generated TypeScript bindings and Candid interfaces. Internet Identity replaces the proposed long-term ZITADEL/OIDC dependency. Rust becomes the core application and intelligence language. This direction supersedes the earlier PostgreSQL/Coolify Kernel target; candidate implementation and evidence remain historical/current-state records during migration, not the architecture roadmap.
 
 The system is **on-chain-first, not indiscriminately on-chain**. Authoritative application state and business logic live in ICP canisters. Private information is encrypted before it enters replicated storage. Large binary evidence, raw satellite imagery, continuous sensor streams and specialized compute may use narrowly scoped external adapters where storing or executing everything in canisters is technically or economically unsuitable. The application must preserve cryptographic provenance for any such external input.
 
@@ -48,7 +48,7 @@ The first release will prove the architecture through one complete Adelphi workf
 8. Anchor the approved claim to EAS on Celo through ICP Chain Fusion.
 9. Display the record, provenance and verification status in the ICP-hosted Control Plane.
 
-There will be no permanent PostgreSQL-to-ICP dual-write architecture. There will be no requirement to retain Directus, FastAPI, Coolify, ZITADEL, ClickHouse, Redis or Prefect in the new runtime. Existing candidate services remain available as a reference and fallback while the ICP implementation is developed and accepted.
+There will be no permanent PostgreSQL-to-ICP dual-write architecture. There will be no requirement to retain Directus, FastAPI, Coolify, ZITADEL, ClickHouse, Redis or Prefect in the new runtime. Existing candidate services remain available as a reference and temporary fallback while the ICP implementation is developed and accepted; no production service or data is retired by this PRD alone.
 
 ## 2. Product vision
 

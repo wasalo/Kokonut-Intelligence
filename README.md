@@ -2,10 +2,10 @@
 
 Open-source intelligence layer for regenerative farm operations, financial performance, ecological outcomes, partner reporting, and Web3 verification.
 
-PostgreSQL with PostGIS is the canonical operational store and schema. The Kokonut Gateway and Python domain services provide the native application layer. Directus, ClickHouse, Metabase, Prefect, Redis, Mosquitto, gRPC, and Caddy are optional or replaceable adapters; they are not all required to run the Kernel. Web3 remains a proof and coordination layer, while private evidence stays off-chain by default.
+Kokonut Intelligence is moving to the ICP-native architecture defined in the [architecture and implementation PRD](docs/refactor/icp-native-architecture-and-implementation-prd.md): Rust canisters own future application state and transitions, the React Control Plane uses Candid clients, and Internet Identity provides native authentication. The existing PostgreSQL/PostGIS Gateway and Python services remain the deployed Kernel candidate and a source of domain behavior and acceptance evidence during migration; they are not the target architecture.
 
 > [!IMPORTANT]
-> The repository contains both the legacy Compose bundle and an isolated Kernel candidate. The candidate is under active parity and deployment acceptance; its successful build or health check is not a production-readiness claim. Use the [current refactor status and implementation guide](docs/refactor/current-state-and-implementation.md) for the authoritative gates, completed work, and remaining decisions. No physical Raspberry Pi acceptance is claimed.
+> The repository contains a legacy Compose bundle, the existing PostgreSQL/Coolify Kernel candidate, and the new ICP foundation. Use the [ICP PRD](docs/refactor/icp-native-architecture-and-implementation-prd.md) for target architecture and roadmap. Use the [candidate status guide](docs/refactor/current-state-and-implementation.md) only for the existing candidate's evidence and deployment state. Builds and health checks are not production-readiness claims.
 
 The Kokonut Intelligence Hub candidate is available at
 [`hub.kokonut.network`](https://hub.kokonut.network): `/` is the public
@@ -13,7 +13,7 @@ ecosystem overview, while `/ops`, `/field`, and `/governance` are the shared
 operator Control Plane workspaces. Delphi participants and the offline Field
 Collector remain separate clients. Candidate availability does not mean all
 capabilities have passed acceptance; see the
-[Control Plane guide](apps/frontend/README.md) and the current refactor guide.
+[Control Plane guide](apps/frontend/README.md) and the candidate status guide.
 
 ## Table Of Contents
 
@@ -37,23 +37,23 @@ capabilities have passed acceptance; see the
 
 | Layer | Technology | Role |
 |-------|------------|------|
-| Canonical core | PostgreSQL 16 + PostGIS | Governed schema, operational records, migrations, spatial data, durable worker state |
-| Native application | FastAPI Gateway + Python domain services | Browser/API access, authorization boundaries, business operations, workers, and CLI |
-| Browser operations | Gateway operator routes + optional OIDC provider | Human-reviewed location-scoped operations; Directus is not required for this path |
-| Analytics adapter | Optional ClickHouse | Analytical event projections when selected and configured |
-| Data-entry adapter | Optional Directus | Compatibility/admin API where its separate permission and tenant gates are accepted |
-| Reporting adapters | Optional Metabase or native projections | Replaceable reporting interfaces; not required by the Kernel base profile |
-| Scheduling | Native durable scheduler/workers; optional Prefect adapter | Durable runs and dispatch; provider orchestration remains configurable |
-| Edge ingestion | Optional Mosquitto/MQTT and HTTP sensor receiver | Selectable edge input services; not in the minimal profile |
-| Ingress | Optional Caddy | TLS and reverse proxy; the candidate app is loopback-bound by default |
-| Verification | EAS on Celo + off-chain evidence storage | Public proofs and metadata; private evidence remains off-chain by default |
-| Smart contracts | Foundry + Solidity | Reviewed Web3 components; repository artifacts do not prove current chain state |
+| Application authority | ICP canisters written in Rust | Future canonical identity, records, authorization, governed transitions, and workflows |
+| Public contract | Candid interfaces and generated TypeScript bindings | Versioned canister API consumed by web and native clients |
+| Identity | Internet Identity | Principal-based authentication; Kokonut policy maps principals to organizations and permissions |
+| Control Plane | React and TypeScript | Existing operator experience adapted to ICP; Delphi and offline Field Collector remain separate clients |
+| Evidence and large objects | ICP metadata plus a reviewed external blob adapter | Keep large/private payloads out of replicated plaintext state; provider selection follows privacy and retention review |
+| External verification | Celo EAS and Gnosis contracts | Independent chain integrations coordinated by ICP; no chain write is implied by this repository summary |
+| Existing candidate | PostgreSQL/PostGIS, Gateway, Python services, Coolify | Current deployment and domain reference during migration; not the future architecture |
 
-See [Architecture](docs/architecture.md) for system design, data flow, and security model details.
+See the [ICP-native architecture PRD](docs/refactor/icp-native-architecture-and-implementation-prd.md) for the target design. [Architecture](docs/architecture.md) describes the existing PostgreSQL candidate during transition.
 
 ---
 
 ## Quick Start
+
+This quick start runs the existing PostgreSQL/Coolify candidate. It does not
+install or deploy the ICP-native application; follow the
+[ICP implementation guide](docs/refactor/icp/README.md) for that work.
 
 The default `docker-compose.yml` is the legacy integration stack. For an
 isolated Kernel evaluation, first review the profile planner output. It only
@@ -114,7 +114,7 @@ the candidate defaults; it is not a production acceptance matrix.
 |---------|----------|-------|
 | Kernel app (minimal) | `http://127.0.0.1:8098` | FastAPI app plus enabled workers in the isolated candidate project |
 | PostgreSQL/PostGIS | Docker service `database:5432` | Private canonical store; no host port in the candidate base manifest |
-| API and worker (standard) | API uses candidate port; worker has no HTTP port | Separate services still share the `kokonut_runtime` database login; distinct API/general-worker identities remain an open C1 boundary. Event dispatch, notification, freshness, and ClickHouse projection delivery have dedicated bounded worker paths when configured. Inspect the [current refactor guide](docs/refactor/current-state-and-implementation.md) for the latest migration and acceptance snapshot. |
+| API and worker (standard) | API uses candidate port; worker has no HTTP port | Existing candidate services still share the `kokonut_runtime` database login; distinct API/general-worker identities remain an open C1 boundary. Event dispatch, notification, freshness, and ClickHouse projection delivery have dedicated bounded worker paths when configured. Inspect the [candidate status guide](docs/refactor/current-state-and-implementation.md) for its migration and acceptance snapshot. |
 | Caddy (optional proxy overlay) | `https://127.0.0.1:8448` | Loopback default; public bind requires explicit configuration and review |
 | Directus (optional adapter) | `http://127.0.0.1:18055` | Compatibility/admin integration; not the canonical Kernel API |
 | ClickHouse (optional analytics overlay) | Docker service `clickhouse:8123` | Private analytics adapter |
@@ -125,7 +125,7 @@ the candidate defaults; it is not a production acceptance matrix.
 Schema migrations are ordered, checksummed, and append-only. Inspect the
 selected database's ledger with `python3 -m services.migration status`; the
 candidate's applied migration and recovery evidence belong to the
-[current refactor status and implementation guide](docs/refactor/current-state-and-implementation.md).
+[candidate status and implementation guide](docs/refactor/current-state-and-implementation.md).
 The API and general worker run in separate services in Standard, but still
 share the `kokonut_runtime` database login. Dedicated bounded identities for
 other worker operations do not close that API/worker C1 boundary or establish
@@ -162,8 +162,8 @@ below in [Deployment](docs/deployment.md) is for the legacy Compose bundle.
 ## Core Capabilities
 
 The table below is a repository-level capability inventory, not a statement
-that every workflow has full Kernel parity, an enabled provider, current live
-data, or production acceptance. Review the [current refactor status](docs/refactor/current-state-and-implementation.md)
+that every workflow has full candidate parity, an enabled provider, current live
+data, or production acceptance. Review the [candidate status guide](docs/refactor/current-state-and-implementation.md)
 before relying on a particular capability. Optional services and external
 integrations must be selected and configured explicitly.
 

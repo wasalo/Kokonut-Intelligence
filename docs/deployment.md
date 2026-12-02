@@ -1,14 +1,14 @@
 # Deployment Guide
 
 > [!IMPORTANT]
-> This file contains legacy Compose and cloud-deployment examples retained for
-> compatibility. The repository's active Kernel direction uses isolated
-> `docker-compose.kernel-*.yml` manifests and the profile planner. The Kernel
-> remains under capability-parity and recovery acceptance; these legacy
-> production examples are not a certification or a cutover instruction. See
-> the [current refactor status and implementation guide](refactor/current-state-and-implementation.md).
+> This file documents the existing PostgreSQL/Coolify candidate and legacy
+> Compose procedures. It is not the target deployment architecture; see the
+> [ICP-native architecture PRD](refactor/icp-native-architecture-and-implementation-prd.md).
+> Candidate procedures remain useful for maintaining the current deployment;
+> they do not authorize a production cutover or legacy retirement. Candidate
+> state and evidence are tracked in the [candidate completion guide](refactor/current-state-and-implementation.md).
 
-## Kernel Candidate (Current Development Path)
+## Existing PostgreSQL Kernel Candidate (Maintenance and Transition Path)
 
 The Kernel candidate is isolated from the legacy project and data. Its base
 manifest contains PostgreSQL/PostGIS and the native app, binds the app to

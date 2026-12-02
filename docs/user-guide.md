@@ -5,10 +5,13 @@ screens, grants, integrations, and data depend on the selected deployment and
 its acceptance status.
 
 > [!IMPORTANT]
-> The current Hub is a candidate Control Plane with a public ecosystem page and
-> partially migrated operator screens. Its accepted forms and route boundaries
-> are documented in the [Control Plane guide](../apps/frontend/README.md); live
-> deployment and remaining gates are in the [current refactor guide](refactor/current-state-and-implementation.md).
+> The currently deployed Hub is the PostgreSQL/Gateway candidate Control Plane
+> with a public ecosystem page and partially migrated operator screens. Its
+> accepted forms and route boundaries are documented in the [Control Plane
+> guide](../apps/frontend/README.md); live candidate deployment and remaining
+> gates are in the [candidate status guide](refactor/current-state-and-implementation.md).
+> The ICP-native application is the future architecture described in the
+> [ICP PRD](refactor/icp-native-architecture-and-implementation-prd.md).
 > The older Directus examples later in this document are compatibility
 > references, not instructions for the current Hub or Standard VPS profile.
 

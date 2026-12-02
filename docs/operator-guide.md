@@ -1,14 +1,15 @@
 # Operator Guide
 
-This guide covers governed operating practices for Kokonut Network farms.
-PostgreSQL/PostGIS is the canonical operational record. The native Gateway,
-operator console, and service workflows are the Kernel application layer;
-Directus and ClickHouse are optional adapters, not prerequisites.
+This guide covers governed operating practices for Kokonut Network farms. Its
+current record and system examples describe the PostgreSQL/Gateway candidate;
+the [ICP-native architecture PRD](refactor/icp-native-architecture-and-implementation-prd.md)
+defines the future application architecture. Directus and ClickHouse remain
+optional candidate adapters.
 
 > [!IMPORTANT]
-> Kernel capability and production acceptance are still in progress. Do not
+> Candidate capability and production acceptance are still in progress. Do not
 > infer that every legacy farm workflow is available in the current candidate.
-> Use the [current refactor status and implementation guide](refactor/current-state-and-implementation.md)
+> Use the [candidate status guide](refactor/current-state-and-implementation.md)
 > to confirm which operator workflows, data boundaries, and deployment gates
 > have passed. This guide describes safe operating rules, not a release
 > certification.
