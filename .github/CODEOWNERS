@@ -1,0 +1,42 @@
+# Code owners for durable interfaces and governed surfaces.
+#
+# `require_code_owner_review` is enabled on the `main` and `develop` rulesets, so
+# a matching path cannot merge without an approval from one of these accounts.
+# GitHub reads this file from the base branch, so it applies to PRs opened after
+# it lands, not to the PR that adds it.
+#
+# Keep this list aligned with the repository transition inventory's "Target" and
+# "active build dependency" areas. A path belongs here when an unreviewed change
+# could corrupt durable state, weaken an authorization or privacy boundary, change
+# a published contract, or alter release/governance behaviour.
+
+# Durable canister state, Candid contracts and generated bindings.
+/rust/                      @wasabinetwork @SyntropicAgent
+/canisters/                 @wasabinetwork @SyntropicAgent
+/Cargo.toml                 @wasabinetwork @SyntropicAgent
+/Cargo.lock                 @wasabinetwork @SyntropicAgent
+/rust-toolchain.toml        @wasabinetwork @SyntropicAgent
+/icp.yaml                   @wasabinetwork @SyntropicAgent
+
+# Ordered, checksummed, append-only schema history.
+/schemas/postgres/          @wasabinetwork @SyntropicAgent
+
+# On-chain contracts and chain semantics.
+/contracts/                 @wasabinetwork @SyntropicAgent
+
+# Deployment topology, release controls and CI gates.
+/deploy/                    @wasabinetwork @SyntropicAgent
+/.github/workflows/         @wasabinetwork @SyntropicAgent
+/.github/CODEOWNERS         @wasabinetwork @SyntropicAgent
+
+# Native application boundary and its authorization surface.
+/services/gateway/          @wasabinetwork @SyntropicAgent
+
+# Encrypted runtime secrets.
+/.env.sops                  @wasabinetwork @SyntropicAgent
+
+# Agent-facing contract and the ICP target/evidence records.
+/AGENTS.md                  @wasabinetwork @SyntropicAgent
+/docs/refactor/icp/         @wasabinetwork @SyntropicAgent
+/docs/refactor/current-state-and-implementation.md  @wasabinetwork @SyntropicAgent
+/docs/ci.md                 @wasabinetwork @SyntropicAgent
