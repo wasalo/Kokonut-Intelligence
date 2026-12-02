@@ -65,3 +65,50 @@ protection setup are documented in [GitHub Actions](github-actions.md).
 
 Foundry dependencies are committed vendor trees under `contracts/lib/`, not
 Git submodules. Their exact revisions are pinned in `contracts/foundry.lock`.
+
+## Required checks and merge method
+
+The required status contexts on `main` and `develop` are:
+
+| Context | Workflow |
+|---|---|
+| `CI / ci` | `.github/workflows/ci.yml`, an aggregate over preflight, source checks, integration and Kernel image |
+| `Security / gitleaks` | `.github/workflows/security.yml` |
+
+`ICP foundation / source-build` (`.github/workflows/icp-foundation.yml`) passed
+its first green run at `cab9f19b` on 2 December 2026 and is **not yet a required
+context**. Adding it is tracked in the
+[repository rules assessment](refactor/icp/repository-rules-assessment.md).
+
+### Merge method
+
+Choose the method from what GitHub will actually accept, not from the list of
+enabled methods:
+
+- **`rebase` is refused** when the PR head already contains the base head. GitHub
+  reports `This branch can't be rebased` because there are no commits to replay.
+  This is the normal case for a branch that has not diverged from `develop`.
+- **`merge` (merge commit) is refused** because `required_linear_history` is
+  enabled.
+- **`squash` is the only method that reliably succeeds** in the current
+  configuration.
+
+If `gh pr merge` reports `the base branch policy prohibits the merge`, it does
+not name the unmet requirement. Read the cause from the REST error instead of
+guessing:
+
+~~~~bash
+gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=rebase
+~~~~
+
+A green, approved PR that is still `BLOCKED` is usually a merge-method
+incompatibility, not a missing gate.
+
+### Bypass actors
+
+The `Main and develop branch protection` ruleset declares bypass actors with
+`bypass_mode: always`, which waives the `pull_request` and
+`required_status_checks` rules for those accounts. A direct push to `develop` or
+`main` by such an account succeeds and GitHub records
+`Bypassed rule violations`. Do not treat a protected branch as unreachable
+because it is protected; verify the bypass configuration when it matters.
