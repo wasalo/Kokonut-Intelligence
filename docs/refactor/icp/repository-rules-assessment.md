@@ -178,7 +178,8 @@ after this lands — it does not constrain the PR that adds the file.
 When you change a governed surface, expect a code owner approval, and get it
 last: `dismiss_stale_reviews_on_push` discards approvals on a later push.
 | 5 | Preflight prints regeneration commands for stale artifacts (F6) | source | no |
-| 5b | ICP-only changes skip the candidate database and image gates (F5) | source | no |
+| 5b | ICP-only and documentation-only changes skip the candidate database and image gates (F5) | source | no |
+| 5c | The image build is gated on the real image inputs (F5) | source | no |
 | 6 | Codify the increment policy in `AGENTS.md` | docs | no |
 | 7 | Document required contexts and merge-method reality in `docs/ci.md` (F2, F4) | docs | no |
 

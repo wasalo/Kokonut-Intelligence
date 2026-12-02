@@ -6,7 +6,11 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.ci_change_scope import changed_paths_for_event, should_run_expensive_gates
+from scripts.ci_change_scope import (
+    changed_paths_for_event,
+    should_build_images,
+    should_run_expensive_gates,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/ci.yml"
@@ -154,13 +158,17 @@ def test_the_classifier_writes_only_key_value_lines_to_stdout() -> None:
 
     assert result.returncode == 0
     lines = [line for line in result.stdout.splitlines() if line]
-    assert lines, "the classifier must emit an output line"
+    assert lines, "the classifier must emit its output lines"
+    keys = set()
     for line in lines:
         key, separator, value = line.partition("=")
         assert separator == "=", f"stdout line is not key=value: {line!r}"
-        assert key == "expensive_gates"
+        assert key in {"expensive_gates", "image_gates"}, key
         assert value in {"true", "false"}
+        keys.add(key)
+    assert keys == {"expensive_gates", "image_gates"}
     assert "expensive_gates=true" in lines, "an unknown event must fail closed"
+    assert "image_gates=true" in lines, "an unknown event must fail closed"
 
 
 def test_documentation_only_changes_skip_the_candidate_gates() -> None:
@@ -189,6 +197,64 @@ def test_one_code_path_makes_a_docs_heavy_change_expensive() -> None:
     assert should_run_expensive_gates(["docs/ci.md", "services/gateway/router.py"])
     assert should_run_expensive_gates(["README.md", ".github/workflows/ci.yml"])
     assert should_run_expensive_gates(["AGENTS.md", "schemas/postgres/756_example.sql"])
+
+
+def test_the_image_build_skips_changes_outside_the_image_inputs() -> None:
+    # These paths are not COPY'd into any Kernel image (verified against the
+    # Dockerfile.kernel* COPY lines and the release-input lock).
+    for outside in [
+        ["tests/test_gateway.py"],
+        ["docs/ci.md"],
+        ["rust/canisters/kokonut-core/src/lib.rs"],
+        ["canisters/kokonut-core/kokonut_core.did"],
+        ["contracts/src/Treasury.sol"],
+        ["apps/frontend/package.json"],
+        ["apps/frontend/apps/control-plane/src/main.tsx"],
+        ["AGENTS.md", "tests/test_gateway.py"],
+    ]:
+        assert not should_build_images(outside), outside
+
+
+def test_the_image_build_runs_for_every_image_input() -> None:
+    for inside in [
+        ["services/gateway/router.py"],
+        ["schemas/postgres/756_example.sql"],
+        ["config/kernel/release-input-lock.json"],
+        ["requirements/kernel-runtime.lock"],
+        ["proto/kernel.proto"],
+        ["apps/operator-console/index.html"],
+        ["apps/delphi-participant/index.html"],
+        ["VERSION"],
+        ["pyproject.toml"],
+        ["Dockerfile.kernel"],
+        ["docker-compose.kernel-standard.yml"],
+        # The gate itself, so a change to the classifier is exercised.
+        ["scripts/ci_change_scope.py"],
+        [".github/workflows/ci.yml"],
+    ]:
+        assert should_build_images(inside), inside
+
+
+def test_the_image_build_fails_closed_on_unknown_input() -> None:
+    assert should_build_images(None)
+    assert should_build_images([])
+    # One image input among unrelated paths is enough.
+    assert should_build_images(["tests/test_x.py", "services/gateway/router.py"])
+
+
+def test_the_workflow_wires_the_image_classifier_into_the_required_aggregate() -> None:
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    preflight = _job_block(workflow, "preflight", "source-checks")
+    kernel_image = _job_block(workflow, "kernel-image", "ci")
+    aggregate = _job_block(workflow, "ci", "collection-diagnostics")
+
+    assert "image_gates: ${{ steps.change-scope.outputs.image_gates }}" in preflight
+    assert "needs.preflight.outputs.image_gates == 'true'" in kernel_image
+    assert "IMAGE_GATES: ${{ needs.preflight.outputs.image_gates }}" in aggregate
+    # A skipped image build must be the expected outcome, not a silent pass.
+    assert '"$KERNEL_IMAGE_RESULT" != "skipped"' in aggregate
+    # And a required build must not be skipped.
+    assert '"$KERNEL_IMAGE_RESULT" != "success"' in aggregate
 
 
 def test_an_icp_looking_prefix_does_not_match_a_sibling_path() -> None:

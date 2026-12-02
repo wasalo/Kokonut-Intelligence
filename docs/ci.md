@@ -162,6 +162,31 @@ unrecognised event, or any single non-neutral path runs the expensive gates. A
 test pins that, and a second pins that stdout carries only `key=value` lines
 because CI redirects it into `$GITHUB_OUTPUT`.
 
+### The image build is gated separately from the database gates
+
+`expensive_gates` decides whether the database integration suite runs at all.
+The 20-minute multi-architecture image build has its own `image_gates` output,
+because it depends on a much narrower input set. The inputs are taken from the
+`COPY`/`ADD` lines in `Dockerfile.kernel*` and from
+`config/kernel/release-input-lock.json`, not from assumption:
+
+| Runs the image build | Skips it |
+|---|---|
+| `services/`, `schemas/`, `config/`, `requirements/`, `proto/`, `apps/operator-console/`, `apps/delphi-participant/`, `VERSION`, `pyproject.toml`, `Dockerfile.kernel*`, `docker-compose.kernel*`, and the gate's own files | `tests/`, `rust/`, `canisters/`, `contracts/`, `apps/frontend/`, documentation |
+
+`image_gates` also fails closed: an unknown change set builds the images. The
+required `CI / ci` aggregate asserts a **skipped** image build is the expected
+outcome when the inputs are unchanged, so a silent skip cannot pass as success.
+
+Changing `.github/workflows/ci.yml` requires updating its recorded hash in
+`config/kernel/release-input-lock.json`. The preflight gate fails with
+`locked input changed` and the expected and actual digests, which is the
+intended tamper check rather than an obstacle:
+
+```bash
+shasum -a 256 .github/workflows/ci.yml   # then update sha256_inputs in the lock
+```
+
 ### What is still missing for ICP parity
 
 | Gap | Effect | Blocker |

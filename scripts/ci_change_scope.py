@@ -62,6 +62,32 @@ ICP_ONLY_PREFIXES = (
 # `services/gateway/README.md` travels with that code and stays expensive.
 DOCS_ONLY_PREFIXES = ("docs/",)
 
+# Paths baked into the Kernel candidate images. Derived from the COPY/ADD lines
+# in Dockerfile.kernel* and from scripts/check-kernel-release-inputs.py, not from
+# guesswork: a change outside this set cannot alter the built image. Notably
+# absent are tests/, rust/, canisters/, contracts/ and apps/frontend/.
+IMAGE_INPUT_PREFIXES = (
+    "apps/delphi-participant/",
+    "apps/operator-console/",
+    "config/",
+    "proto/",
+    "requirements/",
+    "schemas/",
+    "services/",
+)
+
+IMAGE_INPUT_PATHS = frozenset(
+    {
+        "VERSION",
+        "pyproject.toml",
+        # The gate itself and everything it runs.
+        ".github/workflows/ci.yml",
+        "scripts/build-kernel-multiarch.sh",
+        "scripts/check-kernel-release-inputs.py",
+        "scripts/ci_change_scope.py",
+    }
+)
+
 CANDIDATE_NEUTRAL_PATHS = STATUS_ONLY_PATHS | ICP_ONLY_PATHS
 
 ZERO_SHA = "0" * 40
@@ -76,6 +102,31 @@ def is_candidate_neutral(path: str) -> bool:
     if path.startswith(DOCS_ONLY_PREFIXES):
         return True
     return path.endswith(".md") and "/" not in path
+
+
+def touches_image_inputs(path: str) -> bool:
+    """True when the path is baked into a Kernel candidate image."""
+    if path in IMAGE_INPUT_PATHS:
+        return True
+    if path.startswith(IMAGE_INPUT_PREFIXES):
+        return True
+    if path.startswith("Dockerfile.kernel"):
+        return True
+    return path.startswith("docker-compose.kernel")
+
+
+def should_build_images(changed_paths: Sequence[str] | None) -> bool:
+    """Whether the multi-architecture image build is needed for this change set.
+
+    Fail closed: an unknown change set builds the images. The build is skipped
+    only when every changed path is provably outside the image inputs.
+    """
+    if not changed_paths:
+        return True
+    normalized = {Path(path).as_posix() for path in changed_paths}
+    if not normalized:
+        return True
+    return any(touches_image_inputs(path) for path in normalized)
 
 
 def should_run_expensive_gates(changed_paths: Sequence[str] | None) -> bool:
@@ -133,6 +184,7 @@ def main() -> int:
             flush=True,
         )
     print(f"expensive_gates={'true' if run_expensive else 'false'}")
+    print(f"image_gates={'true' if should_build_images(changed) else 'false'}")
     return 0
 
 
