@@ -72,11 +72,13 @@ def test_parallel_image_gate_keeps_the_required_ci_status_as_aggregate() -> None
     assert '"$KERNEL_IMAGE_RESULT" != "skipped"' in aggregate
 
 
-def test_expensive_ci_scope_only_skips_for_canonical_status_document() -> None:
+def test_expensive_ci_scope_stays_fail_closed_on_code_and_unknown_input() -> None:
     status_doc = "docs/refactor/current-state-and-implementation.md"
 
     assert not should_run_expensive_gates([status_doc])
-    assert should_run_expensive_gates([status_doc, "docs/refactor/runtime-role-attribution.json"])
+    # One non-neutral path is enough, whatever it is paired with.
+    assert should_run_expensive_gates([status_doc, "services/gateway/router.py"])
+    assert should_run_expensive_gates([status_doc, "requirements.txt"])
     assert should_run_expensive_gates(["services/gateway/router.py"])
     assert should_run_expensive_gates([])
     assert should_run_expensive_gates(None)
@@ -118,8 +120,9 @@ def test_icp_only_changes_skip_the_candidate_database_and_image_gates() -> None:
 def test_one_candidate_path_makes_the_gate_expensive_again() -> None:
     # Fail closed: a single non-neutral path is enough to run everything.
     assert should_run_expensive_gates(["rust/canisters/kokonut-core/src/lib.rs", "services/gateway/router.py"])
-    assert should_run_expensive_gates(["canisters/kokonut-core/kokonut_core.did", "AGENTS.md"])
-    assert should_run_expensive_gates(["Cargo.lock", "docs/ci.md"])
+    assert should_run_expensive_gates(["canisters/kokonut-core/kokonut_core.did", "services/gateway/router.py"])
+    assert should_run_expensive_gates(["Cargo.lock", "requirements.txt"])
+    assert should_run_expensive_gates(["docs/ci.md", "apps/frontend/package.json"])
 
 
 def test_frontend_workspace_manifests_stay_expensive_until_the_candidate_retires() -> None:
@@ -158,6 +161,34 @@ def test_the_classifier_writes_only_key_value_lines_to_stdout() -> None:
         assert key == "expensive_gates"
         assert value in {"true", "false"}
     assert "expensive_gates=true" in lines, "an unknown event must fail closed"
+
+
+def test_documentation_only_changes_skip_the_candidate_gates() -> None:
+    # A Markdown edit cannot change a database or an image. The gates that do
+    # validate documentation - preflight inventories and source checks - always
+    # run and are not controlled by this classifier.
+    for docs_only in [
+        ["docs/ci.md"],
+        ["docs/architecture.md", "docs/gateway.md"],
+        ["docs/refactor/runtime-sql-inventory.json"],
+        ["README.md"],
+        ["AGENTS.md"],
+        ["README.md", "docs/ci.md", "AGENTS.md"],
+    ]:
+        assert not should_run_expensive_gates(docs_only), docs_only
+
+
+def test_documentation_inside_a_code_directory_stays_expensive() -> None:
+    # A README travels with the code it documents.
+    assert should_run_expensive_gates(["services/gateway/README.md"])
+    assert should_run_expensive_gates(["scripts/README.md"])
+    assert should_run_expensive_gates(["apps/frontend/README.md"])
+
+
+def test_one_code_path_makes_a_docs_heavy_change_expensive() -> None:
+    assert should_run_expensive_gates(["docs/ci.md", "services/gateway/router.py"])
+    assert should_run_expensive_gates(["README.md", ".github/workflows/ci.yml"])
+    assert should_run_expensive_gates(["AGENTS.md", "schemas/postgres/756_example.sql"])
 
 
 def test_an_icp_looking_prefix_does_not_match_a_sibling_path() -> None:

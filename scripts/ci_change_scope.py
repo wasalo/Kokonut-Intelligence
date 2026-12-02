@@ -11,6 +11,11 @@ while the gate that does cover it (`ICP foundation`) ran in about 3 minutes.
 That mismatch is the parity gap recorded in
 `docs/refactor/icp/repository-rules-assessment.md`.
 
+Documentation is neutral too. PostgreSQL, ClickHouse, Redis, Directus, the
+Gateway, gRPC and the Kernel images cannot be affected by a Markdown edit, and
+the gates that *do* validate documentation — preflight (generated inventories)
+and source checks — always run and are not controlled by this classifier.
+
 The classification stays fail-closed. An empty diff, an unresolvable revision,
 an unrecognised event, or any single path outside the neutral set runs the
 expensive gates. Only a change set composed entirely of candidate-neutral paths
@@ -52,6 +57,11 @@ ICP_ONLY_PREFIXES = (
     "docs/refactor/icp/",
 )
 
+# Documentation cannot affect a database or an image build. Only the docs tree and
+# root-level Markdown qualify: a README inside a code directory such as
+# `services/gateway/README.md` travels with that code and stays expensive.
+DOCS_ONLY_PREFIXES = ("docs/",)
+
 CANDIDATE_NEUTRAL_PATHS = STATUS_ONLY_PATHS | ICP_ONLY_PATHS
 
 ZERO_SHA = "0" * 40
@@ -59,7 +69,13 @@ ZERO_SHA = "0" * 40
 
 def is_candidate_neutral(path: str) -> bool:
     """True when the candidate database and image gates cannot be affected."""
-    return path in CANDIDATE_NEUTRAL_PATHS or path.startswith(ICP_ONLY_PREFIXES)
+    if path in CANDIDATE_NEUTRAL_PATHS:
+        return True
+    if path.startswith(ICP_ONLY_PREFIXES):
+        return True
+    if path.startswith(DOCS_ONLY_PREFIXES):
+        return True
+    return path.endswith(".md") and "/" not in path
 
 
 def should_run_expensive_gates(changed_paths: Sequence[str] | None) -> bool:

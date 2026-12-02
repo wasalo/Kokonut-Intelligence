@@ -145,10 +145,17 @@ The classifier now treats these as candidate-neutral:
 - `.github/workflows/icp-foundation.yml`, `scripts/ci-icp-pocket-ic.sh`
 - the canonical status document (unchanged behaviour)
 
+Documentation is neutral as well: the `docs/` tree and root-level Markdown. A
+Markdown edit cannot change a database or an image, and the gates that do
+validate documentation — preflight inventories and source checks — always run and
+are not controlled by this classifier.
+
 Deliberately **not** neutral: `apps/frontend/package.json`,
-`apps/frontend/apps/control-plane/package.json`, and any workflow other than
-`icp-foundation.yml`. The first two change the Control Plane bundle the
-candidate still serves; a change to a gate must be validated by that gate.
+`apps/frontend/apps/control-plane/package.json`, any workflow other than
+`icp-foundation.yml`, and documentation inside a code directory such as
+`services/gateway/README.md` — a README travels with the code it documents. The
+frontend manifests change the Control Plane bundle the candidate still serves,
+and a change to a gate must be validated by that gate.
 
 Classification stays fail-closed. An empty diff, an unresolvable revision, an
 unrecognised event, or any single non-neutral path runs the expensive gates. A
