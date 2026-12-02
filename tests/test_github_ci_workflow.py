@@ -143,16 +143,29 @@ def test_gate_workflows_other_than_the_icp_one_stay_expensive() -> None:
     assert should_run_expensive_gates(["scripts/run-github-ci.sh"])
 
 
+def _isolated_env() -> dict[str, str]:
+    """An environment with GitHub Actions' event context removed."""
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if key not in {"GITHUB_EVENT_PATH", "GITHUB_EVENT_NAME", "GITHUB_OUTPUT", "GITHUB_BASE_REF"}
+    }
+
+
 def test_the_classifier_writes_only_key_value_lines_to_stdout() -> None:
     # CI redirects stdout into "$GITHUB_OUTPUT", which rejects any line that is
     # not key=value. Progress output must therefore go to stderr.
     classifier = ROOT / "scripts/ci_change_scope.py"
 
+    # Hermetic: on a CI runner GITHUB_EVENT_PATH and GITHUB_EVENT_NAME are set,
+    # so an inherited environment makes this an integration test against the
+    # runner's own checkout, where a shallow clone may lack the base commit.
     result = subprocess.run(
         [sys.executable, str(classifier)],
         check=False,
         capture_output=True,
         cwd=ROOT,
+        env=_isolated_env(),
         text=True,
     )
 
@@ -169,6 +182,24 @@ def test_the_classifier_writes_only_key_value_lines_to_stdout() -> None:
     assert keys == {"expensive_gates", "image_gates"}
     assert "expensive_gates=true" in lines, "an unknown event must fail closed"
     assert "image_gates=true" in lines, "an unknown event must fail closed"
+
+
+def test_an_unresolvable_revision_fails_closed_instead_of_raising() -> None:
+    # A shallow clone can lack the base commit. The contract is "run the
+    # expensive gates", not "crash the PR", so the classifier reports the change
+    # set as unknown and says why on stderr.
+    unknown = changed_paths_for_event(
+        "pull_request",
+        {
+            "pull_request": {
+                "base": {"sha": "0" * 40},
+                "head": {"sha": "1" * 40},
+            }
+        },
+    )
+    assert unknown is None
+    assert should_run_expensive_gates(unknown) is True
+    assert should_build_images(unknown) is True
 
 
 def test_documentation_only_changes_skip_the_candidate_gates() -> None:

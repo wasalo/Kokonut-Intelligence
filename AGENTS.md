@@ -18,7 +18,8 @@
 A 339-commit, 531-file PR produced a merge that could only be diagnosed by trial; see [the repository rules assessment](docs/refactor/icp/repository-rules-assessment.md). Keep increments small:
 
 - One concern per PR. If the description needs "and" to join two unrelated changes, split them.
-- Treat more than roughly 20 files or 800 changed lines as the point to justify the size in the PR description or split it. This is a smell threshold, not a limit to game.
+- Keep a change set small enough to review in one sitting.
+- No invented size limits. A numeric budget is a decision its owner records here; an assistant must not introduce one.
 - Credential rotations always get their own PR, however small the diff, so they stay findable in `git log`.
 - A storage-layout change, a new SQL migration and an authorization change each carry their own PR and their own test evidence.
 - Keep the PR description current. A description of previous scope is a defect.

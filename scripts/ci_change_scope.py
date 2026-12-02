@@ -161,7 +161,16 @@ def changed_paths_for_event(event_name: str, event: dict) -> list[str] | None:
         text=True,
     )
     if result.returncode != 0:
-        raise RuntimeError(f"could not classify changed paths: {result.stderr.strip()}")
+        # The documented contract is fail closed: an unclassifiable change set
+        # runs the expensive gates. Raising here would instead block every PR on
+        # an infrastructure problem, such as a shallow clone without the base
+        # commit, and the failure would say nothing about the change itself.
+        print(
+            f"could not classify changed paths, treating them as unknown: {result.stderr.strip()}",
+            file=sys.stderr,
+            flush=True,
+        )
+        return None
     paths = [line for line in result.stdout.splitlines() if line]
     return paths or None
 
