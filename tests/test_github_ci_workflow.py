@@ -31,7 +31,10 @@ def test_parallel_image_gate_keeps_the_required_ci_status_as_aggregate() -> None
     aggregate = "  ci:\n" + aggregate
 
     assert "name: ci" in aggregate
-    assert "if: ${{ always() && !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.profile_collection) }}" in aggregate
+    assert (
+        "if: ${{ always() && !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.profile_collection) }}"
+        in aggregate
+    )
     assert "needs: [preflight, source-checks, full-ci, kernel-image]" in aggregate
     assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in workflow
     assert "PREFLIGHT_RESULT: ${{ needs.preflight.result }}" in aggregate
@@ -79,6 +82,93 @@ def test_expensive_ci_scope_only_skips_for_canonical_status_document() -> None:
     assert should_run_expensive_gates(None)
 
 
+def test_icp_only_changes_skip_the_candidate_database_and_image_gates() -> None:
+    # These paths are not built by any candidate Dockerfile, Compose manifest or
+    # build script, so the PostgreSQL/ClickHouse and Kernel image gates cannot
+    # observe them. Running them cost roughly 63 minutes per ICP-only PR.
+    for icp_only in [
+        ["rust/canisters/kokonut-core/src/lib.rs"],
+        ["rust/crates/kokonut-storage/src/lib.rs"],
+        ["canisters/kokonut-core/kokonut_core.did"],
+        ["Cargo.toml"],
+        ["Cargo.lock"],
+        ["rust-toolchain.toml"],
+        ["icp.yaml"],
+        ["apps/frontend/packages/icp-client/src/actor.ts"],
+        ["docs/refactor/icp/repository-rules-assessment.md"],
+        [".github/workflows/icp-foundation.yml"],
+        ["scripts/ci-icp-pocket-ic.sh"],
+    ]:
+        assert not should_run_expensive_gates(icp_only), icp_only
+
+    # A whole ICP-only change set is neutral as a set, not just per file.
+    assert not should_run_expensive_gates(
+        [
+            "rust/canisters/kokonut-core/src/lib.rs",
+            "rust/crates/kokonut-storage/src/lib.rs",
+            "canisters/kokonut-core/kokonut_core.did",
+            "Cargo.lock",
+            "icp.yaml",
+            "apps/frontend/packages/icp-client/src/core.ts",
+            "docs/refactor/icp/README.md",
+        ]
+    )
+
+
+def test_one_candidate_path_makes_the_gate_expensive_again() -> None:
+    # Fail closed: a single non-neutral path is enough to run everything.
+    assert should_run_expensive_gates(["rust/canisters/kokonut-core/src/lib.rs", "services/gateway/router.py"])
+    assert should_run_expensive_gates(["canisters/kokonut-core/kokonut_core.did", "AGENTS.md"])
+    assert should_run_expensive_gates(["Cargo.lock", "docs/ci.md"])
+
+
+def test_frontend_workspace_manifests_stay_expensive_until_the_candidate_retires() -> None:
+    # These change the Control Plane bundle, which the candidate still serves.
+    assert should_run_expensive_gates(["apps/frontend/package.json"])
+    assert should_run_expensive_gates(["apps/frontend/apps/control-plane/package.json"])
+    assert should_run_expensive_gates(["apps/frontend/package-lock.json"])
+
+
+def test_gate_workflows_other_than_the_icp_one_stay_expensive() -> None:
+    # A change to a gate must be validated by that gate.
+    assert should_run_expensive_gates([".github/workflows/ci.yml"])
+    assert should_run_expensive_gates([".github/workflows/security.yml"])
+    assert should_run_expensive_gates(["scripts/run-github-ci.sh"])
+
+
+def test_the_classifier_writes_only_key_value_lines_to_stdout() -> None:
+    # CI redirects stdout into "$GITHUB_OUTPUT", which rejects any line that is
+    # not key=value. Progress output must therefore go to stderr.
+    classifier = ROOT / "scripts/ci_change_scope.py"
+
+    result = subprocess.run(
+        [sys.executable, str(classifier)],
+        check=False,
+        capture_output=True,
+        cwd=ROOT,
+        text=True,
+    )
+
+    assert result.returncode == 0
+    lines = [line for line in result.stdout.splitlines() if line]
+    assert lines, "the classifier must emit an output line"
+    for line in lines:
+        key, separator, value = line.partition("=")
+        assert separator == "=", f"stdout line is not key=value: {line!r}"
+        assert key == "expensive_gates"
+        assert value in {"true", "false"}
+    assert "expensive_gates=true" in lines, "an unknown event must fail closed"
+
+
+def test_an_icp_looking_prefix_does_not_match_a_sibling_path() -> None:
+    from scripts.ci_change_scope import is_candidate_neutral
+
+    assert is_candidate_neutral("rust/canisters/kokonut-core/src/lib.rs")
+    assert not is_candidate_neutral("rust-toolchain.toml.bak")
+    assert not is_candidate_neutral("services/gateway/rust/adapter.rs")
+    assert not is_candidate_neutral("apps/frontend/packages/icp-client-notes.md")
+
+
 def test_pull_request_change_scope_uses_base_to_head_merge_base() -> None:
     event = {
         "pull_request": {
@@ -89,9 +179,7 @@ def test_pull_request_change_scope_uses_base_to_head_merge_base() -> None:
     with patch("scripts.ci_change_scope.subprocess.run") as run:
         run.return_value.returncode = 0
         run.return_value.stdout = "docs/refactor/current-state-and-implementation.md\n"
-        assert changed_paths_for_event("pull_request", event) == [
-            "docs/refactor/current-state-and-implementation.md"
-        ]
+        assert changed_paths_for_event("pull_request", event) == ["docs/refactor/current-state-and-implementation.md"]
 
     command = run.call_args.args[0]
     assert command[-1] == f"{'a' * 40}...{'b' * 40}"
@@ -117,7 +205,7 @@ def test_manual_collection_profile_is_capped_and_outside_required_gate() -> None
     assert "type: boolean" in dispatch
     assert "github.event_name != 'workflow_dispatch' || !inputs.profile_collection" in preflight
     assert "github.event_name == 'workflow_dispatch' && inputs.profile_collection" in diagnostics
-    assert 'needs: [preflight, source-checks, full-ci, kernel-image]' in aggregate
+    assert "needs: [preflight, source-checks, full-ci, kernel-image]" in aggregate
     assert "collection-diagnostics" not in aggregate.split("needs:", 1)[1].splitlines()[0]
     assert 'KOKONUT_PYTEST_PROFILE_SHARD: "55"' in diagnostics
     assert 'KOKONUT_PYTEST_SHARDS: "96"' in diagnostics
@@ -212,7 +300,10 @@ def test_python_tooling_is_isolated_from_application_dependencies() -> None:
     tools = (ROOT / "requirements/ci-tools.txt").read_text(encoding="utf-8")
 
     assert 'CI_TOOLS_VENV="$CI_STATE_DIR/ci-tools"' in runner
-    assert '"$CI_TOOLS_VENV/bin/python" -m pip install --only-binary=:all: --retries 5 --timeout 60 -r requirements/ci-tools.txt' in runner
+    assert (
+        '"$CI_TOOLS_VENV/bin/python" -m pip install --only-binary=:all: --retries 5 --timeout 60 -r requirements/ci-tools.txt'
+        in runner
+    )
     assert 'CI_TOOLS_BIN="$CI_TOOLS_VENV/bin"' in runner
     assert 'export PATH="$CI_TOOLS_VENV/bin:$PATH"' not in runner
     assert 'PATH="$CI_TOOLS_BIN:$PATH" ./scripts/verify-ci-toolchain.sh' in runner
@@ -247,7 +338,9 @@ def test_postgis_pull_overlaps_dependency_setup_and_database_starts_once() -> No
     fast_gate = (ROOT / "scripts/ci-check.sh").read_text(encoding="utf-8")
 
     pull = runner.index('"${CI_COMPOSE[@]}" pull database')
-    app_dependencies = runner.index("python -m pip install --only-binary=:all: --retries 5 --timeout 60 -r requirements.txt")
+    app_dependencies = runner.index(
+        "python -m pip install --only-binary=:all: --retries 5 --timeout 60 -r requirements.txt"
+    )
     source_gate = runner.index("./scripts/ci-check.sh --source-only")
     wait = runner.index('if ! wait "$DB_PULL_PID"')
     database_start = runner.index('"${CI_COMPOSE[@]}" up -d database')
@@ -259,9 +352,9 @@ def test_postgis_pull_overlaps_dependency_setup_and_database_starts_once() -> No
     assert runner.count('"${CI_COMPOSE[@]}" up -d database') == 1
     assert '"${CI_COMPOSE[@]}" up -d clickhouse cache' in later_infrastructure
     assert "down -v" not in later_infrastructure
-    assert './scripts/ci-check.sh --database-only' in runner
+    assert "./scripts/ci-check.sh --database-only" in runner
     assert 'CHECK_MODE="${1:-all}"' in fast_gate
-    assert 'all|--source-only|--database-only)' in fast_gate
+    assert "all|--source-only|--database-only)" in fast_gate
     assert 'if [ "$CHECK_MODE" = --database-only ]; then' in fast_gate
     assert 'if [ "$CHECK_MODE" = all ]; then' in fast_gate
     assert 'check "Clean PostgreSQL bootstrap"' in fast_gate
@@ -302,7 +395,7 @@ def test_ci_reports_phase_timings_and_uploads_failure_diagnostics() -> None:
     assert "::error title=CI runner failed::" in runner
     assert '"$RUN_MODE" "$CI_PHASE"' in runner
     assert "uploaded diagnostics" in runner
-    assert 'compose-logs.txt' in runner
+    assert "compose-logs.txt" in runner
     assert 'tee "$RUNNER_TEMP/kokonut-ci-run.log"' in full_ci
     assert "status=${PIPESTATUS[0]}" in full_ci
     assert "kokonut-ci-run.log" in full_ci
@@ -382,7 +475,7 @@ def test_full_test_suite_runner_emits_heartbeat_without_masking_failure(tmp_path
 def test_collection_profile_mode_executes_only_the_diagnostic_tool(tmp_path: Path) -> None:
     fake_python = tmp_path / "fake-python"
     fake_python.write_text(
-        "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$PROFILE_ARGS_LOG\"\n",
+        '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$PROFILE_ARGS_LOG"\n',
         encoding="utf-8",
     )
     fake_python.chmod(0o755)
@@ -458,7 +551,9 @@ def test_full_suite_runner_assigns_every_test_file_once_across_sequential_shards
         text=True,
     )
 
-    assert test_file_log.exists(), f"runner returned {result.returncode}; stdout={result.stdout}; stderr={result.stderr}"
+    assert test_file_log.exists(), (
+        f"runner returned {result.returncode}; stdout={result.stdout}; stderr={result.stderr}"
+    )
     records = [line.split("\t", 1) for line in test_file_log.read_text(encoding="utf-8").splitlines()]
     logged_shards = [shard_index for shard_index, _ in records]
     logged_test_files = [test_file for _, test_file in records]

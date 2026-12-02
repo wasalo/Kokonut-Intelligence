@@ -1,22 +1,73 @@
-"""Classify changes that can safely skip database and image acceptance."""
+"""Classify changes that can safely skip database and image acceptance.
+
+The candidate-era gates (`full-ci` and `kernel-image`) exercise PostgreSQL,
+ClickHouse, Redis, Directus, the Gateway, gRPC and the AMD64/ARM64 Kernel
+images. No Dockerfile, Compose manifest or build script in that path references
+`rust/`, `canisters/` or `Cargo`, so ICP-native source cannot affect them.
+
+Without this distinction an ICP-only pull request paid roughly 63 minutes of
+database and multi-architecture image work for code those gates never touch,
+while the gate that does cover it (`ICP foundation`) ran in about 3 minutes.
+That mismatch is the parity gap recorded in
+`docs/refactor/icp/repository-rules-assessment.md`.
+
+The classification stays fail-closed. An empty diff, an unresolvable revision,
+an unrecognised event, or any single path outside the neutral set runs the
+expensive gates. Only a change set composed entirely of candidate-neutral paths
+skips them.
+"""
 
 from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from typing import Sequence
 
+# Documentation that records candidate status without changing behaviour.
 STATUS_ONLY_PATHS = frozenset({"docs/refactor/current-state-and-implementation.md"})
+
+# ICP-native source and configuration, none of which the candidate gates build.
+ICP_ONLY_PATHS = frozenset(
+    {
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "icp.yaml",
+        ".github/workflows/icp-foundation.yml",
+        "scripts/ci-icp-pocket-ic.sh",
+    }
+)
+
+# Deliberately narrow. `apps/frontend/package.json` and
+# `apps/frontend/apps/control-plane/package.json` are *not* here: they change the
+# Control Plane bundle, which the candidate still serves. Files under
+# `.github/workflows/` other than the ICP workflow are not here either, because a
+# change to a gate must be validated by that gate.
+ICP_ONLY_PREFIXES = (
+    "rust/",
+    "canisters/",
+    "apps/frontend/packages/icp-client/",
+    "docs/refactor/icp/",
+)
+
+CANDIDATE_NEUTRAL_PATHS = STATUS_ONLY_PATHS | ICP_ONLY_PATHS
+
 ZERO_SHA = "0" * 40
 
 
+def is_candidate_neutral(path: str) -> bool:
+    """True when the candidate database and image gates cannot be affected."""
+    return path in CANDIDATE_NEUTRAL_PATHS or path.startswith(ICP_ONLY_PREFIXES)
+
+
 def should_run_expensive_gates(changed_paths: Sequence[str] | None) -> bool:
-    """Fail closed unless every changed file is the canonical status document."""
+    """Fail closed unless every changed file is candidate-neutral."""
     if not changed_paths:
         return True
     normalized = {Path(path).as_posix() for path in changed_paths}
-    return not normalized or not normalized.issubset(STATUS_ONLY_PATHS)
+    return not normalized or not all(is_candidate_neutral(path) for path in normalized)
 
 
 def changed_paths_for_event(event_name: str, event: dict) -> list[str] | None:
@@ -54,7 +105,17 @@ def main() -> int:
     event_path = environ.get("GITHUB_EVENT_PATH")
     event_name = environ.get("GITHUB_EVENT_NAME", "")
     event = json.loads(Path(event_path).read_text(encoding="utf-8")) if event_path else {}
-    run_expensive = should_run_expensive_gates(changed_paths_for_event(event_name, event))
+    changed = changed_paths_for_event(event_name, event)
+    run_expensive = should_run_expensive_gates(changed)
+    if changed:
+        neutral = [path for path in changed if is_candidate_neutral(path)]
+        # Progress goes to stderr: stdout is redirected into "$GITHUB_OUTPUT",
+        # which only accepts key=value lines.
+        print(
+            f"{len(neutral)}/{len(changed)} changed paths are candidate-neutral",
+            file=sys.stderr,
+            flush=True,
+        )
     print(f"expensive_gates={'true' if run_expensive else 'false'}")
     return 0
 

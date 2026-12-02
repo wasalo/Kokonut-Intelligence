@@ -112,3 +112,65 @@ The `Main and develop branch protection` ruleset declares bypass actors with
 `main` by such an account succeeds and GitHub records
 `Bypassed rule violations`. Do not treat a protected branch as unreachable
 because it is protected; verify the bypass configuration when it matters.
+
+## Gate parity with the ICP roadmap
+
+The pipeline grew before the ICP target existed, so most of its runtime is spent
+on the PostgreSQL/Coolify candidate. Measured wall-clock on run `46960807298`:
+
+| Job | Duration | Surface it covers |
+|---|---:|---|
+| `preflight` | 35s | Release-input hashes, generated inventories, change-scope classification |
+| `gitleaks` | 31s | Repository-wide secret scan |
+| `source-build` (`ICP foundation`) | 3m09s | Rust workspace, wasm, Candid drift, PocketIC |
+| `source-checks` | 3m29s | Ruff security scan, Python audit, imports/CLI/hooks, static analysis, Solidity, Directus hooks |
+| `kernel-image` | 20m42s | AMD64/ARM64 **candidate** Kernel images |
+| `integration-ci` | 42m42s | PostgreSQL/PostGIS, ClickHouse, Redis, Directus, Gateway, gRPC — **candidate** runtime |
+
+`integration-ci` and `kernel-image` are 63 minutes of the critical path and both
+exercise the candidate only. No Dockerfile, Compose manifest or build script in
+that path references `rust/`, `canisters/` or `Cargo`, so ICP-native source
+cannot affect them.
+
+### Candidate-neutral changes now skip the expensive gates
+
+`scripts/ci_change_scope.py` used to skip `full-ci` and `kernel-image` only when
+**every** changed file was the single canonical status document. An ICP-only
+change therefore paid the full 63 minutes for gates it could not affect.
+
+The classifier now treats these as candidate-neutral:
+
+- `rust/`, `canisters/`, `apps/frontend/packages/icp-client/`, `docs/refactor/icp/`
+- `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `icp.yaml`
+- `.github/workflows/icp-foundation.yml`, `scripts/ci-icp-pocket-ic.sh`
+- the canonical status document (unchanged behaviour)
+
+Deliberately **not** neutral: `apps/frontend/package.json`,
+`apps/frontend/apps/control-plane/package.json`, and any workflow other than
+`icp-foundation.yml`. The first two change the Control Plane bundle the
+candidate still serves; a change to a gate must be validated by that gate.
+
+Classification stays fail-closed. An empty diff, an unresolvable revision, an
+unrecognised event, or any single non-neutral path runs the expensive gates. A
+test pins that, and a second pins that stdout carries only `key=value` lines
+because CI redirects it into `$GITHUB_OUTPUT`.
+
+### What is still missing for ICP parity
+
+| Gap | Effect | Blocker |
+|---|---|---|
+| `ICP foundation / source-build` is not a required context | Rust, canister and bindings-drift regressions can merge with the required aggregate green | Ruleset change; needs owner approval |
+| `source-checks` has no Rust lint | `cargo fmt`/`clippy` run only inside the path-filtered ICP workflow | None; a candidate-neutral ICP-only change gets them, a mixed change gets both |
+| No canister deploy or local-network workflow | The ICP-02 development deployment procedure is unexercised in CI | No `icp` CLI on the runner or in this environment |
+| No certified-query or security test for the ICP surfaces | `security.yml` scans secrets, not canister authorization | Needs the PocketIC security tests before it can gate anything |
+
+### Next increments
+
+One concern per PR, per the increment policy in `AGENTS.md`:
+
+1. Make `ICP foundation / source-build` required (ruleset, owner approval).
+2. Split `source-checks` so Rust lint can run where it is cheap.
+3. Re-baseline the candidate evidence ledger onto the merged head.
+4. Only after ICP acceptance: retire `integration-ci` and `kernel-image`. Do not
+   retire them because an ICP-only PR no longer runs them — a candidate PR still
+   does.

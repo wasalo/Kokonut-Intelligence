@@ -178,6 +178,7 @@ after this lands — it does not constrain the PR that adds the file.
 When you change a governed surface, expect a code owner approval, and get it
 last: `dismiss_stale_reviews_on_push` discards approvals on a later push.
 | 5 | Preflight prints regeneration commands for stale artifacts (F6) | source | no |
+| 5b | ICP-only changes skip the candidate database and image gates (F5) | source | no |
 | 6 | Codify the increment policy in `AGENTS.md` | docs | no |
 | 7 | Document required contexts and merge-method reality in `docs/ci.md` (F2, F4) | docs | no |
 
@@ -185,6 +186,11 @@ Items 1–4 are repository settings and are **not applied here**; they need an
 owner decision because they change merge behaviour for every future PR.
 
 Items 5–7 are source and documentation changes and land with this document:
+
+- `scripts/ci_change_scope.py` treats ICP-native source as candidate-neutral, so
+  an ICP-only change no longer pays the 63 minutes of `integration-ci` and
+  `kernel-image` that cannot observe it. Stays fail-closed; see the gate parity
+  section in `docs/ci.md`.
 
 - `scripts/ci-preflight.sh` now names the failing artifact and prints the exact
   `--output` command that regenerates it. Verified by forcing a stale inventory:
