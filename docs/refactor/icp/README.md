@@ -8,6 +8,14 @@ only the existing Kernel candidate's status and evidence.
 The [repository transition inventory](repository-transition-inventory.md)
 maps candidate and reference assets that remain during migration.
 
+## Repository governance
+
+[Repository rules assessment](repository-rules-assessment.md) records the
+ruleset and workflow defects that made the PR #73 merge diagnosable only by
+trial, with the evidence for each. It also states the PR increment policy now in
+`AGENTS.md`. Ruleset remediation is proposed there, not applied by this
+directory.
+
 ## Initial implementation scope
 
 | Epic | Scope | Initial evidence |

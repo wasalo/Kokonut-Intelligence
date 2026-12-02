@@ -65,3 +65,144 @@ protection setup are documented in [GitHub Actions](github-actions.md).
 
 Foundry dependencies are committed vendor trees under `contracts/lib/`, not
 Git submodules. Their exact revisions are pinned in `contracts/foundry.lock`.
+
+## Required checks and merge method
+
+The required status contexts on `main` and `develop` are:
+
+| Context | Workflow |
+|---|---|
+| `CI / ci` | `.github/workflows/ci.yml`, an aggregate over preflight, source checks, integration and Kernel image |
+| `Security / gitleaks` | `.github/workflows/security.yml` |
+
+`ICP foundation / source-build` (`.github/workflows/icp-foundation.yml`) passed
+its first green run at `cab9f19b` on 2 December 2026 and is **not yet a required
+context**. Adding it is tracked in the
+[repository rules assessment](refactor/icp/repository-rules-assessment.md).
+
+### Merge method
+
+Choose the method from what GitHub will actually accept, not from the list of
+enabled methods:
+
+- **`rebase` is refused** when the PR head already contains the base head. GitHub
+  reports `This branch can't be rebased` because there are no commits to replay.
+  This is the normal case for a branch that has not diverged from `develop`.
+- **`merge` (merge commit) is refused** because `required_linear_history` is
+  enabled.
+- **`squash` is the only method that reliably succeeds** in the current
+  configuration.
+
+If `gh pr merge` reports `the base branch policy prohibits the merge`, it does
+not name the unmet requirement. Read the cause from the REST error instead of
+guessing:
+
+~~~~bash
+gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=rebase
+~~~~
+
+A green, approved PR that is still `BLOCKED` is usually a merge-method
+incompatibility, not a missing gate.
+
+### Bypass actors
+
+The `Main and develop branch protection` ruleset declares bypass actors with
+`bypass_mode: always`, which waives the `pull_request` and
+`required_status_checks` rules for those accounts. A direct push to `develop` or
+`main` by such an account succeeds and GitHub records
+`Bypassed rule violations`. Do not treat a protected branch as unreachable
+because it is protected; verify the bypass configuration when it matters.
+
+## Gate parity with the ICP roadmap
+
+The pipeline grew before the ICP target existed, so most of its runtime is spent
+on the PostgreSQL/Coolify candidate. Measured wall-clock on run `46960807298`:
+
+| Job | Duration | Surface it covers |
+|---|---:|---|
+| `preflight` | 35s | Release-input hashes, generated inventories, change-scope classification |
+| `gitleaks` | 31s | Repository-wide secret scan |
+| `source-build` (`ICP foundation`) | 3m09s | Rust workspace, wasm, Candid drift, PocketIC |
+| `source-checks` | 3m29s | Ruff security scan, Python audit, imports/CLI/hooks, static analysis, Solidity, Directus hooks |
+| `kernel-image` | 20m42s | AMD64/ARM64 **candidate** Kernel images |
+| `integration-ci` | 42m42s | PostgreSQL/PostGIS, ClickHouse, Redis, Directus, Gateway, gRPC — **candidate** runtime |
+
+`integration-ci` and `kernel-image` are 63 minutes of the critical path and both
+exercise the candidate only. No Dockerfile, Compose manifest or build script in
+that path references `rust/`, `canisters/` or `Cargo`, so ICP-native source
+cannot affect them.
+
+### Candidate-neutral changes now skip the expensive gates
+
+`scripts/ci_change_scope.py` used to skip `full-ci` and `kernel-image` only when
+**every** changed file was the single canonical status document. An ICP-only
+change therefore paid the full 63 minutes for gates it could not affect.
+
+The classifier now treats these as candidate-neutral:
+
+- `rust/`, `canisters/`, `apps/frontend/packages/icp-client/`, `docs/refactor/icp/`
+- `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `icp.yaml`
+- `.github/workflows/icp-foundation.yml`, `scripts/ci-icp-pocket-ic.sh`
+- the canonical status document (unchanged behaviour)
+
+Documentation is neutral as well: the `docs/` tree and root-level Markdown. A
+Markdown edit cannot change a database or an image, and the gates that do
+validate documentation — preflight inventories and source checks — always run and
+are not controlled by this classifier.
+
+Deliberately **not** neutral: `apps/frontend/package.json`,
+`apps/frontend/apps/control-plane/package.json`, any workflow other than
+`icp-foundation.yml`, and documentation inside a code directory such as
+`services/gateway/README.md` — a README travels with the code it documents. The
+frontend manifests change the Control Plane bundle the candidate still serves,
+and a change to a gate must be validated by that gate.
+
+Classification stays fail-closed. An empty diff, an unresolvable revision, an
+unrecognised event, or any single non-neutral path runs the expensive gates. A
+test pins that, and a second pins that stdout carries only `key=value` lines
+because CI redirects it into `$GITHUB_OUTPUT`.
+
+### The image build is gated separately from the database gates
+
+`expensive_gates` decides whether the database integration suite runs at all.
+The 20-minute multi-architecture image build has its own `image_gates` output,
+because it depends on a much narrower input set. The inputs are taken from the
+`COPY`/`ADD` lines in `Dockerfile.kernel*` and from
+`config/kernel/release-input-lock.json`, not from assumption:
+
+| Runs the image build | Skips it |
+|---|---|
+| `services/`, `schemas/`, `config/`, `requirements/`, `proto/`, `apps/operator-console/`, `apps/delphi-participant/`, `VERSION`, `pyproject.toml`, `Dockerfile.kernel*`, `docker-compose.kernel*`, and the gate's own files | `tests/`, `rust/`, `canisters/`, `contracts/`, `apps/frontend/`, documentation |
+
+`image_gates` also fails closed: an unknown change set builds the images. The
+required `CI / ci` aggregate asserts a **skipped** image build is the expected
+outcome when the inputs are unchanged, so a silent skip cannot pass as success.
+
+Changing `.github/workflows/ci.yml` requires updating its recorded hash in
+`config/kernel/release-input-lock.json`. The preflight gate fails with
+`locked input changed` and the expected and actual digests, which is the
+intended tamper check rather than an obstacle:
+
+```bash
+shasum -a 256 .github/workflows/ci.yml   # then update sha256_inputs in the lock
+```
+
+### What is still missing for ICP parity
+
+| Gap | Effect | Blocker |
+|---|---|---|
+| `ICP foundation / source-build` is not a required context | Rust, canister and bindings-drift regressions can merge with the required aggregate green | Ruleset change; needs owner approval |
+| `source-checks` has no Rust lint | `cargo fmt`/`clippy` run only inside the path-filtered ICP workflow | None; a candidate-neutral ICP-only change gets them, a mixed change gets both |
+| No canister deploy or local-network workflow | The ICP-02 development deployment procedure is unexercised in CI | No `icp` CLI on the runner or in this environment |
+| No certified-query or security test for the ICP surfaces | `security.yml` scans secrets, not canister authorization | Needs the PocketIC security tests before it can gate anything |
+
+### Next increments
+
+One concern per PR, per the increment policy in `AGENTS.md`:
+
+1. Make `ICP foundation / source-build` required (ruleset, owner approval).
+2. Split `source-checks` so Rust lint can run where it is cheap.
+3. Re-baseline the candidate evidence ledger onto the merged head.
+4. Only after ICP acceptance: retire `integration-ci` and `kernel-image`. Do not
+   retire them because an ICP-only PR no longer runs them — a candidate PR still
+   does.

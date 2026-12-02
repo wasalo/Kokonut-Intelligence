@@ -9,9 +9,22 @@
 
 ## Contribution workflow
 
-- Feature work follows branch → PR → merge through develop. Start from current develop and use feat/, fix/, or chore/ branches. Never push directly to develop or main.
-- Require CI and Security checks and independent review before merging. Merge through GitHub with the repository’s required linear history. Promote releases from develop to main through a reviewed PR.
+- Feature work follows branch → PR → merge through develop. Start from current develop and use feat/, fix/, or chore/ branches. Never push directly to develop or main. Fetch before you branch or merge; a stale local `develop` produces wrong divergence decisions.
+- Require CI and Security checks and independent review before merging. Merge through GitHub with the repository's required linear history. Promote releases from develop to main through a reviewed PR.
 - Hotfixes branch from main, use a reviewed PR to main, and are forward-merged to develop.
+
+### Increment policy
+
+A 339-commit, 531-file PR produced a merge that could only be diagnosed by trial; see [the repository rules assessment](docs/refactor/icp/repository-rules-assessment.md). Keep increments small:
+
+- One concern per PR. If the description needs "and" to join two unrelated changes, split them.
+- Keep a change set small enough to review in one sitting.
+- No invented size limits. A numeric budget is a decision its owner records here; an assistant must not introduce one.
+- Credential rotations always get their own PR, however small the diff, so they stay findable in `git log`.
+- A storage-layout change, a new SQL migration and an authorization change each carry their own PR and their own test evidence.
+- Keep the PR description current. A description of previous scope is a defect.
+- Update the evidence ledger in the same PR that changes the evidence, citing the exact run IDs for the exact head. Never repoint a run ID at a different commit.
+- Gall's law applies to this repository: a system that works grew from a system that worked. Prefer the smallest change that closes the issue in front of you.
 
 ## Architecture
 

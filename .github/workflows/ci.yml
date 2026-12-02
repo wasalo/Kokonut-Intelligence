@@ -28,6 +28,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       expensive_gates: ${{ steps.change-scope.outputs.expensive_gates }}
+      image_gates: ${{ steps.change-scope.outputs.image_gates }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -166,7 +167,9 @@ jobs:
   kernel-image:
     name: kernel-image
     needs: preflight
-    if: ${{ needs.preflight.outputs.expensive_gates == 'true' }}
+    # A change outside the image inputs cannot alter the built image. The
+    # classifier fails closed, so an unknown change set still builds them.
+    if: ${{ needs.preflight.outputs.expensive_gates == 'true' && needs.preflight.outputs.image_gates == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -218,6 +221,7 @@ jobs:
           SOURCE_CHECKS_RESULT: ${{ needs.source-checks.result }}
           KERNEL_IMAGE_RESULT: ${{ needs.kernel-image.result }}
           EXPENSIVE_GATES: ${{ needs.preflight.outputs.expensive_gates }}
+          IMAGE_GATES: ${{ needs.preflight.outputs.image_gates }}
         run: |
           if [[ "$PREFLIGHT_RESULT" != "success" || "$SOURCE_CHECKS_RESULT" != "success" ]]; then
             printf 'Preflight result: %s\nSource checks result: %s\nIntegration result: %s\nKernel image result: %s\n' \
@@ -225,20 +229,36 @@ jobs:
               "$SOURCE_CHECKS_RESULT" "$FULL_CI_RESULT" "$KERNEL_IMAGE_RESULT" >&2
             exit 1
           fi
-          if [[ "$EXPENSIVE_GATES" == "true" ]]; then
-            if [[ "$FULL_CI_RESULT" != "success" || "$KERNEL_IMAGE_RESULT" != "success" ]]; then
-              printf 'Integration result: %s\nKernel image result: %s\n' \
+
+          # Candidate-neutral change set: neither expensive job should have run.
+          if [[ "$EXPENSIVE_GATES" != "true" ]]; then
+            if [[ "$FULL_CI_RESULT" != "skipped" || "$KERNEL_IMAGE_RESULT" != "skipped" ]]; then
+              printf 'Expected a candidate-neutral change set to skip both jobs; integration result: %s; Kernel image result: %s\n' \
                 "$FULL_CI_RESULT" "$KERNEL_IMAGE_RESULT" >&2
+              exit 1
+            fi
+            echo 'Candidate-neutral change set: preflight and source checks passed; database and image inputs were unchanged.'
+            exit 0
+          fi
+
+          if [[ "$FULL_CI_RESULT" != "success" ]]; then
+            printf 'Integration result: %s\n' "$FULL_CI_RESULT" >&2
+            exit 1
+          fi
+
+          # The image build is required only when the image inputs changed.
+          if [[ "$IMAGE_GATES" == "true" ]]; then
+            if [[ "$KERNEL_IMAGE_RESULT" != "success" ]]; then
+              printf 'Kernel image result: %s\n' "$KERNEL_IMAGE_RESULT" >&2
               exit 1
             fi
             echo 'Source, integration, and multi-architecture Kernel image gates passed.'
           else
-            if [[ "$FULL_CI_RESULT" != "skipped" || "$KERNEL_IMAGE_RESULT" != "skipped" ]]; then
-              printf 'Expected status-document-only jobs to skip; integration result: %s; Kernel image result: %s\n' \
-                "$FULL_CI_RESULT" "$KERNEL_IMAGE_RESULT" >&2
+            if [[ "$KERNEL_IMAGE_RESULT" != "skipped" ]]; then
+              printf 'Expected the image build to skip; Kernel image result: %s\n' "$KERNEL_IMAGE_RESULT" >&2
               exit 1
             fi
-            echo 'Canonical status-document update passed preflight and source checks; database and image inputs were unchanged.'
+            echo 'Source and integration gates passed; the image inputs were unchanged.'
           fi
 
   collection-diagnostics:
