@@ -1,0 +1,181 @@
+# ICP architecture decisions
+
+These decisions implement ICP-00 from the
+[ICP-native architecture PRD](../icp-native-architecture-and-implementation-prd.md).
+They are scoped to the initial foundation. They preserve the current Kernel
+candidate and do not constitute production deployment approval.
+
+## ADR-ICP-001 — Initial canister topology
+
+**Status:** Accepted for the initial foundation  
+**Decision:** Start with `kokonut_frontend` and one modular `kokonut_core`
+canister. Identity, policy, registry, operations, evidence metadata, metrics,
+governance, agents, and workflows remain separate Rust modules with explicit
+stable-memory ownership.  
+**Alternatives:** One canister per domain or tenant; deploy frontend and
+backend together as one canister.  
+**Reason and consequences:** Two canisters minimize controller, cross-canister
+call, and upgrade complexity while preserving a frontend release boundary.
+Split only when benchmarks or isolation requirements demonstrate a need.
+
+## ADR-ICP-002 — Internet Identity derivation origin
+
+**Status:** Accepted for the prototype; deployment validation required before
+onboarding  
+**Decision:** Use the deployed `kokonut_frontend` canister's stable
+`https://<canister-id>.icp.net` origin as the canonical principal derivation
+origin. Custom domains may derive from it only after the frontend canister
+serves the exact alternative-origin list and CORS response required by II.  
+**Alternatives:** Derive directly from `hub.kokonut.network`, or use a new
+dedicated identity subdomain.  
+**Reason and consequences:** The canister origin is controlled by the
+deployment identity and is less likely to change than a custom domain.
+Changing it after onboarding would create different principals and require an
+account-linking/recovery process. ZITADEL subjects and II principals remain
+separate identities until an explicitly authorized linking workflow exists.
+
+## ADR-ICP-003 — Stable-memory serialization
+
+**Status:** Accepted for the foundation  
+**Decision:** Use `ic-stable-structures` with a centrally allocated memory-ID
+registry. Persist records as CBOR version envelopes; store the schema version
+with each value and reject unknown versions rather than guessing. Use bounded
+record migrations with durable progress markers when layouts change.  
+**Alternatives:** Serialize all heap state in upgrade hooks; use Candid as the
+stable storage format; allocate unrelated memory IDs from individual modules.
+  
+**Reason and consequences:** Stable structures avoid dataset-sized upgrade
+hooks. CBOR keeps storage representation separate from the public Candid
+contract. Memory IDs and serialization envelopes become durable interfaces
+and require CI checks and upgrade fixtures.
+
+## ADR-ICP-004 — Domain aggregate boundaries
+
+**Status:** Accepted for the first foundation slice  
+**Decision:** A profile, organization record, owner membership, idempotency
+receipt, and audit event created by one update are committed in one canister
+message. Parent/child invariants are enforced in the Rust domain layer.
+Cross-canister or external work becomes a durable workflow, never a presumed
+distributed transaction.  
+**Alternatives:** Split organization, identity, audit, and membership state
+across canisters immediately; use a frontend or edge service as a transaction
+coordinator.  
+**Reason and consequences:** The initial owner-membership transition needs one
+atomic boundary. Future splits require explicit intent, idempotency,
+reconciliation, and compensation design.
+
+## ADR-ICP-005 — Private data, encryption, and vetKeys
+
+**Status:** Accepted for the initial data policy; vetKeys evaluation open  
+**Decision:** Do not store personal, confidential, or private evidence payloads
+in plaintext in replicated canister memory. The initial profile stores only a
+principal-derived ID and timestamps, not names, email, or private attributes.
+New private payloads require a reviewed client-side authenticated-encryption
+design. Evaluate vetKeys for controlled key delivery before private pilot data
+is stored.  
+**Alternatives:** Treat application authorization as confidentiality; store
+plaintext and rely on protected methods; adopt vetKeys as an assumed complete
+privacy solution.  
+**Reason and consequences:** Canister state is replicated and must not be
+treated as confidential. No decryption-key release path is implemented in
+this tranche. The pilot cannot ingest confidential evidence until key
+recovery, rotation, revocation, and independent cryptographic review are
+accepted.
+
+## ADR-ICP-006 — Evidence blob storage
+
+**Status:** Accepted for the initial slice  
+**Decision:** Store small structured records and evidence metadata/digests in
+ICP. Keep large binary evidence behind an `EvidenceBlobStore` interface and
+defer selection of an external provider until size, privacy, consent, and
+retention benchmarks are available.  
+**Alternatives:** Put every blob in stable memory; select R2 as a permanent
+domain dependency; store evidence by arbitrary URL alone.  
+**Reason and consequences:** The domain remains provider-independent. This
+tranche persists no binary evidence or external object credentials.
+
+## ADR-ICP-007 — EVM RPC and Chain Fusion
+
+**Status:** Deferred to ICP-11 / Phase 4  
+**Decision:** Preserve Celo/EAS and Gnosis contract semantics as external
+integrations. Do not submit chain transactions from the identity foundation.
+Prototype custom Celo/Gnosis RPC, signing, finality, and reconciliation only
+after a verified eligible claim and authority policy exist.  
+**Alternatives:** Treat ICP as replacing the EVM protocols; write directly to a
+chain during initial data creation; assume built-in network presets suffice.
+  
+**Reason and consequences:** ICP is the application authority, while the EVM
+systems remain independent. No attestation is emitted by this tranche.
+
+## ADR-ICP-008 — Cycles and controller governance
+
+**Status:** Accepted for development; production policy open  
+**Decision:** Keep local, development, staging, and production canister IDs
+separate. Do not deploy production canisters or set production controllers in
+ICP-00 through ICP-06. Before production, document controller custody,
+multisig/recovery authority, cycles reserve, low-water alarms, and top-up
+authorization.  
+**Alternatives:** Reuse one canister ID across environments; automate top-ups
+without an approved budget; use a token as a prerequisite for controller
+governance.  
+**Reason and consequences:** The current work can compile without creating a
+live control plane or operating-cost commitment.
+
+## ADR-ICP-009 — Certified public data
+
+**Status:** Accepted for initial API boundaries; projection inventory open  
+**Decision:** Separate public projections from source records. Only allowlisted
+public projections may be served by query methods; authenticated or
+organization-private reads use update methods until a reviewed certified-data
+design is implemented. Public claims of verification require certified asset
+or query proofs that the client actually checks.  
+**Alternatives:** Expose source records in ordinary queries; assume query
+caller identity makes data confidential; publish all state to improve
+transparency.  
+**Reason and consequences:** Query responses can be observed or replayed
+outside their intended UI. The initial interface exposes only `whoami` as a
+query and does not expose organization records through public queries.
+
+## ADR-ICP-010 — Geospatial implementation
+
+**Status:** Deferred pending crate and differential evaluation  
+**Decision:** Preserve the established semantics: location point, optional
+location-area polygon, farm parcel polygon, and plot geometry are distinct.
+No geometry predicate is added to the identity foundation. Before registry
+geometry is implemented, select a deterministic wasm-compatible Rust
+geometry stack and prove it against reviewed PostGIS fixtures for validity,
+containment, area, and coordinate edge cases.  
+**Alternatives:** Port SQL migrations mechanically; infer city containment
+from a location polygon; adopt an unmeasured geometry crate.  
+**Reason and consequences:** Geometry correctness and instruction budgets need
+measured parity. Farm membership remains relational/authorized, not a
+containment assumption.
+
+## ADR-ICP-011 — Durable workflow delivery
+
+**Status:** Accepted as the later orchestration direction; not implemented in
+ICP-00 through ICP-06  
+**Decision:** Store workflow intents, leases, idempotency keys, attempts,
+outcomes, and dead letters durably in stable memory. Timers only trigger work;
+persisted workflow state is authoritative.  
+**Alternatives:** In-memory timers, exactly-once assumptions, or permanent
+Redis/Prefect dependence.  
+**Reason and consequences:** Upgrade must reconstruct timers and reconcile
+external effects. Identity and organization creation use bounded idempotency
+without adding the broader outbox yet.
+
+## ADR-ICP-012 — Frontend and client migration
+
+**Status:** Accepted for the foundation  
+**Decision:** Keep the existing React/Vite Control Plane and add a typed
+`@kokonut/icp-client` workspace package. Do not replace the candidate's OIDC
+operator client or existing `/ops`, `/field`, and `/governance` routes in this
+tranche. Delphi and offline Field Collector remain separate clients, sharing
+the canonical Candid/domain contract when migrated.  
+**Alternatives:** Rewrite the Control Plane; make ICP the immediate production
+backend for existing routes; collapse all client protocols into one app
+without validating offline flows.  
+**Reason and consequences:** This starts II/Candid integration without
+changing deployed candidate behavior or discarding client-specific consent
+and offline requirements.
+

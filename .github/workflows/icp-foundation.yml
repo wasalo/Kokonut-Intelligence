@@ -1,0 +1,92 @@
+name: ICP foundation
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "rust/**"
+      - "canisters/**"
+      - "icp.yaml"
+      - "apps/frontend/package.json"
+      - "apps/frontend/package-lock.json"
+      - "apps/frontend/packages/icp-client/**"
+      - "apps/frontend/apps/control-plane/package.json"
+      - "docs/refactor/icp/**"
+      - ".github/workflows/icp-foundation.yml"
+  push:
+    branches: [develop, main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "rust/**"
+      - "canisters/**"
+      - "icp.yaml"
+      - "apps/frontend/package.json"
+      - "apps/frontend/package-lock.json"
+      - "apps/frontend/packages/icp-client/**"
+      - "apps/frontend/apps/control-plane/package.json"
+      - "docs/refactor/icp/**"
+      - ".github/workflows/icp-foundation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: icp-foundation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  source-build:
+    name: source-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+
+      - name: Install and check the frontend client
+        working-directory: apps/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run generate:icp-bindings
+          git diff --exit-code -- packages/icp-client/src/generated
+          npm run typecheck
+          npm run build:control-plane
+
+      - name: Resolve the pinned Rust toolchain
+        id: toolchain
+        # rust-toolchain.toml is the single source of truth for the channel,
+        # components and Wasm target. Do not hardcode a version here.
+        run: |
+          channel="$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' rust-toolchain.toml)"
+          test -n "$channel"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "Pinned Rust toolchain: $channel"
+
+      - name: Install pinned Rust toolchain and Wasm target
+        run: |
+          rustup toolchain install "${{ steps.toolchain.outputs.channel }}" \
+            --profile minimal --component rustfmt --component clippy \
+            --target wasm32-unknown-unknown
+
+      - name: Check formatting, lints, compilation and unit tests
+        run: |
+          cargo +${{ steps.toolchain.outputs.channel }} fmt --all -- --check
+          cargo +${{ steps.toolchain.outputs.channel }} clippy --workspace --all-targets --locked -- -D warnings
+          cargo +${{ steps.toolchain.outputs.channel }} clippy --workspace --target wasm32-unknown-unknown --locked -- -D warnings
+          cargo +${{ steps.toolchain.outputs.channel }} check --workspace --target wasm32-unknown-unknown --locked
+          cargo +${{ steps.toolchain.outputs.channel }} test --workspace --locked
