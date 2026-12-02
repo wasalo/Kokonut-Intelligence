@@ -292,14 +292,15 @@ Internet Identity derives application principals in an origin-dependent way. A u
 
 Before onboarding any real user:
 
-- Select one stable canonical derivation origin.
-- Prefer the long-lived Kokonut application domain; proposed candidate: https://hub.kokonut.network.
-- Configure any sibling subdomains to use the same derivation origin where supported.
+- Select one stable canonical derivation origin before creating real accounts.
+- Prefer the ICP canister's own stable `https://<canister-id>.icp.net` origin as the derivation origin, following current ICP guidance to reduce the chance that a custom-domain change creates new principals.
+- Treat `hub.kokonut.network` as a branded application origin if desired, and configure it and any sibling origins to derive from the chosen canonical origin using the supported shared-session mechanism.
+- Verify the selected canister origin, custom-domain mapping, browser behavior and supported SDK configuration in a working prototype before account onboarding.
 - Test login, logout, session renewal and actor behavior on all intended origins.
 - Document the origin decision in an ADR.
 - Treat a derivation-origin change as a breaking identity migration requiring an explicit account-linking and recovery plan.
 
-The canonical origin must be pinned before initial public onboarding.
+The canonical origin must be pinned before initial public onboarding. See the [official shared sessions guidance](https://docs.internetcomputer.org/guides/authentication/shared-sessions/).
 
 ### 7.3 Kokonut Identity domain
 
