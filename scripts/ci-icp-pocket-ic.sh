@@ -82,6 +82,14 @@ ensure_wasm() {
 ensure_pocket_ic
 ensure_wasm
 
+# Validate the artifact itself: wasm magic, version and the size budget. The
+# interface check above runs without the wasm so it can fail fast; this one runs
+# only once there is an artifact to inspect.
+if [ -x "$PROJECT_DIR/scripts/check_icp_contract.py" ] || [ -f "$PROJECT_DIR/scripts/check_icp_contract.py" ]; then
+    log "validating the wasm artifact and contract chain"
+    python3 "$PROJECT_DIR/scripts/check_icp_contract.py" --wasm "$KOKONUT_CORE_WASM"
+fi
+
 export POCKET_IC_BIN
 export KOKONUT_CORE_WASM
 
