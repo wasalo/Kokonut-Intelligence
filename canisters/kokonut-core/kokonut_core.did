@@ -21,6 +21,23 @@ type Membership = record {
   created_at_ns : nat64;
 };
 
+type ResultAuditPage = variant { Ok : AuditPage; Err : CoreError };
+
+type AuditEntry = record {
+  sequence : nat64;
+  actor : principal;
+  action : text;
+  subject_kind : text;
+  subject_id : text;
+  occurred_at_ns : nat64;
+};
+
+type AuditPage = record {
+  entries : vec AuditEntry;
+  next_after_sequence : opt nat64;
+  scanned : nat32;
+};
+
 type StorageState = record {
   current_record_version : nat16;
   first_supported_version : nat16;
@@ -45,5 +62,7 @@ service : {
   create_organization : (text, text) -> (ResultOrganization);
   get_my_organization : (text) -> (ResultOrganization);
   get_my_membership : (text) -> (ResultMembership);
+  list_organization_audit : (text, opt nat64, opt nat16) -> (ResultAuditPage);
+  list_my_audit : (opt nat64, opt nat16) -> (ResultAuditPage);
   storage_state : () -> (StorageState) query;
 }

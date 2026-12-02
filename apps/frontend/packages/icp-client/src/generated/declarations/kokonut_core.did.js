@@ -43,6 +43,20 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Membership,
     'Err' : CoreError,
   });
+  const AuditEntry = IDL.Record({
+    'action' : IDL.Text,
+    'actor' : IDL.Principal,
+    'occurred_at_ns' : IDL.Nat64,
+    'subject_kind' : IDL.Text,
+    'subject_id' : IDL.Text,
+    'sequence' : IDL.Nat64,
+  });
+  const AuditPage = IDL.Record({
+    'next_after_sequence' : IDL.Opt(IDL.Nat64),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(AuditEntry),
+  });
+  const ResultAuditPage = IDL.Variant({ 'Ok' : AuditPage, 'Err' : CoreError });
   const StorageState = IDL.Record({
     'current_record_version' : IDL.Nat16,
     'migrated_through_sequence' : IDL.Opt(IDL.Nat64),
@@ -60,6 +74,16 @@ export const idlFactory = ({ IDL }) => {
     'get_my_membership' : IDL.Func([IDL.Text], [ResultMembership], []),
     'get_my_organization' : IDL.Func([IDL.Text], [ResultOrganization], []),
     'get_my_profile' : IDL.Func([], [ResultProfile], []),
+    'list_my_audit' : IDL.Func(
+        [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
+        [ResultAuditPage],
+        [],
+      ),
+    'list_organization_audit' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
+        [ResultAuditPage],
+        [],
+      ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),
     'whoami' : IDL.Func([], [IDL.Principal], ['query']),
   });

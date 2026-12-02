@@ -10,6 +10,19 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface AuditEntry {
+  'action' : string,
+  'actor' : Principal,
+  'occurred_at_ns' : bigint,
+  'subject_kind' : string,
+  'subject_id' : string,
+  'sequence' : bigint,
+}
+export interface AuditPage {
+  'next_after_sequence' : [] | [bigint],
+  'scanned' : number,
+  'entries' : Array<AuditEntry>,
+}
 export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'InvalidInput' : string } |
   { 'NotFound' : null } |
@@ -33,6 +46,8 @@ export interface Profile {
   'created_at_ns' : bigint,
   'principal_id' : Principal,
 }
+export type ResultAuditPage = { 'Ok' : AuditPage } |
+  { 'Err' : CoreError };
 export type ResultMembership = { 'Ok' : Membership } |
   { 'Err' : CoreError };
 export type ResultOrganization = { 'Ok' : Organization } |
@@ -51,6 +66,14 @@ export interface _SERVICE {
   'get_my_membership' : ActorMethod<[string], ResultMembership>,
   'get_my_organization' : ActorMethod<[string], ResultOrganization>,
   'get_my_profile' : ActorMethod<[], ResultProfile>,
+  'list_my_audit' : ActorMethod<
+    [[] | [bigint], [] | [number]],
+    ResultAuditPage
+  >,
+  'list_organization_audit' : ActorMethod<
+    [string, [] | [bigint], [] | [number]],
+    ResultAuditPage
+  >,
   'storage_state' : ActorMethod<[], StorageState>,
   'whoami' : ActorMethod<[], Principal>,
 }

@@ -26,6 +26,17 @@ const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
 /// small is the point: an upgrade must never do unbounded work.
 const MIGRATION_BATCH_LIMIT: usize = 200;
 
+/// Default and maximum page size for an audit read.
+const AUDIT_PAGE_DEFAULT: u16 = 25;
+const AUDIT_PAGE_MAX: u16 = 100;
+
+/// How many stored records one audit read may examine.
+///
+/// Audit history is scoped by subject, so a page may have to walk past records
+/// belonging to other scopes. This cap keeps that walk bounded, which is the
+/// difference between a slow read and an unbounded scan in an update message.
+const AUDIT_SCAN_BUDGET: usize = 512;
+
 // Stable memory IDs are durable schema. Never reuse or renumber an allocated ID.
 mod memory_id {
     pub const PROFILES: u8 = 0;
@@ -61,7 +72,7 @@ pub struct Membership {
     pub created_at_ns: u64,
 }
 
-#[derive(CandidType, Deserialize, Debug)]
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
 pub enum CoreError {
     AnonymousCaller,
     InvalidInput(String),
@@ -396,6 +407,31 @@ fn get_organization_for_owner(organization_id: &str, caller: Principal) -> ApiRe
     Ok(to_organization(organization))
 }
 
+/// One audit record as exposed to an authorized reader.
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct AuditEntry {
+    pub sequence: u64,
+    pub actor: Principal,
+    pub action: String,
+    pub subject_kind: String,
+    pub subject_id: String,
+    pub occurred_at_ns: u64,
+}
+
+/// A bounded page of audit history.
+///
+/// `next_after_sequence` is the cursor to pass as `after_sequence` on the next
+/// call, or `None` when the end of the log was reached. It advances by the last
+/// record *examined*, not the last record *returned*, so a caller cannot stall
+/// when a page happens to contain few matches.
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct AuditPage {
+    pub entries: Vec<AuditEntry>,
+    pub next_after_sequence: Option<u64>,
+    /// How many stored records the call examined to build this page.
+    pub scanned: u32,
+}
+
 /// Observable storage state. Exposes no record content, only versions and the
 /// migration frontier, so operators can see whether a build is mid-migration.
 #[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
@@ -471,6 +507,171 @@ fn store_migrated_audit(sequence: u64, bytes: &[u8]) {
             .borrow_mut()
             .insert(audit_key(sequence), StableBytes(bytes.to_vec()));
     });
+}
+
+fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
+    use kokonut_identity::AuditSubjectKind;
+    match kind {
+        AuditSubjectKind::Profile => "profile",
+        AuditSubjectKind::Organization => "organization",
+        AuditSubjectKind::Membership => "membership",
+        AuditSubjectKind::Other => "other",
+    }
+    .to_owned()
+}
+
+fn to_audit_entry(event: &kokonut_identity::AuditEvent) -> AuditEntry {
+    AuditEntry {
+        sequence: event.sequence,
+        actor: event.actor,
+        action: event.action.clone(),
+        subject_kind: subject_kind_label(event.subject.kind),
+        subject_id: event.subject.id.clone(),
+        occurred_at_ns: event.occurred_at_ns,
+    }
+}
+
+fn resolve_page_limit(limit: Option<u16>) -> ApiResult<usize> {
+    match limit {
+        None => Ok(usize::from(AUDIT_PAGE_DEFAULT)),
+        Some(0) => Err(CoreError::InvalidInput(
+            "limit must be between 1 and 100".to_owned(),
+        )),
+        Some(requested) if requested > AUDIT_PAGE_MAX => Err(CoreError::InvalidInput(format!(
+            "limit must be between 1 and {AUDIT_PAGE_MAX}"
+        ))),
+        Some(requested) => Ok(usize::from(requested)),
+    }
+}
+
+/// Walks the audit log from `after`, returning the records `visible` accepts.
+///
+/// Every stored record is decoded strictly. A record that is not at the current
+/// version fails the read rather than being skipped: an audit page that quietly
+/// omits history would be worse than one that reports an incomplete migration.
+fn scan_audit<F>(after: Option<u64>, limit: usize, mut visible: F) -> ApiResult<AuditPage>
+where
+    F: FnMut(&kokonut_identity::AuditEvent) -> bool,
+{
+    let mut entries: Vec<AuditEntry> = Vec::new();
+    let mut cursor = after;
+    let mut scanned: usize = 0;
+    let mut reached_end = false;
+    let mut more_pending = false;
+
+    while scanned < AUDIT_SCAN_BUDGET && entries.len() < limit {
+        let request = AUDIT_SCAN_BUDGET - scanned;
+        let batch = fetch_audit_batch(cursor, request);
+        if batch.is_empty() {
+            reached_end = true;
+            break;
+        }
+
+        let batch_len = batch.len();
+        let mut consumed = 0usize;
+        for (sequence, bytes) in batch {
+            if entries.len() >= limit || scanned >= AUDIT_SCAN_BUDGET {
+                break;
+            }
+            consumed += 1;
+            scanned += 1;
+            cursor = Some(sequence);
+            let event: kokonut_identity::AuditEvent = decode(&bytes)?;
+            if visible(&event) {
+                entries.push(to_audit_entry(&event));
+            }
+        }
+
+        if consumed < batch_len {
+            more_pending = true;
+        }
+        if batch_len < request {
+            reached_end = true;
+            break;
+        }
+        if more_pending {
+            break;
+        }
+    }
+
+    let next_after_sequence = if reached_end && !more_pending {
+        None
+    } else {
+        cursor
+    };
+    Ok(AuditPage {
+        entries,
+        next_after_sequence,
+        scanned: scanned as u32,
+    })
+}
+
+fn event_concerns_organization(
+    event: &kokonut_identity::AuditEvent,
+    organization_id: &str,
+) -> bool {
+    use kokonut_identity::AuditSubjectKind;
+    matches!(event.subject.kind, AuditSubjectKind::Organization)
+        && event.subject.id == organization_id
+}
+
+fn event_concerns_principal(event: &kokonut_identity::AuditEvent, caller: Principal) -> bool {
+    use kokonut_identity::AuditSubjectKind;
+    // "About me" is records I produced plus records about my own profile. A
+    // record about another organization is not visible here even when this
+    // caller appears as an actor in it.
+    event.actor == caller
+        || (matches!(event.subject.kind, AuditSubjectKind::Profile)
+            && event.subject.id == caller.to_text())
+}
+
+/// Reads the audit history of one organization.
+///
+/// This is an update call, not a query: audit history is organization-private
+/// and a query response can be observed or replayed outside the UI that
+/// requested it (ADR-ICP-009). A caller without read authority receives
+/// `NotFound` so the existence of an organization is not disclosed.
+#[update]
+fn list_organization_audit(
+    organization_id: String,
+    after_sequence: Option<u64>,
+    limit: Option<u16>,
+) -> ApiResult<AuditPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+
+    let organization_bytes = ORGANIZATIONS
+        .with(|organizations| organizations.borrow().get(&organization_id))
+        .ok_or(CoreError::NotFound)?;
+    let organization: StoredOrganization = decode(&organization_bytes.0)?;
+    let membership_bytes = MEMBERSHIPS.with(|memberships| {
+        memberships
+            .borrow()
+            .get(&membership_key(&organization_id, caller))
+    });
+    let membership = membership_bytes
+        .as_ref()
+        .map(|bytes| decode::<StoredMembership>(&bytes.0))
+        .transpose()?;
+    if !may_read_organization(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    scan_audit(after_sequence, limit, |event| {
+        event_concerns_organization(event, &organization_id)
+    })
+}
+
+/// Reads the caller's own audit history: records they produced and records about
+/// their own profile. Also an update call, for the same reason.
+#[update]
+fn list_my_audit(after_sequence: Option<u64>, limit: Option<u16>) -> ApiResult<AuditPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+
+    scan_audit(after_sequence, limit, |event| {
+        event_concerns_principal(event, caller)
+    })
 }
 
 /// Runs one bounded migration sweep.
@@ -644,6 +845,146 @@ mod tests {
             stored_audit(1),
             after_first,
             "an already-current record is not re-encoded"
+        );
+    }
+
+    fn seed_current_audit(action: &str, subject: kokonut_identity::AuditSubject) {
+        let sequence = AUDIT_COUNTER.with(|counter| {
+            let current = *counter.borrow().get();
+            counter.borrow_mut().set(current + 1);
+            current
+        });
+        let event = kokonut_identity::AuditEvent {
+            sequence,
+            actor: Principal::self_authenticating(b"actor"),
+            action: action.to_owned(),
+            subject,
+            occurred_at_ns: 1_000 + sequence,
+        };
+        let bytes = encode_record(&event).expect("encode a current record");
+        AUDIT_EVENTS.with(|events| {
+            events
+                .borrow_mut()
+                .insert(audit_key(sequence), StableBytes(bytes));
+        });
+    }
+
+    #[test]
+    fn an_audit_page_advances_the_cursor_by_records_examined_not_returned() {
+        use kokonut_identity::AuditSubject;
+        // Five records, only two of which concern the organization scope.
+        seed_current_audit(
+            "profile_created",
+            AuditSubject::profile(Principal::self_authenticating(b"one")),
+        );
+        seed_current_audit("organization_created", AuditSubject::organization("org-a"));
+        seed_current_audit(
+            "profile_created",
+            AuditSubject::profile(Principal::self_authenticating(b"two")),
+        );
+        seed_current_audit("organization_created", AuditSubject::organization("org-b"));
+        seed_current_audit("organization_created", AuditSubject::organization("org-a"));
+
+        let page = scan_audit(None, 10, |event| {
+            event_concerns_organization(event, "org-a")
+        })
+        .expect("scan");
+
+        assert_eq!(page.entries.len(), 2);
+        assert_eq!(
+            page.scanned, 5,
+            "the walk examines scopes it filters out, and reports how much it read"
+        );
+        assert_eq!(
+            page.next_after_sequence, None,
+            "reaching the end of the log clears the cursor"
+        );
+        assert_eq!(page.entries[0].subject_id, "org-a");
+        assert_eq!(page.entries[1].sequence, 4);
+    }
+
+    #[test]
+    fn a_full_page_returns_a_cursor_that_does_not_skip_records() {
+        use kokonut_identity::AuditSubject;
+        for _ in 0..5 {
+            seed_current_audit("organization_created", AuditSubject::organization("org-a"));
+        }
+
+        let mut seen: Vec<u64> = Vec::new();
+        let mut cursor = None;
+        loop {
+            let page = scan_audit(cursor, 2, |event| {
+                event_concerns_organization(event, "org-a")
+            })
+            .expect("scan");
+            seen.extend(page.entries.iter().map(|entry| entry.sequence));
+            match page.next_after_sequence {
+                Some(next) => cursor = Some(next),
+                None => break,
+            }
+        }
+
+        assert_eq!(
+            seen,
+            vec![0, 1, 2, 3, 4],
+            "paging must visit every record exactly once, in order"
+        );
+    }
+
+    #[test]
+    fn the_scan_budget_bounds_a_read_that_matches_nothing() {
+        use kokonut_identity::AuditSubject;
+        let total = AUDIT_SCAN_BUDGET + 10;
+        for _ in 0..total {
+            seed_current_audit("organization_created", AuditSubject::organization("org-b"));
+        }
+
+        let page = scan_audit(None, 10, |event| {
+            event_concerns_organization(event, "org-a")
+        })
+        .expect("scan");
+
+        assert!(page.entries.is_empty());
+        assert_eq!(page.scanned, AUDIT_SCAN_BUDGET as u32);
+        assert_eq!(
+            page.next_after_sequence,
+            Some(AUDIT_SCAN_BUDGET as u64 - 1),
+            "an exhausted budget must still hand back a resumable cursor"
+        );
+    }
+
+    #[test]
+    fn the_page_limit_is_validated() {
+        assert_eq!(
+            resolve_page_limit(None),
+            Ok(usize::from(AUDIT_PAGE_DEFAULT))
+        );
+        assert_eq!(resolve_page_limit(Some(1)), Ok(1));
+        assert_eq!(resolve_page_limit(Some(AUDIT_PAGE_MAX)), Ok(100));
+        assert!(matches!(
+            resolve_page_limit(Some(0)),
+            Err(CoreError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            resolve_page_limit(Some(AUDIT_PAGE_MAX + 1)),
+            Err(CoreError::InvalidInput(_))
+        ));
+    }
+
+    #[test]
+    fn an_unmigrated_record_fails_the_read_instead_of_being_skipped() {
+        AUDIT_EVENTS.with(|events| {
+            events.borrow_mut().insert(
+                audit_key(0),
+                StableBytes(legacy_audit_bytes("profile_created", "abc")),
+            );
+        });
+
+        let result = scan_audit(None, 10, |_event| true);
+
+        assert!(
+            matches!(result, Err(CoreError::UnsupportedRecordVersion(1))),
+            "a partially migrated log must report itself, not silently omit history"
         );
     }
 

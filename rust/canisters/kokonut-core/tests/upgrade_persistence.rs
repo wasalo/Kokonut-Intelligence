@@ -458,3 +458,210 @@ fn records_written_after_a_sweep_are_readable_without_another_sweep() {
         "a post-sweep write must not move the migration cursor"
     );
 }
+
+// --- scoped audit read path --------------------------------------------------
+
+use kokonut_core::{AuditEntry, AuditPage};
+
+fn organization_audit(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after: Option<u64>,
+    limit: Option<u16>,
+) -> Result<AuditPage, CoreError> {
+    let payload = candid::encode_args((organization_id.to_owned(), after, limit)).unwrap();
+    update::<Result<AuditPage, CoreError>>(
+        pic,
+        canister,
+        caller,
+        "list_organization_audit",
+        payload,
+    )
+}
+
+fn my_audit(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    after: Option<u64>,
+    limit: Option<u16>,
+) -> Result<AuditPage, CoreError> {
+    let payload = candid::encode_args((after, limit)).unwrap();
+    update::<Result<AuditPage, CoreError>>(pic, canister, caller, "list_my_audit", payload)
+}
+
+#[test]
+fn an_owner_can_read_their_organizations_audit_history() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    create_profile(&pic, canister, alice);
+    let organization =
+        create_organization(&pic, canister, alice, "Adelphi", "req-audit-1").expect("organization");
+
+    let page = organization_audit(&pic, canister, alice, &organization.id, None, None)
+        .expect("the owner may read the organization audit");
+
+    assert_eq!(
+        page.entries.len(),
+        1,
+        "one organization event exists for Adelphi"
+    );
+    let entry: &AuditEntry = &page.entries[0];
+    assert_eq!(entry.action, "organization_created");
+    assert_eq!(entry.subject_kind, "organization");
+    assert_eq!(entry.subject_id, organization.id);
+    assert_eq!(entry.actor, alice);
+    assert_eq!(entry.sequence, 1);
+    assert_eq!(page.next_after_sequence, None, "the log was fully read");
+    assert_eq!(
+        page.scanned, 2,
+        "the profile event was examined and filtered out"
+    );
+}
+
+#[test]
+fn a_non_member_cannot_read_an_organizations_audit_history() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    let bob = user(b"bob");
+    create_profile(&pic, canister, alice);
+    create_profile(&pic, canister, bob);
+    let organization =
+        create_organization(&pic, canister, alice, "Adelphi", "req-audit-2").expect("organization");
+
+    let denied = organization_audit(&pic, canister, bob, &organization.id, None, None);
+    assert!(
+        matches!(denied, Err(CoreError::NotFound)),
+        "a non-member must not distinguish a real organization from a missing one, got {denied:?}"
+    );
+
+    // A missing organization is indistinguishable from an unauthorized one.
+    let missing = organization_audit(&pic, canister, bob, "org-00000000deadbeef", None, None);
+    assert!(matches!(missing, Err(CoreError::NotFound)));
+}
+
+#[test]
+fn an_organization_audit_does_not_expose_another_organizations_events() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    let bob = user(b"bob");
+    create_profile(&pic, canister, alice);
+    create_profile(&pic, canister, bob);
+
+    let alice_org = create_organization(&pic, canister, alice, "Adelphi", "req-tenant-a")
+        .expect("alice organization");
+    let bob_org = create_organization(&pic, canister, bob, "Kokonut North", "req-tenant-b")
+        .expect("bob organization");
+    create_organization(&pic, canister, alice, "Adelphi South", "req-tenant-c")
+        .expect("alice second organization");
+
+    let alice_page = organization_audit(&pic, canister, alice, &alice_org.id, None, Some(100))
+        .expect("alice reads her organization");
+    let bob_page = organization_audit(&pic, canister, bob, &bob_org.id, None, Some(100))
+        .expect("bob reads his organization");
+
+    assert!(
+        alice_page
+            .entries
+            .iter()
+            .all(|entry| entry.subject_id == alice_org.id),
+        "every entry must belong to the requested organization"
+    );
+    assert!(
+        alice_page
+            .entries
+            .iter()
+            .all(|entry| !entry.subject_id.contains(&bob_org.id)),
+        "another tenant's events must never appear"
+    );
+    assert_eq!(bob_page.entries.len(), 1);
+    assert_eq!(bob_page.entries[0].subject_id, bob_org.id);
+}
+
+#[test]
+fn an_audit_read_pages_through_every_record_exactly_once() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    create_profile(&pic, canister, alice);
+    for (index, key) in ["req-page-1", "req-page-2", "req-page-3", "req-page-4"]
+        .iter()
+        .enumerate()
+    {
+        create_organization(&pic, canister, alice, &format!("Farm {index}"), key)
+            .expect("organization");
+    }
+    let organizations =
+        organization_audit(&pic, canister, alice, "org-0000000000000000", None, Some(1))
+            .expect("read one");
+
+    // Walk the caller's own audit with a page size of one and collect sequences.
+    let mut sequences: Vec<u64> = Vec::new();
+    let mut cursor: Option<u64> = None;
+    let mut pages = 0;
+    loop {
+        let page = my_audit(&pic, canister, alice, cursor, Some(1)).expect("page");
+        sequences.extend(page.entries.iter().map(|entry| entry.sequence));
+        pages += 1;
+        assert!(pages < 20, "paging must terminate");
+        match page.next_after_sequence {
+            Some(next) => cursor = Some(next),
+            None => break,
+        }
+    }
+
+    let mut expected: Vec<u64> = (0..5).collect();
+    expected.sort_unstable();
+    assert_eq!(
+        sequences, expected,
+        "every one of the five audit records was returned exactly once, in order"
+    );
+    assert_eq!(
+        organizations.entries.len(),
+        1,
+        "a limit of one is honoured for the organization scope too"
+    );
+}
+
+#[test]
+fn a_caller_only_sees_their_own_records_in_the_self_audit() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    let bob = user(b"bob");
+    create_profile(&pic, canister, alice);
+    create_profile(&pic, canister, bob);
+    create_organization(&pic, canister, bob, "Kokonut North", "req-self-b")
+        .expect("bob organization");
+
+    let alice_page = my_audit(&pic, canister, alice, None, Some(100)).expect("alice self audit");
+
+    assert!(
+        alice_page.entries.iter().all(|entry| entry.actor == alice),
+        "the self audit must not surface another principal's records"
+    );
+    assert_eq!(alice_page.entries.len(), 1, "alice created one profile");
+    assert_eq!(alice_page.entries[0].action, "profile_created");
+}
+
+#[test]
+fn an_audit_page_rejects_a_bad_limit() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    create_profile(&pic, canister, alice);
+
+    assert!(matches!(
+        my_audit(&pic, canister, alice, None, Some(0)),
+        Err(CoreError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        my_audit(&pic, canister, alice, None, Some(1_000)),
+        Err(CoreError::InvalidInput(_))
+    ));
+}

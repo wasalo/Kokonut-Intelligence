@@ -18,7 +18,7 @@ maps candidate and reference assets that remain during migration.
 | ICP-03 | Candid contract and generated TS bindings | `../../../canisters/kokonut-core/kokonut_core.did`, `../../../apps/frontend/packages/icp-client/src/generated/` |
 | ICP-04 | Stable-memory identity, organization and audit records, and the versioned record contract | `../../../rust/canisters/kokonut-core/src/`, `../../../rust/crates/kokonut-storage/` |
 | ICP-05 | Internet Identity client and actor construction | `../../../apps/frontend/packages/icp-client/src/` |
-| ICP-06 | Principal profile, organization owner membership and caller-derived authorization | `../../../rust/crates/kokonut-identity/`, `../../../rust/crates/kokonut-policy/`, `../../../rust/canisters/kokonut-core/src/` |
+| ICP-06 | Principal profile, organization owner membership, caller-derived authorization and a scoped audit read path | `../../../rust/crates/kokonut-identity/`, `../../../rust/crates/kokonut-policy/`, `../../../rust/canisters/kokonut-core/src/` |
 
 This tranche creates the source foundation for a small authenticated identity
 vertical slice. It does not deploy canisters, change the existing production
@@ -55,8 +55,8 @@ routes, migrate candidate data, or claim the Adelphi pilot is accepted.
 
 | Layer | Status |
 |---|---|
-| Pure Rust unit tests | `kokonut-policy`: nine authorization tests. `kokonut-storage`: eighteen tests for the record contract. `kokonut-identity`: five tests for the version 1 to 2 audit migration. `kokonut_core`: five canister unit tests including a real sweep over stored version 1 bytes. |
-| PocketIC integration tests | Nine tests in `rust/canisters/kokonut-core/tests/upgrade_persistence.rs`: install, caller identity, cross-tenant denial, idempotency, input validation, upgrade persistence, the storage version contract, migration-cursor durability and post-sweep writes. |
+| Pure Rust unit tests | `kokonut-policy`: nine authorization tests. `kokonut-storage`: eighteen tests for the record contract. `kokonut-identity`: five tests for the version 1 to 2 audit migration. `kokonut_core`: ten canister unit tests including a real sweep over stored version 1 bytes and the audit paging arithmetic. |
+| PocketIC integration tests | Fifteen tests in `rust/canisters/kokonut-core/tests/upgrade_persistence.rs`: install, caller identity, cross-tenant denial, idempotency, input validation, upgrade persistence, the storage version contract, migration-cursor durability, post-sweep writes, and the scoped audit read path. |
 | Migration contract | Strict reject of unknown versions, ordered chain, bounded resumable sweep and durable cursor, all unit tested; the canister sweep is tested end to end on stored version 1 records. |
 | Frontend tests | Not present for `@kokonut/icp-client`; only typecheck and build are gated. |
 
@@ -69,9 +69,13 @@ ICP CLI, `dfx` or Docker.
 - No upgrade test starts from a genuinely older *installed* Wasm, because no
   pre-migration build is published. Migration is proven instead by stored
   version 1 fixtures going through the canister's real sweep.
-- There is no read path for audit events yet, so audit append behavior is
-  asserted through the record bytes and the migration cursor rather than a
-  public query. Adding an audit query is the natural next increment.
+- The audit read path is authorized per organization, but there is no
+  per-subject index: a page walks the global sequence and filters, bounded by
+  `AUDIT_SCAN_BUDGET`. That is correct and bounded but does linear work per page;
+  a secondary index keyed by subject is the next step if audit volume grows.
+- Audit reads are update calls (ADR-ICP-009), so they are not certifiable by a
+  browser today. Serving them as certified queries needs a reviewed
+  certified-data design.
 - Only audit records have a version 2 layout. Profile, organization, membership
   and idempotency records remain at version 1 and have no migration step.
 

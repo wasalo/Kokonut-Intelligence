@@ -7,13 +7,17 @@ import { createIcpActor, type IcpActorOptions } from "./actor";
 
 export type KokonutCoreActor = ActorSubclass<_SERVICE>;
 export type {
+  AuditEntry,
+  AuditPage,
   CoreError,
   Membership,
   Organization,
   Profile,
+  ResultAuditPage,
   ResultMembership,
   ResultOrganization,
   ResultProfile,
+  StorageState,
   _SERVICE,
 } from "./generated/declarations/kokonut_core.did";
 

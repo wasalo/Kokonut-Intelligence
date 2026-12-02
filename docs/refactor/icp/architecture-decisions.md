@@ -157,6 +157,31 @@ governance.
 **Reason and consequences:** The current work can compile without creating a
 live control plane or operating-cost commitment.
 
+## ADR-ICP-008b — Audit read authorization
+
+**Status:** Accepted for the identity foundation  
+**Decision:** Audit history is organization-private. It is served by two update
+calls, `list_organization_audit(organization_id, after, limit)` and
+`list_my_audit(after, limit)`, never by a query. Authorization uses the same
+recorded membership check as every other organization read, and an
+unauthorized caller receives `NotFound` so organization existence is not
+disclosed. A page is bounded by a maximum page size of 100 and a hard scan
+budget of 512 stored records; the cursor advances by the last record
+*examined*, not the last record returned, so a page with few matches still
+makes progress. Scope is derived from the record's subject, not from the
+caller's claims: an organization page contains only events whose subject is
+that organization, and the self audit contains only events the caller produced
+or events about the caller's own profile.  
+**Alternatives:** Serve audit from a query for latency; paginate by matched
+records only; authorize from an optional `organization_id` argument without a
+membership lookup; expose a global audit feed.  
+**Reason and consequences:** Query responses can be observed or replayed outside
+the UI that requested them, so private history uses authenticated update calls
+until a certified-data design exists. Cursor semantics keep sparse filters from
+stalling or silently skipping records. There is no per-subject index yet, so
+each page does bounded linear work; adding an index is a performance change
+that does not alter this contract.
+
 ## ADR-ICP-009 — Certified public data
 
 **Status:** Accepted for initial API boundaries; projection inventory open  

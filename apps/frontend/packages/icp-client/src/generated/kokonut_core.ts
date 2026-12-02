@@ -51,6 +51,19 @@ function candid_none<T>(): [] {
 function record_opt_to_undefined<T>(arg: T | null): T | undefined {
     return arg == null ? undefined : arg;
 }
+export interface AuditEntry {
+    action: string;
+    actor: Principal;
+    occurred_at_ns: bigint;
+    subject_kind: string;
+    subject_id: string;
+    sequence: bigint;
+}
+export interface AuditPage {
+    next_after_sequence?: bigint;
+    scanned: number;
+    entries: Array<AuditEntry>;
+}
 export type CoreError = {
     __kind__: "UnsupportedRecordVersion";
     UnsupportedRecordVersion: number;
@@ -89,6 +102,13 @@ export interface Profile {
     created_at_ns: bigint;
     principal_id: Principal;
 }
+export type ResultAuditPage = {
+    __kind__: "Ok";
+    Ok: AuditPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+};
 export type ResultMembership = {
     __kind__: "Ok";
     Ok: Membership;
@@ -122,10 +142,12 @@ export interface kokonut_coreInterface {
     get_my_membership(arg0: string): Promise<ResultMembership>;
     get_my_organization(arg0: string): Promise<ResultOrganization>;
     get_my_profile(): Promise<ResultProfile>;
+    list_my_audit(arg0: bigint | null, arg1: number | null): Promise<ResultAuditPage>;
+    list_organization_audit(arg0: string, arg1: bigint | null, arg2: number | null): Promise<ResultAuditPage>;
     storage_state(): Promise<StorageState>;
     whoami(): Promise<Principal>;
 }
-import type { CoreError as _CoreError, Membership as _Membership, Organization as _Organization, Profile as _Profile, ResultMembership as _ResultMembership, ResultOrganization as _ResultOrganization, ResultProfile as _ResultProfile, StorageState as _StorageState } from "./declarations/kokonut_core.did";
+import type { AuditEntry as _AuditEntry, AuditPage as _AuditPage, CoreError as _CoreError, Membership as _Membership, Organization as _Organization, Profile as _Profile, ResultAuditPage as _ResultAuditPage, ResultMembership as _ResultMembership, ResultOrganization as _ResultOrganization, ResultProfile as _ResultProfile, StorageState as _StorageState } from "./declarations/kokonut_core.did";
 export class Kokonut_core implements kokonut_coreInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async create_my_profile(): Promise<ResultProfile> {
@@ -148,17 +170,31 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.get_my_profile();
         return from_candid_ResultProfile_n1(result);
     }
+    async list_my_audit(arg0: bigint | null, arg1: number | null): Promise<ResultAuditPage> {
+        const result = await this.actor.list_my_audit(to_candid_opt_n9(arg0), to_candid_opt_n10(arg1));
+        return from_candid_ResultAuditPage_n11(result);
+    }
+    async list_organization_audit(arg0: string, arg1: bigint | null, arg2: number | null): Promise<ResultAuditPage> {
+        const result = await this.actor.list_organization_audit(arg0, to_candid_opt_n9(arg1), to_candid_opt_n10(arg2));
+        return from_candid_ResultAuditPage_n11(result);
+    }
     async storage_state(): Promise<StorageState> {
         const result = await this.actor.storage_state();
-        return from_candid_StorageState_n9(result);
+        return from_candid_StorageState_n16(result);
     }
     async whoami(): Promise<Principal> {
         const result = await this.actor.whoami();
         return result;
     }
 }
+function from_candid_AuditPage_n13(value: _AuditPage): AuditPage {
+    return from_candid_record_n14(value);
+}
 function from_candid_CoreError_n3(value: _CoreError): CoreError {
     return from_candid_variant_n4(value);
+}
+function from_candid_ResultAuditPage_n11(value: _ResultAuditPage): ResultAuditPage {
+    return from_candid_variant_n12(value);
 }
 function from_candid_ResultMembership_n7(value: _ResultMembership): ResultMembership {
     return from_candid_variant_n8(value);
@@ -169,13 +205,28 @@ function from_candid_ResultOrganization_n5(value: _ResultOrganization): ResultOr
 function from_candid_ResultProfile_n1(value: _ResultProfile): ResultProfile {
     return from_candid_variant_n2(value);
 }
-function from_candid_StorageState_n9(value: _StorageState): StorageState {
-    return from_candid_record_n10(value);
+function from_candid_StorageState_n16(value: _StorageState): StorageState {
+    return from_candid_record_n17(value);
 }
-function from_candid_opt_n11(value: [] | [bigint]): bigint | null {
+function from_candid_opt_n15(value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_record_n10(value: {
+function from_candid_record_n14(value: {
+    next_after_sequence: [] | [bigint];
+    scanned: number;
+    entries: Array<_AuditEntry>;
+}): {
+    next_after_sequence?: bigint;
+    scanned: number;
+    entries: Array<AuditEntry>;
+} {
+    return {
+        next_after_sequence: record_opt_to_undefined(from_candid_opt_n15(value.next_after_sequence)),
+        scanned: value.scanned,
+        entries: value.entries
+    };
+}
+function from_candid_record_n17(value: {
     current_record_version: number;
     migrated_through_sequence: [] | [bigint];
     first_supported_version: number;
@@ -188,10 +239,29 @@ function from_candid_record_n10(value: {
 } {
     return {
         current_record_version: value.current_record_version,
-        migrated_through_sequence: record_opt_to_undefined(from_candid_opt_n11(value.migrated_through_sequence)),
+        migrated_through_sequence: record_opt_to_undefined(from_candid_opt_n15(value.migrated_through_sequence)),
         first_supported_version: value.first_supported_version,
         migration_target_version: value.migration_target_version
     };
+}
+function from_candid_variant_n12(value: {
+    Ok: _AuditPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: AuditPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_AuditPage_n13(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n3(value.Err)
+    } : value;
 }
 function from_candid_variant_n2(value: {
     Ok: _Profile;
@@ -308,6 +378,12 @@ function from_candid_variant_n8(value: {
         __kind__: "Err",
         Err: from_candid_CoreError_n3(value.Err)
     } : value;
+}
+function to_candid_opt_n10(value: number | null): [] | [number] {
+    return value === null ? candid_none() : candid_some(value);
+}
+function to_candid_opt_n9(value: bigint | null): [] | [bigint] {
+    return value === null ? candid_none() : candid_some(value);
 }
 export interface CreateActorOptions {
     agent?: Agent;
