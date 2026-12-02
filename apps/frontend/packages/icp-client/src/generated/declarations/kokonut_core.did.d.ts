@@ -39,12 +39,19 @@ export type ResultOrganization = { 'Ok' : Organization } |
   { 'Err' : CoreError };
 export type ResultProfile = { 'Ok' : Profile } |
   { 'Err' : CoreError };
+export interface StorageState {
+  'current_record_version' : number,
+  'migrated_through_sequence' : [] | [bigint],
+  'first_supported_version' : number,
+  'migration_target_version' : number,
+}
 export interface _SERVICE {
   'create_my_profile' : ActorMethod<[], ResultProfile>,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
   'get_my_membership' : ActorMethod<[string], ResultMembership>,
   'get_my_organization' : ActorMethod<[string], ResultOrganization>,
   'get_my_profile' : ActorMethod<[], ResultProfile>,
+  'storage_state' : ActorMethod<[], StorageState>,
   'whoami' : ActorMethod<[], Principal>,
 }
 export declare const idlFactory: IDL.InterfaceFactory;

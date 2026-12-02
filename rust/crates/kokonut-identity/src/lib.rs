@@ -36,11 +36,219 @@ pub struct OrganizationCreatedReceipt {
     pub organization_id: String,
 }
 
+/// What an audit event is about.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum AuditSubjectKind {
+    Profile,
+    Organization,
+    Membership,
+    /// Recorded for subjects the writer could not classify. Migration never
+    /// guesses a kind it cannot derive deterministically.
+    Other,
+}
+
+/// Record version 2 replaced the free-form `subject_id` string with this typed
+/// subject, so an audit reader can tell an organization identifier from a
+/// principal without parsing the string and without a second lookup.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AuditSubject {
+    pub kind: AuditSubjectKind,
+    pub id: String,
+}
+
+impl AuditSubject {
+    pub fn organization(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Organization,
+            id: id.into(),
+        }
+    }
+
+    pub fn profile(principal: Principal) -> Self {
+        Self {
+            kind: AuditSubjectKind::Profile,
+            id: principal.to_text(),
+        }
+    }
+}
+
+/// Append-only audit record. Version 2 layout; see [`legacy::AuditEventV1`] for
+/// the previous layout and `AuditEventV1ToV2` for the migration.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct AuditEvent {
     pub sequence: u64,
     pub actor: Principal,
     pub action: String,
-    pub subject_id: String,
+    pub subject: AuditSubject,
     pub occurred_at_ns: u64,
+}
+
+/// Previously persisted layouts.
+///
+/// These types exist only so a bounded migration can read what older builds
+/// wrote. Do not use them for new records or for application reads. See
+/// ADR-ICP-003 and `docs/refactor/icp/README.md`.
+pub mod legacy {
+    use super::*;
+
+    /// Record version 1 audit event: the subject was an untyped string that
+    /// held either an organization id or a principal text.
+    #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+    pub struct AuditEventV1 {
+        pub sequence: u64,
+        pub actor: Principal,
+        pub action: String,
+        pub subject_id: String,
+        pub occurred_at_ns: u64,
+    }
+
+    impl AuditEventV1 {
+        /// Classifies a version 1 subject deterministically.
+        ///
+        /// The action name is authoritative because the canister is the only
+        /// writer of these records. Anything unrecognised becomes
+        /// [`AuditSubjectKind::Other`] rather than a guess.
+        pub fn subject_kind(&self) -> AuditSubjectKind {
+            match self.action.as_str() {
+                "profile_created" => AuditSubjectKind::Profile,
+                "organization_created" => AuditSubjectKind::Organization,
+                _ => AuditSubjectKind::Other,
+            }
+        }
+
+        pub fn into_current(self) -> AuditEvent {
+            let kind = self.subject_kind();
+            AuditEvent {
+                sequence: self.sequence,
+                actor: self.actor,
+                action: self.action,
+                subject: AuditSubject {
+                    kind,
+                    id: self.subject_id,
+                },
+                occurred_at_ns: self.occurred_at_ns,
+            }
+        }
+    }
+}
+
+/// Ordered migration steps for the identity domain's stored records.
+///
+/// The ordering here is the record version history. Append a step when the
+/// layout changes; never edit or reorder an existing one.
+pub fn audit_migration_steps() -> Vec<&'static dyn kokonut_storage::RecordMigration> {
+    vec![&AuditEventV1ToV2]
+}
+
+/// Record version 1 -> 2 for [`legacy::AuditEventV1`].
+pub struct AuditEventV1ToV2;
+
+impl kokonut_storage::RecordMigration for AuditEventV1ToV2 {
+    fn source_version(&self) -> u16 {
+        1
+    }
+
+    fn migrate_value(
+        &self,
+        payload: ciborium::value::Value,
+    ) -> Result<ciborium::value::Value, kokonut_storage::StorageError> {
+        let legacy: legacy::AuditEventV1 = kokonut_storage::value_into(payload)?;
+        kokonut_storage::value_from(&legacy.into_current())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kokonut_storage::{
+        decode_current, encode_with_version, migrate_record, CURRENT_RECORD_VERSION,
+    };
+
+    fn principal() -> Principal {
+        Principal::self_authenticating(b"actor")
+    }
+
+    fn v1_event(action: &str, subject_id: &str) -> legacy::AuditEventV1 {
+        legacy::AuditEventV1 {
+            sequence: 7,
+            actor: principal(),
+            action: action.to_owned(),
+            subject_id: subject_id.to_owned(),
+            occurred_at_ns: 1_700_000_000_000_000_000,
+        }
+    }
+
+    #[test]
+    fn the_v1_to_v2_step_is_the_identity_domain_chain() {
+        let steps = audit_migration_steps();
+
+        assert_eq!(steps.len(), 1);
+        assert_eq!(steps[0].source_version(), 1);
+        assert_eq!(
+            steps[0].source_version() + 1,
+            CURRENT_RECORD_VERSION,
+            "the chain must end exactly at the current record version"
+        );
+    }
+
+    #[test]
+    fn an_organization_audit_event_migrates_with_an_organization_subject() {
+        let bytes =
+            encode_with_version(&v1_event("organization_created", "org-0000000000000001"), 1)
+                .expect("encode v1");
+
+        let migrated = migrate_record(&bytes, &audit_migration_steps())
+            .expect("migration succeeds")
+            .expect("a v1 record must be rewritten");
+        let event: AuditEvent = decode_current(&migrated).expect("decode v2");
+
+        assert_eq!(event.sequence, 7);
+        assert_eq!(event.action, "organization_created");
+        assert_eq!(event.subject.kind, AuditSubjectKind::Organization);
+        assert_eq!(event.subject.id, "org-0000000000000001");
+        assert_eq!(event.occurred_at_ns, 1_700_000_000_000_000_000);
+    }
+
+    #[test]
+    fn a_profile_audit_event_migrates_with_a_profile_subject() {
+        let principal_text = principal().to_text();
+        let bytes = encode_with_version(&v1_event("profile_created", &principal_text), 1)
+            .expect("encode v1");
+
+        let migrated = migrate_record(&bytes, &audit_migration_steps())
+            .unwrap()
+            .unwrap();
+        let event: AuditEvent = decode_current(&migrated).unwrap();
+
+        assert_eq!(event.subject.kind, AuditSubjectKind::Profile);
+        assert_eq!(event.subject.id, principal_text);
+    }
+
+    #[test]
+    fn an_unrecognised_action_migrates_to_other_instead_of_guessing() {
+        let bytes =
+            encode_with_version(&v1_event("something_new", "opaque-id"), 1).expect("encode");
+
+        let migrated = migrate_record(&bytes, &audit_migration_steps())
+            .unwrap()
+            .unwrap();
+        let event: AuditEvent = decode_current(&migrated).unwrap();
+
+        assert_eq!(event.subject.kind, AuditSubjectKind::Other);
+        assert_eq!(event.subject.id, "opaque-id");
+    }
+
+    #[test]
+    fn a_version_2_audit_event_is_not_rewritten() {
+        let current = AuditEvent {
+            sequence: 1,
+            actor: principal(),
+            action: "profile_created".to_owned(),
+            subject: AuditSubject::profile(principal()),
+            occurred_at_ns: 1,
+        };
+        let bytes = kokonut_storage::encode(&current).expect("encode v2");
+
+        assert_eq!(migrate_record(&bytes, &audit_migration_steps()), Ok(None));
+    }
 }

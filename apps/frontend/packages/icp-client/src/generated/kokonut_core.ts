@@ -110,15 +110,22 @@ export type ResultProfile = {
     __kind__: "Err";
     Err: CoreError;
 };
+export interface StorageState {
+    current_record_version: number;
+    migrated_through_sequence?: bigint;
+    first_supported_version: number;
+    migration_target_version: number;
+}
 export interface kokonut_coreInterface {
     create_my_profile(): Promise<ResultProfile>;
     create_organization(arg0: string, arg1: string): Promise<ResultOrganization>;
     get_my_membership(arg0: string): Promise<ResultMembership>;
     get_my_organization(arg0: string): Promise<ResultOrganization>;
     get_my_profile(): Promise<ResultProfile>;
+    storage_state(): Promise<StorageState>;
     whoami(): Promise<Principal>;
 }
-import type { CoreError as _CoreError, Membership as _Membership, Organization as _Organization, Profile as _Profile, ResultMembership as _ResultMembership, ResultOrganization as _ResultOrganization, ResultProfile as _ResultProfile } from "./declarations/kokonut_core.did";
+import type { CoreError as _CoreError, Membership as _Membership, Organization as _Organization, Profile as _Profile, ResultMembership as _ResultMembership, ResultOrganization as _ResultOrganization, ResultProfile as _ResultProfile, StorageState as _StorageState } from "./declarations/kokonut_core.did";
 export class Kokonut_core implements kokonut_coreInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async create_my_profile(): Promise<ResultProfile> {
@@ -141,6 +148,10 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.get_my_profile();
         return from_candid_ResultProfile_n1(result);
     }
+    async storage_state(): Promise<StorageState> {
+        const result = await this.actor.storage_state();
+        return from_candid_StorageState_n9(result);
+    }
     async whoami(): Promise<Principal> {
         const result = await this.actor.whoami();
         return result;
@@ -157,6 +168,30 @@ function from_candid_ResultOrganization_n5(value: _ResultOrganization): ResultOr
 }
 function from_candid_ResultProfile_n1(value: _ResultProfile): ResultProfile {
     return from_candid_variant_n2(value);
+}
+function from_candid_StorageState_n9(value: _StorageState): StorageState {
+    return from_candid_record_n10(value);
+}
+function from_candid_opt_n11(value: [] | [bigint]): bigint | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_record_n10(value: {
+    current_record_version: number;
+    migrated_through_sequence: [] | [bigint];
+    first_supported_version: number;
+    migration_target_version: number;
+}): {
+    current_record_version: number;
+    migrated_through_sequence?: bigint;
+    first_supported_version: number;
+    migration_target_version: number;
+} {
+    return {
+        current_record_version: value.current_record_version,
+        migrated_through_sequence: record_opt_to_undefined(from_candid_opt_n11(value.migrated_through_sequence)),
+        first_supported_version: value.first_supported_version,
+        migration_target_version: value.migration_target_version
+    };
 }
 function from_candid_variant_n2(value: {
     Ok: _Profile;

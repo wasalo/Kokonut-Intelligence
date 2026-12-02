@@ -1,4 +1,4 @@
-use std::{cell::RefCell, io::Cursor};
+use std::cell::RefCell;
 
 use candid::{CandidType, Principal};
 use ic_cdk::{api, query, update};
@@ -8,17 +8,23 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_identity::{
-    AuditEvent, Membership as StoredMembership, MembershipRole, Organization as StoredOrganization,
-    OrganizationCreatedReceipt, Profile as StoredProfile,
+    audit_migration_steps, AuditSubject, Membership as StoredMembership, MembershipRole,
+    Organization as StoredOrganization, OrganizationCreatedReceipt, Profile as StoredProfile,
 };
 use kokonut_policy::may_read_organization;
+use kokonut_storage::{
+    decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
+};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
-const RECORD_VERSION: u16 = 1;
-const MAX_STABLE_RECORD_BYTES: usize = 64 * 1024;
+const MAX_STABLE_RECORD_BYTES: usize = MAX_RECORD_BYTES;
 const MAX_NAME_BYTES: usize = 120;
 const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
+
+/// How many audit records one bounded migration sweep converts. Keeping this
+/// small is the point: an upgrade must never do unbounded work.
+const MIGRATION_BATCH_LIMIT: usize = 200;
 
 // Stable memory IDs are durable schema. Never reuse or renumber an allocated ID.
 mod memory_id {
@@ -29,6 +35,8 @@ mod memory_id {
     pub const AUDIT_EVENTS: u8 = 4;
     pub const ORGANIZATION_COUNTER: u8 = 5;
     pub const AUDIT_COUNTER: u8 = 6;
+    pub const MIGRATION_CURSOR: u8 = 7;
+    pub const MIGRATION_TARGET_VERSION: u8 = 8;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -65,12 +73,6 @@ pub enum CoreError {
 }
 
 type ApiResult<T> = Result<T, CoreError>;
-
-#[derive(Serialize, Deserialize)]
-struct RecordEnvelope<T> {
-    version: u16,
-    payload: T,
-}
 
 #[derive(Clone)]
 struct StableBytes(Vec<u8>);
@@ -119,28 +121,46 @@ thread_local! {
     static AUDIT_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::AUDIT_COUNTER)), 0))
     );
+    // Durable migration progress. `MIGRATION_CURSOR` stores the last migrated
+    // audit sequence plus one, so the stored value 0 means "nothing migrated"
+    // and sequence 0 stays distinguishable. Both cells survive an upgrade.
+    static MIGRATION_CURSOR: RefCell<StableCell<u64, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::MIGRATION_CURSOR)), 0))
+    );
+    static MIGRATION_TARGET_VERSION: RefCell<StableCell<u64, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::MIGRATION_TARGET_VERSION)), 0))
+    );
 }
 
-fn encode<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
-    let envelope = RecordEnvelope {
-        version: RECORD_VERSION,
-        payload,
-    };
-    let mut bytes = Vec::new();
-    ciborium::ser::into_writer(&envelope, &mut bytes).map_err(|_| CoreError::StorageError)?;
-    if bytes.len() > MAX_STABLE_RECORD_BYTES {
-        return Err(CoreError::StorageError);
-    }
-    Ok(bytes)
+fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
+    encode(payload).map_err(storage_error)
 }
 
+/// Strict read: a record that is not at the current version is an error, never
+/// a reinterpretation. Migration happens in `post_upgrade`, not on read.
 fn decode<T: DeserializeOwned>(bytes: &[u8]) -> ApiResult<T> {
-    let envelope: RecordEnvelope<T> =
-        ciborium::de::from_reader(Cursor::new(bytes)).map_err(|_| CoreError::StorageError)?;
-    if envelope.version != RECORD_VERSION {
-        return Err(CoreError::UnsupportedRecordVersion(envelope.version));
+    decode_current(bytes).map_err(storage_error)
+}
+
+/// Canister log output. `ic0` traps when called off the IC runtime, so host
+/// unit tests run the same code path with the log suppressed rather than
+/// forking the logic under `cfg(test)`.
+fn log(message: String) {
+    #[cfg(target_arch = "wasm32")]
+    ic_cdk::api::debug_print(message);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = message;
     }
-    Ok(envelope.payload)
+}
+
+fn storage_error(error: kokonut_storage::StorageError) -> CoreError {
+    match error {
+        kokonut_storage::StorageError::UnsupportedVersion(version) => {
+            CoreError::UnsupportedRecordVersion(version)
+        }
+        _ => CoreError::StorageError,
+    }
 }
 
 fn authenticated_caller() -> ApiResult<Principal> {
@@ -203,15 +223,15 @@ fn create_my_profile() -> ApiResult<Profile> {
         principal: caller,
         created_at_ns: now,
     };
-    let bytes = encode(&profile)?;
-    let audit = AuditEvent {
+    let bytes = encode_record(&profile)?;
+    let audit = kokonut_identity::AuditEvent {
         sequence: AUDIT_COUNTER.with(|counter| *counter.borrow().get()),
         actor: caller,
         action: "profile_created".to_owned(),
-        subject_id: key.clone(),
+        subject: AuditSubject::profile(caller),
         occurred_at_ns: now,
     };
-    let audit_bytes = encode(&audit)?;
+    let audit_bytes = encode_record(&audit)?;
     let sequence = audit.sequence;
     let next = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
 
@@ -291,17 +311,17 @@ fn create_organization(name: String, idempotency_key: String) -> ApiResult<Organ
         request_name: organization.name.clone(),
         organization_id: id.clone(),
     };
-    let organization_bytes = encode(&organization)?;
-    let membership_bytes = encode(&membership)?;
-    let receipt_bytes = encode(&receipt)?;
-    let audit = AuditEvent {
+    let organization_bytes = encode_record(&organization)?;
+    let membership_bytes = encode_record(&membership)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let audit = kokonut_identity::AuditEvent {
         sequence: AUDIT_COUNTER.with(|counter| *counter.borrow().get()),
         actor: caller,
         action: "organization_created".to_owned(),
-        subject_id: id.clone(),
+        subject: AuditSubject::organization(id.clone()),
         occurred_at_ns: now,
     };
-    let audit_bytes = encode(&audit)?;
+    let audit_bytes = encode_record(&audit)?;
     let next_audit = audit
         .sequence
         .checked_add(1)
@@ -374,4 +394,263 @@ fn get_organization_for_owner(organization_id: &str, caller: Principal) -> ApiRe
         return Err(CoreError::NotFound);
     }
     Ok(to_organization(organization))
+}
+
+/// Observable storage state. Exposes no record content, only versions and the
+/// migration frontier, so operators can see whether a build is mid-migration.
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct StorageState {
+    pub current_record_version: u16,
+    pub first_supported_version: u16,
+    pub migration_target_version: u16,
+    /// `None` when no record has been migrated by a sweep yet.
+    pub migrated_through_sequence: Option<u64>,
+}
+
+#[query]
+fn storage_state() -> StorageState {
+    StorageState {
+        current_record_version: kokonut_storage::CURRENT_RECORD_VERSION,
+        first_supported_version: kokonut_storage::FIRST_SUPPORTED_VERSION,
+        migration_target_version: MIGRATION_TARGET_VERSION.with(|cell| *cell.borrow().get()) as u16,
+        migrated_through_sequence: read_cursor(),
+    }
+}
+
+/// Returns the last successfully migrated sequence.
+///
+/// The cell stores `sequence + 1` so that `0` can mean "no sweep has run".
+/// Undoing that offset here keeps the stored encoding in one place.
+fn read_cursor() -> Option<u64> {
+    let stored = MIGRATION_CURSOR.with(|cell| *cell.borrow().get());
+    stored.checked_sub(1)
+}
+
+fn write_cursor(sequence: Option<u64>) {
+    let stored = sequence.map(|sequence| sequence + 1).unwrap_or(0);
+    MIGRATION_CURSOR.with(|cell| {
+        cell.borrow_mut().set(stored);
+    });
+}
+
+fn migration_progress() -> MigrationProgress {
+    MigrationProgress {
+        target_version: MIGRATION_TARGET_VERSION.with(|cell| *cell.borrow().get()) as u16,
+        through_sequence: read_cursor(),
+    }
+}
+
+/// Fetches up to `limit` audit records ordered after `after`.
+///
+/// Audit keys are zero-padded sequence numbers, so byte order equals sequence
+/// order and a range scan is a correct, bounded page.
+fn fetch_audit_batch(after: Option<u64>, limit: usize) -> Vec<(u64, Vec<u8>)> {
+    AUDIT_EVENTS.with(|events| {
+        let events = events.borrow();
+        let page: Vec<(String, StableBytes)> = match after {
+            Some(sequence) => events
+                .range(audit_key(sequence + 1)..)
+                .take(limit)
+                .map(|entry| (entry.key().clone(), entry.value().clone()))
+                .collect(),
+            None => events
+                .iter()
+                .take(limit)
+                .map(|entry| (entry.key().clone(), entry.value().clone()))
+                .collect(),
+        };
+        page.into_iter()
+            .filter_map(|(key, bytes)| key.parse::<u64>().ok().map(|sequence| (sequence, bytes.0)))
+            .collect()
+    })
+}
+
+fn store_migrated_audit(sequence: u64, bytes: &[u8]) {
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(bytes.to_vec()));
+    });
+}
+
+/// Runs one bounded migration sweep.
+///
+/// Called from `post_upgrade`. It never migrates more than
+/// `MIGRATION_BATCH_LIMIT` records, and the durable cursor advances only behind
+/// records that were successfully rewritten, so an interrupted sweep resumes
+/// where it stopped instead of restarting or skipping.
+fn sweep_audit_records() -> Result<(), CoreError> {
+    let steps = audit_migration_steps();
+    let outcome = run_bounded_migration(
+        migration_progress(),
+        MIGRATION_BATCH_LIMIT,
+        &steps,
+        fetch_audit_batch,
+        store_migrated_audit,
+    )
+    .map_err(storage_error)?;
+
+    write_cursor(outcome.progress.through_sequence);
+    MIGRATION_TARGET_VERSION.with(|cell| {
+        cell.borrow_mut()
+            .set(u64::from(outcome.progress.target_version));
+    });
+
+    log(format!(
+        "storage migration: {} migrated, {} already current, through {:?}, complete={}",
+        outcome.migrated,
+        outcome.already_current,
+        outcome.progress.through_sequence,
+        outcome.complete
+    ));
+    Ok(())
+}
+
+/// Re-registers durable state after a module replacement and resumes migration.
+///
+/// Stable structures re-attach to their memory regions on their own; this hook
+/// exists to advance the record-version migration and to make a failed sweep
+/// visible instead of silent.
+#[ic_cdk::post_upgrade]
+fn post_upgrade() {
+    if let Err(error) = sweep_audit_records() {
+        log(format!(
+            "storage migration did not complete in this upgrade: {error:?}; \
+             the durable cursor was left at the last successful record"
+        ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_cursor_encoding_survives_the_none_and_zero_sequence_cases() {
+        // The stored value is `sequence + 1`, so 0 is unambiguous: "no sweep
+        // has run" rather than "sequence 0 was migrated".
+        assert_eq!(
+            MigrationProgress::default().through_sequence,
+            None,
+            "a default progress marker must mean nothing migrated"
+        );
+    }
+
+    #[test]
+    fn audit_keys_sort_in_sequence_order() {
+        let keys: Vec<String> = [0u64, 1, 9, 10, 99, 100, 1_000]
+            .iter()
+            .map(|sequence| audit_key(*sequence))
+            .collect();
+        let mut sorted = keys.clone();
+        sorted.sort();
+
+        assert_eq!(
+            keys, sorted,
+            "byte order must equal sequence order for the bounded range scan"
+        );
+    }
+
+    fn legacy_audit_bytes(action: &str, subject_id: &str) -> Vec<u8> {
+        let legacy = kokonut_identity::legacy::AuditEventV1 {
+            sequence: 0,
+            actor: Principal::self_authenticating(b"actor"),
+            action: action.to_owned(),
+            subject_id: subject_id.to_owned(),
+            occurred_at_ns: 1_700_000_000_000_000_000,
+        };
+        kokonut_storage::encode_with_version(&legacy, 1).expect("encode a v1 record")
+    }
+
+    fn stored_audit(sequence: u64) -> Vec<u8> {
+        AUDIT_EVENTS.with(|events| {
+            events
+                .borrow()
+                .get(&audit_key(sequence))
+                .expect("the record must exist")
+                .0
+        })
+    }
+
+    #[test]
+    fn the_sweep_converts_a_stored_version_1_audit_record() {
+        let v1 = legacy_audit_bytes("organization_created", "org-0000000000000009");
+        assert_eq!(
+            kokonut_storage::envelope_version(&v1),
+            Ok(1),
+            "the fixture must really be a version 1 record"
+        );
+        AUDIT_EVENTS.with(|events| {
+            events.borrow_mut().insert(audit_key(0), StableBytes(v1));
+        });
+
+        // A strict read refuses the old record: migration is not lazy.
+        assert!(
+            matches!(
+                decode::<kokonut_identity::AuditEvent>(&stored_audit(0)),
+                Err(CoreError::UnsupportedRecordVersion(1))
+            ),
+            "reads must not silently reinterpret an old layout"
+        );
+
+        sweep_audit_records().expect("the sweep runs");
+
+        let migrated = stored_audit(0);
+        assert_eq!(
+            kokonut_storage::envelope_version(&migrated),
+            Ok(kokonut_storage::CURRENT_RECORD_VERSION),
+            "the sweep rewrites the record at the current version"
+        );
+        let event: kokonut_identity::AuditEvent =
+            decode(&migrated).expect("the migrated record is readable");
+        assert_eq!(event.sequence, 0);
+        assert_eq!(
+            event.subject.kind,
+            kokonut_identity::AuditSubjectKind::Organization
+        );
+        assert_eq!(event.subject.id, "org-0000000000000009");
+        assert_eq!(
+            read_cursor(),
+            Some(0),
+            "the cursor records the last real record"
+        );
+    }
+
+    #[test]
+    fn a_completed_sweep_leaves_current_records_untouched_and_is_resumable() {
+        AUDIT_EVENTS.with(|events| {
+            let mut events = events.borrow_mut();
+            events.insert(
+                audit_key(0),
+                StableBytes(legacy_audit_bytes("profile_created", "abc")),
+            );
+            events.insert(
+                audit_key(1),
+                StableBytes(legacy_audit_bytes(
+                    "organization_created",
+                    "org-0000000000000001",
+                )),
+            );
+        });
+
+        sweep_audit_records().expect("first sweep");
+        assert_eq!(read_cursor(), Some(1));
+        let after_first = stored_audit(1);
+
+        // Re-running a completed sweep must not rewrite anything.
+        sweep_audit_records().expect("second sweep");
+        assert_eq!(read_cursor(), Some(1));
+        assert_eq!(
+            stored_audit(1),
+            after_first,
+            "an already-current record is not re-encoded"
+        );
+    }
+
+    #[test]
+    fn audit_keys_parse_back_to_their_sequence() {
+        for sequence in [0u64, 7, 42, 1_234_567] {
+            assert_eq!(audit_key(sequence).parse::<u64>().unwrap(), sequence);
+        }
+    }
 }

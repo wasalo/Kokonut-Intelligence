@@ -17,7 +17,7 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
-use kokonut_core::{CoreError, Membership, Organization, Profile};
+use kokonut_core::{CoreError, Membership, Organization, Profile, StorageState};
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
 
@@ -359,5 +359,102 @@ fn invalid_input_is_rejected_before_any_state_is_written() {
     assert!(
         retry.is_ok(),
         "a rejected request must not poison later valid requests, got {retry:?}"
+    );
+}
+
+// --- storage version contract ------------------------------------------------
+
+fn storage_state(pic: &PocketIc, canister: Principal, caller: Principal) -> StorageState {
+    query::<StorageState>(pic, canister, caller, "storage_state", unit_args())
+}
+
+#[test]
+fn a_fresh_install_reports_the_storage_version_contract() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+
+    let state = storage_state(&pic, canister, Principal::anonymous());
+
+    assert_eq!(
+        state.current_record_version,
+        kokonut_storage::CURRENT_RECORD_VERSION,
+        "the canister must advertise the version every new record is written at"
+    );
+    assert_eq!(
+        state.first_supported_version,
+        kokonut_storage::FIRST_SUPPORTED_VERSION
+    );
+    assert_eq!(
+        state.migrated_through_sequence, None,
+        "nothing has been migrated before the first sweep"
+    );
+}
+
+#[test]
+fn the_migration_cursor_survives_an_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let alice = user(b"alice");
+    create_profile(&pic, canister, alice);
+    create_organization(&pic, canister, alice, "Adelphi", "req-migrate-1").expect("organization");
+
+    // The first upgrade runs a bounded sweep, which advances the durable
+    // cursor past the audit records written before it.
+    pic.upgrade_canister(canister, wasm.clone(), unit_args(), None)
+        .expect("first upgrade runs the post_upgrade sweep");
+
+    let after_first = storage_state(&pic, canister, alice);
+    assert_eq!(
+        after_first.migrated_through_sequence,
+        Some(1),
+        "two audit events exist (sequence 0 and 1), so the cursor must end at 1"
+    );
+    assert_eq!(
+        after_first.migration_target_version,
+        kokonut_storage::CURRENT_RECORD_VERSION
+    );
+
+    // A second upgrade must re-read the persisted cursor, not reset it.
+    pic.upgrade_canister(canister, wasm, unit_args(), None)
+        .expect("second upgrade");
+    let after_second = storage_state(&pic, canister, alice);
+
+    assert_eq!(
+        after_second.migrated_through_sequence, after_first.migrated_through_sequence,
+        "the migration cursor must survive a module replacement"
+    );
+
+    // The records written before the sweeps are still readable, which is what
+    // makes the cursor meaningful rather than decorative.
+    assert!(get_organization(&pic, canister, alice, "org-0000000000000000").is_ok());
+}
+
+#[test]
+fn records_written_after_a_sweep_are_readable_without_another_sweep() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let alice = user(b"alice");
+    create_profile(&pic, canister, alice);
+
+    pic.upgrade_canister(canister, wasm, unit_args(), None)
+        .expect("upgrade");
+    let cursor_after_first = storage_state(&pic, canister, alice).migrated_through_sequence;
+
+    // Write at the current version after the sweep has already run.
+    let organization =
+        create_organization(&pic, canister, alice, "Kokonut North", "req-post-sweep-1")
+            .expect("organization after the sweep");
+
+    assert!(
+        get_organization(&pic, canister, alice, &organization.id).is_ok(),
+        "a record written after the sweep must be readable immediately; \
+         reads are strict and never migrate on the fly"
+    );
+    assert_eq!(
+        storage_state(&pic, canister, alice).migrated_through_sequence,
+        cursor_after_first,
+        "a post-sweep write must not move the migration cursor"
     );
 }

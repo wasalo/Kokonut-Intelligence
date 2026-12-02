@@ -43,6 +43,12 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Membership,
     'Err' : CoreError,
   });
+  const StorageState = IDL.Record({
+    'current_record_version' : IDL.Nat16,
+    'migrated_through_sequence' : IDL.Opt(IDL.Nat64),
+    'first_supported_version' : IDL.Nat16,
+    'migration_target_version' : IDL.Nat16,
+  });
   
   return IDL.Service({
     'create_my_profile' : IDL.Func([], [ResultProfile], []),
@@ -54,6 +60,7 @@ export const idlFactory = ({ IDL }) => {
     'get_my_membership' : IDL.Func([IDL.Text], [ResultMembership], []),
     'get_my_organization' : IDL.Func([IDL.Text], [ResultOrganization], []),
     'get_my_profile' : IDL.Func([], [ResultProfile], []),
+    'storage_state' : IDL.Func([], [StorageState], ['query']),
     'whoami' : IDL.Func([], [IDL.Principal], ['query']),
   });
 };

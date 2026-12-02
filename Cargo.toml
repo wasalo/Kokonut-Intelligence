@@ -4,6 +4,7 @@ members = [
   "rust/canisters/kokonut-core",
   "rust/crates/kokonut-identity",
   "rust/crates/kokonut-policy",
+  "rust/crates/kokonut-storage",
 ]
 
 [workspace.package]

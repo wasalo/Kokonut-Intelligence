@@ -49,6 +49,42 @@ hooks. CBOR keeps storage representation separate from the public Candid
 contract. Memory IDs and serialization envelopes become durable interfaces
 and require CI checks and upgrade fixtures.
 
+**Implementation status (record version 2):** the contract now lives in the
+`kokonut-storage` crate, which has no `ic-cdk` dependency so the rules are unit
+tested without a replica:
+
+- `RecordEnvelope { version, payload }` in CBOR; `CURRENT_RECORD_VERSION` and
+  `FIRST_SUPPORTED_VERSION` are the only places a version number is written.
+- Reads are strict. `decode_current` rejects any other version with
+  `UnsupportedVersion(version)`; nothing is reinterpreted and nothing migrates
+  on read.
+- Migrations are an ordered `RecordMigration` chain. `migrate_record` walks it
+  one version at a time, returns `Ok(None)` when a record is already current,
+  and reports `MissingMigrationStep` rather than skipping a gap.
+- `MigrationProgress.through_sequence` is an `Option`. A bare zero cursor would
+  be indistinguishable from "record zero was migrated" and would silently skip
+  the first record; this was caught by a sweep test.
+- `run_bounded_migration` migrates at most a batch, stores each record before
+  advancing the cursor, and returns `complete: false` on a full batch so the
+  caller knows more work is pending. A failing record stops the sweep without
+  advancing the cursor past it.
+- The canister stores the cursor in its own memory region (ID 7) and the
+  migration target in ID 8, encoded as `sequence + 1` so zero means "no sweep
+  has run". `post_upgrade` runs one bounded sweep of 200 audit records and logs
+  the outcome; a failed sweep leaves the cursor at the last good record.
+
+**Record version history:** version 1 stored an audit event with a free-form
+`subject_id`. Version 2 replaced it with `AuditSubject { kind, id }` so a reader
+can tell an organization identifier from a principal without a lookup. The
+version 1 layout is kept as `kokonut_identity::legacy::AuditEventV1` solely for
+the migration; the step classifies an action deterministically and falls back
+to `AuditSubjectKind::Other` rather than guessing a subject kind.
+
+**Open:** a full upgrade that starts from a genuinely older installed Wasm is
+not exercised, because no pre-migration build is published. The migration is
+proven by stored version 1 fixtures going through the canister's real sweep, and
+by the cursor surviving a module replacement.
+
 ## ADR-ICP-004 — Domain aggregate boundaries
 
 **Status:** Accepted for the first foundation slice  

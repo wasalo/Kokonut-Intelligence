@@ -1102,6 +1102,8 @@ name = "kokonut-identity"
 version = "0.1.0"
 dependencies = [
  "candid",
+ "ciborium",
+ "kokonut-storage",
  "serde",
 ]
 
@@ -1114,6 +1116,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-storage"
+version = "0.1.0"
+dependencies = [
+ "ciborium",
+ "serde",
+]
+
+[[package]]
 name = "kokonut_core"
 version = "0.1.0"
 dependencies = [
@@ -1123,6 +1133,7 @@ dependencies = [
  "ic-stable-structures",
  "kokonut-identity",
  "kokonut-policy",
+ "kokonut-storage",
  "pocket-ic",
  "serde",
 ]
