@@ -167,6 +167,16 @@ see, diagnose and reverse at that size. The policy agreed after this merge:
 | 2 | Required checks gain `ICP foundation / source-build` | ruleset | no |
 | 3 | Decide squash-only vs linear-history-off (F2) | ruleset + repo settings | no |
 | 4 | Add `CODEOWNERS` or set `require_code_owner_review: false` (F3) | config | no |
+
+**Item 4 is resolved in this PR.** `.github/CODEOWNERS` covers `rust/`,
+`canisters/`, `schemas/postgres/`, `contracts/`, `deploy/`, `.github/workflows/`,
+`services/gateway/`, `.env.sops`, `AGENTS.md`, `docs/refactor/icp/` and the
+Cargo/icp manifests, owned by `wasabinetwork` and `SyntropicAgent`. All 17
+patterns were verified to resolve on disk. GitHub reads CODEOWNERS from the base
+branch, so `require_code_owner_review` becomes a real gate only for PRs opened
+after this lands — it does not constrain the PR that adds the file.
+When you change a governed surface, expect a code owner approval, and get it
+last: `dismiss_stale_reviews_on_push` discards approvals on a later push.
 | 5 | Preflight prints regeneration commands for stale artifacts (F6) | source | no |
 | 6 | Codify the increment policy in `AGENTS.md` | docs | no |
 | 7 | Document required contexts and merge-method reality in `docs/ci.md` (F2, F4) | docs | no |
