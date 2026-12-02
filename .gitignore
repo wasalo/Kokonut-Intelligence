@@ -35,6 +35,8 @@ uploads/
 node_modules/
 dist/
 *.tsbuildinfo
+/.icp/cache/
+/target/
 /sdk/typescript/generated/
 
 # Cloudflare Wrangler and CLI local caches

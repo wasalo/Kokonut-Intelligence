@@ -1,0 +1,28 @@
+{
+  "name": "@kokonut/icp-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./auth": {
+      "types": "./src/auth.ts",
+      "default": "./src/auth.ts"
+    },
+    "./actor": {
+      "types": "./src/actor.ts",
+      "default": "./src/actor.ts"
+    },
+    "./core": {
+      "types": "./src/core.ts",
+      "default": "./src/core.ts"
+    }
+  },
+  "dependencies": {
+    "@icp-sdk/auth": "11.2.1",
+    "@icp-sdk/core": "6.1.3"
+  }
+}

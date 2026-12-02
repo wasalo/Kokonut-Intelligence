@@ -1,0 +1,3 @@
+canisters:
+  - canisters/kokonut-core
+  - canisters/kokonut-frontend

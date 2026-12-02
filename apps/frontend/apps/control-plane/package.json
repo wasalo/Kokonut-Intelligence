@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@kokonut/operator-client": "*",
+    "@kokonut/icp-client": "*",
     "@kokonut/ui": "*",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

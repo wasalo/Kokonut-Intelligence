@@ -1,0 +1,7 @@
+name: kokonut_core
+recipe:
+  type: "@dfinity/rust@v3.4.0"
+  configuration:
+    package: kokonut_core
+    shrink: true
+    candid: kokonut_core.did

@@ -1,0 +1,41 @@
+type ResultProfile = variant { Ok : Profile; Err : CoreError };
+type ResultOrganization = variant { Ok : Organization; Err : CoreError };
+type ResultMembership = variant { Ok : Membership; Err : CoreError };
+
+type Profile = record {
+  principal_id : principal;
+  created_at_ns : nat64;
+};
+
+type Organization = record {
+  id : text;
+  name : text;
+  owner : principal;
+  created_at_ns : nat64;
+};
+
+type Membership = record {
+  organization_id : text;
+  principal_id : principal;
+  role : text;
+  created_at_ns : nat64;
+};
+
+type CoreError = variant {
+  AnonymousCaller;
+  InvalidInput : text;
+  NotFound;
+  AlreadyExists;
+  IdempotencyConflict;
+  StorageError;
+  UnsupportedRecordVersion : nat16;
+};
+
+service : {
+  whoami : () -> (principal) query;
+  create_my_profile : () -> (ResultProfile);
+  get_my_profile : () -> (ResultProfile);
+  create_organization : (text, text) -> (ResultOrganization);
+  get_my_organization : (text) -> (ResultOrganization);
+  get_my_membership : (text) -> (ResultMembership);
+}

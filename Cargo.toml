@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+  "rust/canisters/kokonut-core",
+  "rust/crates/kokonut-identity",
+  "rust/crates/kokonut-policy",
+]
+
+[workspace.package]
+edition = "2021"
+license = "UNLICENSED"
+rust-version = "1.85"
+
+[workspace.dependencies]
+candid = "=0.10.20"
+ciborium = "=0.2.2"
+ic-cdk = "=0.19.0"
+ic-stable-structures = "=0.7.2"
+serde = { version = "=1.0.228", features = ["derive"] }

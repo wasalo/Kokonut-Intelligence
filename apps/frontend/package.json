@@ -16,6 +16,7 @@
     "build:control-plane": "vite build --config apps/control-plane/vite.config.ts",
     "deploy:control-plane": "npm run build:control-plane && wrangler deploy --config apps/control-plane/wrangler.jsonc",
     "deploy:control-plane:preview": "npm run build:control-plane && wrangler deploy --config apps/control-plane/wrangler.jsonc --env preview",
+    "generate:icp-bindings": "icp-bindgen --did-file ../../canisters/kokonut-core/kokonut_core.did --out-dir packages/icp-client/src/generated --force",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
@@ -25,7 +26,8 @@
     "@vitejs/plugin-react": "^6.1.2",
     "typescript": "7.0.2",
     "vite": "^8.3.0",
-    "wrangler": "4.148.0"
+    "wrangler": "4.148.0",
+    "@icp-sdk/bindgen": "0.4.1"
   },
   "allowScripts": {
     "esbuild@0.28.1": true,

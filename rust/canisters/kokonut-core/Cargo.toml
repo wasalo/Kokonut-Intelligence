@@ -1,0 +1,17 @@
+[package]
+name = "kokonut_core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+candid.workspace = true
+ciborium.workspace = true
+ic-cdk.workspace = true
+ic-stable-structures.workspace = true
+kokonut-identity = { path = "../../crates/kokonut-identity" }
+kokonut-policy = { path = "../../crates/kokonut-policy" }
+serde.workspace = true
