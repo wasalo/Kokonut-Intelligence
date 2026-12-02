@@ -15,3 +15,8 @@ ic-stable-structures.workspace = true
 kokonut-identity = { path = "../../crates/kokonut-identity" }
 kokonut-policy = { path = "../../crates/kokonut-policy" }
 serde.workspace = true
+
+[dev-dependencies]
+# PocketIC drives real canister install/upgrade cycles in tests/. The server
+# binary is not vendored; see scripts/ci-icp-pocket-ic.sh and POCKET_IC_BIN.
+pocket-ic = "=16.1.0"

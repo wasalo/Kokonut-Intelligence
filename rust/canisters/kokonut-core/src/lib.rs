@@ -31,13 +31,13 @@ mod memory_id {
     pub const AUDIT_COUNTER: u8 = 6;
 }
 
-#[derive(CandidType, Deserialize)]
+#[derive(CandidType, Deserialize, Debug)]
 pub struct Profile {
     pub principal_id: Principal,
     pub created_at_ns: u64,
 }
 
-#[derive(CandidType, Deserialize)]
+#[derive(CandidType, Deserialize, Debug)]
 pub struct Organization {
     pub id: String,
     pub name: String,
@@ -45,7 +45,7 @@ pub struct Organization {
     pub created_at_ns: u64,
 }
 
-#[derive(CandidType, Deserialize)]
+#[derive(CandidType, Deserialize, Debug)]
 pub struct Membership {
     pub organization_id: String,
     pub principal_id: Principal,
@@ -53,7 +53,7 @@ pub struct Membership {
     pub created_at_ns: u64,
 }
 
-#[derive(CandidType, Deserialize)]
+#[derive(CandidType, Deserialize, Debug)]
 pub enum CoreError {
     AnonymousCaller,
     InvalidInput(String),

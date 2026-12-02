@@ -12,6 +12,8 @@ Operational scripts for the Kokonut Intelligence platform. All shell scripts use
 | `install-coolify-service-secrets.py` | Decrypt `.env.sops` in memory and install secret values into root-owned, service-scoped Coolify env files without printing values | Manual, before candidate deploy |
 | `kernel-portability.py` | Print isolated AMD64/ARM64 evaluation build/readiness commands; see docs/refactor/portability-database.md | Manual |
 | `check-provider-boundaries.py` | Reject optional vendor imports outside declared adapters | CI, manual |
+| `ci-icp-pocket-ic.sh` | Provision the pinned PocketIC server and kokonut_core wasm, then run the Rust unit and canister acceptance tests | CI, manual |
+
 | `check-requirement-groups.py` | Keep candidate groups aligned with legacy dependency constraints | CI, manual |
 | `check-sdk-schema-parity.py` | Verify Python and TypeScript models include canonical columns for selected operational tables | CI, manual |
 | `setup.sh` | First-run bootstrap: prerequisites check, `.env` creation, data directories, infrastructure startup | Manual |

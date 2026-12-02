@@ -14,6 +14,7 @@ on:
       - "apps/frontend/package-lock.json"
       - "apps/frontend/packages/icp-client/**"
       - "apps/frontend/apps/control-plane/package.json"
+      - "scripts/ci-icp-pocket-ic.sh"
       - "docs/refactor/icp/**"
       - ".github/workflows/icp-foundation.yml"
   push:
@@ -29,6 +30,7 @@ on:
       - "apps/frontend/package-lock.json"
       - "apps/frontend/packages/icp-client/**"
       - "apps/frontend/apps/control-plane/package.json"
+      - "scripts/ci-icp-pocket-ic.sh"
       - "docs/refactor/icp/**"
       - ".github/workflows/icp-foundation.yml"
   workflow_dispatch:
@@ -83,10 +85,14 @@ jobs:
             --profile minimal --component rustfmt --component clippy \
             --target wasm32-unknown-unknown
 
-      - name: Check formatting, lints, compilation and unit tests
+      - name: Check formatting, lints and wasm compilation
         run: |
           cargo +${{ steps.toolchain.outputs.channel }} fmt --all -- --check
           cargo +${{ steps.toolchain.outputs.channel }} clippy --workspace --all-targets --locked -- -D warnings
           cargo +${{ steps.toolchain.outputs.channel }} clippy --workspace --target wasm32-unknown-unknown --locked -- -D warnings
           cargo +${{ steps.toolchain.outputs.channel }} check --workspace --target wasm32-unknown-unknown --locked
-          cargo +${{ steps.toolchain.outputs.channel }} test --workspace --locked
+
+      - name: Run unit and PocketIC canister tests
+        env:
+          RUSTUP_TOOLCHAIN: ${{ steps.toolchain.outputs.channel }}
+        run: ./scripts/ci-icp-pocket-ic.sh

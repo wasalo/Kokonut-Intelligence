@@ -179,10 +179,12 @@ cannot be treated as a safe deletion signal.
 #### Candidate acceptance checks mapped to ICP tests
 
 These are planned test cases, not evidence of existing ICP behavior. The Rust
-workspace has unit tests for `kokonut-policy` authorization decisions and is
-run with `cargo test` by `.github/workflows/icp-foundation.yml`, but it has no
-PocketIC integration tests and no canister-level test coverage, so every row
-below remains uncovered until implemented and run.
+workspace has unit tests for `kokonut-policy` and PocketIC canister tests for
+install, caller identity, cross-tenant denial, idempotency and upgrade
+persistence, run by `.github/workflows/icp-foundation.yml` through
+`scripts/ci-icp-pocket-ic.sh`. Every row below still remains uncovered: none of
+the listed domain capabilities is implemented yet, so there is nothing for
+these tests to assert against.
 
 | Candidate check | ICP target | Required ICP test assertion |
 |---|---|---|

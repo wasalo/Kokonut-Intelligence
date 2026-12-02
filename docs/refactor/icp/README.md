@@ -34,27 +34,40 @@ routes, migrate candidate data, or claim the Adelphi pilot is accepted.
   served with the required CORS headers, and sign-in has been verified end to
   end. Existing ZITADEL accounts are not automatically linked to II principals.
 - Mainnet canisters are not deployed by this implementation tranche.
-- The local environment currently has no `icp` CLI. Local replica, PocketIC,
-  stable-memory upgrade, canister-recipe, and browser sign-in acceptance
-  therefore remain open until the toolchain is provisioned and exercised.
+- The local environment has no `icp` CLI, so canister-recipe build/deploy
+  acceptance and browser sign-in remain open. PocketIC acceptance no longer
+  depends on it: `scripts/ci-icp-pocket-ic.sh` downloads the pinned PocketIC
+  server, builds the wasm and runs the canister tests without the ICP CLI.
 
 ## Progress
 
 | Gate | Status | Notes |
 |---|---|---|
 | ICP-00 | Source decisions recorded | ADR choices are documented; identity-origin and deployment details still require environment validation. |
-| ICP-01 | Source implemented; wasm compile passed locally | Workspace, pinned toolchain and lockfile are present. `cargo fmt`, `clippy -D warnings`, `check --target wasm32-unknown-unknown` and `test --workspace` pass locally. The workflow derives the toolchain from `rust-toolchain.toml` and runs the same four checks; CI has not run on this change yet. |
+| ICP-01 | Source implemented; local gates pass | Workspace, pinned toolchain and lockfile are present. `cargo fmt`, `clippy -D warnings` on host and wasm32, `check --target wasm32-unknown-unknown` and the full test suite pass locally. The workflow derives the toolchain from `rust-toolchain.toml` and runs the same checks; CI has not run on this change yet. |
 | ICP-02 | Manifests implemented; CLI acceptance open | Two canister manifests and project config are present. Local deploy/build acceptance remains open because the ICP CLI is unavailable. |
 | ICP-03 | Contract and generation implemented | Candid bindings regenerate cleanly and frontend typecheck passes locally; CI has not run on this change yet. |
-| ICP-04 | Source implemented; upgrade acceptance open | Stable-memory regions and versioned CBOR envelope are compiled. Persistence across upgrades is unverified. |
+| ICP-04 | Source implemented; upgrade persistence verified in PocketIC | Stable-memory regions and the versioned CBOR envelope are compiled. Two PocketIC tests upgrade the installed Wasm module and confirm that profile, organization, membership, idempotency receipts and the organization counter all survive. Behavior across a *schema* change and a bounded record migration is still unexercised. |
 | ICP-05 | Client implemented; sign-in acceptance open | II auth-client factory and authenticated actor construction are typechecked. No browser sign-in was exercised. |
-| ICP-06 | Minimal source slice implemented; policy unit tests pass | Caller-derived profile, organization owner membership, idempotency receipt, and audit entry compile. Nine `kokonut-policy` unit tests cover anonymous denial, owner access, non-owner owner-role access, cross-organization and cross-principal denial, and argument-only determinism. Broader roles, invitations, account linking, recovery and multi-tenant acceptance remain open. |
+| ICP-06 | Minimal source slice implemented; unit and canister tests pass | Caller-derived profile, organization owner membership, idempotency receipt, and audit entry compile. Nine `kokonut-policy` unit tests and six PocketIC canister tests cover anonymous denial (unit and `whoami`), owner access, non-owner owner-role access, cross-organization and cross-principal denial, unregistered-principal refusal, input validation before any write, idempotency replay and conflict, and counter continuity across upgrades. Broader roles, invitations, account linking and recovery remain open. |
 
 ## Test coverage
 
 | Layer | Status |
 |---|---|
-| Pure Rust unit tests | Present for `kokonut-policy` only; run by `cargo test --workspace` locally and in `icp-foundation.yml`. |
-| PocketIC integration tests | Not present. No canister install, caller-identity, or upgrade-persistence test exists. |
-| Stable-memory upgrade test | Not present. The versioned CBOR envelope and memory-ID registry are unexercised across an upgrade. |
+| Pure Rust unit tests | `kokonut-policy`: nine tests for the authorization decision. |
+| PocketIC integration tests | Six tests in `rust/canisters/kokonut-core/tests/upgrade_persistence.rs`: install, caller identity, cross-tenant denial, idempotency, input validation and upgrade. |
+| Stable-memory upgrade test | Two of those tests replace the Wasm module and re-read every record. This is what makes ADR-ICP-003 and ADR-ICP-004 testable claims rather than assertions. A *schema-layout* change and an incremental record migration remain unexercised. |
 | Frontend tests | Not present for `@kokonut/icp-client`; only typecheck and build are gated. |
+
+`scripts/ci-icp-pocket-ic.sh` provisions the PocketIC server binary and the
+wasm, then runs the whole suite. It needs `cargo`, `curl` and `gzip` only; no
+ICP CLI, `dfx` or Docker.
+
+### Deliberate test gaps
+
+The current tests prove persistence across a module replacement, not across a
+storage-layout change. The canister also exposes no read path for audit events,
+so audit append behavior is asserted only indirectly through the counter and
+record assertions. Both are accepted gaps for this tranche and are listed here
+rather than implied to be covered.
