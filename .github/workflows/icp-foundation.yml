@@ -1,44 +1,15 @@
 name: ICP foundation
 
 on:
+  # Deliberately unfiltered. `paths:` would stop the workflow from running at
+  # all for an excluded change, and a required check that never reports stays
+  # "Expected" - blocking that pull request permanently. A *job* that reports
+  # `skipped` does satisfy a required check, so the scoping lives in `classify`
+  # below, where the decision is also visible and reversible.
   pull_request:
     branches: [develop, main]
-    paths:
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "rust-toolchain.toml"
-      - "rust/**"
-      - "canisters/**"
-      - "icp.yaml"
-      - "apps/frontend/package.json"
-      - "apps/frontend/package-lock.json"
-      - "apps/frontend/packages/icp-client/**"
-      - "apps/frontend/apps/control-plane/**"
-      - "apps/frontend/packages/**"
-      - "scripts/ci-icp-pocket-ic.sh"
-      - "scripts/check_icp_contract.py"
-      - "canisters/kokonut-core/kokonut_core.did"
-      - "docs/refactor/icp/**"
-      - ".github/workflows/icp-foundation.yml"
   push:
     branches: [develop, main]
-    paths:
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "rust-toolchain.toml"
-      - "rust/**"
-      - "canisters/**"
-      - "icp.yaml"
-      - "apps/frontend/package.json"
-      - "apps/frontend/package-lock.json"
-      - "apps/frontend/packages/icp-client/**"
-      - "apps/frontend/apps/control-plane/**"
-      - "apps/frontend/packages/**"
-      - "scripts/ci-icp-pocket-ic.sh"
-      - "scripts/check_icp_contract.py"
-      - "canisters/kokonut-core/kokonut_core.did"
-      - "docs/refactor/icp/**"
-      - ".github/workflows/icp-foundation.yml"
   workflow_dispatch:
 
 permissions:
@@ -49,8 +20,30 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  classify:
+    name: classify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      icp_gates: ${{ steps.change-scope.outputs.icp_gates }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Classify ICP foundation scope
+        id: change-scope
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: python3 scripts/ci_change_scope.py >> "$GITHUB_OUTPUT"
+
   source-build:
     name: source-build
+    needs: classify
+    if: ${{ needs.classify.outputs.icp_gates == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -73,6 +66,7 @@ jobs:
           npm run generate:icp-bindings
           git diff --exit-code -- packages/icp-client/src/generated
           npm run typecheck
+          npm run lint
           npm run build:control-plane
 
       - name: Resolve the pinned Rust toolchain
@@ -116,6 +110,8 @@ jobs:
 
   manifest-build:
     name: manifest-build
+    needs: classify
+    if: ${{ needs.classify.outputs.icp_gates == 'true' }}
     # The only check that the declared manifest works. `cargo build` proves the
     # crates compile; it says nothing about icp.yaml, the canister recipes or the
     # paths they resolve, all of which were broken while tests were green.

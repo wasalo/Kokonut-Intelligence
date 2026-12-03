@@ -86,6 +86,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run typecheck
+          npm run lint
           npm run build
 
       - name: Run source, security, static-analysis, and contract checks

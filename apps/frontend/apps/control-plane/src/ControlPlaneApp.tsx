@@ -5,15 +5,15 @@ import { PublicEcosystemPage } from "./modules/public-home/PublicEcosystemPage";
 
 const FieldOperationsModule = lazy(() =>
   import("./modules/field-operations/FieldOperationsModule")
-    .then(({ FieldOperationsModule }) => ({ default: FieldOperationsModule })),
+    .then((module) => ({ default: module.FieldOperationsModule })),
 );
 const GeneralOperationsModule = lazy(() =>
   import("./modules/general-operations/GeneralOperationsModule")
-    .then(({ GeneralOperationsModule }) => ({ default: GeneralOperationsModule })),
+    .then((module) => ({ default: module.GeneralOperationsModule })),
 );
 const GovernanceModule = lazy(() =>
   import("./modules/governance/GovernanceModule")
-    .then(({ GovernanceModule }) => ({ default: GovernanceModule })),
+    .then((module) => ({ default: module.GovernanceModule })),
 );
 
 function WorkspaceLoading() {

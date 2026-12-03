@@ -398,7 +398,10 @@ function validateDraftWrite(
   const draft = value.data;
   const isNullableUuid = (candidate: unknown) => candidate === null ||
     (typeof candidate === "string" && UUID_PATTERN.test(candidate));
-  const isDecimalOrNull = (candidate: unknown) => candidate === null ||
+  // Distinct from the module-scope `isDecimalOrNull`: strings must be
+  // non-negative here, while numbers are only checked for finiteness. That
+  // asymmetry is pre-existing and deliberate to leave alone in a lint change.
+  const isDraftLaborValueOrNull = (candidate: unknown) => candidate === null ||
     (typeof candidate === "number" && Number.isFinite(candidate)) ||
     (typeof candidate === "string" && /^\d+(?:\.\d+)?$/.test(candidate));
 
@@ -412,7 +415,7 @@ function validateDraftWrite(
     draft.status !== "draft" || draft.source_system !== "kokonut_gateway" ||
     !(draft.description === null || typeof draft.description === "string") ||
     !(draft.notes === null || typeof draft.notes === "string") ||
-    !isDecimalOrNull(draft.labor_hours) || !isDecimalOrNull(draft.labor_cost) ||
+    !isDraftLaborValueOrNull(draft.labor_hours) || !isDraftLaborValueOrNull(draft.labor_cost) ||
     !(Array.isArray(draft.materials_used) || isRecord(draft.materials_used)) ||
     !(Array.isArray(draft.evidence_urls) && draft.evidence_urls.every((url) => url === null || typeof url === "string")) ||
     !isTimestamp(draft.created_at) || !isTimestamp(draft.updated_at)

@@ -162,6 +162,33 @@ unrecognised event, or any single non-neutral path runs the expensive gates. A
 test pins that, and a second pins that stdout carries only `key=value` lines
 because CI redirects it into `$GITHUB_OUTPUT`.
 
+### Required contexts
+
+Four contexts must be green before `develop` or `main` accepts a merge:
+
+```
+CI / ci
+ICP foundation / source-build
+ICP foundation / manifest-build
+Security / gitleaks
+```
+
+`ICP foundation` is not path-filtered, and must not be. A required check whose
+workflow never runs stays **Expected** forever and blocks that pull request
+permanently. A job that reports `skipped`, by contrast, satisfies the check. So
+the ICP workflow scopes work with a `classify` job (`icp_gates`) instead of
+`paths:`, and a documentation-only pull request gets a green skipped check rather
+than a deadlock. `tests/test_icp_manifest_build_workflow.py` pins this.
+
+### Linting
+
+`npm run lint` runs `oxlint` with the `correctness` category as an error, plus
+`no-shadow`. The wider `suspicious`/`perf` categories were evaluated and rejected
+on evidence: 57 findings, 49 of them `no-array-sort` on freshly built arrays such
+as `Object.keys(x).sort()`, where in-place sorting cannot be observed. Generated
+bindings are excluded. `tsc --noEmit` checks types and says nothing about these
+rules, so both run.
+
 ### The image build is gated separately from the database gates
 
 `expensive_gates` decides whether the database integration suite runs at all.

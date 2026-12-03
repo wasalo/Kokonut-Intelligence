@@ -10,6 +10,7 @@ from scripts.ci_change_scope import (
     changed_paths_for_event,
     should_build_images,
     should_run_expensive_gates,
+    should_run_icp_gates,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -176,12 +177,13 @@ def test_the_classifier_writes_only_key_value_lines_to_stdout() -> None:
     for line in lines:
         key, separator, value = line.partition("=")
         assert separator == "=", f"stdout line is not key=value: {line!r}"
-        assert key in {"expensive_gates", "image_gates"}, key
+        assert key in {"expensive_gates", "image_gates", "icp_gates"}, key
         assert value in {"true", "false"}
         keys.add(key)
-    assert keys == {"expensive_gates", "image_gates"}
+    assert keys == {"expensive_gates", "image_gates", "icp_gates"}
     assert "expensive_gates=true" in lines, "an unknown event must fail closed"
     assert "image_gates=true" in lines, "an unknown event must fail closed"
+    assert "icp_gates=true" in lines, "an unknown event must fail closed"
 
 
 def test_an_unresolvable_revision_fails_closed_instead_of_raising() -> None:
@@ -200,6 +202,7 @@ def test_an_unresolvable_revision_fails_closed_instead_of_raising() -> None:
     assert unknown is None
     assert should_run_expensive_gates(unknown) is True
     assert should_build_images(unknown) is True
+    assert should_run_icp_gates(unknown) is True
 
 
 def test_documentation_only_changes_skip_the_candidate_gates() -> None:
@@ -716,3 +719,41 @@ def test_full_suite_runner_assigns_every_test_file_once_across_sequential_shards
     assert set(logged_shards) == {"0", "1", "2"}
     assert logged_test_files == expected_test_files
     assert len(logged_test_files) == len(set(logged_test_files))
+
+
+def test_the_icp_gates_run_for_every_foundation_input() -> None:
+    for inside in [
+        ["rust/canisters/kokonut-core/src/lib.rs"],
+        ["canisters/kokonut-core/kokonut_core.did"],
+        ["canisters/kokonut-frontend/canister.yaml"],
+        ["icp.yaml"],
+        ["Cargo.lock"],
+        ["rust-toolchain.toml"],
+        ["apps/frontend/package.json"],
+        ["apps/frontend/apps/control-plane/src/ControlPlaneApp.tsx"],
+        ["docs/refactor/icp/README.md"],
+        ["scripts/check_icp_contract.py"],
+        ["scripts/ci-icp-pocket-ic.sh"],
+    ]:
+        assert should_run_icp_gates(inside), inside
+
+
+def test_the_icp_gates_skip_changes_that_cannot_touch_the_foundation() -> None:
+    for outside in [
+        ["docs/ci.md"],
+        ["AGENTS.md"],
+        ["services/gateway/router.py"],
+        ["schemas/postgres/750_example.sql"],
+        ["contracts/src/Treasury.sol"],
+        ["extensions/kokonut-hooks/src/index.ts"],
+    ]:
+        assert not should_run_icp_gates(outside), outside
+
+
+def test_one_icp_input_among_unrelated_paths_still_runs_the_gates() -> None:
+    assert should_run_icp_gates(["docs/ci.md", "canisters/kokonut-core/kokonut_core.did"])
+
+
+def test_the_icp_gates_fail_closed() -> None:
+    assert should_run_icp_gates(None)
+    assert should_run_icp_gates([])

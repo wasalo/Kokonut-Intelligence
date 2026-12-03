@@ -200,3 +200,39 @@ Items 5–7 are source and documentation changes and land with this document:
 - `docs/ci.md` records the required contexts, the fact that `rebase` is refused
   for a fast-forward branch, and that `bypass_mode: always` permits direct
   protected-branch pushes.
+
+## Owner decisions applied to ruleset 18234835
+
+The owner's instruction was: *no additional reviewer as long as the owner is the
+one merging*. Applied, with the reasoning recorded because two of these weaken a
+control and the reason has to outlive the change:
+
+| Setting | Before | After | Why |
+|---|---|---|---|
+| `require_extra_approval_for_unattributed_changes` | `true` | `false` | A second approval on top of a recorded review is a second click, not a second opinion. |
+| `require_code_owner_review` | `true` | `false` | With one human author and one approving account the normal path is unsatisfiable: the author cannot approve their own PR. It only produced admin bypasses. |
+| `required_status_checks` | 3 contexts | 4, adds `ICP foundation / manifest-build` | The manifest build is now a real gate, not an advisory job. |
+
+`CODEOWNERS` stays. It is still correct routing metadata, and it becomes an
+enforceable gate the moment a second human with write access exists. Retaining
+the file costs nothing; enforcing it today produced four admin merges in a row.
+
+Everything else stays: one approving review, stale approvals dismissed on push,
+review thread resolution, linear history, squash-only, and no direct pushes.
+
+### Making a check required requires removing `paths:` first
+
+`ICP foundation` was path-filtered. A required check whose workflow does not run
+never reports at all: it stays **Expected** and that pull request can never
+merge. Adding `manifest-build` to the required set while the filter was in place
+would have blocked every change outside the filter — including documentation.
+
+A *job* that reports `skipped` does satisfy a required check. So the filter moved
+inside the workflow: `classify` always runs, publishes `icp_gates`, and the two
+heavy jobs are gated on it. Same savings, but the check run exists in every case.
+`tests/test_icp_manifest_build_workflow.py` pins the absence of `paths:` for
+exactly this reason.
+
+That asymmetry — a missing check run blocks, a skipped job does not — is worth
+remembering. It is the difference between a gate and a deadlock, and it is not
+visible anywhere in the workflow file.
