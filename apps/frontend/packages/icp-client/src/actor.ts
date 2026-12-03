@@ -7,6 +7,12 @@ export interface IcpActorOptions {
   identity?: Identity;
   host?: string | URL;
   rootKey?: Uint8Array;
+  // Fetch the replica's root key before trusting any call.
+  //
+  // Callers must decide this from configuration (`shouldFetchRootKey`) and must not set it
+  // for a non-loopback host: it replaces certificate verification with whatever the endpoint
+  // returns, which on mainnet means trusting the network you are verifying.
+  fetchRootKey?: boolean;
 }
 
 export async function createIcpActor<Service>(
@@ -20,6 +26,12 @@ export async function createIcpActor<Service>(
     ...(options.host ? { host: options.host.toString() } : {}),
     rootKey: options.rootKey ?? canisterEnv?.IC_ROOT_KEY,
   });
+
+  if (options.fetchRootKey === true) {
+    // Only after the caller decided this, never from the host string here: an actor that
+    // inferred it would make every non-loopback host one typo from a downgrade.
+    await agent.fetchRootKey();
+  }
 
   return Actor.createActor<Service>(interfaceFactory, { agent, canisterId });
 }

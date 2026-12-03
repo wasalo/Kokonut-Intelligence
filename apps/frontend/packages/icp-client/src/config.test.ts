@@ -12,6 +12,7 @@ import {
   IcpConfigError,
   resolveIcpAuthOptions,
   resolveIcpCanisterHost,
+  shouldFetchRootKey,
 } from "./config";
 
 function errorCode(run: () => unknown): string {
@@ -234,5 +235,35 @@ describe("the canister host", () => {
 
   it("refuses non-loopback http, which is a downgrade rather than a replica", () => {
     expect(errorCode(() => resolveIcpCanisterHost("http://icp-api.io"))).toBe("insecure-origin");
+  });
+});
+
+describe("the root key", () => {
+  it("is fetched for loopback, which is the one host whose root key is not mainnet's", () => {
+    // Measured: a local call without this raises
+    // `TrustError: Certificate verification failed`, so a passkey sign-in reaches the
+    // canister and then fails on trust. That is what the second link in the chain looked
+    // like from the outside.
+    expect(shouldFetchRootKey("http://127.0.0.1:8000")).toBe(true);
+    expect(shouldFetchRootKey("http://localhost:4943")).toBe(true);
+    expect(shouldFetchRootKey("http://[::1]:8000")).toBe(true);
+  });
+
+  it("is never fetched for a non-loopback host, and absent means mainnet", () => {
+    // The whole trust model. `fetchRootKey` replaces certificate verification with whatever
+    // the endpoint returns, so deriving it from anything but a loopback host hands the
+    // network the key it is being verified against.
+    expect(shouldFetchRootKey(undefined)).toBe(false);
+    expect(shouldFetchRootKey("https://icp-api.io")).toBe(false);
+    expect(shouldFetchRootKey("https://4fbx2-kt777-77775-aaabq-cai.icp0.io")).toBe(false);
+    // A host that cannot be parsed cannot be shown to be loopback, so it cannot fetch.
+    expect(shouldFetchRootKey("not a url")).toBe(false);
+  });
+
+  it("does not treat a loopback-looking subdomain as loopback", () => {
+    // `127.0.0.1.example.com` is a name someone else controls; a prefix check would fetch
+    // its root key and call it local.
+    expect(shouldFetchRootKey("https://127.0.0.1.example.com")).toBe(false);
+    expect(shouldFetchRootKey("https://localhost.example.com")).toBe(false);
   });
 });
