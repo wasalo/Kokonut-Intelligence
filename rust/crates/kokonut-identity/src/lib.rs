@@ -1,3 +1,5 @@
+pub mod registry;
+
 use candid::Principal;
 use serde::{Deserialize, Serialize};
 
