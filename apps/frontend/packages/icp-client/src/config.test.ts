@@ -1,0 +1,178 @@
+// The assertions here are about one claim: a configuration mistake in the derivation
+// origin must be loud, because the quiet version of it is a successful sign-in that
+// silently becomes a different principal.
+//
+// So each rejection test is written against the *return value* as well as the throw: a
+// module that threw and then fell back to a default would pass a naive
+// `expect(...).toThrow()` and still be wrong.
+
+import { describe, expect, it } from "vitest";
+
+import { IcpConfigError, resolveIcpAuthOptions } from "./config";
+
+function errorCode(run: () => unknown): string {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof IcpConfigError) {
+      return error.code;
+    }
+    throw error;
+  }
+  throw new Error("expected a rejection, got a value");
+}
+
+describe("derivation origin", () => {
+  it("stays absent when it is not configured, and is never inferred from the current origin", () => {
+    // The distinction the module exists to keep: absent means "derive for the canister
+    // origin", which is a documented behaviour. Inferring `currentOrigin` would look
+    // identical at the call site and be a different request.
+    expect(resolveIcpAuthOptions({ currentOrigin: "https://app.example" })).toEqual({});
+  });
+
+  it("accepts an https origin and normalizes a bare trailing slash", () => {
+    // Normalized, not rejected: both strings name the same origin, and failing the
+    // second would fail a configuration that is not wrong.
+    expect(resolveIcpAuthOptions({ derivationOrigin: "https://app.example" }).derivationOrigin).toBe(
+      "https://app.example",
+    );
+    expect(
+      resolveIcpAuthOptions({ derivationOrigin: "https://app.example/" }).derivationOrigin,
+    ).toBe("https://app.example");
+  });
+
+  it("accepts a loopback origin over http for the local replica", () => {
+    expect(
+      resolveIcpAuthOptions({ derivationOrigin: "http://localhost:4943" }).derivationOrigin,
+    ).toBe("http://localhost:4943");
+    expect(
+      resolveIcpAuthOptions({ derivationOrigin: "http://127.0.0.1:4943" }).derivationOrigin,
+    ).toBe("http://127.0.0.1:4943");
+  });
+
+  it("refuses a relative value rather than resolving it against anything", () => {
+    expect(errorCode(() => resolveIcpAuthOptions({ derivationOrigin: "app.example" }))).toBe(
+      "not-absolute",
+    );
+    expect(errorCode(() => resolveIcpAuthOptions({ derivationOrigin: "" }))).toBe("not-absolute");
+  });
+
+  it("refuses a value that is a URL rather than an origin", () => {
+    for (const value of [
+      "https://app.example/path",
+      "https://app.example/?query=1",
+      "https://app.example/#fragment",
+    ]) {
+      expect(errorCode(() => resolveIcpAuthOptions({ derivationOrigin: value }))).toBe(
+        "not-an-origin",
+      );
+    }
+  });
+
+  it("refuses a wildcard, which is not an origin any canister can derive for", () => {
+    expect(errorCode(() => resolveIcpAuthOptions({ derivationOrigin: "https://*.example" }))).toBe(
+      "not-an-origin",
+    );
+  });
+
+  it("refuses a username or token in the authority", () => {
+    // `new URL` drops this into the origin without complaint, so an origin comparison
+    // afterwards cannot detect it; it has to be checked on the raw string.
+    expect(
+      errorCode(() => resolveIcpAuthOptions({ derivationOrigin: "https://user:token@app.example" })),
+    ).toBe("userinfo-in-authority");
+  });
+
+  it("refuses a non-loopback http origin", () => {
+    // An http origin derives a different principal than the deployed https one while
+    // reading the same in configuration — a downgrade that produces a second account.
+    expect(errorCode(() => resolveIcpAuthOptions({ derivationOrigin: "http://app.example" }))).toBe(
+      "insecure-origin",
+    );
+  });
+
+  it("throws on an invalid value instead of dropping it", () => {
+    // The whole point. Dropping it falls back to the canister origin and changes the
+    // principal with no error anywhere, so this asserts the throw *and* that no fallback
+    // value escaped.
+    let returned: unknown = "not called";
+    try {
+      returned = resolveIcpAuthOptions({ derivationOrigin: "not-a-url" });
+    } catch {
+      returned = "threw";
+    }
+    expect(returned).toBe("threw");
+  });
+});
+
+describe("alternative origins", () => {
+  it("refuses a derivation origin that differs from the current origin without acknowledgement", () => {
+    // Internet Identity ignores an alternative origin that has no deployed document and
+    // derives for the canister origin instead. The caller becomes a different principal
+    // and nothing reports it.
+    expect(
+      errorCode(() =>
+        resolveIcpAuthOptions({
+          derivationOrigin: "https://app.example",
+          currentOrigin: "https://other.example",
+        }),
+      ),
+    ).toBe("alternative-origin-not-acknowledged");
+  });
+
+  it("accepts a differing origin once the alternative-origins document is acknowledged", () => {
+    expect(
+      resolveIcpAuthOptions({
+        derivationOrigin: "https://app.example",
+        currentOrigin: "https://other.example",
+        alternativeOriginsDeployed: true,
+      }).derivationOrigin,
+    ).toBe("https://app.example");
+  });
+
+  it("does not require the acknowledgement when the origins match", () => {
+    // The same origin needs no document, so demanding the flag here would train the
+    // operator to set it unconditionally — which is how a real difference gets waved past.
+    expect(
+      resolveIcpAuthOptions({
+        derivationOrigin: "https://app.example",
+        currentOrigin: "https://app.example",
+      }).derivationOrigin,
+    ).toBe("https://app.example");
+  });
+});
+
+describe("identity provider", () => {
+  it("stays absent when it is not configured, so the default provider applies", () => {
+    expect(resolveIcpAuthOptions({})).toEqual({});
+  });
+
+  it("refuses a provider without a canister id", () => {
+    // A provider with no canister authorizes against nothing; failing here beats failing
+    // during a sign-in the user has already been asked to approve.
+    expect(errorCode(() => resolveIcpAuthOptions({ identityProvider: {} }))).toBe(
+      "canister-id-empty",
+    );
+    expect(
+      errorCode(() => resolveIcpAuthOptions({ identityProvider: { canisterId: "   " } })),
+    ).toBe("canister-id-empty");
+  });
+
+  it("defaults the authorize URL only when a canister id is present", () => {
+    const options = resolveIcpAuthOptions({
+      identityProvider: { canisterId: "rdmx6-jaaaa-aaaaa-aaadq-cai" },
+    });
+    expect(options.identityProvider?.canisterId).toBe("rdmx6-jaaaa-aaaaa-aaadq-cai");
+    expect(options.identityProvider?.authorizeUrl.toString()).toBe("https://identity.ic0.app/");
+  });
+
+  it("carries a configured authorize URL for a local replica", () => {
+    const options = resolveIcpAuthOptions({
+      identityProvider: {
+        authorizeUrl: "http://localhost:4943",
+        canisterId: "rdmx6-jaaaa-aaaaa-aaadq-cai",
+      },
+    });
+    expect(options.identityProvider?.authorizeUrl.toString()).toBe("http://localhost:4943/");
+  });
+});
