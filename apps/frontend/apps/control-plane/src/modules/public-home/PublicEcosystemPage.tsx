@@ -296,7 +296,7 @@ export function PublicEcosystemPage() {
           <a href="#how-it-works">How it works</a>
           <a href="#public-data">Public view</a>
           <a href="#workspaces">Workspaces</a>
-          <a className="public-nav__action" href="/operator/auth/login?return_to=%2Fops%2F&prompt=select_account">Operator sign in <span aria-hidden="true">↗</span></a>
+          <a className="public-nav__action" href="/session">Operator sign in <span aria-hidden="true">↗</span></a>
         </nav>
       </header>
 
