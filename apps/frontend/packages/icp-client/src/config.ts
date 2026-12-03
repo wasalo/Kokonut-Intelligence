@@ -60,6 +60,15 @@ export interface IcpAuthConfig {
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
+// `icp` serves a local canister frontend at `<canister-id>.localhost:8000`, so the boundary
+// between loopback and the network is the `.localhost` suffix, not an exact match. That
+// distinction cost a real sign-in attempt: `xgyck-…-cai.localhost` was refused as an insecure
+// non-loopback origin, so the provider was dropped and the flow silently fell back to II's
+// default canister `rdmx6-…` — which this replica does not host.
+function isLoopbackHostname(hostname: string): boolean {
+    return LOOPBACK_HOSTS.has(hostname) || hostname.endsWith(".localhost");
+}
+
 // The authority of an absolute URL: everything between "//" and the next "/", "?" or "#".
 function authorityOf(raw: string): string {
   const schemeEnd = raw.indexOf("//");
@@ -119,7 +128,7 @@ function parseOrigin(raw: string, field: string): string {
     throw new IcpConfigError("not-an-origin", field, `unsupported scheme ${url.protocol}`);
   }
 
-  const isLoopback = LOOPBACK_HOSTS.has(url.hostname);
+  const isLoopback = isLoopbackHostname(url.hostname);
   if (url.protocol === "http:" && !isLoopback) {
     throw new IcpConfigError(
       "insecure-origin",
@@ -169,7 +178,7 @@ function parseProviderUrl(raw: string, field: string): string {
   if (url.protocol !== "https:" && url.protocol !== "http:") {
     throw new IcpConfigError("not-an-origin", field, `unsupported scheme ${url.protocol}`);
   }
-  if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname)) {
+  if (url.protocol === "http:" && !isLoopbackHostname(url.hostname)) {
     throw new IcpConfigError(
       "insecure-origin",
       field,
@@ -204,7 +213,7 @@ export function shouldFetchRootKey(host: string | undefined): boolean {
     // An unparseable host cannot be shown to be loopback, so it cannot fetch.
     return false;
   }
-  return LOOPBACK_HOSTS.has(parsed.hostname);
+  return isLoopbackHostname(parsed.hostname);
 }
 
 // Resolve raw configuration into the options `AuthClient` takes.

@@ -66,6 +66,15 @@ export function SignInPanel({ config }: { config: IcpSessionConfig }) {
       <p className="auth-panel__target">
         Core canister <code>{config.canisterId ?? "(none configured)"}</code> on{" "}
         <code>{config.host ?? "https://icp-api.io (mainnet default)"}</code>
+        {" · II "}
+        {/*
+          The identity provider, rendered for the same reason as the host: it failed to apply
+          and the page said nothing, so the flow fell back to II's default canister and the
+          error named a canister id that had never been configured.
+        */}
+        <code>
+          {config.identityProvider?.canisterId ?? "(SDK default rdmx6-…)"}
+        </code>
       </p>
 
       {state.status === "signed-out" && (
