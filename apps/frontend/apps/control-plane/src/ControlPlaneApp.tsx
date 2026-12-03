@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { OperatorSessionProvider } from "@kokonut/operator-client/react";
 import { PublicEcosystemPage } from "./modules/public-home/PublicEcosystemPage";
+import { SignInPanel, configurationFromEnvironment } from "./modules/auth/SignInPanel";
 
 const FieldOperationsModule = lazy(() =>
   import("./modules/field-operations/FieldOperationsModule")
@@ -36,6 +37,13 @@ export function ControlPlaneApp() {
   return (
     <Routes>
       <Route path="/" element={<PublicEcosystemPage />} />
+      {/*
+        Outside the OperatorSessionProvider on purpose: that provider reads the Gateway's
+        HTTP session, while this panel reads an Internet Identity session from the canister.
+        Putting them under one provider would imply they are the same session, and a user who
+        signed in to one would appear signed in to both.
+      */}
+      <Route path="/session" element={<SignInPanel config={configurationFromEnvironment()} />} />
       <Route element={<OperatorSessionProvider><Outlet /></OperatorSessionProvider>}>
         <Route
           path="/ops/*"

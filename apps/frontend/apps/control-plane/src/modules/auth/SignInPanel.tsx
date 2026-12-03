@@ -1,0 +1,92 @@
+import { useIcpSession, type IcpSessionConfig } from "./useIcpSession";
+
+// Where the configuration comes from, in one place.
+//
+// Read from Vite's environment rather than hardcoded, and every value stays optional: an
+// unset canister id is reported as "not configured" instead of being replaced by a default
+// that would sign the user in as a principal owning nothing. The local replica needs
+// `VITE_KOKONUT_IDENTITY_PROVIDER_URL` because it is a different provider, not a different
+// path — which is why it is configuration and not a branch on hostname.
+export function configurationFromEnvironment(): IcpSessionConfig {
+  const env = import.meta.env as Record<string, string | undefined>;
+  return {
+    canisterId: env.VITE_KOKONUT_CORE_CANISTER_ID,
+    derivationOrigin: env.VITE_KOKONUT_DERIVATION_ORIGIN,
+    alternativeOriginsDeployed: env.VITE_KOKONUT_ALTERNATIVE_ORIGINS_DEPLOYED === "true",
+    identityProvider:
+      env.VITE_KOKONUT_IDENTITY_CANISTER_ID === undefined
+        ? undefined
+        : {
+            authorizeUrl: env.VITE_KOKONUT_IDENTITY_PROVIDER_URL,
+            canisterId: env.VITE_KOKONUT_IDENTITY_CANISTER_ID,
+          },
+  };
+}
+
+// A principal is 63 characters of base32. Shown truncated with the full value in the title
+// and in the copy affordance, because the truncated form is not the thing anyone verifies —
+// it is only recognisable, and a user comparing accounts needs the whole string.
+export function truncatePrincipal(principal: string): string {
+  if (principal.length <= 15) {
+    return principal;
+  }
+  return `${principal.slice(0, 8)}…${principal.slice(-5)}`;
+}
+
+export function SignInPanel({ config }: { config: IcpSessionConfig }) {
+  const { state, configured, signIn, signOut } = useIcpSession(config);
+
+  if (!configured) {
+    return (
+      <section className="auth-panel" aria-labelledby="auth-panel-heading">
+        <h2 id="auth-panel-heading">Session</h2>
+        <p className="auth-panel__status">
+          No core canister is configured, so there is nothing to sign in to. Set
+          <code> VITE_KOKONUT_CORE_CANISTER_ID </code>
+          to the deployed canister id. This is reported rather than defaulted: a sign-in
+          against an assumed canister succeeds and then shows nothing.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="auth-panel" aria-labelledby="auth-panel-heading">
+      <h2 id="auth-panel-heading">Session</h2>
+
+      {state.status === "signed-out" && (
+        <button type="button" className="auth-panel__button" onClick={() => void signIn()}>
+          Sign in with Internet Identity
+        </button>
+      )}
+
+      {state.status === "signing-in" && (
+        <button type="button" className="auth-panel__button" disabled>
+          Waiting for Internet Identity…
+        </button>
+      )}
+
+      {state.status === "error" && (
+        <p className="auth-panel__status auth-panel__status--error" role="alert">
+          {state.message}
+        </p>
+      )}
+
+      {state.status === "signed-in" && (
+        <>
+          <p className="auth-panel__principal" title={state.principal}>
+            Signed in as <code>{truncatePrincipal(state.principal)}</code>
+          </p>
+          <p className="auth-panel__status">
+            {state.profile === null
+              ? "No profile exists for this principal yet."
+              : "Profile found for this principal."}
+          </p>
+          <button type="button" className="auth-panel__button" onClick={() => void signOut()}>
+            Sign out
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
