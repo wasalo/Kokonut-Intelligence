@@ -27,6 +27,7 @@ export {
   IcpConfigError,
   resolveIcpAuthOptions,
   resolveIcpCanisterHost,
+  shouldFetchRootKey,
   type IcpAuthConfig,
   type IcpConfigErrorCode,
 } from "./config";

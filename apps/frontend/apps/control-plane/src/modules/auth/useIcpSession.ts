@@ -4,6 +4,7 @@ import {
   createKokonutCoreActor,
   resolveIcpAuthOptions,
   resolveIcpCanisterHost,
+  shouldFetchRootKey,
 } from "@kokonut/icp-client";
 
 import {
@@ -85,6 +86,8 @@ export function useIcpSession(config: IcpSessionConfig): UseIcpSession {
             Parameters<typeof createKokonutCoreActor>[1]
           >["identity"],
           ...(configError.host === undefined ? {} : { host: configError.host }),
+          // Derived from the host and nothing else, so a mainnet deployment cannot fetch.
+          fetchRootKey: shouldFetchRootKey(configError.host),
         }) as unknown as Promise<IcpSessionActor>,
       returnTo: typeof window === "undefined" ? undefined : window.location.origin,
     });

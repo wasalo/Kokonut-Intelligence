@@ -181,6 +181,32 @@ function parseProviderUrl(raw: string, field: string): string {
   return url.toString();
 }
 
+// Whether this host needs the replica's root key fetched before any call is trusted.
+//
+// `fetchRootKey()` replaces certificate verification with whatever the endpoint hands back.
+// That is correct for a local replica — whose root key is not the mainnet one, so an
+// unpinned call raises `TrustError: Certificate verification failed` — and it is a
+// catastrophic default anywhere else, because it means a mainnet caller accepts a root key
+// from the network it is trying to verify.
+//
+// So the answer is derived from the host and nothing else, and the only host that may fetch
+// is loopback. Absent host means the SDK default, which is mainnet: no fetch. This function
+// returning true is the *only* way a fetch happens, so widening it is a visible change here
+// rather than a stray call site.
+export function shouldFetchRootKey(host: string | undefined): boolean {
+  if (host === undefined) {
+    return false;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(host);
+  } catch {
+    // An unparseable host cannot be shown to be loopback, so it cannot fetch.
+    return false;
+  }
+  return LOOPBACK_HOSTS.has(parsed.hostname);
+}
+
 // Resolve raw configuration into the options `AuthClient` takes.
 //
 // Returns `{}` for an absent derivation origin on purpose: that is the documented
