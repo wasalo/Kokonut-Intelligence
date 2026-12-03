@@ -32,6 +32,24 @@ pub struct Membership {
 #[derive(candid::CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MembershipRole {
     Owner,
+    /// A non-owner member. Added with increment 4c, and it is what makes the grant
+    /// path meaningful at all: with `Owner` as the only variant, `add_member` could
+    /// grant nothing except ownership, so the only thing it could do was escalate.
+    /// A role that cannot be granted safely is not evidence that granting is safe.
+    Member,
+}
+
+/// The receipt for granting a role to another principal.
+///
+/// It records all three parts of the request — organization, target principal and role —
+/// because a replay that changes any of them is a different grant, and returning the
+/// first membership for a second, different request would silently discard the role the
+/// caller asked for.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MembershipGrantedReceipt {
+    pub organization_id: String,
+    pub principal_id: Principal,
+    pub role: MembershipRole,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -69,6 +87,13 @@ impl AuditSubject {
     pub fn organization(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::Organization,
+            id: id.into(),
+        }
+    }
+
+    pub fn membership(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Membership,
             id: id.into(),
         }
     }

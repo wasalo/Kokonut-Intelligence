@@ -12,7 +12,7 @@ use kokonut_identity::registry::{
     Location, LocationCreatedReceipt, LocationInput, NewFarm, NewLocation,
 };
 use kokonut_identity::{
-    audit_migration_steps, AuditSubject, Membership as StoredMembership,
+    audit_migration_steps, AuditSubject, Membership as StoredMembership, MembershipGrantedReceipt,
     Organization as StoredOrganization, OrganizationCreatedReceipt, Profile as StoredProfile,
 };
 // `Membership.role` is part of this crate's public Candid surface, so its type has
@@ -21,8 +21,8 @@ use kokonut_identity::{
 pub use kokonut_identity::registry;
 pub use kokonut_identity::MembershipRole;
 use kokonut_policy::{
-    may_access_organization, may_manage_registry, may_read_organization, may_read_registry,
-    Capability,
+    may_access_organization, may_manage_members, may_manage_registry, may_read_organization,
+    may_read_registry, Capability,
 };
 use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
@@ -1078,6 +1078,102 @@ fn get_my_farm(organization_id: String, farm_id: String) -> ApiResult<Farm> {
         .with(|farms| farms.borrow().get(&farm_key(&organization_id, &farm_id)))
         .ok_or(CoreError::NotFound)?;
     decode(&bytes.0)
+}
+
+/// Grant a non-owner membership in an organization to another principal.
+///
+/// This is the only operation in this canister where a caller names a subject other
+/// than itself, which is why it has its own capability (`ManageMembers`) and its own
+/// denial pair in the acceptance suite.
+#[update]
+fn add_member(
+    organization_id: String,
+    principal: Principal,
+    role: MembershipRole,
+    idempotency_key: String,
+) -> ApiResult<Membership> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+
+    if principal == Principal::anonymous() {
+        return Err(CoreError::InvalidInput(
+            "a membership cannot be granted to an anonymous principal".to_owned(),
+        ));
+    }
+
+    // Ownership is not a grant. `organization.owner` is the single field that makes an
+    // owner, and there is no transfer flow; granting `Owner` here would create a second
+    // record that disagrees with it, and the disagreement would resolve in favour of the
+    // grant. Refused with the reason, not silently downgraded — a caller that asked for
+    // ownership and received membership would believe it had been given more.
+    if role == MembershipRole::Owner {
+        return Err(CoreError::InvalidInput(
+            "the owner role is not grantable: ownership transfer is a separate reviewed flow"
+                .to_owned(),
+        ));
+    }
+
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_members(caller, &organization, membership.as_ref()) {
+        // NotFound, as everywhere else: a caller outside the tenant learns nothing about
+        // whether the organization exists.
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("member", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: MembershipGrantedReceipt = decode(&bytes.0)?;
+        // All three parts are compared: a replay that changes the target or the role is a
+        // different grant, and returning the first membership would discard the role the
+        // caller asked for while reporting success.
+        if receipt.organization_id != organization_id
+            || receipt.principal_id != principal
+            || receipt.role != role
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let existing = load_membership(&organization_id, principal)?.ok_or(CoreError::NotFound)?;
+        return Ok(to_membership(existing));
+    }
+
+    if load_membership(&organization_id, principal)?.is_some() {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    let granted = StoredMembership {
+        organization_id: organization_id.clone(),
+        principal,
+        role,
+        created_at_ns: now,
+    };
+    let receipt = MembershipGrantedReceipt {
+        organization_id: organization_id.clone(),
+        principal_id: principal,
+        role,
+    };
+    let membership_bytes = encode_record(&granted)?;
+    let receipt_bytes = encode_record(&receipt)?;
+
+    MEMBERSHIPS.with(|memberships| {
+        memberships.borrow_mut().insert(
+            membership_key(&organization_id, principal),
+            StableBytes(membership_bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "member_added",
+        AuditSubject::membership(format!("{organization_id}/{}", principal.to_text())),
+        now,
+    )?;
+    Ok(to_membership(granted))
 }
 
 #[cfg(test)]

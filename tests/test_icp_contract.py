@@ -59,6 +59,7 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "create_organization": "update",
         "get_my_organization": "update",
         "get_my_membership": "update",
+        "add_member": "update",
         "create_my_location": "update",
         "get_my_location": "update",
         "create_my_farm": "update",

@@ -9,6 +9,29 @@
 import { IDL } from '@icp-sdk/core/candid';
 
 export const idlFactory = ({ IDL }) => {
+  const MembershipRole = IDL.Variant({
+    'member' : IDL.Null,
+    'owner' : IDL.Null,
+  });
+  const Membership = IDL.Record({
+    'role' : MembershipRole,
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'principal_id' : IDL.Principal,
+  });
+  const CoreError = IDL.Variant({
+    'UnsupportedRecordVersion' : IDL.Nat16,
+    'InvalidInput' : IDL.Text,
+    'NotFound' : IDL.Null,
+    'AlreadyExists' : IDL.Null,
+    'IdempotencyConflict' : IDL.Null,
+    'StorageError' : IDL.Null,
+    'AnonymousCaller' : IDL.Null,
+  });
+  const ResultMembership = IDL.Variant({
+    'Ok' : Membership,
+    'Err' : CoreError,
+  });
   const FarmInput = IDL.Record({
     'location_id' : IDL.Text,
     'name' : IDL.Text,
@@ -22,15 +45,6 @@ export const idlFactory = ({ IDL }) => {
     'slug' : IDL.Text,
     'created_at_ns' : IDL.Nat64,
     'organization_id' : IDL.Text,
-  });
-  const CoreError = IDL.Variant({
-    'UnsupportedRecordVersion' : IDL.Nat16,
-    'InvalidInput' : IDL.Text,
-    'NotFound' : IDL.Null,
-    'AlreadyExists' : IDL.Null,
-    'IdempotencyConflict' : IDL.Null,
-    'StorageError' : IDL.Null,
-    'AnonymousCaller' : IDL.Null,
   });
   const ResultFarm = IDL.Variant({ 'Ok' : Farm, 'Err' : CoreError });
   const LocationInput = IDL.Record({
@@ -73,17 +87,6 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Organization,
     'Err' : CoreError,
   });
-  const MembershipRole = IDL.Variant({ 'owner' : IDL.Null });
-  const Membership = IDL.Record({
-    'role' : MembershipRole,
-    'created_at_ns' : IDL.Nat64,
-    'organization_id' : IDL.Text,
-    'principal_id' : IDL.Principal,
-  });
-  const ResultMembership = IDL.Variant({
-    'Ok' : Membership,
-    'Err' : CoreError,
-  });
   const AuditEntry = IDL.Record({
     'action' : IDL.Text,
     'actor' : IDL.Principal,
@@ -106,6 +109,11 @@ export const idlFactory = ({ IDL }) => {
   });
   
   return IDL.Service({
+    'add_member' : IDL.Func(
+        [IDL.Text, IDL.Principal, MembershipRole, IDL.Text],
+        [ResultMembership],
+        [],
+      ),
     'create_my_farm' : IDL.Func([FarmInput, IDL.Text], [ResultFarm], []),
     'create_my_location' : IDL.Func(
         [LocationInput, IDL.Text],

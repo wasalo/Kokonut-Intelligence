@@ -84,7 +84,12 @@ export interface Membership {
   'organization_id' : string,
   'principal_id' : Principal,
 }
-export type MembershipRole = { 'owner' : null };
+/**
+ * `member` is reads-only: it may see the organization, its own membership and the
+ * registry, and may not change records, read the audit log, or grant a membership.
+ */
+export type MembershipRole = { 'member' : null } |
+  { 'owner' : null };
 export interface Organization {
   'id' : string,
   'owner' : Principal,
@@ -114,6 +119,10 @@ export interface StorageState {
   'migration_target_version' : number,
 }
 export interface _SERVICE {
+  'add_member' : ActorMethod<
+    [string, Principal, MembershipRole, string],
+    ResultMembership
+  >,
   'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
   'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
   'create_my_profile' : ActorMethod<[], ResultProfile>,
