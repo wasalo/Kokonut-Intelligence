@@ -107,6 +107,44 @@ def test_the_frontend_is_linted_before_it_is_built() -> None:
     assert typecheck < lint < build
 
 
+def test_the_frontend_tests_actually_run_in_ci() -> None:
+    """A test script that nothing invokes is a test that does not exist.
+
+    `npm run test` is asserted to run, and to run *before* the build: a failing
+    assertion should stop the job at the cheapest step that can catch it, not after a
+    production bundle has been produced.
+    """
+    steps = _workflow()["jobs"]["source-build"]["steps"]
+    text = "\n".join(step.get("run", "") for step in steps)
+    lint = text.index("npm run lint")
+    test = text.index("npm run test")
+    build = text.index("npm run build:control-plane")
+    assert lint < test < build
+
+
+def test_the_test_script_runs_the_suite_non_interactively() -> None:
+    """`vitest` without `run` watches, so a CI step would hang instead of reporting."""
+    workspace = (ROOT / "apps" / "frontend").resolve()
+    package = json.loads((workspace / "package.json").read_text(encoding="utf-8"))
+    assert package["scripts"]["test"] == "vitest run"
+
+
+def test_the_derivation_origin_decision_is_covered_by_tests() -> None:
+    """The security claim in `config.ts` is only a claim until its tests exist."""
+    workspace = (ROOT / "apps" / "frontend").resolve()
+    source = (workspace / "packages/icp-client/src/config.test.ts").read_text(encoding="utf-8")
+    for claim in [
+        "alternative-origin-not-acknowledged",
+        "insecure-origin",
+        "userinfo-in-authority",
+        "not-absolute",
+        "canister-id-empty",
+        "never inferred from the current origin",
+        "throws on an invalid value instead of dropping it",
+    ]:
+        assert claim in source, f"config tests no longer cover: {claim}"
+
+
 def test_oxlint_is_pinned_and_configured() -> None:
     workspace = (ROOT / "apps" / "frontend").resolve()
     package = json.loads((workspace / "package.json").read_text(encoding="utf-8"))
