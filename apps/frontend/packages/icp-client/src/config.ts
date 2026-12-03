@@ -28,7 +28,8 @@ export type IcpConfigErrorCode =
   | "insecure-origin"
   | "userinfo-in-authority"
   | "alternative-origin-not-acknowledged"
-  | "canister-id-empty";
+  | "canister-id-empty"
+  | "provider-url-required";
 
 export class IcpConfigError extends Error {
   readonly code: IcpConfigErrorCode;
@@ -131,6 +132,55 @@ function parseOrigin(raw: string, field: string): string {
   return url.origin;
 }
 
+// Parse a provider URL, which is not an origin.
+//
+// The SDK default is `https://id.ai/authorize` — a path, deliberately. Validating it with the
+// origin-only rules above refused the value the SDK itself ships, which is how this was found:
+// a passing origin check was rejecting the real provider. So a provider URL keeps its path and
+// loses only what would make it ambiguous (query, fragment, userinfo, wildcard, plain http
+// outside loopback).
+function parseProviderUrl(raw: string, field: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.includes("*")) {
+    throw new IcpConfigError("not-an-origin", field, "must be a single URL, not a wildcard");
+  }
+  if (authorityOf(trimmed).includes("@")) {
+    throw new IcpConfigError(
+      "userinfo-in-authority",
+      field,
+      "must not carry a username or token in the authority",
+    );
+  }
+
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    throw new IcpConfigError(
+      "not-absolute",
+      field,
+      `must be an absolute URL such as https://id.ai/authorize, got ${JSON.stringify(trimmed)}`,
+    );
+  }
+
+  if (url.search !== "" || url.hash !== "") {
+    throw new IcpConfigError("not-an-origin", field, "must not carry a query or fragment");
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new IcpConfigError("not-an-origin", field, `unsupported scheme ${url.protocol}`);
+  }
+  if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname)) {
+    throw new IcpConfigError(
+      "insecure-origin",
+      field,
+      "must use https unless it is loopback; a local replica is the only provider reachable " +
+        "over plain http",
+    );
+  }
+
+  return url.toString();
+}
+
 // Resolve raw configuration into the options `AuthClient` takes.
 //
 // Returns `{}` for an absent derivation origin on purpose: that is the documented
@@ -170,13 +220,31 @@ export function resolveIcpAuthOptions(config: IcpAuthConfig = {}): IcpAuthOption
           "authorizes against nothing",
       );
     }
-    const authorizeUrl =
-      config.identityProvider.authorizeUrl === undefined
-        ? undefined
-        : parseOrigin(config.identityProvider.authorizeUrl, "identityProvider.authorizeUrl");
+    // The provider URL is required rather than defaulted here.
+    //
+    // The first version of this module supplied `https://identity.ic0.app` when a canister id
+    // was configured without a URL. The SDK's actual default is `https://id.ai/authorize`, so
+    // that fallback pointed whoever used it at a *different provider* than the one the SDK
+    // would have chosen — silent, and the same substitution this module exists to prevent. A
+    // measured browser sign-in caught it: the flow opened id.ai while this file claimed
+    // ic0.app.
+    //
+    // So there is no default. Leaving `identityProvider` out entirely still uses the SDK
+    // default, which is the honest way to ask for it.
+    if (config.identityProvider.authorizeUrl === undefined) {
+      throw new IcpConfigError(
+        "provider-url-required",
+        "identityProvider.authorizeUrl",
+        "must be set when identityProvider is configured. Leaving identityProvider out entirely " +
+          "uses the SDK default (https://id.ai/authorize); naming a canister without a URL is " +
+          "neither, and this module will not invent one",
+      );
+    }
 
     options.identityProvider = {
-      authorizeUrl: new URL(authorizeUrl ?? "https://identity.ic0.app"),
+      authorizeUrl: new URL(
+        parseProviderUrl(config.identityProvider.authorizeUrl, "identityProvider.authorizeUrl"),
+      ),
       canisterId,
     };
   }
