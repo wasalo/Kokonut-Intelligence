@@ -118,9 +118,41 @@ def test_oxlint_is_pinned_and_configured() -> None:
     assert any("generated" in pattern for pattern in config["ignorePatterns"]), "generated bindings must not be linted"
 
 
+def test_the_required_context_is_an_always_running_aggregate() -> None:
+    """A skipped job does not satisfy a ruleset required check — it deadlocks.
+
+    Both builds report `skipped` when the ICP inputs are unchanged. The required
+    context is therefore `icp`, which always runs and asserts the correct outcome
+    for either branch — the same reason `ci` aggregates the database and image
+    jobs instead of requiring them directly.
+    """
+    job = _workflow()["jobs"]["icp"]
+    assert job["if"] == "${{ always() && !cancelled() }}", "the aggregate must always report"
+    assert set(job["needs"]) == {"classify", "source-build", "manifest-build"}
+
+    text = "\n".join(step.get("run", "") for step in job["steps"])
+    assert '"$CLASSIFY_RESULT" != "success"' in text
+    # Inputs changed: both builds must be success, not skipped.
+    assert '"$SOURCE_BUILD_RESULT" != "success"' in text
+    assert '"$MANIFEST_BUILD_RESULT" != "success"' in text
+    # Inputs unchanged: both builds must be skipped, and a run is a failure.
+    assert '"$SOURCE_BUILD_RESULT" != "skipped"' in text
+    assert '"$MANIFEST_BUILD_RESULT" != "skipped"' in text
+
+
+def test_the_aggregate_cannot_pass_by_silence() -> None:
+    """Every branch of the aggregate must end in an explicit verdict."""
+    job = _workflow()["jobs"]["icp"]
+    text = "\n".join(step.get("run", "") for step in job["steps"])
+    # Three failure branches: classify, inputs-changed, inputs-unchanged.
+    assert text.count("exit 1") == 3, "each failure branch needs its own exit"
+    assert "skipped as expected" in text
+    assert "source and manifest builds passed" in text
+
+
 def test_the_shell_in_every_step_parses() -> None:
     """A YAML-valid workflow can still contain a shell syntax error."""
-    for step in _job()["steps"]:
+    for step in [s for job in _workflow()["jobs"].values() for s in job["steps"]]:
         script = step.get("run")
         if not script:
             continue
