@@ -90,11 +90,40 @@ to that file, and `tests/test_icp_frontend_recipe.py` pins them.
 |---|---|---|
 | ICP-00 | Source decisions recorded | ADR choices are documented; identity-origin and deployment details still require environment validation. |
 | ICP-01 | Source implemented; local gates pass | Workspace, pinned toolchain and lockfile are present. `cargo fmt`, `clippy -D warnings` on host and wasm32, `check --target wasm32-unknown-unknown` and the full test suite pass locally. The workflow derives the toolchain from `rust-toolchain.toml` and runs the same checks; CI has not run on this change yet. |
-| ICP-02 | Manifests implemented; CLI acceptance open | Two canister manifests and project config are present. Local deploy/build acceptance remains open because the ICP CLI is unavailable. |
+| ICP-02 | Manifests implemented; CLI acceptance closed | Two canister manifests and project config are present. The official CLI was installed and run here: `icp build` exits 0 for both canisters (1,066,454 B / 353,357 B) and is now a required CI check. The frontend recipe was broken — it resolved `apps/frontend` against the canister directory — and is fixed. Local deploy, call, upgrade and frontend serving were run end to end; see the [deployment procedure](deployment-procedure.md). |
 | ICP-03 | Contract and generation implemented | Candid bindings regenerate cleanly and frontend typecheck passes locally; CI has not run on this change yet. |
 | ICP-04 | Implemented; persistence and migration verified | The `kokonut-storage` crate owns the envelope, strict version checks, the ordered migration chain and the bounded resumable sweep. Two PocketIC tests upgrade the installed Wasm and confirm profile, organization, membership, idempotency receipts and the organization counter survive; a third proves the durable migration cursor survives and does not drift. Canister unit tests drive a real stored version 1 audit record through the actual `post_upgrade` sweep and assert the record is rewritten at version 2 and readable. |
 | ICP-05 | Client implemented; sign-in acceptance open | II auth-client factory and authenticated actor construction are typechecked. No browser sign-in was exercised. |
 | ICP-06 | Minimal source slice implemented; unit and canister tests pass | Caller-derived profile, organization owner membership, idempotency receipt, and audit entry compile. Nine `kokonut-policy` unit tests and six PocketIC canister tests cover anonymous denial (unit and `whoami`), owner access, non-owner owner-role access, cross-organization and cross-principal denial, unregistered-principal refusal, input validation before any write, idempotency replay and conflict, and counter continuity across upgrades. Broader roles, invitations, account linking and recovery remain open. |
+
+## Phase 0 closure
+
+Every Phase 0 deliverable now has evidence. The last gap was the development
+canister deployment procedure, which did not exist.
+
+| Deliverable | Evidence |
+|---|---|
+| PRD accepted as target architecture | Recorded in the PRD's status line |
+| ADRs 001–010 | [architecture decisions](architecture-decisions.md); 008b and 011 added beyond the required set |
+| Rust toolchain and Cargo workspace | `1.94.0` pinned once in `rust-toolchain.toml`, derived by CI rather than repeated |
+| ICP manifest and local network | `icp.yaml`; `ic`, `local` environments resolve |
+| Frontend build and generated bindings | `icp build` produces the asset bundle; regeneration is diff-gated |
+| `kokonut_core` and `kokonut_frontend` shells | Both build and both install locally |
+| PocketIC harness | 15 tests, including install, call and upgrade |
+| Candid compatibility check | `check_icp_contract.py`; drift proven in both directions on this repo |
+| CI for format, lint, test, build, Wasm and audit | `ci`, `icp`, `gitleaks` are required; `icp` aggregates both foundation builds |
+| Development canister deployment procedure | [deployment procedure](deployment-procedure.md) — local path run verbatim, mainnet path marked unverified |
+| No production canister or route changes | `deploy/` and `docker-compose.kernel*` untouched |
+
+One exit criterion is explicitly **not** met as written: *"Existing Kernel CI and
+deployment configuration remains unchanged."* Deployment configuration is
+untouched, but `.github/workflows/ci.yml` did change during this work — a lint step
+and the aggregate restructuring. Reading that criterion loosely would be
+convenient; it is recorded here as a deviation rather than hidden.
+
+What Phase 0 does not claim: no mainnet deployment, no browser sign-in, no cycles
+policy applied to a live canister. Those are Phase 1 and are listed as unverified
+in the deployment procedure.
 
 ## Test coverage
 
@@ -103,7 +132,8 @@ to that file, and `tests/test_icp_frontend_recipe.py` pins them.
 | Pure Rust unit tests | `kokonut-policy`: nine authorization tests. `kokonut-storage`: eighteen tests for the record contract. `kokonut-identity`: five tests for the version 1 to 2 audit migration. `kokonut_core`: ten canister unit tests including a real sweep over stored version 1 bytes and the audit paging arithmetic. |
 | PocketIC integration tests | Fifteen tests in `rust/canisters/kokonut-core/tests/upgrade_persistence.rs`: install, caller identity, cross-tenant denial, idempotency, input validation, upgrade persistence, the storage version contract, migration-cursor durability, post-sweep writes, and the scoped audit read path. |
 | Migration contract | Strict reject of unknown versions, ordered chain, bounded resumable sweep and durable cursor, all unit tested; the canister sweep is tested end to end on stored version 1 records. |
-| Frontend tests | Not present for `@kokonut/icp-client`; only typecheck and build are gated. |
+| Frontend tests | Not present for `@kokonut/icp-client`; typecheck, `oxlint` and the production build are gated. |
+| Deployment procedure | `tests/test_icp_deployment_procedure.py` holds the document to the CLI surface and to `icp.yaml`: every command uses a real subcommand, the interactive-prompt trap is recorded with the way past it, recorded canister IDs are marked disposable, the verified and unverified paths stay separated, and the Phase 0 deviation stays written down. |
 
 `scripts/ci-icp-pocket-ic.sh` provisions the PocketIC server binary and the
 wasm, then runs the whole suite. It needs `cargo`, `curl` and `gzip` only; no
