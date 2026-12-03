@@ -8,7 +8,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { IcpConfigError, resolveIcpAuthOptions } from "./config";
+import {
+  IcpConfigError,
+  resolveIcpAuthOptions,
+  resolveIcpCanisterHost,
+} from "./config";
 
 function errorCode(run: () => unknown): string {
   try {
@@ -203,5 +207,32 @@ describe("the SDK default is described, not reproduced", () => {
       },
     });
     expect(provider.identityProvider?.authorizeUrl.toString()).toBe("https://id.ai/authorize");
+  });
+});
+
+describe("the canister host", () => {
+  it("stays absent when unconfigured, and the mainnet default is named as the reason", () => {
+    // Absent means the SDK default, which is https://icp-api.io. That is the measured cause
+    // of a 404 after a successful local sign-in: the local canister does not exist on
+    // mainnet, so the first call answers Not Found with CORS echoing our own origin and no
+    // mention of a host anywhere in the message.
+    expect(resolveIcpCanisterHost(undefined)).toBeUndefined();
+  });
+
+  it("accepts a loopback replica over http", () => {
+    expect(resolveIcpCanisterHost("http://127.0.0.1:8000")).toBe("http://127.0.0.1:8000");
+    expect(resolveIcpCanisterHost("http://localhost:8000/")).toBe("http://localhost:8000");
+  });
+
+  it("refuses a host with a path, because the actor appends its own endpoints", () => {
+    // The 404 that started this: a host with a path would compose into
+    // `http://127.0.0.1:8000/api/v2/...` twice over, and the message would again name no host.
+    expect(errorCode(() => resolveIcpCanisterHost("http://127.0.0.1:8000/api/v2"))).toBe(
+      "not-an-origin",
+    );
+  });
+
+  it("refuses non-loopback http, which is a downgrade rather than a replica", () => {
+    expect(errorCode(() => resolveIcpCanisterHost("http://icp-api.io"))).toBe("insecure-origin");
   });
 });

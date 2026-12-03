@@ -3,6 +3,7 @@ import {
   createIcpAuthClient,
   createKokonutCoreActor,
   resolveIcpAuthOptions,
+  resolveIcpCanisterHost,
 } from "@kokonut/icp-client";
 
 import {
@@ -19,6 +20,9 @@ import {
 // canister id is an absent canister id, not a default.
 export interface IcpSessionConfig {
   canisterId?: string;
+  // The replica the canister lives on. Required in practice for anything but mainnet: the
+  // agent defaults to https://icp-api.io, where a local canister answers 404.
+  host?: string;
   derivationOrigin?: string;
   alternativeOriginsDeployed?: boolean;
   identityProvider?: {
@@ -45,15 +49,21 @@ export function useIcpSession(config: IcpSessionConfig): UseIcpSession {
   // during render: a bad derivation origin must not blank the page, it must say what is wrong.
   const configError = useMemo(() => {
     try {
-      return { options: resolveIcpAuthOptions(config), message: null as string | null };
+      return {
+        options: resolveIcpAuthOptions(config),
+        host: resolveIcpCanisterHost(config.host),
+        message: null as string | null,
+      };
     } catch (error) {
       return {
         options: null,
+        host: undefined,
         message: error instanceof Error ? error.message : "Auth configuration is invalid.",
       };
     }
   }, [
     config.canisterId,
+    config.host,
     config.derivationOrigin,
     config.alternativeOriginsDeployed,
     config.identityProvider?.authorizeUrl,
@@ -74,6 +84,7 @@ export function useIcpSession(config: IcpSessionConfig): UseIcpSession {
           identity: identity as NonNullable<
             Parameters<typeof createKokonutCoreActor>[1]
           >["identity"],
+          ...(configError.host === undefined ? {} : { host: configError.host }),
         }) as unknown as Promise<IcpSessionActor>,
       returnTo: typeof window === "undefined" ? undefined : window.location.origin,
     });
