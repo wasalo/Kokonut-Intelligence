@@ -187,6 +187,16 @@ absence with a test rather than trusting the type to stay small.
 **Increment 8 does not start until the four prerequisites are accepted.** It is not waiting
 on effort, and it is not waiting on the pilot.
 
+## A note on `git add -A` in a docs PR
+
+A 5 MB released Internet Identity binary landed on `develop` inside commit `8d581e0b`
+whose subject is `docs(icp): record increment 6 as qualified`. It was staged by an
+unqualified `git add -A` and reviewed as "docs".
+
+**A PR that says "docs" does not mean the diff is prose.** Stage by path when the change
+is documentation, or check `git status` before `git add -A` — the one time it mattered,
+nothing had.
+
 ## Correction: there is no live system to protect
 
 An earlier version of this plan treated the candidate Gateway as a live system and
