@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -24,6 +25,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "clean-merged-branches.sh"
 
 GIT_ENV = {
+    # A credential prompt in CI would hang until the job times out rather than
+    # failing, so nothing here may ever ask.
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_ASKPASS": "true",
+    "GIT_CONFIG_NOSYSTEM": "1",
     "GIT_AUTHOR_NAME": "T",
     "GIT_AUTHOR_EMAIL": "t@example.com",
     "GIT_COMMITTER_NAME": "T",
@@ -73,10 +79,13 @@ def no_gh(tmp_path: Path) -> Path:
     directory = tmp_path / "no-gh"
     directory.mkdir()
     for tool in ("git", "bash", "sh"):
-        found = subprocess.run(["command", "-v", tool], capture_output=True, text=True, check=False)
-        target = Path(found.stdout.strip() or f"/usr/bin/{tool}")
-        if target.is_file():
-            (directory / tool).symlink_to(target)
+        # `command` is a shell builtin, not an executable: subprocess cannot run
+        # it. On Linux this raised FileNotFoundError and the test errored at
+        # setup; it only looked fine on macOS.
+        target = shutil.which(tool)
+        assert target, f"{tool} is required by the script"
+        (directory / tool).symlink_to(target)
+    assert shutil.which("gh", path=str(directory)) is None, "this fixture must hide gh"
     return directory
 
 
