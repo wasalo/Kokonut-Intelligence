@@ -1,0 +1,109 @@
+# Phase 1 plan — identity and canonical domain foundation
+
+**Status:** Decisions recorded 3 December 2026. Increment 1 is implemented; 2–8 are
+not started.
+
+Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
+create a governed organization/farm registry record. This document is the working
+plan, not an acceptance record: it says what is left and, where Phase 1's exit
+criteria are already true, whether they are true *for a reason*.
+
+## Baseline this plan is built from
+
+Verified in the repository at `54e3077b`, not read off the PRD:
+
+| Piece | State |
+|---|---|
+| Crates | `kokonut-identity`, `kokonut-policy`, `kokonut-storage` |
+| Canister methods | Nine: `whoami`, `create_my_profile`, `get_my_profile`, `create_organization`, `get_my_organization`, `get_my_membership`, `list_organization_audit`, `list_my_audit`, `storage_state` |
+| Policy | One function (`may_read_organization`). Roles are free-form `role : text`; `capability` appears zero times |
+| Domain | `Profile`, `Organization`, `Membership`. No `Location`, no `Farm` |
+| Encryption | No crypto or vetKeys code |
+| Linking and recovery | Absent |
+| Frontend | `icp-client` has `auth.ts` and `actor.ts`; the control plane makes 26 `requestOperatorJson` calls, so the UI is still on the candidate Gateway rather than the canister |
+
+## Decisions
+
+Three questions were put to the owner and delegated back. Recorded here because a
+delegated decision is still a decision, and the reasoning has to outlive it.
+
+| Question | Decision | Reason |
+|---|---|---|
+| Boundary polygons in Phase 1? | **Point-only** records land in increment 4. Boundary validity, containment and area are gated on the increment 5 spike and land only if that spike measures parity against the reviewed PostGIS fixtures. | ADR-ICP-010 is *"Deferred pending crate and differential evaluation"* and requires proving a wasm-compatible geometry stack for validity, containment, area and coordinate edge cases. Geometry correctness and instruction budget are currently **unknown numbers**. Implementing predicates before measuring is how a parity claim becomes fiction. |
+| Private profile payload now? | **No.** `Profile` stays `principal_id` + `created_at_ns` for Phase 1. | ADR-ICP-005 defers the vetKeys evaluation. A private payload before encryption exists would both violate the ADR and make the "no private profile payload is persisted unencrypted" criterion false rather than vacuously true. Absence is the control until the ADR is accepted. |
+| Vacuously-met criteria? | **Recorded as vacuous with trigger conditions**, not counted as satisfied. | See below. |
+
+## Exit criteria, with their real status
+
+| Criterion | Status | Why |
+|---|---|---|
+| Multi-principal and multi-organization tests pass | **Open** | Cross-tenant denial is covered; the positive multi-principal, multi-tenant path is not. Increment 3. |
+| Cross-tenant access is denied | **Met** | Six PocketIC canister tests plus policy unit tests |
+| Stable data survives upgrade | **Met** | Fifteen PocketIC tests including upgrade, migration cursor and post-sweep writes |
+| Account linking cannot be performed without proving both principals or approved recovery | **Vacuously met** | Linking does not exist, so it cannot be performed at all. Nothing is proven about a feature that is absent |
+| Current geospatial fixtures pass | **Open** | No geometry code exists in Rust. Gated on increment 5 |
+| No private profile payload is persisted unencrypted | **Vacuously met** | `Profile` carries no private payload. This is the correct state, but it is absence, not encryption |
+
+Vacuously met is not a euphemism for met. Both of these would flip to false the
+moment someone adds the feature without its control, and neither currently carries
+anything that would catch that:
+
+- Adding `create_account_link` without a proof-of-both-principals flow would break
+  criterion 4 silently, because no test asserts the absence.
+- Adding a `display_name` to `Profile` would break criterion 6 silently, for the
+  same reason.
+
+Increment 1 is therefore the tests that make those two absences deliberate and
+observed, not incidental.
+
+## Increments
+
+One concern per pull request. Each names the criterion it moves, so a merge is
+traceable to a claim.
+
+| # | Increment | Moves | Depends on |
+|---|---|---|---|
+| **1** | Record the vacuous criteria and their trigger conditions, pinned by test | truth of the checklist | — |
+| **2** | Typed `Capability` model; Candid `role : text` → `MembershipRole` variant; deny-by-default policy functions | "authorization and capability checks" | 1 |
+| **3** | Multi-principal, multi-organization PocketIC acceptance suite | "multi-principal and multi-organization tests pass" | 2 |
+| **4** | `Location` and `Farm` records, point-only validation (latitude/longitude range, slug shape, per-organization uniqueness), canister methods, `.did`, regenerated bindings | "organization, location and farm records" | 3 |
+| **5** | ADR-ICP-010 spike: candidate wasm geometry crates, instruction budget, differential test against PostGIS fixtures. Then boundary validity, containment and area parity **if** the spike succeeds | "current geospatial fixtures pass" | 4 |
+| **6** | Internet Identity sign-in in the control plane: derivation origin from configuration, principal display, `whoami` and `get_my_profile` through the actor | "Internet Identity frontend flow", part of "basic authentication screens" | a deployed canister |
+| **7** | Organization, location and farm administration screens on the canister | "administration screens" | 6 |
+| **8** | Private profile payload — **only if** private fields are wanted; requires ADR-ICP-005 enforcement and the vetKeys decision | criterion 6, for a real reason | security decision, not scheduled |
+
+Increments 2–4 are Rust and need no deployment. Increment 5 is a measurement with
+a decision at the end, and may legitimately conclude that boundary geometry belongs
+in Phase 2. Increments 6–7 need the local deployment path recorded in the
+[deployment procedure](deployment-procedure.md).
+
+## Sequencing rationale
+
+Capabilities before records, because a registry record without a capability check is
+a record with no owner. Records before screens, because a screen built against an
+absent canister method teaches the UI to mock its own backend.
+
+Increment 3 sits before the domain work on purpose: multi-tenancy is a property of
+the authorization model, and it is cheaper to prove on three record types than on
+five.
+
+## Correction: there is no live system to protect
+
+An earlier version of this plan treated the candidate Gateway as a live system and
+proposed gating increment 7 behind a flag to avoid disturbing production routes.
+The owner has since clarified that **the candidate was in development and was never
+production ready**, so there is no deployed system whose behaviour has to stay
+byte-identical.
+
+The flag is therefore a preference, not a constraint: a reversible switch is still
+useful while the control plane moves between two backends. But no increment in this
+plan is blocked on protecting a live system, and none should be delayed on that
+ground.
+
+## What Phase 1 will not claim
+
+- No boundary geometry unless increment 5 measures parity. Point-only locations are
+  not farm boundaries and must not be described as such.
+- No encryption and no private profile payload.
+- No account linking or recovery, and therefore no claim that linking is safe.
+- No mainnet deployment: the deployment procedure records that path as unverified.
