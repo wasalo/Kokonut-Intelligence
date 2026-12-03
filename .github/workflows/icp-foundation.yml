@@ -13,7 +13,8 @@ on:
       - "apps/frontend/package.json"
       - "apps/frontend/package-lock.json"
       - "apps/frontend/packages/icp-client/**"
-      - "apps/frontend/apps/control-plane/package.json"
+      - "apps/frontend/apps/control-plane/**"
+      - "apps/frontend/packages/**"
       - "scripts/ci-icp-pocket-ic.sh"
       - "scripts/check_icp_contract.py"
       - "canisters/kokonut-core/kokonut_core.did"
@@ -31,7 +32,8 @@ on:
       - "apps/frontend/package.json"
       - "apps/frontend/package-lock.json"
       - "apps/frontend/packages/icp-client/**"
-      - "apps/frontend/apps/control-plane/package.json"
+      - "apps/frontend/apps/control-plane/**"
+      - "apps/frontend/packages/**"
       - "scripts/ci-icp-pocket-ic.sh"
       - "scripts/check_icp_contract.py"
       - "canisters/kokonut-core/kokonut_core.did"
@@ -111,3 +113,70 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: ${{ steps.toolchain.outputs.channel }}
         run: ./scripts/ci-icp-pocket-ic.sh
+
+  manifest-build:
+    name: manifest-build
+    # The only check that the declared manifest works. `cargo build` proves the
+    # crates compile; it says nothing about icp.yaml, the canister recipes or the
+    # paths they resolve, all of which were broken while tests were green.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      # No telemetry from CI.
+      DO_NOT_TRACK: "1"
+      ICP_CLI_VERSION: 1.9.0
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+
+      - name: Install the pinned ICP CLI
+        run: |
+          set -euo pipefail
+          url="https://github.com/dfinity/icp-cli/releases/download/v${ICP_CLI_VERSION}"
+          archive="icp-cli-x86_64-unknown-linux-gnu.tar.xz"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$url/$archive"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$url/$archive.sha256"
+          sha256sum -c "$archive.sha256"
+          mkdir -p "$HOME/.local/bin"
+          # The installer script extracts with --strip-components 1, so the
+          # archive has a single top-level directory.
+          tar xf "$archive" --no-same-owner --strip-components 1 -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/icp" --version
+
+      - name: Install ic-wasm
+        # Both recipes post-process the module. Without this the build fails at
+        # step 1 with "ic-wasm not found", which is how the first real build failed.
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: ic-wasm
+
+      - name: Build every canister through the declared manifest
+        run: icp build
+
+      - name: Validate the artifact the manifest produced
+        run: |
+          set -euo pipefail
+          refs=".icp/cache/artifacts/.refs"
+          test -s "$refs/kokonut_core" || {
+            echo "::error::the manifest did not record a built module for kokonut_core"
+            find .icp -type f || true
+            exit 1
+          }
+          test -s "$refs/kokonut_frontend" || {
+            echo "::error::the manifest did not record a built module for kokonut_frontend"
+            exit 1
+          }
+          wasm=".icp/cache/artifacts/.modules/$(cat "$refs/kokonut_core").wasm"
+          test -f "$wasm" || { echo "::error::missing $wasm"; exit 1; }
+          ls -l "$wasm"
+          python3 scripts/check_icp_contract.py --wasm "$wasm"
