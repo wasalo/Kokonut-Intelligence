@@ -14,6 +14,7 @@ one, and the fail-closed case is exercised by giving the script a PATH with no
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -42,7 +43,9 @@ def _git(repo: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
-def _run(repo: Path, *args: str, gh: Path | None = None, path_without_gh: Path | None = None) -> subprocess.CompletedProcess[str]:
+def _run(
+    repo: Path, *args: str, gh: Path | None = None, path_without_gh: Path | None = None
+) -> subprocess.CompletedProcess[str]:
     assert not (gh and path_without_gh), "pick a stub gh or no gh, not both"
     if path_without_gh is not None:
         path = str(path_without_gh)
@@ -134,6 +137,9 @@ def repo(tmp_path: Path) -> Path:
     _git(work, "commit", "-q", "-m", "c")
     _git(work, "checkout", "-q", "develop")
 
+    # main: the other long-lived branch. Never a deletion candidate.
+    _git(work, "branch", "-q", "main", "develop")
+
     return work
 
 
@@ -161,10 +167,37 @@ def test_it_keeps_a_branch_it_cannot_prove_is_merged(repo: Path, stub_gh: Path) 
     assert "keep   unmerged (no evidence it is merged)" in result.stdout
 
 
-def test_it_never_deletes_develop_or_the_checked_out_branch(repo: Path, stub_gh: Path) -> None:
+def test_it_never_deletes_main_or_develop(repo: Path, stub_gh: Path) -> None:
+    """main and develop are the working branches; everything else is temporary."""
+    # Even with a pulled-together case for a MERGED pull request, both survive.
     result = _run(repo, "--apply", gh=stub_gh)
-    assert "develop" in _branches(repo)
+    remaining = _branches(repo)
+    assert "develop" in remaining, "develop must never be deleted"
+    assert "main" in remaining, "main must never be deleted"
     assert "keep   develop (protected)" in result.stdout
+    assert "keep   main (protected)" in result.stdout
+
+
+def test_the_protected_set_is_exactly_main_and_develop() -> None:
+    """A protected list that drifts is how a working branch gets deleted."""
+    text = SCRIPT.read_text(encoding="utf-8")
+    match = re.search(r"^PROTECTED=\((.*)\)$", text, re.MULTILINE)
+    assert match, "the protected list must stay a single literal"
+    assert set(match.group(1).split()) == {"develop", "main"}
+
+
+def test_the_checked_out_branch_is_kept(repo: Path, stub_gh: Path) -> None:
+    _git(repo, "checkout", "-q", "squash-merged")
+    result = _run(repo, "--apply", gh=stub_gh)
+    assert "squash-merged" in _branches(repo)
+    assert "keep   squash-merged (checked out)" in result.stdout
+
+
+def test_protection_is_decided_before_merge_evidence(repo: Path, stub_gh: Path) -> None:
+    """A protected branch must not be deleted even if it looks merged."""
+    result = _run(repo, "--apply", gh=stub_gh)
+    assert "delete develop" not in result.stdout
+    assert "delete main" not in result.stdout
 
 
 def test_it_fails_closed_when_gh_is_unavailable(repo: Path, no_gh: Path) -> None:

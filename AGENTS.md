@@ -12,6 +12,9 @@
 - Feature work follows branch → PR → merge through develop. Start from current develop and use feat/, fix/, or chore/ branches. Never push directly to develop or main. Fetch before you branch or merge; a stale local `develop` produces wrong divergence decisions.
 - Require CI and Security checks and independent review before merging. Merge through GitHub with the repository's required linear history. Promote releases from develop to main through a reviewed PR.
 - Hotfixes branch from main, use a reviewed PR to main, and are forward-merged to develop.
+- `main` and `develop` are the long-lived branches. Every other branch is a
+  feature or temporary branch and is not. `main` and `develop` are never deleted,
+  by anyone, by any tooling.
 - Delete the local branch once its pull request merges. GitHub already deletes the
   remote head branch (`delete_branch_on_merge`); `make clean-branches` reports and
   `make clean-branches-apply` deletes, and only for branches it can prove are merged.
