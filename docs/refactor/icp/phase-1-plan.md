@@ -1,7 +1,8 @@
 # Phase 1 plan — identity and canonical domain foundation
 
-**Status:** Decisions recorded 3 December 2026. Increments 1–4 and 4c implemented;
-increment 5 spike complete with a **reject** decision; 6–8 are not started.
+**Status:** Decisions recorded 3 December 2026. Increments 1–4, 4c and 6a–6g
+implemented; increment 5 spike complete with a **reject** decision; **increment 6 is
+qualified, not closed**; 7–8 are not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
 create a governed organization/farm registry record. This document is the working
@@ -135,6 +136,36 @@ erased. 4c added what the deferral was waiting for and what it named:
 multi-organization tests pass" is now met for owner *and* non-owner memberships.
 What remains open is revocation, invitations, ownership transfer, account linking
 and recovery — named, not implied, and each is its own authorization decision.
+
+## Increment 6: measured to the last hop I could take
+
+Seven links, each found by running something rather than reading it:
+
+| Link | Finding | Fixed |
+|---|---|---|
+| 6a | derivation origin was not configuration at all | `resolveIcpAuthOptions` refuses to infer |
+| 6c | module invented `identity.ic0.app`; the SDK ships `https://id.ai/authorize` | default removed, not corrected |
+| 6c | the origin-only parser rejected the real provider, which has a `/authorize` path | a provider URL is a URL, not an origin |
+| 6d | `HttpAgent` defaults to `https://icp-api.io`; a local canister answers 404 there | `VITE_KOKONUT_HOST` |
+| 6e | local calls raise `TrustError` without a fetched root key | `shouldFetchRootKey`, loopback only |
+| 6f | a PR claimed the panel rendered its host; it did not | rendered, verified by accessibility snapshot |
+| 6g | the 404 was **Vite's** — `Keep-Alive: timeout=5`, origin echo, empty body | `/api/v2` proxied |
+
+**The criterion "Internet Identity frontend flow" is not met, and this is why:** it needs
+a running Internet Identity to sign in at, and the local replica cannot host one through
+`icp` 1.9.0 — `deploy`'s recipes are plugin-based for our own source and refuse a
+released wasm. `dfx` was installed to deploy II's backend, which works
+(`stats` → record). II's **frontend** is a separate asset canister that takes typed
+install arguments; installing it with `(null)` traps (`IC0503`), and I do not have its
+`.did`. So there is no sign-in page, and no passkey ceremony has been completed here.
+
+What is verified: the canister answers `whoami` and `get_my_profile`; the panel renders
+the host it calls; a closed II channel surfaces as an error rather than a hang (the real
+SDK's `Channel was closed before a response was received`, not a fake's message).
+
+**What would close it:** II's frontend `.did` and its install arguments, or a mainnet
+core deployment. Neither is implied by the seven fixes above, and none of them should be
+described as if the ceremony had run.
 
 ## Correction: there is no live system to protect
 
