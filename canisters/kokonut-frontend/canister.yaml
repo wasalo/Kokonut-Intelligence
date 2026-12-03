@@ -2,8 +2,10 @@ name: kokonut_frontend
 recipe:
   type: "@dfinity/static-site@v0.4.0"
   configuration:
+    # Build steps run with the canister directory as the working directory, not
+    # the project root, so every path here is relative to this file.
     build:
-      - npm ci --prefix apps/frontend
-      - npm run generate:icp-bindings --prefix apps/frontend
-      - npm run build:control-plane --prefix apps/frontend
-    dir: apps/frontend/apps/control-plane/dist
+      - npm ci --prefix ../../apps/frontend
+      - npm run generate:icp-bindings --prefix ../../apps/frontend
+      - npm run build:control-plane --prefix ../../apps/frontend
+    dir: ../../apps/frontend/apps/control-plane/dist

@@ -32,6 +32,43 @@ This tranche creates the source foundation for a small authenticated identity
 vertical slice. It does not deploy canisters, change the existing production
 routes, migrate candidate data, or claim the Adelphi pilot is accepted.
 
+## Toolchain prerequisites
+
+`icp build` is the check that the declared manifest actually works. It needs
+more than a Rust toolchain, and the failure modes are not obvious:
+
+| Tool | Why | Missing means |
+|---|---|---|
+| `icp` 1.9.0 (`dfinity/icp-cli`) | Reads `icp.yaml` and runs the canister recipes | commands do not exist |
+| `ic-wasm` (`cargo install ic-wasm`) | Both recipes post-process the built module | `ic-wasm not found`, build fails at step 1 |
+
+Install `icp` from the [official releases](https://github.com/dfinity/icp-cli/releases).
+Prebuilt archives ship for `linux-x64`, `linux-arm64`, `darwin-arm64` and
+`win32-x64` only. **Intel macOS (`darwin-x64`) is not a supported platform:**
+`npm install -g @icp-sdk/icp-cli` installs a shim that exits with
+`Unsupported platform: darwin-x64`, so build from source instead:
+
+```bash
+git clone --depth 1 https://github.com/dfinity/icp-cli
+cd icp-cli && cargo build --release --locked   # binary at target/release/icp
+```
+
+Verify the foundation end to end:
+
+```bash
+icp build       # both canisters; exit 0 is the acceptance
+icp environment list
+```
+
+### Recipe build steps run with the canister directory as the working directory
+
+This is not the project root, and getting it wrong is silent: `npm ci --prefix
+apps/frontend` looks for `canisters/kokonut-frontend/apps/frontend`, finds no
+lockfile, and reports `npm error The npm ci command can only install with an
+existing package-lock.json` while the same command succeeds when run by hand
+from the root. Paths inside `canisters/*/canister.yaml` are therefore relative
+to that file, and `tests/test_icp_frontend_recipe.py` pins them.
+
 ## Decisions that need live validation
 
 - The Internet Identity derivation origin is specified as the stable
