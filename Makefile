@@ -1,7 +1,8 @@
 .PHONY: help seed seed-pilot ci test smoke fmt lint typecheck \
 	up down logs bootstrap metrics verify sast secrets audit \
 	forge-build forge-fmt hooks-install hooks-build \
-	test-cli test-attestation test-directus test-platform test-agent-safety test-seeds
+	test-cli test-attestation test-directus test-platform test-agent-safety test-seeds \
+	clean-branches
 
 help:
 	@echo "Kokonut Intelligence — common commands"
@@ -70,6 +71,13 @@ test:
 
 smoke:
 	python3 -m tests.test_smoke
+
+# Mirrors GitHub's delete_branch_on_merge locally. Report only; --apply deletes.
+clean-branches:
+	./scripts/clean-merged-branches.sh
+
+clean-branches-apply:
+	./scripts/clean-merged-branches.sh --apply
 
 lint:
 	ruff check services/ tests/

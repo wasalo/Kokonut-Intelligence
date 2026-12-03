@@ -1,0 +1,191 @@
+"""The branch cleanup deletes only branches it can prove are merged.
+
+Deletion is irreversible and a squash merge rewrites the commit, so a merged
+branch is *not* an ancestor of develop — the ancestor test alone would miss every
+pull request this repository has ever merged. The evidence is either ancestry or
+a MERGED pull request, and everything else is kept.
+
+These tests run the real script in a throwaway repository. A stub `gh` on PATH
+stands in for the network, so the "pull request merged" path is exercised without
+one, and the fail-closed case is exercised by giving the script a PATH with no
+`gh` at all.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "clean-merged-branches.sh"
+
+GIT_ENV = {
+    "GIT_AUTHOR_NAME": "T",
+    "GIT_AUTHOR_EMAIL": "t@example.com",
+    "GIT_COMMITTER_NAME": "T",
+    "GIT_COMMITTER_EMAIL": "t@example.com",
+}
+
+
+def _git(repo: Path, *args: str) -> str:
+    result = subprocess.run(
+        ["git", *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**os.environ, **GIT_ENV},
+    )
+    return result.stdout.strip()
+
+
+def _run(repo: Path, *args: str, gh: Path | None = None, path_without_gh: Path | None = None) -> subprocess.CompletedProcess[str]:
+    assert not (gh and path_without_gh), "pick a stub gh or no gh, not both"
+    if path_without_gh is not None:
+        path = str(path_without_gh)
+    elif gh is not None:
+        path = f"{gh.parent}{os.pathsep}{os.environ['PATH']}"
+    else:
+        path = os.environ["PATH"]
+    return subprocess.run(
+        [str(SCRIPT), *args],
+        cwd=repo,
+        env={**os.environ, **GIT_ENV, "PATH": path, "HOME": str(repo)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _branches(repo: Path) -> set[str]:
+    return set(_git(repo, "for-each-ref", "refs/heads", "--format=%(refname:short)").splitlines())
+
+
+@pytest.fixture()
+def no_gh(tmp_path: Path) -> Path:
+    """A PATH directory holding git and a shell, but deliberately no `gh`."""
+    directory = tmp_path / "no-gh"
+    directory.mkdir()
+    for tool in ("git", "bash", "sh"):
+        found = subprocess.run(["command", "-v", tool], capture_output=True, text=True, check=False)
+        target = Path(found.stdout.strip() or f"/usr/bin/{tool}")
+        if target.is_file():
+            (directory / tool).symlink_to(target)
+    return directory
+
+
+@pytest.fixture()
+def stub_gh(tmp_path: Path) -> Path:
+    """A `gh` that reports MERGED for exactly one branch."""
+    directory = tmp_path / "stub-gh"
+    directory.mkdir()
+    gh = directory / "gh"
+    gh.write_text(
+        "#!/usr/bin/env bash\n"
+        'if [[ "$1 $2" == "pr list" ]]; then\n'
+        '  case "$*" in *squash-merged*) echo MERGED ;; *) echo "" ;; esac\n'
+        "  exit 0\n"
+        "fi\n"
+        "exit 1\n"
+    )
+    gh.chmod(0o755)
+    return gh
+
+
+@pytest.fixture()
+def repo(tmp_path: Path) -> Path:
+    """develop on origin, plus a linear-merged, a squash-merged and an unmerged branch."""
+    origin = tmp_path / "origin.git"
+    origin.mkdir()
+    _git(origin, "init", "--bare", "-q", "-b", "develop")
+
+    work = tmp_path / "work"
+    work.mkdir()
+    _git(work, "init", "-q", "-b", "develop")
+    _git(work, "remote", "add", "origin", str(origin))
+    (work / "file.txt").write_text("base\n")
+    _git(work, "add", ".")
+    _git(work, "commit", "-q", "-m", "base")
+    _git(work, "push", "-q", "-u", "origin", "develop")
+
+    # linear: a real ancestor of develop.
+    _git(work, "checkout", "-q", "-b", "linear", "develop")
+    (work / "a.txt").write_text("a\n")
+    _git(work, "add", ".")
+    _git(work, "commit", "-q", "-m", "a")
+    _git(work, "checkout", "-q", "develop")
+    _git(work, "merge", "-q", "--no-ff", "-m", "merge a", "linear")
+    _git(work, "push", "-q", "origin", "develop")
+
+    # squash-merged: diverged and never merged, so not an ancestor. Its PR is MERGED.
+    _git(work, "checkout", "-q", "-b", "squash-merged", "develop")
+    (work / "b.txt").write_text("b\n")
+    _git(work, "add", ".")
+    _git(work, "commit", "-q", "-m", "b")
+    _git(work, "checkout", "-q", "develop")
+
+    # unmerged: no ancestor and no merged pull request.
+    _git(work, "checkout", "-q", "-b", "unmerged", "develop")
+    (work / "c.txt").write_text("c\n")
+    _git(work, "add", ".")
+    _git(work, "commit", "-q", "-m", "c")
+    _git(work, "checkout", "-q", "develop")
+
+    return work
+
+
+def test_a_dry_run_deletes_nothing(repo: Path, stub_gh: Path) -> None:
+    before = _branches(repo)
+    result = _run(repo, gh=stub_gh)
+    assert result.returncode == 0, result.stderr
+    assert _branches(repo) == before
+    assert "would" in result.stdout
+    assert "rerun with --apply" in result.stdout
+
+
+def test_it_deletes_an_ancestor_and_a_squash_merged_branch(repo: Path, stub_gh: Path) -> None:
+    result = _run(repo, "--apply", gh=stub_gh)
+    assert result.returncode == 0, result.stderr
+    remaining = _branches(repo)
+    assert "linear" not in remaining, "an ancestor is merged evidence on its own"
+    assert "squash-merged" not in remaining, "a MERGED pull request is merged evidence"
+    assert "develop" in remaining
+
+
+def test_it_keeps_a_branch_it_cannot_prove_is_merged(repo: Path, stub_gh: Path) -> None:
+    result = _run(repo, "--apply", gh=stub_gh)
+    assert "unmerged" in _branches(repo)
+    assert "keep   unmerged (no evidence it is merged)" in result.stdout
+
+
+def test_it_never_deletes_develop_or_the_checked_out_branch(repo: Path, stub_gh: Path) -> None:
+    result = _run(repo, "--apply", gh=stub_gh)
+    assert "develop" in _branches(repo)
+    assert "keep   develop (protected)" in result.stdout
+
+
+def test_it_fails_closed_when_gh_is_unavailable(repo: Path, no_gh: Path) -> None:
+    result = _run(repo, "--apply", path_without_gh=no_gh)
+    assert result.returncode == 0, result.stderr
+    remaining = _branches(repo)
+    # Without gh a squash merge cannot be proven, so the branch must survive.
+    assert "squash-merged" in remaining
+    assert "unmerged" in remaining
+    # Ancestry still holds, so the linear branch is still safe to delete.
+    assert "linear" not in remaining
+
+
+def test_it_rejects_an_unknown_argument(repo: Path) -> None:
+    result = _run(repo, "--force")
+    assert result.returncode == 2
+    assert "usage" in result.stderr
+
+
+def test_the_script_is_executable_and_parses() -> None:
+    assert SCRIPT.is_file()
+    assert os.access(SCRIPT, os.X_OK), "the script must be executable"
+    parsed = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True, text=True, check=False)
+    assert parsed.returncode == 0, parsed.stderr
