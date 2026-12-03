@@ -12,6 +12,7 @@
 //! input yields the same verdict on every replica, which is the only reason two
 //! replicas can agree about a stored record.
 
+use candid::CandidType;
 use serde::{Deserialize, Serialize};
 
 pub const MAX_NAME_BYTES: usize = 120;
@@ -21,7 +22,7 @@ pub const MAX_REGION_BYTES: usize = 96;
 pub const MAX_TIMEZONE_BYTES: usize = 64;
 
 /// A location belongs to exactly one organization.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Location {
     pub id: String,
     pub organization_id: String,
@@ -42,7 +43,7 @@ pub struct Location {
 /// `organization_id` is stored alongside `location_id` so a farm can be authorized
 /// by its organization without walking back through the location — a lookup on the
 /// read path is a place for a scope check to be forgotten.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Farm {
     pub id: String,
     pub organization_id: String,
@@ -135,6 +136,34 @@ pub fn validate_longitude(value: f64) -> Result<f64, ValidationError> {
     Ok(value)
 }
 
+/// A location create request, as one named record rather than nine positional strings.
+///
+/// Named fields are the point: `country` and `region` are both free text at the Candid
+/// boundary, so a positional call lets them be swapped with no type error and no test
+/// failure — the record makes that a compile error for Rust callers and a named-field
+/// mismatch for everyone else.
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LocationInput {
+    pub organization_id: String,
+    pub name: String,
+    pub slug: String,
+    pub country: String,
+    pub region: String,
+    pub sub_region: Option<String>,
+    pub timezone: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+/// A farm create request. Grouped for the same reason as [`LocationInput`].
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FarmInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub name: String,
+    pub slug: String,
+}
+
 /// The validated form of a location create request. Reaching persistence requires
 /// one of these, so an unvalidated record cannot be stored by accident.
 #[derive(Clone, Debug, PartialEq)]
@@ -191,6 +220,23 @@ impl NewFarm {
             slug: validate_slug(slug)?,
         })
     }
+}
+
+/// A replay must reproduce the request, not overwrite it.
+///
+/// The receipt stores the slug because that is what the caller meant by the request:
+/// replaying with the same key and a different slug is a conflict, while replaying with
+/// the same key and the same slug returns the original record unchanged.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LocationCreatedReceipt {
+    pub request_slug: String,
+    pub location_id: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FarmCreatedReceipt {
+    pub request_slug: String,
+    pub farm_id: String,
 }
 
 /// Storage key for a location, scoped by organization.

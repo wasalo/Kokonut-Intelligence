@@ -7,6 +7,10 @@ use ic_stable_structures::{
     storable::Bound,
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
+use kokonut_identity::registry::{
+    farm_key, farm_slug_key, location_key, location_slug_key, Farm, FarmCreatedReceipt, FarmInput,
+    Location, LocationCreatedReceipt, LocationInput, NewFarm, NewLocation,
+};
 use kokonut_identity::{
     audit_migration_steps, AuditSubject, Membership as StoredMembership,
     Organization as StoredOrganization, OrganizationCreatedReceipt, Profile as StoredProfile,
@@ -14,8 +18,12 @@ use kokonut_identity::{
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to
 // reach into `kokonut_identity` for a type this contract exposes.
+pub use kokonut_identity::registry;
 pub use kokonut_identity::MembershipRole;
-use kokonut_policy::{may_access_organization, may_read_organization, Capability};
+use kokonut_policy::{
+    may_access_organization, may_manage_registry, may_read_organization, may_read_registry,
+    Capability,
+};
 use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
 };
@@ -52,6 +60,15 @@ mod memory_id {
     pub const AUDIT_COUNTER: u8 = 6;
     pub const MIGRATION_CURSOR: u8 = 7;
     pub const MIGRATION_TARGET_VERSION: u8 = 8;
+    // Increment 4. Appended in order and never renumbered: a reused ID would read
+    // another map's bytes and fail at decode time, which is a data loss that looks
+    // like corruption.
+    pub const LOCATIONS: u8 = 9;
+    pub const FARMS: u8 = 10;
+    pub const LOCATION_SLUGS: u8 = 11;
+    pub const FARM_SLUGS: u8 = 12;
+    pub const LOCATION_COUNTER: u8 = 13;
+    pub const FARM_COUNTER: u8 = 14;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -146,6 +163,27 @@ thread_local! {
     );
     static MIGRATION_TARGET_VERSION: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::MIGRATION_TARGET_VERSION)), 0))
+    );
+    static LOCATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::LOCATIONS))))
+    );
+    static FARMS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::FARMS))))
+    );
+    // Slug indexes exist so uniqueness is a key lookup rather than a scan. A scan would
+    // make the cost of a create grow with the number of records already stored, which is
+    // an unbounded update-message cost on a canister that is supposed to stay bounded.
+    static LOCATION_SLUGS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::LOCATION_SLUGS))))
+    );
+    static FARM_SLUGS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::FARM_SLUGS))))
+    );
+    static LOCATION_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::LOCATION_COUNTER)), 0))
+    );
+    static FARM_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::FARM_COUNTER)), 0))
     );
 }
 
@@ -519,6 +557,8 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::Profile => "profile",
         AuditSubjectKind::Organization => "organization",
         AuditSubjectKind::Membership => "membership",
+        AuditSubjectKind::Location => "location",
+        AuditSubjectKind::Farm => "farm",
         AuditSubjectKind::Other => "other",
     }
     .to_owned()
@@ -732,6 +772,312 @@ fn post_upgrade() {
              the durable cursor was left at the last successful record"
         ));
     }
+}
+
+/// Load an organization or report it absent.
+///
+/// Existence is not privileged: a caller who cannot see an organization and a caller
+/// naming one that does not exist get the same `NotFound`, so the read cannot be used
+/// to enumerate other tenants.
+fn load_organization(organization_id: &str) -> ApiResult<StoredOrganization> {
+    let bytes = ORGANIZATIONS
+        .with(|organizations| organizations.borrow().get(&organization_id.to_owned()))
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
+}
+
+fn load_membership(
+    organization_id: &str,
+    principal: Principal,
+) -> ApiResult<Option<StoredMembership>> {
+    let bytes = MEMBERSHIPS.with(|memberships| {
+        memberships
+            .borrow()
+            .get(&membership_key(organization_id, principal))
+    });
+    bytes
+        .as_ref()
+        .map(|bytes| decode::<StoredMembership>(&bytes.0))
+        .transpose()
+}
+
+/// Idempotency receipts are namespaced by the operation that wrote them.
+///
+/// Without the prefix the receipt space is shared across every create method: one key
+/// replayed against a different method would decode that method's receipt as this one's
+/// and either fail as `Malformed` or, worse, match a same-shaped record. `create_organization`
+/// predates this and is left as it is — nothing else writes into its namespace today, so
+/// there is no live collision to fix, but a new method must not add a second writer to a
+/// namespace it does not own.
+fn receipt_key(operation: &str, principal: Principal, idempotency_key: &str) -> String {
+    format!("{operation}:{}:{idempotency_key}", principal.to_text())
+}
+
+fn validate_idempotency_key(idempotency_key: &str) -> ApiResult<()> {
+    if idempotency_key.len() < 8
+        || idempotency_key.len() > MAX_IDEMPOTENCY_KEY_BYTES
+        || !idempotency_key
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+    {
+        return Err(CoreError::InvalidInput(
+            "idempotency key must be 8–128 ASCII letters, digits, '-', '_' or '.'".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+/// Append one audit event.
+///
+/// The counter bump and the insert are not individually atomic, and they do not need to
+/// be: this runs inside a single update message with no `await`, so the message either
+/// commits every write or traps before any of them. Splitting this into an `await`ed
+/// helper is what would make the counter and the log diverge.
+fn record_audit(
+    actor: Principal,
+    action: &str,
+    subject: AuditSubject,
+    occurred_at_ns: u64,
+) -> ApiResult<()> {
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let event = kokonut_identity::AuditEvent {
+        sequence,
+        actor,
+        action: action.to_owned(),
+        subject,
+        occurred_at_ns,
+    };
+    let bytes = encode_record(&event)?;
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(bytes));
+    });
+    Ok(())
+}
+
+#[update]
+fn create_my_location(input: LocationInput, idempotency_key: String) -> ApiResult<Location> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+
+    let organization_id = input.organization_id.clone();
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        // NotFound, not Unauthorized: a caller outside the tenant learns nothing about
+        // whether the organization exists.
+        return Err(CoreError::NotFound);
+    }
+
+    let request = NewLocation::validate(
+        &input.name,
+        &input.slug,
+        &input.country,
+        &input.region,
+        input.sub_region.as_deref(),
+        &input.timezone,
+        input.latitude,
+        input.longitude,
+    )
+    .map_err(|error| CoreError::InvalidInput(error.message()))?;
+
+    let receipt_key = receipt_key("location", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: LocationCreatedReceipt = decode(&bytes.0)?;
+        if receipt.request_slug != request.slug {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let location = LOCATIONS.with(|locations| {
+            locations
+                .borrow()
+                .get(&location_key(&organization_id, &receipt.location_id))
+                .map(|bytes| decode::<Location>(&bytes.0))
+        });
+        return location.transpose()?.ok_or(CoreError::NotFound);
+    }
+
+    let slug_key = location_slug_key(&organization_id, &request.slug);
+    if LOCATION_SLUGS
+        .with(|slugs| slugs.borrow().get(&slug_key))
+        .is_some()
+    {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let current = LOCATION_COUNTER.with(|counter| *counter.borrow().get());
+    let next = current.checked_add(1).ok_or(CoreError::StorageError)?;
+    let id = format!("loc-{current:016x}");
+    let now = api::time();
+    let location = Location {
+        id: id.clone(),
+        organization_id: organization_id.clone(),
+        name: request.name,
+        slug: request.slug,
+        country: request.country,
+        region: request.region,
+        sub_region: request.sub_region,
+        timezone: request.timezone,
+        latitude: request.latitude,
+        longitude: request.longitude,
+        created_at_ns: now,
+    };
+    let receipt = LocationCreatedReceipt {
+        request_slug: location.slug.clone(),
+        location_id: id.clone(),
+    };
+    let location_bytes = encode_record(&location)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let slug_id_bytes = encode_record(&id)?;
+
+    LOCATION_COUNTER.with(|counter| counter.borrow_mut().set(next));
+    LOCATIONS.with(|locations| {
+        locations.borrow_mut().insert(
+            location_key(&organization_id, &id),
+            StableBytes(location_bytes),
+        );
+    });
+    LOCATION_SLUGS.with(|slugs| {
+        slugs
+            .borrow_mut()
+            .insert(slug_key, StableBytes(slug_id_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(caller, "location_created", AuditSubject::location(id), now)?;
+    Ok(location)
+}
+
+#[update]
+fn get_my_location(organization_id: String, location_id: String) -> ApiResult<Location> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    // Scoped by organization, so a location id belonging to another tenant is absent
+    // from this key space rather than being fetched and then rejected.
+    let bytes = LOCATIONS
+        .with(|locations| {
+            locations
+                .borrow()
+                .get(&location_key(&organization_id, &location_id))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
+}
+
+#[update]
+fn create_my_farm(input: FarmInput, idempotency_key: String) -> ApiResult<Farm> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+
+    let organization_id = input.organization_id.clone();
+    let location_id = input.location_id.clone();
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let request = NewFarm::validate(&input.name, &input.slug)
+        .map_err(|error| CoreError::InvalidInput(error.message()))?;
+
+    // A farm's parent must exist in *this* organization. A location id from another
+    // tenant is absent from this key space, so a farm cannot be hung off a foreign
+    // location even though the farm's own organization check would pass.
+    if LOCATIONS
+        .with(|locations| {
+            locations
+                .borrow()
+                .get(&location_key(&organization_id, &location_id))
+        })
+        .is_none()
+    {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("farm", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmCreatedReceipt = decode(&bytes.0)?;
+        if receipt.request_slug != request.slug {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let farm = FARMS.with(|farms| {
+            farms
+                .borrow()
+                .get(&farm_key(&organization_id, &receipt.farm_id))
+                .map(|bytes| decode::<Farm>(&bytes.0))
+        });
+        return farm.transpose()?.ok_or(CoreError::NotFound);
+    }
+
+    let slug_key = farm_slug_key(&organization_id, &location_id, &request.slug);
+    if FARM_SLUGS
+        .with(|slugs| slugs.borrow().get(&slug_key))
+        .is_some()
+    {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let current = FARM_COUNTER.with(|counter| *counter.borrow().get());
+    let next = current.checked_add(1).ok_or(CoreError::StorageError)?;
+    let id = format!("farm-{current:016x}");
+    let now = api::time();
+    let farm = Farm {
+        id: id.clone(),
+        organization_id: organization_id.clone(),
+        location_id: location_id.clone(),
+        name: request.name,
+        slug: request.slug,
+        created_at_ns: now,
+    };
+    let receipt = FarmCreatedReceipt {
+        request_slug: farm.slug.clone(),
+        farm_id: id.clone(),
+    };
+    let farm_bytes = encode_record(&farm)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let slug_id_bytes = encode_record(&id)?;
+
+    FARM_COUNTER.with(|counter| counter.borrow_mut().set(next));
+    FARMS.with(|farms| {
+        farms
+            .borrow_mut()
+            .insert(farm_key(&organization_id, &id), StableBytes(farm_bytes));
+    });
+    FARM_SLUGS.with(|slugs| {
+        slugs
+            .borrow_mut()
+            .insert(slug_key, StableBytes(slug_id_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(caller, "farm_created", AuditSubject::farm(id), now)?;
+    Ok(farm)
+}
+
+#[update]
+fn get_my_farm(organization_id: String, farm_id: String) -> ApiResult<Farm> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let bytes = FARMS
+        .with(|farms| farms.borrow().get(&farm_key(&organization_id, &farm_id)))
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
 }
 
 #[cfg(test)]

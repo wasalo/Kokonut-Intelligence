@@ -1,6 +1,8 @@
 type ResultProfile = variant { Ok : Profile; Err : CoreError };
 type ResultOrganization = variant { Ok : Organization; Err : CoreError };
 type ResultMembership = variant { Ok : Membership; Err : CoreError };
+type ResultLocation = variant { Ok : Location; Err : CoreError };
+type ResultFarm = variant { Ok : Farm; Err : CoreError };
 
 type Profile = record {
   principal_id : principal;
@@ -20,6 +22,54 @@ type Membership = record {
   organization_id : text;
   principal_id : principal;
   role : MembershipRole;
+  created_at_ns : nat64;
+};
+
+// Create requests are named records, not positional arguments: `country` and `region`
+// are both free text at this boundary, so a positional call lets them be swapped with no
+// type error. Named fields make that a mismatch a caller can see.
+type LocationInput = record {
+  organization_id : text;
+  name : text;
+  slug : text;
+  country : text;
+  region : text;
+  sub_region : opt text;
+  timezone : text;
+  latitude : float64;
+  longitude : float64;
+};
+
+type FarmInput = record {
+  organization_id : text;
+  location_id : text;
+  name : text;
+  slug : text;
+};
+
+// Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
+// geometry field here, because none has been measured against the reviewed PostGIS
+// fixtures yet.
+type Location = record {
+  id : text;
+  organization_id : text;
+  name : text;
+  slug : text;
+  country : text;
+  region : text;
+  sub_region : opt text;
+  timezone : text;
+  latitude : float64;
+  longitude : float64;
+  created_at_ns : nat64;
+};
+
+type Farm = record {
+  id : text;
+  organization_id : text;
+  location_id : text;
+  name : text;
+  slug : text;
   created_at_ns : nat64;
 };
 
@@ -64,6 +114,10 @@ service : {
   create_organization : (text, text) -> (ResultOrganization);
   get_my_organization : (text) -> (ResultOrganization);
   get_my_membership : (text) -> (ResultMembership);
+  create_my_location : (LocationInput, text) -> (ResultLocation);
+  get_my_location : (text, text) -> (ResultLocation);
+  create_my_farm : (FarmInput, text) -> (ResultFarm);
+  get_my_farm : (text, text) -> (ResultFarm);
   list_organization_audit : (text, opt nat64, opt nat16) -> (ResultAuditPage);
   list_my_audit : (opt nat64, opt nat16) -> (ResultAuditPage);
   storage_state : () -> (StorageState) query;

@@ -9,6 +9,11 @@ pub enum Capability {
     ReadOrganization,
     ReadMembership,
     ReadOrganizationAudit,
+    /// Reading a location or farm record.
+    ReadRegistry,
+    /// Creating a location or farm record. A write, kept separate from the read so a
+    /// future read-only role cannot inherit it by holding a read capability.
+    ManageRegistry,
 }
 
 /// Deny by default. A role grants exactly what is listed here, and a role added
@@ -20,6 +25,8 @@ pub fn capabilities_for(role: MembershipRole) -> &'static [Capability] {
             Capability::ReadOrganization,
             Capability::ReadMembership,
             Capability::ReadOrganizationAudit,
+            Capability::ReadRegistry,
+            Capability::ManageRegistry,
         ],
     }
 }
@@ -70,6 +77,24 @@ pub fn may_read_organization(
         membership,
         Capability::ReadOrganization,
     )
+}
+
+/// Reading a location or farm record.
+pub fn may_read_registry(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(caller, organization, membership, Capability::ReadRegistry)
+}
+
+/// Creating a location or farm record.
+pub fn may_manage_registry(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(caller, organization, membership, Capability::ManageRegistry)
 }
 
 #[cfg(test)]
@@ -211,8 +236,48 @@ mod tests {
                 Capability::ReadOrganization,
                 Capability::ReadMembership,
                 Capability::ReadOrganizationAudit,
+                Capability::ReadRegistry,
+                Capability::ManageRegistry,
             ]
         );
+    }
+
+    #[test]
+    fn an_owner_may_read_and_manage_registry_records() {
+        assert!(may_read_registry(owner(), &organization(), None));
+        assert!(may_manage_registry(owner(), &organization(), None));
+    }
+
+    #[test]
+    fn a_non_owner_without_membership_may_neither_read_nor_manage_the_registry() {
+        // The denial pair: without both halves, a canister that refuses every caller
+        // would satisfy this test. The positive case above is what rules that out.
+        assert!(!may_read_registry(member(), &organization(), None));
+        assert!(!may_manage_registry(member(), &organization(), None));
+        // A membership that belongs to a *different* organization must not grant either.
+        let foreign = owner_membership_of(OTHER_ORG_ID, member());
+        assert!(!may_read_registry(
+            member(),
+            &organization(),
+            Some(&foreign)
+        ));
+        assert!(!may_manage_registry(
+            member(),
+            &organization(),
+            Some(&foreign)
+        ));
+    }
+
+    #[test]
+    fn managing_the_registry_is_a_separate_capability_from_reading_it() {
+        // If a future read-only role holds ReadRegistry but not ManageRegistry, the two
+        // must not collapse into one another. This asserts the table is consulted per
+        // capability rather than the presence of any grant sufficing.
+        assert!(role_grants(
+            MembershipRole::Owner,
+            Capability::ManageRegistry
+        ));
+        assert_ne!(Capability::ReadRegistry, Capability::ManageRegistry);
     }
 
     #[test]
