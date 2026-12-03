@@ -125,6 +125,20 @@ What Phase 0 does not claim: no mainnet deployment, no browser sign-in, no cycle
 policy applied to a live canister. Those are Phase 1 and are listed as unverified
 in the deployment procedure.
 
+## Phase 1 plan
+
+Phase 1's working plan is [phase 1 plan](phase-1-plan.md): the baseline it is built
+from, the three decisions taken on delegated authority and their reasoning, each
+exit criterion's real status, and eight increments ordered so a merge is traceable
+to the claim it moves.
+
+Two of the six exit criteria are currently **vacuously met** — account linking and
+the absence of an unencrypted private payload — because the features they describe
+do not exist. That is the correct state and it is not the same as satisfied;
+`tests/test_icp_phase_1_plan.py` pins both absences so that adding linking, or a
+field on `Profile`, fails a test and forces the control rather than silently voiding
+a criterion.
+
 ## Test coverage
 
 | Layer | Status |
