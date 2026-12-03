@@ -1,6 +1,28 @@
 export { createIcpAuthClient, AuthClient, type IcpAuthOptions } from "./auth";
 export { createIcpActor, type IcpActorOptions } from "./actor";
-export { createKokonutCoreActor, type KokonutCoreActor } from "./core";
+export {
+  createKokonutCoreActor,
+  type KokonutCoreActor,
+  // The record types the canister exchanges. Re-exported because a consumer that can call
+  // `get_my_profile` but cannot name `Profile` has to reach into the generated declarations
+  // to type the answer — which is how a UI ends up parsing its own backend.
+  type AuditEntry,
+  type AuditPage,
+  type CoreError,
+  type Farm,
+  type Location,
+  type Membership,
+  type MembershipRole,
+  type Organization,
+  type Profile,
+  type ResultAuditPage,
+  type ResultFarm,
+  type ResultLocation,
+  type ResultMembership,
+  type ResultOrganization,
+  type ResultProfile,
+  type StorageState,
+} from "./core";
 export {
   IcpConfigError,
   resolveIcpAuthOptions,

@@ -10,10 +10,21 @@ export type {
   AuditEntry,
   AuditPage,
   CoreError,
+  // `Farm`, `Location`, `MembershipRole` and their `Result*` wrappers were added to the
+  // canister in increments 4 and 4c and never re-exported here. Nothing noticed because no
+  // consumer named them yet; a UI that calls `get_my_location` cannot be written without
+  // them, since the alternative is reaching into the generated declarations.
+  Farm,
+  FarmInput,
+  Location,
+  LocationInput,
   Membership,
+  MembershipRole,
   Organization,
   Profile,
   ResultAuditPage,
+  ResultFarm,
+  ResultLocation,
   ResultMembership,
   ResultOrganization,
   ResultProfile,
