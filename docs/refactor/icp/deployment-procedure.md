@@ -122,6 +122,40 @@ thresholds, top-up authority and controller set. Read it before the first mainne
 install, because the controller set is the only thing that can change the canister
 afterwards.
 
+## Local Internet Identity — measured, and where it stops
+
+`icp` 1.9.0 cannot deploy a released wasm: `deploy`'s recipes are plugin-based for our own
+source and refuse anything else. `dfx` can, so it was installed for this alone —
+**`dfx 0.33.1`, deprecated by its own warning on every command**. Remove it if II is not
+pursued; it is a toolchain addition for one job.
+
+Both canisters deploy on the `icp` local replica (`:8000`):
+
+```
+internet_identity_backend    xi2pc-dl777-77777-aaaaq-cai   stats -> record
+internet_identity_frontend   xgyck-y3777-77777-aaabq-cai   serves its bundle, 200
+```
+
+The frontend's real interface, read from its own `icp:public candid:service` section:
+
+```
+service : (InternetIdentityFrontendInit) -> {
+    http_request : (HttpRequest) -> (HttpResponse) query;
+    http_request_update : (HttpRequest) -> (HttpResponse);
+};
+```
+
+**Two methods.** It is an HTTP asset canister and nothing else — so `list_assets` does not
+exist on it, and a probe for that method returned "no such method" rather than an answer.
+Init args are `(InternetIdentityFrontendInit)`; `backend_canister_id`, `backend_origin` and
+`fetch_root_key` are the three that matter locally, and all three must name **one** replica.
+
+**Where it stops:** the page loads, the CSP is II's own policy, and a `.wasm` request is
+answered with `index.html` (`Wrong magic number: "<!DO"`). That is one path missing from the
+embedded asset map, not an empty canister. No method on this interface returns the map, so
+the next step is comparing the release's `dist/` listing against the URL the page requests —
+not a CLI probe. **No passkey ceremony has completed.**
+
 ## What remains unverified
 
 | Item | Why it is unverified |
