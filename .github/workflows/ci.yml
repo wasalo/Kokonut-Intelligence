@@ -231,14 +231,17 @@ jobs:
             exit 1
           fi
 
-          # Candidate-neutral change set: neither expensive job should have run.
+          # Change set the database and image gates cannot observe, so neither should have run.
+          # Not the same claim as candidate-neutral: the control plane is still the
+          # candidate UI, it is just invisible to a database suite and to an image
+          # with no COPY line for it.
           if [[ "$EXPENSIVE_GATES" != "true" ]]; then
             if [[ "$FULL_CI_RESULT" != "skipped" || "$KERNEL_IMAGE_RESULT" != "skipped" ]]; then
-              printf 'Expected a candidate-neutral change set to skip both jobs; integration result: %s; Kernel image result: %s\n' \
+              printf 'Expected a change set outside both gates to skip them; integration result: %s; Kernel image result: %s\n' \
                 "$FULL_CI_RESULT" "$KERNEL_IMAGE_RESULT" >&2
               exit 1
             fi
-            echo 'Candidate-neutral change set: preflight and source checks passed; database and image inputs were unchanged.'
+            echo 'Neither expensive gate can observe this change set: preflight, source checks and the frontend build passed.'
             exit 0
           fi
 
