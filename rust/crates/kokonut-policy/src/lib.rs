@@ -14,6 +14,13 @@ pub enum Capability {
     /// Creating a location or farm record. A write, kept separate from the read so a
     /// future read-only role cannot inherit it by holding a read capability.
     ManageRegistry,
+    /// Granting a membership in this organization to another principal.
+    ///
+    /// This is the only capability a caller can direct at a subject other than itself,
+    /// which is why it is its own capability rather than folded into an administrative
+    /// umbrella: a role that can edit records is not thereby a role that can decide who
+    /// else may read them.
+    ManageMembers,
 }
 
 /// Deny by default. A role grants exactly what is listed here, and a role added
@@ -27,6 +34,16 @@ pub fn capabilities_for(role: MembershipRole) -> &'static [Capability] {
             Capability::ReadOrganizationAudit,
             Capability::ReadRegistry,
             Capability::ManageRegistry,
+            Capability::ManageMembers,
+        ],
+        // Reads only. A member may see the organization it belongs to and the registry
+        // records inside it, and may not change either, may not read the audit log, and
+        // may not grant a membership — otherwise the first grant a member makes is
+        // itself.
+        MembershipRole::Member => &[
+            Capability::ReadOrganization,
+            Capability::ReadMembership,
+            Capability::ReadRegistry,
         ],
     }
 }
@@ -86,6 +103,15 @@ pub fn may_read_registry(
     membership: Option<&Membership>,
 ) -> bool {
     may_access_organization(caller, organization, membership, Capability::ReadRegistry)
+}
+
+/// Granting a membership in this organization to another principal.
+pub fn may_manage_members(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(caller, organization, membership, Capability::ManageMembers)
 }
 
 /// Creating a location or farm record.
@@ -238,6 +264,7 @@ mod tests {
                 Capability::ReadOrganizationAudit,
                 Capability::ReadRegistry,
                 Capability::ManageRegistry,
+                Capability::ManageMembers,
             ]
         );
     }
@@ -278,6 +305,77 @@ mod tests {
             Capability::ManageRegistry
         ));
         assert_ne!(Capability::ReadRegistry, Capability::ManageRegistry);
+    }
+
+    #[test]
+    fn the_member_role_grants_reads_and_nothing_that_writes_or_widens() {
+        // Also a drift guard: a capability added to `Member` without being listed here
+        // fails, so the role cannot quietly acquire a write.
+        assert_eq!(
+            capabilities_for(MembershipRole::Member),
+            &[
+                Capability::ReadOrganization,
+                Capability::ReadMembership,
+                Capability::ReadRegistry,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_member_may_read_but_not_manage_audit_or_members() {
+        // The three capabilities a member lacks are the three that reach beyond the
+        // member's own records: changing the registry, reading every actor in the audit
+        // log, and deciding who else may read.
+        let membership = Membership {
+            organization_id: ORG_ID.to_owned(),
+            principal: member(),
+            role: MembershipRole::Member,
+            created_at_ns: 1_700_000_000_000_000_000,
+        };
+
+        assert!(may_read_organization(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(may_read_registry(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(!may_manage_registry(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(!may_manage_members(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(!may_access_organization(
+            member(),
+            &organization(),
+            Some(&membership),
+            Capability::ReadOrganizationAudit
+        ));
+    }
+
+    #[test]
+    fn a_membership_role_is_not_consulted_outside_its_organization() {
+        // The same member principal, granted in another organization, must not carry the
+        // grant across the tenant boundary even though the role is identical.
+        let foreign = Membership {
+            organization_id: OTHER_ORG_ID.to_owned(),
+            principal: member(),
+            role: MembershipRole::Member,
+            created_at_ns: 1_700_000_000_000_000_000,
+        };
+        assert!(!may_read_registry(
+            member(),
+            &organization(),
+            Some(&foreign)
+        ));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 # Phase 1 plan — identity and canonical domain foundation
 
-**Status:** Decisions recorded 3 December 2026. Increments 1–4 implemented; 4c, 5–8
-are not started.
+**Status:** Decisions recorded 3 December 2026. Increments 1–4 and 4c implemented;
+5–8 are not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
 create a governed organization/farm registry record. This document is the working
@@ -67,7 +67,7 @@ traceable to a claim.
 | **2** | Typed `Capability` model; Candid `role : text` → `MembershipRole` variant; deny-by-default policy functions | "authorization and capability checks" | 1 |
 | **3** | Multi-principal, multi-organization PocketIC acceptance suite | "multi-principal and multi-organization tests pass" | 2 |
 | **4** | ✅ `Location` and `Farm` records, point-only validation (latitude/longitude range, slug shape, per-organization uniqueness), canister methods, `.did`, regenerated bindings | "organization, location and farm records" | 3 |
-| **4c** | `add_member` — the non-owner *grant* path, with its own capability check and its own denial pair | the increment 3 scope limit | 4 |
+| **4c** | ✅ `add_member` — the non-owner *grant* path, with its own capability check and its own denial pair | the increment 3 scope limit | 4 |
 | **5** | ADR-ICP-010 spike: candidate wasm geometry crates, instruction budget, differential test against PostGIS fixtures. Then boundary validity, containment and area parity **if** the spike succeeds | "current geospatial fixtures pass" | 4 |
 | **6** | Internet Identity sign-in in the control plane: derivation origin from configuration, principal display, `whoami` and `get_my_profile` through the actor | "Internet Identity frontend flow", part of "basic authentication screens" | a deployed canister |
 | **7** | Organization, location and farm administration screens on the canister | "administration screens" | 6 |
@@ -105,24 +105,36 @@ Increment 4 landed point-only `Location` and `Farm` records with two new capabil
 bindings and eight PocketIC tests. Thirteen service methods, twenty-seven PocketIC
 tests.
 
-**What did not land is the member grant, and this plan said it would.** Increment 3's
-scope limit ends with *"Member grants need an add-member method, which belongs with
-increment 4's records and its capability check."* Increment 4 added records and a
-capability check and **no add-member method**, so every membership in the PocketIC
-suite is still the owner membership created with the organization. The non-owner
-grant path is still covered only by `kokonut-policy` unit tests.
+**What did not land in that PR is the member grant, and this plan said it would.**
+Increment 3's scope limit ends with *"Member grants need an add-member method, which
+belongs with increment 4's records and its capability check."* Increment 4 added
+records and a capability check and **no add-member method**, so every membership in
+the PocketIC suite at that point was still the owner membership created with the
+organization.
 
-This is now the second time that item has been deferred, and the first deferral
-stated the condition under which it would not be. Recorded here rather than
-re-dated silently: it is increment **4c**, still unscheduled, and the criterion
-"multi-principal and multi-organization tests pass" stays qualified as *met for
-owner-only membership* until 4c exists.
+That was the second deferral of the same item, and the first one had stated the
+condition under which it would not recur. It is recorded here because the honest
+record of a slipped commitment is worth more than a plan that reads as if it was
+followed.
 
-The reason it did not land is not a good enough reason to leave it unsaid: granting
-a role to *another* principal is the one authorization decision in this canister
-that a caller can direct at a subject other than itself, so it wants its own review
-with its own denial pair — not a tail-end addition to a records PR. That is an
-argument for a separate PR, not for an unbounded deferral.
+**It is now closed by increment 4c**, and the deferral is recorded rather than
+erased. 4c added what the deferral was waiting for and what it named:
+
+- `MembershipRole::Member`, because with `Owner` as the only variant `add_member`
+  could grant nothing except ownership — a grant path whose only grant is escalation
+  is not evidence that granting is safe.
+- `Capability::ManageMembers`, owner-only and separate from `ManageRegistry`: a role
+  that can edit records is not thereby a role that can decide who else may read them.
+- `add_member`, which refuses `Owner` with the reason. `organization.owner` is the
+  single field that makes an owner, so a granted owner membership would be a second
+  record disagreeing with it — and the disagreement would resolve in favour of the
+  grant.
+- Seven PocketIC tests, every denial paired with a positive in the same test.
+
+**The criterion that stays qualified is a different one.** "Multi-principal and
+multi-organization tests pass" is now met for owner *and* non-owner memberships.
+What remains open is revocation, invitations, ownership transfer, account linking
+and recovery — named, not implied, and each is its own authorization decision.
 
 ## Correction: there is no live system to protect
 

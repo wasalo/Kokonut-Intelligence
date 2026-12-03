@@ -1361,3 +1361,462 @@ fn locations_and_farms_survive_an_upgrade() {
         "the counter must not reset across an upgrade"
     );
 }
+
+// ---------------------------------------------------------------------------
+// Increment 4c: the grant path
+// ---------------------------------------------------------------------------
+
+// `Membership` and `Organization` are Candid records that do not derive `PartialEq`,
+// so these helpers name the fields that make two records the same thing rather than
+// borrowing an equality the type does not have.
+fn assert_same_membership(actual: &Membership, expected: &Membership, context: &str) {
+    assert_eq!(
+        actual.organization_id, expected.organization_id,
+        "{context}"
+    );
+    assert_eq!(actual.principal_id, expected.principal_id, "{context}");
+    assert_eq!(actual.role, expected.role, "{context}");
+    assert_eq!(actual.created_at_ns, expected.created_at_ns, "{context}");
+}
+
+fn assert_refused<T: std::fmt::Debug>(result: ApiResult<T>, expected: CoreError, context: &str) {
+    match result {
+        Err(error) => assert_eq!(error, expected, "{context}"),
+        other => panic!("{context}: expected {expected:?}, got {other:?}"),
+    }
+}
+
+fn add_member(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    principal: Principal,
+    role: MembershipRole,
+    key: &str,
+) -> ApiResult<Membership> {
+    let payload =
+        encode_args((organization_id.to_owned(), principal, role, key.to_owned())).unwrap();
+    update::<ApiResult<Membership>>(pic, canister, caller, "add_member", payload)
+}
+
+fn owner_role_refusal() -> CoreError {
+    CoreError::InvalidInput(
+        "the owner role is not grantable: ownership transfer is a separate reviewed flow"
+            .to_owned(),
+    )
+}
+
+/// An owner, an organization, and a location to read — the fixture the grant tests need,
+/// because a member that cannot read anything proves nothing about the grant.
+fn owner_organization_and_location(
+    pic: &PocketIc,
+    canister: Principal,
+    tag: &[u8],
+    name: &str,
+    prefix: &str,
+) -> (Principal, Organization, Location) {
+    let (caller, organization) =
+        owner_with_organization(pic, canister, tag, name, &format!("{prefix}-org-0001"));
+    let location = create_location(
+        pic,
+        canister,
+        caller,
+        &organization.id,
+        name,
+        &format!("{prefix}-loc"),
+        -1.9,
+        29.3,
+        &format!("{prefix}-loc-0002"),
+    )
+    .expect("the owner's own location");
+    (caller, organization, location)
+}
+
+#[test]
+fn a_granted_member_reads_the_registry_and_cannot_change_it() {
+    // The gap increment 3 recorded: every membership in that suite was the owner
+    // membership created with the organization, so the non-owner *grant* path had no
+    // canister-level coverage at all. This is that path, both halves.
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location) =
+        owner_organization_and_location(&pic, canister, b"grant-a", "Adelphi", "grant");
+    let bob = user(b"grant-b");
+    create_profile(&pic, canister, bob);
+
+    let granted = add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "grant-key-0001",
+    )
+    .expect("the owner may grant a membership");
+    assert_eq!(granted.principal_id, bob);
+    assert_eq!(granted.role, MembershipRole::Member);
+    assert_eq!(granted.organization_id, organization.id);
+
+    // Positive: the member reads the organization, its membership and a registry record.
+    let read_organization = get_organization(&pic, canister, bob, &organization.id)
+        .expect("member reads the organization");
+    assert_eq!(read_organization.id, organization.id);
+    assert_eq!(read_organization.name, organization.name);
+    assert_eq!(read_organization.owner, alice);
+
+    let read_membership =
+        get_membership(&pic, canister, bob, &organization.id).expect("member reads its membership");
+    assert_same_membership(
+        &read_membership,
+        &granted,
+        "member reads back its own grant",
+    );
+
+    assert_eq!(
+        get_location(&pic, canister, bob, &organization.id, &location.id)
+            .expect("member reads the registry"),
+        location
+    );
+
+    // Denial: the same member may not write a registry record. Paired with the reads
+    // above, so a canister that denied everything would fail the positive half.
+    assert_refused(
+        create_location(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            "Sneaky",
+            "sneaky",
+            -1.9,
+            29.3,
+            "grant-key-0002",
+        ),
+        CoreError::NotFound,
+        "a member must not create a location",
+    );
+    // The refused write left nothing behind: the owner still sees exactly the location it
+    // created, under the same id.
+    assert_eq!(
+        get_location(&pic, canister, alice, &organization.id, &location.id)
+            .expect("owner still reads"),
+        location
+    );
+}
+
+#[test]
+fn a_member_cannot_grant_a_membership() {
+    // `ManageMembers` is its own capability, so a member holding reads cannot grant —
+    // otherwise the first grant a member makes is itself.
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, _location) =
+        owner_organization_and_location(&pic, canister, b"escalate-a", "Adelphi", "escalate");
+    let bob = user(b"escalate-b");
+    let carol = user(b"escalate-c");
+    create_profile(&pic, canister, bob);
+    create_profile(&pic, canister, carol);
+
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "escalate-key-0001",
+    )
+    .expect("bob is a member");
+
+    assert_refused(
+        add_member(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            carol,
+            MembershipRole::Member,
+            "escalate-key-0002",
+        ),
+        CoreError::NotFound,
+        "a member must not be able to grant a membership",
+    );
+    // Positive control: the owner can grant the same principal Bob was refused, so the
+    // denial is about Bob's capability and not about Carol being ungrantable.
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        carol,
+        MembershipRole::Member,
+        "escalate-key-0003",
+    )
+    .expect("the owner may grant a principal a member was refused");
+}
+
+#[test]
+fn the_owner_role_cannot_be_granted_and_ownership_does_not_move() {
+    // `organization.owner` is the single field that makes an owner. A granted `Owner`
+    // membership would be a second record that disagrees with it, and the disagreement
+    // would resolve in favour of the grant.
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, _location) =
+        owner_organization_and_location(&pic, canister, b"owner-a", "Adelphi", "owner");
+    let bob = user(b"owner-b");
+    create_profile(&pic, canister, bob);
+
+    assert_refused(
+        add_member(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            bob,
+            MembershipRole::Owner,
+            "owner-key-0001",
+        ),
+        owner_role_refusal(),
+        "granting the owner role must be refused with a reason, not silently downgraded",
+    );
+
+    // The refusal left nothing behind: no membership, and the owner field unchanged.
+    assert_refused(
+        get_membership(&pic, canister, bob, &organization.id),
+        CoreError::NotFound,
+        "a refused owner grant must not leave a membership",
+    );
+    assert_eq!(
+        get_organization(&pic, canister, alice, &organization.id)
+            .expect("owner still reads")
+            .owner,
+        alice
+    );
+    // And Bob did not thereby gain owner powers.
+    assert_refused(
+        get_organization(&pic, canister, bob, &organization.id),
+        CoreError::NotFound,
+        "a refused owner grant must not confer owner powers",
+    );
+}
+
+#[test]
+fn a_membership_cannot_be_granted_to_an_anonymous_principal() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, _location) =
+        owner_organization_and_location(&pic, canister, b"anon-a", "Adelphi", "anon");
+
+    assert_refused(
+        add_member(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            Principal::anonymous(),
+            MembershipRole::Member,
+            "anon-key-0001",
+        ),
+        CoreError::InvalidInput(
+            "a membership cannot be granted to an anonymous principal".to_owned(),
+        ),
+        "an anonymous principal must be refused",
+    );
+    // Positive control: a named principal is still grantable in the same organization, so
+    // the refusal above is about the subject and not about the caller or the key.
+    let bob = user(b"anon-b");
+    create_profile(&pic, canister, bob);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "anon-key-0002",
+    )
+    .expect("a named principal is grantable");
+}
+
+#[test]
+fn replayed_grants_are_idempotent_and_a_changed_request_conflicts() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, _location) =
+        owner_organization_and_location(&pic, canister, b"replay-a", "Adelphi", "replay");
+    let bob = user(b"replay-b");
+    create_profile(&pic, canister, bob);
+
+    let first = add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "replay-key-0001",
+    )
+    .expect("first grant");
+    let replay = add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "replay-key-0001",
+    )
+    .expect("a replay of the same request returns the original membership");
+    assert_same_membership(
+        &replay,
+        &first,
+        "a replay must return the stored record, not write a second one",
+    );
+
+    // A different role under the same key is a conflict rather than a silent success —
+    // and here the owner-role refusal comes first, so it cannot be replayed into
+    // existence by reusing a key that already succeeded.
+    assert_refused(
+        add_member(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            bob,
+            MembershipRole::Owner,
+            "replay-key-0001",
+        ),
+        owner_role_refusal(),
+        "the owner-role refusal must hold on a replayed key too",
+    );
+
+    // A fresh key for an existing membership is AlreadyExists, not a rewrite.
+    assert_refused(
+        add_member(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            bob,
+            MembershipRole::Member,
+            "replay-key-0002",
+        ),
+        CoreError::AlreadyExists,
+        "a second grant of an existing membership must not overwrite it",
+    );
+}
+
+#[test]
+fn a_granted_member_cannot_read_the_audit_or_another_organizations_records() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi, adelphi_location) =
+        owner_organization_and_location(&pic, canister, b"scope-grant-a", "Adelphi", "sgrant");
+    let (bob, kisumu, kisumu_location) =
+        owner_organization_and_location(&pic, canister, b"scope-grant-b", "Kisumu", "sgrant");
+
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        bob,
+        MembershipRole::Member,
+        "sgrant-key-0001",
+    )
+    .expect("alice grants bob membership in Adelphi");
+
+    // Positive control for the audit denial: the owner reads it.
+    let owner_page = organization_audit(&pic, canister, alice, &adelphi.id, None, None)
+        .expect("the owner reads the organization audit");
+    assert!(!owner_page.entries.is_empty());
+    // Denial: a plain member does not. The audit names every actor and action, so reading
+    // it is its own capability rather than something a registry read implies.
+    assert_refused(
+        organization_audit(&pic, canister, bob, &adelphi.id, None, None),
+        CoreError::NotFound,
+        "a member must not read the audit log",
+    );
+
+    // Bob is a member of Adelphi and an owner of Kisumu. Neither identity leaks into the
+    // other tenant, in either direction.
+    assert_eq!(
+        get_location(&pic, canister, bob, &kisumu.id, &kisumu_location.id)
+            .expect("bob reads his own"),
+        kisumu_location
+    );
+    assert_refused(
+        get_location(&pic, canister, bob, &kisumu.id, &adelphi_location.id),
+        CoreError::NotFound,
+        "Kisumu ownership must not read an Adelphi record",
+    );
+    assert_refused(
+        get_location(&pic, canister, bob, &adelphi.id, &kisumu_location.id),
+        CoreError::NotFound,
+        "Adelphi membership must not read a Kisumu record",
+    );
+    // And bob's membership in Adelphi does not make him its owner.
+    assert_eq!(
+        get_organization(&pic, canister, bob, &adelphi.id)
+            .expect("a member reads the organization it belongs to")
+            .owner,
+        alice
+    );
+}
+
+#[test]
+fn a_granted_membership_survives_an_upgrade() {
+    let pic = new_pocket_ic();
+    let wasm = core_wasm();
+    let canister = install_core(&pic, wasm.clone());
+    let (alice, organization, location) =
+        owner_organization_and_location(&pic, canister, b"upgrant-a", "Adelphi", "upgrant");
+    let bob = user(b"upgrant-b");
+    create_profile(&pic, canister, bob);
+
+    let granted = add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "upgrant-key-0001",
+    )
+    .expect("grant before upgrade");
+
+    upgrade(&pic, canister, wasm);
+
+    let after_upgrade =
+        get_membership(&pic, canister, bob, &organization.id).expect("membership after upgrade");
+    assert_same_membership(
+        &after_upgrade,
+        &granted,
+        "the granted membership and its role must survive the upgrade",
+    );
+    // The grant still authorizes reads, and still does not authorize writes: an upgrade
+    // must not widen a role's grants.
+    assert_eq!(
+        get_location(&pic, canister, bob, &organization.id, &location.id)
+            .expect("member reads after upgrade"),
+        location
+    );
+    assert_refused(
+        create_location(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            "After",
+            "after",
+            -1.9,
+            29.3,
+            "upgrant-key-0002",
+        ),
+        CoreError::NotFound,
+        "the upgrade must not widen what the granted role may do",
+    );
+}
