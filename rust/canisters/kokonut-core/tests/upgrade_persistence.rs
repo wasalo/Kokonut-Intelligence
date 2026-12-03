@@ -17,19 +17,33 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
-use kokonut_core::{CoreError, Membership, Organization, Profile, StorageState};
+use kokonut_core::{CoreError, Membership, MembershipRole, Organization, Profile, StorageState};
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
 
 type ApiResult<T> = Result<T, CoreError>;
 
 fn repo_root() -> PathBuf {
-    // tests/ -> kokonut-core/ -> canisters/ -> rust/ -> repository root
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    // kokonut-core/ -> canisters/ -> rust/ -> repository root.
+    //
+    // `CARGO_MANIFEST_DIR` is the *crate* directory, not the tests directory, so
+    // this is three levels up. Counting from the tests directory gives four and
+    // lands one level above the repository, which is why the local run looked for
+    // `target/` outside the checkout. CI never saw it: `ci-icp-pocket-ic.sh` always
+    // sets `KOKONUT_CORE_WASM`, so this path was skipped.
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
-        .nth(4)
-        .expect("repository root is four levels above the canister crate")
-        .to_path_buf()
+        .nth(3)
+        .expect("repository root is three levels above the canister crate")
+        .to_path_buf();
+    // Assert the premise rather than trusting the count: a layout change must fail
+    // here, not silently resolve to the wrong directory.
+    assert!(
+        root.join("icp.yaml").is_file(),
+        "{} is not the repository root: no icp.yaml",
+        root.display()
+    );
+    root
 }
 
 fn pocket_ic_server() -> PathBuf {
@@ -194,7 +208,7 @@ fn profile_organization_and_membership_survive_a_canister_upgrade() {
 
     let membership = get_membership(&pic, canister, alice, &organization.id)
         .expect("the creator must hold a membership");
-    assert_eq!(membership.role, "owner");
+    assert_eq!(membership.role, MembershipRole::Owner);
     assert_eq!(membership.principal_id, alice);
 
     // Replace the Wasm module. Stable memory must carry every record across.
@@ -214,7 +228,7 @@ fn profile_organization_and_membership_survive_a_canister_upgrade() {
 
     let membership_after = get_membership(&pic, canister, alice, &organization.id)
         .expect("membership must survive an upgrade");
-    assert_eq!(membership_after.role, "owner");
+    assert_eq!(membership_after.role, MembershipRole::Owner);
     assert_eq!(membership_after.created_at_ns, membership.created_at_ns);
 }
 

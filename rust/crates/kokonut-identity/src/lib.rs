@@ -25,7 +25,9 @@ pub struct Membership {
     pub created_at_ns: u64,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+/// The role a membership grants. A variant, not `text`: a free-form string let a
+/// caller nominate its own authority, and no reader could tell a typo from a role.
+#[derive(candid::CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MembershipRole {
     Owner,
 }

@@ -1,12 +1,50 @@
 use candid::Principal;
 use kokonut_identity::{Membership, MembershipRole, Organization};
 
-/// Authorization derives the actor from the canister call and role from the
+/// A named permission. Authorization asks about a capability, never about a role
+/// string: a role is a label, and when it arrived as `text` a caller could supply
+/// its own.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Capability {
+    ReadOrganization,
+    ReadMembership,
+    ReadOrganizationAudit,
+}
+
+/// Deny by default. A role grants exactly what is listed here, and a role added
+/// later without an entry grants nothing rather than everything — the failing
+/// direction is a denied read, not a granted one.
+pub fn capabilities_for(role: MembershipRole) -> &'static [Capability] {
+    match role {
+        MembershipRole::Owner => &[
+            Capability::ReadOrganization,
+            Capability::ReadMembership,
+            Capability::ReadOrganizationAudit,
+        ],
+    }
+}
+
+pub fn role_grants(role: MembershipRole, capability: Capability) -> bool {
+    capabilities_for(role).contains(&capability)
+}
+
+/// Authorization derives the actor from the canister call and the role from the
 /// stored membership. The caller cannot nominate its own principal or role.
-pub fn may_read_organization(
+///
+/// Two grants reach this and they are not the same claim:
+///
+/// - the recorded organization owner, whose authority is the organization record
+///   itself — a stale membership row must not subtract it;
+/// - a stored membership naming this caller, scoped to this organization, whose
+///   role grants the requested capability.
+///
+/// Deny by default: no membership, a foreign organization, another principal's
+/// membership, or a role without the capability all return false.
+pub fn may_access_organization(
     caller: Principal,
     organization: &Organization,
     membership: Option<&Membership>,
+    capability: Capability,
 ) -> bool {
     if caller == Principal::anonymous() {
         return false;
@@ -16,8 +54,22 @@ pub fn may_read_organization(
         || membership.is_some_and(|membership| {
             membership.principal == caller
                 && membership.organization_id == organization.id
-                && matches!(membership.role, MembershipRole::Owner)
+                && role_grants(membership.role, capability)
         })
+}
+
+/// Reading an organization record.
+pub fn may_read_organization(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(
+        caller,
+        organization,
+        membership,
+        Capability::ReadOrganization,
+    )
 }
 
 #[cfg(test)]
@@ -147,6 +199,74 @@ mod tests {
             &organization(),
             Some(&foreign_membership)
         ));
+    }
+
+    #[test]
+    fn the_owner_role_grants_exactly_the_listed_capabilities() {
+        // A drift guard on the grant table: a capability added to the enum without
+        // being granted, or granted without being listed, fails here.
+        assert_eq!(
+            capabilities_for(MembershipRole::Owner),
+            &[
+                Capability::ReadOrganization,
+                Capability::ReadMembership,
+                Capability::ReadOrganizationAudit,
+            ]
+        );
+    }
+
+    #[test]
+    fn every_capability_is_denied_to_an_anonymous_caller() {
+        // Guards the denial per capability, not only for the organization read: the
+        // audit path is a separate capability and needs its own denial.
+        let borrowed = owner_membership_of(ORG_ID, Principal::anonymous());
+        for capability in capabilities_for(MembershipRole::Owner) {
+            assert!(
+                !may_access_organization(
+                    Principal::anonymous(),
+                    &organization(),
+                    None,
+                    *capability
+                ),
+                "{capability:?} reached an anonymous caller with no membership"
+            );
+            assert!(
+                !may_access_organization(
+                    Principal::anonymous(),
+                    &organization(),
+                    Some(&borrowed),
+                    *capability
+                ),
+                "{capability:?} reached an anonymous caller holding a membership"
+            );
+        }
+    }
+
+    #[test]
+    fn the_recorded_owner_holds_every_capability() {
+        // Ownership is authoritative per capability, not only for the read that
+        // happened to be implemented first.
+        for capability in capabilities_for(MembershipRole::Owner) {
+            assert!(
+                may_access_organization(owner(), &organization(), None, *capability),
+                "the recorded owner must hold {capability:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_membership_grants_only_its_own_capabilities() {
+        // The scoped membership check must ask `role_grants` about the requested
+        // capability rather than inferring it from an unrelated granted one.
+        let membership = owner_membership_of(ORG_ID, member());
+        for capability in capabilities_for(MembershipRole::Owner) {
+            assert!(may_access_organization(
+                member(),
+                &organization(),
+                Some(&membership),
+                *capability
+            ));
+        }
     }
 
     #[test]

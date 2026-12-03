@@ -33,8 +33,9 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Organization,
     'Err' : CoreError,
   });
+  const MembershipRole = IDL.Variant({ 'owner' : IDL.Null });
   const Membership = IDL.Record({
-    'role' : IDL.Text,
+    'role' : MembershipRole,
     'created_at_ns' : IDL.Nat64,
     'organization_id' : IDL.Text,
     'principal_id' : IDL.Principal,

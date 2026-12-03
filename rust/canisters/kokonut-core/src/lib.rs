@@ -8,10 +8,14 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_identity::{
-    audit_migration_steps, AuditSubject, Membership as StoredMembership, MembershipRole,
+    audit_migration_steps, AuditSubject, Membership as StoredMembership,
     Organization as StoredOrganization, OrganizationCreatedReceipt, Profile as StoredProfile,
 };
-use kokonut_policy::may_read_organization;
+// `Membership.role` is part of this crate's public Candid surface, so its type has
+// to be nameable through this crate. Importing it privately left every consumer to
+// reach into `kokonut_identity` for a type this contract exposes.
+pub use kokonut_identity::MembershipRole;
+use kokonut_policy::{may_access_organization, may_read_organization, Capability};
 use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
 };
@@ -68,7 +72,9 @@ pub struct Organization {
 pub struct Membership {
     pub organization_id: String,
     pub principal_id: Principal,
-    pub role: String,
+    /// Typed, not `text`: the Candid interface now carries the role a membership
+    /// actually has, so a reader cannot mistake a string for authority.
+    pub role: MembershipRole,
     pub created_at_ns: u64,
 }
 
@@ -210,9 +216,7 @@ fn to_membership(membership: StoredMembership) -> Membership {
     Membership {
         organization_id: membership.organization_id,
         principal_id: membership.principal,
-        role: match membership.role {
-            MembershipRole::Owner => "owner".to_owned(),
-        },
+        role: membership.role,
         created_at_ns: membership.created_at_ns,
     }
 }
@@ -653,7 +657,15 @@ fn list_organization_audit(
         .as_ref()
         .map(|bytes| decode::<StoredMembership>(&bytes.0))
         .transpose()?;
-    if !may_read_organization(caller, &organization, membership.as_ref()) {
+    // Not `may_read_organization`: reading an organization's audit is its own
+    // capability, so a caller allowed to read the organization is not thereby
+    // allowed to read what happened inside it.
+    if !may_access_organization(
+        caller,
+        &organization,
+        membership.as_ref(),
+        Capability::ReadOrganizationAudit,
+    ) {
         return Err(CoreError::NotFound);
     }
 

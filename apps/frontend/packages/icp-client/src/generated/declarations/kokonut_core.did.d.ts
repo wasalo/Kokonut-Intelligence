@@ -31,11 +31,12 @@ export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
 export interface Membership {
-  'role' : string,
+  'role' : MembershipRole,
   'created_at_ns' : bigint,
   'organization_id' : string,
   'principal_id' : Principal,
 }
+export type MembershipRole = { 'owner' : null };
 export interface Organization {
   'id' : string,
   'owner' : Principal,
