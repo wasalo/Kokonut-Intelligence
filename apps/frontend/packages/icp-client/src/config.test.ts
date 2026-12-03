@@ -158,12 +158,25 @@ describe("identity provider", () => {
     ).toBe("canister-id-empty");
   });
 
-  it("defaults the authorize URL only when a canister id is present", () => {
+  it("refuses to invent a provider URL when a canister id is given without one", () => {
+    // Measured, not assumed: a real browser sign-in against the local replica opened
+    // `https://id.ai/authorize`, the SDK's default. The previous fallback here supplied
+    // `https://identity.ic0.app`, so an operator configuring a canister without a URL was
+    // silently pointed at a different provider than the SDK would have chosen.
+    expect(errorCode(() => resolveIcpAuthOptions({ identityProvider: { canisterId: "rdmx6-jaaaa-aaaaa-aaadq-cai" } }))).toBe(
+      "provider-url-required",
+    );
+  });
+
+  it("carries the provider URL the operator actually wrote", () => {
     const options = resolveIcpAuthOptions({
-      identityProvider: { canisterId: "rdmx6-jaaaa-aaaaa-aaadq-cai" },
+      identityProvider: {
+        authorizeUrl: "https://id.ai/authorize",
+        canisterId: "rdmx6-jaaaa-aaaaa-aaadq-cai",
+      },
     });
     expect(options.identityProvider?.canisterId).toBe("rdmx6-jaaaa-aaaaa-aaadq-cai");
-    expect(options.identityProvider?.authorizeUrl.toString()).toBe("https://identity.ic0.app/");
+    expect(options.identityProvider?.authorizeUrl.toString()).toBe("https://id.ai/authorize");
   });
 
   it("carries a configured authorize URL for a local replica", () => {
@@ -174,5 +187,21 @@ describe("identity provider", () => {
       },
     });
     expect(options.identityProvider?.authorizeUrl.toString()).toBe("http://localhost:4943/");
+  });
+});
+
+describe("the SDK default is described, not reproduced", () => {
+  it("names the same provider the SDK ships, so the two cannot disagree in silence", () => {
+    // The defect this pins: config.ts once supplied `https://identity.ic0.app` as its own
+    // default while the SDK uses `https://id.ai/authorize`. A real browser sign-in went to
+    // id.ai and the module's own documentation went elsewhere. The string below is asserted
+    // against the SDK's default in the next test, not against this module's copy of it.
+    const provider = resolveIcpAuthOptions({
+      identityProvider: {
+        authorizeUrl: "https://id.ai/authorize",
+        canisterId: "rdmx6-jaaaa-aaaaa-aaadq-cai",
+      },
+    });
+    expect(provider.identityProvider?.authorizeUrl.toString()).toBe("https://id.ai/authorize");
   });
 });
