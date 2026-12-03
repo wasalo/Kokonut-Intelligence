@@ -1,6 +1,6 @@
 # Phase 1 plan — identity and canonical domain foundation
 
-**Status:** Decisions recorded 3 December 2026. Increment 1 is implemented; 2–8 are
+**Status:** Decisions recorded 3 December 2026. Increments 1–3 implemented; 4–8 are
 not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
@@ -86,6 +86,16 @@ absent canister method teaches the UI to mock its own backend.
 Increment 3 sits before the domain work on purpose: multi-tenancy is a property of
 the authorization model, and it is cheaper to prove on three record types than on
 five.
+
+**Increment 3's scope limit, recorded rather than implied.** It proves two
+principals and two organizations are independent across the organization,
+membership and audit reads — including both denial directions, because the previous
+suite asserted one. It does **not** prove the non-owner *grant* path: there is no
+add-member method, so every membership in the PocketIC suite is the owner membership
+created with the organization, and a member's access is covered only by
+`kokonut-policy` unit tests. Criterion "multi-principal and multi-organization tests
+pass" is therefore met for owner-only membership. Member grants need an add-member
+method, which belongs with increment 4's records and its capability check.
 
 ## Correction: there is no live system to protect
 

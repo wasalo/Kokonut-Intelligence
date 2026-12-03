@@ -679,3 +679,164 @@ fn an_audit_page_rejects_a_bad_limit() {
         Err(CoreError::InvalidInput(_))
     ));
 }
+
+// --- Phase 1 exit criterion: multi-principal and multi-organization tests pass ---
+//
+// The tests above establish denial one direction at a time. These establish that
+// two principals and two organizations are actually independent: each positive
+// read succeeds for its owner and no read bleeds into the other tenant. A denial
+// test alone would pass against a canister that denies everybody.
+//
+// Scope note, recorded rather than implied: every membership in these tests is the
+// owner membership created with the organization. There is no add-member method
+// yet, so a non-owner membership cannot be constructed here, and the
+// member-grant path is covered only by the `kokonut-policy` unit tests.
+
+#[test]
+fn two_principals_each_own_an_organization_and_read_only_their_own() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    let bob = user(b"bob");
+
+    create_profile(&pic, canister, alice);
+    create_profile(&pic, canister, bob);
+
+    let adelphi = create_organization(&pic, canister, alice, "Adelphi", "req-multi-alice")
+        .expect("alice creates her organization");
+    let kibuye = create_organization(&pic, canister, bob, "Kibuye", "req-multi-bob")
+        .expect("bob creates his organization");
+
+    assert_ne!(
+        adelphi.id, kibuye.id,
+        "two organizations must not share an id"
+    );
+    assert_eq!(adelphi.owner, alice);
+    assert_eq!(kibuye.owner, bob);
+
+    // Both positive paths, so the denials below cannot pass vacuously.
+    let alice_own = get_organization(&pic, canister, alice, &adelphi.id)
+        .expect("alice reads her own organization");
+    let bob_own =
+        get_organization(&pic, canister, bob, &kibuye.id).expect("bob reads his own organization");
+    assert_eq!(alice_own.name, "Adelphi");
+    assert_eq!(bob_own.name, "Kibuye");
+
+    // Both directions. The existing test only asserts one.
+    let alice_into_bob = get_organization(&pic, canister, alice, &kibuye.id);
+    let bob_into_alice = get_organization(&pic, canister, bob, &adelphi.id);
+    assert!(
+        matches!(alice_into_bob, Err(CoreError::NotFound)),
+        "alice must not read bob's organization, got {alice_into_bob:?}"
+    );
+    assert!(
+        matches!(bob_into_alice, Err(CoreError::NotFound)),
+        "bob must not read alice's organization, got {bob_into_alice:?}"
+    );
+}
+
+#[test]
+fn one_principal_can_own_two_organizations_and_reads_each_distinctly() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    create_profile(&pic, canister, alice);
+
+    let first = create_organization(&pic, canister, alice, "Adelphi", "req-multi-org-1")
+        .expect("first organization");
+    let second = create_organization(&pic, canister, alice, "Kibuye", "req-multi-org-2")
+        .expect("second organization");
+
+    assert_ne!(first.id, second.id, "organization ids must not be reused");
+
+    // Reading by id must return the organization that id names, not the most recent.
+    let read_first = get_organization(&pic, canister, alice, &first.id).expect("first read");
+    let read_second = get_organization(&pic, canister, alice, &second.id).expect("second read");
+    assert_eq!(
+        (read_first.name.as_str(), read_second.name.as_str()),
+        ("Adelphi", "Kibuye")
+    );
+    assert_eq!(read_first.id, first.id);
+    assert_eq!(read_second.id, second.id);
+
+    // The same principal holding two organizations must not merge their memberships.
+    let first_membership =
+        get_membership(&pic, canister, alice, &first.id).expect("membership in the first");
+    let second_membership =
+        get_membership(&pic, canister, alice, &second.id).expect("membership in the second");
+    assert_eq!(first_membership.organization_id, first.id);
+    assert_eq!(second_membership.organization_id, second.id);
+}
+
+#[test]
+fn each_principals_membership_record_belongs_to_that_principal_only() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    let bob = user(b"bob");
+    create_profile(&pic, canister, alice);
+    create_profile(&pic, canister, bob);
+
+    let adelphi = create_organization(&pic, canister, alice, "Adelphi", "req-multi-mem")
+        .expect("organization");
+
+    let alice_membership = get_membership(&pic, canister, alice, &adelphi.id)
+        .expect("the owner reads their membership");
+    assert_eq!(alice_membership.principal_id, alice);
+    assert_eq!(alice_membership.role, MembershipRole::Owner);
+
+    // Bob is a registered principal without a membership in this organization. The
+    // membership exists and is readable by alice, so this denial is about scope and
+    // not about absence.
+    let bob_read = get_membership(&pic, canister, bob, &adelphi.id);
+    assert!(
+        matches!(bob_read, Err(CoreError::NotFound)),
+        "a principal without a membership must be denied, got {bob_read:?}"
+    );
+}
+
+#[test]
+fn each_principal_sees_only_their_own_audit_after_both_act() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let alice = user(b"alice");
+    let bob = user(b"bob");
+    create_profile(&pic, canister, alice);
+    create_profile(&pic, canister, bob);
+
+    let adelphi = create_organization(&pic, canister, alice, "Adelphi", "req-multi-audit-alice")
+        .expect("alice's organization");
+    create_organization(&pic, canister, bob, "Kibuye", "req-multi-audit-bob")
+        .expect("bob's organization");
+
+    // Both principals have now written into the same canister, so a self-audit that
+    // ignored the caller would return entries from both.
+    let alice_page = my_audit(&pic, canister, alice, None, None).expect("alice self-audit");
+    let bob_page = my_audit(&pic, canister, bob, None, None).expect("bob self-audit");
+
+    assert!(!alice_page.entries.is_empty(), "alice has written events");
+    assert!(!bob_page.entries.is_empty(), "bob has written events");
+    for entry in &alice_page.entries {
+        assert_eq!(
+            entry.actor, alice,
+            "alice's self-audit returned another principal's event"
+        );
+    }
+    for entry in &bob_page.entries {
+        assert_eq!(
+            entry.actor, bob,
+            "bob's self-audit returned another principal's event"
+        );
+    }
+
+    // And the organization audit stays inside its own tenant.
+    let audit = organization_audit(&pic, canister, alice, &adelphi.id, None, None)
+        .expect("alice reads her organization audit");
+    assert!(
+        audit
+            .entries
+            .iter()
+            .all(|entry| entry.subject_id == adelphi.id),
+        "an organization audit must not expose another organization's events"
+    );
+}
