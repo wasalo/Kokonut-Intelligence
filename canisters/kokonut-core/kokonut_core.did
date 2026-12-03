@@ -14,10 +14,12 @@ type Organization = record {
   created_at_ns : nat64;
 };
 
+type MembershipRole = variant { owner };
+
 type Membership = record {
   organization_id : text;
   principal_id : principal;
-  role : text;
+  role : MembershipRole;
   created_at_ns : nat64;
 };
 
