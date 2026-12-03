@@ -1,0 +1,401 @@
+[
+  {
+    "id": "simple-square",
+    "why": "the baseline: valid, convex, no holes",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        2,
+        2
+      ],
+      "outside": [
+        5,
+        5
+      ],
+      "on_edge": [
+        0,
+        2
+      ],
+      "on_vertex": [
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "id": "square-with-hole",
+    "why": "interior ring: containment must respect it, area must subtract it",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        1,
+        1
+      ],
+      "in_hole": [
+        3,
+        3
+      ],
+      "outside": [
+        7,
+        7
+      ]
+    }
+  },
+  {
+    "id": "bowtie",
+    "why": "self-intersecting: ST_IsValid must say false",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        2,
+        2
+      ],
+      "outside": [
+        9,
+        9
+      ]
+    }
+  },
+  {
+    "id": "unclosed-ring",
+    "why": "first and last point differ: not a closed LinearRing",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        2,
+        2
+      ]
+    }
+  },
+  {
+    "id": "dup-vertex",
+    "why": "repeated consecutive vertex: legal, degenerate edge",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        2,
+        2
+      ],
+      "on_vertex": [
+        0,
+        4
+      ]
+    }
+  },
+  {
+    "id": "collinear-spike",
+    "why": "zero-area spike on the ring: validity and area both interesting",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        0.5,
+        2
+      ]
+    }
+  },
+  {
+    "id": "antimeridian",
+    "why": "crosses 180: planar arithmetic and spherical arithmetic disagree",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            179,
+            0
+          ],
+          [
+            179,
+            2
+          ],
+          [
+            -179,
+            2
+          ],
+          [
+            -179,
+            0
+          ],
+          [
+            179,
+            0
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        180,
+        1
+      ],
+      "straddle": [
+        179.5,
+        1
+      ]
+    }
+  },
+  {
+    "id": "negative-and-zero",
+    "why": "southern/western hemispheres and the zero meridian: sign handling",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        0,
+        0
+      ],
+      "on_edge": [
+        -1,
+        0
+      ],
+      "on_vertex": [
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "id": "pole-adjacent",
+    "why": "latitude 90: longitude degenerates, so a point there is ambiguous",
+    "geojson": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            89
+          ],
+          [
+            0,
+            90
+          ],
+          [
+            2,
+            90
+          ],
+          [
+            2,
+            89
+          ],
+          [
+            0,
+            89
+          ]
+        ]
+      ]
+    },
+    "points": {
+      "inside": [
+        1,
+        89.5
+      ],
+      "on_pole": [
+        1,
+        90
+      ]
+    }
+  }
+]

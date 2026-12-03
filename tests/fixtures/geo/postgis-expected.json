@@ -1,0 +1,263 @@
+{
+  "_error_semantics": "a claim carrying 'error' means PostGIS raised rather than answering. A candidate that returns a boolean where PostGIS raised is not more correct: it is answering a question PostGIS declines to answer, and the difference must be stated, not averaged away",
+  "_source": "scripts/geo-fixtures-reference.py \u2014 answers produced by PostGIS, never by the candidate stack the comparison is against",
+  "image": "postgis/postgis:16-3.4",
+  "points": [
+    {
+      "case": "simple-square",
+      "contains": true,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "inside"
+    },
+    {
+      "case": "simple-square",
+      "contains": false,
+      "covers": false,
+      "distance_deg": 1.4142135623730951,
+      "distance_m": 156665.64184753,
+      "kind": "point",
+      "label": "outside"
+    },
+    {
+      "case": "simple-square",
+      "contains": false,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "on_edge"
+    },
+    {
+      "case": "simple-square",
+      "contains": false,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "on_vertex"
+    },
+    {
+      "case": "square-with-hole",
+      "contains": true,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "inside"
+    },
+    {
+      "case": "square-with-hole",
+      "contains": false,
+      "covers": false,
+      "distance_deg": 1,
+      "distance_m": 111167.93504629,
+      "kind": "point",
+      "label": "in_hole"
+    },
+    {
+      "case": "square-with-hole",
+      "contains": false,
+      "covers": false,
+      "distance_deg": 1.4142135623730951,
+      "distance_m": 156408.99678082,
+      "kind": "point",
+      "label": "outside"
+    },
+    {
+      "case": "bowtie",
+      "contains": false,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 286.9221654,
+      "kind": "point",
+      "label": "inside"
+    },
+    {
+      "case": "bowtie",
+      "contains": false,
+      "covers": false,
+      "distance_deg": 7.0710678118654755,
+      "distance_m": 781922.72183461,
+      "kind": "point",
+      "label": "outside"
+    },
+    {
+      "case": "dup-vertex",
+      "contains": true,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "inside"
+    },
+    {
+      "case": "dup-vertex",
+      "contains": false,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "on_vertex"
+    },
+    {
+      "case": "collinear-spike",
+      "contains": false,
+      "covers": false,
+      "distance_deg": 0.5,
+      "distance_m": 55626.06490013,
+      "kind": "point",
+      "label": "inside"
+    },
+    {
+      "case": "antimeridian",
+      "contains": false,
+      "covers": false,
+      "distance_deg": 1,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "inside"
+    },
+    {
+      "case": "antimeridian",
+      "contains": false,
+      "covers": false,
+      "distance_deg": 0.5,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "straddle"
+    },
+    {
+      "case": "negative-and-zero",
+      "contains": true,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "inside"
+    },
+    {
+      "case": "negative-and-zero",
+      "contains": false,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "on_edge"
+    },
+    {
+      "case": "negative-and-zero",
+      "contains": false,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "on_vertex"
+    },
+    {
+      "case": "pole-adjacent",
+      "contains": true,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "inside"
+    },
+    {
+      "case": "pole-adjacent",
+      "contains": false,
+      "covers": true,
+      "distance_deg": 0,
+      "distance_m": 0,
+      "kind": "point",
+      "label": "on_pole"
+    }
+  ],
+  "polygons": {
+    "antimeridian": {
+      "area_geodesic": 49231584297.43103,
+      "area_planar": 716,
+      "case": "antimeridian",
+      "is_empty": false,
+      "is_valid": true,
+      "kind": "polygon",
+      "point_on_surface": "POINT(0 1)"
+    },
+    "bowtie": {
+      "area_geodesic": 0,
+      "area_planar": 0,
+      "case": "bowtie",
+      "is_empty": false,
+      "is_valid": false,
+      "kind": "polygon",
+      "point_on_surface": "POINT(1 2)"
+    },
+    "collinear-spike": {
+      "area_geodesic": 0,
+      "area_planar": 0,
+      "case": "collinear-spike",
+      "is_empty": false,
+      "is_valid": false,
+      "kind": "polygon",
+      "point_on_surface": "POINT(0 0)"
+    },
+    "dup-vertex": {
+      "area_geodesic": 196869599070.80536,
+      "area_planar": 16,
+      "case": "dup-vertex",
+      "is_empty": false,
+      "is_valid": true,
+      "kind": "polygon",
+      "point_on_surface": "POINT(2 2)"
+    },
+    "negative-and-zero": {
+      "area_geodesic": 49238887518.55441,
+      "area_planar": 4,
+      "case": "negative-and-zero",
+      "is_empty": false,
+      "is_valid": true,
+      "kind": "polygon",
+      "point_on_surface": "POINT(0 0)"
+    },
+    "pole-adjacent": {
+      "area_geodesic": 217689159.14746094,
+      "area_planar": 2,
+      "case": "pole-adjacent",
+      "is_empty": false,
+      "is_valid": true,
+      "kind": "polygon",
+      "point_on_surface": "POINT(1 89.5)"
+    },
+    "simple-square": {
+      "area_geodesic": 196869599070.80536,
+      "area_planar": 16,
+      "case": "simple-square",
+      "is_empty": false,
+      "is_valid": true,
+      "kind": "polygon",
+      "point_on_surface": "POINT(2 2)"
+    },
+    "square-with-hole": {
+      "area_geodesic": 393568493103.41974,
+      "area_planar": 32,
+      "case": "square-with-hole",
+      "is_empty": false,
+      "is_valid": true,
+      "kind": "polygon",
+      "point_on_surface": "POINT(1 3)"
+    },
+    "unclosed-ring": {
+      "area_geodesic": 98315416983.37614,
+      "area_planar": 8,
+      "case": "unclosed-ring",
+      "is_empty": false,
+      "is_valid": false,
+      "kind": "polygon",
+      "point_on_surface": "POINT(2 2)"
+    }
+  },
+  "postgis_version": "3.4.3",
+  "postgres_version": "16.4 (Debian 16.4-1.pgdg110+2)"
+}

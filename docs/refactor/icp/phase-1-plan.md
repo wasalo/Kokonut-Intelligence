@@ -1,7 +1,7 @@
 # Phase 1 plan — identity and canonical domain foundation
 
 **Status:** Decisions recorded 3 December 2026. Increments 1–4 and 4c implemented;
-5–8 are not started.
+increment 5 spike complete with a **reject** decision; 6–8 are not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
 create a governed organization/farm registry record. This document is the working
@@ -41,7 +41,7 @@ delegated decision is still a decision, and the reasoning has to outlive it.
 | Cross-tenant access is denied | **Met** | Six PocketIC canister tests plus policy unit tests |
 | Stable data survives upgrade | **Met** | Fifteen PocketIC tests including upgrade, migration cursor and post-sweep writes |
 | Account linking cannot be performed without proving both principals or approved recovery | **Vacuously met** | Linking does not exist, so it cannot be performed at all. Nothing is proven about a feature that is absent |
-| Current geospatial fixtures pass | **Open** | No geometry code exists in Rust. Gated on increment 5 |
+| Current geospatial fixtures pass | **Vacuous, and now deliberately so** | The increment 5 spike ([measurement](spikes/adr-icp-010-geometry-spike.md)) measured a wasm-compatible pure-Rust stack against reviewed PostGIS fixtures and **rejected** boundary geometry for Phase 1: validity is not expressible, and that blind spot yields area 16 against PostGIS's 8. There are no geometry fixtures to pass because there is no geometry — a state this spike chose, not one it inherited |
 | No private profile payload is persisted unencrypted | **Vacuously met** | `Profile` carries no private payload. This is the correct state, but it is absence, not encryption |
 
 Vacuously met is not a euphemism for met. Both of these would flip to false the
@@ -68,7 +68,7 @@ traceable to a claim.
 | **3** | Multi-principal, multi-organization PocketIC acceptance suite | "multi-principal and multi-organization tests pass" | 2 |
 | **4** | ✅ `Location` and `Farm` records, point-only validation (latitude/longitude range, slug shape, per-organization uniqueness), canister methods, `.did`, regenerated bindings | "organization, location and farm records" | 3 |
 | **4c** | ✅ `add_member` — the non-owner *grant* path, with its own capability check and its own denial pair | the increment 3 scope limit | 4 |
-| **5** | ADR-ICP-010 spike: candidate wasm geometry crates, instruction budget, differential test against PostGIS fixtures. Then boundary validity, containment and area parity **if** the spike succeeds | "current geospatial fixtures pass" | 4 |
+| **5** | ✅ ADR-ICP-010 spike — [measurement and decision](spikes/adr-icp-010-geometry-spike.md). **Rejected** for Phase 1: the candidate stack measures well on area and containment but cannot express validity, and that blind spot produces a wrong area (16 against PostGIS's 8) and an agreement on an invalid shape that is indistinguishable from correctness. Instruction budget still unmeasured | "current geospatial fixtures pass" — stays vacuous, now deliberately | 4 |
 | **6** | Internet Identity sign-in in the control plane: derivation origin from configuration, principal display, `whoami` and `get_my_profile` through the actor | "Internet Identity frontend flow", part of "basic authentication screens" | a deployed canister |
 | **7** | Organization, location and farm administration screens on the canister | "administration screens" | 6 |
 | **8** | Private profile payload — **only if** private fields are wanted; requires ADR-ICP-005 enforcement and the vetKeys decision | criterion 6, for a real reason | security decision, not scheduled |
