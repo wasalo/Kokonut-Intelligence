@@ -187,6 +187,31 @@ function parseProviderUrl(raw: string, field: string): string {
 // behaviour of requesting an identity for the canister's own origin, and it is *not* the
 // same as inferring an origin. The test for that distinction exists because the two look
 // identical at the call site.
+// Resolve the host the canister actor talks to.
+//
+// This exists because of a measured 404, not a hypothesis. `HttpAgent` picks its host with:
+//
+//     if (location && knownHost) {
+//         host = new URL(`${location.protocol}//${knownHost}...`);
+//     } else {
+//         host = new URL('https://icp-api.io');
+//     }
+//
+// `knownHost` is derived from the boundary-node domain, so on `http://127.0.0.1:5173` there
+// is none and the agent falls through to **mainnet**. The local canister `4fbx2-…` does not
+// exist there, so the first call after a successful passkey sign-in answers `404 Not Found`
+// with CORS echoing our own origin — a message that names no host and therefore no cause.
+//
+// So the host is configuration, like the derivation origin and the provider URL. Absent
+// stays absent and the SDK default applies; that default is documented here because it is
+// mainnet, and a local deployment that relies on it is the bug.
+export function resolveIcpCanisterHost(raw: string | undefined): string | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  return parseOrigin(raw, "host");
+}
+
 export function resolveIcpAuthOptions(config: IcpAuthConfig = {}): IcpAuthOptions {
   const options: IcpAuthOptions = {};
 

@@ -26,6 +26,7 @@ export {
 export {
   IcpConfigError,
   resolveIcpAuthOptions,
+  resolveIcpCanisterHost,
   type IcpAuthConfig,
   type IcpConfigErrorCode,
 } from "./config";
