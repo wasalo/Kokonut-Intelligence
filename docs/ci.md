@@ -214,6 +214,29 @@ intended tamper check rather than an obstacle:
 shasum -a 256 .github/workflows/ci.yml   # then update sha256_inputs in the lock
 ```
 
+### A skipped test is a failure, except for a missing database
+
+`scripts/verify-full-test-suite.sh` rejects skipped tests. The only tolerated
+skip is a missing database: the reason must contain `no database available` or
+`table not available`. Any other skip fails the build, and
+`CI_STRICT_DB=1` rejects even the database ones.
+
+```
+ERROR: full test suite contains non-database skipped tests:
+SKIPPED [1] tests/…: the ICP CLI is not installed here
+```
+
+This is deliberate and it is easy to trip by accident. A `skipif` reads as
+harmless hygiene and passes locally, where the missing thing usually *is* present.
+On CI it is either a hard failure or — worse, if the reason happens to match the
+database pattern — coverage that never runs while the suite stays green.
+
+So: a test that cannot run on a runner must not exist, or must be given an
+allowed reason honestly. If the check needs a tool the integration runner does not
+have, run it in the workflow that installs that tool rather than skipping here.
+Guarding a document against CLI drift is done statically for this reason; see the
+top-level and subcommand sets in `tests/test_icp_deployment_procedure.py`.
+
 ### What is still missing for ICP parity
 
 | Gap | Effect | Blocker |
