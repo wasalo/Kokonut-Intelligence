@@ -57,6 +57,17 @@ export function SignInPanel({ config }: { config: IcpSessionConfig }) {
     <section className="auth-panel" aria-labelledby="auth-panel-heading">
       <h2 id="auth-panel-heading">Session</h2>
 
+      {/*
+        The host and canister this page is actually using, named before anything is
+        attempted. Added because a retry once hit a stale dev server with none of the fix in
+        it, and the 404 was byte-identical to the one before the fix: nothing on the page said
+        which address it was calling, so the two attempts were indistinguishable.
+      */}
+      <p className="auth-panel__target">
+        Core canister <code>{config.canisterId ?? "(none configured)"}</code> on{" "}
+        <code>{config.host ?? "https://icp-api.io (mainnet default)"}</code>
+      </p>
+
       {state.status === "signed-out" && (
         <button type="button" className="auth-panel__button" onClick={() => void signIn()}>
           Sign in with Internet Identity
