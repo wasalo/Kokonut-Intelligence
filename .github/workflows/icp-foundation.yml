@@ -176,3 +176,48 @@ jobs:
           test -f "$wasm" || { echo "::error::missing $wasm"; exit 1; }
           ls -l "$wasm"
           python3 scripts/check_icp_contract.py --wasm "$wasm"
+
+  icp:
+    name: icp
+    needs: [classify, source-build, manifest-build]
+    # Always runs, so this context always exists. A *skipped job does not satisfy
+    # a ruleset required check* - it deadlocks the pull request - and both builds
+    # above report `skipped` whenever the ICP inputs are unchanged. The required
+    # context is therefore this aggregate, exactly as `ci` aggregates the
+    # database and image jobs for the same reason.
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Enforce all required ICP foundation jobs
+        env:
+          CLASSIFY_RESULT: ${{ needs.classify.result }}
+          ICP_GATES: ${{ needs.classify.outputs.icp_gates }}
+          SOURCE_BUILD_RESULT: ${{ needs.source-build.result }}
+          MANIFEST_BUILD_RESULT: ${{ needs.manifest-build.result }}
+        run: |
+          set -euo pipefail
+          printf 'classify=%s icp_gates=%s source-build=%s manifest-build=%s\n' \
+            "$CLASSIFY_RESULT" "$ICP_GATES" "$SOURCE_BUILD_RESULT" "$MANIFEST_BUILD_RESULT"
+
+          if [[ "$CLASSIFY_RESULT" != "success" ]]; then
+            printf 'classify did not succeed, so the foundation scope is unknown\n' >&2
+            exit 1
+          fi
+
+          if [[ "$ICP_GATES" == "true" ]]; then
+            if [[ "$SOURCE_BUILD_RESULT" != "success" || "$MANIFEST_BUILD_RESULT" != "success" ]]; then
+              printf 'ICP inputs changed, so both builds are required; got source-build=%s manifest-build=%s\n' \
+                "$SOURCE_BUILD_RESULT" "$MANIFEST_BUILD_RESULT" >&2
+              exit 1
+            fi
+            echo 'ICP inputs changed; source and manifest builds passed.'
+            exit 0
+          fi
+
+          if [[ "$SOURCE_BUILD_RESULT" != "skipped" || "$MANIFEST_BUILD_RESULT" != "skipped" ]]; then
+            printf 'ICP inputs are unchanged, so both builds should have skipped; got source-build=%s manifest-build=%s\n' \
+              "$SOURCE_BUILD_RESULT" "$MANIFEST_BUILD_RESULT" >&2
+            exit 1
+          fi
+          echo 'ICP inputs unchanged; foundation builds skipped as expected.'
