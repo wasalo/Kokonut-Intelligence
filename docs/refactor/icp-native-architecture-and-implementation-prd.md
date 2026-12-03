@@ -1,6 +1,6 @@
 # Kokonut Intelligence — ICP-Native Architecture & Implementation PRD
 
-- **Status:** Direction approved; implementation specification
+- **Status:** Accepted as the target architecture (2 December 2026); Phase 0 closed (3 December 2026)
 - **Date:** 1 December 2026
 - **Repository:** [wasalo/Kokonut-Intelligence](https://github.com/wasalo/Kokonut-Intelligence)
 - **Target branch:** chore/finalize-kokonut-intelligence-refactor
