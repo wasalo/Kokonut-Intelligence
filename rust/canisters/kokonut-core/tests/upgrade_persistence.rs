@@ -17,6 +17,7 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{CoreError, Membership, MembershipRole, Organization, Profile, StorageState};
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -838,5 +839,525 @@ fn each_principal_sees_only_their_own_audit_after_both_act() {
             .iter()
             .all(|entry| entry.subject_id == adelphi.id),
         "an organization audit must not expose another organization's events"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Increment 4: location and farm records
+// ---------------------------------------------------------------------------
+
+// The canister takes a `LocationInput` record. This wrapper exists only to fill the
+// defaults every test shares (Rwanda / Western / Africa/Kigali) so a test reads as the
+// intent rather than as nine fields of boilerplate; the argument count is the price of that.
+#[allow(clippy::too_many_arguments)]
+fn create_location(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    name: &str,
+    slug: &str,
+    latitude: f64,
+    longitude: f64,
+    key: &str,
+) -> ApiResult<Location> {
+    let payload = encode_args((
+        LocationInput {
+            organization_id: organization_id.to_owned(),
+            name: name.to_owned(),
+            slug: slug.to_owned(),
+            country: "Rwanda".to_owned(),
+            region: "Western".to_owned(),
+            sub_region: None,
+            timezone: "Africa/Kigali".to_owned(),
+            latitude,
+            longitude,
+        },
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Location>>(pic, canister, caller, "create_my_location", payload)
+}
+
+fn get_location(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    location_id: &str,
+) -> ApiResult<Location> {
+    let payload = encode_args((organization_id.to_owned(), location_id.to_owned())).unwrap();
+    update::<ApiResult<Location>>(pic, canister, caller, "get_my_location", payload)
+}
+
+// Same reasoning as `create_location`.
+#[allow(clippy::too_many_arguments)]
+fn create_farm(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    location_id: &str,
+    name: &str,
+    slug: &str,
+    key: &str,
+) -> ApiResult<Farm> {
+    let payload = encode_args((
+        FarmInput {
+            organization_id: organization_id.to_owned(),
+            location_id: location_id.to_owned(),
+            name: name.to_owned(),
+            slug: slug.to_owned(),
+        },
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Farm>>(pic, canister, caller, "create_my_farm", payload)
+}
+
+fn get_farm(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    farm_id: &str,
+) -> ApiResult<Farm> {
+    let payload = encode_args((organization_id.to_owned(), farm_id.to_owned())).unwrap();
+    update::<ApiResult<Farm>>(pic, canister, caller, "get_my_farm", payload)
+}
+
+/// An owner with one organization, the fixture almost every registry test starts from.
+fn owner_with_organization(
+    pic: &PocketIc,
+    canister: Principal,
+    tag: &[u8],
+    name: &str,
+    key: &str,
+) -> (Principal, Organization) {
+    let caller = user(tag);
+    create_profile(pic, canister, caller);
+    let organization = create_organization(pic, canister, caller, name, key)
+        .expect("organization creation should succeed for its owner");
+    (caller, organization)
+}
+
+#[test]
+fn an_owner_creates_a_location_and_reads_it_back() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"loc-owner", "Adelphi", "key-loc-0001");
+
+    let created = create_location(
+        &pic,
+        canister,
+        caller,
+        &organization.id,
+        "Adelphi",
+        "adelphi",
+        -1.9,
+        29.3,
+        "key-loc-0002",
+    )
+    .expect("the owner should be able to create a location");
+
+    assert_eq!(created.id, "loc-0000000000000000");
+    assert_eq!(created.organization_id, organization.id);
+    assert_eq!(created.slug, "adelphi");
+    assert_eq!(created.latitude, -1.9);
+    assert_eq!(created.longitude, 29.3);
+
+    let read = get_location(&pic, canister, caller, &organization.id, &created.id)
+        .expect("the owner should be able to read the location back");
+    assert_eq!(read, created);
+}
+
+#[test]
+fn a_location_read_is_scoped_to_one_organization_in_both_directions() {
+    // The denial is paired with a positive read in *each* organization, so a canister
+    // that refused every read would fail here rather than pass.
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi) =
+        owner_with_organization(&pic, canister, b"scope-a", "Adelphi", "key-scope-0001");
+    let (bob, kisumu) =
+        owner_with_organization(&pic, canister, b"scope-b", "Kisumu", "key-scope-0002");
+
+    let adelphi_location = create_location(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        "Adelphi",
+        "adelphi",
+        -1.9,
+        29.3,
+        "key-scope-0003",
+    )
+    .expect("alice creates a location in her own organization");
+    let kisumu_location = create_location(
+        &pic,
+        canister,
+        bob,
+        &kisumu.id,
+        "Kisumu",
+        "kisumu",
+        -0.09,
+        34.77,
+        "key-scope-0004",
+    )
+    .expect("bob creates a location in his own organization");
+
+    assert_eq!(
+        get_location(&pic, canister, alice, &adelphi.id, &adelphi_location.id)
+            .expect("alice reads her own"),
+        adelphi_location
+    );
+    assert_eq!(
+        get_location(&pic, canister, bob, &kisumu.id, &kisumu_location.id)
+            .expect("bob reads his own"),
+        kisumu_location
+    );
+
+    // Same location id, foreign organization: absent from that key space, not merely
+    // rejected after being fetched.
+    assert_eq!(
+        get_location(&pic, canister, bob, &kisumu.id, &adelphi_location.id),
+        Err(CoreError::NotFound)
+    );
+    assert_eq!(
+        get_location(&pic, canister, alice, &adelphi.id, &kisumu_location.id),
+        Err(CoreError::NotFound)
+    );
+    // And the organization id alone does not unlock another tenant's records.
+    assert_eq!(
+        get_location(&pic, canister, bob, &adelphi.id, &adelphi_location.id),
+        Err(CoreError::NotFound)
+    );
+}
+
+#[test]
+fn a_replayed_location_create_returns_the_original_record() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"idem", "Adelphi", "key-idem-0001");
+
+    let first = create_location(
+        &pic,
+        canister,
+        caller,
+        &organization.id,
+        "Adelphi",
+        "adelphi",
+        -1.9,
+        29.3,
+        "key-idem-0002",
+    )
+    .expect("first create");
+    let replay = create_location(
+        &pic,
+        canister,
+        caller,
+        &organization.id,
+        "Adelphi",
+        "adelphi",
+        -1.9,
+        29.3,
+        "key-idem-0002",
+    )
+    .expect("replay with the same key and the same request returns the original");
+
+    assert_eq!(
+        first, replay,
+        "a replay must not allocate a second location"
+    );
+    // A different request under the same key is a conflict, not an overwrite.
+    assert_eq!(
+        create_location(
+            &pic,
+            canister,
+            caller,
+            &organization.id,
+            "Other",
+            "other",
+            -1.9,
+            29.3,
+            "key-idem-0002",
+        ),
+        Err(CoreError::IdempotencyConflict)
+    );
+}
+
+#[test]
+fn a_location_slug_is_unique_per_organization_and_reusable_in_another() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi) =
+        owner_with_organization(&pic, canister, b"slug-a", "Adelphi", "key-slug-0001");
+    let (bob, kisumu) =
+        owner_with_organization(&pic, canister, b"slug-b", "Kisumu", "key-slug-0002");
+
+    create_location(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        "Adelphi",
+        "main",
+        -1.9,
+        29.3,
+        "key-slug-0003",
+    )
+    .expect("first slug is free");
+    assert_eq!(
+        create_location(
+            &pic,
+            canister,
+            alice,
+            &adelphi.id,
+            "Adelphi 2",
+            "main",
+            -1.9,
+            29.3,
+            "key-slug-0004"
+        ),
+        Err(CoreError::AlreadyExists),
+        "a slug is unique within its organization"
+    );
+    // The index is scoped by organization, so the same slug is free in another tenant.
+    create_location(
+        &pic,
+        canister,
+        bob,
+        &kisumu.id,
+        "Kisumu",
+        "main",
+        -0.09,
+        34.77,
+        "key-slug-0005",
+    )
+    .expect("the same slug is free in a different organization");
+}
+
+#[test]
+fn a_location_with_a_non_finite_coordinate_is_rejected() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"nan", "Adelphi", "key-nan-0001");
+
+    // NaN survives the Candid encode/decode round trip, which is exactly why the range
+    // check alone is not enough: `NaN < -90.0` and `NaN > 90.0` are both false.
+    for latitude in [f64::NAN, f64::INFINITY, 91.0] {
+        let result = create_location(
+            &pic,
+            canister,
+            caller,
+            &organization.id,
+            "Bad",
+            "bad",
+            latitude,
+            29.3,
+            "key-nan-0002",
+        );
+        assert!(
+            matches!(result, Err(CoreError::InvalidInput(_))),
+            "latitude {latitude} must be rejected, got {result:?}"
+        );
+    }
+    // The rejection is about the coordinate, not about the caller: a valid create with
+    // the same organization and a fresh key still succeeds.
+    create_location(
+        &pic,
+        canister,
+        caller,
+        &organization.id,
+        "Good",
+        "good",
+        -1.9,
+        29.3,
+        "key-nan-0003",
+    )
+    .expect("a valid coordinate still succeeds");
+}
+
+#[test]
+fn a_farm_requires_a_location_in_the_same_organization() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi) =
+        owner_with_organization(&pic, canister, b"farm-a", "Adelphi", "key-farm-0001");
+    let (bob, kisumu) =
+        owner_with_organization(&pic, canister, b"farm-b", "Kisumu", "key-farm-0002");
+
+    let adelphi_location = create_location(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        "Adelphi",
+        "adelphi",
+        -1.9,
+        29.3,
+        "key-farm-0003",
+    )
+    .expect("alice's location");
+
+    let farm = create_farm(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        &adelphi_location.id,
+        "Plot 1",
+        "plot-1",
+        "key-farm-0004",
+    )
+    .expect("a farm in the owner's own location");
+    assert_eq!(farm.location_id, adelphi_location.id);
+    assert_eq!(
+        get_farm(&pic, canister, alice, &adelphi.id, &farm.id).expect("read back"),
+        farm
+    );
+
+    // Bob may not hang a farm off Alice's location, even though he supplies his own
+    // organization id: the location key carries the organization.
+    assert_eq!(
+        create_farm(
+            &pic,
+            canister,
+            bob,
+            &kisumu.id,
+            &adelphi_location.id,
+            "Borrowed",
+            "borrowed",
+            "key-farm-0005"
+        ),
+        Err(CoreError::NotFound)
+    );
+    // And he may not reach Alice's organization at all.
+    assert_eq!(
+        create_farm(
+            &pic,
+            canister,
+            bob,
+            &adelphi.id,
+            &adelphi_location.id,
+            "Sneaky",
+            "sneaky",
+            "key-farm-0006"
+        ),
+        Err(CoreError::NotFound)
+    );
+}
+
+#[test]
+fn one_idempotency_key_reused_across_two_methods_is_not_one_receipt() {
+    // The receipt key space is namespaced by operation. Without the prefix, the replay
+    // below would decode an OrganizationCreatedReceipt as a LocationCreatedReceipt and
+    // either fail as Malformed or, with same-shaped receipts, silently match.
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let caller = user(b"shared-key");
+    create_profile(&pic, canister, caller);
+    let organization = create_organization(&pic, canister, caller, "Adelphi", "shared-key-0001")
+        .expect("organization with the key");
+
+    let location = create_location(
+        &pic,
+        canister,
+        caller,
+        &organization.id,
+        "Adelphi",
+        "adelphi",
+        -1.9,
+        29.3,
+        "shared-key-0001",
+    )
+    .expect("the same key on a different method is a different receipt, not a conflict");
+
+    assert_eq!(location.organization_id, organization.id);
+    assert_ne!(location.id, organization.id);
+}
+
+#[test]
+fn locations_and_farms_survive_an_upgrade() {
+    let pic = new_pocket_ic();
+    let wasm = core_wasm();
+    let canister = install_core(&pic, wasm.clone());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"upgrade", "Adelphi", "key-up-0001");
+
+    let location = create_location(
+        &pic,
+        canister,
+        caller,
+        &organization.id,
+        "Adelphi",
+        "adelphi",
+        -1.9,
+        29.3,
+        "key-up-0002",
+    )
+    .expect("location before upgrade");
+    let farm = create_farm(
+        &pic,
+        canister,
+        caller,
+        &organization.id,
+        &location.id,
+        "Plot 1",
+        "plot-1",
+        "key-up-0003",
+    )
+    .expect("farm before upgrade");
+
+    upgrade(&pic, canister, wasm);
+
+    assert_eq!(
+        get_location(&pic, canister, caller, &organization.id, &location.id)
+            .expect("location after upgrade"),
+        location,
+        "the location record and its key must survive the upgrade"
+    );
+    assert_eq!(
+        get_farm(&pic, canister, caller, &organization.id, &farm.id).expect("farm after upgrade"),
+        farm,
+        "the farm record must survive the upgrade"
+    );
+
+    // The slug indexes survive too: a replayed slug is still taken, and the counter did
+    // not reset, so a new location gets a fresh id rather than reusing one.
+    assert_eq!(
+        create_location(
+            &pic,
+            canister,
+            caller,
+            &organization.id,
+            "Dup",
+            "adelphi",
+            -1.9,
+            29.3,
+            "key-up-0004"
+        ),
+        Err(CoreError::AlreadyExists),
+        "the slug index must survive the upgrade, or a duplicate slug becomes possible"
+    );
+    let next = create_location(
+        &pic,
+        canister,
+        caller,
+        &organization.id,
+        "Second",
+        "second",
+        -1.9,
+        29.3,
+        "key-up-0005",
+    )
+    .expect("a new location after the upgrade");
+    assert_ne!(
+        next.id, location.id,
+        "the counter must not reset across an upgrade"
     );
 }

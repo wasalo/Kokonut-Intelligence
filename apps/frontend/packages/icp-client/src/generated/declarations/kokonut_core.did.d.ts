@@ -30,6 +30,54 @@ export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+export interface Farm {
+  'id' : string,
+  'location_id' : string,
+  'name' : string,
+  'slug' : string,
+  'created_at_ns' : bigint,
+  'organization_id' : string,
+}
+export interface FarmInput {
+  'location_id' : string,
+  'name' : string,
+  'slug' : string,
+  'organization_id' : string,
+}
+/**
+ * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
+ * geometry field here, because none has been measured against the reviewed PostGIS
+ * fixtures yet.
+ */
+export interface Location {
+  'id' : string,
+  'region' : string,
+  'latitude' : number,
+  'timezone' : string,
+  'country' : string,
+  'sub_region' : [] | [string],
+  'name' : string,
+  'slug' : string,
+  'created_at_ns' : bigint,
+  'longitude' : number,
+  'organization_id' : string,
+}
+/**
+ * Create requests are named records, not positional arguments: `country` and `region`
+ * are both free text at this boundary, so a positional call lets them be swapped with no
+ * type error. Named fields make that a mismatch a caller can see.
+ */
+export interface LocationInput {
+  'region' : string,
+  'latitude' : number,
+  'timezone' : string,
+  'country' : string,
+  'sub_region' : [] | [string],
+  'name' : string,
+  'slug' : string,
+  'longitude' : number,
+  'organization_id' : string,
+}
 export interface Membership {
   'role' : MembershipRole,
   'created_at_ns' : bigint,
@@ -49,6 +97,10 @@ export interface Profile {
 }
 export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
+export type ResultFarm = { 'Ok' : Farm } |
+  { 'Err' : CoreError };
+export type ResultLocation = { 'Ok' : Location } |
+  { 'Err' : CoreError };
 export type ResultMembership = { 'Ok' : Membership } |
   { 'Err' : CoreError };
 export type ResultOrganization = { 'Ok' : Organization } |
@@ -62,8 +114,12 @@ export interface StorageState {
   'migration_target_version' : number,
 }
 export interface _SERVICE {
+  'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
+  'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
   'create_my_profile' : ActorMethod<[], ResultProfile>,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
+  'get_my_farm' : ActorMethod<[string, string], ResultFarm>,
+  'get_my_location' : ActorMethod<[string, string], ResultLocation>,
   'get_my_membership' : ActorMethod<[string], ResultMembership>,
   'get_my_organization' : ActorMethod<[string], ResultOrganization>,
   'get_my_profile' : ActorMethod<[], ResultProfile>,

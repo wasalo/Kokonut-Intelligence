@@ -46,6 +46,11 @@ pub enum AuditSubjectKind {
     Profile,
     Organization,
     Membership,
+    /// Added with increment 4. Appended rather than interleaved: the codec is CBOR, so
+    /// a new variant name decodes old records intact, but appending keeps the variant
+    /// order readable against the history of what existed when.
+    Location,
+    Farm,
     /// Recorded for subjects the writer could not classify. Migration never
     /// guesses a kind it cannot derive deterministically.
     Other,
@@ -64,6 +69,20 @@ impl AuditSubject {
     pub fn organization(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::Organization,
+            id: id.into(),
+        }
+    }
+
+    pub fn location(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Location,
+            id: id.into(),
+        }
+    }
+
+    pub fn farm(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Farm,
             id: id.into(),
         }
     }

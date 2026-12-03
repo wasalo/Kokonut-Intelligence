@@ -9,9 +9,19 @@
 import { IDL } from '@icp-sdk/core/candid';
 
 export const idlFactory = ({ IDL }) => {
-  const Profile = IDL.Record({
+  const FarmInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'name' : IDL.Text,
+    'slug' : IDL.Text,
+    'organization_id' : IDL.Text,
+  });
+  const Farm = IDL.Record({
+    'id' : IDL.Text,
+    'location_id' : IDL.Text,
+    'name' : IDL.Text,
+    'slug' : IDL.Text,
     'created_at_ns' : IDL.Nat64,
-    'principal_id' : IDL.Principal,
+    'organization_id' : IDL.Text,
   });
   const CoreError = IDL.Variant({
     'UnsupportedRecordVersion' : IDL.Nat16,
@@ -21,6 +31,36 @@ export const idlFactory = ({ IDL }) => {
     'IdempotencyConflict' : IDL.Null,
     'StorageError' : IDL.Null,
     'AnonymousCaller' : IDL.Null,
+  });
+  const ResultFarm = IDL.Variant({ 'Ok' : Farm, 'Err' : CoreError });
+  const LocationInput = IDL.Record({
+    'region' : IDL.Text,
+    'latitude' : IDL.Float64,
+    'timezone' : IDL.Text,
+    'country' : IDL.Text,
+    'sub_region' : IDL.Opt(IDL.Text),
+    'name' : IDL.Text,
+    'slug' : IDL.Text,
+    'longitude' : IDL.Float64,
+    'organization_id' : IDL.Text,
+  });
+  const Location = IDL.Record({
+    'id' : IDL.Text,
+    'region' : IDL.Text,
+    'latitude' : IDL.Float64,
+    'timezone' : IDL.Text,
+    'country' : IDL.Text,
+    'sub_region' : IDL.Opt(IDL.Text),
+    'name' : IDL.Text,
+    'slug' : IDL.Text,
+    'created_at_ns' : IDL.Nat64,
+    'longitude' : IDL.Float64,
+    'organization_id' : IDL.Text,
+  });
+  const ResultLocation = IDL.Variant({ 'Ok' : Location, 'Err' : CoreError });
+  const Profile = IDL.Record({
+    'created_at_ns' : IDL.Nat64,
+    'principal_id' : IDL.Principal,
   });
   const ResultProfile = IDL.Variant({ 'Ok' : Profile, 'Err' : CoreError });
   const Organization = IDL.Record({
@@ -66,12 +106,20 @@ export const idlFactory = ({ IDL }) => {
   });
   
   return IDL.Service({
+    'create_my_farm' : IDL.Func([FarmInput, IDL.Text], [ResultFarm], []),
+    'create_my_location' : IDL.Func(
+        [LocationInput, IDL.Text],
+        [ResultLocation],
+        [],
+      ),
     'create_my_profile' : IDL.Func([], [ResultProfile], []),
     'create_organization' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultOrganization],
         [],
       ),
+    'get_my_farm' : IDL.Func([IDL.Text, IDL.Text], [ResultFarm], []),
+    'get_my_location' : IDL.Func([IDL.Text, IDL.Text], [ResultLocation], []),
     'get_my_membership' : IDL.Func([IDL.Text], [ResultMembership], []),
     'get_my_organization' : IDL.Func([IDL.Text], [ResultOrganization], []),
     'get_my_profile' : IDL.Func([], [ResultProfile], []),
