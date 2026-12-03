@@ -8,6 +8,7 @@ the manifest declares, so it must not be quietly weakened or removed.
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -74,12 +75,47 @@ def test_telemetry_is_disabled() -> None:
     assert _job()["env"]["DO_NOT_TRACK"] == "1"
 
 
-def test_the_manifest_and_its_inputs_trigger_the_job() -> None:
-    workflow = _workflow()
+def test_the_workflow_is_not_path_filtered() -> None:
+    """A filtered workflow creates no check runs, so a required check blocks.
+
+    `paths:` on a required workflow means an excluded pull request waits on a
+    check that will never report. Scoping has to happen inside the workflow.
+    """
     for event in ("pull_request", "push"):
-        paths = workflow[True][event]["paths"]
-        for required in ("canisters/**", "icp.yaml", "apps/frontend/apps/control-plane/**"):
-            assert required in paths, f"{event} does not trigger on {required}"
+        assert "paths" not in _workflow()[True][event], event
+
+
+def test_the_heavy_jobs_are_gated_on_the_classifier() -> None:
+    workflow = _workflow()
+    classify = workflow["jobs"]["classify"]
+    assert classify["outputs"]["icp_gates"] == "${{ steps.change-scope.outputs.icp_gates }}"
+    assert "ci_change_scope.py" in str(classify["steps"])
+    for name in ("source-build", "manifest-build"):
+        job = workflow["jobs"][name]
+        assert job["needs"] == "classify", name
+        assert job["if"] == "${{ needs.classify.outputs.icp_gates == 'true' }}", name
+
+
+def test_the_frontend_is_linted_before_it_is_built() -> None:
+    """`tsc` checks types; it says nothing about the lint rules."""
+    # The frontend steps live on the source-build job, not the manifest job.
+    steps = _workflow()["jobs"]["source-build"]["steps"]
+    text = "\n".join(step.get("run", "") for step in steps)
+    typecheck = text.index("npm run typecheck")
+    lint = text.index("npm run lint")
+    build = text.index("npm run build:control-plane")
+    assert typecheck < lint < build
+
+
+def test_oxlint_is_pinned_and_configured() -> None:
+    workspace = (ROOT / "apps" / "frontend").resolve()
+    package = json.loads((workspace / "package.json").read_text(encoding="utf-8"))
+    version = package["devDependencies"]["oxlint"]
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version), version
+    assert package["scripts"]["lint"] == "oxlint apps packages"
+    config = json.loads((workspace / ".oxlintrc.json").read_text(encoding="utf-8"))
+    assert config["categories"]["correctness"] == "error"
+    assert any("generated" in pattern for pattern in config["ignorePatterns"]), "generated bindings must not be linted"
 
 
 def test_the_shell_in_every_step_parses() -> None:

@@ -88,6 +88,32 @@ IMAGE_INPUT_PATHS = frozenset(
     }
 )
 
+# Inputs that can change the ICP foundation: the Rust workspace, the canisters
+# and their contracts, the frontend the canister embeds, and the gate itself.
+# A change outside this set cannot break the foundation build.
+ICP_INPUT_PREFIXES = (
+    "rust/",
+    "canisters/",
+    "apps/frontend/",
+    "docs/refactor/icp/",
+)
+
+ICP_INPUT_PATHS = frozenset(
+    {
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "icp.yaml",
+        ".github/workflows/icp-foundation.yml",
+        "scripts/check_icp_contract.py",
+        "scripts/ci-icp-pocket-ic.sh",
+        "scripts/ci_change_scope.py",
+        "tests/test_icp_contract.py",
+        "tests/test_icp_frontend_recipe.py",
+        "tests/test_icp_manifest_build_workflow.py",
+    }
+)
+
 CANDIDATE_NEUTRAL_PATHS = STATUS_ONLY_PATHS | ICP_ONLY_PATHS
 
 ZERO_SHA = "0" * 40
@@ -102,6 +128,30 @@ def is_candidate_neutral(path: str) -> bool:
     if path.startswith(DOCS_ONLY_PREFIXES):
         return True
     return path.endswith(".md") and "/" not in path
+
+
+def touches_icp_inputs(path: str) -> bool:
+    """True when the path can change the ICP foundation build."""
+    return path in ICP_INPUT_PATHS or path.startswith(ICP_INPUT_PREFIXES)
+
+
+def should_run_icp_gates(changed_paths: Sequence[str] | None) -> bool:
+    """Whether the ICP foundation jobs are needed for this change set.
+
+    This replaces path filters on the workflow. A filtered workflow never
+    creates its check runs at all, so a required check stays "Expected" and
+    blocks every pull request the filter excludes - a docs-only pull request
+    would wait forever. A job that reports `skipped` does satisfy a required
+    check, so the filter has to live inside the workflow instead.
+
+    Fail closed: an unknown change set runs the gates.
+    """
+    if not changed_paths:
+        return True
+    normalized = {Path(path).as_posix() for path in changed_paths}
+    if not normalized:
+        return True
+    return any(touches_icp_inputs(path) for path in normalized)
 
 
 def touches_image_inputs(path: str) -> bool:
@@ -194,6 +244,7 @@ def main() -> int:
         )
     print(f"expensive_gates={'true' if run_expensive else 'false'}")
     print(f"image_gates={'true' if should_build_images(changed) else 'false'}")
+    print(f"icp_gates={'true' if should_run_icp_gates(changed) else 'false'}")
     return 0
 
 

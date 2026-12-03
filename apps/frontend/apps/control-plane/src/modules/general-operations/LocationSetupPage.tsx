@@ -573,9 +573,9 @@ export function LocationSetupPage() {
         return;
       }
       if (!farmBoundary) throw new Error("Provide the farm boundary as GeoJSON or at least three perimeter points.");
-      const latitudeValue = Number(latitude);
-      const longitudeValue = Number(longitude);
-      if (!Number.isFinite(latitudeValue) || !Number.isFinite(longitudeValue)) {
+      const latitudeNumber = Number(latitude);
+      const longitudeNumber = Number(longitude);
+      if (!Number.isFinite(latitudeNumber) || !Number.isFinite(longitudeNumber)) {
         throw new Error("Enter valid latitude and longitude values.");
       }
       const payload = {
@@ -590,8 +590,8 @@ export function LocationSetupPage() {
           region: region.trim(),
           sub_region: subRegion.trim() || null,
           timezone: timezone.trim(),
-          latitude: latitudeValue,
-          longitude: longitudeValue,
+          latitude: latitudeNumber,
+          longitude: longitudeNumber,
           boundary_geojson: locationBoundary,
         },
         farm: { ...farm, boundary_geojson: farmBoundary },
