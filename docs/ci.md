@@ -150,12 +150,31 @@ Markdown edit cannot change a database or an image, and the gates that do
 validate documentation — preflight inventories and source checks — always run and
 are not controlled by this classifier.
 
-Deliberately **not** neutral: `apps/frontend/package.json`,
-`apps/frontend/apps/control-plane/package.json`, any workflow other than
-`icp-foundation.yml`, and documentation inside a code directory such as
-`services/gateway/README.md` — a README travels with the code it documents. The
-frontend manifests change the Control Plane bundle the candidate still serves,
-and a change to a gate must be validated by that gate.
+The **frontend tree** (`apps/frontend/`) is skipped as well, and the reason is
+narrower than "it is new code": neither expensive gate can observe it. Both facts
+are checked in the repository rather than believed —
+`Dockerfile.kernel*` has zero `COPY` lines for `apps/frontend/`, and
+`scripts/run-github-ci.sh` contains no frontend reference. A control-plane change
+therefore paid 42 minutes of database integration for a gate that never read the
+code it was validating.
+
+Skipping is only safe because another gate sees it: `ICP foundation / source-build`
+runs `npm ci`, the binding regeneration diff, `npm run typecheck`, `npm run lint` and
+the production build for exactly these paths. The frontend is guarded by the gate
+that can observe it, not abandoned.
+
+Deliberately **not** neutral: anything under `services/`, `schemas/`, `config/`,
+`proto/`, `requirements/`, the `apps/delphi-participant/` and
+`apps/operator-console/` trees, `Dockerfile.kernel*`, and `docker-compose.kernel*` —
+these are the inputs the image is actually built from. A change to a gate other than
+`icp-foundation.yml` is also not neutral, because a change to a gate must be
+validated by that gate. Documentation inside a *candidate* code directory such as
+`services/gateway/README.md` or `scripts/README.md` travels with the code it
+documents.
+
+`tests/test_github_ci_workflow.py` proves the frontend premise from the Dockerfile
+and the integration script, so adding a `COPY apps/frontend` line fails a test and
+forces the classification back rather than silently leaving a real input unguarded.
 
 Classification stays fail-closed. An empty diff, an unresolvable revision, an
 unrecognised event, or any single non-neutral path runs the expensive gates. A

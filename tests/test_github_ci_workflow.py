@@ -127,14 +127,38 @@ def test_one_candidate_path_makes_the_gate_expensive_again() -> None:
     assert should_run_expensive_gates(["rust/canisters/kokonut-core/src/lib.rs", "services/gateway/router.py"])
     assert should_run_expensive_gates(["canisters/kokonut-core/kokonut_core.did", "services/gateway/router.py"])
     assert should_run_expensive_gates(["Cargo.lock", "requirements.txt"])
-    assert should_run_expensive_gates(["docs/ci.md", "apps/frontend/package.json"])
+    assert should_run_expensive_gates(["docs/ci.md", "apps/delphi-participant/index.html"])
 
 
-def test_frontend_workspace_manifests_stay_expensive_until_the_candidate_retires() -> None:
-    # These change the Control Plane bundle, which the candidate still serves.
-    assert should_run_expensive_gates(["apps/frontend/package.json"])
-    assert should_run_expensive_gates(["apps/frontend/apps/control-plane/package.json"])
-    assert should_run_expensive_gates(["apps/frontend/package-lock.json"])
+def test_the_frontend_is_skipped_only_because_no_expensive_gate_can_see_it() -> None:
+    """The premise is checked against the repository, not assumed.
+
+    An earlier version of this file asserted that frontend manifests "stay
+    expensive until the candidate retires", on the reasoning that they change the
+    Control Plane bundle the candidate serves. That was wrong about which artifact
+    the gates observe: the Kernel image has no COPY line for the frontend, and the
+    integration suite never reads it. A frontend PR was paying 42 minutes for a
+    gate that could not see the code it was validating.
+
+    If either fact changes, this test fails and the classification must be
+    revisited - a COPY line or a frontend test inside `run-github-ci.sh` would make
+    the expensive gates real observers again.
+    """
+    dockerfiles = sorted(ROOT.glob("Dockerfile.kernel*"))
+    assert dockerfiles, "the Kernel Dockerfiles must exist for this premise to hold"
+    copies = [line for path in dockerfiles for line in path.read_text(encoding="utf-8").splitlines()]
+    assert not [line for line in copies if line.strip().startswith(("COPY", "ADD")) and "apps/frontend" in line], (
+        "a Kernel image now COPYs the frontend, so frontend changes can alter the image and must run kernel-image again"
+    )
+
+    integration = (ROOT / "scripts" / "run-github-ci.sh").read_text(encoding="utf-8")
+    assert "apps/frontend" not in integration and "control-plane" not in integration, (
+        "the integration suite now reads the frontend, so frontend changes must run it again"
+    )
+
+    # And the consequence, in both directions.
+    assert not should_run_expensive_gates(["apps/frontend/package.json"])
+    assert not should_build_images(["apps/frontend/apps/control-plane/package.json"])
 
 
 def test_gate_workflows_other_than_the_icp_one_stay_expensive() -> None:
@@ -224,13 +248,41 @@ def test_documentation_inside_a_code_directory_stays_expensive() -> None:
     # A README travels with the code it documents.
     assert should_run_expensive_gates(["services/gateway/README.md"])
     assert should_run_expensive_gates(["scripts/README.md"])
-    assert should_run_expensive_gates(["apps/frontend/README.md"])
+    # `apps/frontend/README.md` is not here: the whole frontend tree is outside both
+    # expensive gates, so a README inside it travels with code those gates do not see.
 
 
 def test_one_code_path_makes_a_docs_heavy_change_expensive() -> None:
     assert should_run_expensive_gates(["docs/ci.md", "services/gateway/router.py"])
     assert should_run_expensive_gates(["README.md", ".github/workflows/ci.yml"])
     assert should_run_expensive_gates(["AGENTS.md", "schemas/postgres/756_example.sql"])
+
+
+def test_the_expensive_gates_skip_the_frontend_tree() -> None:
+    """Neither expensive gate can observe the frontend, so neither should run.
+
+    The evidence is in the repository, not assumed: `scripts/run-github-ci.sh`
+    contains no frontend reference, and `Dockerfile.kernel*` has zero COPY lines
+    for `apps/frontend/`. Paying 42 minutes of database integration for a browser
+    application is the waste this asserts against.
+    """
+    for outside in [
+        ["apps/frontend/apps/control-plane/src/modules/general-operations/LocationSetupPage.tsx"],
+        ["apps/frontend/apps/control-plane/package.json"],
+        ["apps/frontend/package.json"],
+        ["apps/frontend/package-lock.json"],
+        ["apps/frontend/packages/icp-client/src/actor.ts"],
+        ["apps/frontend/packages/ui/src/Button.tsx"],
+        ["apps/frontend/.oxlintrc.json"],
+    ]:
+        assert not should_run_expensive_gates(outside), outside
+        assert not should_build_images(outside), outside
+        # Skipping the expensive gates is only safe because another gate sees it.
+        assert should_run_icp_gates(outside), outside
+
+
+def test_a_frontend_change_among_candidate_paths_still_runs_the_gates() -> None:
+    assert should_run_expensive_gates(["apps/frontend/package.json", "services/gateway/router.py"])
 
 
 def test_the_image_build_skips_changes_outside_the_image_inputs() -> None:

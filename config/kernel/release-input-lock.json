@@ -60,7 +60,7 @@
     "config/kernel/coolify-environment-key-inventory.json": "40de5b5fdd2af34111f145ce9da4b46a11ae2f183ad111de60983cec75472d28",
     "docker-compose.kernel-coolify-media.yml": "7102c79ae4b01d8db8ea77c167a15fbbf827abd142ffc172f2078af5ffa719da",
     ".dockerignore": "02ea91f43589f3fde3fa4d899fa8489fd48d2e5897084dc093508651f7008ff1",
-    ".github/workflows/ci.yml": "27f3b6088b380affc250c5a5efd2a3b55c18489041a619759c29888f83b8f6e3",
+    ".github/workflows/ci.yml": "424f8f68ec67baffc6cd661adb541002895fcd425a4a1a8b218547f68425c8d2",
     ".github/workflows/publish-kernel-images.yml": "edbdbc2e3344dff989ea4afbe7c1134e5d3d0607d55375397d9f9391b1d5861f",
     "docker-compose.kernel-analytics-role.yml": "484587fd42fa6d3c04e3018b4fa6e7f4529c4924bbdc971b9dfbe4a14aae86d7",
     "docker-compose.kernel-directus.yml": "0513d0698c8abd79640e8be79ab76c984e5a2599d6446c7debc49449eabb5df1",

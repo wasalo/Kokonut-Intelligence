@@ -45,17 +45,29 @@ ICP_ONLY_PATHS = frozenset(
     }
 )
 
-# Deliberately narrow. `apps/frontend/package.json` and
-# `apps/frontend/apps/control-plane/package.json` are *not* here: they change the
-# Control Plane bundle, which the candidate still serves. Files under
-# `.github/workflows/` other than the ICP workflow are not here either, because a
-# change to a gate must be validated by that gate.
+# Deliberately narrow. Files under `.github/workflows/` other than the ICP workflow
+# are not here, because a change to a gate must be validated by that gate. The
+# frontend is not here either: it is not candidate-neutral - it is still the
+# candidate UI - but no expensive gate can observe it, which is a separate claim
+# recorded in `FRONTEND_ONLY_PREFIXES` below.
 ICP_ONLY_PREFIXES = (
     "rust/",
     "canisters/",
     "apps/frontend/packages/icp-client/",
     "docs/refactor/icp/",
 )
+
+# The frontend tree is a browser application. Neither expensive gate can observe it:
+# `scripts/run-github-ci.sh` contains no frontend reference, and `Dockerfile.kernel*`
+# has zero COPY lines for it. A control-plane change therefore pays 42 minutes of
+# database integration for a gate that cannot read the code, which is why Phase 1's
+# control-plane increments would each have cost that for nothing.
+#
+# This is not the same claim as `ICP_ONLY_PREFIXES`: the control plane is still the
+# candidate's UI, so it is *not* candidate-neutral. It is simply unobservable by
+# these two gates. Typecheck, lint and the production build still run in
+# `source-checks`, so the frontend is guarded by the gate that can see it.
+FRONTEND_ONLY_PREFIXES = ("apps/frontend/",)
 
 # Documentation cannot affect a database or an image build. Only the docs tree and
 # root-level Markdown qualify: a README inside a code directory such as
@@ -179,12 +191,19 @@ def should_build_images(changed_paths: Sequence[str] | None) -> bool:
     return any(touches_image_inputs(path) for path in normalized)
 
 
+def skips_expensive_gates(path: str) -> bool:
+    """True when neither the database nor the image gate can observe this path."""
+    if is_candidate_neutral(path):
+        return True
+    return path.startswith(FRONTEND_ONLY_PREFIXES)
+
+
 def should_run_expensive_gates(changed_paths: Sequence[str] | None) -> bool:
-    """Fail closed unless every changed file is candidate-neutral."""
+    """Fail closed unless no expensive gate could observe this change set."""
     if not changed_paths:
         return True
     normalized = {Path(path).as_posix() for path in changed_paths}
-    return not normalized or not all(is_candidate_neutral(path) for path in normalized)
+    return not normalized or not all(skips_expensive_gates(path) for path in normalized)
 
 
 def changed_paths_for_event(event_name: str, event: dict) -> list[str] | None:
@@ -234,11 +253,12 @@ def main() -> int:
     changed = changed_paths_for_event(event_name, event)
     run_expensive = should_run_expensive_gates(changed)
     if changed:
-        neutral = [path for path in changed if is_candidate_neutral(path)]
+        neutral = [path for path in changed if skips_expensive_gates(path)]
         # Progress goes to stderr: stdout is redirected into "$GITHUB_OUTPUT",
         # which only accepts key=value lines.
         print(
-            f"{len(neutral)}/{len(changed)} changed paths are candidate-neutral",
+            f"{len(neutral)}/{len(changed)} changed paths are outside the database "
+            "and image gates",
             file=sys.stderr,
             flush=True,
         )
