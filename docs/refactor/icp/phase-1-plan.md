@@ -167,6 +167,26 @@ SDK's `Channel was closed before a response was received`, not a fake's message)
 core deployment. Neither is implied by the seven fixes above, and none of them should be
 described as if the ceremony had run.
 
+## Increment 8: gated by ADR-ICP-005's own text, not by scheduling
+
+ADR-ICP-005 is **Deferred** on vetKeys and states the gate itself:
+
+> The pilot cannot ingest confidential evidence until key recovery, rotation,
+> revocation, and independent cryptographic review are accepted.
+
+Four prerequisites, none of them implemented: key recovery, rotation, revocation, and
+independent cryptographic review. "No decryption-key release path is implemented in this
+tranche" is the same sentence from the other side.
+
+So the criterion **"no private profile payload is persisted unencrypted" is vacuously met,
+and absence is the control.** `Profile` carries `principal` and `created_at`, no name, no
+email, no attributes. Adding a `display_name` would flip that criterion from vacuously-true
+to **false** in one line, with nothing to catch it — which is why increment 1 pinned the
+absence with a test rather than trusting the type to stay small.
+
+**Increment 8 does not start until the four prerequisites are accepted.** It is not waiting
+on effort, and it is not waiting on the pilot.
+
 ## Correction: there is no live system to protect
 
 An earlier version of this plan treated the candidate Gateway as a live system and
