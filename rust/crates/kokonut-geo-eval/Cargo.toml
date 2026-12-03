@@ -1,0 +1,26 @@
+[package]
+name = "kokonut-geo-eval"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Spike-only crate for ADR-ICP-010. This is the measurement, not the implementation: no
+# geometry lands in `kokonut-core` on the strength of this crate existing. If the spike is
+# accepted, the selected stack moves into a real crate and this one goes away; if it is
+# rejected, only this crate's evidence survives.
+# `cdylib` exists only so the spike produces a weighable wasm artefact. Without it the
+# crate is an rlib and "compiles for wasm32" says nothing about what the geometry code
+# costs a canister that links it.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# `geo` is a normal dependency rather than a dev-dependency on purpose: the ADR asks
+# whether the stack is *wasm-compatible*, which is a question about the canister build, not
+# about the host test build. A dev-dependency never enters the wasm build, so it could not
+# answer the question it was added for.
+[dependencies]
+geo = "0.29"
+geojson = { version = "0.24", features = ["geo-types"] }
+
+[dev-dependencies]
+serde_json = "1"
