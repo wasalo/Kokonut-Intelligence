@@ -1,4 +1,5 @@
-import { useIcpSession, type IcpSessionConfig } from "./useIcpSession";
+import { useIcpSessionContext } from "./IcpSessionProvider";
+import type { IcpSessionConfig } from "./useIcpSession";
 
 // Where the configuration comes from, in one place.
 //
@@ -37,8 +38,7 @@ export function truncatePrincipal(principal: string): string {
 }
 
 export function SignInPanel({ config }: { config: IcpSessionConfig }) {
-  const { state, configured, signIn, signOut } = useIcpSession(config);
-
+  const { state, configured, restoring, signIn, signOut } = useIcpSessionContext();
   if (!configured) {
     return (
       <section className="auth-panel" aria-labelledby="auth-panel-heading">
@@ -77,7 +77,11 @@ export function SignInPanel({ config }: { config: IcpSessionConfig }) {
         </code>
       </p>
 
-      {state.status === "signed-out" && (
+      {restoring && state.status === "signed-out" && (
+        <p className="auth-panel__status" role="status">Checking your ICP session…</p>
+      )}
+
+      {!restoring && state.status === "signed-out" && (
         <button type="button" className="auth-panel__button" onClick={() => void signIn()}>
           Sign in with Internet Identity
         </button>

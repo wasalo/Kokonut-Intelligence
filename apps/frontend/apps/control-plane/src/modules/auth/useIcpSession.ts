@@ -1,16 +1,16 @@
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   createIcpAuthClient,
   createKokonutCoreActor,
   resolveIcpAuthOptions,
   resolveIcpCanisterHost,
   shouldFetchRootKey,
+  type KokonutCoreActor,
 } from "@kokonut/icp-client";
 
 import {
   createIcpSession,
   type IcpSession,
-  type IcpSessionActor,
   type IcpSessionState,
 } from "./icp-session";
 
@@ -34,6 +34,13 @@ export interface IcpSessionConfig {
 
 export interface UseIcpSession {
   state: IcpSessionState;
+  // The authenticated actor for the same identity the canister saw. Null in
+  // every state except signed-in, so a caller cannot accidentally use an
+  // actor left over from a previous session.
+  actor: KokonutCoreActor | null;
+  // True while an existing delegation is being restored on mount. Without it a
+  // reload renders the signed-out UI for one frame before the session arrives.
+  restoring: boolean;
   // Whether sign-in can even be attempted. False when configuration is missing, so the UI
   // can explain the absence instead of offering a button that fails for an unrelated reason.
   configured: boolean;
@@ -74,11 +81,11 @@ export function useIcpSession(config: IcpSessionConfig): UseIcpSession {
   // One session per configuration. Rebuilt when the canister or the resolved options change:
   // a session bound to a previous canister would answer `whoami` for it and compare against
   // the new one, which is exactly the mismatch the session treats as fatal.
-  const session = useMemo<IcpSession | null>(() => {
+  const session = useMemo<IcpSession<KokonutCoreActor> | null>(() => {
     if (!configured || configError.options === null) {
       return null;
     }
-    return createIcpSession({
+    return createIcpSession<KokonutCoreActor>({
       auth: createIcpAuthClient(configError.options),
       createActor: (identity) =>
         createKokonutCoreActor(canisterId, {
@@ -88,10 +95,33 @@ export function useIcpSession(config: IcpSessionConfig): UseIcpSession {
           ...(configError.host === undefined ? {} : { host: configError.host }),
           // Derived from the host and nothing else, so a mainnet deployment cannot fetch.
           fetchRootKey: shouldFetchRootKey(configError.host),
-        }) as unknown as Promise<IcpSessionActor>,
+        }),
       returnTo: typeof window === "undefined" ? undefined : window.location.origin,
     });
   }, [configured, canisterId, configError.options]);
+
+  // Restore an existing delegation once per session. This never opens the
+  // Internet Identity window: it only asks AuthClient whether it already holds
+  // a session, which is what makes a reload keep the user signed in.
+  const [restoreSettled, setRestoreSettled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setRestoreSettled(false);
+    if (session === null) {
+      setRestoreSettled(true);
+      return () => {
+        active = false;
+      };
+    }
+    void session.restore().finally(() => {
+      if (active) {
+        setRestoreSettled(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [session]);
 
   const state = useSyncExternalStore(
     useCallback(
@@ -118,7 +148,15 @@ export function useIcpSession(config: IcpSessionConfig): UseIcpSession {
   // Deliberately no sign-in on mount. The first version of this hook called `signIn()` in an
   // effect, which opens the Internet Identity window on every page load — a popup the user
   // did not ask for, dismissed as noise, and then indistinguishable from a session that
-  // expired. Restoring a *stored* session is a different call (`isAuthenticated`, then
-  // `getIdentity`) and is not part of this slice.
-  return { state: reportedState, configured, signIn, signOut };
+  // expired. `restore()` above is the different call: it only reuses a delegation the
+  // AuthClient already holds and never opens a window.
+  return {
+    state: reportedState,
+    actor:
+      session !== null && reportedState.status === "signed-in" ? session.getActor() : null,
+    restoring: session !== null && !restoreSettled,
+    configured,
+    signIn,
+    signOut,
+  };
 }

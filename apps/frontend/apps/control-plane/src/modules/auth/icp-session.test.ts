@@ -28,6 +28,7 @@ function profileOf(principal: string): Profile {
 interface AuthOptions {
   principal?: string | undefined;
   signInFails?: boolean;
+  identityFails?: boolean;
 }
 
 function fakeAuth(options: AuthOptions = {}): IcpAuthSurface & { signedOut: number } {
@@ -50,6 +51,12 @@ function fakeAuth(options: AuthOptions = {}): IcpAuthSurface & { signedOut: numb
     },
     isAuthenticated() {
       return options.principal !== undefined;
+    },
+    async getIdentity() {
+      if (options.identityFails) {
+        throw new Error("the stored session is unreadable");
+      }
+      return { fake: "identity" };
     },
   };
   return surface;
@@ -158,6 +165,7 @@ describe("a signed-in principal with and without a profile", () => {
       throw new Error("unreachable");
     }
     expect(state.profile).toBeNull();
+    expect(session.getActor()).not.toBeNull();
   });
 
   it("reports an error for a profile read that failed for another reason", async () => {
@@ -218,5 +226,66 @@ describe("a failed or abandoned sign-in", () => {
     // The profile must not survive the session: leaving it would render the previous
     // user's name after sign-out.
     expect(session.getState()).toEqual({ status: "signed-out" });
+    expect(session.getActor()).toBeNull();
+  });
+});
+
+describe("restoring a stored delegation", () => {
+  it("signs in without opening a window when AuthClient already holds a session", async () => {
+    const auth = fakeAuth({ principal: ALICE });
+    const session = sessionWith(auth, fakeActor({ profile: { Ok: profileOf(ALICE) } }));
+
+    const state = await session.restore();
+
+    expect(state.status).toBe("signed-in");
+    expect(session.getActor()).not.toBeNull();
+    // Restore must not call the interactive sign-in path.
+    expect(auth.signedOut).toBe(0);
+  });
+
+  it("stays signed out when there is no stored session", async () => {
+    const session = sessionWith(fakeAuth({ principal: undefined }), fakeActor());
+
+    const state = await session.restore();
+
+    expect(state).toEqual({ status: "signed-out" });
+    expect(session.getActor()).toBeNull();
+  });
+
+  it("does not restore a delegation the canister sees as another principal", async () => {
+    const auth = fakeAuth({ principal: ALICE });
+    const session = sessionWith(auth, fakeActor({ seenByCanister: BOB }));
+
+    const state = await session.restore();
+
+    expect(state.status).toBe("error");
+    expect(session.getActor()).toBeNull();
+  });
+
+  it("reports a stored session that cannot be read", async () => {
+    const auth = fakeAuth({ principal: ALICE, identityFails: true });
+    const session = sessionWith(auth, fakeActor());
+
+    const state = await session.restore();
+
+    expect(state.status).toBe("error");
+    expect(session.getActor()).toBeNull();
+  });
+
+  it("shares one restore between concurrent callers", async () => {
+    const auth = fakeAuth({ principal: ALICE });
+    let identities = 0;
+    const original = auth.getIdentity.bind(auth);
+    auth.getIdentity = async () => {
+      identities += 1;
+      return original();
+    };
+    const session = sessionWith(auth, fakeActor());
+
+    const [first, second] = await Promise.all([session.restore(), session.restore()]);
+
+    expect(first.status).toBe("signed-in");
+    expect(second).toEqual(first);
+    expect(identities).toBe(1);
   });
 });
