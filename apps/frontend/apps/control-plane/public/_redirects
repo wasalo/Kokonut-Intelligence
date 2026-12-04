@@ -1,0 +1,9 @@
+# Build output must 404 rather than fall through to the app shell. Without this
+# rule a stale bundle URL would be answered with index.html and a 200, which
+# turns a missing script into a MIME-type error and a missing JSON fetch into
+# unparseable HTML. It must come before the catch-all.
+/assets/*  /404.html  404
+
+# Single-page-app fallback: any path no real asset or clean-URL rule claims
+# serves the app shell with a 200, so the client-side router can render.
+/*  /index.html  200
