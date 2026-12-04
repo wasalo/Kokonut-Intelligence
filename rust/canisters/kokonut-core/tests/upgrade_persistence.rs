@@ -19,8 +19,8 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
-    CoreError, FarmPage, LocationPage, Membership, MembershipRole, Organization, OrganizationPage,
-    Profile, StorageState,
+    CoreError, FarmPage, FarmSetupInput, LocationFarmSetup, LocationFarmSetupInput, LocationPage,
+    Membership, MembershipRole, Organization, OrganizationPage, Profile, StorageState,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -962,6 +962,48 @@ fn list_my_farms(
 ) -> ApiResult<FarmPage> {
     let payload = encode_args((organization_id.to_owned(), after_farm_id, limit)).unwrap();
     update::<ApiResult<FarmPage>>(pic, canister, caller, "list_my_farms", payload)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn create_location_with_farm(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    location_name: &str,
+    location_slug: &str,
+    farm_name: &str,
+    farm_slug: &str,
+    key: &str,
+) -> ApiResult<LocationFarmSetup> {
+    let payload = encode_args((
+        LocationFarmSetupInput {
+            location: LocationInput {
+                organization_id: organization_id.to_owned(),
+                name: location_name.to_owned(),
+                slug: location_slug.to_owned(),
+                country: "Rwanda".to_owned(),
+                region: "Western".to_owned(),
+                sub_region: None,
+                timezone: "Africa/Kigali".to_owned(),
+                latitude: -1.9,
+                longitude: 29.3,
+            },
+            farm: FarmSetupInput {
+                name: farm_name.to_owned(),
+                slug: farm_slug.to_owned(),
+            },
+        },
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<LocationFarmSetup>>(
+        pic,
+        canister,
+        caller,
+        "create_my_location_with_farm",
+        payload,
+    )
 }
 
 /// An owner with one organization, the fixture almost every registry test starts from.
@@ -2205,5 +2247,327 @@ fn anonymous_callers_cannot_use_the_caller_scoped_lists() {
             .expect("the owner lists farms")
             .entries,
         vec![farm]
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Increment 7a-2: atomic location-and-farm setup
+// ---------------------------------------------------------------------------
+
+#[test]
+fn an_atomic_setup_creates_the_location_and_farm_together() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"atomic-a", "Adelphi", "atomic-org-0001");
+
+    let setup = create_location_with_farm(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        "Adelphi",
+        "adelphi",
+        "Adelphi Farm",
+        "adelphi-farm",
+        "atomic-key-0001",
+    )
+    .expect("the owner creates a location and farm in one call");
+
+    assert_eq!(setup.location.id, "loc-0000000000000000");
+    assert_eq!(setup.farm.id, "farm-0000000000000000");
+    assert_eq!(setup.farm.location_id, setup.location.id);
+    assert_eq!(setup.farm.organization_id, organization.id);
+    assert_eq!(setup.location.organization_id, organization.id);
+
+    assert_eq!(
+        get_location(&pic, canister, alice, &organization.id, &setup.location.id)
+            .expect("the location is readable"),
+        setup.location
+    );
+    assert_eq!(
+        get_farm(&pic, canister, alice, &organization.id, &setup.farm.id)
+            .expect("the farm is readable"),
+        setup.farm
+    );
+    assert_eq!(
+        list_my_locations(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists locations")
+            .entries,
+        vec![setup.location]
+    );
+    assert_eq!(
+        list_my_farms(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists farms")
+            .entries,
+        vec![setup.farm]
+    );
+}
+
+#[test]
+fn an_atomic_setup_replays_one_receipt_and_rejects_a_changed_request() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) = owner_with_organization(
+        &pic,
+        canister,
+        b"atomic-idem-a",
+        "Adelphi",
+        "atomic-idem-0001",
+    );
+
+    let first = create_location_with_farm(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        "Adelphi",
+        "adelphi",
+        "Adelphi Farm",
+        "adelphi-farm",
+        "atomic-idem-key-0001",
+    )
+    .expect("first setup");
+    let replay = create_location_with_farm(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        "Adelphi",
+        "adelphi",
+        "Adelphi Farm",
+        "adelphi-farm",
+        "atomic-idem-key-0001",
+    )
+    .expect("the replay returns the original pair");
+    assert_eq!(first, replay);
+
+    assert_refused(
+        create_location_with_farm(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            "Adelphi",
+            "adelphi",
+            "Different Farm",
+            "different-farm",
+            "atomic-idem-key-0001",
+        ),
+        CoreError::IdempotencyConflict,
+        "the same key with a different farm is a different request",
+    );
+
+    assert_eq!(
+        list_my_locations(&pic, canister, alice, &organization.id, None, None)
+            .expect("locations after the replay")
+            .entries,
+        vec![first.location]
+    );
+    assert_eq!(
+        list_my_farms(&pic, canister, alice, &organization.id, None, None)
+            .expect("farms after the replay")
+            .entries,
+        vec![first.farm]
+    );
+}
+
+#[test]
+fn a_failed_atomic_setup_leaves_no_partial_records_or_consumed_ids() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) = owner_with_organization(
+        &pic,
+        canister,
+        b"atomic-fail-a",
+        "Adelphi",
+        "atomic-fail-0001",
+    );
+
+    let existing = create_location(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        "Taken",
+        "taken",
+        -1.9,
+        29.3,
+        "atomic-fail-0002",
+    )
+    .expect("an existing location");
+
+    assert_refused(
+        create_location_with_farm(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            "Another",
+            "taken",
+            "Farm",
+            "farm",
+            "atomic-fail-0003",
+        ),
+        CoreError::AlreadyExists,
+        "a taken location slug refuses the whole setup",
+    );
+    assert_refused(
+        create_location_with_farm(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            "Fresh",
+            "fresh",
+            "Bad Farm",
+            "Bad Slug",
+            "atomic-fail-0004",
+        ),
+        CoreError::InvalidInput(
+            "slug must be 1-64 lowercase ASCII letters, digits or '-', and must not start or end with '-'"
+                .to_owned(),
+        ),
+        "an invalid farm refuses the whole setup",
+    );
+
+    // Neither failed call wrote a record or consumed an id.
+    assert_eq!(
+        list_my_locations(&pic, canister, alice, &organization.id, None, None)
+            .expect("locations after the failures")
+            .entries,
+        vec![existing]
+    );
+    assert!(
+        list_my_farms(&pic, canister, alice, &organization.id, None, None)
+            .expect("farms after the failures")
+            .entries
+            .is_empty()
+    );
+
+    let setup = create_location_with_farm(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        "Fresh",
+        "fresh",
+        "Farm",
+        "farm",
+        "atomic-fail-0005",
+    )
+    .expect("the next setup succeeds");
+    assert_eq!(setup.location.id, "loc-0000000000000001");
+    assert_eq!(setup.farm.id, "farm-0000000000000000");
+}
+
+#[test]
+fn an_atomic_setup_is_scoped_to_one_organization_in_both_directions() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi) = owner_with_organization(
+        &pic,
+        canister,
+        b"atomic-scope-a",
+        "Adelphi",
+        "atomic-scope-0001",
+    );
+    let (bob, kisumu) = owner_with_organization(
+        &pic,
+        canister,
+        b"atomic-scope-b",
+        "Kisumu",
+        "atomic-scope-0002",
+    );
+
+    for (caller, foreign) in [(alice, &kisumu.id), (bob, &adelphi.id)] {
+        assert_refused(
+            create_location_with_farm(
+                &pic,
+                canister,
+                caller,
+                foreign,
+                "Foreign",
+                "foreign",
+                "Foreign Farm",
+                "foreign-farm",
+                "atomic-scope-0003",
+            ),
+            CoreError::NotFound,
+            "a foreign organization must not create a setup",
+        );
+        assert_refused(
+            create_location_with_farm(
+                &pic,
+                canister,
+                caller,
+                "org-ffffffffffffffff",
+                "Missing",
+                "missing",
+                "Missing Farm",
+                "missing-farm",
+                "atomic-scope-0004",
+            ),
+            CoreError::NotFound,
+            "a missing organization must not create a setup",
+        );
+    }
+
+    // Positive controls in each direction.
+    let alice_setup = create_location_with_farm(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        "Adelphi",
+        "adelphi",
+        "Adelphi Farm",
+        "adelphi-farm",
+        "atomic-scope-0005",
+    )
+    .expect("alice creates in her own organization");
+    let bob_setup = create_location_with_farm(
+        &pic,
+        canister,
+        bob,
+        &kisumu.id,
+        "Kisumu",
+        "kisumu",
+        "Kisumu Farm",
+        "kisumu-farm",
+        "atomic-scope-0006",
+    )
+    .expect("bob creates in his own organization");
+    assert_eq!(alice_setup.location.organization_id, adelphi.id);
+    assert_eq!(bob_setup.location.organization_id, kisumu.id);
+
+    // A granted member reads but may not create, and the denial is paired with
+    // the owner's successful setup above.
+    let carol = user(b"atomic-scope-c");
+    create_profile(&pic, canister, carol);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        carol,
+        MembershipRole::Member,
+        "atomic-scope-0007",
+    )
+    .expect("alice grants carol membership");
+    assert_refused(
+        create_location_with_farm(
+            &pic,
+            canister,
+            carol,
+            &adelphi.id,
+            "Member",
+            "member",
+            "Member Farm",
+            "member-farm",
+            "atomic-scope-0008",
+        ),
+        CoreError::NotFound,
+        "a read-only member must not create a setup",
     );
 }

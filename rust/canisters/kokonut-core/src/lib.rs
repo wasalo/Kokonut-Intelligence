@@ -515,6 +515,42 @@ pub struct FarmPage {
     pub scanned: u32,
 }
 
+/// The farm half of an atomic location-and-farm setup.
+///
+/// It has no organization or location id: both are derived from the location
+/// created in the same call, so a caller cannot name a foreign parent.
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FarmSetupInput {
+    pub name: String,
+    pub slug: String,
+}
+
+/// One atomic location-and-farm setup request.
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LocationFarmSetupInput {
+    pub location: LocationInput,
+    pub farm: FarmSetupInput,
+}
+
+/// The two records created by one atomic setup.
+#[derive(CandidType, Deserialize, Debug, PartialEq)]
+pub struct LocationFarmSetup {
+    pub location: Location,
+    pub farm: Farm,
+}
+
+/// Idempotency receipt for the atomic setup. The slugs are the request identity,
+/// matching the single-record create methods: a replay with the same key and
+/// slugs returns the original pair, and a different request conflicts.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct LocationFarmSetupReceipt {
+    organization_id: String,
+    location_slug: String,
+    farm_slug: String,
+    location_id: String,
+    farm_id: String,
+}
+
 /// Observable storage state. Exposes no record content, only versions and the
 /// migration frontier, so operators can see whether a build is mid-migration.
 #[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
@@ -1105,6 +1141,200 @@ fn create_my_farm(input: FarmInput, idempotency_key: String) -> ApiResult<Farm> 
     });
     record_audit(caller, "farm_created", AuditSubject::farm(id), now)?;
     Ok(farm)
+}
+
+/// Creates a location and its first farm in one update message.
+///
+/// The Gateway flow this replaces promised one transaction. Two separate
+/// canister updates would not: a farm failure after a successful location
+/// update would leave half a setup behind. Every fallible validation,
+/// counter check and serialization happens before the first write, so an error
+/// returns with no state changed.
+#[update]
+fn create_my_location_with_farm(
+    input: LocationFarmSetupInput,
+    idempotency_key: String,
+) -> ApiResult<LocationFarmSetup> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+
+    let organization_id = input.location.organization_id.clone();
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let location_request = NewLocation::validate(
+        &input.location.name,
+        &input.location.slug,
+        &input.location.country,
+        &input.location.region,
+        input.location.sub_region.as_deref(),
+        &input.location.timezone,
+        input.location.latitude,
+        input.location.longitude,
+    )
+    .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    let farm_request = NewFarm::validate(&input.farm.name, &input.farm.slug)
+        .map_err(|error| CoreError::InvalidInput(error.message()))?;
+
+    let receipt_key = receipt_key("location_farm_setup", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: LocationFarmSetupReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.location_slug != location_request.slug
+            || receipt.farm_slug != farm_request.slug
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let location = LOCATIONS
+            .with(|locations| {
+                locations
+                    .borrow()
+                    .get(&location_key(&organization_id, &receipt.location_id))
+                    .map(|bytes| decode::<Location>(&bytes.0))
+            })
+            .transpose()?
+            .ok_or(CoreError::NotFound)?;
+        let farm = FARMS
+            .with(|farms| {
+                farms
+                    .borrow()
+                    .get(&farm_key(&organization_id, &receipt.farm_id))
+                    .map(|bytes| decode::<Farm>(&bytes.0))
+            })
+            .transpose()?
+            .ok_or(CoreError::NotFound)?;
+        return Ok(LocationFarmSetup { location, farm });
+    }
+
+    let location_slug_key = location_slug_key(&organization_id, &location_request.slug);
+    if LOCATION_SLUGS
+        .with(|slugs| slugs.borrow().get(&location_slug_key))
+        .is_some()
+    {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let location_counter = LOCATION_COUNTER.with(|counter| *counter.borrow().get());
+    let next_location_counter = location_counter
+        .checked_add(1)
+        .ok_or(CoreError::StorageError)?;
+    let farm_counter = FARM_COUNTER.with(|counter| *counter.borrow().get());
+    let next_farm_counter = farm_counter.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit_sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_audit_sequence = audit_sequence
+        .checked_add(2)
+        .ok_or(CoreError::StorageError)?;
+
+    let location_id = format!("loc-{location_counter:016x}");
+    let farm_id = format!("farm-{farm_counter:016x}");
+    let now = api::time();
+    let location = Location {
+        id: location_id.clone(),
+        organization_id: organization_id.clone(),
+        name: location_request.name,
+        slug: location_request.slug,
+        country: location_request.country,
+        region: location_request.region,
+        sub_region: location_request.sub_region,
+        timezone: location_request.timezone,
+        latitude: location_request.latitude,
+        longitude: location_request.longitude,
+        created_at_ns: now,
+    };
+    let farm = Farm {
+        id: farm_id.clone(),
+        organization_id: organization_id.clone(),
+        location_id: location_id.clone(),
+        name: farm_request.name,
+        slug: farm_request.slug,
+        created_at_ns: now,
+    };
+    let receipt = LocationFarmSetupReceipt {
+        organization_id: organization_id.clone(),
+        location_slug: location.slug.clone(),
+        farm_slug: farm.slug.clone(),
+        location_id: location_id.clone(),
+        farm_id: farm_id.clone(),
+    };
+    let farm_slug_key = farm_slug_key(&organization_id, &location_id, &farm.slug);
+    // The location id is new, so this key cannot exist yet. The check is kept
+    // because a future id-allocation change must not silently overwrite a farm.
+    if FARM_SLUGS
+        .with(|slugs| slugs.borrow().get(&farm_slug_key))
+        .is_some()
+    {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let location_bytes = encode_record(&location)?;
+    let farm_bytes = encode_record(&farm)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let location_slug_id_bytes = encode_record(&location_id)?;
+    let farm_slug_id_bytes = encode_record(&farm_id)?;
+    let location_audit = kokonut_identity::AuditEvent {
+        sequence: audit_sequence,
+        actor: caller,
+        action: "location_created".to_owned(),
+        subject: AuditSubject::location(location_id.clone()),
+        occurred_at_ns: now,
+    };
+    let farm_audit = kokonut_identity::AuditEvent {
+        sequence: audit_sequence + 1,
+        actor: caller,
+        action: "farm_created".to_owned(),
+        subject: AuditSubject::farm(farm_id.clone()),
+        occurred_at_ns: now,
+    };
+    let location_audit_bytes = encode_record(&location_audit)?;
+    let farm_audit_bytes = encode_record(&farm_audit)?;
+
+    // Every fallible operation is complete. The rest is the atomic write set.
+    LOCATION_COUNTER.with(|counter| counter.borrow_mut().set(next_location_counter));
+    FARM_COUNTER.with(|counter| counter.borrow_mut().set(next_farm_counter));
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_audit_sequence));
+    LOCATIONS.with(|locations| {
+        locations.borrow_mut().insert(
+            location_key(&organization_id, &location_id),
+            StableBytes(location_bytes),
+        );
+    });
+    FARMS.with(|farms| {
+        farms.borrow_mut().insert(
+            farm_key(&organization_id, &farm_id),
+            StableBytes(farm_bytes),
+        );
+    });
+    LOCATION_SLUGS.with(|slugs| {
+        slugs
+            .borrow_mut()
+            .insert(location_slug_key, StableBytes(location_slug_id_bytes));
+    });
+    FARM_SLUGS.with(|slugs| {
+        slugs
+            .borrow_mut()
+            .insert(farm_slug_key, StableBytes(farm_slug_id_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    AUDIT_EVENTS.with(|events| {
+        let mut events = events.borrow_mut();
+        events.insert(
+            audit_key(location_audit.sequence),
+            StableBytes(location_audit_bytes),
+        );
+        events.insert(
+            audit_key(farm_audit.sequence),
+            StableBytes(farm_audit_bytes),
+        );
+    });
+
+    Ok(LocationFarmSetup { location, farm })
 }
 
 #[update]
