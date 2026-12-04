@@ -50,6 +50,11 @@ export interface FarmPage {
   'entries' : Array<Farm>,
 }
 /**
+ * The farm half of an atomic location-and-farm setup. It has no organization or
+ * location id: both are derived from the location created in the same call.
+ */
+export interface FarmSetupInput { 'name' : string, 'slug' : string }
+/**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
  * fixtures yet.
@@ -66,6 +71,11 @@ export interface Location {
   'created_at_ns' : bigint,
   'longitude' : number,
   'organization_id' : string,
+}
+export interface LocationFarmSetup { 'farm' : Farm, 'location' : Location }
+export interface LocationFarmSetupInput {
+  'farm' : FarmSetupInput,
+  'location' : LocationInput,
 }
 /**
  * Create requests are named records, not positional arguments: `country` and `region`
@@ -128,6 +138,8 @@ export type ResultFarmPage = { 'Ok' : FarmPage } |
   { 'Err' : CoreError };
 export type ResultLocation = { 'Ok' : Location } |
   { 'Err' : CoreError };
+export type ResultLocationFarmSetup = { 'Ok' : LocationFarmSetup } |
+  { 'Err' : CoreError };
 export type ResultLocationPage = { 'Ok' : LocationPage } |
   { 'Err' : CoreError };
 export type ResultMembership = { 'Ok' : Membership } |
@@ -151,6 +163,10 @@ export interface _SERVICE {
   >,
   'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
   'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
+  'create_my_location_with_farm' : ActorMethod<
+    [LocationFarmSetupInput, string],
+    ResultLocationFarmSetup
+  >,
   'create_my_profile' : ActorMethod<[], ResultProfile>,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
   'get_my_farm' : ActorMethod<[string, string], ResultFarm>,

@@ -72,6 +72,19 @@ export const idlFactory = ({ IDL }) => {
     'organization_id' : IDL.Text,
   });
   const ResultLocation = IDL.Variant({ 'Ok' : Location, 'Err' : CoreError });
+  const FarmSetupInput = IDL.Record({ 'name' : IDL.Text, 'slug' : IDL.Text });
+  const LocationFarmSetupInput = IDL.Record({
+    'farm' : FarmSetupInput,
+    'location' : LocationInput,
+  });
+  const LocationFarmSetup = IDL.Record({
+    'farm' : Farm,
+    'location' : Location,
+  });
+  const ResultLocationFarmSetup = IDL.Variant({
+    'Ok' : LocationFarmSetup,
+    'Err' : CoreError,
+  });
   const Profile = IDL.Record({
     'created_at_ns' : IDL.Nat64,
     'principal_id' : IDL.Principal,
@@ -142,6 +155,11 @@ export const idlFactory = ({ IDL }) => {
     'create_my_location' : IDL.Func(
         [LocationInput, IDL.Text],
         [ResultLocation],
+        [],
+      ),
+    'create_my_location_with_farm' : IDL.Func(
+        [LocationFarmSetupInput, IDL.Text],
+        [ResultLocationFarmSetup],
         [],
       ),
     'create_my_profile' : IDL.Func([], [ResultProfile], []),

@@ -117,6 +117,25 @@ type FarmPage = record {
   scanned : nat32;
 };
 
+// The farm half of an atomic location-and-farm setup. It has no organization or
+// location id: both are derived from the location created in the same call.
+type FarmSetupInput = record {
+  name : text;
+  slug : text;
+};
+
+type LocationFarmSetupInput = record {
+  location : LocationInput;
+  farm : FarmSetupInput;
+};
+
+type LocationFarmSetup = record {
+  location : Location;
+  farm : Farm;
+};
+
+type ResultLocationFarmSetup = variant { Ok : LocationFarmSetup; Err : CoreError };
+
 type StorageState = record {
   current_record_version : nat16;
   first_supported_version : nat16;
@@ -146,6 +165,7 @@ service : {
   get_my_location : (text, text) -> (ResultLocation);
   create_my_farm : (FarmInput, text) -> (ResultFarm);
   get_my_farm : (text, text) -> (ResultFarm);
+  create_my_location_with_farm : (LocationFarmSetupInput, text) -> (ResultLocationFarmSetup);
   list_my_organizations : (opt text, opt nat16) -> (ResultOrganizationPage);
   list_my_locations : (text, opt text, opt nat16) -> (ResultLocationPage);
   list_my_farms : (text, opt text, opt nat16) -> (ResultFarmPage);
