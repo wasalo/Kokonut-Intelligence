@@ -100,6 +100,11 @@ export interface FarmInput {
     slug: string;
     organization_id: string;
 }
+export interface FarmPage {
+    next_after_farm_id?: string;
+    scanned: number;
+    entries: Array<Farm>;
+}
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -134,6 +139,11 @@ export interface LocationInput {
     longitude: number;
     organization_id: string;
 }
+export interface LocationPage {
+    scanned: number;
+    entries: Array<Location>;
+    next_after_location_id?: string;
+}
 export interface Membership {
     role: MembershipRole;
     created_at_ns: bigint;
@@ -145,6 +155,16 @@ export interface Organization {
     owner: Principal;
     name: string;
     created_at_ns: bigint;
+}
+/**
+ * Caller-scoped list pages. `next_after_*` is the cursor to pass back to the
+ * same method, or null at the end. A cursor is an opaque position, not a
+ * guarantee that the record at that position is visible to the caller.
+ */
+export interface OrganizationPage {
+    scanned: number;
+    entries: Array<Organization>;
+    next_after_organization_id?: string;
 }
 export interface Profile {
     created_at_ns: bigint;
@@ -164,9 +184,23 @@ export type ResultFarm = {
     __kind__: "Err";
     Err: CoreError;
 };
+export type ResultFarmPage = {
+    __kind__: "Ok";
+    Ok: FarmPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+};
 export type ResultLocation = {
     __kind__: "Ok";
     Ok: Location;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+};
+export type ResultLocationPage = {
+    __kind__: "Ok";
+    Ok: LocationPage;
 } | {
     __kind__: "Err";
     Err: CoreError;
@@ -181,6 +215,13 @@ export type ResultMembership = {
 export type ResultOrganization = {
     __kind__: "Ok";
     Ok: Organization;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+};
+export type ResultOrganizationPage = {
+    __kind__: "Ok";
+    Ok: OrganizationPage;
 } | {
     __kind__: "Err";
     Err: CoreError;
@@ -214,11 +255,14 @@ export interface kokonut_coreInterface {
     get_my_organization(arg0: string): Promise<ResultOrganization>;
     get_my_profile(): Promise<ResultProfile>;
     list_my_audit(arg0: bigint | null, arg1: number | null): Promise<ResultAuditPage>;
+    list_my_farms(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultFarmPage>;
+    list_my_locations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultLocationPage>;
+    list_my_organizations(arg0: string | null, arg1: number | null): Promise<ResultOrganizationPage>;
     list_organization_audit(arg0: string, arg1: bigint | null, arg2: number | null): Promise<ResultAuditPage>;
     storage_state(): Promise<StorageState>;
     whoami(): Promise<Principal>;
 }
-import type { AuditEntry as _AuditEntry, AuditPage as _AuditPage, CoreError as _CoreError, Farm as _Farm, Location as _Location, LocationInput as _LocationInput, Membership as _Membership, MembershipRole as _MembershipRole, Organization as _Organization, Profile as _Profile, ResultAuditPage as _ResultAuditPage, ResultFarm as _ResultFarm, ResultLocation as _ResultLocation, ResultMembership as _ResultMembership, ResultOrganization as _ResultOrganization, ResultProfile as _ResultProfile, StorageState as _StorageState } from "./declarations/kokonut_core.did";
+import type { AuditEntry as _AuditEntry, AuditPage as _AuditPage, CoreError as _CoreError, Farm as _Farm, FarmPage as _FarmPage, Location as _Location, LocationInput as _LocationInput, LocationPage as _LocationPage, Membership as _Membership, MembershipRole as _MembershipRole, Organization as _Organization, OrganizationPage as _OrganizationPage, Profile as _Profile, ResultAuditPage as _ResultAuditPage, ResultFarm as _ResultFarm, ResultFarmPage as _ResultFarmPage, ResultLocation as _ResultLocation, ResultLocationPage as _ResultLocationPage, ResultMembership as _ResultMembership, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultProfile as _ResultProfile, StorageState as _StorageState } from "./declarations/kokonut_core.did";
 export class Kokonut_core implements kokonut_coreInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async add_member(arg0: string, arg1: Principal, arg2: MembershipRole, arg3: string): Promise<ResultMembership> {
@@ -265,13 +309,25 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.list_my_audit(to_candid_opt_n22(arg0), to_candid_opt_n23(arg1));
         return from_candid_ResultAuditPage_n24(result);
     }
+    async list_my_farms(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultFarmPage> {
+        const result = await this.actor.list_my_farms(arg0, to_candid_opt_n29(arg1), to_candid_opt_n23(arg2));
+        return from_candid_ResultFarmPage_n30(result);
+    }
+    async list_my_locations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultLocationPage> {
+        const result = await this.actor.list_my_locations(arg0, to_candid_opt_n29(arg1), to_candid_opt_n23(arg2));
+        return from_candid_ResultLocationPage_n34(result);
+    }
+    async list_my_organizations(arg0: string | null, arg1: number | null): Promise<ResultOrganizationPage> {
+        const result = await this.actor.list_my_organizations(to_candid_opt_n29(arg0), to_candid_opt_n23(arg1));
+        return from_candid_ResultOrganizationPage_n39(result);
+    }
     async list_organization_audit(arg0: string, arg1: bigint | null, arg2: number | null): Promise<ResultAuditPage> {
         const result = await this.actor.list_organization_audit(arg0, to_candid_opt_n22(arg1), to_candid_opt_n23(arg2));
         return from_candid_ResultAuditPage_n24(result);
     }
     async storage_state(): Promise<StorageState> {
         const result = await this.actor.storage_state();
-        return from_candid_StorageState_n29(result);
+        return from_candid_StorageState_n43(result);
     }
     async whoami(): Promise<Principal> {
         const result = await this.actor.whoami();
@@ -284,6 +340,12 @@ function from_candid_AuditPage_n26(value: _AuditPage): AuditPage {
 function from_candid_CoreError_n7(value: _CoreError): CoreError {
     return from_candid_variant_n8(value);
 }
+function from_candid_FarmPage_n32(value: _FarmPage): FarmPage {
+    return from_candid_record_n33(value);
+}
+function from_candid_LocationPage_n36(value: _LocationPage): LocationPage {
+    return from_candid_record_n37(value);
+}
 function from_candid_Location_n15(value: _Location): Location {
     return from_candid_record_n16(value);
 }
@@ -293,11 +355,20 @@ function from_candid_MembershipRole_n6(value: _MembershipRole): MembershipRole {
 function from_candid_Membership_n4(value: _Membership): Membership {
     return from_candid_record_n5(value);
 }
+function from_candid_OrganizationPage_n41(value: _OrganizationPage): OrganizationPage {
+    return from_candid_record_n42(value);
+}
 function from_candid_ResultAuditPage_n24(value: _ResultAuditPage): ResultAuditPage {
     return from_candid_variant_n25(value);
 }
+function from_candid_ResultFarmPage_n30(value: _ResultFarmPage): ResultFarmPage {
+    return from_candid_variant_n31(value);
+}
 function from_candid_ResultFarm_n9(value: _ResultFarm): ResultFarm {
     return from_candid_variant_n10(value);
+}
+function from_candid_ResultLocationPage_n34(value: _ResultLocationPage): ResultLocationPage {
+    return from_candid_variant_n35(value);
 }
 function from_candid_ResultLocation_n13(value: _ResultLocation): ResultLocation {
     return from_candid_variant_n14(value);
@@ -305,14 +376,17 @@ function from_candid_ResultLocation_n13(value: _ResultLocation): ResultLocation 
 function from_candid_ResultMembership_n2(value: _ResultMembership): ResultMembership {
     return from_candid_variant_n3(value);
 }
+function from_candid_ResultOrganizationPage_n39(value: _ResultOrganizationPage): ResultOrganizationPage {
+    return from_candid_variant_n40(value);
+}
 function from_candid_ResultOrganization_n20(value: _ResultOrganization): ResultOrganization {
     return from_candid_variant_n21(value);
 }
 function from_candid_ResultProfile_n18(value: _ResultProfile): ResultProfile {
     return from_candid_variant_n19(value);
 }
-function from_candid_StorageState_n29(value: _StorageState): StorageState {
-    return from_candid_record_n30(value);
+function from_candid_StorageState_n43(value: _StorageState): StorageState {
+    return from_candid_record_n44(value);
 }
 function from_candid_opt_n17(value: [] | [string]): string | null {
     return value.length === 0 ? null : value[0];
@@ -374,7 +448,52 @@ function from_candid_record_n27(value: {
         entries: value.entries
     };
 }
-function from_candid_record_n30(value: {
+function from_candid_record_n33(value: {
+    next_after_farm_id: [] | [string];
+    scanned: number;
+    entries: Array<_Farm>;
+}): {
+    next_after_farm_id?: string;
+    scanned: number;
+    entries: Array<Farm>;
+} {
+    return {
+        next_after_farm_id: record_opt_to_undefined(from_candid_opt_n17(value.next_after_farm_id)),
+        scanned: value.scanned,
+        entries: value.entries
+    };
+}
+function from_candid_record_n37(value: {
+    scanned: number;
+    entries: Array<_Location>;
+    next_after_location_id: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<Location>;
+    next_after_location_id?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n38(value.entries),
+        next_after_location_id: record_opt_to_undefined(from_candid_opt_n17(value.next_after_location_id))
+    };
+}
+function from_candid_record_n42(value: {
+    scanned: number;
+    entries: Array<_Organization>;
+    next_after_organization_id: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<Organization>;
+    next_after_organization_id?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: value.entries,
+        next_after_organization_id: record_opt_to_undefined(from_candid_opt_n17(value.next_after_organization_id))
+    };
+}
+function from_candid_record_n44(value: {
     current_record_version: number;
     migrated_through_sequence: [] | [bigint];
     first_supported_version: number;
@@ -524,6 +643,63 @@ function from_candid_variant_n3(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
+function from_candid_variant_n31(value: {
+    Ok: _FarmPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: FarmPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_FarmPage_n32(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n35(value: {
+    Ok: _LocationPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: LocationPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_LocationPage_n36(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n40(value: {
+    Ok: _OrganizationPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: OrganizationPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_OrganizationPage_n41(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
 function from_candid_variant_n8(value: {
     UnsupportedRecordVersion: number;
 } | {
@@ -583,6 +759,9 @@ function from_candid_variant_n8(value: {
         AnonymousCaller: value.AnonymousCaller
     } : value;
 }
+function from_candid_vec_n38(value: Array<_Location>): Array<Location> {
+    return value.map((x)=>from_candid_Location_n15(x));
+}
 function to_candid_LocationInput_n11(value: LocationInput): _LocationInput {
     return to_candid_record_n12(value);
 }
@@ -597,6 +776,9 @@ function to_candid_opt_n22(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_opt_n23(value: number | null): [] | [number] {
+    return value === null ? candid_none() : candid_some(value);
+}
+function to_candid_opt_n29(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_record_n12(value: {

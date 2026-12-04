@@ -44,6 +44,11 @@ export interface FarmInput {
   'slug' : string,
   'organization_id' : string,
 }
+export interface FarmPage {
+  'next_after_farm_id' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<Farm>,
+}
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -78,6 +83,11 @@ export interface LocationInput {
   'longitude' : number,
   'organization_id' : string,
 }
+export interface LocationPage {
+  'scanned' : number,
+  'entries' : Array<Location>,
+  'next_after_location_id' : [] | [string],
+}
 export interface Membership {
   'role' : MembershipRole,
   'created_at_ns' : bigint,
@@ -96,6 +106,16 @@ export interface Organization {
   'name' : string,
   'created_at_ns' : bigint,
 }
+/**
+ * Caller-scoped list pages. `next_after_*` is the cursor to pass back to the
+ * same method, or null at the end. A cursor is an opaque position, not a
+ * guarantee that the record at that position is visible to the caller.
+ */
+export interface OrganizationPage {
+  'scanned' : number,
+  'entries' : Array<Organization>,
+  'next_after_organization_id' : [] | [string],
+}
 export interface Profile {
   'created_at_ns' : bigint,
   'principal_id' : Principal,
@@ -104,11 +124,17 @@ export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
 export type ResultFarm = { 'Ok' : Farm } |
   { 'Err' : CoreError };
+export type ResultFarmPage = { 'Ok' : FarmPage } |
+  { 'Err' : CoreError };
 export type ResultLocation = { 'Ok' : Location } |
+  { 'Err' : CoreError };
+export type ResultLocationPage = { 'Ok' : LocationPage } |
   { 'Err' : CoreError };
 export type ResultMembership = { 'Ok' : Membership } |
   { 'Err' : CoreError };
 export type ResultOrganization = { 'Ok' : Organization } |
+  { 'Err' : CoreError };
+export type ResultOrganizationPage = { 'Ok' : OrganizationPage } |
   { 'Err' : CoreError };
 export type ResultProfile = { 'Ok' : Profile } |
   { 'Err' : CoreError };
@@ -135,6 +161,18 @@ export interface _SERVICE {
   'list_my_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultAuditPage
+  >,
+  'list_my_farms' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultFarmPage
+  >,
+  'list_my_locations' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultLocationPage
+  >,
+  'list_my_organizations' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultOrganizationPage
   >,
   'list_organization_audit' : ActorMethod<
     [string, [] | [bigint], [] | [number]],

@@ -92,6 +92,31 @@ type AuditPage = record {
   scanned : nat32;
 };
 
+type ResultOrganizationPage = variant { Ok : OrganizationPage; Err : CoreError };
+type ResultLocationPage = variant { Ok : LocationPage; Err : CoreError };
+type ResultFarmPage = variant { Ok : FarmPage; Err : CoreError };
+
+// Caller-scoped list pages. `next_after_*` is the cursor to pass back to the
+// same method, or null at the end. A cursor is an opaque position, not a
+// guarantee that the record at that position is visible to the caller.
+type OrganizationPage = record {
+  entries : vec Organization;
+  next_after_organization_id : opt text;
+  scanned : nat32;
+};
+
+type LocationPage = record {
+  entries : vec Location;
+  next_after_location_id : opt text;
+  scanned : nat32;
+};
+
+type FarmPage = record {
+  entries : vec Farm;
+  next_after_farm_id : opt text;
+  scanned : nat32;
+};
+
 type StorageState = record {
   current_record_version : nat16;
   first_supported_version : nat16;
@@ -121,6 +146,9 @@ service : {
   get_my_location : (text, text) -> (ResultLocation);
   create_my_farm : (FarmInput, text) -> (ResultFarm);
   get_my_farm : (text, text) -> (ResultFarm);
+  list_my_organizations : (opt text, opt nat16) -> (ResultOrganizationPage);
+  list_my_locations : (text, opt text, opt nat16) -> (ResultLocationPage);
+  list_my_farms : (text, opt text, opt nat16) -> (ResultFarmPage);
   list_organization_audit : (text, opt nat64, opt nat16) -> (ResultAuditPage);
   list_my_audit : (opt nat64, opt nat16) -> (ResultAuditPage);
   storage_state : () -> (StorageState) query;
