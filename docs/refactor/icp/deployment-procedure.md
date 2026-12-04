@@ -69,7 +69,36 @@ on this machine is `anonymous`. That is expected locally and is proof the
 authorization path answers, not proof that a profile was created — writes require
 a real identity.
 
-### `icp canister call` prompts and has no flag to suppress it
+### Sprint 7a local verification — 4 December 2026
+
+The merged 7a-1/7a-2 code was built and deployed to the local replica with the
+frontend pointed at the local core canister:
+
+```bash
+VITE_KOKONUT_CORE_CANISTER_ID=<local core canister id> \
+VITE_KOKONUT_HOST=http://127.0.0.1:8000 \
+  icp deploy --environment local
+```
+
+The frontend served HTTP 200, and its built bundle contains
+`create_my_location_with_farm` and the new session-restoring UI. A disposable
+local identity then exercised the canister directly:
+
+```
+create_my_profile                    -> Ok
+create_organization("Adelphi", key)  -> org-0000000000000000
+create_my_location_with_farm(...)    -> loc-0000000000000000 + farm-0000000000000000
+list_my_organizations(null, null)    -> the organization
+list_my_locations(org, null, null)   -> the location
+list_my_farms(org, null, null)       -> the farm
+```
+
+The browser pass is **pending**, not failed: the paired browser is offline
+(`paired-offline`; the extension is not connected), so no passkey ceremony has
+run and no browser claim is made. The next step is to open the browser profile
+with the browse extension and let it reconnect.
+
+## `icp canister call` prompts and has no flag to suppress it
 
 1.9.0 prints `Do you want to send this message? [y/N]` and, without a terminal,
   answers itself: `User cancelled.` — an empty result that reads like success.
