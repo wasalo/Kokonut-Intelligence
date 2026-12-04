@@ -20,6 +20,8 @@
 // The rule the tests keep returning to: everything this module returns must be a decision
 // the operator wrote down.
 
+import type { HttpAgentOptions } from "@icp-sdk/core/agent";
+
 import type { IcpAuthOptions } from "./auth";
 
 export type IcpConfigErrorCode =
@@ -214,6 +216,19 @@ export function shouldFetchRootKey(host: string | undefined): boolean {
     return false;
   }
   return isLoopbackHostname(parsed.hostname);
+}
+
+// AuthClient makes its own calls to the identity provider to mint and revoke
+// delegations. Those calls must go to the same replica as the actor and verify
+// against the same root key; otherwise a local sign-in completes the ceremony
+// and then fails certificate verification.
+export function resolveIcpAuthAgentOptions(
+  host: string | undefined,
+): Pick<HttpAgentOptions, "host" | "shouldFetchRootKey"> | undefined {
+  if (host === undefined) {
+    return undefined;
+  }
+  return { host, shouldFetchRootKey: shouldFetchRootKey(host) };
 }
 
 // Resolve raw configuration into the options `AuthClient` takes.

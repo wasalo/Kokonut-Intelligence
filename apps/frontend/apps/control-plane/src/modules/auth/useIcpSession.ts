@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import {
   createIcpAuthClient,
   createKokonutCoreActor,
+  resolveIcpAuthAgentOptions,
   resolveIcpAuthOptions,
   resolveIcpCanisterHost,
   shouldFetchRootKey,
@@ -85,8 +86,12 @@ export function useIcpSession(config: IcpSessionConfig): UseIcpSession {
     if (!configured || configError.options === null) {
       return null;
     }
+    const agentOptions = resolveIcpAuthAgentOptions(configError.host);
     return createIcpSession<KokonutCoreActor>({
-      auth: createIcpAuthClient(configError.options),
+      auth: createIcpAuthClient({
+        ...configError.options,
+        ...(agentOptions === undefined ? {} : { agentOptions }),
+      }),
       createActor: (identity) =>
         createKokonutCoreActor(canisterId, {
           identity: identity as NonNullable<
@@ -98,7 +103,7 @@ export function useIcpSession(config: IcpSessionConfig): UseIcpSession {
         }),
       returnTo: typeof window === "undefined" ? undefined : window.location.origin,
     });
-  }, [configured, canisterId, configError.options]);
+  }, [configured, canisterId, configError.options, configError.host]);
 
   // Restore an existing delegation once per session. This never opens the
   // Internet Identity window: it only asks AuthClient whether it already holds
