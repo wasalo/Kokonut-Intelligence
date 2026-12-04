@@ -1,8 +1,9 @@
 # Phase 1 plan — identity and canonical domain foundation
 
-**Status:** Decisions recorded 3 December 2026. Increments 1–4, 4c and 6a–6g
+**Status:** Decisions recorded 3 December 2026. Increments 1–4, 4c, 6a–6g and 7a-1
 implemented; increment 5 spike complete with a **reject** decision; **increment 6 is
-qualified, not closed**; increment 7a-1 implemented; 7a-2, 7a-3 and 8 are not started.
+qualified, not closed**; increment 7a-2 implemented; 7a-3 in progress (local
+canister and frontend verified; the browser pass is pending); 8 is not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
 create a governed organization/farm registry record. This document is the working
@@ -189,6 +190,29 @@ client-supplied principal:
 - Pages are bounded (default 25, maximum 100) and carry an opaque continuation
   cursor. Every denial is paired with a positive read in the same test, and
   cross-tenant isolation is asserted in both directions.
+
+## Increment 7a-2: the location setup screen on the canister
+
+7a-2 landed as four PRs: a shared ICP session/actor provider, an atomic
+location-and-farm setup write, a typed registry data layer, and the
+`LocationSetupPage` rewrite. The screen reads `list_my_organizations`,
+`list_my_locations` and `list_my_farms`, creates a location and its first farm
+through `create_my_location_with_farm`, and adds a farm to an existing location
+through `create_my_farm`.
+
+The atomic write exists because the Gateway flow it replaces promised one
+transaction. Two independent updates could leave a location without its farm;
+the canister method validates everything before the first write and writes both
+records, their slug indexes, the idempotency receipt and both audit events in
+one update.
+
+**This is a Phase 1 screen, not a feature-parity port.** Boundaries, farm
+type/area/description, owner-decision references and starter scopes are not in
+the ICP record, so the page says so rather than silently discarding them. The
+full Gateway workflow remains at `/operator/`. The page also drops the
+Gateway's UUID/`org_key` and active-farm-count assumptions: canister ids are
+`org-…`/`loc-…`/`farm-…`, and farm counts are totals derived from
+`list_my_farms`, never labelled active or verified.
 
 ## Increment 8: gated by ADR-ICP-005's own text, not by scheduling
 
