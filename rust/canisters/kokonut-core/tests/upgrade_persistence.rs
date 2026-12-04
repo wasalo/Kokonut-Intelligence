@@ -18,7 +18,10 @@ use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
-use kokonut_core::{CoreError, Membership, MembershipRole, Organization, Profile, StorageState};
+use kokonut_core::{
+    CoreError, FarmPage, LocationPage, Membership, MembershipRole, Organization, OrganizationPage,
+    Profile, StorageState,
+};
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
 
@@ -926,6 +929,41 @@ fn get_farm(
     update::<ApiResult<Farm>>(pic, canister, caller, "get_my_farm", payload)
 }
 
+fn list_my_organizations(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    after_organization_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<OrganizationPage> {
+    let payload = encode_args((after_organization_id, limit)).unwrap();
+    update::<ApiResult<OrganizationPage>>(pic, canister, caller, "list_my_organizations", payload)
+}
+
+fn list_my_locations(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_location_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<LocationPage> {
+    let payload = encode_args((organization_id.to_owned(), after_location_id, limit)).unwrap();
+    update::<ApiResult<LocationPage>>(pic, canister, caller, "list_my_locations", payload)
+}
+
+fn list_my_farms(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_farm_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<FarmPage> {
+    let payload = encode_args((organization_id.to_owned(), after_farm_id, limit)).unwrap();
+    update::<ApiResult<FarmPage>>(pic, canister, caller, "list_my_farms", payload)
+}
+
 /// An owner with one organization, the fixture almost every registry test starts from.
 fn owner_with_organization(
     pic: &PocketIc,
@@ -1818,5 +1856,354 @@ fn a_granted_membership_survives_an_upgrade() {
         ),
         CoreError::NotFound,
         "the upgrade must not widen what the granted role may do",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Increment 7a-1: caller-scoped list reads
+// ---------------------------------------------------------------------------
+
+#[test]
+fn an_owner_lists_only_its_own_organizations() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi) =
+        owner_with_organization(&pic, canister, b"list-org-a", "Adelphi", "list-org-0001");
+    let (bob, kisumu) =
+        owner_with_organization(&pic, canister, b"list-org-b", "Kisumu", "list-org-0002");
+
+    let alice_page = list_my_organizations(&pic, canister, alice, None, None)
+        .expect("an owner lists its own organizations");
+    assert_eq!(alice_page.entries, vec![adelphi.clone()]);
+    assert_eq!(alice_page.next_after_organization_id, None);
+
+    let bob_page = list_my_organizations(&pic, canister, bob, None, None)
+        .expect("the other owner lists its own organizations");
+    assert_eq!(bob_page.entries, vec![kisumu.clone()]);
+    assert_eq!(bob_page.next_after_organization_id, None);
+
+    // Neither list contains the other tenant's organization. Both directions are
+    // asserted, so a deny-everything implementation cannot satisfy this test.
+    assert!(!alice_page.entries.iter().any(|entry| entry.id == kisumu.id));
+    assert!(!bob_page.entries.iter().any(|entry| entry.id == adelphi.id));
+
+    // A registered caller with no organization gets a successful empty page,
+    // not an error and not somebody else's record.
+    let carol = user(b"list-org-c");
+    create_profile(&pic, canister, carol);
+    let empty = list_my_organizations(&pic, canister, carol, None, None)
+        .expect("a caller with no organization reads an empty list");
+    assert!(empty.entries.is_empty());
+    assert_eq!(empty.next_after_organization_id, None);
+}
+
+#[test]
+fn a_granted_member_lists_the_organization_and_its_registry() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location) =
+        owner_organization_and_location(&pic, canister, b"list-mem-a", "Adelphi", "list-mem");
+    let farm = create_farm(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &location.id,
+        "Adelphi Farm",
+        "adelphi-farm",
+        "list-mem-farm-0001",
+    )
+    .expect("the owner creates a farm");
+
+    let bob = user(b"list-mem-b");
+    create_profile(&pic, canister, bob);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "list-mem-grant-0001",
+    )
+    .expect("the owner grants a membership");
+
+    // Positive reads: the grant is what makes these visible, so a canister that
+    // refused every list would fail here.
+    let organizations = list_my_organizations(&pic, canister, bob, None, None)
+        .expect("a member lists the organization it belongs to");
+    assert_eq!(organizations.entries, vec![organization.clone()]);
+
+    let locations = list_my_locations(&pic, canister, bob, &organization.id, None, None)
+        .expect("a member lists the registry");
+    assert_eq!(locations.entries, vec![location.clone()]);
+    assert_eq!(locations.next_after_location_id, None);
+
+    let farms = list_my_farms(&pic, canister, bob, &organization.id, None, None)
+        .expect("a member lists the farms");
+    assert_eq!(farms.entries, vec![farm]);
+    assert_eq!(farms.next_after_farm_id, None);
+}
+
+#[test]
+fn registry_lists_refuse_a_foreign_or_missing_organization_identically() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi) = owner_with_organization(
+        &pic,
+        canister,
+        b"list-scope-a",
+        "Adelphi",
+        "list-scope-0001",
+    );
+    let (bob, kisumu) =
+        owner_with_organization(&pic, canister, b"list-scope-b", "Kisumu", "list-scope-0002");
+
+    let adelphi_location = create_location(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        "Adelphi",
+        "adelphi",
+        -1.9,
+        29.3,
+        "list-scope-0003",
+    )
+    .expect("alice creates her own location");
+    let adelphi_farm = create_farm(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        &adelphi_location.id,
+        "Adelphi Farm",
+        "adelphi-farm",
+        "list-scope-0004",
+    )
+    .expect("alice creates her own farm");
+    let kisumu_location = create_location(
+        &pic,
+        canister,
+        bob,
+        &kisumu.id,
+        "Kisumu",
+        "kisumu",
+        -0.09,
+        34.77,
+        "list-scope-0005",
+    )
+    .expect("bob creates his own location");
+    let kisumu_farm = create_farm(
+        &pic,
+        canister,
+        bob,
+        &kisumu.id,
+        &kisumu_location.id,
+        "Kisumu Farm",
+        "kisumu-farm",
+        "list-scope-0006",
+    )
+    .expect("bob creates his own farm");
+
+    // Positive controls: each owner reads its own registry.
+    let alice_locations =
+        list_my_locations(&pic, canister, alice, &adelphi.id, None, None).expect("alice lists");
+    assert_eq!(alice_locations.entries, vec![adelphi_location]);
+    let alice_farms =
+        list_my_farms(&pic, canister, alice, &adelphi.id, None, None).expect("alice lists farms");
+    assert_eq!(alice_farms.entries, vec![adelphi_farm]);
+    let bob_locations =
+        list_my_locations(&pic, canister, bob, &kisumu.id, None, None).expect("bob lists");
+    assert_eq!(bob_locations.entries, vec![kisumu_location]);
+    let bob_farms =
+        list_my_farms(&pic, canister, bob, &kisumu.id, None, None).expect("bob lists farms");
+    assert_eq!(bob_farms.entries, vec![kisumu_farm]);
+
+    // Denial in both directions. A foreign organization and a missing one are
+    // the same answer, so neither call can be used to probe for existence.
+    for caller in [alice, bob] {
+        let foreign = if caller == alice {
+            &kisumu.id
+        } else {
+            &adelphi.id
+        };
+        assert_refused(
+            list_my_locations(&pic, canister, caller, foreign, None, None),
+            CoreError::NotFound,
+            "a foreign organization must not list locations",
+        );
+        assert_refused(
+            list_my_locations(&pic, canister, caller, "org-ffffffffffffffff", None, None),
+            CoreError::NotFound,
+            "a missing organization must not list locations",
+        );
+        assert_refused(
+            list_my_farms(&pic, canister, caller, foreign, None, None),
+            CoreError::NotFound,
+            "a foreign organization must not list farms",
+        );
+        assert_refused(
+            list_my_farms(&pic, canister, caller, "org-ffffffffffffffff", None, None),
+            CoreError::NotFound,
+            "a missing organization must not list farms",
+        );
+    }
+}
+
+#[test]
+fn caller_scoped_lists_page_with_a_stable_cursor() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi) =
+        owner_with_organization(&pic, canister, b"list-page-a", "Adelphi", "list-page-0001");
+    let (bob, _kisumu) =
+        owner_with_organization(&pic, canister, b"list-page-b", "Kisumu", "list-page-0002");
+    // Alice's second organization sorts after Bob's, so a page that scans past
+    // a foreign record must still resume without returning it.
+    let second = create_organization(&pic, canister, alice, "Adelphi North", "list-page-0003")
+        .expect("alice creates a second organization");
+
+    let mut created_locations = Vec::new();
+    let mut created_farms = Vec::new();
+    for index in 0..3u8 {
+        let location = create_location(
+            &pic,
+            canister,
+            alice,
+            &adelphi.id,
+            &format!("Location {index}"),
+            &format!("location-{index}"),
+            -1.9,
+            29.3,
+            &format!("list-page-loc-{index:04}"),
+        )
+        .expect("alice creates a location");
+        let farm = create_farm(
+            &pic,
+            canister,
+            alice,
+            &adelphi.id,
+            &location.id,
+            &format!("Farm {index}"),
+            &format!("farm-{index}"),
+            &format!("list-page-farm-{index:04}"),
+        )
+        .expect("alice creates a farm");
+        created_locations.push(location);
+        created_farms.push(farm);
+    }
+
+    let first = list_my_locations(&pic, canister, alice, &adelphi.id, None, Some(2))
+        .expect("first location page");
+    assert_eq!(first.entries, created_locations[..2]);
+    let cursor = first
+        .next_after_location_id
+        .expect("two records do not exhaust three locations");
+    let second_page = list_my_locations(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        Some(cursor.clone()),
+        Some(2),
+    )
+    .expect("second location page");
+    assert_eq!(second_page.entries, created_locations[2..]);
+    assert_eq!(second_page.next_after_location_id, None);
+
+    let first =
+        list_my_farms(&pic, canister, alice, &adelphi.id, None, Some(2)).expect("first farm page");
+    assert_eq!(first.entries, created_farms[..2]);
+    let cursor = first
+        .next_after_farm_id
+        .expect("two records do not exhaust three farms");
+    let second_page = list_my_farms(
+        &pic,
+        canister,
+        alice,
+        &adelphi.id,
+        Some(cursor.clone()),
+        Some(2),
+    )
+    .expect("second farm page");
+    assert_eq!(second_page.entries, created_farms[2..]);
+    assert_eq!(second_page.next_after_farm_id, None);
+
+    // Organization pages use a cursor that may point at a foreign record the
+    // scan examined. Walking the cursor must still yield only Alice's orgs.
+    let mut seen = Vec::new();
+    let mut cursor = None;
+    for _ in 0..8 {
+        let page = list_my_organizations(&pic, canister, alice, cursor, Some(1))
+            .expect("an organization page");
+        seen.extend(page.entries.iter().map(|entry| entry.id.clone()));
+        match page.next_after_organization_id {
+            Some(next) => cursor = Some(next),
+            None => break,
+        }
+    }
+    assert_eq!(seen, vec![adelphi.id.clone(), second.id.clone()]);
+    assert!(!seen.contains(&_kisumu.id));
+
+    // Bob still sees only his own organization.
+    let bob_page =
+        list_my_organizations(&pic, canister, bob, None, None).expect("bob lists his own");
+    assert_eq!(bob_page.entries, vec![_kisumu.clone()]);
+}
+
+#[test]
+fn anonymous_callers_cannot_use_the_caller_scoped_lists() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location) =
+        owner_organization_and_location(&pic, canister, b"list-anon-a", "Adelphi", "list-anon");
+    let farm = create_farm(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &location.id,
+        "Adelphi Farm",
+        "adelphi-farm",
+        "list-anon-farm-0001",
+    )
+    .expect("the owner creates a farm");
+    let anonymous = Principal::anonymous();
+
+    assert_refused(
+        list_my_organizations(&pic, canister, anonymous, None, None),
+        CoreError::AnonymousCaller,
+        "an anonymous caller has no organization list",
+    );
+    assert_refused(
+        list_my_locations(&pic, canister, anonymous, &organization.id, None, None),
+        CoreError::AnonymousCaller,
+        "an anonymous caller has no location list",
+    );
+    assert_refused(
+        list_my_farms(&pic, canister, anonymous, &organization.id, None, None),
+        CoreError::AnonymousCaller,
+        "an anonymous caller has no farm list",
+    );
+
+    // Positive controls: the same calls succeed for the authenticated owner.
+    assert_eq!(
+        list_my_organizations(&pic, canister, alice, None, None)
+            .expect("the owner lists organizations")
+            .entries,
+        vec![organization.clone()]
+    );
+    assert_eq!(
+        list_my_locations(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists locations")
+            .entries,
+        vec![location]
+    );
+    assert_eq!(
+        list_my_farms(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists farms")
+            .entries,
+        vec![farm]
     );
 }

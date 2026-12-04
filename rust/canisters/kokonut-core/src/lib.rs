@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::ops::Bound as RangeBound;
 
 use candid::{CandidType, Principal};
 use ic_cdk::{api, query, update};
@@ -49,6 +50,15 @@ const AUDIT_PAGE_MAX: u16 = 100;
 /// difference between a slow read and an unbounded scan in an update message.
 const AUDIT_SCAN_BUDGET: usize = 512;
 
+/// How many stored organization records one caller-scoped organization list may
+/// examine.
+///
+/// Unlike a location or farm list, this one walks the shared organization map
+/// and keeps only the records the caller may read, so its work is bounded
+/// independently of the page size. The cursor is the last organization
+/// examined, which is what lets a sparse caller resume without a second index.
+const ORGANIZATION_SCAN_BUDGET: usize = 512;
+
 // Stable memory IDs are durable schema. Never reuse or renumber an allocated ID.
 mod memory_id {
     pub const PROFILES: u8 = 0;
@@ -77,7 +87,7 @@ pub struct Profile {
     pub created_at_ns: u64,
 }
 
-#[derive(CandidType, Deserialize, Debug)]
+#[derive(CandidType, Deserialize, Debug, Clone, Eq, PartialEq)]
 pub struct Organization {
     pub id: String,
     pub name: String,
@@ -470,6 +480,37 @@ pub struct AuditEntry {
 pub struct AuditPage {
     pub entries: Vec<AuditEntry>,
     pub next_after_sequence: Option<u64>,
+    /// How many stored records the call examined to build this page.
+    pub scanned: u32,
+}
+
+/// A bounded page of the organizations the caller may read.
+///
+/// The cursor is the last organization *examined*, not the last one returned:
+/// a caller whose organizations are sparse in the shared map must still be able
+/// to resume after a page that contains fewer than `limit` entries.
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct OrganizationPage {
+    pub entries: Vec<Organization>,
+    pub next_after_organization_id: Option<String>,
+    /// How many stored records the call examined to build this page.
+    pub scanned: u32,
+}
+
+/// A bounded page of one organization's locations.
+#[derive(CandidType, Deserialize, Debug, PartialEq)]
+pub struct LocationPage {
+    pub entries: Vec<Location>,
+    pub next_after_location_id: Option<String>,
+    /// How many stored records the call examined to build this page.
+    pub scanned: u32,
+}
+
+/// A bounded page of one organization's farms.
+#[derive(CandidType, Deserialize, Debug, PartialEq)]
+pub struct FarmPage {
+    pub entries: Vec<Farm>,
+    pub next_after_farm_id: Option<String>,
     /// How many stored records the call examined to build this page.
     pub scanned: u32,
 }
@@ -1078,6 +1119,238 @@ fn get_my_farm(organization_id: String, farm_id: String) -> ApiResult<Farm> {
         .with(|farms| farms.borrow().get(&farm_key(&organization_id, &farm_id)))
         .ok_or(CoreError::NotFound)?;
     decode(&bytes.0)
+}
+
+/// Fetch up to `limit` organization records ordered after `after`.
+///
+/// Organization ids are zero-padded counter values, so byte order is creation
+/// order and an exclusive key cursor stays valid as new organizations append.
+fn fetch_organization_batch(after: Option<&str>, limit: usize) -> Vec<(String, Vec<u8>)> {
+    ORGANIZATIONS.with(|organizations| {
+        let organizations = organizations.borrow();
+        let page: Vec<(String, StableBytes)> = match after {
+            Some(after) => organizations
+                .range((
+                    RangeBound::Excluded(after.to_owned()),
+                    RangeBound::Unbounded,
+                ))
+                .take(limit)
+                .map(|entry| (entry.key().clone(), entry.value().clone()))
+                .collect(),
+            None => organizations
+                .iter()
+                .take(limit)
+                .map(|entry| (entry.key().clone(), entry.value().clone()))
+                .collect(),
+        };
+        page.into_iter()
+            .map(|(key, bytes)| (key, bytes.0))
+            .collect()
+    })
+}
+
+/// Walks the shared organization map and returns only what `caller` may read.
+///
+/// A page can examine records belonging to other tenants, so the walk has its
+/// own budget and reports where it stopped. The cursor advances by the last
+/// record *examined*, not the last one returned, so a caller whose visible
+/// organizations are sparse cannot stall on an empty page.
+fn scan_organizations(
+    caller: Principal,
+    after: Option<String>,
+    limit: usize,
+) -> ApiResult<OrganizationPage> {
+    let mut entries: Vec<Organization> = Vec::new();
+    let mut cursor = after;
+    let mut scanned: usize = 0;
+    let mut reached_end = false;
+    let mut more_pending = false;
+
+    while scanned < ORGANIZATION_SCAN_BUDGET && entries.len() < limit {
+        let request = ORGANIZATION_SCAN_BUDGET - scanned;
+        let batch = fetch_organization_batch(cursor.as_deref(), request);
+        if batch.is_empty() {
+            reached_end = true;
+            break;
+        }
+
+        let batch_len = batch.len();
+        let mut consumed = 0usize;
+        for (organization_id, bytes) in batch {
+            if entries.len() >= limit || scanned >= ORGANIZATION_SCAN_BUDGET {
+                break;
+            }
+            consumed += 1;
+            scanned += 1;
+            cursor = Some(organization_id.clone());
+            let organization: StoredOrganization = decode(&bytes)?;
+            let membership = load_membership(&organization_id, caller)?;
+            if may_read_organization(caller, &organization, membership.as_ref()) {
+                entries.push(to_organization(organization));
+            }
+        }
+
+        if consumed < batch_len {
+            more_pending = true;
+        }
+        if batch_len < request {
+            reached_end = true;
+            break;
+        }
+        if more_pending {
+            break;
+        }
+    }
+
+    let next_after_organization_id = if reached_end && !more_pending {
+        None
+    } else {
+        cursor
+    };
+    Ok(OrganizationPage {
+        entries,
+        next_after_organization_id,
+        scanned: scanned as u32,
+    })
+}
+
+/// Lists the organizations the caller owns or belongs to.
+///
+/// This is an update call because the result is private to the caller's
+/// memberships (ADR-ICP-009). A caller with no organization gets a successful
+/// empty page; the method never takes a principal from the caller.
+#[update]
+fn list_my_organizations(
+    after_organization_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<OrganizationPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+    scan_organizations(caller, after_organization_id, limit)
+}
+
+/// Reads one page of an organization's locations.
+///
+/// The key range is the organization's own prefix, so a foreign location id is
+/// absent from the scanned space rather than fetched and then rejected.
+fn location_page(
+    organization_id: &str,
+    after_location_id: Option<&str>,
+    limit: usize,
+) -> ApiResult<LocationPage> {
+    let prefix = format!("{organization_id}/");
+    let start = match after_location_id {
+        Some(location_id) => RangeBound::Excluded(location_key(organization_id, location_id)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = LOCATIONS.with(|locations| {
+        locations
+            .borrow()
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Location>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_location_id = if has_more {
+        entries.last().map(|location| location.id.clone())
+    } else {
+        None
+    };
+    Ok(LocationPage {
+        entries,
+        next_after_location_id,
+        scanned,
+    })
+}
+
+/// Lists the locations in one organization the caller may read.
+///
+/// A missing organization and one the caller may not read both return
+/// `NotFound`, so the list cannot be used to enumerate another tenant.
+#[update]
+fn list_my_locations(
+    organization_id: String,
+    after_location_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<LocationPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    location_page(&organization_id, after_location_id.as_deref(), limit)
+}
+
+/// Reads one page of an organization's farms.
+///
+/// Farm keys share the organization prefix, so the same tenant-scoped range
+/// rule as locations applies.
+fn farm_page(
+    organization_id: &str,
+    after_farm_id: Option<&str>,
+    limit: usize,
+) -> ApiResult<FarmPage> {
+    let prefix = format!("{organization_id}/");
+    let start = match after_farm_id {
+        Some(farm_id) => RangeBound::Excluded(farm_key(organization_id, farm_id)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = FARMS.with(|farms| {
+        farms
+            .borrow()
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Farm>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_farm_id = if has_more {
+        entries.last().map(|farm| farm.id.clone())
+    } else {
+        None
+    };
+    Ok(FarmPage {
+        entries,
+        next_after_farm_id,
+        scanned,
+    })
+}
+
+/// Lists the farms in one organization the caller may read.
+///
+/// A missing organization and one the caller may not read both return
+/// `NotFound`, matching the location list and the single-record reads.
+#[update]
+fn list_my_farms(
+    organization_id: String,
+    after_farm_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<FarmPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    farm_page(&organization_id, after_farm_id.as_deref(), limit)
 }
 
 /// Grant a non-owner membership in an organization to another principal.

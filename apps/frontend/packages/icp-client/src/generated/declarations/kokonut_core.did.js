@@ -101,6 +101,30 @@ export const idlFactory = ({ IDL }) => {
     'entries' : IDL.Vec(AuditEntry),
   });
   const ResultAuditPage = IDL.Variant({ 'Ok' : AuditPage, 'Err' : CoreError });
+  const FarmPage = IDL.Record({
+    'next_after_farm_id' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Farm),
+  });
+  const ResultFarmPage = IDL.Variant({ 'Ok' : FarmPage, 'Err' : CoreError });
+  const LocationPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Location),
+    'next_after_location_id' : IDL.Opt(IDL.Text),
+  });
+  const ResultLocationPage = IDL.Variant({
+    'Ok' : LocationPage,
+    'Err' : CoreError,
+  });
+  const OrganizationPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Organization),
+    'next_after_organization_id' : IDL.Opt(IDL.Text),
+  });
+  const ResultOrganizationPage = IDL.Variant({
+    'Ok' : OrganizationPage,
+    'Err' : CoreError,
+  });
   const StorageState = IDL.Record({
     'current_record_version' : IDL.Nat16,
     'migrated_through_sequence' : IDL.Opt(IDL.Nat64),
@@ -134,6 +158,21 @@ export const idlFactory = ({ IDL }) => {
     'list_my_audit' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
         [ResultAuditPage],
+        [],
+      ),
+    'list_my_farms' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultFarmPage],
+        [],
+      ),
+    'list_my_locations' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultLocationPage],
+        [],
+      ),
+    'list_my_organizations' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultOrganizationPage],
         [],
       ),
     'list_organization_audit' : IDL.Func(

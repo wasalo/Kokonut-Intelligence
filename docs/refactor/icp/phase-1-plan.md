@@ -2,7 +2,7 @@
 
 **Status:** Decisions recorded 3 December 2026. Increments 1–4, 4c and 6a–6g
 implemented; increment 5 spike complete with a **reject** decision; **increment 6 is
-qualified, not closed**; 7–8 are not started.
+qualified, not closed**; increment 7a-1 implemented; 7a-2, 7a-3 and 8 are not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
 create a governed organization/farm registry record. This document is the working
@@ -166,6 +166,29 @@ SDK's `Channel was closed before a response was received`, not a fake's message)
 **What would close it:** II's frontend `.did` and its install arguments, or a mainnet
 core deployment. Neither is implied by the seven fixes above, and none of them should be
 described as if the ceremony had run.
+
+## Increment 7a-1: caller-scoped list reads
+
+Increment 7 is split so the authorization boundary lands before the screen. 7a-1
+adds `list_my_organizations`, `list_my_locations` and `list_my_farms`; the
+`LocationSetupPage` data-layer rewrite (7a-2) and local-replica/browser
+verification (7a-3) are not part of it.
+
+All three are update calls because the results are organization-private
+(ADR-ICP-009), and all three derive visibility from the caller rather than from a
+client-supplied principal:
+
+- `list_my_organizations` walks the shared organization map under
+  `ORGANIZATION_SCAN_BUDGET` and keeps only records the caller owns or belongs to.
+  Its cursor is the last organization *examined*, so a caller whose organizations
+  are sparse can resume a page that contains fewer than `limit` entries.
+- `list_my_locations` and `list_my_farms` authorize with the same
+  `may_read_registry` rule as the single-record reads and scan only the
+  organization's key prefix. A foreign organization and a missing one both return
+  `NotFound`, so neither list is an existence oracle.
+- Pages are bounded (default 25, maximum 100) and carry an opaque continuation
+  cursor. Every denial is paired with a positive read in the same test, and
+  cross-tenant isolation is asserted in both directions.
 
 ## Increment 8: gated by ADR-ICP-005's own text, not by scheduling
 
