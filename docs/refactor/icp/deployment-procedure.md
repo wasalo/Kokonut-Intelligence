@@ -112,6 +112,25 @@ A temporary, uncommitted harness created the profile and organization for the
 browser principal; the screen itself was exercised through its real UI. The
 harness was reverted after the pass.
 
+### Sprint 7b organization and membership verification — 5 December 2026
+
+The 7b backend and organization screen were deployed with the local Internet
+Identity provider. The browser pass covered:
+
+- the organization list and the caller's owner role;
+- creating an organization;
+- granting a membership to another principal;
+- revoking that membership and seeing the directory return to owner-only.
+
+**A pre-existing `.did` bug surfaced here.** Rust encodes `MembershipRole` as
+`Owner`/`Member`, while the committed `.did` had lowercase variants. The role
+now matches the wire format, and the browser verified role decoding. On an
+existing canister whose old `.did` was lowercase, `icp deploy` can report a
+Candid compatibility failure. That is metadata drift, not a wire-format change:
+the Rust enum already used the capitalized names. Use `--yes` only for this
+disposable local network after confirming the committed `.did` and the Rust
+source agree; do not use it to dismiss a real incompatibility.
+
 ## `icp canister call` prompts and has no flag to suppress it
 
 1.9.0 prints `Do you want to send this message? [y/N]` and, without a terminal,
