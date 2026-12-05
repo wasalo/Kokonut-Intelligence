@@ -36,6 +36,7 @@ export {
 } from "./core";
 export {
   IcpConfigError,
+  resolveIcpAuthAgentOptions,
   resolveIcpAuthOptions,
   resolveIcpCanisterHost,
   shouldFetchRootKey,

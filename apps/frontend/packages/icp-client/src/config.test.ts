@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   IcpConfigError,
+  resolveIcpAuthAgentOptions,
   resolveIcpAuthOptions,
   resolveIcpCanisterHost,
   shouldFetchRootKey,
@@ -265,5 +266,22 @@ describe("the root key", () => {
     // its root key and call it local.
     expect(shouldFetchRootKey("https://127.0.0.1.example.com")).toBe(false);
     expect(shouldFetchRootKey("https://localhost.example.com")).toBe(false);
+  });
+});
+
+describe("the AuthClient agent", () => {
+  it("uses the configured replica and fetches its root key only for loopback", () => {
+    expect(resolveIcpAuthAgentOptions("http://127.0.0.1:8000")).toEqual({
+      host: "http://127.0.0.1:8000",
+      shouldFetchRootKey: true,
+    });
+    expect(resolveIcpAuthAgentOptions("https://icp-api.io")).toEqual({
+      host: "https://icp-api.io",
+      shouldFetchRootKey: false,
+    });
+  });
+
+  it("stays on the SDK default when no host is configured", () => {
+    expect(resolveIcpAuthAgentOptions(undefined)).toBeUndefined();
   });
 });
