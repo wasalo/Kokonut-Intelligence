@@ -90,6 +90,44 @@ export const idlFactory = ({ IDL }) => {
     'principal_id' : IDL.Principal,
   });
   const ResultProfile = IDL.Variant({ 'Ok' : Profile, 'Err' : CoreError });
+  const ObservationInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'source' : IDL.Text,
+    'farm_id' : IDL.Text,
+    'public_consent' : IDL.Bool,
+    'captured_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+  });
+  const ObservationStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const Observation = IDL.Record({
+    'id' : IDL.Text,
+    'location_id' : IDL.Text,
+    'status' : ObservationStatus,
+    'submitted_at_ns' : IDL.Opt(IDL.Nat64),
+    'source' : IDL.Text,
+    'reviewed_at_ns' : IDL.Opt(IDL.Nat64),
+    'farm_id' : IDL.Text,
+    'reviewed_by' : IDL.Opt(IDL.Principal),
+    'public_consent' : IDL.Bool,
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'review_reason' : IDL.Opt(IDL.Text),
+    'evidence_digest' : IDL.Text,
+    'captured_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'submitted_by' : IDL.Opt(IDL.Principal),
+  });
+  const ResultObservation = IDL.Variant({
+    'Ok' : Observation,
+    'Err' : CoreError,
+  });
   const Organization = IDL.Record({
     'id' : IDL.Text,
     'owner' : IDL.Principal,
@@ -98,6 +136,19 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultOrganization = IDL.Variant({
     'Ok' : Organization,
+    'Err' : CoreError,
+  });
+  const PublicObservation = IDL.Record({
+    'id' : IDL.Text,
+    'location_id' : IDL.Text,
+    'reviewed_at_ns' : IDL.Nat64,
+    'farm_id' : IDL.Text,
+    'evidence_digest' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'public_summary' : IDL.Text,
+  });
+  const ResultPublicObservation = IDL.Variant({
+    'Ok' : PublicObservation,
     'Err' : CoreError,
   });
   const AuditEntry = IDL.Record({
@@ -127,6 +178,15 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultLocationPage = IDL.Variant({
     'Ok' : LocationPage,
+    'Err' : CoreError,
+  });
+  const ObservationPage = IDL.Record({
+    'next_after_observation_id' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Observation),
+  });
+  const ResultObservationPage = IDL.Variant({
+    'Ok' : ObservationPage,
     'Err' : CoreError,
   });
   const OrganizationPage = IDL.Record({
@@ -172,6 +232,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'create_my_profile' : IDL.Func([], [ResultProfile], []),
+    'create_observation' : IDL.Func(
+        [ObservationInput, IDL.Text],
+        [ResultObservation],
+        [],
+      ),
     'create_organization' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultOrganization],
@@ -180,8 +245,18 @@ export const idlFactory = ({ IDL }) => {
     'get_my_farm' : IDL.Func([IDL.Text, IDL.Text], [ResultFarm], []),
     'get_my_location' : IDL.Func([IDL.Text, IDL.Text], [ResultLocation], []),
     'get_my_membership' : IDL.Func([IDL.Text], [ResultMembership], []),
+    'get_my_observation' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultObservation],
+        [],
+      ),
     'get_my_organization' : IDL.Func([IDL.Text], [ResultOrganization], []),
     'get_my_profile' : IDL.Func([], [ResultProfile], []),
+    'get_public_observation' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultPublicObservation],
+        ['query'],
+      ),
     'list_my_audit' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
         [ResultAuditPage],
@@ -195,6 +270,11 @@ export const idlFactory = ({ IDL }) => {
     'list_my_locations' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultLocationPage],
+        [],
+      ),
+    'list_my_observations' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultObservationPage],
         [],
       ),
     'list_my_organizations' : IDL.Func(
@@ -212,12 +292,27 @@ export const idlFactory = ({ IDL }) => {
         [ResultMembershipPage],
         [],
       ),
+    'reject_observation' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultObservation],
+        [],
+      ),
     'revoke_membership' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultMembership],
         [],
       ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),
+    'submit_observation' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text],
+        [ResultObservation],
+        [],
+      ),
+    'verify_observation' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultObservation],
+        [],
+      ),
     'whoami' : IDL.Func([], [IDL.Principal], ['query']),
   });
 };

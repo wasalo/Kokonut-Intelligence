@@ -382,7 +382,8 @@ export function OrganizationAdminPage() {
                 required
               />
               <span className="location-setup__help">
-                Grants the read-only member role. Ownership cannot be granted here.
+                Grants registry read access and independent evidence review. Ownership
+                and registry administration cannot be granted here.
               </span>
             </div>
             {grantError ? (

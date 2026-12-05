@@ -21,6 +21,9 @@ pub enum Capability {
     /// umbrella: a role that can edit records is not thereby a role that can decide who
     /// else may read them.
     ManageMembers,
+    /// Reviewing an observation created by somebody else. Kept separate from
+    /// `ManageRegistry`: writing a record is not the same as approving it.
+    ReviewEvidence,
 }
 
 /// Deny by default. A role grants exactly what is listed here, and a role added
@@ -35,15 +38,17 @@ pub fn capabilities_for(role: MembershipRole) -> &'static [Capability] {
             Capability::ReadRegistry,
             Capability::ManageRegistry,
             Capability::ManageMembers,
+            Capability::ReviewEvidence,
         ],
-        // Reads only. A member may see the organization it belongs to and the registry
-        // records inside it, and may not change either, may not read the audit log, and
-        // may not grant a membership — otherwise the first grant a member makes is
-        // itself.
+        // Registry writes and administration stay with the owner. A member may read
+        // the organization and registry, and may review evidence created by somebody
+        // else; it may not create registry records, read the audit log, or grant a
+        // membership — otherwise the first grant a member makes is itself.
         MembershipRole::Member => &[
             Capability::ReadOrganization,
             Capability::ReadMembership,
             Capability::ReadRegistry,
+            Capability::ReviewEvidence,
         ],
     }
 }
@@ -112,6 +117,15 @@ pub fn may_manage_members(
     membership: Option<&Membership>,
 ) -> bool {
     may_access_organization(caller, organization, membership, Capability::ManageMembers)
+}
+
+/// Reviewing an observation created by somebody else.
+pub fn may_review_evidence(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(caller, organization, membership, Capability::ReviewEvidence)
 }
 
 /// Creating a location or farm record.
@@ -265,6 +279,7 @@ mod tests {
                 Capability::ReadRegistry,
                 Capability::ManageRegistry,
                 Capability::ManageMembers,
+                Capability::ReviewEvidence,
             ]
         );
     }
@@ -317,8 +332,34 @@ mod tests {
                 Capability::ReadOrganization,
                 Capability::ReadMembership,
                 Capability::ReadRegistry,
+                Capability::ReviewEvidence,
             ]
         );
+    }
+
+    #[test]
+    fn a_member_may_review_but_cannot_create_or_grant() {
+        let membership = Membership {
+            organization_id: ORG_ID.to_owned(),
+            principal: member(),
+            role: MembershipRole::Member,
+            created_at_ns: 1_700_000_000_000_000_000,
+        };
+        assert!(may_review_evidence(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(!may_manage_registry(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(!may_manage_members(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
     }
 
     #[test]

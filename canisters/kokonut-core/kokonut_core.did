@@ -3,6 +3,9 @@ type ResultOrganization = variant { Ok : Organization; Err : CoreError };
 type ResultMembership = variant { Ok : Membership; Err : CoreError };
 type ResultLocation = variant { Ok : Location; Err : CoreError };
 type ResultFarm = variant { Ok : Farm; Err : CoreError };
+type ResultObservation = variant { Ok : Observation; Err : CoreError };
+type ResultObservationPage = variant { Ok : ObservationPage; Err : CoreError };
+type ResultPublicObservation = variant { Ok : PublicObservation; Err : CoreError };
 
 type Profile = record {
   principal_id : principal;
@@ -16,8 +19,9 @@ type Organization = record {
   created_at_ns : nat64;
 };
 
-// `Member` is reads-only: it may see the organization, its own membership and the
-// registry, and may not change records, read the audit log, or grant a membership.
+// `Member` may read the organization, its membership and the registry, and may
+// review evidence created by somebody else. It may not create registry records,
+// read the audit log, or grant a membership.
 // Variant names are capitalized because they are the Rust enum's Candid names;
 // the previous lowercase spelling did not match the wire format and made every
 // membership read fail to decode in the generated TypeScript bindings.
@@ -149,6 +153,58 @@ type LocationFarmSetup = record {
 
 type ResultLocationFarmSetup = variant { Ok : LocationFarmSetup; Err : CoreError };
 
+// Field evidence moves Draft -> Submitted -> Verified or Rejected. The creator
+// cannot review their own record; verification is independent of publication.
+type ObservationStatus = variant { Draft; Submitted; Verified; Rejected };
+
+type ObservationInput = record {
+  organization_id : text;
+  location_id : text;
+  farm_id : text;
+  source : text;
+  captured_at_ns : nat64;
+  public_consent : bool;
+  public_summary : opt text;
+};
+
+type Observation = record {
+  id : text;
+  organization_id : text;
+  location_id : text;
+  farm_id : text;
+  source : text;
+  captured_at_ns : nat64;
+  created_by : principal;
+  created_at_ns : nat64;
+  submitted_by : opt principal;
+  submitted_at_ns : opt nat64;
+  reviewed_by : opt principal;
+  reviewed_at_ns : opt nat64;
+  review_reason : opt text;
+  status : ObservationStatus;
+  evidence_digest : text;
+  public_consent : bool;
+  public_summary : opt text;
+};
+
+type ObservationPage = record {
+  entries : vec Observation;
+  next_after_observation_id : opt text;
+  scanned : nat32;
+};
+
+// Deliberately excludes private source, creator, reviewer, reason and consent.
+// Available only for a verified record with explicit consent and a summary.
+type PublicObservation = record {
+  id : text;
+  organization_id : text;
+  location_id : text;
+  farm_id : text;
+  public_summary : text;
+  evidence_digest : text;
+  reviewed_at_ns : nat64;
+};
+
 type StorageState = record {
   current_record_version : nat16;
   first_supported_version : nat16;
@@ -184,6 +240,13 @@ service : {
   list_my_organizations : (opt text, opt nat16) -> (ResultOrganizationPage);
   list_my_locations : (text, opt text, opt nat16) -> (ResultLocationPage);
   list_my_farms : (text, opt text, opt nat16) -> (ResultFarmPage);
+  create_observation : (ObservationInput, text) -> (ResultObservation);
+  submit_observation : (text, text, text) -> (ResultObservation);
+  verify_observation : (text, text, text, text) -> (ResultObservation);
+  reject_observation : (text, text, text, text) -> (ResultObservation);
+  get_my_observation : (text, text) -> (ResultObservation);
+  list_my_observations : (text, opt text, opt nat16) -> (ResultObservationPage);
+  get_public_observation : (text, text) -> (ResultPublicObservation) query;
   list_organization_audit : (text, opt nat64, opt nat16) -> (ResultAuditPage);
   list_my_audit : (opt nat64, opt nat16) -> (ResultAuditPage);
   storage_state : () -> (StorageState) query;

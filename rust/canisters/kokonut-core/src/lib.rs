@@ -8,6 +8,11 @@ use ic_stable_structures::{
     storable::Bound,
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
+use kokonut_identity::observation::{
+    observation_digest, observation_key, validate_review_reason, NewObservation, Observation,
+    ObservationCreatedReceipt, ObservationInput, ObservationLifecycleReceipt, ObservationPage,
+    ObservationStatus, PublicObservation,
+};
 use kokonut_identity::registry::{
     farm_key, farm_slug_key, location_key, location_slug_key, Farm, FarmCreatedReceipt, FarmInput,
     Location, LocationCreatedReceipt, LocationInput, NewFarm, NewLocation,
@@ -19,11 +24,12 @@ use kokonut_identity::{
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to
 // reach into `kokonut_identity` for a type this contract exposes.
+pub use kokonut_identity::observation;
 pub use kokonut_identity::registry;
 pub use kokonut_identity::MembershipRole;
 use kokonut_policy::{
     may_access_organization, may_manage_members, may_manage_registry, may_read_organization,
-    may_read_registry, Capability,
+    may_read_registry, may_review_evidence, Capability,
 };
 use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
@@ -79,6 +85,9 @@ mod memory_id {
     pub const FARM_SLUGS: u8 = 12;
     pub const LOCATION_COUNTER: u8 = 13;
     pub const FARM_COUNTER: u8 = 14;
+    // Phase 2 observation lifecycle. Appended after the registry IDs, never renumbered.
+    pub const OBSERVATIONS: u8 = 15;
+    pub const OBSERVATION_COUNTER: u8 = 16;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -213,6 +222,12 @@ thread_local! {
     );
     static FARM_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::FARM_COUNTER)), 0))
+    );
+    static OBSERVATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATIONS))))
+    );
+    static OBSERVATION_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_COUNTER)), 0))
     );
 }
 
@@ -655,6 +670,7 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::Membership => "membership",
         AuditSubjectKind::Location => "location",
         AuditSubjectKind::Farm => "farm",
+        AuditSubjectKind::Observation => "observation",
         AuditSubjectKind::Other => "other",
     }
     .to_owned()
@@ -751,8 +767,13 @@ fn event_concerns_organization(
     organization_id: &str,
 ) -> bool {
     use kokonut_identity::AuditSubjectKind;
-    matches!(event.subject.kind, AuditSubjectKind::Organization)
-        && event.subject.id == organization_id
+    match event.subject.kind {
+        AuditSubjectKind::Organization => event.subject.id == organization_id,
+        AuditSubjectKind::Observation => {
+            event.subject.id.starts_with(&format!("{organization_id}/"))
+        }
+        _ => false,
+    }
 }
 
 fn event_concerns_principal(event: &kokonut_identity::AuditEvent, caller: Principal) -> bool {
@@ -1843,6 +1864,444 @@ fn revoke_membership(
     Ok(to_membership(target))
 }
 
+/// Decode an observation and verify its evidence digest before returning it.
+/// A record whose evidence fields have been altered is rejected rather than
+/// presented as the observation that was originally submitted.
+fn decode_observation(bytes: &[u8]) -> ApiResult<Observation> {
+    let observation: Observation = decode(bytes)?;
+    let expected = observation_digest(
+        &observation.organization_id,
+        &observation.location_id,
+        &observation.farm_id,
+        &observation.source,
+        observation.captured_at_ns,
+        observation.public_consent,
+        observation.public_summary.as_deref(),
+    );
+    if observation.evidence_digest != expected {
+        return Err(CoreError::InvalidInput(
+            "evidence digest mismatch".to_owned(),
+        ));
+    }
+    Ok(observation)
+}
+
+fn load_observation(organization_id: &str, observation_id: &str) -> ApiResult<Observation> {
+    let bytes = OBSERVATIONS
+        .with(|observations| {
+            observations
+                .borrow()
+                .get(&observation_key(organization_id, observation_id))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode_observation(&bytes.0)
+}
+
+/// Creates a draft whose evidence digest is derived by the canister. The
+/// receipt stores that digest, so replaying a key with any changed evidence
+/// field is a conflict rather than a silent return of the first request.
+#[update]
+fn create_observation(input: ObservationInput, idempotency_key: String) -> ApiResult<Observation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+
+    let organization_id = input.organization_id.clone();
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let request = NewObservation::validate(
+        &input.source,
+        input.captured_at_ns,
+        input.public_consent,
+        input.public_summary.as_deref(),
+    )
+    .map_err(|error| CoreError::InvalidInput(error.message()))?;
+
+    if LOCATIONS
+        .with(|locations| {
+            locations
+                .borrow()
+                .get(&location_key(&organization_id, &input.location_id))
+        })
+        .is_none()
+    {
+        return Err(CoreError::NotFound);
+    }
+    let farm_bytes = FARMS
+        .with(|farms| {
+            farms
+                .borrow()
+                .get(&farm_key(&organization_id, &input.farm_id))
+        })
+        .ok_or(CoreError::NotFound)?;
+    let farm: Farm = decode(&farm_bytes.0)?;
+    if farm.location_id != input.location_id {
+        return Err(CoreError::InvalidInput(
+            "farm does not belong to the selected location".to_owned(),
+        ));
+    }
+
+    let request_digest = observation_digest(
+        &organization_id,
+        &input.location_id,
+        &input.farm_id,
+        &request.source,
+        request.captured_at_ns,
+        request.public_consent,
+        request.public_summary.as_deref(),
+    );
+    let receipt_key = receipt_key("observation", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ObservationCreatedReceipt = decode(&bytes.0)?;
+        if receipt.request_digest != request_digest {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return load_observation(&organization_id, &receipt.observation_id);
+    }
+
+    let current = OBSERVATION_COUNTER.with(|counter| *counter.borrow().get());
+    let next = current.checked_add(1).ok_or(CoreError::StorageError)?;
+    let id = format!("obs-{current:016x}");
+    let now = api::time();
+    let observation = Observation {
+        id: id.clone(),
+        organization_id: organization_id.clone(),
+        location_id: input.location_id.clone(),
+        farm_id: input.farm_id.clone(),
+        source: request.source,
+        captured_at_ns: request.captured_at_ns,
+        created_by: caller,
+        created_at_ns: now,
+        submitted_by: None,
+        submitted_at_ns: None,
+        reviewed_by: None,
+        reviewed_at_ns: None,
+        review_reason: None,
+        status: ObservationStatus::Draft,
+        evidence_digest: request_digest.clone(),
+        public_consent: request.public_consent,
+        public_summary: request.public_summary,
+    };
+    let receipt = ObservationCreatedReceipt {
+        request_digest,
+        observation_id: id.clone(),
+    };
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: "observation_created".to_owned(),
+        subject: AuditSubject::observation(format!("{organization_id}/{id}")),
+        occurred_at_ns: now,
+    };
+
+    // Every fallible operation is complete before the atomic write set begins.
+    let observation_bytes = encode_record(&observation)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let audit_bytes = encode_record(&audit)?;
+    OBSERVATION_COUNTER.with(|counter| counter.borrow_mut().set(next));
+    OBSERVATIONS.with(|observations| {
+        observations.borrow_mut().insert(
+            observation_key(&organization_id, &id),
+            StableBytes(observation_bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(observation)
+}
+
+enum ObservationTransition {
+    Submit,
+    Verify(String),
+    Reject(String),
+}
+
+/// Applies one lifecycle transition and its receipt and audit event in the same
+/// update message. Authorization is checked before a receipt replay too: an old
+/// key must never restore access after the caller's membership is revoked.
+fn transition_observation(
+    organization_id: &str,
+    observation_id: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    transition: ObservationTransition,
+) -> ApiResult<Observation> {
+    let (next_status, operation, action, review_reason) = match transition {
+        ObservationTransition::Submit => (
+            ObservationStatus::Submitted,
+            "observation_submit",
+            "observation_submitted",
+            None,
+        ),
+        ObservationTransition::Verify(reason) => (
+            ObservationStatus::Verified,
+            "observation_verify",
+            "observation_verified",
+            Some(reason),
+        ),
+        ObservationTransition::Reject(reason) => (
+            ObservationStatus::Rejected,
+            "observation_reject",
+            "observation_rejected",
+            Some(reason),
+        ),
+    };
+
+    let organization = load_organization(organization_id)?;
+    let membership = load_membership(organization_id, caller)?;
+    let allowed = if next_status == ObservationStatus::Submitted {
+        may_manage_registry(caller, &organization, membership.as_ref())
+    } else {
+        may_review_evidence(caller, &organization, membership.as_ref())
+    };
+    if !allowed {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key(operation, caller, idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ObservationLifecycleReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.observation_id != observation_id
+            || receipt.review_reason != review_reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return load_observation(organization_id, &receipt.observation_id);
+    }
+
+    let mut observation = load_observation(organization_id, observation_id)?;
+    let now = api::time();
+    match next_status {
+        ObservationStatus::Submitted => {
+            if observation.status != ObservationStatus::Draft {
+                return Err(CoreError::InvalidInput(
+                    "observation must be draft to submit".to_owned(),
+                ));
+            }
+            observation.submitted_by = Some(caller);
+            observation.submitted_at_ns = Some(now);
+        }
+        ObservationStatus::Verified | ObservationStatus::Rejected => {
+            if observation.created_by == caller {
+                return Err(CoreError::InvalidInput(
+                    "the creator cannot review their own observation".to_owned(),
+                ));
+            }
+            if observation.status != ObservationStatus::Submitted {
+                return Err(CoreError::InvalidInput(
+                    "observation must be submitted to review".to_owned(),
+                ));
+            }
+            observation.reviewed_by = Some(caller);
+            observation.reviewed_at_ns = Some(now);
+            observation.review_reason = review_reason.clone();
+        }
+        ObservationStatus::Draft => {
+            return Err(CoreError::InvalidInput(
+                "draft is not a valid transition target".to_owned(),
+            ));
+        }
+    }
+    observation.status = next_status;
+
+    let receipt = ObservationLifecycleReceipt {
+        organization_id: organization_id.to_owned(),
+        observation_id: observation.id.clone(),
+        review_reason,
+    };
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: action.to_owned(),
+        subject: AuditSubject::observation(format!("{organization_id}/{observation_id}")),
+        occurred_at_ns: now,
+    };
+
+    let observation_bytes = encode_record(&observation)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let audit_bytes = encode_record(&audit)?;
+    OBSERVATIONS.with(|observations| {
+        observations.borrow_mut().insert(
+            observation_key(organization_id, observation_id),
+            StableBytes(observation_bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(observation)
+}
+
+#[update]
+fn submit_observation(
+    organization_id: String,
+    observation_id: String,
+    idempotency_key: String,
+) -> ApiResult<Observation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    transition_observation(
+        &organization_id,
+        &observation_id,
+        caller,
+        &idempotency_key,
+        ObservationTransition::Submit,
+    )
+}
+
+#[update]
+fn verify_observation(
+    organization_id: String,
+    observation_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Observation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let reason = validate_review_reason(&reason)
+        .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    transition_observation(
+        &organization_id,
+        &observation_id,
+        caller,
+        &idempotency_key,
+        ObservationTransition::Verify(reason),
+    )
+}
+
+#[update]
+fn reject_observation(
+    organization_id: String,
+    observation_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Observation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let reason = validate_review_reason(&reason)
+        .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    transition_observation(
+        &organization_id,
+        &observation_id,
+        caller,
+        &idempotency_key,
+        ObservationTransition::Reject(reason),
+    )
+}
+
+#[update]
+fn get_my_observation(organization_id: String, observation_id: String) -> ApiResult<Observation> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    load_observation(&organization_id, &observation_id)
+}
+
+#[update]
+fn list_my_observations(
+    organization_id: String,
+    after_observation_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<ObservationPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let prefix = format!("{organization_id}/");
+    let start = match after_observation_id {
+        Some(id) => RangeBound::Excluded(observation_key(&organization_id, &id)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = OBSERVATIONS.with(|observations| {
+        observations
+            .borrow()
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode_observation(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_observation_id = if has_more {
+        entries.last().map(|observation| observation.id.clone())
+    } else {
+        None
+    };
+    Ok(ObservationPage {
+        entries,
+        next_after_observation_id,
+        scanned,
+    })
+}
+
+/// Public projection of a verified observation. A query is safe here because
+/// only explicitly consented fields are returned. Unverified, non-consented or
+/// summary-less records are indistinguishable from missing records.
+#[query]
+fn get_public_observation(
+    organization_id: String,
+    observation_id: String,
+) -> ApiResult<PublicObservation> {
+    let observation = load_observation(&organization_id, &observation_id)?;
+    if observation.status != ObservationStatus::Verified || !observation.public_consent {
+        return Err(CoreError::NotFound);
+    }
+    let Some(public_summary) = observation.public_summary else {
+        return Err(CoreError::NotFound);
+    };
+    if public_summary.trim().is_empty() {
+        return Err(CoreError::NotFound);
+    }
+    let reviewed_at_ns = observation.reviewed_at_ns.ok_or(CoreError::NotFound)?;
+    Ok(PublicObservation {
+        id: observation.id,
+        organization_id: observation.organization_id,
+        location_id: observation.location_id,
+        farm_id: observation.farm_id,
+        public_summary,
+        evidence_digest: observation.evidence_digest,
+        reviewed_at_ns,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2114,5 +2573,49 @@ mod tests {
         for sequence in [0u64, 7, 42, 1_234_567] {
             assert_eq!(audit_key(sequence).parse::<u64>().unwrap(), sequence);
         }
+    }
+
+    #[test]
+    fn an_observation_with_tampered_evidence_is_rejected_on_read() {
+        let mut observation = Observation {
+            id: "obs-0000000000000000".to_owned(),
+            organization_id: "org-1".to_owned(),
+            location_id: "loc-1".to_owned(),
+            farm_id: "farm-1".to_owned(),
+            source: "field notebook".to_owned(),
+            captured_at_ns: 42,
+            created_by: Principal::self_authenticating(b"creator"),
+            created_at_ns: 43,
+            submitted_by: None,
+            submitted_at_ns: None,
+            reviewed_by: None,
+            reviewed_at_ns: None,
+            review_reason: None,
+            status: ObservationStatus::Draft,
+            evidence_digest: String::new(),
+            public_consent: true,
+            public_summary: Some("Approved summary".to_owned()),
+        };
+        observation.evidence_digest = observation_digest(
+            &observation.organization_id,
+            &observation.location_id,
+            &observation.farm_id,
+            &observation.source,
+            observation.captured_at_ns,
+            observation.public_consent,
+            observation.public_summary.as_deref(),
+        );
+        let valid = encode_record(&observation).expect("encode the valid observation");
+        assert_eq!(
+            decode_observation(&valid).expect("valid record"),
+            observation
+        );
+
+        observation.public_summary = Some("Altered summary".to_owned());
+        let tampered = encode_record(&observation).expect("encode the tampered observation");
+        assert!(matches!(
+            decode_observation(&tampered),
+            Err(CoreError::InvalidInput(message)) if message == "evidence digest mismatch"
+        ));
     }
 }

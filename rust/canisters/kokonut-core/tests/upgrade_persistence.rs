@@ -17,6 +17,9 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_core::observation::{
+    Observation, ObservationInput, ObservationPage, ObservationStatus, PublicObservation,
+};
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
     CoreError, FarmPage, FarmSetupInput, LocationFarmSetup, LocationFarmSetupInput, LocationPage,
@@ -2961,4 +2964,986 @@ fn member_lists_page_with_a_stable_cursor() {
     assert!(seen.contains(&alice));
     assert!(seen.contains(&bob));
     assert!(seen.contains(&carol));
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2: observation and evidence lifecycle
+// ---------------------------------------------------------------------------
+
+fn observation_input(
+    organization_id: &str,
+    location_id: &str,
+    farm_id: &str,
+    source: &str,
+) -> ObservationInput {
+    ObservationInput {
+        organization_id: organization_id.to_owned(),
+        location_id: location_id.to_owned(),
+        farm_id: farm_id.to_owned(),
+        source: source.to_owned(),
+        captured_at_ns: 1_700_000_000_000_000_000,
+        public_consent: true,
+        public_summary: Some("Field evidence reviewed".to_owned()),
+    }
+}
+
+fn create_observation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: ObservationInput,
+    key: &str,
+) -> ApiResult<Observation> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<Observation>>(pic, canister, caller, "create_observation", payload)
+}
+
+fn submit_observation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    observation_id: &str,
+    key: &str,
+) -> ApiResult<Observation> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        observation_id.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Observation>>(pic, canister, caller, "submit_observation", payload)
+}
+
+// One helper covers both review methods so each test names the transition it
+// exercises instead of duplicating the four-argument Candid payload.
+#[allow(clippy::too_many_arguments)]
+fn review_observation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    observation_id: &str,
+    method: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Observation> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        observation_id.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Observation>>(pic, canister, caller, method, payload)
+}
+
+fn get_observation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    observation_id: &str,
+) -> ApiResult<Observation> {
+    let payload = encode_args((organization_id.to_owned(), observation_id.to_owned())).unwrap();
+    update::<ApiResult<Observation>>(pic, canister, caller, "get_my_observation", payload)
+}
+
+fn list_observations(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_observation_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<ObservationPage> {
+    let payload = encode_args((organization_id.to_owned(), after_observation_id, limit)).unwrap();
+    update::<ApiResult<ObservationPage>>(pic, canister, caller, "list_my_observations", payload)
+}
+
+fn public_observation(
+    pic: &PocketIc,
+    canister: Principal,
+    organization_id: &str,
+    observation_id: &str,
+) -> ApiResult<PublicObservation> {
+    let payload = encode_args((organization_id.to_owned(), observation_id.to_owned())).unwrap();
+    query::<ApiResult<PublicObservation>>(
+        pic,
+        canister,
+        Principal::anonymous(),
+        "get_public_observation",
+        payload,
+    )
+}
+
+fn owner_with_observation_scope(
+    pic: &PocketIc,
+    canister: Principal,
+    tag: &[u8],
+    name: &str,
+    prefix: &str,
+) -> (Principal, Organization, Location, Farm) {
+    let (caller, organization, location) =
+        owner_organization_and_location(pic, canister, tag, name, prefix);
+    let farm = create_farm(
+        pic,
+        canister,
+        caller,
+        &organization.id,
+        &location.id,
+        &format!("{name} Farm"),
+        &format!("{prefix}-farm"),
+        &format!("{prefix}-farm-0003"),
+    )
+    .expect("the owner creates a farm for observations");
+    (caller, organization, location, farm)
+}
+
+fn grant_reviewer(
+    pic: &PocketIc,
+    canister: Principal,
+    owner: Principal,
+    organization_id: &str,
+    tag: &[u8],
+    key: &str,
+) -> Principal {
+    let reviewer = user(tag);
+    create_profile(pic, canister, reviewer);
+    add_member(
+        pic,
+        canister,
+        owner,
+        organization_id,
+        reviewer,
+        MembershipRole::Member,
+        key,
+    )
+    .expect("the owner grants a reviewer membership");
+    reviewer
+}
+
+#[test]
+fn an_observation_moves_through_review_and_survives_an_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"obs-life-a", "Adelphi", "obs-life");
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"obs-life-b",
+        "obs-life-member-0004",
+    );
+    let mut input = observation_input(&organization.id, &location.id, &farm.id, " rain gauge ");
+    input.public_summary = Some(" Twelve millimetres recorded ".to_owned());
+    let draft = create_observation(&pic, canister, alice, input.clone(), "obs-life-create-0005")
+        .expect("the owner creates a draft");
+    assert_eq!(draft.status, ObservationStatus::Draft);
+    assert_eq!(draft.source, "rain gauge");
+    assert_eq!(
+        draft.public_summary.as_deref(),
+        Some("Twelve millimetres recorded")
+    );
+    assert_eq!(draft.evidence_digest.len(), 64);
+    assert_refused(
+        create_observation(&pic, canister, bob, input, "obs-life-member-write-0006"),
+        CoreError::NotFound,
+        "a read-only member cannot create evidence",
+    );
+    assert_refused(
+        public_observation(&pic, canister, &organization.id, &draft.id),
+        CoreError::NotFound,
+        "a draft has no public projection",
+    );
+
+    let submitted = submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &draft.id,
+        "obs-life-submit-0007",
+    )
+    .expect("the owner submits the draft");
+    assert_eq!(submitted.status, ObservationStatus::Submitted);
+    assert_eq!(submitted.submitted_by, Some(alice));
+    assert_refused(
+        review_observation(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &draft.id,
+            "verify_observation",
+            "self approval",
+            "obs-life-self-review-0008",
+        ),
+        CoreError::InvalidInput("the creator cannot review their own observation".to_owned()),
+        "the creator cannot verify their own evidence",
+    );
+
+    let verified = review_observation(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &draft.id,
+        "verify_observation",
+        " Evidence checked against the field log ",
+        "obs-life-verify-0009",
+    )
+    .expect("a different member reviews the owner's evidence");
+    assert_eq!(verified.status, ObservationStatus::Verified);
+    assert_eq!(verified.reviewed_by, Some(bob));
+    assert_eq!(
+        verified.review_reason.as_deref(),
+        Some("Evidence checked against the field log")
+    );
+    assert_eq!(verified.evidence_digest, draft.evidence_digest);
+    let public = public_observation(&pic, canister, &organization.id, &draft.id)
+        .expect("verified consented evidence has a public projection");
+    assert_eq!(public.public_summary, "Twelve millimetres recorded");
+    assert_eq!(public.evidence_digest, draft.evidence_digest);
+    assert_eq!(public.reviewed_at_ns, verified.reviewed_at_ns.unwrap());
+
+    let audit = organization_audit(&pic, canister, alice, &organization.id, None, None)
+        .expect("the owner reads organization audit events");
+    for action in [
+        "observation_created",
+        "observation_submitted",
+        "observation_verified",
+    ] {
+        assert!(
+            audit.entries.iter().any(|entry| {
+                entry.action == action
+                    && entry.subject_kind == "observation"
+                    && entry.subject_id == format!("{}/{}", organization.id, draft.id)
+            }),
+            "missing organization-scoped audit event {action}"
+        );
+    }
+
+    upgrade(&pic, canister, wasm);
+    assert_eq!(
+        get_observation(&pic, canister, alice, &organization.id, &draft.id)
+            .expect("the observation survives an upgrade"),
+        verified
+    );
+    assert_eq!(
+        public_observation(&pic, canister, &organization.id, &draft.id)
+            .expect("the public projection survives an upgrade"),
+        public
+    );
+}
+
+#[test]
+fn rejection_and_public_projection_gates_fail_closed() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"obs-public-a", "Adelphi", "obs-public");
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"obs-public-b",
+        "obs-public-member-0004",
+    );
+
+    let rejected = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(
+            &organization.id,
+            &location.id,
+            &farm.id,
+            "rejected evidence",
+        ),
+        "obs-public-reject-create-0005",
+    )
+    .expect("create evidence to reject");
+    submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &rejected.id,
+        "obs-public-reject-submit-0006",
+    )
+    .expect("submit evidence to reject");
+    let rejected = review_observation(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &rejected.id,
+        "reject_observation",
+        "Source could not be confirmed",
+        "obs-public-reject-review-0007",
+    )
+    .expect("a distinct reviewer rejects the evidence");
+    assert_eq!(rejected.status, ObservationStatus::Rejected);
+    assert_eq!(rejected.reviewed_by, Some(bob));
+    assert_refused(
+        public_observation(&pic, canister, &organization.id, &rejected.id),
+        CoreError::NotFound,
+        "rejected evidence is never public",
+    );
+
+    for (index, consent, summary) in [(1, false, None), (2, true, None)] {
+        let mut input = observation_input(
+            &organization.id,
+            &location.id,
+            &farm.id,
+            &format!("private evidence {index}"),
+        );
+        input.public_consent = consent;
+        input.public_summary = summary;
+        let observation = create_observation(
+            &pic,
+            canister,
+            alice,
+            input,
+            &format!("obs-public-gate-create-{index:04}"),
+        )
+        .expect("create projection-gate evidence");
+        submit_observation(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &observation.id,
+            &format!("obs-public-gate-submit-{index:04}"),
+        )
+        .expect("submit projection-gate evidence");
+        let verified = review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &observation.id,
+            "verify_observation",
+            "Reviewed for private use",
+            &format!("obs-public-gate-verify-{index:04}"),
+        )
+        .expect("private evidence can still be verified");
+        assert_eq!(verified.status, ObservationStatus::Verified);
+        assert_refused(
+            public_observation(&pic, canister, &organization.id, &observation.id),
+            CoreError::NotFound,
+            "verification alone does not make evidence public",
+        );
+    }
+}
+
+#[test]
+fn observation_creation_replays_only_the_complete_original_request() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"obs-idem-a", "Adelphi", "obs-idem");
+    let input = observation_input(&organization.id, &location.id, &farm.id, "field notebook");
+    let created = create_observation(&pic, canister, alice, input.clone(), "obs-idem-create-0004")
+        .expect("create the original observation");
+    let replay = create_observation(&pic, canister, alice, input.clone(), "obs-idem-create-0004")
+        .expect("an exact replay returns the original record");
+    assert_eq!(replay, created);
+
+    let mut changed = input.clone();
+    changed.public_summary = Some("A different public claim".to_owned());
+    assert_refused(
+        create_observation(&pic, canister, alice, changed, "obs-idem-create-0004"),
+        CoreError::IdempotencyConflict,
+        "a changed public claim cannot reuse the creation key",
+    );
+    changed = input;
+    changed.captured_at_ns += 1;
+    assert_refused(
+        create_observation(&pic, canister, alice, changed, "obs-idem-create-0004"),
+        CoreError::IdempotencyConflict,
+        "a changed capture time cannot reuse the creation key",
+    );
+    assert_eq!(
+        list_observations(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists observations")
+            .entries,
+        vec![created]
+    );
+
+    let second = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(&organization.id, &location.id, &farm.id, "second notebook"),
+        "obs-idem-create-0005",
+    )
+    .expect("a new key creates a distinct observation");
+    assert_ne!(second.id, replay.id);
+    assert_eq!(
+        list_observations(&pic, canister, alice, &organization.id, None, None)
+            .expect("the list contains both records")
+            .entries
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn observation_lifecycle_replays_reject_changed_targets_and_reasons() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"obs-review-idem-a",
+        "Adelphi",
+        "obs-review-idem",
+    );
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"obs-review-idem-b",
+        "obs-review-idem-member-0004",
+    );
+    let first = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(&organization.id, &location.id, &farm.id, "first source"),
+        "obs-review-idem-create-0005",
+    )
+    .expect("create first observation");
+    let second = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(&organization.id, &location.id, &farm.id, "second source"),
+        "obs-review-idem-create-0006",
+    )
+    .expect("create second observation");
+
+    let submitted = submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &first.id,
+        "obs-review-idem-submit-0007",
+    )
+    .expect("submit first observation");
+    assert_eq!(
+        submit_observation(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &first.id,
+            "obs-review-idem-submit-0007",
+        )
+        .expect("an exact submit replay succeeds"),
+        submitted
+    );
+    assert_refused(
+        submit_observation(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &second.id,
+            "obs-review-idem-submit-0007",
+        ),
+        CoreError::IdempotencyConflict,
+        "a submit key cannot be retargeted",
+    );
+
+    let verified = review_observation(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &first.id,
+        "verify_observation",
+        "Confirmed",
+        "obs-review-idem-verify-0008",
+    )
+    .expect("review first observation");
+    assert_eq!(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &first.id,
+            "verify_observation",
+            "Confirmed",
+            "obs-review-idem-verify-0008",
+        )
+        .expect("an exact review replay succeeds"),
+        verified
+    );
+    assert_refused(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &first.id,
+            "verify_observation",
+            "A different reason",
+            "obs-review-idem-verify-0008",
+        ),
+        CoreError::IdempotencyConflict,
+        "a review key cannot carry a different reason",
+    );
+    assert_refused(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &second.id,
+            "verify_observation",
+            "Confirmed",
+            "obs-review-idem-verify-0008",
+        ),
+        CoreError::IdempotencyConflict,
+        "a review key cannot be retargeted",
+    );
+    assert_eq!(
+        get_observation(&pic, canister, alice, &organization.id, &second.id)
+            .expect("the second observation is unchanged")
+            .status,
+        ObservationStatus::Draft
+    );
+
+    // Positive control after the conflicts: the second record can still take
+    // its own lifecycle keys and complete the other review branch.
+    submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &second.id,
+        "obs-review-idem-submit-0009",
+    )
+    .expect("submit second observation with a fresh key");
+    assert_eq!(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &second.id,
+            "reject_observation",
+            "Insufficient evidence",
+            "obs-review-idem-reject-0010",
+        )
+        .expect("reject second observation")
+        .status,
+        ObservationStatus::Rejected
+    );
+}
+
+#[test]
+fn observation_authorization_is_scoped_in_both_directions() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi, adelphi_location, adelphi_farm) =
+        owner_with_observation_scope(&pic, canister, b"obs-scope-a", "Adelphi", "obs-scope-a");
+    let (bob, kisumu, kisumu_location, kisumu_farm) =
+        owner_with_observation_scope(&pic, canister, b"obs-scope-b", "Kisumu", "obs-scope-b");
+    let alice_observation = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(
+            &adelphi.id,
+            &adelphi_location.id,
+            &adelphi_farm.id,
+            "Alice source",
+        ),
+        "obs-scope-a-create-0004",
+    )
+    .expect("Alice creates in Adelphi");
+    let bob_observation = create_observation(
+        &pic,
+        canister,
+        bob,
+        observation_input(
+            &kisumu.id,
+            &kisumu_location.id,
+            &kisumu_farm.id,
+            "Bob source",
+        ),
+        "obs-scope-b-create-0004",
+    )
+    .expect("Bob creates in Kisumu");
+
+    assert_refused(
+        create_observation(
+            &pic,
+            canister,
+            alice,
+            observation_input(
+                &kisumu.id,
+                &kisumu_location.id,
+                &kisumu_farm.id,
+                "foreign write",
+            ),
+            "obs-scope-a-cross-create-0005",
+        ),
+        CoreError::NotFound,
+        "Alice cannot create in Bob's organization",
+    );
+    assert_refused(
+        create_observation(
+            &pic,
+            canister,
+            bob,
+            observation_input(
+                &adelphi.id,
+                &adelphi_location.id,
+                &adelphi_farm.id,
+                "foreign write",
+            ),
+            "obs-scope-b-cross-create-0005",
+        ),
+        CoreError::NotFound,
+        "Bob cannot create in Alice's organization",
+    );
+    assert_refused(
+        get_observation(&pic, canister, alice, &kisumu.id, &bob_observation.id),
+        CoreError::NotFound,
+        "Alice cannot read Bob's observation",
+    );
+    assert_refused(
+        get_observation(&pic, canister, bob, &adelphi.id, &alice_observation.id),
+        CoreError::NotFound,
+        "Bob cannot read Alice's observation",
+    );
+    assert_refused(
+        list_observations(&pic, canister, alice, &kisumu.id, None, None),
+        CoreError::NotFound,
+        "Alice cannot list Bob's organization",
+    );
+    assert_refused(
+        list_observations(&pic, canister, bob, &adelphi.id, None, None),
+        CoreError::NotFound,
+        "Bob cannot list Alice's organization",
+    );
+    assert_refused(
+        submit_observation(
+            &pic,
+            canister,
+            alice,
+            &kisumu.id,
+            &bob_observation.id,
+            "obs-scope-a-cross-submit-0006",
+        ),
+        CoreError::NotFound,
+        "Alice cannot submit Bob's observation",
+    );
+    assert_refused(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &adelphi.id,
+            &alice_observation.id,
+            "verify_observation",
+            "foreign review",
+            "obs-scope-b-cross-review-0006",
+        ),
+        CoreError::NotFound,
+        "Bob cannot review Alice's observation",
+    );
+
+    // Positive controls in both tenants prevent a deny-everything
+    // implementation from satisfying the assertions above.
+    assert_eq!(
+        get_observation(&pic, canister, alice, &adelphi.id, &alice_observation.id)
+            .expect("Alice reads her own observation")
+            .id,
+        alice_observation.id
+    );
+    assert_eq!(
+        get_observation(&pic, canister, bob, &kisumu.id, &bob_observation.id)
+            .expect("Bob reads his own observation")
+            .id,
+        bob_observation.id
+    );
+    assert_eq!(
+        list_observations(&pic, canister, alice, &adelphi.id, None, None)
+            .expect("Alice lists only Adelphi")
+            .entries,
+        vec![alice_observation]
+    );
+    assert_eq!(
+        list_observations(&pic, canister, bob, &kisumu.id, None, None)
+            .expect("Bob lists only Kisumu")
+            .entries,
+        vec![bob_observation]
+    );
+}
+
+#[test]
+fn observation_lists_follow_a_stable_cursor() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"obs-page-a", "Adelphi", "obs-page");
+    let mut created = Vec::new();
+    for index in 0..3 {
+        created.push(
+            create_observation(
+                &pic,
+                canister,
+                alice,
+                observation_input(
+                    &organization.id,
+                    &location.id,
+                    &farm.id,
+                    &format!("source {index}"),
+                ),
+                &format!("obs-page-create-{index:04}"),
+            )
+            .expect("create paged observation"),
+        );
+    }
+
+    let first = list_observations(&pic, canister, alice, &organization.id, None, Some(2))
+        .expect("first observation page");
+    assert_eq!(first.entries, created[..2]);
+    assert_eq!(first.scanned, 3);
+    let cursor = first
+        .next_after_observation_id
+        .expect("three records do not fit in one page of two");
+    let second = list_observations(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        Some(cursor),
+        Some(2),
+    )
+    .expect("second observation page");
+    assert_eq!(second.entries, created[2..]);
+    assert_eq!(second.next_after_observation_id, None);
+}
+
+#[test]
+fn revoking_a_reviewer_blocks_an_old_receipt_replay() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"obs-revoke-a", "Adelphi", "obs-revoke");
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"obs-revoke-b",
+        "obs-revoke-member-0004",
+    );
+    let draft = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(&organization.id, &location.id, &farm.id, "reviewed source"),
+        "obs-revoke-create-0005",
+    )
+    .expect("create observation");
+    submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &draft.id,
+        "obs-revoke-submit-0006",
+    )
+    .expect("submit observation");
+    let verified = review_observation(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &draft.id,
+        "verify_observation",
+        "Confirmed",
+        "obs-revoke-verify-0007",
+    )
+    .expect("Bob reviews while a member");
+
+    revoke_membership(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        "obs-revoke-member-0008",
+    )
+    .expect("the owner revokes Bob");
+    assert_refused(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &draft.id,
+            "verify_observation",
+            "Confirmed",
+            "obs-revoke-verify-0007",
+        ),
+        CoreError::NotFound,
+        "an exact replay must not restore a revoked reviewer's access",
+    );
+    assert_eq!(
+        get_observation(&pic, canister, alice, &organization.id, &draft.id)
+            .expect("the owner still reads the verified record"),
+        verified
+    );
+    assert_eq!(
+        public_observation(&pic, canister, &organization.id, &draft.id)
+            .expect("revoking the reviewer does not rewrite verified evidence")
+            .evidence_digest,
+        verified.evidence_digest
+    );
+}
+
+#[test]
+fn observation_validation_preserves_the_scope_and_lifecycle() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"obs-valid-a", "Adelphi", "obs-valid");
+    let second_location = create_location(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        "Second location",
+        "obs-valid-second-location",
+        -2.0,
+        29.4,
+        "obs-valid-location-0004",
+    )
+    .expect("create a second location");
+
+    let mut mismatched = observation_input(
+        &organization.id,
+        &second_location.id,
+        &farm.id,
+        "mismatched parent",
+    );
+    mismatched.public_consent = false;
+    mismatched.public_summary = None;
+    assert_refused(
+        create_observation(&pic, canister, alice, mismatched, "obs-valid-parent-0005"),
+        CoreError::InvalidInput("farm does not belong to the selected location".to_owned()),
+        "a farm cannot be attached to a different location",
+    );
+    for (index, mutate) in [
+        (
+            1,
+            (|input: &mut ObservationInput| input.source = " ".to_owned())
+                as fn(&mut ObservationInput),
+        ),
+        (2, |input: &mut ObservationInput| input.captured_at_ns = 0),
+        (3, |input: &mut ObservationInput| {
+            input.public_summary = Some(" ".to_owned())
+        }),
+    ] {
+        let mut input = observation_input(&organization.id, &location.id, &farm.id, "valid source");
+        mutate(&mut input);
+        assert!(
+            matches!(
+                create_observation(
+                    &pic,
+                    canister,
+                    alice,
+                    input,
+                    &format!("obs-valid-input-{index:04}"),
+                ),
+                Err(CoreError::InvalidInput(_))
+            ),
+            "invalid observation input {index} must be refused"
+        );
+    }
+    assert!(
+        list_observations(&pic, canister, alice, &organization.id, None, None)
+            .expect("failed creates leave no records")
+            .entries
+            .is_empty()
+    );
+
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"obs-valid-b",
+        "obs-valid-member-0006",
+    );
+    let draft = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(&organization.id, &location.id, &farm.id, "valid source"),
+        "obs-valid-create-0007",
+    )
+    .expect("a valid observation succeeds after the failures");
+    submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &draft.id,
+        "obs-valid-submit-0008",
+    )
+    .expect("submit valid observation");
+    assert!(
+        matches!(
+            review_observation(
+                &pic,
+                canister,
+                bob,
+                &organization.id,
+                &draft.id,
+                "verify_observation",
+                " ",
+                "obs-valid-review-0009",
+            ),
+            Err(CoreError::InvalidInput(_))
+        ),
+        "a review reason is required"
+    );
+    assert_eq!(
+        get_observation(&pic, canister, alice, &organization.id, &draft.id)
+            .expect("the failed review does not change state")
+            .status,
+        ObservationStatus::Submitted
+    );
+    assert_eq!(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &draft.id,
+            "verify_observation",
+            "Confirmed",
+            "obs-valid-review-0010",
+        )
+        .expect("a valid review succeeds after the failure")
+        .status,
+        ObservationStatus::Verified
+    );
 }

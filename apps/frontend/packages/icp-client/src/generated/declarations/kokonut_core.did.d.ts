@@ -114,14 +114,56 @@ export interface MembershipPage {
   'entries' : Array<Membership>,
 }
 /**
- * `Member` is reads-only: it may see the organization, its own membership and the
- * registry, and may not change records, read the audit log, or grant a membership.
+ * `Member` may read the organization, its membership and the registry, and may
+ * review evidence created by somebody else. It may not create registry records,
+ * read the audit log, or grant a membership.
  * Variant names are capitalized because they are the Rust enum's Candid names;
  * the previous lowercase spelling did not match the wire format and made every
  * membership read fail to decode in the generated TypeScript bindings.
  */
 export type MembershipRole = { 'Member' : null } |
   { 'Owner' : null };
+export interface Observation {
+  'id' : string,
+  'location_id' : string,
+  'status' : ObservationStatus,
+  'submitted_at_ns' : [] | [bigint],
+  'source' : string,
+  'reviewed_at_ns' : [] | [bigint],
+  'farm_id' : string,
+  'reviewed_by' : [] | [Principal],
+  'public_consent' : boolean,
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'review_reason' : [] | [string],
+  'evidence_digest' : string,
+  'captured_at_ns' : bigint,
+  'organization_id' : string,
+  'public_summary' : [] | [string],
+  'submitted_by' : [] | [Principal],
+}
+export interface ObservationInput {
+  'location_id' : string,
+  'source' : string,
+  'farm_id' : string,
+  'public_consent' : boolean,
+  'captured_at_ns' : bigint,
+  'organization_id' : string,
+  'public_summary' : [] | [string],
+}
+export interface ObservationPage {
+  'next_after_observation_id' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<Observation>,
+}
+/**
+ * Field evidence moves Draft -> Submitted -> Verified or Rejected. The creator
+ * cannot review their own record; verification is independent of publication.
+ */
+export type ObservationStatus = { 'Draft' : null } |
+  { 'Rejected' : null } |
+  { 'Submitted' : null } |
+  { 'Verified' : null };
 export interface Organization {
   'id' : string,
   'owner' : Principal,
@@ -142,6 +184,19 @@ export interface Profile {
   'created_at_ns' : bigint,
   'principal_id' : Principal,
 }
+/**
+ * Deliberately excludes private source, creator, reviewer, reason and consent.
+ * Available only for a verified record with explicit consent and a summary.
+ */
+export interface PublicObservation {
+  'id' : string,
+  'location_id' : string,
+  'reviewed_at_ns' : bigint,
+  'farm_id' : string,
+  'evidence_digest' : string,
+  'organization_id' : string,
+  'public_summary' : string,
+}
 export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
 export type ResultFarm = { 'Ok' : Farm } |
@@ -158,11 +213,17 @@ export type ResultMembership = { 'Ok' : Membership } |
   { 'Err' : CoreError };
 export type ResultMembershipPage = { 'Ok' : MembershipPage } |
   { 'Err' : CoreError };
+export type ResultObservation = { 'Ok' : Observation } |
+  { 'Err' : CoreError };
+export type ResultObservationPage = { 'Ok' : ObservationPage } |
+  { 'Err' : CoreError };
 export type ResultOrganization = { 'Ok' : Organization } |
   { 'Err' : CoreError };
 export type ResultOrganizationPage = { 'Ok' : OrganizationPage } |
   { 'Err' : CoreError };
 export type ResultProfile = { 'Ok' : Profile } |
+  { 'Err' : CoreError };
+export type ResultPublicObservation = { 'Ok' : PublicObservation } |
   { 'Err' : CoreError };
 export interface StorageState {
   'current_record_version' : number,
@@ -182,12 +243,21 @@ export interface _SERVICE {
     ResultLocationFarmSetup
   >,
   'create_my_profile' : ActorMethod<[], ResultProfile>,
+  'create_observation' : ActorMethod<
+    [ObservationInput, string],
+    ResultObservation
+  >,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
   'get_my_farm' : ActorMethod<[string, string], ResultFarm>,
   'get_my_location' : ActorMethod<[string, string], ResultLocation>,
   'get_my_membership' : ActorMethod<[string], ResultMembership>,
+  'get_my_observation' : ActorMethod<[string, string], ResultObservation>,
   'get_my_organization' : ActorMethod<[string], ResultOrganization>,
   'get_my_profile' : ActorMethod<[], ResultProfile>,
+  'get_public_observation' : ActorMethod<
+    [string, string],
+    ResultPublicObservation
+  >,
   'list_my_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultAuditPage
@@ -199,6 +269,10 @@ export interface _SERVICE {
   'list_my_locations' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultLocationPage
+  >,
+  'list_my_observations' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultObservationPage
   >,
   'list_my_organizations' : ActorMethod<
     [[] | [string], [] | [number]],
@@ -212,11 +286,23 @@ export interface _SERVICE {
     [string, [] | [Principal], [] | [number]],
     ResultMembershipPage
   >,
+  'reject_observation' : ActorMethod<
+    [string, string, string, string],
+    ResultObservation
+  >,
   'revoke_membership' : ActorMethod<
     [string, Principal, string],
     ResultMembership
   >,
   'storage_state' : ActorMethod<[], StorageState>,
+  'submit_observation' : ActorMethod<
+    [string, string, string],
+    ResultObservation
+  >,
+  'verify_observation' : ActorMethod<
+    [string, string, string, string],
+    ResultObservation
+  >,
   'whoami' : ActorMethod<[], Principal>,
 }
 export declare const idlFactory: IDL.InterfaceFactory;
