@@ -5,6 +5,7 @@ import { ReportExportPage } from "./ReportExportPage";
 import { MetricListPage } from "./MetricListPage";
 import { CoordinationSummaryPage } from "./CoordinationSummaryPage";
 import { LocationSetupPage } from "./LocationSetupPage";
+import { OrganizationAdminPage } from "./OrganizationAdminPage";
 import "./app.css";
 
 const navigation: NavigationItem[] = [
@@ -16,6 +17,7 @@ const navigation: NavigationItem[] = [
   { to: "/ops/planning", label: "Planning and coordination" },
   { to: "/ops/insights", label: "Insights and analysis" },
   { to: "/ops/administration", label: "Administration" },
+  { to: "/ops/organizations", label: "Organizations" },
 ];
 
 function GeneralOperationsHome() {
@@ -105,6 +107,10 @@ export function GeneralOperationsModule() {
         <Route
           path="administration"
           element={<LocationSetupPage />}
+        />
+        <Route
+          path="organizations"
+          element={<OrganizationAdminPage />}
         />
         <Route path="*" element={<section><h2>Page not found</h2><Link to="/ops/">Return to overview</Link></section>} />
       </Routes>
