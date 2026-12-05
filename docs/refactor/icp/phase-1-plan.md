@@ -1,10 +1,10 @@
 # Phase 1 plan — identity and canonical domain foundation
 
 **Status:** Decisions recorded 3 December 2026. Increments 1–4, 4c, 6a–6g,
-7a-1, 7a-2, 7a-3 and 7b implemented; increment 5 spike complete with a **reject**
-decision; **increment 6 is qualified, not closed** (local sign-in is now
-verified; mainnet and custom-domain origin behavior remain unverified); 7c and
-8 are not started.
+7a-1, 7a-2, 7a-3, 7b and 7c implemented; increment 5 spike complete with a
+**reject** decision; **increment 6 is qualified, not closed** (local sign-in is
+now verified; mainnet and custom-domain origin behavior remain unverified); 8
+is not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
 create a governed organization/farm registry record. This document is the working
@@ -271,6 +271,26 @@ Verified in the browser against the local replica:
 - creating an organization;
 - granting a membership to another principal;
 - revoking that membership and seeing the directory return to owner-only.
+
+## Increment 7c: farm registry administration
+
+7c completes the registry half of the administration surface. The page lists
+organizations, locations and farms, with total farm counts derived from
+`list_my_farms` rather than any claim of active or verified counts. It creates a
+location through `create_my_location`, adds a farm to the selected location
+through `create_my_farm`, and reuses the existing per-attempt idempotency-key
+handling for both writes.
+
+The screen also shows the detail that distinguishes the setup flow from the
+registry: a location can exist without a farm. The atomic
+`create_my_location_with_farm` setup method remains for the setup flow, while
+`create_my_location` and `create_my_farm` serve the registry directly.
+
+Verified in the browser against the local replica:
+
+- an existing location with its farms listed and total count shown;
+- a new location created and selected;
+- a farm added to that new location, with the farm listed under it.
 
 ## Increment 8: gated by ADR-ICP-005's own text, not by scheduling
 
