@@ -131,6 +131,20 @@ the Rust enum already used the capitalized names. Use `--yes` only for this
 disposable local network after confirming the committed `.did` and the Rust
 source agree; do not use it to dismiss a real incompatibility.
 
+### Sprint 7c farm registry verification — 5 December 2026
+
+The 7c data layer and farm registry screen were deployed with the local Internet
+Identity provider. The browser pass covered:
+
+- an existing location with its farms listed and the total count shown;
+- a new location created and selected;
+- a farm added to that new location, with the farm listed under it.
+
+This also verifies the distinction between the setup and registry flows:
+`create_my_location_with_farm` is the atomic setup path, while the registry uses
+`create_my_location` for a location without a farm and `create_my_farm` for the
+follow-up farm write.
+
 ## `icp canister call` prompts and has no flag to suppress it
 
 1.9.0 prints `Do you want to send this message? [y/N]` and, without a terminal,
