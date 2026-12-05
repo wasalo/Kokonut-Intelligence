@@ -6,6 +6,8 @@ type ResultFarm = variant { Ok : Farm; Err : CoreError };
 type ResultObservation = variant { Ok : Observation; Err : CoreError };
 type ResultObservationPage = variant { Ok : ObservationPage; Err : CoreError };
 type ResultPublicObservation = variant { Ok : PublicObservation; Err : CoreError };
+type ResultBlob = variant { Ok : blob; Err : CoreError };
+type ResultEncryptedObservationPayload = variant { Ok : EncryptedObservationPayload; Err : CoreError };
 
 type Profile = record {
   principal_id : principal;
@@ -193,6 +195,29 @@ type ObservationPage = record {
   scanned : nat32;
 };
 
+// Client-side encrypted evidence. The canister stores ciphertext only. The
+// observable source on Observation is a ciphertext-digest marker; the
+// plaintext source and the raw vetKey never enter the canister.
+type EncryptedObservationInput = record {
+  organization_id : text;
+  location_id : text;
+  farm_id : text;
+  captured_at_ns : nat64;
+  public_consent : bool;
+  public_summary : opt text;
+  payload_id : text;
+  plaintext_digest : text;
+  ciphertext : blob;
+};
+
+type EncryptedObservationPayload = record {
+  payload_id : text;
+  algorithm : text;
+  ciphertext : blob;
+  plaintext_digest : text;
+  ciphertext_digest : text;
+};
+
 // Deliberately excludes private source, creator, reviewer, reason and consent.
 // Available only for a verified record with explicit consent and a summary.
 type PublicObservation = record {
@@ -241,6 +266,11 @@ service : {
   list_my_locations : (text, opt text, opt nat16) -> (ResultLocationPage);
   list_my_farms : (text, opt text, opt nat16) -> (ResultFarmPage);
   create_observation : (ObservationInput, text) -> (ResultObservation);
+  create_encrypted_observation : (EncryptedObservationInput, text) -> (ResultObservation);
+  get_my_encrypted_observation_payload : (text, text) -> (ResultEncryptedObservationPayload);
+  get_observation_payload_public_key : () -> (ResultBlob);
+  derive_observation_payload_key_for_upload : (text, text, blob) -> (ResultBlob);
+  derive_observation_payload_key : (text, text, blob) -> (ResultBlob);
   submit_observation : (text, text, text) -> (ResultObservation);
   verify_observation : (text, text, text, text) -> (ResultObservation);
   reject_observation : (text, text, text, text) -> (ResultObservation);

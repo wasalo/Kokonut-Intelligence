@@ -18,7 +18,8 @@ use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::observation::{
-    Observation, ObservationInput, ObservationPage, ObservationStatus, PublicObservation,
+    EncryptedObservationInput, EncryptedObservationPayload, Observation, ObservationInput,
+    ObservationPage, ObservationStatus, PublicObservation,
 };
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
@@ -80,6 +81,17 @@ fn core_wasm() -> Vec<u8> {
 
 fn new_pocket_ic() -> PocketIc {
     let mut builder = PocketIcBuilder::new().with_application_subnet();
+    let server = pocket_ic_server();
+    if server.exists() {
+        builder = builder.with_server_binary(server);
+    }
+    builder.build()
+}
+
+fn new_pocket_ic_with_vetkd() -> PocketIc {
+    let mut builder = PocketIcBuilder::new()
+        .with_test_threshold_keys_subnet()
+        .with_application_subnet();
     let server = pocket_ic_server();
     if server.exists() {
         builder = builder.with_server_binary(server);
@@ -3077,6 +3089,144 @@ fn public_observation(
     )
 }
 
+fn hex_bytes(hex: &str) -> Vec<u8> {
+    assert_eq!(hex.len() % 2, 0);
+    hex.as_bytes()
+        .chunks(2)
+        .map(|pair| {
+            let digit = |byte: u8| match byte {
+                b'0'..=b'9' => byte - b'0',
+                b'a'..=b'f' => byte - b'a' + 10,
+                b'A'..=b'F' => byte - b'A' + 10,
+                _ => panic!("invalid hex"),
+            };
+            (digit(pair[0]) << 4) | digit(pair[1])
+        })
+        .collect()
+}
+
+fn vetkd_transport_public_key() -> Vec<u8> {
+    hex_bytes("a4cafe0e4602bb74340d45b931591034894f6be4aae24c4e80931d622636bb4da64804903072c655995b423113f41705")
+}
+
+fn vetkd_transport_public_key_for_second_device() -> Vec<u8> {
+    hex_bytes("99f0492234520d075786d10c8a02ab7ff8da48fd556ef244f866412c79adc800fd82cfc266a911af739a850495fba870")
+}
+
+fn encrypted_input(
+    organization_id: &str,
+    location_id: &str,
+    farm_id: &str,
+    payload_id: &str,
+) -> EncryptedObservationInput {
+    let ciphertext = vec![7u8; 64];
+    EncryptedObservationInput {
+        organization_id: organization_id.to_owned(),
+        location_id: location_id.to_owned(),
+        farm_id: farm_id.to_owned(),
+        captured_at_ns: 1_700_000_000_000_000_000,
+        public_consent: true,
+        public_summary: Some("Reviewed evidence summary".to_owned()),
+        payload_id: payload_id.to_owned(),
+        plaintext_digest: "ab".repeat(32),
+        ciphertext,
+    }
+}
+
+fn create_encrypted_observation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: EncryptedObservationInput,
+    key: &str,
+) -> ApiResult<Observation> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<Observation>>(
+        pic,
+        canister,
+        caller,
+        "create_encrypted_observation",
+        payload,
+    )
+}
+
+fn encrypted_payload(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    observation_id: &str,
+) -> ApiResult<EncryptedObservationPayload> {
+    let payload = encode_args((organization_id.to_owned(), observation_id.to_owned())).unwrap();
+    update::<ApiResult<EncryptedObservationPayload>>(
+        pic,
+        canister,
+        caller,
+        "get_my_encrypted_observation_payload",
+        payload,
+    )
+}
+
+fn payload_public_key(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+) -> ApiResult<Vec<u8>> {
+    update::<ApiResult<Vec<u8>>>(
+        pic,
+        canister,
+        caller,
+        "get_observation_payload_public_key",
+        unit_args(),
+    )
+}
+
+fn derive_payload_key_for_upload(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    payload_id: &str,
+    transport_public_key: Vec<u8>,
+) -> ApiResult<Vec<u8>> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        payload_id.to_owned(),
+        transport_public_key,
+    ))
+    .unwrap();
+    update::<ApiResult<Vec<u8>>>(
+        pic,
+        canister,
+        caller,
+        "derive_observation_payload_key_for_upload",
+        payload,
+    )
+}
+
+fn derive_payload_key(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    observation_id: &str,
+    transport_public_key: Vec<u8>,
+) -> ApiResult<Vec<u8>> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        observation_id.to_owned(),
+        transport_public_key,
+    ))
+    .unwrap();
+    update::<ApiResult<Vec<u8>>>(
+        pic,
+        canister,
+        caller,
+        "derive_observation_payload_key",
+        payload,
+    )
+}
+
 fn owner_with_observation_scope(
     pic: &PocketIc,
     canister: Principal,
@@ -3946,4 +4096,300 @@ fn observation_validation_preserves_the_scope_and_lifecycle() {
         .status,
         ObservationStatus::Verified
     );
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2: encrypted observation payloads (vetKeys prototype)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn encrypted_payload_reads_and_key_release_are_scoped_to_authorized_callers() {
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"enc-scope-a", "Adelphi", "enc-scope-a");
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"enc-scope-b",
+        "enc-scope-member-0004",
+    );
+    let (mallory, other_org, other_location, other_farm) =
+        owner_with_observation_scope(&pic, canister, b"enc-scope-m", "Kisumu", "enc-scope-m");
+
+    let public_key = payload_public_key(&pic, canister, alice).expect("the context public key");
+    assert!(!public_key.is_empty());
+
+    let mut input = encrypted_input(
+        &organization.id,
+        &location.id,
+        &farm.id,
+        "payload-scope-0001",
+    );
+    input.ciphertext = vec![9u8; 96];
+    let created = create_encrypted_observation(
+        &pic,
+        canister,
+        alice,
+        input.clone(),
+        "enc-scope-create-0005",
+    )
+    .expect("the owner creates an encrypted observation");
+    assert!(created.source.starts_with("enc:v1:"));
+    assert!(!created.source.contains("payload-scope-0001"));
+    assert_ne!(created.source, input.plaintext_digest);
+
+    let payload = encrypted_payload(&pic, canister, alice, &organization.id, &created.id)
+        .expect("the owner reads the encrypted payload");
+    assert_eq!(payload.ciphertext, input.ciphertext);
+    assert_eq!(payload.plaintext_digest, input.plaintext_digest);
+    assert_eq!(payload.ciphertext_digest.len(), 64);
+    assert_eq!(
+        encrypted_payload(&pic, canister, bob, &organization.id, &created.id)
+            .expect("a member can read an organization payload"),
+        payload
+    );
+
+    let upload_key = derive_payload_key_for_upload(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        "payload-scope-0001",
+        vetkd_transport_public_key(),
+    )
+    .expect("the owner can derive an upload key");
+    assert!(!upload_key.is_empty());
+    assert!(!derive_payload_key(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        vetkd_transport_public_key(),
+    )
+    .expect("the owner can derive a read key")
+    .is_empty());
+    assert!(!derive_payload_key(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &created.id,
+        vetkd_transport_public_key(),
+    )
+    .expect("a member can derive a read key")
+    .is_empty());
+
+    assert_refused(
+        encrypted_payload(&pic, canister, mallory, &organization.id, &created.id),
+        CoreError::NotFound,
+        "a foreign principal cannot read the ciphertext",
+    );
+    assert_refused(
+        derive_payload_key(
+            &pic,
+            canister,
+            mallory,
+            &organization.id,
+            &created.id,
+            vetkd_transport_public_key(),
+        ),
+        CoreError::NotFound,
+        "a foreign principal cannot derive the payload key",
+    );
+    assert_refused(
+        derive_payload_key_for_upload(
+            &pic,
+            canister,
+            mallory,
+            &organization.id,
+            "payload-scope-0001",
+            vetkd_transport_public_key(),
+        ),
+        CoreError::NotFound,
+        "a foreign principal cannot derive an upload key",
+    );
+    assert_refused(
+        derive_payload_key_for_upload(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            "payload-scope-0001",
+            vetkd_transport_public_key(),
+        ),
+        CoreError::NotFound,
+        "a read-only member cannot derive an upload key",
+    );
+
+    // Positive control in the other tenant.
+    let other = create_encrypted_observation(
+        &pic,
+        canister,
+        mallory,
+        encrypted_input(
+            &other_org.id,
+            &other_location.id,
+            &other_farm.id,
+            "payload-other-0001",
+        ),
+        "enc-scope-other-0006",
+    )
+    .expect("the other owner creates in its own organization");
+    assert!(!derive_payload_key(
+        &pic,
+        canister,
+        mallory,
+        &other_org.id,
+        &other.id,
+        vetkd_transport_public_key(),
+    )
+    .expect("the other owner reads its own key")
+    .is_empty());
+
+    // A second transport key models another authorized device: it receives
+    // its own transport-encrypted copy, with no raw key in canister state.
+    assert!(!derive_payload_key(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        vetkd_transport_public_key_for_second_device(),
+    )
+    .expect("the owner can recover the same payload key on another device")
+    .is_empty());
+
+    revoke_membership(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        "enc-scope-revoke-0007",
+    )
+    .expect("the owner revokes the reviewer");
+    assert_refused(
+        derive_payload_key(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &created.id,
+            vetkd_transport_public_key(),
+        ),
+        CoreError::NotFound,
+        "a revoked reviewer cannot derive a new payload key",
+    );
+    assert_refused(
+        encrypted_payload(&pic, canister, bob, &organization.id, &created.id),
+        CoreError::NotFound,
+        "a revoked reviewer cannot read the ciphertext",
+    );
+    assert!(!derive_payload_key(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        vetkd_transport_public_key(),
+    )
+    .expect("revocation does not affect the owner's key path")
+    .is_empty());
+}
+
+#[test]
+fn encrypted_observations_replay_safely_and_survive_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, wasm.clone());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"enc-life-a", "Adelphi", "enc-life");
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"enc-life-b",
+        "enc-life-member-0004",
+    );
+    let mut input = encrypted_input(
+        &organization.id,
+        &location.id,
+        &farm.id,
+        "payload-life-0001",
+    );
+    input.ciphertext = vec![3u8; 80];
+
+    let created =
+        create_encrypted_observation(&pic, canister, alice, input.clone(), "enc-life-create-0005")
+            .expect("create encrypted observation");
+    assert_eq!(
+        create_encrypted_observation(&pic, canister, alice, input.clone(), "enc-life-create-0005",)
+            .expect("exact encrypted replay returns the original"),
+        created
+    );
+
+    let mut changed = input.clone();
+    changed.ciphertext = vec![4u8; 80];
+    assert_refused(
+        create_encrypted_observation(&pic, canister, alice, changed, "enc-life-create-0005"),
+        CoreError::IdempotencyConflict,
+        "changed ciphertext cannot reuse the create key",
+    );
+    assert_refused(
+        create_encrypted_observation(&pic, canister, alice, input, "enc-life-create-0006"),
+        CoreError::AlreadyExists,
+        "a payload id is unique within its organization",
+    );
+
+    submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        "enc-life-submit-0007",
+    )
+    .expect("submit encrypted observation");
+    let verified = review_observation(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &created.id,
+        "verify_observation",
+        "Ciphertext reviewed",
+        "enc-life-verify-0008",
+    )
+    .expect("verify encrypted observation");
+    assert_eq!(verified.status, ObservationStatus::Verified);
+    let public = public_observation(&pic, canister, &organization.id, &created.id)
+        .expect("public projection still works");
+    assert_eq!(public.public_summary, "Reviewed evidence summary");
+    assert_eq!(public.evidence_digest, created.evidence_digest);
+
+    upgrade(&pic, canister, wasm);
+    let payload_after = encrypted_payload(&pic, canister, alice, &organization.id, &created.id)
+        .expect("the encrypted payload survives upgrade");
+    assert_eq!(payload_after.ciphertext, vec![3u8; 80]);
+    assert_eq!(
+        get_observation(&pic, canister, alice, &organization.id, &created.id)
+            .expect("the observation survives upgrade")
+            .evidence_digest,
+        created.evidence_digest
+    );
+    assert!(!derive_payload_key(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &created.id,
+        vetkd_transport_public_key(),
+    )
+    .expect("key release survives upgrade")
+    .is_empty());
 }

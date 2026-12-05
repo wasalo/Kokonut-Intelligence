@@ -71,6 +71,11 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "list_my_locations": "update",
         "list_my_farms": "update",
         "create_observation": "update",
+        "create_encrypted_observation": "update",
+        "get_my_encrypted_observation_payload": "update",
+        "get_observation_payload_public_key": "update",
+        "derive_observation_payload_key_for_upload": "update",
+        "derive_observation_payload_key": "update",
         "submit_observation": "update",
         "verify_observation": "update",
         "reject_observation": "update",
@@ -124,6 +129,23 @@ def test_a_method_exported_but_missing_from_the_did_fails(tmp_path: Path) -> Non
     assert len(problems) == 1
     assert "brand_new" in problems[0]
     assert "missing from the .did" in problems[0]
+
+
+def test_async_canister_methods_are_part_of_the_contract(tmp_path: Path) -> None:
+    did = write(
+        tmp_path,
+        "async.did",
+        DID_HEADER + "  whoami : () -> (principal) query;\n  derive_key : (blob) -> (blob);\n}\n",
+    )
+    rust = write(
+        tmp_path,
+        "lib.rs",
+        "#[query]\nfn whoami() -> Principal { todo!() }\n"
+        "#[update]\nasync fn derive_key(input: Vec<u8>) -> Vec<u8> { input }\n",
+    )
+
+    assert check(did, rust) == []
+    assert parse_rust_methods(rust.read_text()) == {"whoami": "query", "derive_key": "update"}
 
 
 def test_a_query_update_kind_mismatch_fails(tmp_path: Path) -> None:

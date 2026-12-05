@@ -32,6 +32,46 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Membership,
     'Err' : CoreError,
   });
+  const EncryptedObservationInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'ciphertext' : IDL.Vec(IDL.Nat8),
+    'payload_id' : IDL.Text,
+    'farm_id' : IDL.Text,
+    'public_consent' : IDL.Bool,
+    'captured_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'plaintext_digest' : IDL.Text,
+  });
+  const ObservationStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const Observation = IDL.Record({
+    'id' : IDL.Text,
+    'location_id' : IDL.Text,
+    'status' : ObservationStatus,
+    'submitted_at_ns' : IDL.Opt(IDL.Nat64),
+    'source' : IDL.Text,
+    'reviewed_at_ns' : IDL.Opt(IDL.Nat64),
+    'farm_id' : IDL.Text,
+    'reviewed_by' : IDL.Opt(IDL.Principal),
+    'public_consent' : IDL.Bool,
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'review_reason' : IDL.Opt(IDL.Text),
+    'evidence_digest' : IDL.Text,
+    'captured_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'submitted_by' : IDL.Opt(IDL.Principal),
+  });
+  const ResultObservation = IDL.Variant({
+    'Ok' : Observation,
+    'Err' : CoreError,
+  });
   const FarmInput = IDL.Record({
     'location_id' : IDL.Text,
     'name' : IDL.Text,
@@ -99,35 +139,6 @@ export const idlFactory = ({ IDL }) => {
     'organization_id' : IDL.Text,
     'public_summary' : IDL.Opt(IDL.Text),
   });
-  const ObservationStatus = IDL.Variant({
-    'Draft' : IDL.Null,
-    'Rejected' : IDL.Null,
-    'Submitted' : IDL.Null,
-    'Verified' : IDL.Null,
-  });
-  const Observation = IDL.Record({
-    'id' : IDL.Text,
-    'location_id' : IDL.Text,
-    'status' : ObservationStatus,
-    'submitted_at_ns' : IDL.Opt(IDL.Nat64),
-    'source' : IDL.Text,
-    'reviewed_at_ns' : IDL.Opt(IDL.Nat64),
-    'farm_id' : IDL.Text,
-    'reviewed_by' : IDL.Opt(IDL.Principal),
-    'public_consent' : IDL.Bool,
-    'created_by' : IDL.Principal,
-    'created_at_ns' : IDL.Nat64,
-    'review_reason' : IDL.Opt(IDL.Text),
-    'evidence_digest' : IDL.Text,
-    'captured_at_ns' : IDL.Nat64,
-    'organization_id' : IDL.Text,
-    'public_summary' : IDL.Opt(IDL.Text),
-    'submitted_by' : IDL.Opt(IDL.Principal),
-  });
-  const ResultObservation = IDL.Variant({
-    'Ok' : Observation,
-    'Err' : CoreError,
-  });
   const Organization = IDL.Record({
     'id' : IDL.Text,
     'owner' : IDL.Principal,
@@ -136,6 +147,21 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultOrganization = IDL.Variant({
     'Ok' : Organization,
+    'Err' : CoreError,
+  });
+  const ResultBlob = IDL.Variant({
+    'Ok' : IDL.Vec(IDL.Nat8),
+    'Err' : CoreError,
+  });
+  const EncryptedObservationPayload = IDL.Record({
+    'algorithm' : IDL.Text,
+    'ciphertext' : IDL.Vec(IDL.Nat8),
+    'payload_id' : IDL.Text,
+    'ciphertext_digest' : IDL.Text,
+    'plaintext_digest' : IDL.Text,
+  });
+  const ResultEncryptedObservationPayload = IDL.Variant({
+    'Ok' : EncryptedObservationPayload,
     'Err' : CoreError,
   });
   const PublicObservation = IDL.Record({
@@ -220,6 +246,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultMembership],
         [],
       ),
+    'create_encrypted_observation' : IDL.Func(
+        [EncryptedObservationInput, IDL.Text],
+        [ResultObservation],
+        [],
+      ),
     'create_my_farm' : IDL.Func([FarmInput, IDL.Text], [ResultFarm], []),
     'create_my_location' : IDL.Func(
         [LocationInput, IDL.Text],
@@ -242,6 +273,21 @@ export const idlFactory = ({ IDL }) => {
         [ResultOrganization],
         [],
       ),
+    'derive_observation_payload_key' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Vec(IDL.Nat8)],
+        [ResultBlob],
+        [],
+      ),
+    'derive_observation_payload_key_for_upload' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Vec(IDL.Nat8)],
+        [ResultBlob],
+        [],
+      ),
+    'get_my_encrypted_observation_payload' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultEncryptedObservationPayload],
+        [],
+      ),
     'get_my_farm' : IDL.Func([IDL.Text, IDL.Text], [ResultFarm], []),
     'get_my_location' : IDL.Func([IDL.Text, IDL.Text], [ResultLocation], []),
     'get_my_membership' : IDL.Func([IDL.Text], [ResultMembership], []),
@@ -252,6 +298,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'get_my_organization' : IDL.Func([IDL.Text], [ResultOrganization], []),
     'get_my_profile' : IDL.Func([], [ResultProfile], []),
+    'get_observation_payload_public_key' : IDL.Func([], [ResultBlob], []),
     'get_public_observation' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultPublicObservation],

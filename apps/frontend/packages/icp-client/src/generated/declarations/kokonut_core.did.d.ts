@@ -30,6 +30,29 @@ export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+/**
+ * Client-side encrypted evidence. The canister stores ciphertext only. The
+ * observable source on Observation is a ciphertext-digest marker; the
+ * plaintext source and the raw vetKey never enter the canister.
+ */
+export interface EncryptedObservationInput {
+  'location_id' : string,
+  'ciphertext' : Uint8Array,
+  'payload_id' : string,
+  'farm_id' : string,
+  'public_consent' : boolean,
+  'captured_at_ns' : bigint,
+  'organization_id' : string,
+  'public_summary' : [] | [string],
+  'plaintext_digest' : string,
+}
+export interface EncryptedObservationPayload {
+  'algorithm' : string,
+  'ciphertext' : Uint8Array,
+  'payload_id' : string,
+  'ciphertext_digest' : string,
+  'plaintext_digest' : string,
+}
 export interface Farm {
   'id' : string,
   'location_id' : string,
@@ -199,6 +222,12 @@ export interface PublicObservation {
 }
 export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
+export type ResultBlob = { 'Ok' : Uint8Array } |
+  { 'Err' : CoreError };
+export type ResultEncryptedObservationPayload = {
+    'Ok' : EncryptedObservationPayload
+  } |
+  { 'Err' : CoreError };
 export type ResultFarm = { 'Ok' : Farm } |
   { 'Err' : CoreError };
 export type ResultFarmPage = { 'Ok' : FarmPage } |
@@ -236,6 +265,10 @@ export interface _SERVICE {
     [string, Principal, MembershipRole, string],
     ResultMembership
   >,
+  'create_encrypted_observation' : ActorMethod<
+    [EncryptedObservationInput, string],
+    ResultObservation
+  >,
   'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
   'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
   'create_my_location_with_farm' : ActorMethod<
@@ -248,12 +281,25 @@ export interface _SERVICE {
     ResultObservation
   >,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
+  'derive_observation_payload_key' : ActorMethod<
+    [string, string, Uint8Array],
+    ResultBlob
+  >,
+  'derive_observation_payload_key_for_upload' : ActorMethod<
+    [string, string, Uint8Array],
+    ResultBlob
+  >,
+  'get_my_encrypted_observation_payload' : ActorMethod<
+    [string, string],
+    ResultEncryptedObservationPayload
+  >,
   'get_my_farm' : ActorMethod<[string, string], ResultFarm>,
   'get_my_location' : ActorMethod<[string, string], ResultLocation>,
   'get_my_membership' : ActorMethod<[string], ResultMembership>,
   'get_my_observation' : ActorMethod<[string, string], ResultObservation>,
   'get_my_organization' : ActorMethod<[string], ResultOrganization>,
   'get_my_profile' : ActorMethod<[], ResultProfile>,
+  'get_observation_payload_public_key' : ActorMethod<[], ResultBlob>,
   'get_public_observation' : ActorMethod<
     [string, string],
     ResultPublicObservation

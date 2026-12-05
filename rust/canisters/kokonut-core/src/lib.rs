@@ -2,6 +2,10 @@ use std::cell::RefCell;
 use std::ops::Bound as RangeBound;
 
 use candid::{CandidType, Principal};
+use ic_cdk::management_canister::{
+    vetkd_derive_key, vetkd_public_key, VetKDCurve, VetKDDeriveKeyArgs, VetKDKeyId,
+    VetKDPublicKeyArgs,
+};
 use ic_cdk::{api, query, update};
 use ic_stable_structures::{
     memory_manager::{MemoryId, MemoryManager, VirtualMemory},
@@ -9,9 +13,12 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_identity::observation::{
-    observation_digest, observation_key, validate_review_reason, NewObservation, Observation,
-    ObservationCreatedReceipt, ObservationInput, ObservationLifecycleReceipt, ObservationPage,
-    ObservationStatus, PublicObservation,
+    encrypted_observation_request_digest, observation_digest, observation_key,
+    observation_payload_key_input, sha256_hex, validate_review_reason, EncryptedObservationInput,
+    EncryptedObservationPayload, NewObservation, Observation, ObservationCreatedReceipt,
+    ObservationInput, ObservationLifecycleReceipt, ObservationPage, ObservationStatus,
+    PublicObservation, ENCRYPTED_OBSERVATION_ALGORITHM, MAX_ENCRYPTED_CIPHERTEXT_BYTES,
+    OBSERVATION_PAYLOAD_CONTEXT, OBSERVATION_PAYLOAD_KEY_NAME,
 };
 use kokonut_identity::registry::{
     farm_key, farm_slug_key, location_key, location_slug_key, Farm, FarmCreatedReceipt, FarmInput,
@@ -88,6 +95,9 @@ mod memory_id {
     // Phase 2 observation lifecycle. Appended after the registry IDs, never renumbered.
     pub const OBSERVATIONS: u8 = 15;
     pub const OBSERVATION_COUNTER: u8 = 16;
+    // Phase 2 encrypted evidence. Appended after the observation IDs.
+    pub const OBSERVATION_PAYLOADS: u8 = 17;
+    pub const OBSERVATION_PAYLOAD_IDS: u8 = 18;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -228,6 +238,12 @@ thread_local! {
     );
     static OBSERVATION_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_COUNTER)), 0))
+    );
+    static OBSERVATION_PAYLOADS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_PAYLOADS))))
+    );
+    static OBSERVATION_PAYLOAD_IDS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_PAYLOAD_IDS))))
     );
 }
 
@@ -1897,6 +1913,108 @@ fn load_observation(organization_id: &str, observation_id: &str) -> ApiResult<Ob
     decode_observation(&bytes.0)
 }
 
+fn validate_observation_scope(
+    caller: Principal,
+    organization_id: &str,
+    location_id: &str,
+    farm_id: &str,
+) -> ApiResult<()> {
+    let organization = load_organization(organization_id)?;
+    let membership = load_membership(organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    if LOCATIONS
+        .with(|locations| {
+            locations
+                .borrow()
+                .get(&location_key(organization_id, location_id))
+        })
+        .is_none()
+    {
+        return Err(CoreError::NotFound);
+    }
+    let farm_bytes = FARMS
+        .with(|farms| farms.borrow().get(&farm_key(organization_id, farm_id)))
+        .ok_or(CoreError::NotFound)?;
+    let farm: Farm = decode(&farm_bytes.0)?;
+    if farm.location_id != location_id {
+        return Err(CoreError::InvalidInput(
+            "farm does not belong to the selected location".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_payload_id(payload_id: &str) -> ApiResult<()> {
+    if payload_id.len() < 8
+        || payload_id.len() > MAX_IDEMPOTENCY_KEY_BYTES
+        || !payload_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+    {
+        return Err(CoreError::InvalidInput(
+            "payload id must be 8–128 ASCII letters, digits, '-', '_' or '.'".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_sha256_hex(value: &str, field: &str) -> ApiResult<()> {
+    if value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be a 32-byte SHA-256 hex digest"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_ciphertext(ciphertext: &[u8]) -> ApiResult<()> {
+    if ciphertext.len() < 36 || ciphertext.len() > MAX_ENCRYPTED_CIPHERTEXT_BYTES {
+        return Err(CoreError::InvalidInput(format!(
+            "encrypted payload must be between 36 and {MAX_ENCRYPTED_CIPHERTEXT_BYTES} bytes"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_transport_public_key(transport_public_key: &[u8]) -> ApiResult<()> {
+    if transport_public_key.len() != 48 {
+        return Err(CoreError::InvalidInput(
+            "transport public key must be a 48-byte BLS12-381 G1 point".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn encrypted_source_marker(ciphertext_digest: &str) -> String {
+    format!("enc:v1:{ciphertext_digest}")
+}
+
+fn observation_payload_index_key(organization_id: &str, payload_id: &str) -> String {
+    format!("{organization_id}/{payload_id}")
+}
+
+fn load_encrypted_payload(
+    organization_id: &str,
+    observation_id: &str,
+) -> ApiResult<EncryptedObservationPayload> {
+    let bytes = OBSERVATION_PAYLOADS
+        .with(|payloads| {
+            payloads
+                .borrow()
+                .get(&observation_key(organization_id, observation_id))
+        })
+        .ok_or(CoreError::NotFound)?;
+    let payload: EncryptedObservationPayload = decode(&bytes.0)?;
+    if sha256_hex(&payload.ciphertext) != payload.ciphertext_digest {
+        return Err(CoreError::InvalidInput(
+            "encrypted payload digest mismatch".to_owned(),
+        ));
+    }
+    Ok(payload)
+}
+
 /// Creates a draft whose evidence digest is derived by the canister. The
 /// receipt stores that digest, so replaying a key with any changed evidence
 /// field is a conflict rather than a silent return of the first request.
@@ -2022,6 +2140,256 @@ fn create_observation(input: ObservationInput, idempotency_key: String) -> ApiRe
             .insert(audit_key(sequence), StableBytes(audit_bytes));
     });
     Ok(observation)
+}
+
+/// Creates an observation whose private source is already encrypted in the
+/// browser. The canister never receives the plaintext or the raw payload key.
+/// The observable `source` is a versioned ciphertext-digest marker, so the
+/// existing evidence digest binds the ciphertext without exposing a secret.
+#[update]
+fn create_encrypted_observation(
+    input: EncryptedObservationInput,
+    idempotency_key: String,
+) -> ApiResult<Observation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    validate_payload_id(&input.payload_id)?;
+    validate_sha256_hex(&input.plaintext_digest, "plaintext_digest")?;
+    validate_ciphertext(&input.ciphertext)?;
+    let metadata = NewObservation::validate(
+        "encrypted",
+        input.captured_at_ns,
+        input.public_consent,
+        input.public_summary.as_deref(),
+    )
+    .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    validate_observation_scope(
+        caller,
+        &input.organization_id,
+        &input.location_id,
+        &input.farm_id,
+    )?;
+
+    let ciphertext_digest = sha256_hex(&input.ciphertext);
+    let source = encrypted_source_marker(&ciphertext_digest);
+    let evidence_digest = observation_digest(
+        &input.organization_id,
+        &input.location_id,
+        &input.farm_id,
+        &source,
+        metadata.captured_at_ns,
+        metadata.public_consent,
+        metadata.public_summary.as_deref(),
+    );
+    let receipt_token = encrypted_observation_request_digest(
+        &evidence_digest,
+        &input.payload_id,
+        &input.plaintext_digest,
+    );
+
+    let receipt_key = receipt_key("observation", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ObservationCreatedReceipt = decode(&bytes.0)?;
+        if receipt.request_digest != receipt_token {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return load_observation(&input.organization_id, &receipt.observation_id);
+    }
+
+    let payload_index_key =
+        observation_payload_index_key(&input.organization_id, &input.payload_id);
+    if OBSERVATION_PAYLOAD_IDS
+        .with(|payloads| payloads.borrow().get(&payload_index_key))
+        .is_some()
+    {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let current = OBSERVATION_COUNTER.with(|counter| *counter.borrow().get());
+    let next = current.checked_add(1).ok_or(CoreError::StorageError)?;
+    let id = format!("obs-{current:016x}");
+    let now = api::time();
+    let observation = Observation {
+        id: id.clone(),
+        organization_id: input.organization_id.clone(),
+        location_id: input.location_id.clone(),
+        farm_id: input.farm_id.clone(),
+        source,
+        captured_at_ns: metadata.captured_at_ns,
+        created_by: caller,
+        created_at_ns: now,
+        submitted_by: None,
+        submitted_at_ns: None,
+        reviewed_by: None,
+        reviewed_at_ns: None,
+        review_reason: None,
+        status: ObservationStatus::Draft,
+        evidence_digest: evidence_digest.clone(),
+        public_consent: metadata.public_consent,
+        public_summary: metadata.public_summary,
+    };
+    let payload = EncryptedObservationPayload {
+        payload_id: input.payload_id.clone(),
+        algorithm: ENCRYPTED_OBSERVATION_ALGORITHM.to_owned(),
+        ciphertext: input.ciphertext,
+        plaintext_digest: input.plaintext_digest,
+        ciphertext_digest,
+    };
+    let receipt = ObservationCreatedReceipt {
+        request_digest: receipt_token,
+        observation_id: id.clone(),
+    };
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: "observation_created".to_owned(),
+        subject: AuditSubject::observation(format!("{}/{id}", input.organization_id)),
+        occurred_at_ns: now,
+    };
+
+    let observation_bytes = encode_record(&observation)?;
+    let payload_bytes = encode_record(&payload)?;
+    let payload_id_bytes = encode_record(&id)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let audit_bytes = encode_record(&audit)?;
+
+    OBSERVATION_COUNTER.with(|counter| counter.borrow_mut().set(next));
+    OBSERVATIONS.with(|observations| {
+        observations.borrow_mut().insert(
+            observation_key(&input.organization_id, &id),
+            StableBytes(observation_bytes),
+        );
+    });
+    OBSERVATION_PAYLOADS.with(|payloads| {
+        payloads.borrow_mut().insert(
+            observation_key(&input.organization_id, &id),
+            StableBytes(payload_bytes),
+        );
+    });
+    OBSERVATION_PAYLOAD_IDS.with(|payloads| {
+        payloads
+            .borrow_mut()
+            .insert(payload_index_key, StableBytes(payload_id_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(observation)
+}
+
+#[update]
+fn get_my_encrypted_observation_payload(
+    organization_id: String,
+    observation_id: String,
+) -> ApiResult<EncryptedObservationPayload> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let observation = load_observation(&organization_id, &observation_id)?;
+    let payload = load_encrypted_payload(&organization_id, &observation_id)?;
+    if payload.algorithm != ENCRYPTED_OBSERVATION_ALGORITHM {
+        return Err(CoreError::InvalidInput(
+            "unsupported encrypted payload algorithm".to_owned(),
+        ));
+    }
+    if observation.source != encrypted_source_marker(&payload.ciphertext_digest) {
+        return Err(CoreError::InvalidInput(
+            "encrypted payload does not match its observation".to_owned(),
+        ));
+    }
+    Ok(payload)
+}
+
+fn observation_vetkd_key_id() -> VetKDKeyId {
+    VetKDKeyId {
+        curve: VetKDCurve::Bls12_381_G2,
+        name: OBSERVATION_PAYLOAD_KEY_NAME.to_owned(),
+    }
+}
+
+/// Public key for the observation context. This is not secret, and it is the
+/// value the client uses to verify the encrypted vetKey returned by the
+/// management canister.
+#[update]
+async fn get_observation_payload_public_key() -> ApiResult<Vec<u8>> {
+    let result = vetkd_public_key(&VetKDPublicKeyArgs {
+        canister_id: None,
+        context: OBSERVATION_PAYLOAD_CONTEXT.to_vec(),
+        key_id: observation_vetkd_key_id(),
+    })
+    .await
+    .map_err(|_| CoreError::InvalidInput("vetKD public key unavailable".to_owned()))?;
+    Ok(result.public_key)
+}
+
+async fn derive_payload_key(
+    organization_id: &str,
+    payload_id: &str,
+    transport_public_key: &[u8],
+) -> ApiResult<Vec<u8>> {
+    validate_transport_public_key(transport_public_key)?;
+    let result = vetkd_derive_key(&VetKDDeriveKeyArgs {
+        input: observation_payload_key_input(organization_id, payload_id),
+        context: OBSERVATION_PAYLOAD_CONTEXT.to_vec(),
+        transport_public_key: transport_public_key.to_vec(),
+        key_id: observation_vetkd_key_id(),
+    })
+    .await
+    .map_err(|_| CoreError::InvalidInput("vetKD key derivation failed".to_owned()))?;
+    Ok(result.encrypted_key)
+}
+
+/// Derive the key for an upload before the observation exists. Only a caller
+/// that may create registry records can request it, and the payload id is
+/// bound to the organization by the caller-side scope.
+#[update]
+async fn derive_observation_payload_key_for_upload(
+    organization_id: String,
+    payload_id: String,
+    transport_public_key: Vec<u8>,
+) -> ApiResult<Vec<u8>> {
+    let caller = authenticated_caller()?;
+    validate_payload_id(&payload_id)?;
+    validate_transport_public_key(&transport_public_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    derive_payload_key(&organization_id, &payload_id, &transport_public_key).await
+}
+
+/// Derive a key for reading an existing encrypted observation. The canister
+/// checks current organization access before asking the management canister
+/// for the encrypted vetKey, and returns only the transport-encrypted blob.
+#[update]
+async fn derive_observation_payload_key(
+    organization_id: String,
+    observation_id: String,
+    transport_public_key: Vec<u8>,
+) -> ApiResult<Vec<u8>> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let _observation = load_observation(&organization_id, &observation_id)?;
+    let payload = load_encrypted_payload(&organization_id, &observation_id)?;
+    derive_payload_key(&organization_id, &payload.payload_id, &transport_public_key).await
 }
 
 enum ObservationTransition {
@@ -2616,6 +2984,39 @@ mod tests {
         assert!(matches!(
             decode_observation(&tampered),
             Err(CoreError::InvalidInput(message)) if message == "evidence digest mismatch"
+        ));
+    }
+
+    #[test]
+    fn an_encrypted_payload_with_altered_ciphertext_is_rejected() {
+        let payload = EncryptedObservationPayload {
+            payload_id: "payload-0001".to_owned(),
+            algorithm: ENCRYPTED_OBSERVATION_ALGORITHM.to_owned(),
+            ciphertext: vec![7; 64],
+            plaintext_digest: "ab".repeat(32),
+            ciphertext_digest: sha256_hex(&[7; 64]),
+        };
+        let key = observation_key("org-1", "obs-1");
+        let valid = encode_record(&payload).expect("encode payload");
+        OBSERVATION_PAYLOADS.with(|payloads| {
+            payloads
+                .borrow_mut()
+                .insert(key.clone(), StableBytes(valid));
+        });
+        assert_eq!(
+            load_encrypted_payload("org-1", "obs-1").expect("valid payload"),
+            payload
+        );
+
+        let mut tampered = payload;
+        tampered.ciphertext[0] ^= 0xff;
+        let tampered = encode_record(&tampered).expect("encode tampered payload");
+        OBSERVATION_PAYLOADS.with(|payloads| {
+            payloads.borrow_mut().insert(key, StableBytes(tampered));
+        });
+        assert!(matches!(
+            load_encrypted_payload("org-1", "obs-1"),
+            Err(CoreError::InvalidInput(message)) if message == "encrypted payload digest mismatch"
         ));
     }
 }
