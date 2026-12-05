@@ -72,17 +72,21 @@ a real identity.
 ### Sprint 7a local verification — 4 December 2026
 
 The merged 7a-1/7a-2 code was built and deployed to the local replica with the
-frontend pointed at the local core canister:
+frontend pointed at the local core canister and the local Internet Identity
+provider:
 
 ```bash
 VITE_KOKONUT_CORE_CANISTER_ID=<local core canister id> \
 VITE_KOKONUT_HOST=http://127.0.0.1:8000 \
+VITE_KOKONUT_IDENTITY_CANISTER_ID=<local II backend canister id> \
+VITE_KOKONUT_IDENTITY_PROVIDER_URL=http://<local II frontend canister id>.localhost:8000/authorize \
   icp deploy --environment local
 ```
 
-The frontend served HTTP 200, and its built bundle contains
-`create_my_location_with_farm` and the new session-restoring UI. A disposable
-local identity then exercised the canister directly:
+Read the core/frontend ids from `.icp/cache/mappings/local.ids.json`; they are
+per-network and can swap between runs. The frontend served HTTP 200, and its
+built bundle contains `create_my_location_with_farm` and the session-restoring
+UI. A disposable local identity exercised the canister directly:
 
 ```
 create_my_profile                    -> Ok
@@ -93,10 +97,20 @@ list_my_locations(org, null, null)   -> the location
 list_my_farms(org, null, null)       -> the farm
 ```
 
-The browser pass is **pending**, not failed: the paired browser is offline
-(`paired-offline`; the extension is not connected), so no passkey ceremony has
-run and no browser claim is made. The next step is to open the browser profile
-with the browse extension and let it reconnect.
+The browser pass then completed against the local replica:
+
+- `/session` and `/ops/administration` serve the SPA shell with HTTP 200, while
+  `/assets/does-not-exist.js` is an honest 404;
+- local Internet Identity sign-in and session restore after reload;
+- the organization list from `list_my_organizations`;
+- an atomic location + first farm created through the screen;
+- the existing-location list, including total farm counts from
+  `list_my_farms`;
+- a second farm added to that existing location through `create_my_farm`.
+
+A temporary, uncommitted harness created the profile and organization for the
+browser principal; the screen itself was exercised through its real UI. The
+harness was reverted after the pass.
 
 ## `icp canister call` prompts and has no flag to suppress it
 
@@ -176,14 +190,50 @@ service : (InternetIdentityFrontendInit) -> {
 
 **Two methods.** It is an HTTP asset canister and nothing else — so `list_assets` does not
 exist on it, and a probe for that method returned "no such method" rather than an answer.
-Init args are `(InternetIdentityFrontendInit)`; `backend_canister_id`, `backend_origin` and
-`fetch_root_key` are the three that matter locally, and all three must name **one** replica.
+Init args are `(InternetIdentityFrontendInit)`. The working local configuration
+is:
 
-**Where it stops:** the page loads, the CSP is II's own policy, and a `.wasm` request is
-answered with `index.html` (`Wrong magic number: "<!DO"`). That is one path missing from the
-embedded asset map, not an empty canister. No method on this interface returns the map, so
-the next step is comparing the release's `dist/` listing against the URL the page requests —
-not a CLI probe. **No passkey ceremony has completed.**
+```text
+record {
+  backend_canister_id = principal "<II backend canister id>";
+  backend_origin = "http://<II backend canister id>.localhost:8000";
+  fetch_root_key = opt true;
+  dev_csp = opt true;
+}
+```
+
+`backend_origin` must be the **backend** canister's origin, not the frontend's:
+the frontend fetches `/.config.did.bin` from that origin. `dev_csp` is required
+because the production CSP allows `connect-src 'self' https:` and the local
+replica is plain HTTP. Install it with `dfx` (the recipe CLI cannot deploy a
+released wasm):
+
+```bash
+yes | dfx canister install <II frontend canister id> \
+  --network http://127.0.0.1:8000 \
+  --mode reinstall \
+  --wasm internet_identity_frontend.wasm.gz \
+  --argument '(record {
+    backend_canister_id = principal "<II backend canister id>";
+    backend_origin = "http://<II backend canister id>.localhost:8000";
+    fetch_root_key = opt true;
+    dev_csp = opt true;
+  })'
+```
+
+The app's `VITE_KOKONUT_IDENTITY_CANISTER_ID` is the **backend** canister id,
+while `VITE_KOKONUT_IDENTITY_PROVIDER_URL` is the **frontend** canister's
+`/authorize` URL. They are different canisters. AuthClient also needs the
+configured replica host and loopback root-key policy, which
+`resolveIcpAuthAgentOptions` now supplies; without it the ceremony completes and
+then fails certificate verification.
+
+**Earlier measurement, now explained.** The previous pass saw a `.wasm` request
+answered with `index.html` and stopped before a passkey ceremony. The current
+release's failing request was `/.config.did.bin`, and the cause was
+configuration, not a missing asset: `backend_origin` pointed at the frontend and
+the production CSP blocked the HTTP backend. With the arguments above, the
+passkey ceremony completed and the app restored the session after reload.
 
 ## What remains unverified
 

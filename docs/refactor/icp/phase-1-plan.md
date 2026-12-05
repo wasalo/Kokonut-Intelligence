@@ -1,9 +1,10 @@
 # Phase 1 plan — identity and canonical domain foundation
 
-**Status:** Decisions recorded 3 December 2026. Increments 1–4, 4c, 6a–6g and 7a-1
-implemented; increment 5 spike complete with a **reject** decision; **increment 6 is
-qualified, not closed**; increment 7a-2 implemented; 7a-3 in progress (local
-canister and frontend verified; the browser pass is pending); 8 is not started.
+**Status:** Decisions recorded 3 December 2026. Increments 1–4, 4c, 6a–6g,
+7a-1, 7a-2 and 7a-3 implemented; increment 5 spike complete with a **reject**
+decision; **increment 6 is qualified, not closed** (local sign-in is now
+verified; mainnet and custom-domain origin behavior remain unverified); 8 is
+not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
 create a governed organization/farm registry record. This document is the working
@@ -213,6 +214,35 @@ full Gateway workflow remains at `/operator/`. The page also drops the
 Gateway's UUID/`org_key` and active-farm-count assumptions: canister ids are
 `org-…`/`loc-…`/`farm-…`, and farm counts are totals derived from
 `list_my_farms`, never labelled active or verified.
+
+## Increment 7a-3: local replica and browser verification
+
+The local replica path is now exercised end to end. The SPA fallback was the
+first defect the browser found: the certified asset canister answered its
+default 404 for `/session` and every other client-side route, so the sign-in
+link never loaded the app. `apps/frontend/apps/control-plane/public/_redirects`
+now serves `/index.html` with a 200 for unmatched paths, with an `/assets/*` 404
+rule first so a stale bundle URL is not answered with HTML.
+
+The second defect was trust: AuthClient verified the local delegation against
+the mainnet root key. `resolveIcpAuthAgentOptions` now gives AuthClient the same
+host and loopback-only root-key policy the actor already had.
+
+Verified in the browser against the local replica:
+
+- local Internet Identity sign-in and session restore after reload;
+- the organization list from `list_my_organizations`;
+- an atomic location + first farm created through the screen;
+- the existing-location list, including total farm counts from
+  `list_my_farms`;
+- a second farm added to that existing location through `create_my_farm`.
+
+The local Internet Identity frontend also needed the correct init arguments:
+`backend_origin` is the **backend** canister origin, `dev_csp = true` allows the
+local HTTP replica, and the auth client's `identityProvider.canisterId` is the
+backend canister, not the frontend canister. The deployment procedure records
+the working configuration. Mainnet and custom-domain behavior remain
+unverified.
 
 ## Increment 8: gated by ADR-ICP-005's own text, not by scheduling
 
