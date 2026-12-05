@@ -67,7 +67,7 @@ export async function grantMember(
   principal: Principal,
   idempotencyKey: string,
 ): Promise<Membership> {
-  const role: MembershipRole = { member: null };
+  const role: MembershipRole = { Member: null };
   return unwrap(await actor.add_member(organizationId, principal, role, idempotencyKey));
 }
 
@@ -81,9 +81,9 @@ export async function revokeMember(
 }
 
 export function roleLabel(role: MembershipRole): string {
-  return "owner" in role ? "owner" : "member";
+  return "Owner" in role ? "owner" : "member";
 }
 
 export function isOwner(role: MembershipRole): boolean {
-  return "owner" in role;
+  return "Owner" in role;
 }

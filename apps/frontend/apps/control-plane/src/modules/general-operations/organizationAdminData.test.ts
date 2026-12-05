@@ -60,7 +60,7 @@ describe("organization administration reads", () => {
 
   it("reads an organization and the caller's membership", async () => {
     const org = organization("org-1", "Adelphi");
-    const member = membership(ALICE, { owner: null });
+    const member = membership(ALICE, { Owner: null });
     const actor = actorWith({
       get_my_organization: async () => ({ Ok: org }),
       get_my_membership: async () => ({ Ok: member }),
@@ -71,9 +71,9 @@ describe("organization administration reads", () => {
   });
 
   it("follows principal cursors through the member directory", async () => {
-    const owner = membership(ALICE, { owner: null });
-    const bob = membership(BOB, { member: null });
-    const carol = membership(CAROL, { member: null });
+    const owner = membership(ALICE, { Owner: null });
+    const bob = membership(BOB, { Member: null });
+    const carol = membership(CAROL, { Member: null });
     const actor = actorWith({
       list_organization_members: async (_organization: string, cursor: [] | [Principal]) => {
         if (cursor.length === 0) {
@@ -98,7 +98,7 @@ describe("membership writes", () => {
   it("grants the member role, never ownership", async () => {
     let captured: { organization: string; principal: Principal; role: MembershipRole; key: string } | null =
       null;
-    const granted = membership(BOB, { member: null });
+    const granted = membership(BOB, { Member: null });
     const actor = actorWith({
       add_member: async (
         organizationId: string,
@@ -115,14 +115,14 @@ describe("membership writes", () => {
     expect(captured).toEqual({
       organization: "org-1",
       principal: BOB,
-      role: { member: null },
+      role: { Member: null },
       key: "grant-key-0001",
     });
   });
 
   it("revokes the named principal", async () => {
     let captured: { organization: string; principal: Principal; key: string } | null = null;
-    const revoked = membership(BOB, { member: null });
+    const revoked = membership(BOB, { Member: null });
     const actor = actorWith({
       revoke_membership: async (organizationId: string, principal: Principal, key: string) => {
         captured = { organization: organizationId, principal, key };
@@ -151,9 +151,9 @@ describe("membership writes", () => {
 
 describe("role labels", () => {
   it("distinguishes owner from member", () => {
-    expect(roleLabel({ owner: null })).toBe("owner");
-    expect(roleLabel({ member: null })).toBe("member");
-    expect(isOwner({ owner: null })).toBe(true);
-    expect(isOwner({ member: null })).toBe(false);
+    expect(roleLabel({ Owner: null })).toBe("owner");
+    expect(roleLabel({ Member: null })).toBe("member");
+    expect(isOwner({ Owner: null })).toBe(true);
+    expect(isOwner({ Member: null })).toBe(false);
   });
 });
