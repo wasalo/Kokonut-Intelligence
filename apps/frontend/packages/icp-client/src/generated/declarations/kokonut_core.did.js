@@ -10,8 +10,8 @@ import { IDL } from '@icp-sdk/core/candid';
 
 export const idlFactory = ({ IDL }) => {
   const MembershipRole = IDL.Variant({
-    'member' : IDL.Null,
-    'owner' : IDL.Null,
+    'Member' : IDL.Null,
+    'Owner' : IDL.Null,
   });
   const Membership = IDL.Record({
     'role' : MembershipRole,
