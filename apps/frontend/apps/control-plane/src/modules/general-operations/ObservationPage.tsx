@@ -4,6 +4,11 @@ import { Principal } from "@icp-sdk/core/principal";
 import type { Farm, Location, Organization } from "@kokonut/icp-client";
 
 import { useIcpSessionContext } from "../auth/IcpSessionProvider";
+import {
+  createEncryptedObservation,
+  decryptObservationSource,
+  getEncryptedObservationPayload,
+} from "./encryptedObservationData";
 import { listFarms, listLocations, listOrganizations } from "./farmRegistryData";
 import {
   CoreErrorFailure,
@@ -46,6 +51,10 @@ function shortPrincipal(principal: Principal): string {
   return text.length <= 15 ? text : `${text.slice(0, 8)}…${text.slice(-5)}`;
 }
 
+function isEncryptedObservation(observation: ObservationRecord): boolean {
+  return observation.source.startsWith("enc:v1:");
+}
+
 export function ObservationPage() {
   const { state: sessionState, actor, restoring, configured } = useIcpSessionContext();
   const signedIn = sessionState.status === "signed-in";
@@ -68,6 +77,7 @@ export function ObservationPage() {
   const [capturedAt, setCapturedAt] = useState("");
   const [publicConsent, setPublicConsent] = useState(false);
   const [publicSummary, setPublicSummary] = useState("");
+  const [encryptSource, setEncryptSource] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -75,6 +85,15 @@ export function ObservationPage() {
   const [reviewReason, setReviewReason] = useState("");
   const [reviewing, setReviewing] = useState<"verify" | "reject" | null>(null);
   const [reviewError, setReviewError] = useState("");
+  const [decryptingId, setDecryptingId] = useState<string | null>(null);
+  const [decrypted, setDecrypted] = useState<{
+    observationId: string;
+    source: string;
+  } | null>(null);
+  const [decryptFailure, setDecryptFailure] = useState<{
+    observationId: string;
+    message: string;
+  } | null>(null);
   const createAttempt = useRef<IdempotencyAttempt | null>(null);
   const submitAttempts = useRef(new Map<string, IdempotencyAttempt>());
   const reviewAttempts = useRef(new Map<string, IdempotencyAttempt>());
@@ -99,6 +118,14 @@ export function ObservationPage() {
     selectedObservation !== null &&
     caller !== null &&
     canReviewObservation(selectedObservation, caller);
+  const selectedDecryptedSource =
+    decrypted !== null && decrypted.observationId === selectedObservation?.id
+      ? decrypted.source
+      : null;
+  const selectedDecryptError =
+    decryptFailure !== null && decryptFailure.observationId === selectedObservation?.id
+      ? decryptFailure.message
+      : "";
 
   useEffect(() => {
     if (!actor || !signedIn) {
@@ -233,9 +260,11 @@ export function ObservationPage() {
         farmId: selectedFarm.id,
         ...fields,
         capturedAtNs: timestamp.toString(),
+        encrypted: encryptSource,
       });
       createAttempt.current = current;
-      const created = await createObservation(
+      const create = encryptSource ? createEncryptedObservation : createObservation;
+      const created = await create(
         actor,
         selectedOrganization.id,
         selectedLocation.id,
@@ -246,10 +275,14 @@ export function ObservationPage() {
       createAttempt.current = null;
       setObservations((currentObservations) => [...currentObservations, created]);
       setSelectedObservationId(created.id);
+      if (encryptSource) {
+        setDecrypted({ observationId: created.id, source: source.trim() });
+      }
       setSource("");
       setCapturedAt("");
       setPublicConsent(false);
       setPublicSummary("");
+      setEncryptSource(false);
     } catch (error) {
       setCreateError(errorMessage(error));
     } finally {
@@ -321,6 +354,27 @@ export function ObservationPage() {
       setReviewError(errorMessage(error));
     } finally {
       setReviewing(null);
+    }
+  }
+
+  async function handleDecrypt() {
+    if (!actor || !selectedObservation) return;
+    const observationId = selectedObservation.id;
+    const organizationId = selectedObservation.organizationId;
+    setDecryptingId(observationId);
+    setDecryptFailure(null);
+    try {
+      const payload = await getEncryptedObservationPayload(
+        actor,
+        organizationId,
+        observationId,
+      );
+      const decryptedSource = await decryptObservationSource(actor, organizationId, payload);
+      setDecrypted({ observationId, source: decryptedSource });
+    } catch (error) {
+      setDecryptFailure({ observationId, message: errorMessage(error) });
+    } finally {
+      setDecryptingId(null);
     }
   }
 
@@ -425,7 +479,7 @@ export function ObservationPage() {
                   aria-pressed={observation.id === selectedObservationId}
                   onClick={() => setSelectedObservationId(observation.id)}
                 >
-                  {observation.id} · {observation.status} · {observation.source}
+                  {observation.id} · {observation.status} · {isEncryptedObservation(observation) ? "encrypted source" : observation.source}
                 </button>
               </li>
             ))}
@@ -440,7 +494,17 @@ export function ObservationPage() {
           {selectedObservation ? (
             <dl className="location-setup__result">
               <div><dt>Status</dt><dd>{selectedObservation.status}</dd></div>
-              <div><dt>Source</dt><dd>{selectedObservation.source}</dd></div>
+              <div>
+                <dt>Source</dt>
+                <dd>
+                  {isEncryptedObservation(selectedObservation)
+                    ? selectedDecryptedSource ?? "Encrypted source; decrypt below"
+                    : selectedObservation.source}
+                </dd>
+              </div>
+              {isEncryptedObservation(selectedObservation) ? (
+                <div><dt>Ciphertext marker</dt><dd><code>{selectedObservation.source}</code></dd></div>
+              ) : null}
               <div><dt>Captured</dt><dd>{formatTimestamp(selectedObservation.capturedAtNs)}</dd></div>
               <div><dt>Created by</dt><dd title={selectedObservation.createdBy.toText()}>{shortPrincipal(selectedObservation.createdBy)}</dd></div>
               <div><dt>Submitted by</dt><dd>{selectedObservation.submittedBy ? shortPrincipal(selectedObservation.submittedBy) : "not submitted"}</dd></div>
@@ -451,6 +515,32 @@ export function ObservationPage() {
           ) : (
             <p className="location-setup__help">Select an observation to see its lifecycle.</p>
           )}
+          {selectedObservation && isEncryptedObservation(selectedObservation) ? (
+            <div className="location-setup__form">
+              <h4>Private evidence</h4>
+              <p className="location-setup__help">
+                The source is encrypted in the browser. Decryption requires the
+                authorized vetKey path and verifies the plaintext digest.
+              </p>
+              {selectedDecryptedSource ? (
+                <p role="status">Decrypted locally for this view.</p>
+              ) : (
+                <div className="location-setup__actions">
+                  <button
+                    type="button"
+                    className="button-link"
+                    disabled={decryptingId === selectedObservation.id}
+                    onClick={() => void handleDecrypt()}
+                  >
+                    {decryptingId === selectedObservation.id ? "Decrypting…" : "Decrypt source"}
+                  </button>
+                </div>
+              )}
+              {selectedDecryptError ? (
+                <p className="location-setup__alert" role="alert">{selectedDecryptError}</p>
+              ) : null}
+            </div>
+          ) : null}
         </article>
       </div>
 
@@ -603,7 +693,22 @@ export function ObservationPage() {
                   maxLength={512}
                 />
                 <span className="location-setup__help">
-                  A short private source reference, not the evidence file itself.
+                  A short source reference. Encrypt it when it must remain private.
+                </span>
+              </div>
+              <div className="location-setup__field">
+                <label htmlFor="observation-encrypt-source">
+                  <input
+                    id="observation-encrypt-source"
+                    type="checkbox"
+                    checked={encryptSource}
+                    onChange={(event) => setEncryptSource(event.target.checked)}
+                  />
+                  Encrypt the source with the vetKeys prototype
+                </label>
+                <span className="location-setup__help">
+                  Uses the test key path. Do not submit personal or confidential
+                  evidence until recovery and independent review are accepted.
                 </span>
               </div>
             </div>
