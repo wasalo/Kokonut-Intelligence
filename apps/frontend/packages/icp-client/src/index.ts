@@ -16,6 +16,7 @@ export {
   type Location,
   type LocationFarmSetup,
   type LocationFarmSetupInput,
+  type LocationInput,
   type LocationPage,
   type Membership,
   type MembershipPage,
