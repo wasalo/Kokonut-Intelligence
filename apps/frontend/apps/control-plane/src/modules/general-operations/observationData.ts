@@ -4,6 +4,7 @@ import type {
   KokonutCoreActor,
   Observation,
   ObservationInput,
+  ObservationRework,
   ObservationStatus,
   PublicObservation,
 } from "@kokonut/icp-client";
@@ -17,7 +18,12 @@ import {
   unwrap,
 } from "./locationSetupData";
 
-export type ObservationLifecycleState = "draft" | "submitted" | "verified" | "rejected";
+export type ObservationLifecycleState =
+  | "draft"
+  | "submitted"
+  | "verified"
+  | "rejected"
+  | "rework";
 
 // UI-ready records: no Candid option tuples, result variants or snake_case
 // fields leak into components. Principals and nanosecond timestamps retain
@@ -52,6 +58,17 @@ export interface PublicObservationRecord {
   reviewedAtNs: bigint;
 }
 
+export interface ObservationReworkRecord {
+  organizationId: string;
+  observationId: string;
+  reason: string;
+  actor: Principal;
+  occurredAtNs: bigint;
+  previousReviewer: Principal | null;
+  previousReviewedAtNs: bigint | null;
+  previousReviewReason: string | null;
+}
+
 export interface ObservationDraftFields {
   source: string;
   capturedAtNs: bigint;
@@ -63,6 +80,7 @@ function lifecycleState(status: ObservationStatus): ObservationLifecycleState {
   if ("Draft" in status) return "draft";
   if ("Submitted" in status) return "submitted";
   if ("Verified" in status) return "verified";
+  if ("Rework" in status) return "rework";
   return "rejected";
 }
 
@@ -226,4 +244,55 @@ export function canReviewObservation(
   caller: Principal,
 ): boolean {
   return observation.status === "submitted" && observation.createdBy.toText() !== caller.toText();
+}
+
+function toObservationReworkRecord(rework: ObservationRework): ObservationReworkRecord {
+  return {
+    organizationId: rework.organization_id,
+    observationId: rework.observation_id,
+    reason: rework.reason,
+    actor: rework.actor,
+    occurredAtNs: rework.occurred_at_ns,
+    previousReviewer: fromCandidOpt(rework.previous_reviewer),
+    previousReviewedAtNs: fromCandidOpt(rework.previous_reviewed_at_ns),
+    previousReviewReason: fromCandidOpt(rework.previous_review_reason),
+  };
+}
+
+export async function getObservationRework(
+  actor: KokonutCoreActor,
+  organizationId: string,
+  observationId: string,
+): Promise<ObservationReworkRecord | null> {
+  try {
+    return toObservationReworkRecord(
+      unwrap(await actor.get_my_observation_rework(organizationId, observationId)),
+    );
+  } catch (error) {
+    if (error instanceof CoreErrorFailure && "NotFound" in error.core) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function reworkObservation(
+  actor: KokonutCoreActor,
+  organizationId: string,
+  observationId: string,
+  source: string,
+  reason: string,
+  idempotencyKey: string,
+): Promise<ObservationRecord> {
+  return toObservationRecord(
+    unwrap(
+      await actor.rework_observation(
+        organizationId,
+        observationId,
+        source.trim(),
+        reason.trim(),
+        idempotencyKey,
+      ),
+    ),
+  );
 }

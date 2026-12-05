@@ -156,15 +156,12 @@ async function deriveVetKey(
   );
 }
 
-export async function createEncryptedObservation(
+export async function encryptObservationPayloadForUpload(
   actor: KokonutCoreActor,
   organizationId: string,
-  locationId: string,
-  farmId: string,
-  fields: ObservationDraftFields,
-  idempotencyKey: string,
-): Promise<ObservationRecord> {
-  const payloadId = globalThis.crypto.randomUUID();
+  payloadId: string,
+  source: string,
+): Promise<EncryptedSourcePayload> {
   const transport = TransportSecretKey.random();
   const encryptedKey = unwrap(
     await actor.derive_observation_payload_key_for_upload(
@@ -175,8 +172,20 @@ export async function createEncryptedObservation(
   );
   const vetKey = await deriveVetKey(actor, organizationId, payloadId, transport, encryptedKey);
   const keyMaterial = await vetKey.asDerivedKeyMaterial();
-  const encrypted = await encryptObservationSourceWithKey(
-    keyMaterial,
+  return encryptObservationSourceWithKey(keyMaterial, organizationId, payloadId, source);
+}
+
+export async function createEncryptedObservation(
+  actor: KokonutCoreActor,
+  organizationId: string,
+  locationId: string,
+  farmId: string,
+  fields: ObservationDraftFields,
+  idempotencyKey: string,
+): Promise<ObservationRecord> {
+  const payloadId = globalThis.crypto.randomUUID();
+  const encrypted = await encryptObservationPayloadForUpload(
+    actor,
     organizationId,
     payloadId,
     fields.source,
@@ -245,4 +254,42 @@ export async function decryptObservationSource(
     plaintextDigest: payload.plaintextDigest,
     ciphertext: payload.ciphertext,
   });
+}
+
+export async function reworkEncryptedObservation(
+  actor: KokonutCoreActor,
+  observation: ObservationRecord,
+  source: string,
+  reason: string,
+  idempotencyKey: string,
+): Promise<ObservationRecord> {
+  const payloadId = globalThis.crypto.randomUUID();
+  const encrypted = await encryptObservationPayloadForUpload(
+    actor,
+    observation.organizationId,
+    payloadId,
+    source,
+  );
+  const input: EncryptedObservationInput = {
+    organization_id: observation.organizationId,
+    location_id: observation.locationId,
+    farm_id: observation.farmId,
+    captured_at_ns: observation.capturedAtNs,
+    public_consent: observation.publicConsent,
+    public_summary:
+      observation.publicSummary === null ? [] : [observation.publicSummary],
+    payload_id: payloadId,
+    plaintext_digest: encrypted.plaintextDigest,
+    ciphertext: encrypted.ciphertext,
+  };
+  return toObservationRecord(
+    unwrap(
+      await actor.rework_encrypted_observation(
+        observation.id,
+        input,
+        reason.trim(),
+        idempotencyKey,
+      ),
+    ),
+  );
 }
