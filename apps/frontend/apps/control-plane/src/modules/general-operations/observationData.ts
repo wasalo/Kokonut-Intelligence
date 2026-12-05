@@ -66,7 +66,7 @@ function lifecycleState(status: ObservationStatus): ObservationLifecycleState {
   return "rejected";
 }
 
-function toObservationRecord(observation: Observation): ObservationRecord {
+export function toObservationRecord(observation: Observation): ObservationRecord {
   return {
     id: observation.id,
     organizationId: observation.organization_id,
