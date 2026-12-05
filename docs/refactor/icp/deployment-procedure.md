@@ -171,6 +171,27 @@ the [Phase 2 plan](phase-2-plan.md).
 The temporary verification harness was removed, and the disposable local
 canister state was not promoted.
 
+### Phase 2 offline field capture verification — 5 December 2026
+
+The `/field/capture` route was exercised against the same local replica:
+
+- the registry choices were loaded and cached for the signed-in principal;
+- with the browser in offline mode, a capture against a cached farm was saved
+  to the IndexedDB queue with its `field-create-<uuid>` and
+  `field-submit-<uuid>` keys visible;
+- the queued record survived the harness's failed offline navigation
+  (`ERR_INTERNET_DISCONNECTED`) in IndexedDB; after reconnecting and
+  reloading, the same create key was displayed and the capture auto-synced;
+- the receipt showed `Submitted`, the observation id, one attempt and no error;
+- a manual `Sync now` reported `The queue is up to date`, and the observation
+  list contained exactly one `Offline rain gauge 1` record.
+
+The harness's offline mode blocks the full document request, so an offline
+HTTP reload itself was not accepted. Queue survival was verified across the
+failed offline navigation and the subsequent connected reload, while the
+IndexedDB-backed Vitest suite covers every create/submit retry boundary with
+the original keys.
+
 ## `icp canister call` prompts and has no flag to suppress it
 
 1.9.0 prints `Do you want to send this message? [y/N]` and, without a terminal,
