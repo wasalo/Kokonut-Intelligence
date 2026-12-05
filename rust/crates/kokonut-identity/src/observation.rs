@@ -13,6 +13,13 @@ pub const MAX_SOURCE_BYTES: usize = 512;
 pub const MAX_PUBLIC_SUMMARY_BYTES: usize = 512;
 pub const MAX_REVIEW_REASON_BYTES: usize = 512;
 
+/// Versioned domain separators for the encrypted-evidence prototype. The
+/// key name is deliberately a test key: this is not a production key policy.
+pub const OBSERVATION_PAYLOAD_CONTEXT: &[u8] = b"kokonut-observation-payload-v1";
+pub const OBSERVATION_PAYLOAD_KEY_NAME: &str = "test_key_1";
+pub const ENCRYPTED_OBSERVATION_ALGORITHM: &str = "vetkd-aes256-gcm-v1";
+pub const MAX_ENCRYPTED_CIPHERTEXT_BYTES: usize = 2048;
+
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum ObservationStatus {
     Draft,
@@ -30,6 +37,28 @@ pub struct ObservationInput {
     pub captured_at_ns: u64,
     pub public_consent: bool,
     pub public_summary: Option<String>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EncryptedObservationInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub farm_id: String,
+    pub captured_at_ns: u64,
+    pub public_consent: bool,
+    pub public_summary: Option<String>,
+    pub payload_id: String,
+    pub plaintext_digest: String,
+    pub ciphertext: Vec<u8>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EncryptedObservationPayload {
+    pub payload_id: String,
+    pub algorithm: String,
+    pub ciphertext: Vec<u8>,
+    pub plaintext_digest: String,
+    pub ciphertext_digest: String,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -144,6 +173,34 @@ pub fn observation_digest(
     hex_digest(&hasher.finalize())
 }
 
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    hex_digest(&hasher.finalize())
+}
+
+/// Deterministic vetKD input for one encrypted payload. The context is supplied
+/// separately to the management canister and is already domain-separated.
+pub fn observation_payload_key_input(organization_id: &str, payload_id: &str) -> Vec<u8> {
+    format!("{organization_id}/{payload_id}").into_bytes()
+}
+
+/// Idempotency token for an encrypted create. The observation evidence digest
+/// already binds the ciphertext digest and metadata; this adds the payload id
+/// and the client-computed plaintext digest.
+pub fn encrypted_observation_request_digest(
+    evidence_digest: &str,
+    payload_id: &str,
+    plaintext_digest: &str,
+) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"kokonut-encrypted-observation-request-v1");
+    for value in [evidence_digest, payload_id, plaintext_digest] {
+        hasher.update((value.len() as u64).to_be_bytes());
+        hasher.update(value.as_bytes());
+    }
+    hex_digest(&hasher.finalize())
+}
 impl NewObservation {
     pub fn validate(
         source: &str,
@@ -292,5 +349,27 @@ mod tests {
         );
         assert!(validate_review_reason(" ").is_err());
         assert!(validate_review_reason(&"x".repeat(MAX_REVIEW_REASON_BYTES + 1)).is_err());
+    }
+
+    #[test]
+    fn encrypted_payload_inputs_are_scoped_and_domain_separated() {
+        assert_eq!(
+            observation_payload_key_input("org-1", "payload-1"),
+            b"org-1/payload-1".to_vec()
+        );
+        assert_ne!(
+            observation_payload_key_input("org-1", "payload-1"),
+            observation_payload_key_input("org-2", "payload-1")
+        );
+        let digest = encrypted_observation_request_digest("evidence", "payload-1", "plain");
+        assert_eq!(digest.len(), 64);
+        assert_ne!(
+            digest,
+            encrypted_observation_request_digest("evidence", "payload-2", "plain")
+        );
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
     }
 }

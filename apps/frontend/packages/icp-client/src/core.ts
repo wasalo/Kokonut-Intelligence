@@ -14,6 +14,8 @@ export type {
   // canister in increments 4 and 4c and never re-exported here. Nothing noticed because no
   // consumer named them yet; a UI that calls `get_my_location` cannot be written without
   // them, since the alternative is reaching into the generated declarations.
+  EncryptedObservationInput,
+  EncryptedObservationPayload,
   Farm,
   FarmInput,
   FarmPage,
@@ -35,6 +37,8 @@ export type {
   Profile,
   PublicObservation,
   ResultAuditPage,
+  ResultBlob,
+  ResultEncryptedObservationPayload,
   ResultFarm,
   ResultFarmPage,
   ResultLocation,

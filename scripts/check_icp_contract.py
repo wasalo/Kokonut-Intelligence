@@ -87,7 +87,7 @@ def parse_rust_methods(source: str) -> dict[str, str]:
     """Return {function name: 'query' | 'update'} for exported canister methods."""
     pattern = re.compile(
         r"#\[(?P<attr>(?:ic_cdk::)?(?:query|update))\]\s*"
-        r"(?:pub\s+)?fn\s+(?P<name>[a-z_][a-z0-9_]*)\s*\(",
+        r"(?:pub\s+)?(?:async\s+)?fn\s+(?P<name>[a-z_][a-z0-9_]*)\s*\(",
         re.MULTILINE,
     )
     methods: dict[str, str] = {}
