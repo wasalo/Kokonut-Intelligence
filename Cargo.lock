@@ -1398,6 +1398,7 @@ dependencies = [
  "ciborium",
  "kokonut-storage",
  "serde",
+ "sha2",
 ]
 
 [[package]]

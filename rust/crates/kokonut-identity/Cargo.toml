@@ -9,3 +9,4 @@ candid.workspace = true
 ciborium.workspace = true
 kokonut-storage = { path = "../kokonut-storage" }
 serde.workspace = true
+sha2.workspace = true

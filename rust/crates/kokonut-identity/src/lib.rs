@@ -1,3 +1,4 @@
+pub mod observation;
 pub mod registry;
 
 use candid::Principal;
@@ -71,6 +72,7 @@ pub enum AuditSubjectKind {
     Farm,
     /// Recorded for subjects the writer could not classify. Migration never
     /// guesses a kind it cannot derive deterministically.
+    Observation,
     Other,
 }
 
@@ -108,6 +110,13 @@ impl AuditSubject {
     pub fn farm(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::Farm,
+            id: id.into(),
+        }
+    }
+
+    pub fn observation(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Observation,
             id: id.into(),
         }
     }
