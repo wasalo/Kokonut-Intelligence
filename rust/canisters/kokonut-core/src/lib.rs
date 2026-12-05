@@ -95,7 +95,7 @@ pub struct Organization {
     pub created_at_ns: u64,
 }
 
-#[derive(CandidType, Deserialize, Debug)]
+#[derive(CandidType, Deserialize, Debug, Clone, Eq, PartialEq)]
 pub struct Membership {
     pub organization_id: String,
     pub principal_id: Principal,
@@ -103,6 +103,25 @@ pub struct Membership {
     /// actually has, so a reader cannot mistake a string for authority.
     pub role: MembershipRole,
     pub created_at_ns: u64,
+}
+
+/// A bounded page of an organization's members.
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct MembershipPage {
+    pub entries: Vec<Membership>,
+    pub next_after_principal: Option<Principal>,
+    /// How many stored records the call examined to build this page.
+    pub scanned: u32,
+}
+
+/// The membership a revocation removed, kept so a replay returns the same
+/// record after the membership itself is gone.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct MembershipRevokedReceipt {
+    organization_id: String,
+    principal_id: Principal,
+    role: MembershipRole,
+    created_at_ns: u64,
 }
 
 #[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
@@ -1677,6 +1696,151 @@ fn add_member(
         now,
     )?;
     Ok(to_membership(granted))
+}
+
+/// Reads one page of an organization's members.
+///
+/// The key range is the organization's own `{organization_id}:` prefix, so a
+/// membership in another tenant is absent from the scanned space rather than
+/// fetched and then rejected. Only a caller that may manage members can read
+/// the directory: membership is organization-private, and a member's own
+/// record is already available through `get_my_membership`.
+#[update]
+fn list_organization_members(
+    organization_id: String,
+    after_principal: Option<Principal>,
+    limit: Option<u16>,
+) -> ApiResult<MembershipPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_members(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let prefix = format!("{organization_id}:");
+    let start = match after_principal {
+        Some(principal) => RangeBound::Excluded(membership_key(&organization_id, principal)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = MEMBERSHIPS.with(|memberships| {
+        memberships
+            .borrow()
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<StoredMembership>(&bytes.0).map(to_membership))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_principal = if has_more {
+        entries.last().map(|membership| membership.principal_id)
+    } else {
+        None
+    };
+    Ok(MembershipPage {
+        entries,
+        next_after_principal,
+        scanned,
+    })
+}
+
+/// Revokes a non-owner membership in one organization.
+///
+/// The owner is `organization.owner`, not a row this method can remove: a
+/// revoked owner would keep every capability through the organization record
+/// while the UI claimed otherwise. Ownership transfer is a separate reviewed
+/// flow, so the request is refused with that reason.
+///
+/// Revocation is idempotent. The receipt stores the removed membership, so a
+/// replay returns the same record after the membership itself is gone; a
+/// different target under the same key is a conflict.
+#[update]
+fn revoke_membership(
+    organization_id: String,
+    principal: Principal,
+    idempotency_key: String,
+) -> ApiResult<Membership> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+
+    let organization = load_organization(&organization_id)?;
+    let caller_membership = load_membership(&organization_id, caller)?;
+    if !may_manage_members(caller, &organization, caller_membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    if principal == Principal::anonymous() {
+        return Err(CoreError::InvalidInput(
+            "an anonymous principal cannot hold a membership".to_owned(),
+        ));
+    }
+    if principal == organization.owner {
+        return Err(CoreError::InvalidInput(
+            "the recorded owner cannot be revoked: ownership transfer is a separate reviewed flow"
+                .to_owned(),
+        ));
+    }
+
+    let receipt_key = receipt_key("revoke_member", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: MembershipRevokedReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id || receipt.principal_id != principal {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(Membership {
+            organization_id: receipt.organization_id,
+            principal_id: receipt.principal_id,
+            role: receipt.role,
+            created_at_ns: receipt.created_at_ns,
+        });
+    }
+
+    let target = load_membership(&organization_id, principal)?.ok_or(CoreError::NotFound)?;
+    let receipt = MembershipRevokedReceipt {
+        organization_id: organization_id.clone(),
+        principal_id: principal,
+        role: target.role,
+        created_at_ns: target.created_at_ns,
+    };
+    let receipt_bytes = encode_record(&receipt)?;
+    let now = api::time();
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: "member_revoked".to_owned(),
+        subject: AuditSubject::membership(format!("{organization_id}/{}", principal.to_text())),
+        occurred_at_ns: now,
+    };
+    let audit_bytes = encode_record(&audit)?;
+
+    // Every fallible operation is complete. The rest is the atomic write set.
+    MEMBERSHIPS.with(|memberships| {
+        memberships
+            .borrow_mut()
+            .remove(&membership_key(&organization_id, principal));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+
+    Ok(to_membership(target))
 }
 
 #[cfg(test)]

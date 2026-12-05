@@ -166,6 +166,15 @@ export interface Membership {
     organization_id: string;
     principal_id: Principal;
 }
+/**
+ * A bounded page of an organization's members. `next_after_principal` is the
+ * cursor to pass back, or null at the end.
+ */
+export interface MembershipPage {
+    next_after_principal?: Principal;
+    scanned: number;
+    entries: Array<Membership>;
+}
 export interface Organization {
     id: string;
     owner: Principal;
@@ -235,6 +244,13 @@ export type ResultMembership = {
     __kind__: "Err";
     Err: CoreError;
 };
+export type ResultMembershipPage = {
+    __kind__: "Ok";
+    Ok: MembershipPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+};
 export type ResultOrganization = {
     __kind__: "Ok";
     Ok: Organization;
@@ -283,10 +299,12 @@ export interface kokonut_coreInterface {
     list_my_locations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultLocationPage>;
     list_my_organizations(arg0: string | null, arg1: number | null): Promise<ResultOrganizationPage>;
     list_organization_audit(arg0: string, arg1: bigint | null, arg2: number | null): Promise<ResultAuditPage>;
+    list_organization_members(arg0: string, arg1: Principal | null, arg2: number | null): Promise<ResultMembershipPage>;
+    revoke_membership(arg0: string, arg1: Principal, arg2: string): Promise<ResultMembership>;
     storage_state(): Promise<StorageState>;
     whoami(): Promise<Principal>;
 }
-import type { AuditEntry as _AuditEntry, AuditPage as _AuditPage, CoreError as _CoreError, Farm as _Farm, FarmPage as _FarmPage, FarmSetupInput as _FarmSetupInput, Location as _Location, LocationFarmSetup as _LocationFarmSetup, LocationFarmSetupInput as _LocationFarmSetupInput, LocationInput as _LocationInput, LocationPage as _LocationPage, Membership as _Membership, MembershipRole as _MembershipRole, Organization as _Organization, OrganizationPage as _OrganizationPage, Profile as _Profile, ResultAuditPage as _ResultAuditPage, ResultFarm as _ResultFarm, ResultFarmPage as _ResultFarmPage, ResultLocation as _ResultLocation, ResultLocationFarmSetup as _ResultLocationFarmSetup, ResultLocationPage as _ResultLocationPage, ResultMembership as _ResultMembership, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultProfile as _ResultProfile, StorageState as _StorageState } from "./declarations/kokonut_core.did";
+import type { AuditEntry as _AuditEntry, AuditPage as _AuditPage, CoreError as _CoreError, Farm as _Farm, FarmPage as _FarmPage, FarmSetupInput as _FarmSetupInput, Location as _Location, LocationFarmSetup as _LocationFarmSetup, LocationFarmSetupInput as _LocationFarmSetupInput, LocationInput as _LocationInput, LocationPage as _LocationPage, Membership as _Membership, MembershipPage as _MembershipPage, MembershipRole as _MembershipRole, Organization as _Organization, OrganizationPage as _OrganizationPage, Profile as _Profile, ResultAuditPage as _ResultAuditPage, ResultFarm as _ResultFarm, ResultFarmPage as _ResultFarmPage, ResultLocation as _ResultLocation, ResultLocationFarmSetup as _ResultLocationFarmSetup, ResultLocationPage as _ResultLocationPage, ResultMembership as _ResultMembership, ResultMembershipPage as _ResultMembershipPage, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultProfile as _ResultProfile, StorageState as _StorageState } from "./declarations/kokonut_core.did";
 export class Kokonut_core implements kokonut_coreInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async add_member(arg0: string, arg1: Principal, arg2: MembershipRole, arg3: string): Promise<ResultMembership> {
@@ -353,9 +371,17 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.list_organization_audit(arg0, to_candid_opt_n28(arg1), to_candid_opt_n29(arg2));
         return from_candid_ResultAuditPage_n30(result);
     }
+    async list_organization_members(arg0: string, arg1: Principal | null, arg2: number | null): Promise<ResultMembershipPage> {
+        const result = await this.actor.list_organization_members(arg0, to_candid_opt_n49(arg1), to_candid_opt_n29(arg2));
+        return from_candid_ResultMembershipPage_n50(result);
+    }
+    async revoke_membership(arg0: string, arg1: Principal, arg2: string): Promise<ResultMembership> {
+        const result = await this.actor.revoke_membership(arg0, arg1, arg2);
+        return from_candid_ResultMembership_n2(result);
+    }
     async storage_state(): Promise<StorageState> {
         const result = await this.actor.storage_state();
-        return from_candid_StorageState_n49(result);
+        return from_candid_StorageState_n56(result);
     }
     async whoami(): Promise<Principal> {
         const result = await this.actor.whoami();
@@ -379,6 +405,9 @@ function from_candid_LocationPage_n42(value: _LocationPage): LocationPage {
 }
 function from_candid_Location_n15(value: _Location): Location {
     return from_candid_record_n16(value);
+}
+function from_candid_MembershipPage_n52(value: _MembershipPage): MembershipPage {
+    return from_candid_record_n53(value);
 }
 function from_candid_MembershipRole_n6(value: _MembershipRole): MembershipRole {
     return "member" in value ? MembershipRole.member : "owner" in value ? MembershipRole.owner : value;
@@ -407,6 +436,9 @@ function from_candid_ResultLocationPage_n40(value: _ResultLocationPage): ResultL
 function from_candid_ResultLocation_n13(value: _ResultLocation): ResultLocation {
     return from_candid_variant_n14(value);
 }
+function from_candid_ResultMembershipPage_n50(value: _ResultMembershipPage): ResultMembershipPage {
+    return from_candid_variant_n51(value);
+}
 function from_candid_ResultMembership_n2(value: _ResultMembership): ResultMembership {
     return from_candid_variant_n3(value);
 }
@@ -419,13 +451,16 @@ function from_candid_ResultOrganization_n26(value: _ResultOrganization): ResultO
 function from_candid_ResultProfile_n24(value: _ResultProfile): ResultProfile {
     return from_candid_variant_n25(value);
 }
-function from_candid_StorageState_n49(value: _StorageState): StorageState {
-    return from_candid_record_n50(value);
+function from_candid_StorageState_n56(value: _StorageState): StorageState {
+    return from_candid_record_n57(value);
 }
 function from_candid_opt_n17(value: [] | [string]): string | null {
     return value.length === 0 ? null : value[0];
 }
 function from_candid_opt_n34(value: [] | [bigint]): bigint | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_opt_n54(value: [] | [Principal]): Principal | null {
     return value.length === 0 ? null : value[0];
 }
 function from_candid_record_n16(value: {
@@ -557,7 +592,22 @@ function from_candid_record_n5(value: {
         principal_id: value.principal_id
     };
 }
-function from_candid_record_n50(value: {
+function from_candid_record_n53(value: {
+    next_after_principal: [] | [Principal];
+    scanned: number;
+    entries: Array<_Membership>;
+}): {
+    next_after_principal?: Principal;
+    scanned: number;
+    entries: Array<Membership>;
+} {
+    return {
+        next_after_principal: record_opt_to_undefined(from_candid_opt_n54(value.next_after_principal)),
+        scanned: value.scanned,
+        entries: from_candid_vec_n55(value.entries)
+    };
+}
+function from_candid_record_n57(value: {
     current_record_version: number;
     migrated_through_sequence: [] | [bigint];
     first_supported_version: number;
@@ -765,6 +815,25 @@ function from_candid_variant_n46(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
+function from_candid_variant_n51(value: {
+    Ok: _MembershipPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: MembershipPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_MembershipPage_n52(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
 function from_candid_variant_n8(value: {
     UnsupportedRecordVersion: number;
 } | {
@@ -827,6 +896,9 @@ function from_candid_variant_n8(value: {
 function from_candid_vec_n44(value: Array<_Location>): Array<Location> {
     return value.map((x)=>from_candid_Location_n15(x));
 }
+function from_candid_vec_n55(value: Array<_Membership>): Array<Membership> {
+    return value.map((x)=>from_candid_Membership_n4(x));
+}
 function to_candid_LocationFarmSetupInput_n18(value: LocationFarmSetupInput): _LocationFarmSetupInput {
     return to_candid_record_n19(value);
 }
@@ -847,6 +919,9 @@ function to_candid_opt_n29(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_opt_n35(value: string | null): [] | [string] {
+    return value === null ? candid_none() : candid_some(value);
+}
+function to_candid_opt_n49(value: Principal | null): [] | [Principal] {
     return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_record_n12(value: {
