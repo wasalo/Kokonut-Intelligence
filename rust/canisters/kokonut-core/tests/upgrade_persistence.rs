@@ -20,7 +20,8 @@ use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
     CoreError, FarmPage, FarmSetupInput, LocationFarmSetup, LocationFarmSetupInput, LocationPage,
-    Membership, MembershipRole, Organization, OrganizationPage, Profile, StorageState,
+    Membership, MembershipPage, MembershipRole, Organization, OrganizationPage, Profile,
+    StorageState,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -1480,9 +1481,40 @@ fn add_member(
     update::<ApiResult<Membership>>(pic, canister, caller, "add_member", payload)
 }
 
+fn list_organization_members(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_principal: Option<Principal>,
+    limit: Option<u16>,
+) -> ApiResult<MembershipPage> {
+    let payload = encode_args((organization_id.to_owned(), after_principal, limit)).unwrap();
+    update::<ApiResult<MembershipPage>>(pic, canister, caller, "list_organization_members", payload)
+}
+
+fn revoke_membership(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    principal: Principal,
+    key: &str,
+) -> ApiResult<Membership> {
+    let payload = encode_args((organization_id.to_owned(), principal, key.to_owned())).unwrap();
+    update::<ApiResult<Membership>>(pic, canister, caller, "revoke_membership", payload)
+}
+
 fn owner_role_refusal() -> CoreError {
     CoreError::InvalidInput(
         "the owner role is not grantable: ownership transfer is a separate reviewed flow"
+            .to_owned(),
+    )
+}
+
+fn owner_revocation_refusal() -> CoreError {
+    CoreError::InvalidInput(
+        "the recorded owner cannot be revoked: ownership transfer is a separate reviewed flow"
             .to_owned(),
     )
 }
@@ -2570,4 +2602,363 @@ fn an_atomic_setup_is_scoped_to_one_organization_in_both_directions() {
         CoreError::NotFound,
         "a read-only member must not create a setup",
     );
+}
+
+// ---------------------------------------------------------------------------
+// Increment 7b: organization membership administration
+// ---------------------------------------------------------------------------
+
+#[test]
+fn an_owner_lists_and_revokes_a_membership() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location) =
+        owner_organization_and_location(&pic, canister, b"members-a", "Adelphi", "members");
+    let bob = user(b"members-b");
+    create_profile(&pic, canister, bob);
+    let granted = add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "members-key-0001",
+    )
+    .expect("the owner grants a membership");
+
+    let page = list_organization_members(&pic, canister, alice, &organization.id, None, None)
+        .expect("the owner lists members");
+    assert_eq!(page.entries.len(), 2);
+    assert!(page.entries.iter().any(|entry| entry.principal_id == alice));
+    assert!(page.entries.iter().any(|entry| entry.principal_id == bob));
+
+    let revoked = revoke_membership(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        "members-key-0002",
+    )
+    .expect("the owner revokes the member");
+    assert_same_membership(&revoked, &granted, "revocation returns the removed record");
+
+    assert_refused(
+        get_membership(&pic, canister, bob, &organization.id),
+        CoreError::NotFound,
+        "the revoked membership is gone",
+    );
+    assert_refused(
+        get_organization(&pic, canister, bob, &organization.id),
+        CoreError::NotFound,
+        "the revoked member cannot read the organization",
+    );
+    assert_refused(
+        get_location(&pic, canister, bob, &organization.id, &location.id),
+        CoreError::NotFound,
+        "the revoked member cannot read the registry",
+    );
+
+    let after = list_organization_members(&pic, canister, alice, &organization.id, None, None)
+        .expect("the owner lists members after revocation");
+    assert_eq!(after.entries.len(), 1);
+    assert_eq!(after.entries[0].principal_id, alice);
+
+    // Positive control: the owner's own access is unchanged.
+    assert_eq!(
+        get_organization(&pic, canister, alice, &organization.id)
+            .expect("the owner still reads")
+            .id,
+        organization.id
+    );
+    let audit = my_audit(&pic, canister, alice, None, None).expect("the owner reads its audit");
+    assert!(
+        audit
+            .entries
+            .iter()
+            .any(|entry| entry.action == "member_revoked"),
+        "revocation must be audited"
+    );
+}
+
+#[test]
+fn a_member_cannot_list_or_revoke_members() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location) =
+        owner_organization_and_location(&pic, canister, b"memberdir-a", "Adelphi", "memberdir");
+    let bob = user(b"memberdir-b");
+    create_profile(&pic, canister, bob);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "memberdir-key-0001",
+    )
+    .expect("the owner grants a membership");
+
+    assert_refused(
+        list_organization_members(&pic, canister, bob, &organization.id, None, None),
+        CoreError::NotFound,
+        "a member must not read the member directory",
+    );
+    assert_refused(
+        revoke_membership(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            alice,
+            "memberdir-key-0002",
+        ),
+        CoreError::NotFound,
+        "a member must not revoke the owner",
+    );
+    assert_refused(
+        revoke_membership(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            bob,
+            "memberdir-key-0003",
+        ),
+        CoreError::NotFound,
+        "a member must not revoke itself",
+    );
+
+    // Positive controls: the member can still read the registry, and the owner
+    // can still read the directory.
+    assert_eq!(
+        get_location(&pic, canister, bob, &organization.id, &location.id)
+            .expect("the member keeps its read access"),
+        location
+    );
+    assert_eq!(
+        list_organization_members(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner reads the directory")
+            .entries
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn revocation_is_scoped_to_one_organization_in_both_directions() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, adelphi) =
+        owner_with_organization(&pic, canister, b"revscope-a", "Adelphi", "revscope-0001");
+    let (bob, kisumu) =
+        owner_with_organization(&pic, canister, b"revscope-b", "Kisumu", "revscope-0002");
+    let dave = user(b"revscope-d");
+    create_profile(&pic, canister, dave);
+    add_member(
+        &pic,
+        canister,
+        bob,
+        &kisumu.id,
+        dave,
+        MembershipRole::Member,
+        "revscope-0003",
+    )
+    .expect("bob grants dave membership in Kisumu");
+
+    assert_refused(
+        revoke_membership(&pic, canister, alice, &kisumu.id, dave, "revscope-0004"),
+        CoreError::NotFound,
+        "a foreign organization must not revoke a membership",
+    );
+    assert_refused(
+        revoke_membership(&pic, canister, bob, &adelphi.id, alice, "revscope-0005"),
+        CoreError::NotFound,
+        "a foreign owner must not be revoked",
+    );
+    assert_refused(
+        revoke_membership(
+            &pic,
+            canister,
+            alice,
+            "org-ffffffffffffffff",
+            dave,
+            "revscope-0006",
+        ),
+        CoreError::NotFound,
+        "a missing organization must not revoke a membership",
+    );
+
+    // Positive control: the actual owner can revoke, and the other tenant is
+    // untouched.
+    let revoked = revoke_membership(&pic, canister, bob, &kisumu.id, dave, "revscope-0007")
+        .expect("bob revokes dave in his own organization");
+    assert_eq!(revoked.principal_id, dave);
+    assert_eq!(
+        list_organization_members(&pic, canister, alice, &adelphi.id, None, None)
+            .expect("alice's directory is unchanged")
+            .entries
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn revocation_replays_one_receipt_and_rejects_a_changed_request() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"revidem-a", "Adelphi", "revidem-0001");
+    let bob = user(b"revidem-b");
+    let carol = user(b"revidem-c");
+    create_profile(&pic, canister, bob);
+    create_profile(&pic, canister, carol);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "revidem-0002",
+    )
+    .expect("grant bob");
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        carol,
+        MembershipRole::Member,
+        "revidem-0003",
+    )
+    .expect("grant carol");
+
+    let revoked = revoke_membership(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        "revidem-key-0001",
+    )
+    .expect("revoke bob");
+    let replay = revoke_membership(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        "revidem-key-0001",
+    )
+    .expect("the replay returns the same record");
+    assert_same_membership(&replay, &revoked, "revocation replay");
+
+    assert_refused(
+        revoke_membership(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            carol,
+            "revidem-key-0001",
+        ),
+        CoreError::IdempotencyConflict,
+        "the same key for a different principal is a different request",
+    );
+    assert_eq!(
+        get_membership(&pic, canister, carol, &organization.id)
+            .expect("carol is still a member")
+            .principal_id,
+        carol
+    );
+}
+
+#[test]
+fn the_recorded_owner_cannot_be_revoked() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"revowner-a", "Adelphi", "revowner-0001");
+
+    assert_refused(
+        revoke_membership(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            alice,
+            "revowner-0002",
+        ),
+        owner_revocation_refusal(),
+        "the owner cannot revoke the record that makes it owner",
+    );
+
+    let membership = get_membership(&pic, canister, alice, &organization.id)
+        .expect("the owner membership is still present");
+    assert_eq!(membership.role, MembershipRole::Owner);
+    assert_eq!(
+        get_organization(&pic, canister, alice, &organization.id)
+            .expect("the owner still reads")
+            .owner,
+        alice
+    );
+}
+
+#[test]
+fn member_lists_page_with_a_stable_cursor() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) = owner_with_organization(
+        &pic,
+        canister,
+        b"memberpage-a",
+        "Adelphi",
+        "memberpage-0001",
+    );
+    let bob = user(b"memberpage-b");
+    let carol = user(b"memberpage-c");
+    create_profile(&pic, canister, bob);
+    create_profile(&pic, canister, carol);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "memberpage-0002",
+    )
+    .expect("grant bob");
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        carol,
+        MembershipRole::Member,
+        "memberpage-0003",
+    )
+    .expect("grant carol");
+
+    let mut seen = Vec::new();
+    let mut cursor = None;
+    for _ in 0..4 {
+        let page =
+            list_organization_members(&pic, canister, alice, &organization.id, cursor, Some(1))
+                .expect("a member page");
+        assert_eq!(page.entries.len(), 1);
+        seen.push(page.entries[0].principal_id);
+        match page.next_after_principal {
+            Some(next) => cursor = Some(next),
+            None => break,
+        }
+    }
+
+    assert_eq!(seen.len(), 3);
+    assert!(seen.contains(&alice));
+    assert!(seen.contains(&bob));
+    assert!(seen.contains(&carol));
 }

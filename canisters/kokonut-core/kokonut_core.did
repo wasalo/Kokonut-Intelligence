@@ -27,6 +27,16 @@ type Membership = record {
   created_at_ns : nat64;
 };
 
+type ResultMembershipPage = variant { Ok : MembershipPage; Err : CoreError };
+
+// A bounded page of an organization's members. `next_after_principal` is the
+// cursor to pass back, or null at the end.
+type MembershipPage = record {
+  entries : vec Membership;
+  next_after_principal : opt principal;
+  scanned : nat32;
+};
+
 // Create requests are named records, not positional arguments: `country` and `region`
 // are both free text at this boundary, so a positional call lets them be swapped with no
 // type error. Named fields make that a mismatch a caller can see.
@@ -161,6 +171,8 @@ service : {
   get_my_organization : (text) -> (ResultOrganization);
   get_my_membership : (text) -> (ResultMembership);
   add_member : (text, principal, MembershipRole, text) -> (ResultMembership);
+  list_organization_members : (text, opt principal, opt nat16) -> (ResultMembershipPage);
+  revoke_membership : (text, principal, text) -> (ResultMembership);
   create_my_location : (LocationInput, text) -> (ResultLocation);
   get_my_location : (text, text) -> (ResultLocation);
   create_my_farm : (FarmInput, text) -> (ResultFarm);

@@ -138,6 +138,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : OrganizationPage,
     'Err' : CoreError,
   });
+  const MembershipPage = IDL.Record({
+    'next_after_principal' : IDL.Opt(IDL.Principal),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Membership),
+  });
+  const ResultMembershipPage = IDL.Variant({
+    'Ok' : MembershipPage,
+    'Err' : CoreError,
+  });
   const StorageState = IDL.Record({
     'current_record_version' : IDL.Nat16,
     'migrated_through_sequence' : IDL.Opt(IDL.Nat64),
@@ -196,6 +205,16 @@ export const idlFactory = ({ IDL }) => {
     'list_organization_audit' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
         [ResultAuditPage],
+        [],
+      ),
+    'list_organization_members' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Principal), IDL.Opt(IDL.Nat16)],
+        [ResultMembershipPage],
+        [],
+      ),
+    'revoke_membership' : IDL.Func(
+        [IDL.Text, IDL.Principal, IDL.Text],
+        [ResultMembership],
         [],
       ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),

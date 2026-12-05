@@ -105,6 +105,15 @@ export interface Membership {
   'principal_id' : Principal,
 }
 /**
+ * A bounded page of an organization's members. `next_after_principal` is the
+ * cursor to pass back, or null at the end.
+ */
+export interface MembershipPage {
+  'next_after_principal' : [] | [Principal],
+  'scanned' : number,
+  'entries' : Array<Membership>,
+}
+/**
  * `member` is reads-only: it may see the organization, its own membership and the
  * registry, and may not change records, read the audit log, or grant a membership.
  */
@@ -143,6 +152,8 @@ export type ResultLocationFarmSetup = { 'Ok' : LocationFarmSetup } |
 export type ResultLocationPage = { 'Ok' : LocationPage } |
   { 'Err' : CoreError };
 export type ResultMembership = { 'Ok' : Membership } |
+  { 'Err' : CoreError };
+export type ResultMembershipPage = { 'Ok' : MembershipPage } |
   { 'Err' : CoreError };
 export type ResultOrganization = { 'Ok' : Organization } |
   { 'Err' : CoreError };
@@ -193,6 +204,14 @@ export interface _SERVICE {
   'list_organization_audit' : ActorMethod<
     [string, [] | [bigint], [] | [number]],
     ResultAuditPage
+  >,
+  'list_organization_members' : ActorMethod<
+    [string, [] | [Principal], [] | [number]],
+    ResultMembershipPage
+  >,
+  'revoke_membership' : ActorMethod<
+    [string, Principal, string],
+    ResultMembership
   >,
   'storage_state' : ActorMethod<[], StorageState>,
   'whoami' : ActorMethod<[], Principal>,
