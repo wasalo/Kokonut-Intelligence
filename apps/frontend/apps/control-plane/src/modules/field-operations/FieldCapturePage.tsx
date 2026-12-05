@@ -20,6 +20,7 @@ import {
   cachedRegistryScope,
   cacheRegistryScope,
   loadFieldRegistryCache,
+  isRecordedOwner,
   type FieldRegistryFarm,
   type FieldRegistryLocation,
   type FieldRegistryOrganization,
@@ -80,6 +81,8 @@ export function FieldCapturePage() {
 
   const selectedOrganization =
     organizations.find((organization) => organization.id === selectedOrganizationId) ?? null;
+  const callerCanManage =
+    selectedOrganization !== null && isRecordedOwner(selectedOrganization, principal);
   const selectedLocation = locations.find((location) => location.id === locationId) ?? null;
   const farmsAtLocation = farms.filter((farm) => farm.location_id === locationId);
   const selectedFarm = farmsAtLocation.find((farm) => farm.id === farmId) ?? null;
@@ -137,6 +140,8 @@ export function FieldCapturePage() {
       setFarms([]);
       return;
     }
+    setCaptures([]);
+    setQueueLoaded(false);
     const cached = loadFieldRegistryCache(window.localStorage, principal);
     setOrganizations(cached.organizations);
     setSelectedOrganizationId((selected) =>
@@ -166,11 +171,16 @@ export function FieldCapturePage() {
       .then((loaded) => {
         if (!active) return;
         cacheOrganizations(window.localStorage, principal, loaded);
-        setOrganizations(loaded);
+        const visibleOrganizations = loaded.map((organization) => ({
+          id: organization.id,
+          name: organization.name,
+          owner: organization.owner.toText(),
+        }));
+        setOrganizations(visibleOrganizations);
         setSelectedOrganizationId((selected) =>
-          loaded.some((organization) => organization.id === selected)
+          visibleOrganizations.some((organization) => organization.id === selected)
             ? selected
-            : loaded[0]?.id ?? "",
+            : visibleOrganizations[0]?.id ?? "",
         );
       })
       .catch((error: unknown) => {
@@ -251,7 +261,7 @@ export function FieldCapturePage() {
 
   async function handleQueueCapture(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!signedIn || !selectedOrganization || !selectedLocation || !selectedFarm) return;
+    if (!signedIn || !callerCanManage || !selectedOrganization || !selectedLocation || !selectedFarm) return;
     const timestamp = capturedAtNs(capturedAt);
     if (timestamp === null) {
       setSaveError("Enter a valid capture date and time.");
@@ -357,7 +367,8 @@ export function FieldCapturePage() {
       {registryError ? <p role="alert">{registryError}</p> : null}
       {registryLoading ? <p role="status">Refreshing registry choices…</p> : null}
 
-      <form className="farm-activity-draft-form" onSubmit={(event) => void handleQueueCapture(event)}>
+      {callerCanManage ? (
+        <form className="farm-activity-draft-form" onSubmit={(event) => void handleQueueCapture(event)}>
         <h3>Capture an observation</h3>
         <p className="lead">
           The capture is saved to the local queue first. When online, this screen
@@ -465,6 +476,19 @@ export function FieldCapturePage() {
           >
             {saving ? "Saving…" : "Save to offline queue"}
           </button>
+        </div>
+        </form>
+      ) : (
+        <p className="migration-note" role="note">
+          This principal can read this organization's evidence but cannot create a
+          capture. Only the recorded owner may create and submit drafts in this
+          slice. Sync receipts remain available below.
+        </p>
+      )}
+
+      <section aria-labelledby="capture-queue-heading">
+        <div className="field-actions">
+          <h3 id="capture-queue-heading">Local queue and sync receipts</h3>
           <button
             className="secondary-action"
             type="button"
@@ -474,10 +498,6 @@ export function FieldCapturePage() {
             {syncing ? "Syncing…" : "Sync now"}
           </button>
         </div>
-      </form>
-
-      <section aria-labelledby="capture-queue-heading">
-        <h3 id="capture-queue-heading">Local queue and sync receipts</h3>
         {!queueLoaded ? <p role="status">Loading the local queue…</p> : null}
         {queueLoaded && captures.length === 0 ? (
           <p>No captures are queued in this browser for this principal.</p>

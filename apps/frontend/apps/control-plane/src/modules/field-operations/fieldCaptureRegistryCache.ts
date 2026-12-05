@@ -1,6 +1,7 @@
 export interface FieldRegistryOrganization {
   id: string;
   name: string;
+  owner: string;
 }
 
 export interface FieldRegistryLocation {
@@ -22,6 +23,13 @@ export interface CachedRegistryScope {
 export interface FieldRegistryCache {
   organizations: FieldRegistryOrganization[];
   scopes: Record<string, CachedRegistryScope>;
+}
+
+export function isRecordedOwner(
+  organization: FieldRegistryOrganization,
+  principal: string,
+): boolean {
+  return organization.owner === principal;
 }
 
 function cacheKey(principal: string): string {
@@ -66,12 +74,16 @@ export function saveFieldRegistryCache(
 export function cacheOrganizations(
   storage: Storage,
   principal: string,
-  organizations: FieldRegistryOrganization[],
+  organizations: Array<{ id: string; name: string; owner: string | { toText(): string } }>,
 ): FieldRegistryCache {
   const cache = loadFieldRegistryCache(storage, principal);
   const next = {
     ...cache,
-    organizations: organizations.map(({ id, name }) => ({ id, name })),
+    organizations: organizations.map(({ id, name, owner }) => ({
+      id,
+      name,
+      owner: typeof owner === "string" ? owner : owner.toText(),
+    })),
   };
   saveFieldRegistryCache(storage, principal, next);
   return next;

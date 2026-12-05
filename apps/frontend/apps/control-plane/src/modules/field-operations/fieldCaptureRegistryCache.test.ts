@@ -8,6 +8,7 @@ import {
   cachedRegistryScope,
   cacheRegistryScope,
   emptyFieldRegistryCache,
+  isRecordedOwner,
   loadFieldRegistryCache,
 } from "./fieldCaptureRegistryCache";
 
@@ -73,13 +74,21 @@ describe("field registry cache", () => {
     cacheRegistryScope(storage, "alice", "org-1", { locations: [location], farms: [farm] });
 
     const loaded = loadFieldRegistryCache(storage, "alice");
-    expect(loaded.organizations).toEqual([{ id: "org-1", name: "Adelphi" }]);
+    expect(loaded.organizations).toEqual([
+      { id: "org-1", name: "Adelphi", owner: owner.toText() },
+    ]);
     expect(cachedRegistryScope(loaded, "org-1")).toEqual({
       locations: [{ id: "loc-1", name: "Adelphi" }],
       farms: [{ id: "farm-1", location_id: "loc-1", name: "Adelphi Farm" }],
     });
     expect(loadFieldRegistryCache(storage, "bob")).toEqual(emptyFieldRegistryCache());
     expect(cachedRegistryScope(loaded, "org-missing")).toEqual({ locations: [], farms: [] });
+  });
+
+  it("distinguishes the recorded owner from a review-only member", () => {
+    const cached = cacheOrganizations(memoryStorage(), "alice", [organization]);
+    expect(isRecordedOwner(cached.organizations[0], owner.toText())).toBe(true);
+    expect(isRecordedOwner(cached.organizations[0], other.toText())).toBe(false);
   });
 
   it("updates one scope without discarding another", () => {
