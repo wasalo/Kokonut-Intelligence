@@ -279,8 +279,8 @@ export interface StorageState {
     migration_target_version: number;
 }
 export enum MembershipRole {
-    member = "member",
-    owner = "owner"
+    Member = "Member",
+    Owner = "Owner"
 }
 export interface kokonut_coreInterface {
     add_member(arg0: string, arg1: Principal, arg2: MembershipRole, arg3: string): Promise<ResultMembership>;
@@ -410,7 +410,7 @@ function from_candid_MembershipPage_n52(value: _MembershipPage): MembershipPage 
     return from_candid_record_n53(value);
 }
 function from_candid_MembershipRole_n6(value: _MembershipRole): MembershipRole {
-    return "member" in value ? MembershipRole.member : "owner" in value ? MembershipRole.owner : value;
+    return "Member" in value ? MembershipRole.Member : "Owner" in value ? MembershipRole.Owner : value;
 }
 function from_candid_Membership_n4(value: _Membership): Membership {
     return from_candid_record_n5(value);
@@ -906,10 +906,10 @@ function to_candid_LocationInput_n11(value: LocationInput): _LocationInput {
     return to_candid_record_n12(value);
 }
 function to_candid_MembershipRole_n1(value: MembershipRole): _MembershipRole {
-    return value == MembershipRole.member ? {
-        member: null
-    } : value == MembershipRole.owner ? {
-        owner: null
+    return value == MembershipRole.Member ? {
+        Member: null
+    } : value == MembershipRole.Owner ? {
+        Owner: null
     } : value;
 }
 function to_candid_opt_n28(value: bigint | null): [] | [bigint] {

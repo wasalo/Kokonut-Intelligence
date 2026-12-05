@@ -114,11 +114,14 @@ export interface MembershipPage {
   'entries' : Array<Membership>,
 }
 /**
- * `member` is reads-only: it may see the organization, its own membership and the
+ * `Member` is reads-only: it may see the organization, its own membership and the
  * registry, and may not change records, read the audit log, or grant a membership.
+ * Variant names are capitalized because they are the Rust enum's Candid names;
+ * the previous lowercase spelling did not match the wire format and made every
+ * membership read fail to decode in the generated TypeScript bindings.
  */
-export type MembershipRole = { 'member' : null } |
-  { 'owner' : null };
+export type MembershipRole = { 'Member' : null } |
+  { 'Owner' : null };
 export interface Organization {
   'id' : string,
   'owner' : Principal,
