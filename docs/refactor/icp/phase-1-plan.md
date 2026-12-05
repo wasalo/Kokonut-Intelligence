@@ -1,10 +1,10 @@
 # Phase 1 plan — identity and canonical domain foundation
 
 **Status:** Decisions recorded 3 December 2026. Increments 1–4, 4c, 6a–6g,
-7a-1, 7a-2 and 7a-3 implemented; increment 5 spike complete with a **reject**
+7a-1, 7a-2, 7a-3 and 7b implemented; increment 5 spike complete with a **reject**
 decision; **increment 6 is qualified, not closed** (local sign-in is now
-verified; mainnet and custom-domain origin behavior remain unverified); 8 is
-not started.
+verified; mainnet and custom-domain origin behavior remain unverified); 7c and
+8 are not started.
 
 Phase 1's outcome is that a user can authenticate, receive a Kokonut identity and
 create a governed organization/farm registry record. This document is the working
@@ -243,6 +243,34 @@ local HTTP replica, and the auth client's `identityProvider.canisterId` is the
 backend canister, not the frontend canister. The deployment procedure records
 the working configuration. Mainnet and custom-domain behavior remain
 unverified.
+
+## Increment 7b: organization and membership administration
+
+7b adds the organization half of the administration surface. The backend adds
+`list_organization_members` and `revoke_membership`, both owner-only through the
+existing `ManageMembers` capability. The list scans only the organization's
+membership key prefix and pages by principal. Revocation is idempotent, audited
+as `member_revoked`, and refuses the recorded owner: `organization.owner` is the
+authority, so removing that membership row would not remove ownership and would
+only make the UI lie.
+
+The screen creates and lists organizations, shows the caller's role, lists
+members, grants the `Member` role, and revokes it. It uses the same shared
+session/actor and typed data-layer pattern as Location Setup, with per-attempt
+idempotency keys for create, grant and revoke.
+
+**A pre-existing contract bug surfaced here.** Rust encodes `MembershipRole` as
+`Owner`/`Member`, while the hand-maintained `.did` declared lowercase
+`owner`/`member`. The generated TypeScript bindings therefore rejected every
+membership read. The `.did` now matches the wire format, and the browser pass
+verified role decoding, organization creation, member grant and revocation.
+
+Verified in the browser against the local replica:
+
+- the organization list and the caller's owner role;
+- creating an organization;
+- granting a membership to another principal;
+- revoking that membership and seeing the directory return to owner-only.
 
 ## Increment 8: gated by ADR-ICP-005's own text, not by scheduling
 
