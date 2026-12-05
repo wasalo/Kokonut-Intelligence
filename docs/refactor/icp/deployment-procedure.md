@@ -145,6 +145,32 @@ This also verifies the distinction between the setup and registry flows:
 `create_my_location` for a location without a farm and `create_my_farm` for the
 follow-up farm write.
 
+### Phase 2 observation and evidence verification — 5 December 2026
+
+The observation backend, data layer and `/ops/observations` screen were deployed
+with the local Internet Identity provider. The verified path was:
+
+- an organization owner created a consented observation draft with a location,
+  farm, source, capture time and public summary, then submitted it for review;
+- a distinct local principal held the organization's `Member` role and verified
+  the observation with a review reason;
+- the owner browser then showed the verified lifecycle and the public
+  projection card;
+- an anonymous agent read `get_public_observation` and received only the
+  allowlisted summary, evidence digest, review timestamp and scoped IDs. The
+  private source, creator and reviewer were absent.
+
+The owner create/submit/public-card path was exercised through the browser.
+The independent review was submitted directly to the local replica by the
+second principal. Creating a second local Internet Identity browser profile
+requires an interactive passkey, so the member UI was not counted as a second
+browser acceptance pass; its reviewer-control predicate is covered by Vitest
+and the canister authorization by PocketIC. That boundary is also recorded in
+the [Phase 2 plan](phase-2-plan.md).
+
+The temporary verification harness was removed, and the disposable local
+canister state was not promoted.
+
 ## `icp canister call` prompts and has no flag to suppress it
 
 1.9.0 prints `Do you want to send this message? [y/N]` and, without a terminal,
