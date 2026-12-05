@@ -45,27 +45,27 @@ export function describeCoreError(error: CoreError): string {
   return "The canister could not complete the request. Try again.";
 }
 
-function unwrap<T>(result: { Ok: T } | { Err: CoreError }): T {
+export function unwrap<T>(result: { Ok: T } | { Err: CoreError }): T {
   if ("Err" in result) {
     throw new CoreErrorFailure(result.Err);
   }
   return result.Ok;
 }
 
-function toCandidOpt<T>(value: T | null): [] | [T] {
+export function toCandidOpt<T>(value: T | null): [] | [T] {
   return value === null ? [] : [value];
 }
 
-function fromCandidOpt<T>(value: [] | [T]): T | null {
+export function fromCandidOpt<T>(value: [] | [T]): T | null {
   return value.length === 0 ? null : value[0];
 }
 
-async function collectPages<T>(
-  fetchPage: (cursor: string | null) => Promise<{ entries: T[]; next: string | null }>,
+export async function collectPages<T, C>(
+  fetchPage: (cursor: C | null) => Promise<{ entries: T[]; next: C | null }>,
 ): Promise<T[]> {
   const entries: T[] = [];
-  const seenCursors = new Set<string>();
-  let cursor: string | null = null;
+  const seenCursors = new Set<C>();
+  let cursor: C | null = null;
 
   do {
     if (cursor !== null) {
@@ -83,7 +83,7 @@ async function collectPages<T>(
 }
 
 export async function listOrganizations(actor: KokonutCoreActor): Promise<Organization[]> {
-  return collectPages(async (cursor) => {
+  return collectPages<Organization, string>(async (cursor) => {
     const page = unwrap(
       await actor.list_my_organizations(toCandidOpt(cursor), toCandidOpt(REGISTRY_PAGE_SIZE)),
     );
@@ -98,7 +98,7 @@ export async function listLocations(
   actor: KokonutCoreActor,
   organizationId: string,
 ): Promise<Location[]> {
-  return collectPages(async (cursor) => {
+  return collectPages<Location, string>(async (cursor) => {
     const page = unwrap(
       await actor.list_my_locations(
         organizationId,
@@ -117,7 +117,7 @@ export async function listFarms(
   actor: KokonutCoreActor,
   organizationId: string,
 ): Promise<Farm[]> {
-  return collectPages(async (cursor) => {
+  return collectPages<Farm, string>(async (cursor) => {
     const page = unwrap(
       await actor.list_my_farms(
         organizationId,
