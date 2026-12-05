@@ -44,6 +44,7 @@ export const idlFactory = ({ IDL }) => {
     'plaintext_digest' : IDL.Text,
   });
   const ObservationStatus = IDL.Variant({
+    'Rework' : IDL.Null,
     'Draft' : IDL.Null,
     'Rejected' : IDL.Null,
     'Submitted' : IDL.Null,
@@ -162,6 +163,20 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultEncryptedObservationPayload = IDL.Variant({
     'Ok' : EncryptedObservationPayload,
+    'Err' : CoreError,
+  });
+  const ObservationRework = IDL.Record({
+    'observation_id' : IDL.Text,
+    'actor' : IDL.Principal,
+    'previous_reviewed_at_ns' : IDL.Opt(IDL.Nat64),
+    'occurred_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'previous_review_reason' : IDL.Opt(IDL.Text),
+    'previous_reviewer' : IDL.Opt(IDL.Principal),
+    'reason' : IDL.Text,
+  });
+  const ResultObservationRework = IDL.Variant({
+    'Ok' : ObservationRework,
     'Err' : CoreError,
   });
   const PublicObservation = IDL.Record({
@@ -296,6 +311,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultObservation],
         [],
       ),
+    'get_my_observation_rework' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultObservationRework],
+        [],
+      ),
     'get_my_organization' : IDL.Func([IDL.Text], [ResultOrganization], []),
     'get_my_profile' : IDL.Func([], [ResultProfile], []),
     'get_observation_payload_public_key' : IDL.Func([], [ResultBlob], []),
@@ -347,6 +367,16 @@ export const idlFactory = ({ IDL }) => {
     'revoke_membership' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultMembership],
+        [],
+      ),
+    'rework_encrypted_observation' : IDL.Func(
+        [IDL.Text, EncryptedObservationInput, IDL.Text, IDL.Text],
+        [ResultObservation],
+        [],
+      ),
+    'rework_observation' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultObservation],
         [],
       ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),
