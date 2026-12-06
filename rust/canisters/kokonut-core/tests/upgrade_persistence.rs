@@ -4684,6 +4684,22 @@ fn encrypted_rework_rotates_the_payload_and_key_identity() {
     assert_eq!(reworked.status, ObservationStatus::Rework);
     assert!(reworked.source.starts_with("enc:v1:"));
     assert_ne!(reworked.source, created.source);
+    assert_refused(
+        rework_observation(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &created.id,
+            "plaintext downgrade",
+            "Attempt to bypass encrypted rework",
+            "enc-rework-downgrade-0009",
+        ),
+        CoreError::InvalidInput(
+            "encrypted observations must use the encrypted payload methods".to_owned(),
+        ),
+        "plaintext rework cannot replace an encrypted source marker",
+    );
     assert_eq!(
         get_observation_rework(&pic, canister, alice, &organization.id, &created.id)
             .expect("rework attribution")
@@ -4760,5 +4776,30 @@ fn encrypted_rework_rotates_the_payload_and_key_identity() {
             .expect("the revised public projection")
             .evidence_digest,
         reworked.evidence_digest
+    );
+}
+
+#[test]
+fn plaintext_observations_cannot_spoof_the_encrypted_source_marker() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"marker-a", "Adelphi", "marker");
+    let mut input = observation_input(&organization.id, &location.id, &farm.id, "safe source");
+    input.source =
+        "enc:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned();
+
+    assert_refused(
+        create_observation(&pic, canister, alice, input, "marker-create-0004"),
+        CoreError::InvalidInput(
+            "encrypted observations must use the encrypted payload methods".to_owned(),
+        ),
+        "a plaintext create cannot claim the encrypted marker",
+    );
+    assert!(
+        list_observations(&pic, canister, alice, &organization.id, None, None)
+            .expect("no record was created")
+            .entries
+            .is_empty()
     );
 }
