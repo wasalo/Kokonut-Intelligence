@@ -1,10 +1,11 @@
 # Phase 2 plan — Adelphi field observation and evidence lifecycle
 
 **Status:** Observation/review, offline metadata capture with encrypted local
-storage, encrypted-source prototype, rework and controller-governed vetKey
-policy slices implemented 6 December 2026. Phase 2 acceptance remains open:
-independent cryptographic review, production key/cycles approval,
-ownership-loss recovery and binary media are not complete.
+storage, encrypted-source prototype, rework, controller-governed vetKey policy
+and controller-attested recovery slices implemented 6 December 2026. Phase 2
+acceptance remains open: independent cryptographic review, production
+key/cycles approval, ownership-recovery policy approval, binary media and
+mainnet/device acceptance are not complete.
 
 ## Decisions
 
@@ -69,7 +70,7 @@ The second slice moves the offline exit criterion for metadata-only captures:
 
 ### Encrypted local queue
 
-The offline queue now protects its private fields at rest without changing the
+The offline queue protects its private fields at rest without changing the
 observation Candid contract:
 
 - A per-principal passphrase vault stores only a random salt, PBKDF2 parameters
@@ -88,7 +89,8 @@ observation Candid contract:
 - The key lives in memory only. Reload, sign-out and the explicit **Lock
   queue** action remove it; auto-sync and manual sync require an unlocked
   queue. Legacy plaintext records are encrypted in place on the first
-  successful unlock.
+  successful unlock. A capture saved during an in-flight sync requests another
+  pass rather than waiting for the next online event.
 - Sync decrypts locally and creates a standard ICP observation. This is
   encrypted *offline storage*, not the vetKeys encrypted-evidence path: after
   sync the standard observation source is visible to callers authorized by the
@@ -134,9 +136,9 @@ The lifecycle now includes `Rework`:
   Encrypted rework requires an existing encrypted payload, so an encrypted
   observation cannot be downgraded to a plaintext source by a direct call.
 
-## Production vetKey policy
+## Production vetKey policy and owner-loss recovery
 
-The policy slice is source-complete but not production-approved:
+The production-policy slice is source-complete but not production-approved:
 
 - `configure_vetkey_policy` is controller-only. It accepts `test_key_1`,
   `dfx_test_key` or `key_1`; `production_mode=true` requires `key_1`.
@@ -148,8 +150,34 @@ The policy slice is source-complete but not production-approved:
   Changing the policy resets the accounting window, and an upgrade preserves
   both policy and usage.
 
-This is local/source evidence only. Production key selection, cycle funding,
-controller custody and owner approval remain external gates.
+Recovery is explicit and controller-attested; it is not a decentralized or
+social recovery scheme:
+
+- `configure_recovery_policy` records one recovery principal per organization
+  and the SHA-256 digest of an off-chain recovery case. The private case file
+  is not stored in canister state.
+- While the policy is active, that principal can list and read observations
+  (including plaintext source where present), read encrypted payloads and
+  release payload keys for that organization only. It cannot submit, review,
+  rework or grant memberships. Clearing the policy removes access on the next
+  call.
+- `recover_organization_owner` is a separate controller action. The new owner
+  must already have a Kokonut profile; an existing membership is corrected to
+  `Owner` without resetting its history. The previous owner's membership is
+  removed, the recovery policy is cleared, and
+  `organization_owner_recovered` is audited.
+- Ownership recovery does not rewrite observation creator attribution. The
+  creator-only rework rule remains bound to the original creator, so the new
+  owner cannot revise a lost owner's rejected draft.
+- Recovery policies use appended stable-memory ID 22 and survive upgrades.
+  Tests cover controller-only configuration, read-only key/ciphertext access
+  without membership, policy clearing, cross-tenant denial in both directions,
+  old-owner removal, new-owner writes, membership-role correction and audit
+  visibility.
+
+These are local/source evidence only. Production key selection, cycle funding,
+controller custody, the off-chain recovery procedure and owner approval remain
+external gates.
 
 ## Evidence integrity, idempotency and audit
 
@@ -174,16 +202,17 @@ controller custody and owner approval remain external gates.
 
 Repository evidence at this slice:
 
-- 37 service methods.
-- 64 PocketIC tests, including the observation lifecycle, encrypted key
+- 44 service methods.
+- 69 PocketIC tests, including the observation lifecycle, encrypted key
   scoping and cross-tenant denial, encrypted payload/key rotation, rework,
   revocation, public projection gates, replay/conflict, offline queue
-  integration points, production vetKey policy/cycle budgets and upgrade
-  persistence.
-- 110 frontend Vitest tests, including observation data-layer, encrypted
+  integration points, production vetKey policy/cycle budgets, recovery
+  authorization (including plaintext source reads), ownership transfer and
+  upgrade persistence.
+- 114 frontend Vitest tests, including observation data-layer, encrypted
   payload, prepared-payload retry identity, rework, offline
-  queue/registry-cache, passphrase-vault, legacy migration and
-  production-policy data coverage.
+  queue/registry-cache, passphrase-vault, legacy migration,
+  production-policy and recovery data coverage.
 - Typecheck, `oxlint`, production build, `cargo clippy -D warnings`, Candid
   contract checks and 57 Python ICP contract tests.
 
@@ -248,13 +277,14 @@ at every boundary by the IndexedDB-backed Vitest suite.
   device identity, or binary media capture. Offline source and public summary
   are encrypted at rest, but sync creates a standard observation; the queue is
   not an end-to-end encrypted-evidence transport.
-- Production-grade vetKeys custody. `test_key_1` remains the default and the
-  controller-only `key_1` policy is source evidence only. Independent
-  cryptographic review, production key/cycles approval, owner-loss recovery
-  and mainnet evidence remain open. See the
-  [vetKeys evaluation](vetkeys-evaluation.md). The offline queue's
-  passphrase vault is a separate local-at-rest design and has not had an
-  independent cryptographic review either.
+- Production-grade vetKeys custody or an approved owner-loss recovery
+  procedure. A controller-only `key_1`/cycle policy and controller-attested
+  recovery path are implemented in source, but independent cryptographic
+  review, production key/cycles approval, controller custody, the off-chain
+  recovery procedure and owner approval remain open. See the
+  [vetKeys evaluation](vetkeys-evaluation.md).
 - `Published`, EAS, Celo, Chain Fusion, attestation or metric computation.
-- Invitations, ownership transfer, account linking/recovery, or geometry.
+- Invitations, account linking, a recovery UI, or geometry. Ownership transfer
+  exists only as the controller-attested recovery action; it is not a
+  self-service ownership-transfer flow.
 - Production/mainnet deployment, custom-domain origins, or Adelphi acceptance.
