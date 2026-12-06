@@ -14,9 +14,10 @@ use ic_stable_structures::{
 };
 use kokonut_identity::observation::{
     encrypted_observation_request_digest, observation_digest, observation_key,
-    observation_payload_key_input, sha256_hex, validate_review_reason, EncryptedObservationInput,
-    EncryptedObservationPayload, NewObservation, Observation, ObservationCreatedReceipt,
-    ObservationInput, ObservationLifecycleReceipt, ObservationPage, ObservationStatus,
+    observation_payload_key_input, observation_rework_request_digest, sha256_hex,
+    validate_review_reason, EncryptedObservationInput, EncryptedObservationPayload, NewObservation,
+    Observation, ObservationCreatedReceipt, ObservationInput, ObservationLifecycleReceipt,
+    ObservationPage, ObservationRework, ObservationReworkReceipt, ObservationStatus,
     PublicObservation, ENCRYPTED_OBSERVATION_ALGORITHM, MAX_ENCRYPTED_CIPHERTEXT_BYTES,
     OBSERVATION_PAYLOAD_CONTEXT, OBSERVATION_PAYLOAD_KEY_NAME,
 };
@@ -98,6 +99,8 @@ mod memory_id {
     // Phase 2 encrypted evidence. Appended after the observation IDs.
     pub const OBSERVATION_PAYLOADS: u8 = 17;
     pub const OBSERVATION_PAYLOAD_IDS: u8 = 18;
+    // Rework reason/attribution for the latest revision cycle.
+    pub const OBSERVATION_REWORK: u8 = 19;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -244,6 +247,9 @@ thread_local! {
     );
     static OBSERVATION_PAYLOAD_IDS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_PAYLOAD_IDS))))
+    );
+    static OBSERVATION_REWORK: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_REWORK))))
     );
 }
 
@@ -2392,6 +2398,325 @@ async fn derive_observation_payload_key(
     derive_payload_key(&organization_id, &payload.payload_id, &transport_public_key).await
 }
 
+struct PendingObservationRework {
+    observation: Observation,
+    rework: ObservationRework,
+    receipt: ObservationReworkReceipt,
+    encrypted_payload: Option<EncryptedObservationPayload>,
+}
+
+fn load_rework_target(
+    caller: Principal,
+    organization_id: &str,
+    observation_id: &str,
+) -> ApiResult<Observation> {
+    let organization = load_organization(organization_id)?;
+    let membership = load_membership(organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let observation = load_observation(organization_id, observation_id)?;
+    if observation.created_by != caller {
+        return Err(CoreError::InvalidInput(
+            "only the creator may rework this observation".to_owned(),
+        ));
+    }
+    if !matches!(
+        observation.status,
+        ObservationStatus::Rejected | ObservationStatus::Rework
+    ) {
+        return Err(CoreError::InvalidInput(
+            "only a rejected observation can enter rework".to_owned(),
+        ));
+    }
+    Ok(observation)
+}
+
+/// Applies a rejected observation's revision, its reason record, optional
+/// encrypted payload, receipt, payload-id index and audit event in one update.
+/// Payload ids are never reused, so an old key cannot be revived for a new
+/// revision by freeing the index.
+fn persist_observation_rework(
+    caller: Principal,
+    idempotency_key: &str,
+    pending: PendingObservationRework,
+) -> ApiResult<Observation> {
+    let receipt_key = receipt_key("observation_rework", caller, idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ObservationReworkReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != pending.observation.organization_id
+            || receipt.observation_id != pending.observation.id
+            || receipt.request_digest != pending.receipt.request_digest
+            || receipt.reason != pending.rework.reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return load_observation(
+            &pending.observation.organization_id,
+            &pending.observation.id,
+        );
+    }
+
+    let mut payload_index_key = None;
+    let mut payload_id_bytes = None;
+    if let Some(payload) = pending.encrypted_payload.as_ref() {
+        let key = observation_payload_index_key(
+            &pending.observation.organization_id,
+            &payload.payload_id,
+        );
+        if OBSERVATION_PAYLOAD_IDS
+            .with(|payloads| payloads.borrow().get(&key))
+            .is_some()
+        {
+            return Err(CoreError::AlreadyExists);
+        }
+        payload_id_bytes = Some(encode_record(&pending.observation.id)?);
+        payload_index_key = Some(key);
+    }
+
+    let observation_bytes = encode_record(&pending.observation)?;
+    let rework_bytes = encode_record(&pending.rework)?;
+    let receipt_bytes = encode_record(&pending.receipt)?;
+    let payload_bytes = pending
+        .encrypted_payload
+        .as_ref()
+        .map(encode_record)
+        .transpose()?;
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: "observation_rework_started".to_owned(),
+        subject: AuditSubject::observation(format!(
+            "{}/{}",
+            pending.observation.organization_id, pending.observation.id
+        )),
+        occurred_at_ns: pending.rework.occurred_at_ns,
+    };
+    let audit_bytes = encode_record(&audit)?;
+
+    OBSERVATIONS.with(|observations| {
+        observations.borrow_mut().insert(
+            observation_key(
+                &pending.observation.organization_id,
+                &pending.observation.id,
+            ),
+            StableBytes(observation_bytes),
+        );
+    });
+    OBSERVATION_REWORK.with(|rework| {
+        rework.borrow_mut().insert(
+            observation_key(
+                &pending.observation.organization_id,
+                &pending.observation.id,
+            ),
+            StableBytes(rework_bytes),
+        );
+    });
+    if pending.encrypted_payload.is_some() {
+        OBSERVATION_PAYLOADS.with(|payloads| {
+            payloads.borrow_mut().insert(
+                observation_key(
+                    &pending.observation.organization_id,
+                    &pending.observation.id,
+                ),
+                StableBytes(payload_bytes.expect("payload encoded above")),
+            );
+        });
+        OBSERVATION_PAYLOAD_IDS.with(|payloads| {
+            payloads.borrow_mut().insert(
+                payload_index_key.expect("payload index key computed above"),
+                StableBytes(payload_id_bytes.expect("payload id encoded above")),
+            );
+        });
+    }
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(pending.observation)
+}
+
+#[update]
+fn rework_observation(
+    organization_id: String,
+    observation_id: String,
+    source: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Observation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let reason = validate_review_reason(&reason)
+        .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    let mut observation = load_rework_target(caller, &organization_id, &observation_id)?;
+    let request = NewObservation::validate(
+        &source,
+        observation.captured_at_ns,
+        observation.public_consent,
+        observation.public_summary.as_deref(),
+    )
+    .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    let evidence_digest = observation_digest(
+        &organization_id,
+        &observation.location_id,
+        &observation.farm_id,
+        &request.source,
+        request.captured_at_ns,
+        request.public_consent,
+        request.public_summary.as_deref(),
+    );
+    let request_digest = observation_rework_request_digest(&evidence_digest, &reason);
+    let rework = ObservationRework {
+        organization_id: organization_id.clone(),
+        observation_id: observation_id.clone(),
+        reason: reason.clone(),
+        actor: caller,
+        occurred_at_ns: api::time(),
+        previous_reviewer: observation.reviewed_by,
+        previous_reviewed_at_ns: observation.reviewed_at_ns,
+        previous_review_reason: observation.review_reason.clone(),
+    };
+    observation.source = request.source;
+    observation.evidence_digest = evidence_digest;
+    observation.status = ObservationStatus::Rework;
+    observation.submitted_by = None;
+    observation.submitted_at_ns = None;
+    observation.reviewed_by = None;
+    observation.reviewed_at_ns = None;
+    observation.review_reason = None;
+    persist_observation_rework(
+        caller,
+        &idempotency_key,
+        PendingObservationRework {
+            observation,
+            rework,
+            receipt: ObservationReworkReceipt {
+                organization_id,
+                observation_id,
+                request_digest,
+                reason,
+            },
+            encrypted_payload: None,
+        },
+    )
+}
+
+#[update]
+fn rework_encrypted_observation(
+    observation_id: String,
+    input: EncryptedObservationInput,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Observation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    validate_payload_id(&input.payload_id)?;
+    validate_sha256_hex(&input.plaintext_digest, "plaintext_digest")?;
+    validate_ciphertext(&input.ciphertext)?;
+    let reason = validate_review_reason(&reason)
+        .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    let mut observation = load_rework_target(caller, &input.organization_id, &observation_id)?;
+    if input.location_id != observation.location_id || input.farm_id != observation.farm_id {
+        return Err(CoreError::InvalidInput(
+            "rework cannot change the observation location or farm".to_owned(),
+        ));
+    }
+    let previous_payload = load_encrypted_payload(&input.organization_id, &observation_id)?;
+    if previous_payload.payload_id == input.payload_id {
+        return Err(CoreError::InvalidInput(
+            "encrypted rework requires a fresh payload id".to_owned(),
+        ));
+    }
+
+    let ciphertext_digest = sha256_hex(&input.ciphertext);
+    let source = encrypted_source_marker(&ciphertext_digest);
+    let evidence_digest = observation_digest(
+        &input.organization_id,
+        &observation.location_id,
+        &observation.farm_id,
+        &source,
+        observation.captured_at_ns,
+        observation.public_consent,
+        observation.public_summary.as_deref(),
+    );
+    let encrypted_request = encrypted_observation_request_digest(
+        &evidence_digest,
+        &input.payload_id,
+        &input.plaintext_digest,
+    );
+    let request_digest = observation_rework_request_digest(&encrypted_request, &reason);
+    let rework = ObservationRework {
+        organization_id: input.organization_id.clone(),
+        observation_id: observation_id.clone(),
+        reason: reason.clone(),
+        actor: caller,
+        occurred_at_ns: api::time(),
+        previous_reviewer: observation.reviewed_by,
+        previous_reviewed_at_ns: observation.reviewed_at_ns,
+        previous_review_reason: observation.review_reason.clone(),
+    };
+    observation.source = source;
+    observation.evidence_digest = evidence_digest;
+    observation.status = ObservationStatus::Rework;
+    observation.submitted_by = None;
+    observation.submitted_at_ns = None;
+    observation.reviewed_by = None;
+    observation.reviewed_at_ns = None;
+    observation.review_reason = None;
+    let payload = EncryptedObservationPayload {
+        payload_id: input.payload_id,
+        algorithm: ENCRYPTED_OBSERVATION_ALGORITHM.to_owned(),
+        ciphertext: input.ciphertext,
+        plaintext_digest: input.plaintext_digest,
+        ciphertext_digest,
+    };
+    persist_observation_rework(
+        caller,
+        &idempotency_key,
+        PendingObservationRework {
+            observation,
+            rework,
+            receipt: ObservationReworkReceipt {
+                organization_id: input.organization_id,
+                observation_id,
+                request_digest,
+                reason,
+            },
+            encrypted_payload: Some(payload),
+        },
+    )
+}
+
+#[update]
+fn get_my_observation_rework(
+    organization_id: String,
+    observation_id: String,
+) -> ApiResult<ObservationRework> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let bytes = OBSERVATION_REWORK
+        .with(|rework| {
+            rework
+                .borrow()
+                .get(&observation_key(&organization_id, &observation_id))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
+}
+
 enum ObservationTransition {
     Submit,
     Verify(String),
@@ -2456,9 +2781,11 @@ fn transition_observation(
     let now = api::time();
     match next_status {
         ObservationStatus::Submitted => {
-            if observation.status != ObservationStatus::Draft {
+            if observation.status != ObservationStatus::Draft
+                && observation.status != ObservationStatus::Rework
+            {
                 return Err(CoreError::InvalidInput(
-                    "observation must be draft to submit".to_owned(),
+                    "observation must be draft or in rework to submit".to_owned(),
                 ));
             }
             observation.submitted_by = Some(caller);
@@ -2479,9 +2806,9 @@ fn transition_observation(
             observation.reviewed_at_ns = Some(now);
             observation.review_reason = review_reason.clone();
         }
-        ObservationStatus::Draft => {
+        ObservationStatus::Draft | ObservationStatus::Rework => {
             return Err(CoreError::InvalidInput(
-                "draft is not a valid transition target".to_owned(),
+                "draft and rework are not valid transition targets".to_owned(),
             ));
         }
     }

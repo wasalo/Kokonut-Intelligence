@@ -26,6 +26,7 @@ pub enum ObservationStatus {
     Submitted,
     Verified,
     Rejected,
+    Rework,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -59,6 +60,26 @@ pub struct EncryptedObservationPayload {
     pub ciphertext: Vec<u8>,
     pub plaintext_digest: String,
     pub ciphertext_digest: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ObservationRework {
+    pub organization_id: String,
+    pub observation_id: String,
+    pub reason: String,
+    pub actor: Principal,
+    pub occurred_at_ns: u64,
+    pub previous_reviewer: Option<Principal>,
+    pub previous_reviewed_at_ns: Option<u64>,
+    pub previous_review_reason: Option<String>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ObservationReworkReceipt {
+    pub organization_id: String,
+    pub observation_id: String,
+    pub request_digest: String,
+    pub reason: String,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -196,6 +217,15 @@ pub fn encrypted_observation_request_digest(
     let mut hasher = Sha256::new();
     hasher.update(b"kokonut-encrypted-observation-request-v1");
     for value in [evidence_digest, payload_id, plaintext_digest] {
+        hasher.update((value.len() as u64).to_be_bytes());
+        hasher.update(value.as_bytes());
+    }
+    hex_digest(&hasher.finalize())
+}
+pub fn observation_rework_request_digest(evidence_digest: &str, reason: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"kokonut-observation-rework-v1");
+    for value in [evidence_digest, reason] {
         hasher.update((value.len() as u64).to_be_bytes());
         hasher.update(value.as_bytes());
     }

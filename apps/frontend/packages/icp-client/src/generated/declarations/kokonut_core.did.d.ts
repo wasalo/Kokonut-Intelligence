@@ -179,11 +179,22 @@ export interface ObservationPage {
   'scanned' : number,
   'entries' : Array<Observation>,
 }
+export interface ObservationRework {
+  'observation_id' : string,
+  'actor' : Principal,
+  'previous_reviewed_at_ns' : [] | [bigint],
+  'occurred_at_ns' : bigint,
+  'organization_id' : string,
+  'previous_review_reason' : [] | [string],
+  'previous_reviewer' : [] | [Principal],
+  'reason' : string,
+}
 /**
  * Field evidence moves Draft -> Submitted -> Verified or Rejected. The creator
  * cannot review their own record; verification is independent of publication.
  */
-export type ObservationStatus = { 'Draft' : null } |
+export type ObservationStatus = { 'Rework' : null } |
+  { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Submitted' : null } |
   { 'Verified' : null };
@@ -246,6 +257,8 @@ export type ResultObservation = { 'Ok' : Observation } |
   { 'Err' : CoreError };
 export type ResultObservationPage = { 'Ok' : ObservationPage } |
   { 'Err' : CoreError };
+export type ResultObservationRework = { 'Ok' : ObservationRework } |
+  { 'Err' : CoreError };
 export type ResultOrganization = { 'Ok' : Organization } |
   { 'Err' : CoreError };
 export type ResultOrganizationPage = { 'Ok' : OrganizationPage } |
@@ -297,6 +310,10 @@ export interface _SERVICE {
   'get_my_location' : ActorMethod<[string, string], ResultLocation>,
   'get_my_membership' : ActorMethod<[string], ResultMembership>,
   'get_my_observation' : ActorMethod<[string, string], ResultObservation>,
+  'get_my_observation_rework' : ActorMethod<
+    [string, string],
+    ResultObservationRework
+  >,
   'get_my_organization' : ActorMethod<[string], ResultOrganization>,
   'get_my_profile' : ActorMethod<[], ResultProfile>,
   'get_observation_payload_public_key' : ActorMethod<[], ResultBlob>,
@@ -339,6 +356,14 @@ export interface _SERVICE {
   'revoke_membership' : ActorMethod<
     [string, Principal, string],
     ResultMembership
+  >,
+  'rework_encrypted_observation' : ActorMethod<
+    [string, EncryptedObservationInput, string, string],
+    ResultObservation
+  >,
+  'rework_observation' : ActorMethod<
+    [string, string, string, string, string],
+    ResultObservation
   >,
   'storage_state' : ActorMethod<[], StorageState>,
   'submit_observation' : ActorMethod<

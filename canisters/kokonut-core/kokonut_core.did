@@ -8,6 +8,7 @@ type ResultObservationPage = variant { Ok : ObservationPage; Err : CoreError };
 type ResultPublicObservation = variant { Ok : PublicObservation; Err : CoreError };
 type ResultBlob = variant { Ok : blob; Err : CoreError };
 type ResultEncryptedObservationPayload = variant { Ok : EncryptedObservationPayload; Err : CoreError };
+type ResultObservationRework = variant { Ok : ObservationRework; Err : CoreError };
 
 type Profile = record {
   principal_id : principal;
@@ -157,7 +158,7 @@ type ResultLocationFarmSetup = variant { Ok : LocationFarmSetup; Err : CoreError
 
 // Field evidence moves Draft -> Submitted -> Verified or Rejected. The creator
 // cannot review their own record; verification is independent of publication.
-type ObservationStatus = variant { Draft; Submitted; Verified; Rejected };
+type ObservationStatus = variant { Draft; Submitted; Verified; Rejected; Rework };
 
 type ObservationInput = record {
   organization_id : text;
@@ -218,6 +219,17 @@ type EncryptedObservationPayload = record {
   ciphertext_digest : text;
 };
 
+type ObservationRework = record {
+  organization_id : text;
+  observation_id : text;
+  reason : text;
+  actor : principal;
+  occurred_at_ns : nat64;
+  previous_reviewer : opt principal;
+  previous_reviewed_at_ns : opt nat64;
+  previous_review_reason : opt text;
+};
+
 // Deliberately excludes private source, creator, reviewer, reason and consent.
 // Available only for a verified record with explicit consent and a summary.
 type PublicObservation = record {
@@ -267,6 +279,9 @@ service : {
   list_my_farms : (text, opt text, opt nat16) -> (ResultFarmPage);
   create_observation : (ObservationInput, text) -> (ResultObservation);
   create_encrypted_observation : (EncryptedObservationInput, text) -> (ResultObservation);
+  rework_observation : (text, text, text, text, text) -> (ResultObservation);
+  rework_encrypted_observation : (text, EncryptedObservationInput, text, text) -> (ResultObservation);
+  get_my_observation_rework : (text, text) -> (ResultObservationRework);
   get_my_encrypted_observation_payload : (text, text) -> (ResultEncryptedObservationPayload);
   get_observation_payload_public_key : () -> (ResultBlob);
   derive_observation_payload_key_for_upload : (text, text, blob) -> (ResultBlob);

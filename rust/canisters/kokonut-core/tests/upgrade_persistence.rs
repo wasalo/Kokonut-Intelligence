@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::observation::{
     EncryptedObservationInput, EncryptedObservationPayload, Observation, ObservationInput,
-    ObservationPage, ObservationStatus, PublicObservation,
+    ObservationPage, ObservationRework, ObservationStatus, PublicObservation,
 };
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
@@ -3050,6 +3050,71 @@ fn review_observation(
     update::<ApiResult<Observation>>(pic, canister, caller, method, payload)
 }
 
+// One helper keeps the five-argument Candid payload readable at call sites.
+#[allow(clippy::too_many_arguments)]
+fn rework_observation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    observation_id: &str,
+    source: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Observation> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        observation_id.to_owned(),
+        source.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Observation>>(pic, canister, caller, "rework_observation", payload)
+}
+
+fn rework_encrypted_observation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    observation_id: &str,
+    input: EncryptedObservationInput,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Observation> {
+    let payload = encode_args((
+        observation_id.to_owned(),
+        input,
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Observation>>(
+        pic,
+        canister,
+        caller,
+        "rework_encrypted_observation",
+        payload,
+    )
+}
+
+fn get_observation_rework(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    observation_id: &str,
+) -> ApiResult<ObservationRework> {
+    let payload = encode_args((organization_id.to_owned(), observation_id.to_owned())).unwrap();
+    update::<ApiResult<ObservationRework>>(
+        pic,
+        canister,
+        caller,
+        "get_my_observation_rework",
+        payload,
+    )
+}
+
 fn get_observation(
     pic: &PocketIc,
     canister: Principal,
@@ -4392,4 +4457,308 @@ fn encrypted_observations_replay_safely_and_survive_upgrade() {
     )
     .expect("key release survives upgrade")
     .is_empty());
+}
+
+#[test]
+fn a_rejected_plaintext_observation_can_be_reworked_with_its_reason() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"rework-a", "Adelphi", "rework");
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"rework-b",
+        "rework-member-0004",
+    );
+    let created = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(&organization.id, &location.id, &farm.id, "unclear source"),
+        "rework-create-0005",
+    )
+    .expect("create plaintext observation");
+    submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        "rework-submit-0006",
+    )
+    .expect("submit plaintext observation");
+    review_observation(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &created.id,
+        "reject_observation",
+        "Source is ambiguous",
+        "rework-reject-0007",
+    )
+    .expect("reject plaintext observation");
+
+    let reworked = rework_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        "field notebook page 17",
+        "Clarified the source reference",
+        "rework-start-0008",
+    )
+    .expect("the creator reworks the rejected observation");
+    assert_eq!(reworked.status, ObservationStatus::Rework);
+    assert_eq!(reworked.source, "field notebook page 17");
+    assert_eq!(reworked.submitted_by, None);
+    assert_eq!(reworked.reviewed_by, None);
+    assert_eq!(reworked.review_reason, None);
+
+    let record = get_observation_rework(&pic, canister, alice, &organization.id, &created.id)
+        .expect("the owner reads the rework reason");
+    assert_eq!(record.reason, "Clarified the source reference");
+    assert_eq!(record.actor, alice);
+    assert_eq!(record.previous_reviewer, Some(bob));
+    assert_eq!(
+        record.previous_review_reason.as_deref(),
+        Some("Source is ambiguous")
+    );
+    assert_eq!(
+        get_observation_rework(&pic, canister, bob, &organization.id, &created.id)
+            .expect("a member can read rework attribution"),
+        record
+    );
+
+    assert_eq!(
+        rework_observation(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &created.id,
+            "field notebook page 17",
+            "Clarified the source reference",
+            "rework-start-0008",
+        )
+        .expect("exact rework replay returns the current record"),
+        reworked
+    );
+    assert_refused(
+        rework_observation(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &created.id,
+            "a different source",
+            "Clarified the source reference",
+            "rework-start-0008",
+        ),
+        CoreError::IdempotencyConflict,
+        "changed rework content cannot reuse the key",
+    );
+    assert_refused(
+        rework_observation(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &created.id,
+            "field notebook page 17",
+            "A different reason",
+            "rework-start-0008",
+        ),
+        CoreError::IdempotencyConflict,
+        "changed rework reason cannot reuse the key",
+    );
+    assert_refused(
+        rework_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &created.id,
+            "reviewer source",
+            "Reviewer rework",
+            "rework-reviewer-0009",
+        ),
+        CoreError::NotFound,
+        "a review-only member cannot rework the creator's observation",
+    );
+
+    let resubmitted = submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        "rework-resubmit-0010",
+    )
+    .expect("a rework can be submitted again");
+    assert_eq!(resubmitted.status, ObservationStatus::Submitted);
+    assert_eq!(resubmitted.submitted_by, Some(alice));
+    assert_eq!(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &created.id,
+            "verify_observation",
+            "Now the source is clear",
+            "rework-verify-0011",
+        )
+        .expect("the reviewer verifies the revised observation")
+        .status,
+        ObservationStatus::Verified
+    );
+}
+
+#[test]
+fn encrypted_rework_rotates_the_payload_and_key_identity() {
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) =
+        owner_with_observation_scope(&pic, canister, b"enc-rework-a", "Adelphi", "enc-rework");
+    let bob = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"enc-rework-b",
+        "enc-rework-member-0004",
+    );
+    let mut original = encrypted_input(
+        &organization.id,
+        &location.id,
+        &farm.id,
+        "payload-rework-0001",
+    );
+    original.ciphertext = vec![1u8; 80];
+    let created =
+        create_encrypted_observation(&pic, canister, alice, original, "enc-rework-create-0005")
+            .expect("create encrypted observation");
+    submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        "enc-rework-submit-0006",
+    )
+    .expect("submit encrypted observation");
+    review_observation(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &created.id,
+        "reject_observation",
+        "Ciphertext needs a clearer source",
+        "enc-rework-reject-0007",
+    )
+    .expect("reject encrypted observation");
+
+    let mut revised = encrypted_input(
+        &organization.id,
+        &location.id,
+        &farm.id,
+        "payload-rework-0002",
+    );
+    revised.ciphertext = vec![2u8; 96];
+    let reworked = rework_encrypted_observation(
+        &pic,
+        canister,
+        alice,
+        &created.id,
+        revised,
+        "Re-encrypted with a clarified source",
+        "enc-rework-start-0008",
+    )
+    .expect("the creator reworks the encrypted observation");
+    assert_eq!(reworked.status, ObservationStatus::Rework);
+    assert!(reworked.source.starts_with("enc:v1:"));
+    assert_ne!(reworked.source, created.source);
+    assert_eq!(
+        get_observation_rework(&pic, canister, alice, &organization.id, &created.id)
+            .expect("rework attribution")
+            .reason,
+        "Re-encrypted with a clarified source"
+    );
+
+    let payload = encrypted_payload(&pic, canister, alice, &organization.id, &created.id)
+        .expect("the current encrypted payload");
+    assert_eq!(payload.payload_id, "payload-rework-0002");
+    assert_eq!(payload.ciphertext, vec![2u8; 96]);
+    assert_ne!(
+        payload.ciphertext_digest,
+        created.source.trim_start_matches("enc:v1:")
+    );
+    assert!(!derive_payload_key(
+        &pic,
+        canister,
+        bob,
+        &organization.id,
+        &created.id,
+        vetkd_transport_public_key(),
+    )
+    .expect("the reviewer derives the rotated payload key")
+    .is_empty());
+
+    let mut reused = encrypted_input(
+        &organization.id,
+        &location.id,
+        &farm.id,
+        "payload-rework-0001",
+    );
+    reused.ciphertext = vec![5u8; 80];
+    assert_refused(
+        rework_encrypted_observation(
+            &pic,
+            canister,
+            alice,
+            &created.id,
+            reused,
+            "Reuse the original payload id",
+            "enc-rework-reuse-0009",
+        ),
+        CoreError::AlreadyExists,
+        "old payload ids stay reserved so their keys are never reused",
+    );
+
+    submit_observation(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        &created.id,
+        "enc-rework-resubmit-0010",
+    )
+    .expect("submit revised encrypted observation");
+    assert_eq!(
+        review_observation(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &created.id,
+            "verify_observation",
+            "The revision is sound",
+            "enc-rework-verify-0011",
+        )
+        .expect("verify revised encrypted observation")
+        .status,
+        ObservationStatus::Verified
+    );
+    assert_eq!(
+        public_observation(&pic, canister, &organization.id, &created.id)
+            .expect("the revised public projection")
+            .evidence_digest,
+        reworked.evidence_digest
+    );
 }
