@@ -243,6 +243,26 @@ Offline capture evidence on the same local replica:
   `/ops/observations` contained exactly one `Offline rain gauge 1` record. No
   duplicate was created by resubmission or retry.
 
+Orca browser verification on 6 December 2026:
+
+- Orca's embedded browser opened the local `/field/capture` route in the
+  existing signed-in local session. The pre-existing `Offline rain gauge 1`
+  record was still in IndexedDB from the metadata-only preview.
+- Creating the encrypted queue migrated that record in place. IndexedDB then
+  held `encryptedPayload` with only `ciphertext` and `iv`, no `source` property
+  and `publicSummary: null`. The vault record held only `version`, `salt`,
+  `iterations` and `verifier`; the passphrase was not in `localStorage`.
+- A wrong passphrase was rejected with `The queue passphrase is incorrect or
+  the vault is corrupt.` Locking hid the source and disabled sync; the correct
+  passphrase restored the source and capture form.
+- A fresh capture with a public summary was saved while the browser was
+  offline. Its IndexedDB record had a 195-byte ciphertext, a 12-byte IV, no
+  plaintext source and no plaintext public summary. The test record was then
+  removed and the browser returned online.
+- The page showed a `Session unavailable` banner during this pass, so no new
+  canister sync or observation is claimed. The pre-existing submitted receipt
+  remained readable, and the queue reported `The queue is up to date`.
+
 Encrypted evidence and rework evidence on the same local replica:
 
 - An owner created an encrypted observation. The observation list showed only
