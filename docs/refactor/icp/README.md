@@ -175,7 +175,10 @@ narrow Rust metric-engine vertical slice: two versioned formulas, deterministic
 fixed-point execution, Python differential fixtures, computation provenance,
 independent review and a consent-gated public projection. The plan keeps the
 legacy calculator catalogue, EVM/EAS, governance/agents and production rollout
-out of scope.
+out of scope. The standalone `kokonut-metric` kernel is implemented with
+`loss_rate_pct` and `first_time_through_yield_pct`, canonical input digests,
+12 Python-reference cases and fixed-point half-even rounding; canister and UI
+work have not started.
 
 ## Test coverage
 

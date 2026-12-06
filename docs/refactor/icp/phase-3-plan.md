@@ -1,9 +1,9 @@
 # Phase 3 plan — Rust metric engine vertical slice
 
-**Status:** Proposed; implementation not started. Phase 2 source slices are
-merged, but their independent security review, production policy approval and
-mainnet/device acceptance remain open. This plan is for the next development
-sprint and does not claim those gates are closed.
+**Status:** Kernel slice implemented on `feat/icp-metric-kernel`; canister
+contract, review/projection, UI and budget PRs are not started. Phase 2 source
+slices are merged, but their independent security review, production policy
+approval and mainnet/device acceptance remain open.
 
 ## Outcome
 
@@ -99,7 +99,7 @@ Each PR is independently reviewable and lands through `develop`.
 | Order | Branch / concern | Evidence |
 |---|---|---|
 | 0 | `docs/icp-phase-3-sprint-plan` — this plan | Documentation only |
-| 1 | `feat/icp-metric-kernel` — deterministic types, formula registry, two formulas and Python differential fixtures | Rust unit/property tests; fixture generator; no canister changes |
+| 1 | `feat/icp-metric-kernel` — deterministic types, formula registry, two formulas and Python differential fixtures | Implemented: 11 Rust unit tests, 1 differential test over 12 Python-generated cases, and 2 fixture-integrity Python tests |
 | 2 | `feat/icp-metric-computation` — stable registry/run/value maps, Candid methods, authorization, idempotency and upgrade persistence | PocketIC authorization, replay, cross-tenant and upgrade tests |
 | 3 | `feat/icp-metric-review-projection` — independent verification and public projection | PocketIC review/public-gate tests; positive controls for every denial |
 | 4 | `feat/icp-metric-screen` — typed client and `/ops/metrics` | Vitest, typecheck, lint, build and Orca browser pass |
