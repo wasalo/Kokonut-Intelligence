@@ -1,9 +1,9 @@
 # Phase 2 plan — Adelphi field observation and evidence lifecycle
 
-**Status:** First observation/review slice and the metadata-only offline capture
-slice implemented 5 December 2026. Phase 2 is not accepted: encrypted payloads,
-private media, service-worker/device protocols, metrics, publication and
-on-chain attestation remain out of scope.
+**Status:** Observation/review, offline metadata capture, encrypted-source
+prototype and rework slices implemented 5 December 2026. Phase 2 acceptance
+remains open: independent cryptographic review, production key policy,
+ownership-loss recovery and offline/media decisions are not complete.
 
 ## Decisions
 
@@ -66,6 +66,42 @@ The second slice moves the offline exit criterion for metadata-only captures:
   Review-only members keep receipt and sync controls but are not offered a
   write that the canister will reject.
 
+## Encrypted evidence and rework
+
+The prototype adds a separate encrypted payload path rather than changing the
+existing `Observation` layout:
+
+- `create_encrypted_observation` stores ciphertext in appended payload maps.
+  `source` becomes `enc:v1:<ciphertext digest>`, so the existing evidence
+  digest binds the ciphertext while the private source stays out of canister
+  state.
+- `get_my_encrypted_observation_payload`,
+  `derive_observation_payload_key_for_upload` and
+  `derive_observation_payload_key` are separate methods. Upload keys require
+  `ManageRegistry`; read keys require current `ReadRegistry` and a stored
+  payload. Only transport-encrypted keys leave the canister.
+- The browser uses `@icp-sdk/vetkeys`, a fresh transport key per operation, a
+  non-exportable AES-GCM key and associated data bound to organization, payload
+  id, plaintext digest and schema version. Decryption re-checks the plaintext
+  digest before returning the source.
+- `test_key_1` is the only configured key name. The ADR records the remaining
+  cryptographic, production-key and recovery gates.
+
+The lifecycle now includes `Rework`:
+
+- A creator reworks a rejected observation with a reason. The previous
+  reviewer and reason are preserved in `get_my_observation_rework`.
+- Plaintext rework supplies a revised source. Encrypted rework requires a
+  fresh payload id and ciphertext; old payload ids remain reserved so key
+  material is never reused.
+- Submit accepts `Draft` or `Rework`. The revised record returns to `Submitted`
+  and must be reviewed again by a different principal.
+- Rework receipts cover content and reason, so changing either under the same
+  key is an idempotency conflict.
+- Plaintext create and plaintext rework reject the reserved `enc:v1:` marker.
+  Encrypted rework requires an existing encrypted payload, so an encrypted
+  observation cannot be downgraded to a plaintext source by a direct call.
+
 ## Evidence integrity, idempotency and audit
 
 - The canister computes SHA-256 over scope, source, capture time, consent and
@@ -89,14 +125,13 @@ The second slice moves the offline exit criterion for metadata-only captures:
 
 Repository evidence at this slice:
 
-- 27 service methods.
-- 57 PocketIC tests, including the eight observation tests for lifecycle,
-  independent review, cross-tenant isolation in both directions with positive
-  controls, replay/conflict, public gates, cursor paging, upgrade persistence,
-  revocation replay and validation.
-- 77 frontend Vitest tests, including ten observation data-layer tests.
-- 90 frontend Vitest tests after the offline slice, including thirteen field
-  capture queue/registry-cache tests.
+- 35 service methods.
+- 62 PocketIC tests, including the observation lifecycle, encrypted key
+  scoping and cross-tenant denial, encrypted payload/key rotation, rework,
+  revocation, public projection gates, replay/conflict, offline queue
+  integration points and upgrade persistence.
+- 98 frontend Vitest tests, including observation data-layer, encrypted
+  payload, rework and offline queue/registry-cache coverage.
 - Typecheck, `oxlint`, production build, `cargo clippy -D warnings`, Candid
   contract checks and 57 Python ICP contract tests.
 
@@ -127,6 +162,21 @@ Offline capture evidence on the same local replica:
   `/ops/observations` contained exactly one `Offline rain gauge 1` record. No
   duplicate was created by resubmission or retry.
 
+Encrypted evidence and rework evidence on the same local replica:
+
+- An owner created an encrypted observation. The observation list showed only
+  `encrypted source`; the selected record showed a ciphertext-digest marker.
+  After a reload, the authorized browser decrypted the source through the
+  vetKey path.
+- A second local principal decrypted the same ciphertext with its own
+  transport key. The ciphertext was 77 bytes, contained no plaintext, and its
+  plaintext digest matched.
+- Two transport keys for one principal recovered the same 48-byte vetKey and
+  the same plaintext, exercising multi-device recovery.
+- A rejected plaintext observation was revised with a reason, resubmitted and
+  independently verified. The UI retained the previous review reason and
+  marked the revised observation verified after review.
+
 **Boundary of the browser evidence.** The independent reviewer was driven by a
 second local principal, not a second Internet Identity browser session. Local
 II passkey creation requires a user authenticator, so the reviewer-control
@@ -144,9 +194,12 @@ at every boundary by the IndexedDB-backed Vitest suite.
 
 - Full Field Collector protocol replacement, service-worker/background sync,
   device identity, binary media capture, or sensitive offline payloads.
-- Encrypted payloads or vetKeys. ADR-ICP-005's requirements still gate them.
-  The metadata queue stores short field references in browser storage; the UI
-  explicitly forbids personal or sensitive source data.
+- Production-grade vetKeys custody. The prototype uses `test_key_1` and has
+  no independent cryptographic review, production key policy, owner-loss
+  recovery or mainnet evidence. See the
+  [vetKeys evaluation](vetkeys-evaluation.md). The metadata queue stores short
+  field references in browser storage; the UI explicitly forbids personal or
+  sensitive source data.
 - `Published`, EAS, Celo, Chain Fusion, attestation or metric computation.
 - Invitations, ownership transfer, account linking/recovery, or geometry.
 - Production/mainnet deployment, custom-domain origins, or Adelphi acceptance.

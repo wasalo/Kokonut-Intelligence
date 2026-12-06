@@ -102,13 +102,21 @@ reconciliation, and compensation design.
 
 ## ADR-ICP-005 — Private data, encryption, and vetKeys
 
-**Status:** Accepted for the initial data policy; vetKeys evaluation open  
+**Status:** Accepted for the initial data policy; vetKeys prototype implemented
+5 December 2026 with acceptance open
 **Decision:** Do not store personal, confidential, or private evidence payloads
 in plaintext in replicated canister memory. The initial profile stores only a
 principal-derived ID and timestamps, not names, email, or private attributes.
 New private payloads require a reviewed client-side authenticated-encryption
 design. Evaluate vetKeys for controlled key delivery before private pilot data
-is stored.  
+is stored.
+**Evaluation:** The prototype and its evidence are recorded in
+[vetKeys feasibility and encrypted-evidence evaluation](vetkeys-evaluation.md).
+It uses per-payload vetKeys, transport-encrypted delivery, client-side
+AES-256-GCM, associated-data binding and authorized key-release methods. The
+prototype uses `test_key_1`. Independent cryptographic review, production key
+policy, and owner approval remain open gates; this ADR does not authorize
+confidential pilot data.
 **Alternatives:** Treat application authorization as confidentiality; store
 plaintext and rely on protected methods; adopt vetKeys as an assumed complete
 privacy solution.  

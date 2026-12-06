@@ -1,0 +1,111 @@
+# vetKeys feasibility and encrypted-evidence evaluation
+
+**Status:** Prototype implemented and exercised on 5 December 2026.
+**Decision status:** Evaluation complete; **acceptance remains open** pending
+independent cryptographic review, a production key policy, and owner approval.
+This document is evidence for ADR-ICP-005, not permission to ingest
+confidential pilot data.
+
+## Scope
+
+The prototype covers a short private `source` string on an observation. It does
+not cover binary media, private profile attributes, the metadata-only offline
+queue, or production key custody. `test_key_1` is used deliberately; no
+production vetKD key name is configured.
+
+The implementation is in:
+
+- `rust/crates/kokonut-identity/src/observation.rs` — canonical key input,
+  request digests, ciphertext digest and versioned domain separators.
+- `rust/canisters/kokonut-core/src/lib.rs` — stable payload maps, authorized
+  key-release methods and atomic writes.
+- `apps/frontend/apps/control-plane/src/modules/general-operations/encryptedObservationData.ts`
+  — transport keys, vetKey verification, AES-GCM encryption/decryption and
+  plaintext digest checks.
+
+## Protocol actually used
+
+1. The client generates a random transport secret key and asks the canister for
+   the context public key (`get_observation_payload_public_key`).
+2. For upload, the canister checks `ManageRegistry` and calls
+   `vetkd_derive_key` with:
+   - context `kokonut-observation-payload-v1`;
+   - input `{organization_id}/{payload_id}`;
+   - key name `test_key_1`;
+   - the client's 48-byte transport public key.
+3. The client decrypts and verifies the returned vetKey against the public key
+   and derives a non-exportable AES-GCM key through `DerivedKeyMaterial`.
+4. The source is encrypted with AES-256-GCM. Associated data is the canonical
+   JSON encoding of:
+   `["kokonut-observation-payload-source-v1", organization_id, payload_id,
+   plaintext_digest]`.
+5. The ciphertext, payload id and plaintext digest are submitted. The canister
+   computes the ciphertext digest and stores the observation `source` as
+   `enc:v1:<ciphertext_digest>`. The existing evidence digest therefore binds
+   the ciphertext without storing the private source.
+6. Reads require `ReadRegistry`. The canister checks access before deriving the
+   same per-payload key, returns only the transport-encrypted vetKey, and the
+   client verifies the plaintext digest after decryption.
+
+The raw payload key, transport secret key and plaintext source never enter
+canister state or the Candid interface.
+
+## PRD evaluation criteria
+
+| Criterion | Evidence | Result |
+|---|---|---|
+| Key derivation scoped to canister and context | The management canister call uses the caller canister and `kokonut-observation-payload-v1`; the input includes organization and payload id. Tests derive keys only for the intended organization. | Met for the prototype |
+| Derived key protected in transit | The management canister encrypts under the client transport public key; the browser uses `decryptAndVerify` against the context public key. | Met |
+| Authorization before derivation | Upload-key release requires `ManageRegistry`; read-key release requires current `ReadRegistry` and a stored payload. Anonymous and cross-tenant calls are denied. | Met |
+| Parameter manipulation cannot obtain keys | Cross-tenant payload/key requests return `NotFound`; payload ids are unique per organization and old ids stay reserved across rework. | Met |
+| Rotation and revocation documented | Every payload id has a distinct vetKey and old ids are never reused. Rework requires a fresh payload id/ciphertext. Revoking a reviewer blocks future ciphertext and key reads; previously retrieved plaintext/keys cannot be revoked from a device. | Met for the prototype; production policy open |
+| Recovery and multi-device behavior tested | Two independent transport keys recovered the same 48-byte vetKey and the same plaintext. A browser reload decrypted through the authorized path again. | Met for a surviving authenticated member; loss of all owner devices has no recovery path |
+| Independent cryptographic review | Not obtained. The implementation has unit, PocketIC, browser and external-agent review, but these are not a substitute for an independent cryptographer's review. | **Open gate** |
+
+## Revocation and rotation semantics
+
+- Revocation removes the member's ability to call the key-release and payload
+  read methods. It does not erase ciphertext or plaintext already retrieved.
+  New payload revisions use fresh payload ids and keys.
+- There is no in-place re-keying of an existing ciphertext. Rotation means a
+  new payload id and ciphertext through the rework flow; the old payload id is
+  never reused.
+- Recovery depends on an authorized principal being able to authenticate and
+  re-derive the key from another device. No social recovery, custodian,
+  threshold recovery group, or break-glass flow is implemented.
+- `test_key_1` is not a production key policy. Mainnet key selection, cycles
+  budgeting, subnet growth headroom and key-version migration must be decided
+  before pilot use.
+
+## Verification evidence
+
+- PocketIC with a test threshold-key subnet: encrypted create, ciphertext and
+  payload-id uniqueness, authorized/unauthorized key release, cross-tenant
+  denial in both directions, revocation, public projection, rework rotation,
+  and upgrade persistence.
+- Browser local-replica pass: an owner created an encrypted source; after
+  reload the authorized reader decrypted it through the vetKey path. The
+  canister payload was 77 bytes of ciphertext and contained no plaintext.
+- A second local principal decrypted the same ciphertext through its own
+  transport key, and the plaintext digest matched.
+- Two transport keys for the same principal recovered the same 48-byte vetKey
+  and the same plaintext.
+- Frontend tests cover authenticated encryption associated data, tenant and
+  payload mismatch, digest verification, algorithm rejection, payload mapping
+  and rework-state mapping.
+
+## Acceptance gates before confidential pilot data
+
+1. Independent cryptographic review of the context/input encoding, associated
+   data, ciphertext format, key lifecycle and dependency versions.
+2. A production key-name and cycles policy, verified against the target
+   network, with an explicit key-version migration plan.
+3. An owner-approved recovery policy for lost devices and owner loss,
+   including whether any custodian or recovery group is permitted.
+4. A decision on encrypting the offline queue. Today it is metadata-only and
+   explicitly forbids sensitive source data; offline confidential capture is
+   not accepted.
+5. Binary media remains deferred under ADR-ICP-006 until the blob-storage and
+   retention evaluation is complete.
+6. Production/mainnet deployment, custom-domain behavior and physical-device
+   acceptance.
