@@ -8,6 +8,7 @@ import {
   createEncryptedObservation,
   decryptObservationSource,
   getEncryptedObservationPayload,
+  reworkEncryptedObservation,
 } from "./encryptedObservationData";
 import { listFarms, listLocations, listOrganizations } from "./farmRegistryData";
 import {
@@ -19,11 +20,14 @@ import {
   canReviewObservation,
   createObservation,
   findPublicObservation,
+  getObservationRework,
   listObservations,
   rejectObservation,
+  reworkObservation,
   submitObservation,
   verifyObservation,
   type ObservationRecord,
+  type ObservationReworkRecord,
   type PublicObservationRecord,
 } from "./observationData";
 
@@ -85,6 +89,11 @@ export function ObservationPage() {
   const [reviewReason, setReviewReason] = useState("");
   const [reviewing, setReviewing] = useState<"verify" | "reject" | null>(null);
   const [reviewError, setReviewError] = useState("");
+  const [reworkSource, setReworkSource] = useState("");
+  const [reworkReason, setReworkReason] = useState("");
+  const [reworking, setReworking] = useState(false);
+  const [reworkError, setReworkError] = useState("");
+  const [reworkRecord, setReworkRecord] = useState<ObservationReworkRecord | null>(null);
   const [decryptingId, setDecryptingId] = useState<string | null>(null);
   const [decrypted, setDecrypted] = useState<{
     observationId: string;
@@ -97,6 +106,7 @@ export function ObservationPage() {
   const createAttempt = useRef<IdempotencyAttempt | null>(null);
   const submitAttempts = useRef(new Map<string, IdempotencyAttempt>());
   const reviewAttempts = useRef(new Map<string, IdempotencyAttempt>());
+  const reworkAttempt = useRef<IdempotencyAttempt | null>(null);
 
   const selectedOrganization =
     organizations.find((organization) => organization.id === selectedOrganizationId) ?? null;
@@ -231,6 +241,41 @@ export function ObservationPage() {
     };
   }, [actor, signedIn, selectedObservation]);
 
+  useEffect(() => {
+    setReworkReason("");
+    setReworkError("");
+    setReworkSource(
+      selectedObservation && !isEncryptedObservation(selectedObservation)
+        ? selectedObservation.source
+        : "",
+    );
+  }, [selectedObservation]);
+
+  useEffect(() => {
+    if (
+      !actor ||
+      !signedIn ||
+      !selectedObservation ||
+      (selectedObservation.status !== "rejected" &&
+        selectedObservation.status !== "rework")
+    ) {
+      setReworkRecord(null);
+      return;
+    }
+    let active = true;
+    setReworkRecord(null);
+    void getObservationRework(actor, selectedObservation.organizationId, selectedObservation.id)
+      .then((record) => {
+        if (active) setReworkRecord(record);
+      })
+      .catch(() => {
+        if (active) setReworkRecord(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [actor, signedIn, selectedObservation]);
+
   function replaceObservation(updated: ObservationRecord) {
     setObservations((current) =>
       current.map((observation) => (observation.id === updated.id ? updated : observation)),
@@ -354,6 +399,56 @@ export function ObservationPage() {
       setReviewError(errorMessage(error));
     } finally {
       setReviewing(null);
+    }
+  }
+
+  async function handleRework(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!actor || !selectedObservation) return;
+    setReworking(true);
+    setReworkError("");
+    try {
+      const payload = {
+        observationId: selectedObservation.id,
+        source: reworkSource.trim(),
+        reason: reworkReason.trim(),
+        encrypted: isEncryptedObservation(selectedObservation),
+      };
+      const current = idempotencyKeyFor(reworkAttempt.current, payload);
+      reworkAttempt.current = current;
+      const reworked = isEncryptedObservation(selectedObservation)
+        ? await reworkEncryptedObservation(
+            actor,
+            selectedObservation,
+            reworkSource,
+            reworkReason,
+            current.key,
+          )
+        : await reworkObservation(
+            actor,
+            selectedObservation.organizationId,
+            selectedObservation.id,
+            reworkSource,
+            reworkReason,
+            current.key,
+          );
+      reworkAttempt.current = null;
+      replaceObservation(reworked);
+      if (isEncryptedObservation(reworked)) {
+        setDecrypted({ observationId: reworked.id, source: reworkSource.trim() });
+      }
+      setReworkSource("");
+      setReworkReason("");
+      const record = await getObservationRework(
+        actor,
+        reworked.organizationId,
+        reworked.id,
+      );
+      setReworkRecord(record);
+    } catch (error) {
+      setReworkError(errorMessage(error));
+    } finally {
+      setReworking(false);
     }
   }
 
@@ -547,7 +642,9 @@ export function ObservationPage() {
       {selectedObservation ? (
         <section aria-labelledby="observation-lifecycle-heading">
           <h3 id="observation-lifecycle-heading">Lifecycle and public projection</h3>
-          {callerCanManage && selectedObservation.status === "draft" ? (
+          {callerCanManage &&
+          (selectedObservation.status === "draft" ||
+            selectedObservation.status === "rework") ? (
             <div className="location-setup__actions">
               <button
                 type="button"
@@ -561,6 +658,69 @@ export function ObservationPage() {
           ) : null}
           {submitError ? (
             <p className="location-setup__alert" role="alert">{submitError}</p>
+          ) : null}
+
+          {reworkRecord ? (
+            <dl className="location-setup__result">
+              <div><dt>Rework reason</dt><dd>{reworkRecord.reason}</dd></div>
+              <div>
+                <dt>Previous review reason</dt>
+                <dd>{reworkRecord.previousReviewReason ?? "none"}</dd>
+              </div>
+            </dl>
+          ) : null}
+
+          {selectedObservation.status === "rejected" && callerCanManage ? (
+            <form className="location-setup__form" onSubmit={(event) => void handleRework(event)}>
+              <h4>Rework this observation</h4>
+              <p className="location-setup__help">
+                A revision replaces the source, clears the current review, and
+                returns to the draft/rework state. The previous reviewer and
+                reason remain recorded.
+                {isEncryptedObservation(selectedObservation)
+                  ? " The encrypted revision uses a fresh payload id and key."
+                  : ""}
+              </p>
+              <div className="location-setup__field">
+                <label htmlFor="rework-source">Revised evidence source</label>
+                <textarea
+                  id="rework-source"
+                  value={reworkSource}
+                  onChange={(event) => setReworkSource(event.target.value)}
+                  required
+                  maxLength={512}
+                />
+              </div>
+              <div className="location-setup__field">
+                <label htmlFor="rework-reason">Rework reason</label>
+                <input
+                  id="rework-reason"
+                  value={reworkReason}
+                  onChange={(event) => setReworkReason(event.target.value)}
+                  required
+                  maxLength={512}
+                />
+              </div>
+              {reworkError ? (
+                <p className="location-setup__alert" role="alert">{reworkError}</p>
+              ) : null}
+              <div className="location-setup__actions">
+                <button
+                  className="button-link"
+                  type="submit"
+                  disabled={reworking || reworkSource.trim() === "" || reworkReason.trim() === ""}
+                >
+                  {reworking ? "Starting rework…" : "Start rework"}
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          {selectedObservation.status === "rework" ? (
+            <p className="location-setup__help" role="note">
+              This observation is in rework. The revised evidence must be
+              submitted again before a reviewer can verify it.
+            </p>
           ) : null}
 
           {selectedObservation.status === "submitted" && !mayReview ? (

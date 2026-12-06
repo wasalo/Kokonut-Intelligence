@@ -15,9 +15,11 @@ import {
   createObservation,
   findPublicObservation,
   getObservation,
+  getObservationRework,
   getPublicObservation,
   listObservations,
   rejectObservation,
+  reworkObservation,
   submitObservation,
   verifyObservation,
 } from "./observationData";
@@ -283,5 +285,66 @@ describe("review controls", () => {
       expect(canReviewObservation({ ...record, status: "draft" }, BOB)).toBe(false);
       expect(canReviewObservation({ ...record, status: "verified" }, BOB)).toBe(false);
     });
+  });
+});
+
+describe("rework", () => {
+  it("maps the rework status and attribution record", async () => {
+    const rework = {
+      organization_id: "org-1",
+      observation_id: "obs-1",
+      reason: "Clarified source",
+      actor: ALICE,
+      occurred_at_ns: 45n,
+      previous_reviewer: [BOB],
+      previous_reviewed_at_ns: [44n],
+      previous_review_reason: ["Source is unclear"],
+    };
+    const actor = actorWith({
+      get_my_observation: async () => ({ Ok: observation("obs-1", { Rework: null }) }),
+      get_my_observation_rework: async () => ({ Ok: rework }),
+    });
+
+    await expect(getObservation(actor, "org-1", "obs-1")).resolves.toMatchObject({
+      status: "rework",
+    });
+    await expect(getObservationRework(actor, "org-1", "obs-1")).resolves.toEqual({
+      organizationId: "org-1",
+      observationId: "obs-1",
+      reason: "Clarified source",
+      actor: ALICE,
+      occurredAtNs: 45n,
+      previousReviewer: BOB,
+      previousReviewedAtNs: 44n,
+      previousReviewReason: "Source is unclear",
+    });
+  });
+
+  it("returns null for an observation without a rework record", async () => {
+    const actor = actorWith({
+      get_my_observation_rework: async () => ({ Err: { NotFound: null } }),
+    });
+    await expect(getObservationRework(actor, "org-1", "obs-1")).resolves.toBeNull();
+  });
+
+  it("trims the revised source and reason before sending them", async () => {
+    let captured: unknown[] | null = null;
+    const actor = actorWith({
+      rework_observation: async (...args: unknown[]) => {
+        captured = args;
+        return { Ok: observation("obs-1", { Rework: null }) };
+      },
+    });
+
+    await expect(
+      reworkObservation(actor, "org-1", "obs-1", " revised ", " clearer ", "rework-key-0001"),
+    ).resolves.toMatchObject({ status: "rework" });
+    expect(captured).toEqual([
+      "org-1",
+      "obs-1",
+      "revised",
+      "clearer",
+      "rework-key-0001",
+    ]);
   });
 });
