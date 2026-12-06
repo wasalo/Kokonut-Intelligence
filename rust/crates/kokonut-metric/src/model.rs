@@ -1,0 +1,274 @@
+use std::collections::BTreeMap;
+
+use candid::CandidType;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+use crate::error::MetricError;
+
+pub const PERCENT_SCALE: u8 = 2;
+pub const PERCENT_SCALE_FACTOR: u128 = 10_000;
+pub const MAX_SOURCE_RECORDS: usize = 100;
+pub const MAX_SOURCE_KIND_BYTES: usize = 64;
+pub const MAX_SOURCE_ID_BYTES: usize = 128;
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MetricUnit {
+    Percent,
+}
+
+impl MetricUnit {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Percent => "percent",
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum FormulaId {
+    LossRatePct,
+    FirstTimeThroughYieldPct,
+}
+
+impl FormulaId {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::LossRatePct => "loss_rate_pct",
+            Self::FirstTimeThroughYieldPct => "first_time_through_yield_pct",
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FormulaVersion {
+    pub metric_key: String,
+    pub version: u32,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricDefinition {
+    pub metric_key: String,
+    pub version: u32,
+    pub formula: FormulaId,
+    pub display_name: String,
+    pub unit: MetricUnit,
+    pub scale: u8,
+    pub active: bool,
+}
+
+impl MetricDefinition {
+    pub fn formula_version(&self) -> FormulaVersion {
+        FormulaVersion {
+            metric_key: self.metric_key.clone(),
+            version: self.version,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FormulaSpec {
+    pub metric_key: &'static str,
+    pub version: u32,
+    pub formula: FormulaId,
+    pub display_name: &'static str,
+    pub unit: MetricUnit,
+    pub scale: u8,
+    pub active: bool,
+}
+
+impl FormulaSpec {
+    pub fn definition(&self) -> MetricDefinition {
+        MetricDefinition {
+            metric_key: self.metric_key.to_owned(),
+            version: self.version,
+            formula: self.formula,
+            display_name: self.display_name.to_owned(),
+            unit: self.unit,
+            scale: self.scale,
+            active: self.active,
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SourceRecordRef {
+    pub kind: String,
+    pub id: String,
+}
+
+impl SourceRecordRef {
+    fn validate(&self) -> Result<(), MetricError> {
+        if self.kind.is_empty()
+            || self.kind.len() > MAX_SOURCE_KIND_BYTES
+            || self.kind.trim() != self.kind
+        {
+            return Err(MetricError::InvalidInput(
+                "source record kind must be non-empty, trimmed and bounded".to_owned(),
+            ));
+        }
+        if self.id.is_empty() || self.id.len() > MAX_SOURCE_ID_BYTES || self.id.trim() != self.id {
+            return Err(MetricError::InvalidInput(
+                "source record id must be non-empty, trimmed and bounded".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LossRateInput {
+    pub gross_harvest: u64,
+    pub net_harvest: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FirstTimeThroughYieldInput {
+    pub published: u64,
+    pub published_without_rejection: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MetricInputPayload {
+    LossRate(LossRateInput),
+    FirstTimeThroughYield(FirstTimeThroughYieldInput),
+}
+
+impl MetricInputPayload {
+    pub fn formula_id(&self) -> FormulaId {
+        match self {
+            Self::LossRate(_) => FormulaId::LossRatePct,
+            Self::FirstTimeThroughYield(_) => FormulaId::FirstTimeThroughYieldPct,
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricInput {
+    pub payload: MetricInputPayload,
+    pub source_records: Vec<SourceRecordRef>,
+}
+
+impl MetricInput {
+    pub fn formula_id(&self) -> FormulaId {
+        self.payload.formula_id()
+    }
+
+    pub fn validate(&self) -> Result<(), MetricError> {
+        if self.source_records.len() > MAX_SOURCE_RECORDS {
+            return Err(MetricError::InvalidInput(format!(
+                "at most {MAX_SOURCE_RECORDS} source records may be attached"
+            )));
+        }
+        for record in &self.source_records {
+            record.validate()?;
+        }
+        match &self.payload {
+            MetricInputPayload::LossRate(input) => {
+                if input.net_harvest > input.gross_harvest {
+                    return Err(MetricError::InvalidInput(
+                        "net harvest cannot exceed gross harvest".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::FirstTimeThroughYield(input) => {
+                if input.published_without_rejection > input.published {
+                    return Err(MetricError::InvalidInput(
+                        "first-time-through count cannot exceed published count".to_owned(),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Canonical JSON is the digest input. Object keys are sorted by the
+    /// BTreeMap, integer quantities are encoded as strings so no JSON consumer
+    /// loses precision, and source-record order is preserved.
+    pub fn canonical_json(&self, spec: &FormulaSpec) -> Result<String, MetricError> {
+        self.validate()?;
+        if self.formula_id() != spec.formula {
+            return Err(MetricError::FormulaMismatch {
+                expected: spec.formula,
+                actual: self.formula_id(),
+            });
+        }
+
+        let mut root = BTreeMap::new();
+        root.insert("formula", Value::String(spec.formula.as_str().to_owned()));
+        root.insert("formula_version", Value::from(spec.version));
+        root.insert("metric_key", Value::String(spec.metric_key.to_owned()));
+        root.insert("scale", Value::from(spec.scale));
+        root.insert("unit", Value::String(spec.unit.as_str().to_owned()));
+
+        let mut input = BTreeMap::new();
+        match &self.payload {
+            MetricInputPayload::LossRate(value) => {
+                input.insert(
+                    "gross_harvest",
+                    Value::String(value.gross_harvest.to_string()),
+                );
+                input.insert("net_harvest", Value::String(value.net_harvest.to_string()));
+            }
+            MetricInputPayload::FirstTimeThroughYield(value) => {
+                input.insert("published", Value::String(value.published.to_string()));
+                input.insert(
+                    "published_without_rejection",
+                    Value::String(value.published_without_rejection.to_string()),
+                );
+            }
+        }
+        root.insert(
+            "input",
+            serde_json::to_value(input).map_err(|_| MetricError::Serialization)?,
+        );
+
+        let source_records = self
+            .source_records
+            .iter()
+            .map(|record| {
+                let mut value = BTreeMap::new();
+                value.insert("id", Value::String(record.id.clone()));
+                value.insert("kind", Value::String(record.kind.clone()));
+                serde_json::to_value(value).map_err(|_| MetricError::Serialization)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        root.insert("source_records", Value::Array(source_records));
+
+        serde_json::to_string(&root).map_err(|_| MetricError::Serialization)
+    }
+
+    pub fn input_digest(&self, spec: &FormulaSpec) -> Result<String, MetricError> {
+        let canonical = self.canonical_json(spec)?;
+        Ok(hex(&Sha256::digest(canonical.as_bytes())))
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricValue {
+    pub metric_key: String,
+    pub formula_version: u32,
+    pub value: Option<i64>,
+    pub unit: MetricUnit,
+    pub scale: u8,
+    pub input_digest: String,
+    pub source_records: Vec<SourceRecordRef>,
+    pub computed_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ComputationRun {
+    pub input: MetricInput,
+    pub value: MetricValue,
+}
+
+fn hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(HEX[(byte >> 4) as usize] as char);
+        output.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    output
+}

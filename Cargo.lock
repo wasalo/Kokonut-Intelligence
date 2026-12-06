@@ -1402,6 +1402,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-metric"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "kokonut-policy"
 version = "0.1.0"
 dependencies = [

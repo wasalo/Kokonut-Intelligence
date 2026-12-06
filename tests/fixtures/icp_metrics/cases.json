@@ -1,0 +1,409 @@
+{
+  "_source": "scripts/generate_icp_metric_fixtures.py — expected values come from the existing Python calculators, never from the Rust kernel",
+  "scale": 2,
+  "rounding": "half-even",
+  "cases": [
+    {
+      "name": "loss_basic",
+      "metric_key": "loss_rate_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "LossRate": {
+            "gross_harvest": 1500,
+            "net_harvest": 1400
+          }
+        },
+        "source_records": [
+          {
+            "kind": "harvest_event",
+            "id": "harvest-1"
+          },
+          {
+            "kind": "harvest_event",
+            "id": "harvest-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "loss_rate_pct",
+        "formula_version": 1,
+        "metric_key": "loss_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "gross_harvest": "1500",
+          "net_harvest": "1400"
+        },
+        "source_records": [
+          {
+            "kind": "harvest_event",
+            "id": "harvest-1"
+          },
+          {
+            "kind": "harvest_event",
+            "id": "harvest-2"
+          }
+        ]
+      },
+      "input_digest": "e474c58b843439f9030a6e8ce815aa98b213d015f35a7ffff292d719151a2b18",
+      "expected_scaled": 667,
+      "legacy_scaled": 667
+    },
+    {
+      "name": "loss_zero_denominator",
+      "metric_key": "loss_rate_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "LossRate": {
+            "gross_harvest": 0,
+            "net_harvest": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "loss_rate_pct",
+        "formula_version": 1,
+        "metric_key": "loss_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "gross_harvest": "0",
+          "net_harvest": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "da9e134bbf442f915128b6243df95206f8ce1141f920e480e95137ed17bcddde",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "loss_clamped_rows",
+      "metric_key": "loss_rate_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "LossRate": {
+            "gross_harvest": 200,
+            "net_harvest": 100
+          }
+        },
+        "source_records": [
+          {
+            "kind": "harvest_event",
+            "id": "harvest-clamped-1"
+          },
+          {
+            "kind": "harvest_event",
+            "id": "harvest-clamped-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "loss_rate_pct",
+        "formula_version": 1,
+        "metric_key": "loss_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "gross_harvest": "200",
+          "net_harvest": "100"
+        },
+        "source_records": [
+          {
+            "kind": "harvest_event",
+            "id": "harvest-clamped-1"
+          },
+          {
+            "kind": "harvest_event",
+            "id": "harvest-clamped-2"
+          }
+        ]
+      },
+      "input_digest": "95fe0b5b9b644134505502b428e754b1c696b80e790275e61a18d857a634b83a",
+      "expected_scaled": 5000,
+      "legacy_scaled": 5000
+    },
+    {
+      "name": "loss_half_even_down",
+      "metric_key": "loss_rate_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "LossRate": {
+            "gross_harvest": 32,
+            "net_harvest": 31
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "loss_rate_pct",
+        "formula_version": 1,
+        "metric_key": "loss_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "gross_harvest": "32",
+          "net_harvest": "31"
+        },
+        "source_records": []
+      },
+      "input_digest": "a06555421c1e6833d7ddf680823a3ff37a8e11122541a9d98d9aec4d612cffbf",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "loss_half_even_up",
+      "metric_key": "loss_rate_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "LossRate": {
+            "gross_harvest": 32,
+            "net_harvest": 29
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "loss_rate_pct",
+        "formula_version": 1,
+        "metric_key": "loss_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "gross_harvest": "32",
+          "net_harvest": "29"
+        },
+        "source_records": []
+      },
+      "input_digest": "f6445d7a9dec7dcb21bec7f5a9fe4867bd1b7024eb0b50c367d70e7fde2031a5",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "loss_repeating",
+      "metric_key": "loss_rate_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "LossRate": {
+            "gross_harvest": 3,
+            "net_harvest": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "loss_rate_pct",
+        "formula_version": 1,
+        "metric_key": "loss_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "gross_harvest": "3",
+          "net_harvest": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "6f045bb84b653d741f3951b24ea020882c194e329bd405a1c0685a9dffc1b347",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
+    },
+    {
+      "name": "fty_basic",
+      "metric_key": "first_time_through_yield_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "FirstTimeThroughYield": {
+            "published": 10,
+            "published_without_rejection": 7
+          }
+        },
+        "source_records": [
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-1"
+          },
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "first_time_through_yield_pct",
+        "formula_version": 1,
+        "metric_key": "first_time_through_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "10",
+          "published_without_rejection": "7"
+        },
+        "source_records": [
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-1"
+          },
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-2"
+          }
+        ]
+      },
+      "input_digest": "37f93ec19d88ee4ec25a0ee485cbc382fa900e310e2e9e72536c69e92602c9d5",
+      "expected_scaled": 7000,
+      "legacy_scaled": 7000
+    },
+    {
+      "name": "fty_zero_denominator",
+      "metric_key": "first_time_through_yield_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "FirstTimeThroughYield": {
+            "published": 0,
+            "published_without_rejection": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "first_time_through_yield_pct",
+        "formula_version": 1,
+        "metric_key": "first_time_through_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "0",
+          "published_without_rejection": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "59edfca27115d1622277a1fce6e450b34dd46733d238e3c4331dab2fbbc7cde2",
+      "expected_scaled": null,
+      "legacy_scaled": null
+    },
+    {
+      "name": "fty_half_even_down",
+      "metric_key": "first_time_through_yield_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "FirstTimeThroughYield": {
+            "published": 32,
+            "published_without_rejection": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "first_time_through_yield_pct",
+        "formula_version": 1,
+        "metric_key": "first_time_through_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "32",
+          "published_without_rejection": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "d57781f1f15bc3a9324d060ae39c894f3f61dd1a2d681da1e28da2eb5379cc20",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "fty_half_even_up",
+      "metric_key": "first_time_through_yield_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "FirstTimeThroughYield": {
+            "published": 32,
+            "published_without_rejection": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "first_time_through_yield_pct",
+        "formula_version": 1,
+        "metric_key": "first_time_through_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "32",
+          "published_without_rejection": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "5652e28aa01a5c4fd882010b011a9fb4862c0b541fe2474aae0db6cef3950a11",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "fty_all_first_time",
+      "metric_key": "first_time_through_yield_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "FirstTimeThroughYield": {
+            "published": 5,
+            "published_without_rejection": 5
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "first_time_through_yield_pct",
+        "formula_version": 1,
+        "metric_key": "first_time_through_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "5",
+          "published_without_rejection": "5"
+        },
+        "source_records": []
+      },
+      "input_digest": "d91edee526495fde10cce13d3eb8fb7d08c0fd84e5cc828c481a6932a85f8d68",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "fty_repeating",
+      "metric_key": "first_time_through_yield_pct",
+      "formula_version": 1,
+      "input": {
+        "payload": {
+          "FirstTimeThroughYield": {
+            "published": 3,
+            "published_without_rejection": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "first_time_through_yield_pct",
+        "formula_version": 1,
+        "metric_key": "first_time_through_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "3",
+          "published_without_rejection": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "50c247bb473656f918179347916cb310c5a69facf2db9590a8dba5d6c2b37428",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
+    }
+  ]
+}
