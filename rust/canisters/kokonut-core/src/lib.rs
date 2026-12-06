@@ -1997,6 +1997,15 @@ fn encrypted_source_marker(ciphertext_digest: &str) -> String {
     format!("enc:v1:{ciphertext_digest}")
 }
 
+fn validate_plaintext_source(source: &str) -> ApiResult<()> {
+    if source.starts_with("enc:v1:") {
+        return Err(CoreError::InvalidInput(
+            "encrypted observations must use the encrypted payload methods".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 fn observation_payload_index_key(organization_id: &str, payload_id: &str) -> String {
     format!("{organization_id}/{payload_id}")
 }
@@ -2043,6 +2052,7 @@ fn create_observation(input: ObservationInput, idempotency_key: String) -> ApiRe
         input.public_summary.as_deref(),
     )
     .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    validate_plaintext_source(&request.source)?;
 
     if LOCATIONS
         .with(|locations| {
@@ -2558,6 +2568,7 @@ fn rework_observation(
     let reason = validate_review_reason(&reason)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
     let mut observation = load_rework_target(caller, &organization_id, &observation_id)?;
+    validate_plaintext_source(&observation.source)?;
     let request = NewObservation::validate(
         &source,
         observation.captured_at_ns,
@@ -2565,6 +2576,7 @@ fn rework_observation(
         observation.public_summary.as_deref(),
     )
     .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    validate_plaintext_source(&request.source)?;
     let evidence_digest = observation_digest(
         &organization_id,
         &observation.location_id,
