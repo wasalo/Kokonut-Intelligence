@@ -32,6 +32,17 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Membership,
     'Err' : CoreError,
   });
+  const RecoveryPolicy = IDL.Record({
+    'configured_by' : IDL.Principal,
+    'recovery_principal' : IDL.Principal,
+    'reason_digest' : IDL.Text,
+    'configured_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+  });
+  const ResultRecoveryPolicy = IDL.Variant({
+    'Ok' : RecoveryPolicy,
+    'Err' : CoreError,
+  });
   const VetKeyConfig = IDL.Record({
     'production_mode' : IDL.Bool,
     'max_cycles_per_window' : IDL.Nat64,
@@ -284,6 +295,12 @@ export const idlFactory = ({ IDL }) => {
         [ResultMembership],
         [],
       ),
+    'clear_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
+    'configure_recovery_policy' : IDL.Func(
+        [IDL.Text, IDL.Principal, IDL.Text],
+        [ResultRecoveryPolicy],
+        [],
+      ),
     'configure_vetkey_policy' : IDL.Func(
         [VetKeyConfig],
         [ResultVetKeyConfig],
@@ -326,6 +343,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultBlob],
         [],
       ),
+    'derive_recovery_payload_key' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Vec(IDL.Nat8)],
+        [ResultBlob],
+        [],
+      ),
     'get_my_encrypted_observation_payload' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultEncryptedObservationPayload],
@@ -352,6 +374,12 @@ export const idlFactory = ({ IDL }) => {
         [ResultPublicObservation],
         ['query'],
       ),
+    'get_recovery_encrypted_payload' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultEncryptedObservationPayload],
+        [],
+      ),
+    'get_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
     'get_vetkey_policy' : IDL.Func([], [ResultVetKeyPolicy], ['query']),
     'list_my_audit' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
@@ -386,6 +414,16 @@ export const idlFactory = ({ IDL }) => {
     'list_organization_members' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Principal), IDL.Opt(IDL.Nat16)],
         [ResultMembershipPage],
+        [],
+      ),
+    'list_recovery_observations' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultObservationPage],
+        [],
+      ),
+    'recover_organization_owner' : IDL.Func(
+        [IDL.Text, IDL.Principal, IDL.Text],
+        [ResultOrganization],
         [],
       ),
     'reject_observation' : IDL.Func(

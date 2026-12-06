@@ -102,8 +102,9 @@ reconciliation, and compensation design.
 
 ## ADR-ICP-005 — Private data, encryption, and vetKeys
 
-**Status:** Accepted for the initial data policy; vetKeys prototype and
-controller-governed key policy implemented with acceptance open
+**Status:** Accepted for the initial data policy; vetKeys prototype,
+controller-governed key policy and controller-attested recovery implemented
+with acceptance open
 **Decision:** Do not store personal, confidential, or private evidence payloads
 in plaintext in replicated canister memory. The initial profile stores only a
 principal-derived ID and timestamps, not names, email, or private attributes.
@@ -115,15 +116,18 @@ is stored.
 It uses per-payload vetKeys, transport-encrypted delivery, client-side
 AES-256-GCM, associated-data binding and authorized key-release methods. A
 controller-only policy can select `key_1` for production mode and bound cycle
-spend. Independent cryptographic review, production key/cycles approval,
-owner-loss recovery and owner approval remain open gates; this ADR does not
-authorize confidential pilot data.
+spend; a separate controller-attested recovery policy can grant read/key access
+or transfer ownership. Independent cryptographic review, production
+key/cycles approval, controller custody, the off-chain recovery procedure and
+owner approval remain open gates; this ADR does not authorize confidential
+pilot data.
 **Alternatives:** Treat application authorization as confidentiality; store
 plaintext and rely on protected methods; adopt vetKeys as an assumed complete
 privacy solution.  
 **Reason and consequences:** Canister state is replicated and must not be
 treated as confidential. Key release is implemented only through authorized
-paths. The pilot cannot ingest confidential evidence until key recovery,
+paths; recovery access is explicit, scoped and audited rather than an implicit
+backdoor. The pilot cannot ingest confidential evidence until key recovery,
 rotation, revocation, and independent cryptographic review are accepted.
 
 ## ADR-ICP-006 — Evidence blob storage
@@ -167,14 +171,15 @@ separate. Do not deploy production canisters or set production controllers in
 ICP-00 through ICP-06. Before production, document controller custody,
 multisig/recovery authority, cycles reserve, low-water alarms, and top-up
 authorization. The source now has controller-only vetKD key/cycle
-configuration, but this does not choose production controllers or approve
-production custody.
+configuration and controller-attested organization recovery, but these do not
+choose production controllers or approve production custody.
 **Alternatives:** Reuse one canister ID across environments; automate top-ups
 without an approved budget; use a token as a prerequisite for controller
 governance.  
 **Reason and consequences:** The current work can compile without creating a
 live control plane or operating-cost commitment. Production key selection,
-cycle funding and controller custody remain explicit external gates.
+cycle funding, controller custody and the off-chain recovery procedure remain
+explicit external gates.
 
 ## ADR-ICP-008b — Audit read authorization
 

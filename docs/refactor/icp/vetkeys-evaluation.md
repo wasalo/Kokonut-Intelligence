@@ -1,11 +1,12 @@
 # vetKeys feasibility and encrypted-evidence evaluation
 
 **Status:** Prototype implemented 5 December 2026; controller-governed key
-policy added 6 December 2026.
+policy and controller-attested recovery added 6 December 2026.
 **Decision status:** Evaluation complete; **acceptance remains open** pending
 independent cryptographic review, production key/cycles approval, an
-owner-approved recovery policy, and target-network verification. This document
-is evidence for ADR-ICP-005, not permission to ingest confidential pilot data.
+owner-approved recovery procedure, and target-network verification. This
+document is evidence for ADR-ICP-005, not permission to ingest confidential
+pilot data.
 
 ## Scope
 
@@ -63,6 +64,11 @@ The controller-governed policy wraps that derivation path:
   fails before `vetkd_derive_key` is called.
 - `get_vetkey_policy` exposes the current configuration and usage. The policy
   and usage are stable, and changing the policy resets the accounting window.
+- Recovery is a separate controller-attested path. A named recovery principal
+  can read observations (including plaintext source where present), read
+  ciphertext and release payload keys for one organization while the policy is
+  active; ownership transfer is a separate controller action with membership
+  correction and audit.
 
 ## PRD evaluation criteria
 
@@ -72,8 +78,8 @@ The controller-governed policy wraps that derivation path:
 | Derived key protected in transit | The management canister encrypts under the client transport public key; the browser uses `decryptAndVerify` against the context public key. | Met |
 | Authorization before derivation | Upload-key release requires `ManageRegistry`; read-key release requires current `ReadRegistry` and a stored payload. Anonymous and cross-tenant calls are denied. | Met |
 | Parameter manipulation cannot obtain keys | Cross-tenant payload/key requests return `NotFound`; payload ids are unique per organization and old ids stay reserved across rework. | Met |
-| Rotation and revocation documented | Every payload id has a distinct vetKey and old ids are never reused. Rework requires a fresh payload id/ciphertext. Revoking a reviewer blocks future ciphertext and key reads; previously retrieved plaintext/keys cannot be revoked from a device. Controller policy can select the key name and bound cycle spend. | Met for the prototype and source-level policy; production approval open |
-| Recovery and multi-device behavior tested | Two independent transport keys recovered the same 48-byte vetKey and the same plaintext. A browser reload decrypted through the authorized path again. | Met for a surviving authenticated member; loss of all owner devices has no recovery path |
+| Rotation and revocation documented | Every payload id has a distinct vetKey and old ids are never reused. Rework requires a fresh payload id/ciphertext. Revoking a reviewer blocks future ciphertext and key reads; previously retrieved plaintext/keys cannot be revoked from a device. | Met for the prototype; production policy open |
+| Recovery and multi-device behavior tested | Two independent transport keys recovered the same 48-byte vetKey and the same plaintext. A browser reload decrypted through the authorized path again. Controller-attested recovery adds read/key access for a named principal and a separate ownership-transfer action; both are covered by PocketIC, including cross-tenant denial and upgrade persistence. | Met for a surviving authenticated member and source-level controller-attested recovery; owner approval and production procedure open |
 | Independent cryptographic review | Not obtained. The implementation has unit, PocketIC, browser and external-agent review, but these are not a substitute for an independent cryptographer's review. | **Open gate** |
 
 ## Revocation and rotation semantics
@@ -85,8 +91,11 @@ The controller-governed policy wraps that derivation path:
   new payload id and ciphertext through the rework flow; the old payload id is
   never reused.
 - Recovery depends on an authorized principal being able to authenticate and
-  re-derive the key from another device. No social recovery, custodian,
-  threshold recovery group, or break-glass flow is implemented.
+  re-derive the key from another device. A controller may additionally attest
+  a per-organization recovery principal for read/key access, or transfer
+  ownership to an existing profile. Both actions are audited. No social
+  recovery, custodian, threshold recovery group, or break-glass flow is
+  implemented, and the off-chain recovery procedure is not approved.
 - `test_key_1` remains the default development key. The source supports a
   controller-selected `key_1` production mode with cycle budgets, but mainnet
   key selection, cycles funding, subnet growth headroom and key-version
@@ -97,8 +106,8 @@ The controller-governed policy wraps that derivation path:
 - PocketIC with a test threshold-key subnet: encrypted create, ciphertext and
   payload-id uniqueness, authorized/unauthorized key release, cross-tenant
   denial in both directions, revocation, public projection, rework rotation,
-  controller-only vetKey policy, cycle-budget enforcement, and upgrade
-  persistence.
+  production policy/cycle-budget enforcement, recovery authorization,
+  ownership transfer, and upgrade persistence.
 - Browser local-replica pass: an owner created an encrypted source; after
   reload the authorized reader decrypted it through the vetKey path. The
   canister payload was 77 bytes of ciphertext and contained no plaintext.
@@ -119,7 +128,10 @@ The controller-governed policy wraps that derivation path:
    configuration and cycle reservations are implemented in source, but no
    production key or budget has been approved.
 3. An owner-approved recovery policy for lost devices and owner loss,
-   including whether any custodian or recovery group is permitted.
+   including whether any custodian or recovery group is permitted. The
+   controller-attested mechanism and ownership-transfer action are implemented
+   and tested; the off-chain procedure, controller custody and owner approval
+   remain open.
 4. Review the offline queue's separate passphrase-vault design before relying
    on it for confidential field capture. It encrypts source and public summary
    at rest with PBKDF2-SHA-256 and AES-256-GCM, verifies the passphrase before
