@@ -10,6 +10,27 @@ type ResultBlob = variant { Ok : blob; Err : CoreError };
 type ResultEncryptedObservationPayload = variant { Ok : EncryptedObservationPayload; Err : CoreError };
 type ResultObservationRework = variant { Ok : ObservationRework; Err : CoreError };
 
+type VetKeyConfig = record {
+  key_name : text;
+  production_mode : bool;
+  max_cycles_per_derivation : nat64;
+  max_cycles_per_window : nat64;
+  window_seconds : nat64;
+};
+
+type VetKeyUsage = record {
+  window_started_at_ns : nat64;
+  cycles_reserved : nat64;
+};
+
+type VetKeyPolicyView = record {
+  config : VetKeyConfig;
+  usage : VetKeyUsage;
+};
+
+type ResultVetKeyConfig = variant { Ok : VetKeyConfig; Err : CoreError };
+type ResultVetKeyPolicy = variant { Ok : VetKeyPolicyView; Err : CoreError };
+
 type Profile = record {
   principal_id : principal;
   created_at_ns : nat64;
@@ -283,6 +304,8 @@ service : {
   rework_encrypted_observation : (text, EncryptedObservationInput, text, text) -> (ResultObservation);
   get_my_observation_rework : (text, text) -> (ResultObservationRework);
   get_my_encrypted_observation_payload : (text, text) -> (ResultEncryptedObservationPayload);
+  get_vetkey_policy : () -> (ResultVetKeyPolicy) query;
+  configure_vetkey_policy : (VetKeyConfig) -> (ResultVetKeyConfig);
   get_observation_payload_public_key : () -> (ResultBlob);
   derive_observation_payload_key_for_upload : (text, text, blob) -> (ResultBlob);
   derive_observation_payload_key : (text, text, blob) -> (ResultBlob);

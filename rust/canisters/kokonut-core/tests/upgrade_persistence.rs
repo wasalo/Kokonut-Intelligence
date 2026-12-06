@@ -25,7 +25,7 @@ use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
     CoreError, FarmPage, FarmSetupInput, LocationFarmSetup, LocationFarmSetupInput, LocationPage,
     Membership, MembershipPage, MembershipRole, Organization, OrganizationPage, Profile,
-    StorageState,
+    StorageState, VetKeyConfig, VetKeyPolicyView,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -3232,6 +3232,36 @@ fn encrypted_payload(
     )
 }
 
+fn vetkey_policy(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+) -> ApiResult<VetKeyPolicyView> {
+    update::<ApiResult<VetKeyPolicyView>>(
+        pic,
+        canister,
+        caller,
+        "get_vetkey_policy",
+        unit_args(),
+    )
+}
+
+fn configure_vetkey_policy(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    config: VetKeyConfig,
+) -> ApiResult<VetKeyConfig> {
+    let payload = encode_args((config,)).unwrap();
+    update::<ApiResult<VetKeyConfig>>(
+        pic,
+        canister,
+        caller,
+        "configure_vetkey_policy",
+        payload,
+    )
+}
+
 fn payload_public_key(
     pic: &PocketIc,
     canister: Principal,
@@ -4814,5 +4844,147 @@ fn plaintext_observations_cannot_spoof_the_encrypted_source_marker() {
             .expect("no record was created")
             .entries
             .is_empty()
+    );
+}
+
+#[test]
+fn vetkey_policy_is_controller_only_and_bounds_cycle_spend() {
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, _, _) =
+        owner_with_observation_scope(&pic, canister, b"vetkey-policy-a", "Adelphi", "vetkey-policy");
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"vetkey-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .expect("set a test controller");
+
+    let default_policy = vetkey_policy(&pic, canister, alice).expect("read default policy");
+    assert_eq!(default_policy.config.key_name, "test_key_1");
+    assert!(!default_policy.config.production_mode);
+
+    let production = VetKeyConfig {
+        key_name: "key_1".to_owned(),
+        production_mode: true,
+        max_cycles_per_derivation: 30_000_000_000,
+        max_cycles_per_window: 1_000_000_000_000,
+        window_seconds: 86_400,
+    };
+    assert_refused(
+        configure_vetkey_policy(&pic, canister, alice, production.clone()),
+        CoreError::NotFound,
+        "a non-controller cannot set key policy",
+    );
+    assert_refused(
+        configure_vetkey_policy(
+            &pic,
+            canister,
+            controller,
+            VetKeyConfig {
+                key_name: "test_key_1".to_owned(),
+                production_mode: true,
+                ..production.clone()
+            },
+        ),
+        CoreError::InvalidInput("production mode requires key_1".to_owned()),
+        "production mode cannot select a test key",
+    );
+    assert_eq!(
+        configure_vetkey_policy(&pic, canister, controller, production.clone())
+            .expect("the controller sets production policy"),
+        production
+    );
+
+    // Restore the test key so the local subnet can actually derive.
+    configure_vetkey_policy(&pic, canister, controller, VetKeyConfig::default())
+        .expect("restore test policy");
+    derive_payload_key_for_upload(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        "policy-payload-0001",
+        vetkd_transport_public_key(),
+    )
+    .expect("derivation is allowed within budget");
+    let usage = vetkey_policy(&pic, canister, alice)
+        .expect("read usage")
+        .usage;
+    assert!(usage.cycles_reserved > 0);
+
+    let tiny = VetKeyConfig {
+        max_cycles_per_derivation: 1,
+        max_cycles_per_window: 1,
+        ..VetKeyConfig::default()
+    };
+    configure_vetkey_policy(&pic, canister, controller, tiny).expect("set tiny budget");
+    assert_refused(
+        derive_payload_key_for_upload(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            "policy-payload-0002",
+            vetkd_transport_public_key(),
+        ),
+        CoreError::InvalidInput("vetKD derivation exceeds the per-call cycle budget".to_owned()),
+        "a call above the per-call budget is refused",
+    );
+
+    let windowed = VetKeyConfig {
+        max_cycles_per_derivation: usage.cycles_reserved,
+        max_cycles_per_window: usage.cycles_reserved.saturating_mul(2),
+        ..VetKeyConfig::default()
+    };
+    configure_vetkey_policy(&pic, canister, controller, windowed).expect("set window budget");
+    for payload in ["policy-payload-0003", "policy-payload-0004"] {
+        derive_payload_key_for_upload(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            payload,
+            vetkd_transport_public_key(),
+        )
+        .expect("calls within the window budget are allowed");
+    }
+    assert_refused(
+        derive_payload_key_for_upload(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            "policy-payload-0005",
+            vetkd_transport_public_key(),
+        ),
+        CoreError::InvalidInput("vetKD cycle budget exhausted for this window".to_owned()),
+        "the rolling window budget is enforced",
+    );
+}
+
+#[test]
+fn vetkey_policy_and_usage_survive_an_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, wasm.clone());
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"vetkey-upgrade-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .expect("set a test controller");
+    let policy = VetKeyConfig {
+        key_name: "key_1".to_owned(),
+        production_mode: true,
+        max_cycles_per_derivation: 40_000_000_000,
+        max_cycles_per_window: 2_000_000_000_000,
+        window_seconds: 3_600,
+    };
+    configure_vetkey_policy(&pic, canister, controller, policy.clone())
+        .expect("configure policy");
+
+    upgrade(&pic, canister, wasm);
+    assert_eq!(
+        vetkey_policy(&pic, canister, controller)
+            .expect("policy after upgrade")
+            .config,
+        policy
     );
 }

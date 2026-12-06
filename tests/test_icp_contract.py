@@ -76,6 +76,8 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "rework_encrypted_observation": "update",
         "get_my_observation_rework": "update",
         "get_my_encrypted_observation_payload": "update",
+        "get_vetkey_policy": "query",
+        "configure_vetkey_policy": "update",
         "get_observation_payload_public_key": "update",
         "derive_observation_payload_key_for_upload": "update",
         "derive_observation_payload_key": "update",
