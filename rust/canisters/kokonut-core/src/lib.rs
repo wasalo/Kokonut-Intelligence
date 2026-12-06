@@ -33,6 +33,8 @@ use kokonut_identity::{
 // to be nameable through this crate. Importing it privately left every consumer to
 // reach into `kokonut_identity` for a type this contract exposes.
 pub use kokonut_identity::observation;
+pub use kokonut_identity::recovery;
+use kokonut_identity::recovery::RecoveryPolicy;
 pub use kokonut_identity::registry;
 pub use kokonut_identity::MembershipRole;
 use kokonut_policy::{
@@ -104,6 +106,8 @@ mod memory_id {
     // Production vetKD policy and its rolling cycle-budget usage.
     pub const VETKEY_CONFIG: u8 = 20;
     pub const VETKEY_USAGE: u8 = 21;
+    // Controller-attested organization recovery policies.
+    pub const RECOVERY_POLICIES: u8 = 22;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -322,6 +326,9 @@ thread_local! {
             manager.borrow().get(MemoryId::new(memory_id::VETKEY_USAGE)),
             StableBytes(encode_record(&VetKeyUsage::default()).expect("encode default vetKey usage")),
         ))
+    );
+    static RECOVERY_POLICIES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::RECOVERY_POLICIES))))
     );
 }
 
@@ -3111,10 +3118,17 @@ fn list_my_observations(
     if !may_read_registry(caller, &organization, membership.as_ref()) {
         return Err(CoreError::NotFound);
     }
+    observation_page(&organization_id, after_observation_id, limit)
+}
 
+fn observation_page(
+    organization_id: &str,
+    after_observation_id: Option<String>,
+    limit: usize,
+) -> ApiResult<ObservationPage> {
     let prefix = format!("{organization_id}/");
     let start = match after_observation_id {
-        Some(id) => RangeBound::Excluded(observation_key(&organization_id, &id)),
+        Some(id) => RangeBound::Excluded(observation_key(organization_id, &id)),
         None => RangeBound::Included(prefix.clone()),
     };
     let batch: Vec<StableBytes> = OBSERVATIONS.with(|observations| {
@@ -3173,6 +3187,290 @@ fn get_public_observation(
         evidence_digest: observation.evidence_digest,
         reviewed_at_ns,
     })
+}
+
+fn load_recovery_policy(organization_id: &str) -> ApiResult<RecoveryPolicy> {
+    let bytes = RECOVERY_POLICIES
+        .with(|policies| policies.borrow().get(&organization_id.to_owned()))
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
+}
+
+fn require_recovery_principal(
+    caller: Principal,
+    organization_id: &str,
+) -> ApiResult<RecoveryPolicy> {
+    let policy = load_recovery_policy(organization_id)?;
+    if policy.recovery_principal != caller {
+        return Err(CoreError::NotFound);
+    }
+    Ok(policy)
+}
+
+fn validate_recovery_reason(reason_digest: &str) -> ApiResult<()> {
+    if reason_digest.len() != 64 || !reason_digest.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(CoreError::InvalidInput(
+            "recovery reason must be a 32-byte SHA-256 hex digest".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn write_recovery_policy_audit(
+    actor: Principal,
+    policy: &RecoveryPolicy,
+    action: &str,
+    occurred_at_ns: u64,
+) -> ApiResult<()> {
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor,
+        action: action.to_owned(),
+        subject: AuditSubject::organization(policy.organization_id.clone()),
+        occurred_at_ns,
+    };
+    let policy_bytes = encode_record(policy)?;
+    let audit_bytes = encode_record(&audit)?;
+    RECOVERY_POLICIES.with(|policies| {
+        policies
+            .borrow_mut()
+            .insert(policy.organization_id.clone(), StableBytes(policy_bytes));
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(())
+}
+
+/// Controller-attested recovery access for an organization. The controller
+/// supplies the hash of an off-chain recovery case; the private case file and
+/// the evidence keys are not placed in canister state.
+#[update]
+fn configure_recovery_policy(
+    organization_id: String,
+    recovery_principal: Principal,
+    reason_digest: String,
+) -> ApiResult<RecoveryPolicy> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    if recovery_principal == Principal::anonymous() {
+        return Err(CoreError::InvalidInput(
+            "recovery principal must not be anonymous".to_owned(),
+        ));
+    }
+    validate_recovery_reason(&reason_digest)?;
+    let _ = load_organization(&organization_id)?;
+    let policy = RecoveryPolicy {
+        organization_id,
+        recovery_principal,
+        reason_digest,
+        configured_by: caller,
+        configured_at_ns: api::time(),
+    };
+    write_recovery_policy_audit(
+        caller,
+        &policy,
+        "recovery_policy_configured",
+        policy.configured_at_ns,
+    )?;
+    Ok(policy)
+}
+
+#[update]
+fn clear_recovery_policy(organization_id: String) -> ApiResult<RecoveryPolicy> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    let policy = load_recovery_policy(&organization_id)?;
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: "recovery_policy_cleared".to_owned(),
+        subject: AuditSubject::organization(organization_id.clone()),
+        occurred_at_ns: api::time(),
+    };
+    let audit_bytes = encode_record(&audit)?;
+    RECOVERY_POLICIES.with(|policies| {
+        policies.borrow_mut().remove(&organization_id);
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(policy)
+}
+
+#[update]
+fn get_recovery_policy(organization_id: String) -> ApiResult<RecoveryPolicy> {
+    let caller = authenticated_caller()?;
+    let policy = load_recovery_policy(&organization_id)?;
+    let organization = load_organization(&organization_id)?;
+    if caller != policy.recovery_principal
+        && caller != organization.owner
+        && !ic_cdk::api::is_controller(&caller)
+    {
+        return Err(CoreError::NotFound);
+    }
+    Ok(policy)
+}
+
+#[update]
+fn list_recovery_observations(
+    organization_id: String,
+    after_observation_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<ObservationPage> {
+    let caller = authenticated_caller()?;
+    let _ = require_recovery_principal(caller, &organization_id)?;
+    let limit = resolve_page_limit(limit)?;
+    observation_page(&organization_id, after_observation_id, limit)
+}
+
+#[update]
+fn get_recovery_encrypted_payload(
+    organization_id: String,
+    observation_id: String,
+) -> ApiResult<EncryptedObservationPayload> {
+    let caller = authenticated_caller()?;
+    let _ = require_recovery_principal(caller, &organization_id)?;
+    let observation = load_observation(&organization_id, &observation_id)?;
+    let payload = load_encrypted_payload(&organization_id, &observation_id)?;
+    if payload.algorithm != ENCRYPTED_OBSERVATION_ALGORITHM {
+        return Err(CoreError::InvalidInput(
+            "unsupported encrypted payload algorithm".to_owned(),
+        ));
+    }
+    if observation.source != encrypted_source_marker(&payload.ciphertext_digest) {
+        return Err(CoreError::InvalidInput(
+            "encrypted payload does not match its observation".to_owned(),
+        ));
+    }
+    Ok(payload)
+}
+
+#[update]
+async fn derive_recovery_payload_key(
+    organization_id: String,
+    observation_id: String,
+    transport_public_key: Vec<u8>,
+) -> ApiResult<Vec<u8>> {
+    let caller = authenticated_caller()?;
+    let _ = require_recovery_principal(caller, &organization_id)?;
+    let _ = load_observation(&organization_id, &observation_id)?;
+    let payload = load_encrypted_payload(&organization_id, &observation_id)?;
+    let encrypted_key =
+        derive_payload_key(&organization_id, &payload.payload_id, &transport_public_key).await?;
+    record_audit(
+        caller,
+        "recovery_key_released",
+        AuditSubject::observation(format!("{organization_id}/{observation_id}")),
+        api::time(),
+    )?;
+    Ok(encrypted_key)
+}
+
+/// Controller-attested ownership recovery. The new owner must already have a
+/// profile. The previous owner's membership is removed rather than downgraded,
+/// so a lost-or-compromised old credential has no residual access, and any
+/// active recovery policy is cleared in the same update.
+#[update]
+fn recover_organization_owner(
+    organization_id: String,
+    new_owner: Principal,
+    reason_digest: String,
+) -> ApiResult<Organization> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    if new_owner == Principal::anonymous() {
+        return Err(CoreError::InvalidInput(
+            "new owner must not be anonymous".to_owned(),
+        ));
+    }
+    validate_recovery_reason(&reason_digest)?;
+    let mut organization = load_organization(&organization_id)?;
+    if organization.owner == new_owner {
+        return Err(CoreError::InvalidInput(
+            "the new owner already owns this organization".to_owned(),
+        ));
+    }
+    if PROFILES
+        .with(|profiles| profiles.borrow().get(&new_owner.to_text()))
+        .is_none()
+    {
+        return Err(CoreError::InvalidInput(
+            "the new owner must create a Kokonut profile first".to_owned(),
+        ));
+    }
+
+    let old_owner = organization.owner;
+    let now = api::time();
+    let old_membership = load_membership(&organization_id, old_owner)?;
+    let new_membership = load_membership(&organization_id, new_owner)?;
+    let new_membership = StoredMembership {
+        organization_id: organization_id.clone(),
+        principal: new_owner,
+        role: MembershipRole::Owner,
+        created_at_ns: new_membership
+            .map(|membership| membership.created_at_ns)
+            .unwrap_or(now),
+    };
+    organization.owner = new_owner;
+
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: "organization_owner_recovered".to_owned(),
+        subject: AuditSubject::organization(organization_id.clone()),
+        occurred_at_ns: now,
+    };
+    let organization_bytes = encode_record(&organization)?;
+    let new_membership_bytes = encode_record(&new_membership)?;
+    let audit_bytes = encode_record(&audit)?;
+
+    ORGANIZATIONS.with(|organizations| {
+        organizations
+            .borrow_mut()
+            .insert(organization_id.clone(), StableBytes(organization_bytes));
+    });
+    if old_membership.is_some() {
+        MEMBERSHIPS.with(|memberships| {
+            memberships
+                .borrow_mut()
+                .remove(&membership_key(&organization_id, old_owner));
+        });
+    }
+    MEMBERSHIPS.with(|memberships| {
+        memberships.borrow_mut().insert(
+            membership_key(&organization_id, new_owner),
+            StableBytes(new_membership_bytes),
+        );
+    });
+    RECOVERY_POLICIES.with(|policies| {
+        policies.borrow_mut().remove(&organization_id);
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(to_organization(organization))
 }
 
 #[cfg(test)]

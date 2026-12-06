@@ -31,6 +31,16 @@ type VetKeyPolicyView = record {
 type ResultVetKeyConfig = variant { Ok : VetKeyConfig; Err : CoreError };
 type ResultVetKeyPolicy = variant { Ok : VetKeyPolicyView; Err : CoreError };
 
+type RecoveryPolicy = record {
+  organization_id : text;
+  recovery_principal : principal;
+  reason_digest : text;
+  configured_by : principal;
+  configured_at_ns : nat64;
+};
+
+type ResultRecoveryPolicy = variant { Ok : RecoveryPolicy; Err : CoreError };
+
 type Profile = record {
   principal_id : principal;
   created_at_ns : nat64;
@@ -306,6 +316,13 @@ service : {
   get_my_encrypted_observation_payload : (text, text) -> (ResultEncryptedObservationPayload);
   get_vetkey_policy : () -> (ResultVetKeyPolicy) query;
   configure_vetkey_policy : (VetKeyConfig) -> (ResultVetKeyConfig);
+  configure_recovery_policy : (text, principal, text) -> (ResultRecoveryPolicy);
+  clear_recovery_policy : (text) -> (ResultRecoveryPolicy);
+  get_recovery_policy : (text) -> (ResultRecoveryPolicy);
+  list_recovery_observations : (text, opt text, opt nat16) -> (ResultObservationPage);
+  get_recovery_encrypted_payload : (text, text) -> (ResultEncryptedObservationPayload);
+  derive_recovery_payload_key : (text, text, blob) -> (ResultBlob);
+  recover_organization_owner : (text, principal, text) -> (ResultOrganization);
   get_observation_payload_public_key : () -> (ResultBlob);
   derive_observation_payload_key_for_upload : (text, text, blob) -> (ResultBlob);
   derive_observation_payload_key : (text, text, blob) -> (ResultBlob);

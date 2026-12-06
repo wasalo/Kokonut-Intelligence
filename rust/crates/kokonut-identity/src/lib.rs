@@ -1,4 +1,5 @@
 pub mod observation;
+pub mod recovery;
 pub mod registry;
 
 use candid::Principal;

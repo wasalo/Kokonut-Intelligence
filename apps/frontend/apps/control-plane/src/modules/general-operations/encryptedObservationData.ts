@@ -265,19 +265,14 @@ export async function getEncryptedObservationPayload(
   };
 }
 
-export async function decryptObservationSource(
+export async function decryptObservationSourceWithKeyRelease(
   actor: KokonutCoreActor,
   organizationId: string,
   payload: EncryptedObservationPayloadRecord,
+  releaseKey: (transportPublicKey: Uint8Array) => Promise<Uint8Array>,
 ): Promise<string> {
   const transport = TransportSecretKey.random();
-  const encryptedKey = unwrap(
-    await actor.derive_observation_payload_key(
-      organizationId,
-      payload.observationId,
-      transport.publicKeyBytes(),
-    ),
-  );
+  const encryptedKey = await releaseKey(transport.publicKeyBytes());
   const vetKey = await deriveVetKey(
     actor,
     organizationId,
@@ -291,6 +286,26 @@ export async function decryptObservationSource(
     plaintextDigest: payload.plaintextDigest,
     ciphertext: payload.ciphertext,
   });
+}
+
+export async function decryptObservationSource(
+  actor: KokonutCoreActor,
+  organizationId: string,
+  payload: EncryptedObservationPayloadRecord,
+): Promise<string> {
+  return decryptObservationSourceWithKeyRelease(
+    actor,
+    organizationId,
+    payload,
+    async (transportPublicKey) =>
+      unwrap(
+        await actor.derive_observation_payload_key(
+          organizationId,
+          payload.observationId,
+          transportPublicKey,
+        ),
+      ),
+  );
 }
 
 export async function prepareEncryptedReworkPayload(

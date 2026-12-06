@@ -231,6 +231,13 @@ export interface PublicObservation {
   'organization_id' : string,
   'public_summary' : string,
 }
+export interface RecoveryPolicy {
+  'configured_by' : Principal,
+  'recovery_principal' : Principal,
+  'reason_digest' : string,
+  'configured_at_ns' : bigint,
+  'organization_id' : string,
+}
 export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
@@ -267,6 +274,8 @@ export type ResultProfile = { 'Ok' : Profile } |
   { 'Err' : CoreError };
 export type ResultPublicObservation = { 'Ok' : PublicObservation } |
   { 'Err' : CoreError };
+export type ResultRecoveryPolicy = { 'Ok' : RecoveryPolicy } |
+  { 'Err' : CoreError };
 export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
@@ -297,6 +306,11 @@ export interface _SERVICE {
     [string, Principal, MembershipRole, string],
     ResultMembership
   >,
+  'clear_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
+  'configure_recovery_policy' : ActorMethod<
+    [string, Principal, string],
+    ResultRecoveryPolicy
+  >,
   'configure_vetkey_policy' : ActorMethod<[VetKeyConfig], ResultVetKeyConfig>,
   'create_encrypted_observation' : ActorMethod<
     [EncryptedObservationInput, string],
@@ -322,6 +336,10 @@ export interface _SERVICE {
     [string, string, Uint8Array],
     ResultBlob
   >,
+  'derive_recovery_payload_key' : ActorMethod<
+    [string, string, Uint8Array],
+    ResultBlob
+  >,
   'get_my_encrypted_observation_payload' : ActorMethod<
     [string, string],
     ResultEncryptedObservationPayload
@@ -341,6 +359,11 @@ export interface _SERVICE {
     [string, string],
     ResultPublicObservation
   >,
+  'get_recovery_encrypted_payload' : ActorMethod<
+    [string, string],
+    ResultEncryptedObservationPayload
+  >,
+  'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
   'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
   'list_my_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
@@ -369,6 +392,14 @@ export interface _SERVICE {
   'list_organization_members' : ActorMethod<
     [string, [] | [Principal], [] | [number]],
     ResultMembershipPage
+  >,
+  'list_recovery_observations' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultObservationPage
+  >,
+  'recover_organization_owner' : ActorMethod<
+    [string, Principal, string],
+    ResultOrganization
   >,
   'reject_observation' : ActorMethod<
     [string, string, string, string],
