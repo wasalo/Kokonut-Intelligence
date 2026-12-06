@@ -192,6 +192,30 @@ failed offline navigation and the subsequent connected reload, while the
 IndexedDB-backed Vitest suite covers every create/submit retry boundary with
 the original keys.
 
+### Phase 2 encrypted evidence and rework verification — 5 December 2026
+
+The vetKeys and rework branches were deployed to the same local replica:
+
+- an owner created an observation with the vetKeys prototype. The list showed
+  only `encrypted source`, and the selected record displayed a
+  ciphertext-digest marker rather than the source;
+- after a browser reload, the authorized reader selected the record and
+  decrypted the source through the vetKey path;
+- a second local principal decrypted the same 77-byte ciphertext with its own
+  transport key, and the plaintext digest matched;
+- two transport keys for one principal recovered the same 48-byte vetKey and
+  the same plaintext;
+- a rejected plaintext observation was revised with a reason, resubmitted and
+  independently verified. The previous review reason remained visible in the
+  rework record, and the revised observation reached `Verified`.
+
+PocketIC runs with a test threshold-key subnet cover the key-release
+authorization, cross-tenant denial, payload-id uniqueness, encrypted rework
+rotation, revocation and upgrade persistence. This is `test_key_1` prototype
+evidence, not production or mainnet acceptance. The
+[vetKeys evaluation](vetkeys-evaluation.md) records the open independent-review
+and key-policy gates.
+
 ## `icp canister call` prompts and has no flag to suppress it
 
 1.9.0 prints `Do you want to send this message? [y/N]` and, without a terminal,
