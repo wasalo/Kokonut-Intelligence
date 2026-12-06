@@ -30,6 +30,10 @@ export interface EncryptedSourcePayload {
   ciphertext: Uint8Array;
 }
 
+export interface PreparedEncryptedPayload extends EncryptedSourcePayload {
+  payloadId: string;
+}
+
 export interface EncryptedObservationPayloadRecord {
   observationId: string;
   payloadId: string;
@@ -175,21 +179,30 @@ export async function encryptObservationPayloadForUpload(
   return encryptObservationSourceWithKey(keyMaterial, organizationId, payloadId, source);
 }
 
-export async function createEncryptedObservation(
+export async function prepareEncryptedObservationPayload(
+  actor: KokonutCoreActor,
+  organizationId: string,
+  source: string,
+): Promise<PreparedEncryptedPayload> {
+  const payloadId = globalThis.crypto.randomUUID();
+  const encrypted = await encryptObservationPayloadForUpload(
+    actor,
+    organizationId,
+    payloadId,
+    source,
+  );
+  return { payloadId, ...encrypted };
+}
+
+export async function createEncryptedObservationWithPayload(
   actor: KokonutCoreActor,
   organizationId: string,
   locationId: string,
   farmId: string,
   fields: ObservationDraftFields,
   idempotencyKey: string,
+  prepared: PreparedEncryptedPayload,
 ): Promise<ObservationRecord> {
-  const payloadId = globalThis.crypto.randomUUID();
-  const encrypted = await encryptObservationPayloadForUpload(
-    actor,
-    organizationId,
-    payloadId,
-    fields.source,
-  );
   const publicSummary = fields.publicSummary?.trim() ?? "";
   const input: EncryptedObservationInput = {
     organization_id: organizationId,
@@ -198,12 +211,36 @@ export async function createEncryptedObservation(
     captured_at_ns: fields.capturedAtNs,
     public_consent: fields.publicConsent,
     public_summary: publicSummary === "" ? [] : [publicSummary],
-    payload_id: payloadId,
-    plaintext_digest: encrypted.plaintextDigest,
-    ciphertext: encrypted.ciphertext,
+    payload_id: prepared.payloadId,
+    plaintext_digest: prepared.plaintextDigest,
+    ciphertext: prepared.ciphertext,
   };
   return toObservationRecord(
     unwrap(await actor.create_encrypted_observation(input, idempotencyKey)),
+  );
+}
+
+export async function createEncryptedObservation(
+  actor: KokonutCoreActor,
+  organizationId: string,
+  locationId: string,
+  farmId: string,
+  fields: ObservationDraftFields,
+  idempotencyKey: string,
+): Promise<ObservationRecord> {
+  const prepared = await prepareEncryptedObservationPayload(
+    actor,
+    organizationId,
+    fields.source,
+  );
+  return createEncryptedObservationWithPayload(
+    actor,
+    organizationId,
+    locationId,
+    farmId,
+    fields,
+    idempotencyKey,
+    prepared,
   );
 }
 
@@ -256,13 +293,11 @@ export async function decryptObservationSource(
   });
 }
 
-export async function reworkEncryptedObservation(
+export async function prepareEncryptedReworkPayload(
   actor: KokonutCoreActor,
   observation: ObservationRecord,
   source: string,
-  reason: string,
-  idempotencyKey: string,
-): Promise<ObservationRecord> {
+): Promise<PreparedEncryptedPayload> {
   const payloadId = globalThis.crypto.randomUUID();
   const encrypted = await encryptObservationPayloadForUpload(
     actor,
@@ -270,6 +305,16 @@ export async function reworkEncryptedObservation(
     payloadId,
     source,
   );
+  return { payloadId, ...encrypted };
+}
+
+export async function reworkEncryptedObservationWithPayload(
+  actor: KokonutCoreActor,
+  observation: ObservationRecord,
+  reason: string,
+  idempotencyKey: string,
+  prepared: PreparedEncryptedPayload,
+): Promise<ObservationRecord> {
   const input: EncryptedObservationInput = {
     organization_id: observation.organizationId,
     location_id: observation.locationId,
@@ -278,9 +323,9 @@ export async function reworkEncryptedObservation(
     public_consent: observation.publicConsent,
     public_summary:
       observation.publicSummary === null ? [] : [observation.publicSummary],
-    payload_id: payloadId,
-    plaintext_digest: encrypted.plaintextDigest,
-    ciphertext: encrypted.ciphertext,
+    payload_id: prepared.payloadId,
+    plaintext_digest: prepared.plaintextDigest,
+    ciphertext: prepared.ciphertext,
   };
   return toObservationRecord(
     unwrap(
@@ -291,5 +336,22 @@ export async function reworkEncryptedObservation(
         idempotencyKey,
       ),
     ),
+  );
+}
+
+export async function reworkEncryptedObservation(
+  actor: KokonutCoreActor,
+  observation: ObservationRecord,
+  source: string,
+  reason: string,
+  idempotencyKey: string,
+): Promise<ObservationRecord> {
+  const prepared = await prepareEncryptedReworkPayload(actor, observation, source);
+  return reworkEncryptedObservationWithPayload(
+    actor,
+    observation,
+    reason,
+    idempotencyKey,
+    prepared,
   );
 }
