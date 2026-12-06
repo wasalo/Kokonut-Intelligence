@@ -267,17 +267,37 @@ export type ResultProfile = { 'Ok' : Profile } |
   { 'Err' : CoreError };
 export type ResultPublicObservation = { 'Ok' : PublicObservation } |
   { 'Err' : CoreError };
+export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
+  { 'Err' : CoreError };
+export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
+  { 'Err' : CoreError };
 export interface StorageState {
   'current_record_version' : number,
   'migrated_through_sequence' : [] | [bigint],
   'first_supported_version' : number,
   'migration_target_version' : number,
 }
+export interface VetKeyConfig {
+  'production_mode' : boolean,
+  'max_cycles_per_window' : bigint,
+  'max_cycles_per_derivation' : bigint,
+  'key_name' : string,
+  'window_seconds' : bigint,
+}
+export interface VetKeyPolicyView {
+  'usage' : VetKeyUsage,
+  'config' : VetKeyConfig,
+}
+export interface VetKeyUsage {
+  'cycles_reserved' : bigint,
+  'window_started_at_ns' : bigint,
+}
 export interface _SERVICE {
   'add_member' : ActorMethod<
     [string, Principal, MembershipRole, string],
     ResultMembership
   >,
+  'configure_vetkey_policy' : ActorMethod<[VetKeyConfig], ResultVetKeyConfig>,
   'create_encrypted_observation' : ActorMethod<
     [EncryptedObservationInput, string],
     ResultObservation
@@ -321,6 +341,7 @@ export interface _SERVICE {
     [string, string],
     ResultPublicObservation
   >,
+  'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
   'list_my_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultAuditPage

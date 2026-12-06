@@ -32,6 +32,17 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Membership,
     'Err' : CoreError,
   });
+  const VetKeyConfig = IDL.Record({
+    'production_mode' : IDL.Bool,
+    'max_cycles_per_window' : IDL.Nat64,
+    'max_cycles_per_derivation' : IDL.Nat64,
+    'key_name' : IDL.Text,
+    'window_seconds' : IDL.Nat64,
+  });
+  const ResultVetKeyConfig = IDL.Variant({
+    'Ok' : VetKeyConfig,
+    'Err' : CoreError,
+  });
   const EncryptedObservationInput = IDL.Record({
     'location_id' : IDL.Text,
     'ciphertext' : IDL.Vec(IDL.Nat8),
@@ -192,6 +203,18 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : PublicObservation,
     'Err' : CoreError,
   });
+  const VetKeyUsage = IDL.Record({
+    'cycles_reserved' : IDL.Nat64,
+    'window_started_at_ns' : IDL.Nat64,
+  });
+  const VetKeyPolicyView = IDL.Record({
+    'usage' : VetKeyUsage,
+    'config' : VetKeyConfig,
+  });
+  const ResultVetKeyPolicy = IDL.Variant({
+    'Ok' : VetKeyPolicyView,
+    'Err' : CoreError,
+  });
   const AuditEntry = IDL.Record({
     'action' : IDL.Text,
     'actor' : IDL.Principal,
@@ -261,6 +284,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultMembership],
         [],
       ),
+    'configure_vetkey_policy' : IDL.Func(
+        [VetKeyConfig],
+        [ResultVetKeyConfig],
+        [],
+      ),
     'create_encrypted_observation' : IDL.Func(
         [EncryptedObservationInput, IDL.Text],
         [ResultObservation],
@@ -324,6 +352,7 @@ export const idlFactory = ({ IDL }) => {
         [ResultPublicObservation],
         ['query'],
       ),
+    'get_vetkey_policy' : IDL.Func([], [ResultVetKeyPolicy], ['query']),
     'list_my_audit' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
         [ResultAuditPage],

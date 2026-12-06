@@ -3237,13 +3237,7 @@ fn vetkey_policy(
     canister: Principal,
     caller: Principal,
 ) -> ApiResult<VetKeyPolicyView> {
-    update::<ApiResult<VetKeyPolicyView>>(
-        pic,
-        canister,
-        caller,
-        "get_vetkey_policy",
-        unit_args(),
-    )
+    update::<ApiResult<VetKeyPolicyView>>(pic, canister, caller, "get_vetkey_policy", unit_args())
 }
 
 fn configure_vetkey_policy(
@@ -3253,13 +3247,7 @@ fn configure_vetkey_policy(
     config: VetKeyConfig,
 ) -> ApiResult<VetKeyConfig> {
     let payload = encode_args((config,)).unwrap();
-    update::<ApiResult<VetKeyConfig>>(
-        pic,
-        canister,
-        caller,
-        "configure_vetkey_policy",
-        payload,
-    )
+    update::<ApiResult<VetKeyConfig>>(pic, canister, caller, "configure_vetkey_policy", payload)
 }
 
 fn payload_public_key(
@@ -4851,8 +4839,13 @@ fn plaintext_observations_cannot_spoof_the_encrypted_source_marker() {
 fn vetkey_policy_is_controller_only_and_bounds_cycle_spend() {
     let pic = new_pocket_ic_with_vetkd();
     let canister = install_core(&pic, core_wasm());
-    let (alice, organization, _, _) =
-        owner_with_observation_scope(&pic, canister, b"vetkey-policy-a", "Adelphi", "vetkey-policy");
+    let (alice, organization, _, _) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"vetkey-policy-a",
+        "Adelphi",
+        "vetkey-policy",
+    );
     let current_controller = pic.get_controllers(canister)[0];
     let controller = user(b"vetkey-controller");
     pic.set_controllers(canister, Some(current_controller), vec![controller])
@@ -4977,10 +4970,10 @@ fn vetkey_policy_and_usage_survive_an_upgrade() {
         max_cycles_per_window: 2_000_000_000_000,
         window_seconds: 3_600,
     };
-    configure_vetkey_policy(&pic, canister, controller, policy.clone())
-        .expect("configure policy");
+    configure_vetkey_policy(&pic, canister, controller, policy.clone()).expect("configure policy");
 
-    upgrade(&pic, canister, wasm);
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
     assert_eq!(
         vetkey_policy(&pic, canister, controller)
             .expect("policy after upgrade")
