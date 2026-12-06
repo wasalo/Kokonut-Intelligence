@@ -54,7 +54,12 @@ export type {
   ResultOrganizationPage,
   ResultProfile,
   ResultPublicObservation,
+  ResultVetKeyConfig,
+  ResultVetKeyPolicy,
   StorageState,
+  VetKeyConfig,
+  VetKeyPolicyView,
+  VetKeyUsage,
   _SERVICE,
 } from "./generated/declarations/kokonut_core.did";
 

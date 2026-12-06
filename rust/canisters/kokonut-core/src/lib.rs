@@ -3,8 +3,8 @@ use std::ops::Bound as RangeBound;
 
 use candid::{CandidType, Principal};
 use ic_cdk::management_canister::{
-    vetkd_derive_key, vetkd_public_key, VetKDCurve, VetKDDeriveKeyArgs, VetKDKeyId,
-    VetKDPublicKeyArgs,
+    cost_vetkd_derive_key, vetkd_derive_key, vetkd_public_key, VetKDCurve, VetKDDeriveKeyArgs,
+    VetKDKeyId, VetKDPublicKeyArgs,
 };
 use ic_cdk::{api, query, update};
 use ic_stable_structures::{
@@ -101,6 +101,9 @@ mod memory_id {
     pub const OBSERVATION_PAYLOAD_IDS: u8 = 18;
     // Rework reason/attribution for the latest revision cycle.
     pub const OBSERVATION_REWORK: u8 = 19;
+    // Production vetKD policy and its rolling cycle-budget usage.
+    pub const VETKEY_CONFIG: u8 = 20;
+    pub const VETKEY_USAGE: u8 = 21;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -155,6 +158,63 @@ pub enum CoreError {
     IdempotencyConflict,
     StorageError,
     UnsupportedRecordVersion(u16),
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct VetKeyConfig {
+    pub key_name: String,
+    pub production_mode: bool,
+    pub max_cycles_per_derivation: u64,
+    pub max_cycles_per_window: u64,
+    pub window_seconds: u64,
+}
+
+impl Default for VetKeyConfig {
+    fn default() -> Self {
+        Self {
+            key_name: OBSERVATION_PAYLOAD_KEY_NAME.to_owned(),
+            production_mode: false,
+            max_cycles_per_derivation: 30_000_000_000,
+            max_cycles_per_window: 1_000_000_000_000,
+            window_seconds: 86_400,
+        }
+    }
+}
+
+impl VetKeyConfig {
+    fn validate(&self) -> Result<(), String> {
+        if !matches!(
+            self.key_name.as_str(),
+            "test_key_1" | "dfx_test_key" | "key_1"
+        ) {
+            return Err("key name must be test_key_1, dfx_test_key or key_1".to_owned());
+        }
+        if self.production_mode && self.key_name != "key_1" {
+            return Err("production mode requires key_1".to_owned());
+        }
+        if self.window_seconds == 0 {
+            return Err("window_seconds must be greater than zero".to_owned());
+        }
+        if self.max_cycles_per_derivation == 0 || self.max_cycles_per_window == 0 {
+            return Err("cycle budgets must be greater than zero".to_owned());
+        }
+        if self.max_cycles_per_derivation > self.max_cycles_per_window {
+            return Err("max_cycles_per_derivation cannot exceed max_cycles_per_window".to_owned());
+        }
+        Ok(())
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct VetKeyUsage {
+    pub window_started_at_ns: u64,
+    pub cycles_reserved: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct VetKeyPolicyView {
+    pub config: VetKeyConfig,
+    pub usage: VetKeyUsage,
 }
 
 type ApiResult<T> = Result<T, CoreError>;
@@ -250,6 +310,18 @@ thread_local! {
     );
     static OBSERVATION_REWORK: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_REWORK))))
+    );
+    static VETKEY_CONFIG: RefCell<StableCell<StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(
+            manager.borrow().get(MemoryId::new(memory_id::VETKEY_CONFIG)),
+            StableBytes(encode_record(&VetKeyConfig::default()).expect("encode default vetKey config")),
+        ))
+    );
+    static VETKEY_USAGE: RefCell<StableCell<StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(
+            manager.borrow().get(MemoryId::new(memory_id::VETKEY_USAGE)),
+            StableBytes(encode_record(&VetKeyUsage::default()).expect("encode default vetKey usage")),
+        ))
     );
 }
 
@@ -2329,11 +2401,83 @@ fn get_my_encrypted_observation_payload(
     Ok(payload)
 }
 
-fn observation_vetkd_key_id() -> VetKDKeyId {
-    VetKDKeyId {
+fn load_vetkey_config() -> ApiResult<VetKeyConfig> {
+    let bytes = VETKEY_CONFIG.with(|cell| cell.borrow().get().clone());
+    decode(&bytes.0)
+}
+
+fn store_vetkey_config(config: &VetKeyConfig) -> ApiResult<()> {
+    let bytes = encode_record(config)?;
+    VETKEY_CONFIG.with(|cell| cell.borrow_mut().set(StableBytes(bytes)));
+    Ok(())
+}
+
+fn load_vetkey_usage() -> ApiResult<VetKeyUsage> {
+    let bytes = VETKEY_USAGE.with(|cell| cell.borrow().get().clone());
+    decode(&bytes.0)
+}
+
+fn store_vetkey_usage(usage: &VetKeyUsage) -> ApiResult<()> {
+    let bytes = encode_record(usage)?;
+    VETKEY_USAGE.with(|cell| cell.borrow_mut().set(StableBytes(bytes)));
+    Ok(())
+}
+
+fn observation_vetkd_key_id() -> ApiResult<VetKDKeyId> {
+    Ok(VetKDKeyId {
         curve: VetKDCurve::Bls12_381_G2,
-        name: OBSERVATION_PAYLOAD_KEY_NAME.to_owned(),
+        name: load_vetkey_config()?.key_name,
+    })
+}
+
+fn reserve_vetkey_cycles(cost: u64) -> ApiResult<()> {
+    let config = load_vetkey_config()?;
+    if cost > config.max_cycles_per_derivation {
+        return Err(CoreError::InvalidInput(
+            "vetKD derivation exceeds the per-call cycle budget".to_owned(),
+        ));
     }
+    let mut usage = load_vetkey_usage()?;
+    let now = api::time();
+    let window_ns = config.window_seconds.saturating_mul(1_000_000_000);
+    if usage.window_started_at_ns == 0
+        || now.saturating_sub(usage.window_started_at_ns) >= window_ns
+    {
+        usage.window_started_at_ns = now;
+        usage.cycles_reserved = 0;
+    }
+    if usage.cycles_reserved.saturating_add(cost) > config.max_cycles_per_window {
+        return Err(CoreError::InvalidInput(
+            "vetKD cycle budget exhausted for this window".to_owned(),
+        ));
+    }
+    usage.cycles_reserved = usage.cycles_reserved.saturating_add(cost);
+    store_vetkey_usage(&usage)
+}
+
+#[query]
+fn get_vetkey_policy() -> ApiResult<VetKeyPolicyView> {
+    Ok(VetKeyPolicyView {
+        config: load_vetkey_config()?,
+        usage: load_vetkey_usage()?,
+    })
+}
+
+/// Controller-only production policy. Changing the key or budget resets the
+/// current accounting window so a new policy starts from an explicit state.
+#[update]
+fn configure_vetkey_policy(config: VetKeyConfig) -> ApiResult<VetKeyConfig> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    config.validate().map_err(CoreError::InvalidInput)?;
+    store_vetkey_config(&config)?;
+    store_vetkey_usage(&VetKeyUsage {
+        window_started_at_ns: api::time(),
+        cycles_reserved: 0,
+    })?;
+    Ok(config)
 }
 
 /// Public key for the observation context. This is not secret, and it is the
@@ -2344,7 +2488,7 @@ async fn get_observation_payload_public_key() -> ApiResult<Vec<u8>> {
     let result = vetkd_public_key(&VetKDPublicKeyArgs {
         canister_id: None,
         context: OBSERVATION_PAYLOAD_CONTEXT.to_vec(),
-        key_id: observation_vetkd_key_id(),
+        key_id: observation_vetkd_key_id()?,
     })
     .await
     .map_err(|_| CoreError::InvalidInput("vetKD public key unavailable".to_owned()))?;
@@ -2357,14 +2501,20 @@ async fn derive_payload_key(
     transport_public_key: &[u8],
 ) -> ApiResult<Vec<u8>> {
     validate_transport_public_key(transport_public_key)?;
-    let result = vetkd_derive_key(&VetKDDeriveKeyArgs {
+    let args = VetKDDeriveKeyArgs {
         input: observation_payload_key_input(organization_id, payload_id),
         context: OBSERVATION_PAYLOAD_CONTEXT.to_vec(),
         transport_public_key: transport_public_key.to_vec(),
-        key_id: observation_vetkd_key_id(),
-    })
-    .await
-    .map_err(|_| CoreError::InvalidInput("vetKD key derivation failed".to_owned()))?;
+        key_id: observation_vetkd_key_id()?,
+    };
+    let cost = cost_vetkd_derive_key(&args)
+        .map_err(|_| CoreError::InvalidInput("could not price vetKD key derivation".to_owned()))?;
+    let cost = u64::try_from(cost)
+        .map_err(|_| CoreError::InvalidInput("vetKD derivation cost exceeds u64".to_owned()))?;
+    reserve_vetkey_cycles(cost)?;
+    let result = vetkd_derive_key(&args)
+        .await
+        .map_err(|_| CoreError::InvalidInput("vetKD key derivation failed".to_owned()))?;
     Ok(result.encrypted_key)
 }
 

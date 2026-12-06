@@ -49,7 +49,12 @@ export {
   type ResultOrganizationPage,
   type ResultProfile,
   type ResultPublicObservation,
+  type ResultVetKeyConfig,
+  type ResultVetKeyPolicy,
   type StorageState,
+  type VetKeyConfig,
+  type VetKeyPolicyView,
+  type VetKeyUsage,
 } from "./core";
 export {
   IcpConfigError,
