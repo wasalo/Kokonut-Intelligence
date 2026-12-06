@@ -115,6 +115,11 @@ The controller-governed policy wraps that derivation path:
   transport key, and the plaintext digest matched.
 - Two transport keys for the same principal recovered the same 48-byte vetKey
   and the same plaintext.
+- Orca's embedded browser verified the separate offline-queue design: legacy
+  plaintext migration, ciphertext-only IndexedDB storage, wrong-passphrase
+  refusal, and lock/unlock behavior. A fresh offline capture was also stored
+  encrypted. No new canister sync was claimed because the page reported the
+  session unavailable.
 - Frontend tests cover authenticated encryption associated data, tenant and
   payload mismatch, digest verification, algorithm rejection, payload mapping
   and rework-state mapping.

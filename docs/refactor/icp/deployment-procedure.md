@@ -192,6 +192,25 @@ failed offline navigation and the subsequent connected reload, while the
 IndexedDB-backed Vitest suite covers every create/submit retry boundary with
 the original keys.
 
+### Phase 2 encrypted offline queue verification — 6 December 2026
+
+Orca's embedded browser opened the local `/field/capture` route in the existing
+signed-in session:
+
+- the metadata-only `Offline rain gauge 1` record from the previous pass was
+  migrated to an encrypted payload when the queue passphrase was created;
+- IndexedDB held only `ciphertext` and `iv` for the record, with no `source`
+  property and `publicSummary: null`; the vault held `version`, `salt`,
+  `iterations` and `verifier`, but no passphrase;
+- a wrong passphrase was rejected, locking hid the source and disabled sync,
+  and the correct passphrase restored the source and capture form;
+- a fresh capture with a public summary was saved while offline. Its record had
+  a 195-byte ciphertext and a 12-byte IV with no plaintext source or summary.
+  The test record was removed and the browser returned online;
+- the page reported `Session unavailable`, so this pass does not claim a new
+  canister sync. The existing submitted receipt remained readable and the
+  queue reported `The queue is up to date`.
+
 ### Phase 2 encrypted evidence and rework verification — 5 December 2026
 
 The vetKeys and rework branches were deployed to the same local replica:
