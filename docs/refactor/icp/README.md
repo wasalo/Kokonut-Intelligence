@@ -163,7 +163,10 @@ encrypted-source payloads, rejected-observation rework,
 controller-governed vetKey policy and controller-attested recovery. The
 documents record the approved `ReviewEvidence` boundary, the absence of a
 `Published` state, the evidence counts, the exact limit of the local browser
-verification and the independent review and production gates that remain.
+verification and the independent review and production gates that remain. The
+[independent-review preparation brief](independent-review-preparation.md) maps
+the Phase 2 stack to its security invariants, reproduction commands and
+external review limits.
 
 ## Test coverage
 
