@@ -168,6 +168,15 @@ verification and the independent review and production gates that remain. The
 the Phase 2 stack to its security invariants, reproduction commands and
 external review limits.
 
+## Phase 3 plan
+
+Phase 3's working plan is [phase 3 plan](phase-3-plan.md). It proposes a
+narrow Rust metric-engine vertical slice: two versioned formulas, deterministic
+fixed-point execution, Python differential fixtures, computation provenance,
+independent review and a consent-gated public projection. The plan keeps the
+legacy calculator catalogue, EVM/EAS, governance/agents and production rollout
+out of scope.
+
 ## Test coverage
 
 | Layer | Status |
