@@ -128,15 +128,22 @@ accepted.
 
 ## ADR-ICP-006 — Evidence blob storage
 
-**Status:** Accepted for the initial slice  
+**Status:** Accepted for the initial slice; Phase 2 media decision recorded
 **Decision:** Store small structured records and evidence metadata/digests in
 ICP. Keep large binary evidence behind an `EvidenceBlobStore` interface and
 defer selection of an external provider until size, privacy, consent, and
-retention benchmarks are available.  
+retention benchmarks are available. Phase 2 explicitly implements no binary
+media capture: the offline queue and observation records hold metadata and
+text only, not base64 blobs or object-store credentials. A future media
+implementation must encrypt before upload, bind the ciphertext digest to the
+observation, and keep provider-specific URLs and credentials behind the
+interface.
 **Alternatives:** Put every blob in stable memory; select R2 as a permanent
-domain dependency; store evidence by arbitrary URL alone.  
+domain dependency; store evidence by arbitrary URL alone.
 **Reason and consequences:** The domain remains provider-independent. This
-tranche persists no binary evidence or external object credentials.
+tranche persists no binary evidence or external object credentials. Deferring
+media avoids silently turning IndexedDB or stable memory into an unreviewed
+blob store, and the digest boundary can be reused once a provider is selected.
 
 ## ADR-ICP-007 — EVM RPC and Chain Fusion
 

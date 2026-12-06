@@ -1,6 +1,15 @@
 import type { KokonutCoreActor } from "@kokonut/icp-client";
 
-import { createObservation, submitObservation, type ObservationDraftFields } from "../general-operations/observationData";
+import {
+  createObservation,
+  submitObservation,
+  type ObservationDraftFields,
+} from "../general-operations/observationData";
+import {
+  decryptFieldCaptureSecrets,
+  encryptFieldCaptureSecrets,
+  type EncryptedFieldCapturePayload,
+} from "./fieldCaptureCrypto";
 
 const DATABASE_NAME = "kokonut-icp-field-capture";
 const DATABASE_VERSION = 1;
@@ -12,18 +21,27 @@ export type FieldCapturePhase = "pending-create" | "pending-submit" | "submitted
 ///
 /// The create and submit idempotency keys are generated once, when the capture
 /// is queued. They survive reloads and retries, so an ambiguous network failure
-/// cannot create a second record. The source is a short field reference; media
-/// and encrypted payload protocols are deliberately not in this slice.
+/// cannot create a second record. New captures encrypt their source and public
+/// summary under a passphrase-derived key; the legacy plaintext fields exist
+/// only so records written before the encrypted queue can be migrated after
+/// unlock.
 export interface FieldCaptureRecord {
   principal: string;
   localId: string;
   organizationId: string;
   locationId: string;
   farmId: string;
-  source: string;
+  /// Legacy plaintext source, present only for records written before the
+  /// encrypted queue. New captures never set this field.
+  source?: string;
+  /// Legacy plaintext public summary. New captures carry it inside the
+  /// encrypted payload instead.
+  publicSummary: string | null;
+  /// Encrypted source and public summary for new captures. The passphrase-
+  /// derived key is never stored with the record.
+  encryptedPayload?: EncryptedFieldCapturePayload;
   capturedAtNs: bigint;
   publicConsent: boolean;
-  publicSummary: string | null;
   createKey: string;
   submitKey: string;
   phase: FieldCapturePhase;
@@ -127,7 +145,8 @@ export class IndexedDbFieldCaptureStore implements FieldCaptureStore {
       transaction.objectStore(STORE_NAME).index("by_principal").getAll(principal),
     );
     return records.sort(
-      (left, right) => left.createdAtMs - right.createdAtMs || left.localId.localeCompare(right.localId),
+      (left, right) =>
+        left.createdAtMs - right.createdAtMs || left.localId.localeCompare(right.localId),
     );
   }
 
@@ -148,25 +167,62 @@ export function newFieldCaptureIds(): FieldCaptureIds {
   };
 }
 
-export async function enqueueFieldCapture(
+function captureContext(record: {
+  principal: string;
+  localId: string;
+  organizationId: string;
+  locationId: string;
+  farmId: string;
+  capturedAtNs: bigint;
+  publicConsent: boolean;
+}) {
+  return {
+    principal: record.principal,
+    localId: record.localId,
+    organizationId: record.organizationId,
+    locationId: record.locationId,
+    farmId: record.farmId,
+    capturedAtNs: record.capturedAtNs,
+    publicConsent: record.publicConsent,
+  };
+}
+
+export async function enqueueEncryptedFieldCapture(
   store: FieldCaptureStore,
   draft: FieldCaptureDraft,
+  key: CryptoKey,
   ids: FieldCaptureIds = newFieldCaptureIds(),
   nowMs: number = Date.now(),
 ): Promise<FieldCaptureRecord> {
   if (draft.principal.trim() === "") {
     throw new Error("An Internet Identity principal is required to queue a capture.");
   }
+  const publicSummary = draft.fields.publicConsent
+    ? draft.fields.publicSummary?.trim() || null
+    : null;
+  const encryptedPayload = await encryptFieldCaptureSecrets(
+    key,
+    {
+      principal: draft.principal,
+      localId: ids.localId,
+      organizationId: draft.organizationId,
+      locationId: draft.locationId,
+      farmId: draft.farmId,
+      capturedAtNs: draft.fields.capturedAtNs,
+      publicConsent: draft.fields.publicConsent,
+    },
+    { source: draft.fields.source, publicSummary },
+  );
   const record: FieldCaptureRecord = {
     principal: draft.principal,
     localId: ids.localId,
     organizationId: draft.organizationId,
     locationId: draft.locationId,
     farmId: draft.farmId,
-    source: draft.fields.source.trim(),
+    encryptedPayload,
     capturedAtNs: draft.fields.capturedAtNs,
     publicConsent: draft.fields.publicConsent,
-    publicSummary: draft.fields.publicConsent ? draft.fields.publicSummary?.trim() || null : null,
+    publicSummary: null,
     createKey: ids.createKey,
     submitKey: ids.submitKey,
     phase: "pending-create",
@@ -180,11 +236,55 @@ export async function enqueueFieldCapture(
   return record;
 }
 
+/// Migrate a record written by the metadata-only preview. The encrypted payload
+/// replaces both plaintext fields in the same IndexedDB write.
+export async function encryptLegacyFieldCapture(
+  store: FieldCaptureStore,
+  record: FieldCaptureRecord,
+  key: CryptoKey,
+): Promise<FieldCaptureRecord> {
+  if (record.source === undefined || record.encryptedPayload !== undefined) {
+    return record;
+  }
+  const encryptedPayload = await encryptFieldCaptureSecrets(
+    key,
+    captureContext(record),
+    { source: record.source, publicSummary: record.publicSummary },
+  );
+  const updated: FieldCaptureRecord = {
+    ...record,
+    encryptedPayload,
+    publicSummary: null,
+  };
+  delete updated.source;
+  await store.put(updated);
+  return updated;
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "The capture could not be synced.";
 }
 
-function draftFromRecord(record: FieldCaptureRecord): ObservationDraftFields {
+async function draftFromRecord(
+  record: FieldCaptureRecord,
+  key: CryptoKey,
+): Promise<ObservationDraftFields> {
+  if (record.encryptedPayload !== undefined) {
+    const secrets = await decryptFieldCaptureSecrets(
+      key,
+      captureContext(record),
+      record.encryptedPayload,
+    );
+    return {
+      source: secrets.source,
+      capturedAtNs: record.capturedAtNs,
+      publicConsent: record.publicConsent,
+      publicSummary: secrets.publicSummary,
+    };
+  }
+  if (record.source === undefined) {
+    throw new Error("The capture has no readable source.");
+  }
   return {
     source: record.source,
     capturedAtNs: record.capturedAtNs,
@@ -208,6 +308,7 @@ export async function syncFieldCapture(
   principal: string,
   localId: string,
   nowMs: number = Date.now(),
+  key?: CryptoKey,
 ): Promise<FieldCaptureSyncResult> {
   const existing = await store.get(principal, localId);
   if (existing === null) {
@@ -215,6 +316,12 @@ export async function syncFieldCapture(
   }
   if (existing.phase === "submitted") {
     return { record: existing, error: null };
+  }
+  if (key === undefined) {
+    return {
+      record: existing,
+      error: "Unlock the offline queue before syncing this capture.",
+    };
   }
 
   let record: FieldCaptureRecord = {
@@ -225,12 +332,13 @@ export async function syncFieldCapture(
 
   try {
     if (record.phase === "pending-create") {
+      const draft = await draftFromRecord(record, key);
       const created = await createObservation(
         actor,
         record.organizationId,
         record.locationId,
         record.farmId,
-        draftFromRecord(record),
+        draft,
         record.createKey,
       );
       record = {
@@ -277,12 +385,15 @@ export async function syncPendingFieldCaptures(
   store: FieldCaptureStore,
   actor: KokonutCoreActor,
   principal: string,
+  key?: CryptoKey,
 ): Promise<FieldCaptureSyncResult[]> {
   const records = await store.list(principal);
   const results: FieldCaptureSyncResult[] = [];
   for (const record of records) {
     if (record.phase !== "submitted") {
-      results.push(await syncFieldCapture(store, actor, principal, record.localId));
+      results.push(
+        await syncFieldCapture(store, actor, principal, record.localId, Date.now(), key),
+      );
     }
   }
   return results;

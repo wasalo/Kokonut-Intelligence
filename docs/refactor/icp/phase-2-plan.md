@@ -1,9 +1,10 @@
 # Phase 2 plan — Adelphi field observation and evidence lifecycle
 
-**Status:** Observation/review, offline metadata capture, encrypted-source
-prototype and rework slices implemented 5 December 2026. Phase 2 acceptance
-remains open: independent cryptographic review, production key policy,
-ownership-loss recovery and offline/media decisions are not complete.
+**Status:** Observation/review, offline metadata capture with encrypted local
+storage, encrypted-source prototype and rework slices implemented 6 December
+2026. Phase 2 acceptance remains open: independent cryptographic review,
+production key policy, ownership-loss recovery and binary media are not
+complete.
 
 ## Decisions
 
@@ -65,6 +66,37 @@ The second slice moves the offline exit criterion for metadata-only captures:
 - Only the recorded owner sees the capture form, matching `ManageRegistry`.
   Review-only members keep receipt and sync controls but are not offered a
   write that the canister will reject.
+
+### Encrypted local queue
+
+The offline queue now protects its private fields at rest without changing the
+observation Candid contract:
+
+- A per-principal passphrase vault stores only a random salt, PBKDF2 parameters
+  and an encrypted verifier in `localStorage`. PBKDF2-SHA-256 (250,000
+  iterations) derives a non-exportable AES-256-GCM key. The passphrase and key
+  are never persisted.
+- The verifier is checked before the queue is considered unlocked, so a wrong
+  passphrase cannot appear to succeed on an empty queue and then encrypt new
+  captures under an unrecoverable key.
+- The source and public summary are encrypted together in IndexedDB with a
+  fresh 96-bit IV. Associated data binds the ciphertext to principal, local
+  capture id, organization, location, farm, capture time and public-consent
+  flag. A SHA-256 plaintext digest is checked after decryption; the digest is
+  inside the encrypted envelope, not beside the ciphertext where it would be an
+  offline dictionary oracle for low-entropy field notes.
+- The key lives in memory only. Reload, sign-out and the explicit **Lock
+  queue** action remove it; auto-sync and manual sync require an unlocked
+  queue. Legacy plaintext records are encrypted in place on the first
+  successful unlock.
+- Sync decrypts locally and creates a standard ICP observation. This is
+  encrypted *offline storage*, not the vetKeys encrypted-evidence path: after
+  sync the standard observation source is visible to callers authorized by the
+  canister. Confidential canister evidence still belongs on the encrypted
+  observation path.
+- Binary media is not captured or stored in the queue. Phase 2 keeps the
+  ADR-ICP-006 boundary: metadata/digests only until a reviewed
+  `EvidenceBlobStore` provider, encryption and retention design exists.
 
 ## Encrypted evidence and rework
 
@@ -130,8 +162,9 @@ Repository evidence at this slice:
   scoping and cross-tenant denial, encrypted payload/key rotation, rework,
   revocation, public projection gates, replay/conflict, offline queue
   integration points and upgrade persistence.
-- 98 frontend Vitest tests, including observation data-layer, encrypted
-  payload, rework and offline queue/registry-cache coverage.
+- 107 frontend Vitest tests, including observation data-layer, encrypted
+  payload, prepared-payload retry identity, rework, offline
+  queue/registry-cache, passphrase-vault and legacy migration coverage.
 - Typecheck, `oxlint`, production build, `cargo clippy -D warnings`, Candid
   contract checks and 57 Python ICP contract tests.
 
@@ -193,13 +226,15 @@ at every boundary by the IndexedDB-backed Vitest suite.
 ## Explicitly not claimed
 
 - Full Field Collector protocol replacement, service-worker/background sync,
-  device identity, binary media capture, or sensitive offline payloads.
+  device identity, or binary media capture. Offline source and public summary
+  are encrypted at rest, but sync creates a standard observation; the queue is
+  not an end-to-end encrypted-evidence transport.
 - Production-grade vetKeys custody. The prototype uses `test_key_1` and has
   no independent cryptographic review, production key policy, owner-loss
   recovery or mainnet evidence. See the
-  [vetKeys evaluation](vetkeys-evaluation.md). The metadata queue stores short
-  field references in browser storage; the UI explicitly forbids personal or
-  sensitive source data.
+  [vetKeys evaluation](vetkeys-evaluation.md). The offline queue's
+  passphrase vault is a separate local-at-rest design and has not had an
+  independent cryptographic review either.
 - `Published`, EAS, Celo, Chain Fusion, attestation or metric computation.
 - Invitations, ownership transfer, account linking/recovery, or geometry.
 - Production/mainnet deployment, custom-domain origins, or Adelphi acceptance.

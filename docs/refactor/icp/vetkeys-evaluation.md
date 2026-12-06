@@ -9,9 +9,10 @@ confidential pilot data.
 ## Scope
 
 The prototype covers a short private `source` string on an observation. It does
-not cover binary media, private profile attributes, the metadata-only offline
-queue, or production key custody. `test_key_1` is used deliberately; no
-production vetKD key name is configured.
+not cover binary media, private profile attributes, or production key custody.
+`test_key_1` is used deliberately; no production vetKD key name is configured.
+The offline field queue has a separate passphrase-based encryption-at-rest
+design; it does not use vetKeys and is not an encrypted-evidence transport.
 
 The implementation is in:
 
@@ -102,10 +103,14 @@ canister state or the Candid interface.
    network, with an explicit key-version migration plan.
 3. An owner-approved recovery policy for lost devices and owner loss,
    including whether any custodian or recovery group is permitted.
-4. A decision on encrypting the offline queue. Today it is metadata-only and
-   explicitly forbids sensitive source data; offline confidential capture is
-   not accepted.
+4. Review the offline queue's separate passphrase-vault design before relying
+   on it for confidential field capture. It encrypts source and public summary
+   at rest with PBKDF2-SHA-256 and AES-256-GCM, verifies the passphrase before
+   use, binds ciphertext to the capture context, and migrates legacy plaintext
+   records. The key is memory-only and sync still creates a standard
+   observation; this is not end-to-end encrypted evidence.
 5. Binary media remains deferred under ADR-ICP-006 until the blob-storage and
-   retention evaluation is complete.
+   retention evaluation is complete. Phase 2 explicitly keeps media out of the
+   queue and stable observation records.
 6. Production/mainnet deployment, custom-domain behavior and physical-device
    acceptance.
