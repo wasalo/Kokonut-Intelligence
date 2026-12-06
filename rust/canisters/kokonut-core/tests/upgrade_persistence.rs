@@ -5193,6 +5193,11 @@ fn a_controller_attested_recovery_principal_can_read_and_decrypt_without_members
         "recovery access is read-only",
     );
 
+    assert_refused(
+        clear_recovery_policy(&pic, canister, alice, &organization.id),
+        CoreError::NotFound,
+        "the owner cannot clear a controller-attested policy",
+    );
     clear_recovery_policy(&pic, canister, controller, &organization.id)
         .expect("the controller clears recovery");
     assert_refused(
@@ -5213,6 +5218,118 @@ fn a_controller_attested_recovery_principal_can_read_and_decrypt_without_members
 }
 
 #[test]
+fn recovery_access_is_scoped_to_one_organization_in_both_directions() {
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, org_a, location_a, farm_a) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"recovery-scope-a",
+        "Adelphi",
+        "recovery-scope-a",
+    );
+    let (bob, org_b, location_b, farm_b) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"recovery-scope-b",
+        "Other farm",
+        "recovery-scope-b",
+    );
+    let controller = set_test_controller(&pic, canister, b"recovery-scope-controller");
+    let dave = user(b"recovery-scope-dave");
+    let erin = user(b"recovery-scope-erin");
+
+    let mut input_a = encrypted_input(
+        &org_a.id,
+        &location_a.id,
+        &farm_a.id,
+        "payload-recovery-scope-a",
+    );
+    input_a.ciphertext = vec![7u8; 80];
+    let observation_a =
+        create_encrypted_observation(&pic, canister, alice, input_a, "recovery-scope-create-a")
+            .expect("create the first organization's encrypted observation");
+    let mut input_b = encrypted_input(
+        &org_b.id,
+        &location_b.id,
+        &farm_b.id,
+        "payload-recovery-scope-b",
+    );
+    input_b.ciphertext = vec![8u8; 80];
+    let observation_b =
+        create_encrypted_observation(&pic, canister, bob, input_b, "recovery-scope-create-b")
+            .expect("create the second organization's encrypted observation");
+
+    configure_recovery_policy(
+        &pic,
+        canister,
+        controller,
+        &org_a.id,
+        dave,
+        &"ab".repeat(32),
+    )
+    .expect("configure the first recovery principal");
+    configure_recovery_policy(
+        &pic,
+        canister,
+        controller,
+        &org_b.id,
+        erin,
+        &"cd".repeat(32),
+    )
+    .expect("configure the second recovery principal");
+
+    assert_eq!(
+        list_recovery_observations(&pic, canister, dave, &org_a.id)
+            .expect("the first recovery principal reads its organization")
+            .entries,
+        vec![observation_a.clone()]
+    );
+    assert_eq!(
+        list_recovery_observations(&pic, canister, erin, &org_b.id)
+            .expect("the second recovery principal reads its organization")
+            .entries,
+        vec![observation_b.clone()]
+    );
+
+    assert_refused(
+        list_recovery_observations(&pic, canister, dave, &org_b.id),
+        CoreError::NotFound,
+        "the first recovery principal cannot list the second organization",
+    );
+    assert_refused(
+        list_recovery_observations(&pic, canister, erin, &org_a.id),
+        CoreError::NotFound,
+        "the second recovery principal cannot list the first organization",
+    );
+    assert_refused(
+        recovery_encrypted_payload(&pic, canister, dave, &org_a.id, &observation_b.id),
+        CoreError::NotFound,
+        "an observation id from another organization is not readable in this scope",
+    );
+    assert_refused(
+        recovery_encrypted_payload(&pic, canister, erin, &org_b.id, &observation_a.id),
+        CoreError::NotFound,
+        "the reverse cross-tenant observation lookup is also refused",
+    );
+    assert_refused(
+        derive_recovery_key(&pic, canister, dave, &org_b.id, &observation_b.id),
+        CoreError::NotFound,
+        "the first recovery principal cannot release keys in the second organization",
+    );
+    assert_refused(
+        get_recovery_policy(&pic, canister, dave, &org_b.id),
+        CoreError::NotFound,
+        "the first recovery principal cannot inspect the second policy",
+    );
+    assert_refused(
+        get_recovery_policy(&pic, canister, erin, &org_a.id),
+        CoreError::NotFound,
+        "the second recovery principal cannot inspect the first policy",
+    );
+}
+
+#[test]
 fn controller_attested_ownership_recovery_removes_the_old_owner() {
     let pic = new_pocket_ic();
     let canister = install_core(&pic, core_wasm());
@@ -5226,7 +5343,26 @@ fn controller_attested_ownership_recovery_removes_the_old_owner() {
     let controller = set_test_controller(&pic, canister, b"recover-owner-controller");
     let bob = user(b"recover-owner-b");
     create_profile(&pic, canister, bob);
+    let bob_member = add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        bob,
+        MembershipRole::Member,
+        "recover-owner-member-0004",
+    )
+    .expect("the future owner starts as a member");
     let reason = "cd".repeat(32);
+    configure_recovery_policy(
+        &pic,
+        canister,
+        controller,
+        &organization.id,
+        user(b"recover-owner-dave"),
+        &reason,
+    )
+    .expect("the controller configures recovery before ownership transfer");
 
     assert_refused(
         recover_organization_owner(&pic, canister, alice, &organization.id, bob, &reason),
@@ -5255,11 +5391,12 @@ fn controller_attested_ownership_recovery_removes_the_old_owner() {
         CoreError::NotFound,
         "the old owner's membership is removed",
     );
+    let recovered_membership = get_membership(&pic, canister, bob, &organization.id)
+        .expect("the new owner has an owner membership");
+    assert_eq!(recovered_membership.role, MembershipRole::Owner);
     assert_eq!(
-        get_membership(&pic, canister, bob, &organization.id)
-            .expect("the new owner has an owner membership")
-            .role,
-        MembershipRole::Owner
+        recovered_membership.created_at_ns, bob_member.created_at_ns,
+        "ownership recovery corrects the existing membership role without resetting its history"
     );
     assert_refused(
         get_organization(&pic, canister, alice, &organization.id),
@@ -5298,5 +5435,102 @@ fn controller_attested_ownership_recovery_removes_the_old_owner() {
             .iter()
             .any(|entry| entry.action == "organization_owner_recovered"),
         "ownership recovery is audited"
+    );
+}
+
+#[test]
+fn recovery_reads_include_plaintext_source_for_the_authorized_principal() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"recovery-plaintext-a",
+        "Adelphi",
+        "recovery-plaintext",
+    );
+    let controller = set_test_controller(&pic, canister, b"recovery-plaintext-controller");
+    let dave = user(b"recovery-plaintext-dave");
+    let created = create_observation(
+        &pic,
+        canister,
+        alice,
+        observation_input(
+            &organization.id,
+            &location.id,
+            &farm.id,
+            "private field note",
+        ),
+        "recovery-plaintext-create-0004",
+    )
+    .expect("create a plaintext observation");
+    configure_recovery_policy(
+        &pic,
+        canister,
+        controller,
+        &organization.id,
+        dave,
+        &"ab".repeat(32),
+    )
+    .expect("configure recovery");
+
+    let page = list_recovery_observations(&pic, canister, dave, &organization.id)
+        .expect("the recovery principal reads observations");
+    assert_eq!(page.entries, vec![created]);
+    assert_eq!(page.entries[0].source, "private field note");
+}
+
+#[test]
+fn recovery_policy_and_key_access_survive_an_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, wasm.clone());
+    let (alice, organization, location, farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"recovery-upgrade-a",
+        "Adelphi",
+        "recovery-upgrade",
+    );
+    let controller = set_test_controller(&pic, canister, b"recovery-upgrade-controller");
+    let dave = user(b"recovery-upgrade-dave");
+    let mut input = encrypted_input(
+        &organization.id,
+        &location.id,
+        &farm.id,
+        "payload-recovery-upgrade",
+    );
+    input.ciphertext = vec![9u8; 80];
+    let created =
+        create_encrypted_observation(&pic, canister, alice, input, "recovery-upgrade-create")
+            .expect("create encrypted observation");
+    let policy = configure_recovery_policy(
+        &pic,
+        canister,
+        controller,
+        &organization.id,
+        dave,
+        &"ef".repeat(32),
+    )
+    .expect("configure recovery");
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+
+    assert_eq!(
+        get_recovery_policy(&pic, canister, dave, &organization.id)
+            .expect("the recovery policy survives the upgrade"),
+        policy
+    );
+    assert_eq!(
+        list_recovery_observations(&pic, canister, dave, &organization.id)
+            .expect("recovery reads survive the upgrade")
+            .entries,
+        vec![created.clone()]
+    );
+    assert!(
+        !derive_recovery_key(&pic, canister, dave, &organization.id, &created.id)
+            .expect("recovery key release survives the upgrade")
+            .is_empty()
     );
 }
