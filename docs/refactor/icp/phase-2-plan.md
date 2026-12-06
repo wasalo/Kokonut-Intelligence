@@ -1,10 +1,10 @@
 # Phase 2 plan — Adelphi field observation and evidence lifecycle
 
 **Status:** Observation/review, offline metadata capture with encrypted local
-storage, encrypted-source prototype and rework slices implemented 6 December
-2026. Phase 2 acceptance remains open: independent cryptographic review,
-production key policy, ownership-loss recovery and binary media are not
-complete.
+storage, encrypted-source prototype, rework and controller-governed vetKey
+policy slices implemented 6 December 2026. Phase 2 acceptance remains open:
+independent cryptographic review, production key/cycles approval,
+ownership-loss recovery and binary media are not complete.
 
 ## Decisions
 
@@ -134,6 +134,23 @@ The lifecycle now includes `Rework`:
   Encrypted rework requires an existing encrypted payload, so an encrypted
   observation cannot be downgraded to a plaintext source by a direct call.
 
+## Production vetKey policy
+
+The policy slice is source-complete but not production-approved:
+
+- `configure_vetkey_policy` is controller-only. It accepts `test_key_1`,
+  `dfx_test_key` or `key_1`; `production_mode=true` requires `key_1`.
+- The controller configures per-derivation and rolling-window cycle budgets.
+  The canister prices each derivation with `cost_vetkd_derive_key`, reserves
+  cycles before calling `vetkd_derive_key`, and rejects calls that exceed the
+  per-call or window budget. Usage is exposed by `get_vetkey_policy`.
+- Key configuration and usage live in appended stable-memory IDs 20 and 21.
+  Changing the policy resets the accounting window, and an upgrade preserves
+  both policy and usage.
+
+This is local/source evidence only. Production key selection, cycle funding,
+controller custody and owner approval remain external gates.
+
 ## Evidence integrity, idempotency and audit
 
 - The canister computes SHA-256 over scope, source, capture time, consent and
@@ -157,14 +174,16 @@ The lifecycle now includes `Rework`:
 
 Repository evidence at this slice:
 
-- 35 service methods.
-- 62 PocketIC tests, including the observation lifecycle, encrypted key
+- 37 service methods.
+- 64 PocketIC tests, including the observation lifecycle, encrypted key
   scoping and cross-tenant denial, encrypted payload/key rotation, rework,
   revocation, public projection gates, replay/conflict, offline queue
-  integration points and upgrade persistence.
-- 107 frontend Vitest tests, including observation data-layer, encrypted
+  integration points, production vetKey policy/cycle budgets and upgrade
+  persistence.
+- 110 frontend Vitest tests, including observation data-layer, encrypted
   payload, prepared-payload retry identity, rework, offline
-  queue/registry-cache, passphrase-vault and legacy migration coverage.
+  queue/registry-cache, passphrase-vault, legacy migration and
+  production-policy data coverage.
 - Typecheck, `oxlint`, production build, `cargo clippy -D warnings`, Candid
   contract checks and 57 Python ICP contract tests.
 
@@ -229,9 +248,10 @@ at every boundary by the IndexedDB-backed Vitest suite.
   device identity, or binary media capture. Offline source and public summary
   are encrypted at rest, but sync creates a standard observation; the queue is
   not an end-to-end encrypted-evidence transport.
-- Production-grade vetKeys custody. The prototype uses `test_key_1` and has
-  no independent cryptographic review, production key policy, owner-loss
-  recovery or mainnet evidence. See the
+- Production-grade vetKeys custody. `test_key_1` remains the default and the
+  controller-only `key_1` policy is source evidence only. Independent
+  cryptographic review, production key/cycles approval, owner-loss recovery
+  and mainnet evidence remain open. See the
   [vetKeys evaluation](vetkeys-evaluation.md). The offline queue's
   passphrase vault is a separate local-at-rest design and has not had an
   independent cryptographic review either.
