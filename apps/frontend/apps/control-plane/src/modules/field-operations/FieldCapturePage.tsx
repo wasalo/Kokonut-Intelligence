@@ -10,11 +10,19 @@ import {
 } from "../general-operations/farmRegistryData";
 import { CoreErrorFailure } from "../general-operations/locationSetupData";
 import {
-  enqueueFieldCapture,
+  enqueueEncryptedFieldCapture,
+  encryptLegacyFieldCapture,
   IndexedDbFieldCaptureStore,
   syncPendingFieldCaptures,
   type FieldCaptureRecord,
 } from "./fieldCaptureQueue";
+import {
+  createFieldVaultKey,
+  decryptFieldCaptureSecrets,
+  hasFieldVault,
+  unlockFieldVaultKey,
+  type FieldCaptureSecrets,
+} from "./fieldCaptureCrypto";
 import {
   cacheOrganizations,
   cachedRegistryScope,
@@ -53,6 +61,39 @@ function phaseLabel(phase: FieldCaptureRecord["phase"]): string {
   return "Submitted";
 }
 
+async function decryptCaptureSecrets(
+  key: CryptoKey,
+  records: FieldCaptureRecord[],
+): Promise<Map<string, FieldCaptureSecrets>> {
+  const entries = new Map<string, FieldCaptureSecrets>();
+  for (const record of records) {
+    if (record.encryptedPayload !== undefined) {
+      entries.set(
+        record.localId,
+        await decryptFieldCaptureSecrets(
+          key,
+          {
+            principal: record.principal,
+            localId: record.localId,
+            organizationId: record.organizationId,
+            locationId: record.locationId,
+            farmId: record.farmId,
+            capturedAtNs: record.capturedAtNs,
+            publicConsent: record.publicConsent,
+          },
+          record.encryptedPayload,
+        ),
+      );
+    } else if (record.source !== undefined) {
+      entries.set(record.localId, {
+        source: record.source,
+        publicSummary: record.publicSummary,
+      });
+    }
+  }
+  return entries;
+}
+
 export function FieldCapturePage() {
   const { state: sessionState, actor, restoring, configured } = useIcpSessionContext();
   const signedIn = sessionState.status === "signed-in";
@@ -77,7 +118,16 @@ export function FieldCapturePage() {
   const [publicSummary, setPublicSummary] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [vaultKey, setVaultKey] = useState<CryptoKey | null>(null);
+  const [vaultExists, setVaultExists] = useState(false);
+  const [vaultPassphrase, setVaultPassphrase] = useState("");
+  const [vaultBusy, setVaultBusy] = useState(false);
+  const [vaultError, setVaultError] = useState("");
+  const [decryptedCaptures, setDecryptedCaptures] = useState<
+    Map<string, FieldCaptureSecrets>
+  >(new Map());
   const syncingRef = useRef(false);
+  const syncRequestedRef = useRef(false);
 
   const selectedOrganization =
     organizations.find((organization) => organization.id === selectedOrganizationId) ?? null;
@@ -87,39 +137,70 @@ export function FieldCapturePage() {
   const farmsAtLocation = farms.filter((farm) => farm.location_id === locationId);
   const selectedFarm = farmsAtLocation.find((farm) => farm.id === farmId) ?? null;
 
-  const refreshQueue = useCallback(async () => {
+  const refreshQueue = useCallback(async (key: CryptoKey | null = null) => {
     if (!signedIn) return;
     const records = await captureStore.list(principal);
     setCaptures(records);
-  }, [principal, signedIn]);
+    const activeKey = key ?? vaultKey;
+    if (activeKey !== null) {
+      setDecryptedCaptures(await decryptCaptureSecrets(activeKey, records));
+    } else {
+      setDecryptedCaptures(new Map());
+    }
+  }, [principal, signedIn, vaultKey]);
 
   const syncPending = useCallback(async () => {
-    if (!actor || !signedIn || syncingRef.current) return;
+    if (!actor || !signedIn) return;
+    if (vaultKey === null) {
+      setSyncMessage("Unlock the offline queue before syncing.");
+      return;
+    }
+    if (syncingRef.current) {
+      // A capture saved while a sync is in flight must not be stranded until
+      // the next online event or manual click.
+      syncRequestedRef.current = true;
+      return;
+    }
     syncingRef.current = true;
     setSyncing(true);
     setSyncMessage("");
     setQueueError("");
     try {
-      const results = await syncPendingFieldCaptures(captureStore, actor, principal);
-      await refreshQueue();
-      const failed = results.filter((result) => result.error !== null);
-      if (failed.length > 0) {
-        setSyncMessage(
-          `${results.length - failed.length} synced; ${failed.length} still pending. ` +
-            "The pending records keep their original idempotency keys.",
+      do {
+        syncRequestedRef.current = false;
+        const results = await syncPendingFieldCaptures(
+          captureStore,
+          actor,
+          principal,
+          vaultKey,
         );
-      } else if (results.length > 0) {
-        setSyncMessage(`${results.length} capture${results.length === 1 ? "" : "s"} synced.`);
-      } else {
-        setSyncMessage("The queue is up to date.");
-      }
+        await refreshQueue(vaultKey);
+        const failed = results.filter((result) => result.error !== null);
+        if (failed.length > 0) {
+          setSyncMessage(
+            `${results.length - failed.length} synced; ${failed.length} still pending. ` +
+              "The pending records keep their original idempotency keys.",
+          );
+        } else if (results.length > 0) {
+          setSyncMessage(
+            `${results.length} capture${results.length === 1 ? "" : "s"} synced.`,
+          );
+        } else {
+          setSyncMessage("The queue is up to date.");
+        }
+      } while (syncRequestedRef.current);
     } catch (error) {
+      syncRequestedRef.current = false;
       setQueueError(errorMessage(error));
     } finally {
       syncingRef.current = false;
       setSyncing(false);
+      if (syncRequestedRef.current) {
+        syncRequestedRef.current = false;
+        void syncPending();
+      }
     }
-  }, [actor, principal, refreshQueue, signedIn]);
+  }, [actor, principal, refreshQueue, signedIn, vaultKey]);
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
@@ -138,10 +219,24 @@ export function FieldCapturePage() {
       setOrganizations([]);
       setLocations([]);
       setFarms([]);
+      setVaultKey(null);
+      setVaultPassphrase("");
+      setVaultError("");
+      setVaultExists(false);
+      setDecryptedCaptures(new Map());
       return;
     }
     setCaptures([]);
     setQueueLoaded(false);
+    setVaultKey(null);
+    setVaultPassphrase("");
+    setVaultError("");
+    setDecryptedCaptures(new Map());
+    try {
+      setVaultExists(hasFieldVault(window.localStorage, principal));
+    } catch {
+      setVaultExists(false);
+    }
     const cached = loadFieldRegistryCache(window.localStorage, principal);
     setOrganizations(cached.organizations);
     setSelectedOrganizationId((selected) =>
@@ -244,24 +339,76 @@ export function FieldCapturePage() {
   }, [actor, principal, selectedOrganizationId, signedIn]);
 
   useEffect(() => {
-    if (queueLoaded && signedIn && navigator.onLine) {
+    if (queueLoaded && signedIn && vaultKey !== null && navigator.onLine) {
       void syncPending();
     }
-  }, [queueLoaded, signedIn, syncPending]);
+  }, [queueLoaded, signedIn, syncPending, vaultKey]);
 
   useEffect(() => {
     const syncWhenOnline = () => {
-      if (navigator.onLine) {
+      if (navigator.onLine && vaultKey !== null) {
         void syncPending();
       }
     };
     window.addEventListener("online", syncWhenOnline);
     return () => window.removeEventListener("online", syncWhenOnline);
-  }, [syncPending]);
+  }, [syncPending, vaultKey]);
+
+  async function handleVaultSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!signedIn) return;
+    setVaultBusy(true);
+    setVaultError("");
+    try {
+      let key: CryptoKey;
+      if (vaultExists) {
+        key = await unlockFieldVaultKey(
+          window.localStorage,
+          principal,
+          vaultPassphrase,
+        );
+      } else {
+        key = await createFieldVaultKey(
+          window.localStorage,
+          principal,
+          vaultPassphrase,
+        );
+        setVaultExists(true);
+      }
+      const existing = await captureStore.list(principal);
+      const migrated: FieldCaptureRecord[] = [];
+      for (const record of existing) {
+        migrated.push(await encryptLegacyFieldCapture(captureStore, record, key));
+      }
+      const decrypted = await decryptCaptureSecrets(key, migrated);
+      setVaultKey(key);
+      setVaultPassphrase("");
+      setCaptures(migrated);
+      setDecryptedCaptures(decrypted);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("already exists")) {
+        setVaultExists(true);
+      }
+      setVaultError(errorMessage(error));
+    } finally {
+      setVaultBusy(false);
+    }
+  }
+
+  function lockVault() {
+    setVaultKey(null);
+    setVaultPassphrase("");
+    setVaultError("");
+    setDecryptedCaptures(new Map());
+  }
 
   async function handleQueueCapture(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!signedIn || !callerCanManage || !selectedOrganization || !selectedLocation || !selectedFarm) return;
+    if (vaultKey === null) {
+      setSaveError("Unlock the offline queue before saving a capture.");
+      return;
+    }
     const timestamp = capturedAtNs(capturedAt);
     if (timestamp === null) {
       setSaveError("Enter a valid capture date and time.");
@@ -270,7 +417,7 @@ export function FieldCapturePage() {
     setSaving(true);
     setSaveError("");
     try {
-      await enqueueFieldCapture(
+      await enqueueEncryptedFieldCapture(
         captureStore,
         {
           principal,
@@ -284,12 +431,13 @@ export function FieldCapturePage() {
             publicSummary: publicConsent ? publicSummary : null,
           },
         },
+        vaultKey,
       );
       setSource("");
       setCapturedAt("");
       setPublicConsent(false);
       setPublicSummary("");
-      await refreshQueue();
+      await refreshQueue(vaultKey);
       if (navigator.onLine) {
         await syncPending();
       } else {
@@ -357,9 +505,11 @@ export function FieldCapturePage() {
         so a retry cannot create a duplicate observation.
       </p>
       <p className="migration-note" role="note">
-        This is the metadata-only ICP preview. Captures stay in this browser for this
-        Internet Identity principal. Do not enter personal or sensitive source data,
-        and do not clear site data before a pending capture syncs.
+        Captures stay in this browser for this Internet Identity principal. New
+        captures encrypt their source and public summary at rest with a
+        passphrase-derived key. Sync decrypts them to create a standard ICP
+        observation; this queue is not the encrypted-evidence path. Keep the
+        passphrase and do not clear site data before a pending capture syncs.
       </p>
       <p role="status">{online ? "Browser online" : "Browser offline"}</p>
       {syncMessage ? <p role="status">{syncMessage}</p> : null}
@@ -367,7 +517,71 @@ export function FieldCapturePage() {
       {registryError ? <p role="alert">{registryError}</p> : null}
       {registryLoading ? <p role="status">Refreshing registry choices…</p> : null}
 
+      <section aria-labelledby="queue-vault-heading">
+        <h3 id="queue-vault-heading">Offline queue encryption</h3>
+        {vaultKey !== null ? (
+          <>
+            <p role="status">
+              Queue unlocked for this tab. The non-exportable key is held in
+              memory only and will be discarded on reload or sign-out.
+            </p>
+            <button
+              className="secondary-action"
+              type="button"
+              disabled={syncing}
+              onClick={lockVault}
+            >
+              Lock queue
+            </button>
+          </>
+        ) : (
+          <form onSubmit={(event) => void handleVaultSubmit(event)}>
+            <p className="lead">
+              {vaultExists
+                ? "Unlock the local queue before viewing or syncing captures."
+                : "Create a passphrase to encrypt captures stored in this browser."}
+            </p>
+            <div className="farm-activity-form-grid">
+              <div className="farm-activity-field farm-activity-field-wide">
+                <label htmlFor="queue-passphrase">Queue passphrase</label>
+                <input
+                  id="queue-passphrase"
+                  type="password"
+                  autoComplete={vaultExists ? "current-password" : "new-password"}
+                  minLength={12}
+                  maxLength={1024}
+                  value={vaultPassphrase}
+                  onChange={(event) => setVaultPassphrase(event.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            {vaultError ? <p role="alert">{vaultError}</p> : null}
+            <div className="farm-activity-form-actions">
+              <button className="primary-action" type="submit" disabled={vaultBusy}>
+                {vaultBusy
+                  ? "Working…"
+                  : vaultExists
+                    ? "Unlock queue"
+                    : "Create encrypted queue"}
+              </button>
+            </div>
+          </form>
+        )}
+        <p className="migration-note" role="note">
+          Use at least 12 characters. The passphrase and derived key are not
+          stored. A forgotten passphrase cannot be recovered, and clearing site
+          data deletes both the vault and any pending captures.
+        </p>
+      </section>
+
       {callerCanManage ? (
+        vaultKey === null ? (
+          <p className="migration-note" role="note">
+            Unlock or create the offline queue passphrase before saving a
+            capture.
+          </p>
+        ) : (
         <form className="farm-activity-draft-form" onSubmit={(event) => void handleQueueCapture(event)}>
         <h3>Capture an observation</h3>
         <p className="lead">
@@ -478,6 +692,7 @@ export function FieldCapturePage() {
           </button>
         </div>
         </form>
+        )
       ) : (
         <p className="migration-note" role="note">
           This principal can read this organization's evidence but cannot create a
@@ -492,12 +707,15 @@ export function FieldCapturePage() {
           <button
             className="secondary-action"
             type="button"
-            disabled={syncing || !signedIn}
+            disabled={syncing || !signedIn || vaultKey === null}
             onClick={() => void syncPending()}
           >
             {syncing ? "Syncing…" : "Sync now"}
           </button>
         </div>
+        {vaultKey === null && captures.length > 0 ? (
+          <p role="note">Unlock the queue to view or sync these captures.</p>
+        ) : null}
         {!queueLoaded ? <p role="status">Loading the local queue…</p> : null}
         {queueLoaded && captures.length === 0 ? (
           <p>No captures are queued in this browser for this principal.</p>
@@ -507,13 +725,26 @@ export function FieldCapturePage() {
             <article className="farm-activity-card" key={capture.localId}>
               <header>
                 <div>
-                  <h4>{capture.source}</h4>
+                  <h4>
+                    {decryptedCaptures.get(capture.localId)?.source ??
+                      (vaultKey === null ? "Locked capture" : "Encrypted capture")}
+                  </h4>
                   <p>{capture.localId}</p>
                 </div>
                 <strong>{phaseLabel(capture.phase)}</strong>
               </header>
               <dl>
                 <div><dt>Captured</dt><dd>{formatTimestamp(capture.capturedAtNs)}</dd></div>
+                {capture.publicConsent ? (
+                  <div>
+                    <dt>Public summary</dt>
+                    <dd>
+                      {vaultKey === null
+                        ? "unlock to view"
+                        : decryptedCaptures.get(capture.localId)?.publicSummary ?? "none"}
+                    </dd>
+                  </div>
+                ) : null}
                 <div><dt>Observation</dt><dd>{capture.observationId ?? "not created yet"}</dd></div>
                 <div><dt>Attempts</dt><dd>{capture.attempts}</dd></div>
                 <div><dt>Last error</dt><dd>{capture.lastError ?? "none"}</dd></div>
