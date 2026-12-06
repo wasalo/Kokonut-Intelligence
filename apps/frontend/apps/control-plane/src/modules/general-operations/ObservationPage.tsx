@@ -5,10 +5,13 @@ import type { Farm, Location, Organization } from "@kokonut/icp-client";
 
 import { useIcpSessionContext } from "../auth/IcpSessionProvider";
 import {
-  createEncryptedObservation,
+  createEncryptedObservationWithPayload,
   decryptObservationSource,
   getEncryptedObservationPayload,
-  reworkEncryptedObservation,
+  prepareEncryptedObservationPayload,
+  prepareEncryptedReworkPayload,
+  reworkEncryptedObservationWithPayload,
+  type PreparedEncryptedPayload,
 } from "./encryptedObservationData";
 import { listFarms, listLocations, listOrganizations } from "./farmRegistryData";
 import {
@@ -59,6 +62,10 @@ function isEncryptedObservation(observation: ObservationRecord): boolean {
   return observation.source.startsWith("enc:v1:");
 }
 
+type EncryptedAttempt = IdempotencyAttempt & {
+  encrypted?: PreparedEncryptedPayload;
+};
+
 export function ObservationPage() {
   const { state: sessionState, actor, restoring, configured } = useIcpSessionContext();
   const signedIn = sessionState.status === "signed-in";
@@ -103,10 +110,10 @@ export function ObservationPage() {
     observationId: string;
     message: string;
   } | null>(null);
-  const createAttempt = useRef<IdempotencyAttempt | null>(null);
+  const createAttempt = useRef<EncryptedAttempt | null>(null);
   const submitAttempts = useRef(new Map<string, IdempotencyAttempt>());
   const reviewAttempts = useRef(new Map<string, IdempotencyAttempt>());
-  const reworkAttempt = useRef<IdempotencyAttempt | null>(null);
+  const reworkAttempt = useRef<EncryptedAttempt | null>(null);
 
   const selectedOrganization =
     organizations.find((organization) => organization.id === selectedOrganizationId) ?? null;
@@ -299,24 +306,49 @@ export function ObservationPage() {
         publicConsent,
         publicSummary: publicConsent ? publicSummary : null,
       };
-      const current = idempotencyKeyFor(createAttempt.current, {
+      const fingerprint = {
         organizationId: selectedOrganization.id,
         locationId: selectedLocation.id,
         farmId: selectedFarm.id,
         ...fields,
         capturedAtNs: timestamp.toString(),
         encrypted: encryptSource,
-      });
-      createAttempt.current = current;
-      const create = encryptSource ? createEncryptedObservation : createObservation;
-      const created = await create(
-        actor,
-        selectedOrganization.id,
-        selectedLocation.id,
-        selectedFarm.id,
-        fields,
-        current.key,
-      );
+      };
+      const previousAttempt = createAttempt.current;
+      const current = idempotencyKeyFor(previousAttempt, fingerprint);
+      let created: ObservationRecord;
+      if (encryptSource) {
+        let prepared = previousAttempt?.fingerprint === current.fingerprint
+          ? previousAttempt.encrypted
+          : undefined;
+        if (prepared === undefined) {
+          prepared = await prepareEncryptedObservationPayload(
+            actor,
+            selectedOrganization.id,
+            source,
+          );
+          createAttempt.current = { ...current, encrypted: prepared };
+        }
+        created = await createEncryptedObservationWithPayload(
+          actor,
+          selectedOrganization.id,
+          selectedLocation.id,
+          selectedFarm.id,
+          fields,
+          current.key,
+          prepared,
+        );
+      } else {
+        createAttempt.current = { ...current, encrypted: undefined };
+        created = await createObservation(
+          actor,
+          selectedOrganization.id,
+          selectedLocation.id,
+          selectedFarm.id,
+          fields,
+          current.key,
+        );
+      }
       createAttempt.current = null;
       setObservations((currentObservations) => [...currentObservations, created]);
       setSelectedObservationId(created.id);
@@ -414,24 +446,39 @@ export function ObservationPage() {
         reason: reworkReason.trim(),
         encrypted: isEncryptedObservation(selectedObservation),
       };
-      const current = idempotencyKeyFor(reworkAttempt.current, payload);
-      reworkAttempt.current = current;
-      const reworked = isEncryptedObservation(selectedObservation)
-        ? await reworkEncryptedObservation(
+      const previousAttempt = reworkAttempt.current;
+      const current = idempotencyKeyFor(previousAttempt, payload);
+      let reworked: ObservationRecord;
+      if (isEncryptedObservation(selectedObservation)) {
+        let prepared = previousAttempt?.fingerprint === current.fingerprint
+          ? previousAttempt.encrypted
+          : undefined;
+        if (prepared === undefined) {
+          prepared = await prepareEncryptedReworkPayload(
             actor,
             selectedObservation,
             reworkSource,
-            reworkReason,
-            current.key,
-          )
-        : await reworkObservation(
-            actor,
-            selectedObservation.organizationId,
-            selectedObservation.id,
-            reworkSource,
-            reworkReason,
-            current.key,
           );
+          reworkAttempt.current = { ...current, encrypted: prepared };
+        }
+        reworked = await reworkEncryptedObservationWithPayload(
+          actor,
+          selectedObservation,
+          reworkReason,
+          current.key,
+          prepared,
+        );
+      } else {
+        reworkAttempt.current = { ...current, encrypted: undefined };
+        reworked = await reworkObservation(
+          actor,
+          selectedObservation.organizationId,
+          selectedObservation.id,
+          reworkSource,
+          reworkReason,
+          current.key,
+        );
+      }
       reworkAttempt.current = null;
       replaceObservation(reworked);
       if (isEncryptedObservation(reworked)) {

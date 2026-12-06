@@ -2385,6 +2385,19 @@ async fn derive_observation_payload_key_for_upload(
     if !may_manage_registry(caller, &organization, membership.as_ref()) {
         return Err(CoreError::NotFound);
     }
+    // A reserved payload id means the upload already exists. Reusing it is a
+    // read/recovery operation, so a ManageRegistry-only caller must not turn
+    // this into a key oracle that bypasses ReadRegistry.
+    let payload_index_key = observation_payload_index_key(&organization_id, &payload_id);
+    if let Some(bytes) =
+        OBSERVATION_PAYLOAD_IDS.with(|payloads| payloads.borrow().get(&payload_index_key))
+    {
+        if !may_read_registry(caller, &organization, membership.as_ref()) {
+            return Err(CoreError::NotFound);
+        }
+        let observation_id: String = decode(&bytes.0)?;
+        let _ = load_encrypted_payload(&organization_id, &observation_id)?;
+    }
     derive_payload_key(&organization_id, &payload_id, &transport_public_key).await
 }
 
@@ -2413,6 +2426,7 @@ struct PendingObservationRework {
     rework: ObservationRework,
     receipt: ObservationReworkReceipt,
     encrypted_payload: Option<EncryptedObservationPayload>,
+    previous_payload_id: Option<String>,
 }
 
 fn load_rework_target(
@@ -2470,6 +2484,11 @@ fn persist_observation_rework(
     let mut payload_index_key = None;
     let mut payload_id_bytes = None;
     if let Some(payload) = pending.encrypted_payload.as_ref() {
+        if pending.previous_payload_id.as_deref() == Some(payload.payload_id.as_str()) {
+            return Err(CoreError::InvalidInput(
+                "encrypted rework requires a fresh payload id".to_owned(),
+            ));
+        }
         let key = observation_payload_index_key(
             &pending.observation.organization_id,
             &payload.payload_id,
@@ -2618,6 +2637,7 @@ fn rework_observation(
                 reason,
             },
             encrypted_payload: None,
+            previous_payload_id: None,
         },
     )
 }
@@ -2643,11 +2663,6 @@ fn rework_encrypted_observation(
         ));
     }
     let previous_payload = load_encrypted_payload(&input.organization_id, &observation_id)?;
-    if previous_payload.payload_id == input.payload_id {
-        return Err(CoreError::InvalidInput(
-            "encrypted rework requires a fresh payload id".to_owned(),
-        ));
-    }
 
     let ciphertext_digest = sha256_hex(&input.ciphertext);
     let source = encrypted_source_marker(&ciphertext_digest);
@@ -2704,6 +2719,7 @@ fn rework_encrypted_observation(
                 reason,
             },
             encrypted_payload: Some(payload),
+            previous_payload_id: Some(previous_payload.payload_id),
         },
     )
 }

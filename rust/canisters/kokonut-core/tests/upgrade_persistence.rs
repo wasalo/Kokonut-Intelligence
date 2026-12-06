@@ -4676,7 +4676,7 @@ fn encrypted_rework_rotates_the_payload_and_key_identity() {
         canister,
         alice,
         &created.id,
-        revised,
+        revised.clone(),
         "Re-encrypted with a clarified source",
         "enc-rework-start-0008",
     )
@@ -4684,6 +4684,19 @@ fn encrypted_rework_rotates_the_payload_and_key_identity() {
     assert_eq!(reworked.status, ObservationStatus::Rework);
     assert!(reworked.source.starts_with("enc:v1:"));
     assert_ne!(reworked.source, created.source);
+    assert_eq!(
+        rework_encrypted_observation(
+            &pic,
+            canister,
+            alice,
+            &created.id,
+            revised,
+            "Re-encrypted with a clarified source",
+            "enc-rework-start-0008",
+        )
+        .expect("an exact encrypted rework replay returns the current record"),
+        reworked
+    );
     assert_refused(
         rework_observation(
             &pic,
