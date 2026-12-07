@@ -187,7 +187,9 @@ that fails closed for draft, non-consented or cross-tenant records. The
 verification of draft computation, independent verification and the public
 projection; the legacy gateway metric list remains at `/ops/metrics/legacy`.
 The feature-gated [budget probe](metric-budget.md) records instruction counts,
-stable-page growth, cycle deltas and the enforced input limits.
+stable-page growth, cycle deltas and the enforced input limits. All five
+implementation PRs (#140–#144) are merged; the final source evidence is 51
+service methods, 74 PocketIC tests and 122 frontend tests.
 
 ## Test coverage
 

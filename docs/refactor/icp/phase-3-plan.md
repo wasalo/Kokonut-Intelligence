@@ -1,10 +1,10 @@
 # Phase 3 plan — Rust metric engine vertical slice
 
-**Status:** All five implementation slices are complete on their branches;
-review/projection and the metric screen are merged, and the budget probe is
-recorded in [metric execution budget](metric-budget.md). Phase 2 source slices
-are merged, but their independent security review, production policy approval
-and mainnet/device acceptance remain open.
+**Status:** All five implementation PRs are merged to `develop` (#140 kernel,
+#141 computation, #142 review/projection, #143 metric screen, #144 budget
+probe). The Phase 3 source slice is complete. Independent security review,
+production key/cycles and recovery-policy approval, and mainnet/device
+acceptance remain open.
 
 ## Outcome
 
@@ -99,12 +99,12 @@ Each PR is independently reviewable and lands through `develop`.
 
 | Order | Branch / concern | Evidence |
 |---|---|---|
-| 0 | `docs/icp-phase-3-sprint-plan` — this plan | Documentation only |
-| 1 | `feat/icp-metric-kernel` — deterministic types, formula registry, two formulas and Python differential fixtures | Implemented: 11 Rust unit tests, 1 differential test over 12 Python-generated cases, and 2 fixture-integrity Python tests |
-| 2 | `feat/icp-metric-computation` — stable registry/run/value maps, Candid methods, authorization, idempotency and upgrade persistence | Implemented: 49 service methods, 72 PocketIC tests, generated bindings; controller-only closed-formula registration, draft computation, exact replay/conflict, validation, member reads, cross-tenant denial, and upgrade persistence |
-| 3 | `feat/icp-metric-review-projection` — independent verification and public projection | Implemented: 51 service methods, 74 PocketIC tests; self-review/non-member/anonymous denial, exact review replay/conflict, public gates, audit visibility and upgrade persistence |
-| 4 | `feat/icp-metric-screen` — typed client and `/ops/metrics` | Implemented: 122 Vitest tests, typecheck, lint, build and Orca browser pass; draft computation, independent CLI review and public projection verified, plus bigint idempotency-fingerprint regression coverage |
-| 5 | `chore/icp-metric-budgets` — execution and storage measurements | Implemented: feature-gated probe and script; compute/verify instruction counts, stable-page growth, cycle deltas and enforced input limits in [metric-budget.md](metric-budget.md) |
+| 0 | `docs/icp-phase-3-sprint-plan` — this plan | Merged as #139; final status recorded here |
+| 1 | `feat/icp-metric-kernel` — deterministic types, formula registry, two formulas and Python differential fixtures | Merged: 11 Rust unit tests, 1 differential test over 12 Python-generated cases, and 2 fixture-integrity Python tests |
+| 2 | `feat/icp-metric-computation` — stable registry/run/value maps, Candid methods, authorization, idempotency and upgrade persistence | Merged: 49 service methods, 72 PocketIC tests, generated bindings; controller-only closed-formula registration, draft computation, exact replay/conflict, validation, member reads, cross-tenant denial, and upgrade persistence |
+| 3 | `feat/icp-metric-review-projection` — independent verification and public projection | Merged: 51 service methods, 74 PocketIC tests; self-review/non-member/anonymous denial, exact review replay/conflict, public gates, audit visibility and upgrade persistence |
+| 4 | `feat/icp-metric-screen` — typed client and `/ops/metrics` | Merged: 122 Vitest tests, typecheck, lint, build and Orca browser pass; draft computation, independent CLI review and public projection verified, plus bigint idempotency-fingerprint regression coverage |
+| 5 | `chore/icp-metric-budgets` — execution and storage measurements | Merged: feature-gated probe and script; compute/verify instruction counts, stable-page growth, cycle deltas and enforced input limits in [metric-budget.md](metric-budget.md) |
 
 Do not combine the kernel, canister authorization and UI into one large PR.
 
@@ -122,6 +122,18 @@ Do not combine the kernel, canister authorization and UI into one large PR.
 - Stable data, formula versions, runs and review state survive upgrade.
 - Execution is bounded and measured. The final PR records instruction/cycles
   costs and the input-size limits used.
+
+## Final verification
+
+- 51 Candid service methods match the canister source and Wasm module.
+- 74 PocketIC tests pass; the feature-gated budget probe is ignored in the
+  default suite and run separately by `scripts/measure-icp-metric-budget.sh`.
+- 122 frontend Vitest tests pass, plus typecheck, lint and production build.
+- 12 Python-reference metric cases match the Rust kernel exactly; fixture
+  integrity tests fail if the committed JSON drifts from the generator.
+- Orca's embedded browser computed a draft, showed the independent review and
+  rendered the public projection on the local replica. The pass also caught and
+  fixed the bigint idempotency-fingerprint defect.
 
 ## Out of scope
 
