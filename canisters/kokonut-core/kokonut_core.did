@@ -361,10 +361,26 @@ type MetricValuePage = record {
   scanned : nat32;
 };
 
+// Allowlisted public projection. It deliberately has no input, source
+// records, creator, reviewer, consent or private metadata fields.
+type PublicMetricValue = record {
+  metric_key : text;
+  formula_version : nat32;
+  value : opt int64;
+  unit : MetricUnit;
+  scale : nat8;
+  period_start_ns : opt nat64;
+  period_end_ns : opt nat64;
+  input_digest : text;
+  public_summary : text;
+  reviewed_at_ns : nat64;
+};
+
 type ResultMetricDefinition = variant { Ok : MetricDefinition; Err : CoreError };
 type ResultMetricDefinitionList = variant { Ok : vec MetricDefinition; Err : CoreError };
 type ResultMetricValue = variant { Ok : MetricValue; Err : CoreError };
 type ResultMetricValuePage = variant { Ok : MetricValuePage; Err : CoreError };
+type ResultPublicMetricValue = variant { Ok : PublicMetricValue; Err : CoreError };
 
 type CoreError = variant {
   AnonymousCaller;
@@ -426,4 +442,6 @@ service : {
   compute_metric : (MetricComputationRequest, text) -> (ResultMetricValue);
   get_my_metric_value : (text, text) -> (ResultMetricValue);
   list_my_metric_values : (text, opt text, opt nat16) -> (ResultMetricValuePage);
+  verify_metric_value : (text, text, text, text) -> (ResultMetricValue);
+  get_public_metric_value : (text, text) -> (ResultPublicMetricValue) query;
 }

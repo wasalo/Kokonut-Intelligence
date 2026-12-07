@@ -260,6 +260,22 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : ObservationRework,
     'Err' : CoreError,
   });
+  const PublicMetricValue = IDL.Record({
+    'value' : IDL.Opt(IDL.Int64),
+    'reviewed_at_ns' : IDL.Nat64,
+    'unit' : MetricUnit,
+    'scale' : IDL.Nat8,
+    'formula_version' : IDL.Nat32,
+    'period_start_ns' : IDL.Opt(IDL.Nat64),
+    'public_summary' : IDL.Text,
+    'metric_key' : IDL.Text,
+    'period_end_ns' : IDL.Opt(IDL.Nat64),
+    'input_digest' : IDL.Text,
+  });
+  const ResultPublicMetricValue = IDL.Variant({
+    'Ok' : PublicMetricValue,
+    'Err' : CoreError,
+  });
   const PublicObservation = IDL.Record({
     'id' : IDL.Text,
     'location_id' : IDL.Text,
@@ -468,6 +484,11 @@ export const idlFactory = ({ IDL }) => {
     'get_my_organization' : IDL.Func([IDL.Text], [ResultOrganization], []),
     'get_my_profile' : IDL.Func([], [ResultProfile], []),
     'get_observation_payload_public_key' : IDL.Func([], [ResultBlob], []),
+    'get_public_metric_value' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultPublicMetricValue],
+        ['query'],
+      ),
     'get_public_observation' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultPublicObservation],
@@ -564,6 +585,11 @@ export const idlFactory = ({ IDL }) => {
     'submit_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'verify_metric_value' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultMetricValue],
         [],
       ),
     'verify_observation' : IDL.Func(

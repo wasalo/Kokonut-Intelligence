@@ -28,7 +28,7 @@ use kokonut_core::{
     LocationPage, LossRateInput, Membership, MembershipPage, MembershipRole,
     MetricComputationRequest, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
     MetricValue, MetricValuePage, MetricValueStatus, Organization, OrganizationPage, Profile,
-    SourceRecordRef, StorageState, VetKeyConfig, VetKeyPolicyView,
+    PublicMetricValue, SourceRecordRef, StorageState, VetKeyConfig, VetKeyPolicyView,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -3802,6 +3802,41 @@ fn list_metric_values(
     update::<ApiResult<MetricValuePage>>(pic, canister, caller, "list_my_metric_values", payload)
 }
 
+fn verify_metric_value(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    value_id: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<MetricValue> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        value_id.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<MetricValue>>(pic, canister, caller, "verify_metric_value", payload)
+}
+
+fn public_metric_value(
+    pic: &PocketIc,
+    canister: Principal,
+    organization_id: &str,
+    value_id: &str,
+) -> ApiResult<PublicMetricValue> {
+    let payload = encode_args((organization_id.to_owned(), value_id.to_owned())).unwrap();
+    query::<ApiResult<PublicMetricValue>>(
+        pic,
+        canister,
+        Principal::anonymous(),
+        "get_public_metric_value",
+        payload,
+    )
+}
+
 fn set_test_controller(pic: &PocketIc, canister: Principal, tag: &[u8]) -> Principal {
     let current = pic.get_controllers(canister)[0];
     let controller = user(tag);
@@ -5914,5 +5949,261 @@ fn recovery_policy_and_key_access_survive_an_upgrade() {
         !derive_recovery_key(&pic, canister, dave, &organization.id, &created.id)
             .expect("recovery key release survives the upgrade")
             .is_empty()
+    );
+}
+
+#[test]
+fn metric_review_is_independent_and_public_projection_is_gated() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, _farm) =
+        owner_with_observation_scope(&pic, canister, b"metric-review", "Adelphi", "metric-review");
+    let controller = set_test_controller(&pic, canister, b"metric-review-controller");
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the formula");
+    let reviewer = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"metric-review-reviewer",
+        "metric-review-member-0001",
+    );
+    let bob = user(b"metric-review-bob");
+    create_profile(&pic, canister, bob);
+
+    let request = loss_metric_request(&organization.id, &location.id, 1_400);
+    let value = compute_metric(&pic, canister, alice, request, "metric-review-create-0001")
+        .expect("compute a draft");
+    assert_refused(
+        public_metric_value(&pic, canister, &organization.id, &value.id),
+        CoreError::NotFound,
+        "a draft has no public projection",
+    );
+    assert_refused(
+        verify_metric_value(
+            &pic,
+            canister,
+            alice,
+            &organization.id,
+            &value.id,
+            "Self reviewed",
+            "metric-review-self-0001",
+        ),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned()),
+        "the computer cannot verify its own value",
+    );
+    assert_refused(
+        verify_metric_value(
+            &pic,
+            canister,
+            bob,
+            &organization.id,
+            &value.id,
+            "Outside review",
+            "metric-review-outsider-0001",
+        ),
+        CoreError::NotFound,
+        "a non-member cannot review",
+    );
+    assert_refused(
+        verify_metric_value(
+            &pic,
+            canister,
+            reviewer,
+            &organization.id,
+            &value.id,
+            "   ",
+            "metric-review-blank-0001",
+        ),
+        CoreError::InvalidInput("review_reason must not be empty".to_owned()),
+        "a review reason is required",
+    );
+
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &value.id,
+        "Reviewed against harvest records",
+        "metric-review-verify-0001",
+    )
+    .expect("an independent reviewer verifies the value");
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    assert_eq!(verified.reviewed_by, Some(reviewer));
+    assert!(verified.reviewed_at_ns.is_some());
+    assert_eq!(
+        verified.review_reason.as_deref(),
+        Some("Reviewed against harvest records")
+    );
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            reviewer,
+            &organization.id,
+            &value.id,
+            "Reviewed against harvest records",
+            "metric-review-verify-0001",
+        )
+        .expect("an exact review replay returns the stored value"),
+        verified
+    );
+    assert_refused(
+        verify_metric_value(
+            &pic,
+            canister,
+            reviewer,
+            &organization.id,
+            &value.id,
+            "Changed reason",
+            "metric-review-verify-0001",
+        ),
+        CoreError::IdempotencyConflict,
+        "a changed review cannot reuse the receipt",
+    );
+    assert_refused(
+        verify_metric_value(
+            &pic,
+            canister,
+            reviewer,
+            &organization.id,
+            &value.id,
+            "Second review",
+            "metric-review-verify-0002",
+        ),
+        CoreError::InvalidInput("metric value is already verified".to_owned()),
+        "a verified value cannot be reviewed again",
+    );
+
+    let public = public_metric_value(&pic, canister, &organization.id, &value.id)
+        .expect("the verified value is public");
+    assert_eq!(public.metric_key, "loss_rate_pct");
+    assert_eq!(public.formula_version, 1);
+    assert_eq!(public.value, Some(667));
+    assert_eq!(public.unit, MetricUnit::Percent);
+    assert_eq!(public.scale, 2);
+    assert_eq!(public.period_start_ns, Some(1));
+    assert_eq!(public.period_end_ns, Some(2));
+    assert_eq!(public.input_digest, value.input_digest);
+    assert_eq!(public.public_summary, "Public loss rate");
+    assert_eq!(public.reviewed_at_ns, verified.reviewed_at_ns.unwrap());
+
+    let mut private_request = loss_metric_request(&organization.id, &location.id, 1_400);
+    private_request.public_consent = false;
+    private_request.public_summary = Some("Private summary".to_owned());
+    let private_value = compute_metric(
+        &pic,
+        canister,
+        alice,
+        private_request,
+        "metric-private-create-0002",
+    )
+    .expect("compute a non-consented value");
+    verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &private_value.id,
+        "Reviewed but not public",
+        "metric-private-verify-0002",
+    )
+    .expect("the reviewer verifies the private value");
+    assert_refused(
+        public_metric_value(&pic, canister, &organization.id, &private_value.id),
+        CoreError::NotFound,
+        "a non-consented value has no public projection",
+    );
+
+    let bob_org = create_organization(
+        &pic,
+        canister,
+        bob,
+        "Bob organization",
+        "metric-review-bob-org-0001",
+    )
+    .expect("bob creates his own organization");
+    assert_refused(
+        public_metric_value(&pic, canister, &bob_org.id, &value.id),
+        CoreError::NotFound,
+        "public reads are scoped by organization and value id",
+    );
+    let audit = organization_audit(&pic, canister, alice, &organization.id, None, None)
+        .expect("the owner reads the audit");
+    assert!(
+        audit
+            .entries
+            .iter()
+            .any(|entry| entry.action == "metric_verified"),
+        "metric verification is audited"
+    );
+}
+
+#[test]
+fn metric_review_and_public_projection_survive_an_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (alice, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-review-upgrade",
+        "Adelphi",
+        "metric-review-upgrade",
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-review-upgrade-controller");
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the formula");
+    let reviewer = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"metric-review-upgrade-reviewer",
+        "metric-review-upgrade-member-0001",
+    );
+    let request = loss_metric_request(&organization.id, &location.id, 1_400);
+    let value = compute_metric(&pic, canister, alice, request, "metric-review-upgrade-0001")
+        .expect("compute a draft");
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &value.id,
+        "Reviewed before upgrade",
+        "metric-review-upgrade-verify-0001",
+    )
+    .expect("verify the value");
+    let public = public_metric_value(&pic, canister, &organization.id, &value.id)
+        .expect("public projection before upgrade");
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+
+    assert_eq!(
+        get_metric_value(&pic, canister, alice, &organization.id, &value.id)
+            .expect("the verified value survives the upgrade"),
+        verified
+    );
+    assert_eq!(
+        public_metric_value(&pic, canister, &organization.id, &value.id)
+            .expect("the public projection survives the upgrade"),
+        public
+    );
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            reviewer,
+            &organization.id,
+            &value.id,
+            "Reviewed before upgrade",
+            "metric-review-upgrade-verify-0001",
+        )
+        .expect("the review receipt survives the upgrade"),
+        verified
     );
 }
