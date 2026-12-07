@@ -281,6 +281,22 @@ pub struct MetricValuePage {
     pub scanned: u32,
 }
 
+/// Allowlisted public projection. It intentionally has no input, source
+/// records, creator, reviewer, consent or private metadata fields.
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PublicMetricValue {
+    pub metric_key: String,
+    pub formula_version: u32,
+    pub value: Option<i64>,
+    pub unit: MetricUnit,
+    pub scale: u8,
+    pub period_start_ns: Option<u64>,
+    pub period_end_ns: Option<u64>,
+    pub input_digest: String,
+    pub public_summary: String,
+    pub reviewed_at_ns: u64,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct MetricRunRecord {
     value_id: String,
@@ -294,6 +310,12 @@ struct MetricRunRecord {
 struct MetricComputationReceipt {
     request_digest: String,
     value_id: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct MetricReviewReceipt {
+    value_id: String,
+    reason: String,
 }
 
 type ApiResult<T> = Result<T, CoreError>;
@@ -958,7 +980,7 @@ fn event_concerns_organization(
     use kokonut_identity::AuditSubjectKind;
     match event.subject.kind {
         AuditSubjectKind::Organization => event.subject.id == organization_id,
-        AuditSubjectKind::Observation => {
+        AuditSubjectKind::Observation | AuditSubjectKind::MetricValue => {
             event.subject.id.starts_with(&format!("{organization_id}/"))
         }
         _ => false,
@@ -3927,6 +3949,122 @@ fn list_my_metric_values(
         entries,
         next_after_value_id,
         scanned,
+    })
+}
+
+/// Independent verification of a computed metric. The computer cannot verify
+/// its own value, and a reviewer must hold ReviewEvidence for the
+/// organization. Exact replays return the stored value; a changed reason or
+/// target under the same key is an idempotency conflict.
+#[update]
+fn verify_metric_value(
+    organization_id: String,
+    value_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<MetricValue> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let reason = validate_review_reason(&reason)
+        .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_evidence(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let mut metric_value = load_metric_value(&organization_id, &value_id)?;
+    if metric_value.computed_by == caller {
+        return Err(CoreError::InvalidInput(
+            "the computer cannot verify its own metric value".to_owned(),
+        ));
+    }
+
+    let receipt_key = receipt_key("metric_verify", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: MetricReviewReceipt = decode(&bytes.0)?;
+        if receipt.value_id != value_id || receipt.reason != reason {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(metric_value);
+    }
+    if metric_value.status != MetricValueStatus::Draft {
+        return Err(CoreError::InvalidInput(
+            "metric value is already verified".to_owned(),
+        ));
+    }
+
+    let now = api::time();
+    metric_value.status = MetricValueStatus::Verified;
+    metric_value.reviewed_by = Some(caller);
+    metric_value.reviewed_at_ns = Some(now);
+    metric_value.review_reason = Some(reason.clone());
+    let receipt = MetricReviewReceipt {
+        value_id: value_id.clone(),
+        reason,
+    };
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: "metric_verified".to_owned(),
+        subject: AuditSubject::metric_value(metric_value_key(&organization_id, &value_id)),
+        occurred_at_ns: now,
+    };
+    let value_bytes = encode_record(&metric_value)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let audit_bytes = encode_record(&audit)?;
+
+    METRIC_VALUES.with(|values| {
+        values.borrow_mut().insert(
+            metric_value_key(&organization_id, &value_id),
+            StableBytes(value_bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(metric_value)
+}
+
+/// Public metric projection. Draft, non-consented and summary-less records are
+/// indistinguishable from missing records.
+#[query]
+fn get_public_metric_value(
+    organization_id: String,
+    value_id: String,
+) -> ApiResult<PublicMetricValue> {
+    let metric_value = load_metric_value(&organization_id, &value_id)?;
+    if metric_value.status != MetricValueStatus::Verified
+        || !metric_value.public_consent
+        || metric_value.reviewed_by.is_none()
+    {
+        return Err(CoreError::NotFound);
+    }
+    let public_summary = metric_value
+        .public_summary
+        .filter(|summary| !summary.trim().is_empty())
+        .ok_or(CoreError::NotFound)?;
+    let reviewed_at_ns = metric_value.reviewed_at_ns.ok_or(CoreError::NotFound)?;
+    Ok(PublicMetricValue {
+        metric_key: metric_value.metric_key,
+        formula_version: metric_value.formula_version,
+        value: metric_value.value,
+        unit: metric_value.unit,
+        scale: metric_value.scale,
+        period_start_ns: metric_value.period_start_ns,
+        period_end_ns: metric_value.period_end_ns,
+        input_digest: metric_value.input_digest,
+        public_summary,
+        reviewed_at_ns,
     })
 }
 

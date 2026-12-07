@@ -287,6 +287,22 @@ export interface Profile {
   'principal_id' : Principal,
 }
 /**
+ * Allowlisted public projection. It deliberately has no input, source
+ * records, creator, reviewer, consent or private metadata fields.
+ */
+export interface PublicMetricValue {
+  'value' : [] | [bigint],
+  'reviewed_at_ns' : bigint,
+  'unit' : MetricUnit,
+  'scale' : number,
+  'formula_version' : number,
+  'period_start_ns' : [] | [bigint],
+  'public_summary' : string,
+  'metric_key' : string,
+  'period_end_ns' : [] | [bigint],
+  'input_digest' : string,
+}
+/**
  * Deliberately excludes private source, creator, reviewer, reason and consent.
  * Available only for a verified record with explicit consent and a summary.
  */
@@ -347,6 +363,8 @@ export type ResultOrganization = { 'Ok' : Organization } |
 export type ResultOrganizationPage = { 'Ok' : OrganizationPage } |
   { 'Err' : CoreError };
 export type ResultProfile = { 'Ok' : Profile } |
+  { 'Err' : CoreError };
+export type ResultPublicMetricValue = { 'Ok' : PublicMetricValue } |
   { 'Err' : CoreError };
 export type ResultPublicObservation = { 'Ok' : PublicObservation } |
   { 'Err' : CoreError };
@@ -437,6 +455,10 @@ export interface _SERVICE {
   'get_my_organization' : ActorMethod<[string], ResultOrganization>,
   'get_my_profile' : ActorMethod<[], ResultProfile>,
   'get_observation_payload_public_key' : ActorMethod<[], ResultBlob>,
+  'get_public_metric_value' : ActorMethod<
+    [string, string],
+    ResultPublicMetricValue
+  >,
   'get_public_observation' : ActorMethod<
     [string, string],
     ResultPublicObservation
@@ -512,6 +534,10 @@ export interface _SERVICE {
   'submit_observation' : ActorMethod<
     [string, string, string],
     ResultObservation
+  >,
+  'verify_metric_value' : ActorMethod<
+    [string, string, string, string],
+    ResultMetricValue
   >,
   'verify_observation' : ActorMethod<
     [string, string, string, string],
