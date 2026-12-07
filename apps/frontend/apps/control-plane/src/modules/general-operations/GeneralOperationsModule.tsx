@@ -3,6 +3,7 @@ import { VerticalShell, type NavigationItem } from "@kokonut/ui";
 import { ReportReviewPage } from "./ReportReviewPage";
 import { ReportExportPage } from "./ReportExportPage";
 import { MetricListPage } from "./MetricListPage";
+import { MetricEnginePage } from "./MetricEnginePage";
 import { CoordinationSummaryPage } from "./CoordinationSummaryPage";
 import { FarmRegistryPage } from "./FarmRegistryPage";
 import { LocationSetupPage } from "./LocationSetupPage";
@@ -98,7 +99,8 @@ export function GeneralOperationsModule() {
         <Route index element={<GeneralOperationsHome />} />
         <Route path="reports" element={<ReportReviewPage />} />
         <Route path="exports" element={<ReportExportPage />} />
-        <Route path="metrics" element={<MetricListPage />} />
+        <Route path="metrics" element={<MetricEnginePage />} />
+        <Route path="metrics/legacy" element={<MetricListPage />} />
         <Route path="planning" element={<CoordinationSummaryPage />} />
         <Route
           path="programs"
