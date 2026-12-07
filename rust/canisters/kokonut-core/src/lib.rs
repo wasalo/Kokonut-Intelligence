@@ -12,6 +12,10 @@ use ic_stable_structures::{
     storable::Bound,
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
+use kokonut_attestation::{
+    AttestationContext, AttestationError, EligibleMetricClaim, EvmAddress, MetricClaimInput,
+    PreparedMetricAttestation,
+};
 use kokonut_identity::observation::{
     encrypted_observation_request_digest, observation_digest, observation_key,
     observation_payload_key_input, observation_rework_request_digest, sha256_hex,
@@ -43,8 +47,8 @@ use kokonut_identity::recovery::RecoveryPolicy;
 pub use kokonut_identity::registry;
 pub use kokonut_identity::MembershipRole;
 use kokonut_policy::{
-    may_access_organization, may_manage_members, may_manage_registry, may_read_organization,
-    may_read_registry, may_review_evidence, Capability,
+    may_access_organization, may_manage_members, may_manage_registry, may_publish_attestation,
+    may_read_organization, may_read_registry, may_review_evidence, Capability,
 };
 use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
@@ -118,6 +122,9 @@ mod memory_id {
     pub const METRIC_RUNS: u8 = 24;
     pub const METRIC_VALUES: u8 = 25;
     pub const METRIC_VALUE_COUNTER: u8 = 26;
+    // Phase 4 content-addressed attestation intents. The claim digest is the
+    // id, so one metric/context has one intent and no counter map is needed.
+    pub const ATTESTATION_INTENTS: u8 = 27;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -297,6 +304,55 @@ pub struct PublicMetricValue {
     pub reviewed_at_ns: u64,
 }
 
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricAttestationRequest {
+    pub organization_id: String,
+    pub value_id: String,
+    pub chain_id: u64,
+    pub eas_address: String,
+    pub resolver_address: String,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum AttestationIntentStatus {
+    Approved,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricAttestationIntent {
+    pub id: String,
+    pub organization_id: String,
+    pub location_id: String,
+    pub value_id: String,
+    pub metric_key: String,
+    pub formula_version: u32,
+    pub value: i64,
+    pub unit: MetricUnit,
+    pub scale: u8,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub input_digest: String,
+    pub public_summary: String,
+    pub reviewed_by: Principal,
+    pub reviewed_at_ns: u64,
+    pub publisher: Principal,
+    pub chain_id: u64,
+    pub eas_address: String,
+    pub resolver_address: String,
+    pub schema_uid: String,
+    pub claim_digest: String,
+    pub eas_data: Vec<u8>,
+    pub status: AttestationIntentStatus,
+    pub created_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricAttestationIntentPage {
+    pub entries: Vec<MetricAttestationIntent>,
+    pub next_after_intent_id: Option<String>,
+    pub scanned: u32,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct MetricRunRecord {
     value_id: String,
@@ -316,6 +372,12 @@ struct MetricComputationReceipt {
 struct MetricReviewReceipt {
     value_id: String,
     reason: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct MetricAttestationReceipt {
+    request_digest: String,
+    intent_id: String,
 }
 
 type ApiResult<T> = Result<T, CoreError>;
@@ -438,6 +500,9 @@ thread_local! {
     );
     static METRIC_VALUE_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_VALUE_COUNTER)), 0))
+    );
+    static ATTESTATION_INTENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_INTENTS))))
     );
 }
 
@@ -883,6 +948,7 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::Observation => "observation",
         AuditSubjectKind::Other => "other",
         AuditSubjectKind::MetricValue => "metric_value",
+        AuditSubjectKind::AttestationIntent => "attestation_intent",
     }
     .to_owned()
 }
@@ -980,7 +1046,9 @@ fn event_concerns_organization(
     use kokonut_identity::AuditSubjectKind;
     match event.subject.kind {
         AuditSubjectKind::Organization => event.subject.id == organization_id,
-        AuditSubjectKind::Observation | AuditSubjectKind::MetricValue => {
+        AuditSubjectKind::Observation
+        | AuditSubjectKind::MetricValue
+        | AuditSubjectKind::AttestationIntent => {
             event.subject.id.starts_with(&format!("{organization_id}/"))
         }
         _ => false,
@@ -3620,6 +3688,31 @@ fn load_metric_value(organization_id: &str, value_id: &str) -> ApiResult<MetricV
     decode(&bytes.0)
 }
 
+fn attestation_intent_key(organization_id: &str, intent_id: &str) -> String {
+    format!("{organization_id}/{intent_id}")
+}
+
+fn load_attestation_intent(
+    organization_id: &str,
+    intent_id: &str,
+) -> ApiResult<MetricAttestationIntent> {
+    let bytes = ATTESTATION_INTENTS
+        .with(|intents| {
+            intents
+                .borrow()
+                .get(&attestation_intent_key(organization_id, intent_id))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
+}
+
+fn attestation_error(error: AttestationError) -> CoreError {
+    match error {
+        AttestationError::Serialization => CoreError::StorageError,
+        AttestationError::InvalidInput(message) => CoreError::InvalidInput(message),
+    }
+}
+
 fn validate_metric_period(
     period_start_ns: Option<u64>,
     period_end_ns: Option<u64>,
@@ -4083,6 +4176,230 @@ fn get_public_metric_value(
         input_digest: metric_value.input_digest,
         public_summary,
         reviewed_at_ns,
+    })
+}
+
+/// Approve one verified public metric for a specific chain/schema context.
+///
+/// The intent id is content-addressed by the claim digest, so a second request
+/// for the same metric and context returns the existing intent even under a
+/// different idempotency key. This prevents a caller from creating two
+/// independent attestation paths for one approved claim by accident.
+#[update]
+fn request_metric_attestation(
+    request: MetricAttestationRequest,
+    idempotency_key: String,
+) -> ApiResult<MetricAttestationIntent> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&request.organization_id)?;
+    let membership = load_membership(&request.organization_id, caller)?;
+    if !may_publish_attestation(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let metric = load_metric_value(&request.organization_id, &request.value_id)?;
+    if metric.status != MetricValueStatus::Verified {
+        return Err(CoreError::InvalidInput(
+            "only a verified metric can be attested".to_owned(),
+        ));
+    }
+    let reviewed_by = metric.reviewed_by.ok_or_else(|| {
+        CoreError::InvalidInput("a verified metric must have a reviewer".to_owned())
+    })?;
+    if reviewed_by == caller {
+        return Err(CoreError::InvalidInput(
+            "the metric reviewer cannot publish the same value".to_owned(),
+        ));
+    }
+    if !metric.public_consent {
+        return Err(CoreError::InvalidInput("metric is not public".to_owned()));
+    }
+    let period_start_ns = metric.period_start_ns.ok_or_else(|| {
+        CoreError::InvalidInput("metric period start is required for attestation".to_owned())
+    })?;
+    let period_end_ns = metric.period_end_ns.ok_or_else(|| {
+        CoreError::InvalidInput("metric period end is required for attestation".to_owned())
+    })?;
+    let value = metric.value.ok_or_else(|| {
+        CoreError::InvalidInput("a null metric value cannot be attested".to_owned())
+    })?;
+    let reviewed_at_ns = metric.reviewed_at_ns.ok_or_else(|| {
+        CoreError::InvalidInput("a verified metric must have a review timestamp".to_owned())
+    })?;
+    let public_summary = metric.public_summary.clone().ok_or_else(|| {
+        CoreError::InvalidInput("metric public summary is required for attestation".to_owned())
+    })?;
+
+    // The metric's location must exist in the same organization. The key is
+    // scoped, so a location id from another tenant is simply absent.
+    let location_key = location_key(&request.organization_id, &metric.location_id);
+    if LOCATIONS.with(|locations| locations.borrow().get(&location_key).is_none()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let eas_address = EvmAddress::from_hex(&request.eas_address).map_err(attestation_error)?;
+    let resolver = EvmAddress::from_hex(&request.resolver_address).map_err(attestation_error)?;
+    let context = AttestationContext::new(request.chain_id, eas_address, resolver)
+        .map_err(attestation_error)?;
+    let claim = EligibleMetricClaim::new(MetricClaimInput {
+        organization_id: metric.organization_id.clone(),
+        location_id: metric.location_id.clone(),
+        value_id: metric.id.clone(),
+        metric_key: metric.metric_key.clone(),
+        formula_version: metric.formula_version,
+        value,
+        unit: metric.unit,
+        scale: metric.scale,
+        period_start_ns,
+        period_end_ns,
+        input_digest: metric.input_digest.clone(),
+        public_summary,
+        reviewed_at_ns,
+    })
+    .map_err(attestation_error)?;
+    let prepared = PreparedMetricAttestation::new(claim, context).map_err(attestation_error)?;
+    let claim_digest = prepared.claim_digest().to_hex();
+    let request_digest = format!("metric-attestation-request-v1:{claim_digest}");
+    let receipt_key = receipt_key("attestation_request", caller, &idempotency_key);
+
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: MetricAttestationReceipt = decode(&bytes.0)?;
+        if receipt.request_digest != request_digest {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return load_attestation_intent(&request.organization_id, &receipt.intent_id);
+    }
+
+    let intent_id = format!("attestation-{claim_digest}");
+    let intent_key = attestation_intent_key(&request.organization_id, &intent_id);
+    let receipt = MetricAttestationReceipt {
+        request_digest,
+        intent_id: intent_id.clone(),
+    };
+    let receipt_bytes = encode_record(&receipt)?;
+
+    if let Some(bytes) = ATTESTATION_INTENTS.with(|intents| intents.borrow().get(&intent_key)) {
+        let existing: MetricAttestationIntent = decode(&bytes.0)?;
+        IDEMPOTENCY_RECEIPTS.with(|receipts| {
+            receipts
+                .borrow_mut()
+                .insert(receipt_key, StableBytes(receipt_bytes));
+        });
+        return Ok(existing);
+    }
+
+    let context = prepared.context();
+    let claim = prepared.claim();
+    let now = api::time();
+    let intent = MetricAttestationIntent {
+        id: intent_id,
+        organization_id: claim.organization_id().to_owned(),
+        location_id: claim.location_id().to_owned(),
+        value_id: claim.value_id().to_owned(),
+        metric_key: claim.metric_key().to_owned(),
+        formula_version: claim.formula_version(),
+        value: claim.value(),
+        unit: claim.unit(),
+        scale: claim.scale(),
+        period_start_ns: claim.period_start_ns(),
+        period_end_ns: claim.period_end_ns(),
+        input_digest: claim.input_digest_hex(),
+        public_summary: claim.public_summary().to_owned(),
+        reviewed_by,
+        reviewed_at_ns: claim.reviewed_at_ns(),
+        publisher: caller,
+        chain_id: context.chain_id(),
+        eas_address: context.eas_address().to_hex(),
+        resolver_address: context.resolver().to_hex(),
+        schema_uid: context.schema_uid().to_hex(),
+        claim_digest: prepared.claim_digest().to_hex(),
+        eas_data: prepared.eas_data().to_vec(),
+        status: AttestationIntentStatus::Approved,
+        created_at_ns: now,
+    };
+    let intent_bytes = encode_record(&intent)?;
+
+    ATTESTATION_INTENTS.with(|intents| {
+        intents
+            .borrow_mut()
+            .insert(intent_key, StableBytes(intent_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "attestation_intent_approved",
+        AuditSubject::attestation_intent(attestation_intent_key(
+            &request.organization_id,
+            &intent.id,
+        )),
+        now,
+    )?;
+    Ok(intent)
+}
+
+#[update]
+fn get_my_attestation_intent(
+    organization_id: String,
+    intent_id: String,
+) -> ApiResult<MetricAttestationIntent> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    load_attestation_intent(&organization_id, &intent_id)
+}
+
+#[update]
+fn list_my_attestation_intents(
+    organization_id: String,
+    after_intent_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<MetricAttestationIntentPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let prefix = format!("{organization_id}/");
+    let start = match after_intent_id {
+        Some(id) => RangeBound::Excluded(attestation_intent_key(&organization_id, &id)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = ATTESTATION_INTENTS.with(|intents| {
+        intents
+            .borrow()
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<MetricAttestationIntent>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_intent_id = if has_more {
+        entries.last().map(|intent| intent.id.clone())
+    } else {
+        None
+    };
+    Ok(MetricAttestationIntentPage {
+        entries,
+        next_after_intent_id,
+        scanned,
     })
 }
 

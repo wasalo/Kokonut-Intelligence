@@ -18,6 +18,7 @@ candid.workspace = true
 ciborium.workspace = true
 ic-cdk.workspace = true
 ic-stable-structures.workspace = true
+kokonut-attestation = { path = "../../crates/kokonut-attestation" }
 kokonut-identity = { path = "../../crates/kokonut-identity" }
 kokonut-metric = { path = "../../crates/kokonut-metric" }
 kokonut-policy = { path = "../../crates/kokonut-policy" }

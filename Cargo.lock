@@ -1505,6 +1505,7 @@ dependencies = [
  "ciborium",
  "ic-cdk",
  "ic-stable-structures",
+ "kokonut-attestation",
  "kokonut-identity",
  "kokonut-metric",
  "kokonut-policy",
