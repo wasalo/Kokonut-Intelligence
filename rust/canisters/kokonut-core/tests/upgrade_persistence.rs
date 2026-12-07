@@ -6207,3 +6207,70 @@ fn metric_review_and_public_projection_survive_an_upgrade() {
         verified
     );
 }
+
+#[test]
+#[ignore]
+fn metric_budget_probe() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, _farm) =
+        owner_with_observation_scope(&pic, canister, b"metric-budget", "Adelphi", "metric-budget");
+    let controller = set_test_controller(&pic, canister, b"metric-budget-controller");
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the formula");
+    let reviewer = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"metric-budget-reviewer",
+        "metric-budget-member-0001",
+    );
+
+    for (label, source_count, key) in [
+        ("one_source", 1usize, "metric-budget-one-0001"),
+        ("max_sources", 100usize, "metric-budget-max-0001"),
+    ] {
+        let mut request = loss_metric_request(&organization.id, &location.id, 1_400);
+        request.input.source_records = (0..source_count)
+            .map(|index| SourceRecordRef {
+                kind: "harvest_event".to_owned(),
+                id: format!("harvest-{index}"),
+            })
+            .collect();
+        let before = pic.cycle_balance(canister);
+        let value = compute_metric(&pic, canister, alice, request, key)
+            .expect("budget probe computes a value");
+        let after = pic.cycle_balance(canister);
+        println!(
+            "metric_budget cycles label={label} before={before} after={after} delta={}",
+            before.saturating_sub(after)
+        );
+        verify_metric_value(
+            &pic,
+            canister,
+            reviewer,
+            &organization.id,
+            &value.id,
+            "Budget review",
+            &format!("{key}-review"),
+        )
+        .expect("budget probe verifies the value");
+    }
+
+    let logs = pic
+        .fetch_canister_logs(canister, controller)
+        .expect("controller fetches canister logs");
+    let mut found = false;
+    for record in logs {
+        let content = String::from_utf8_lossy(&record.content);
+        if content.contains("metric_budget") {
+            println!("{content}");
+            found = true;
+        }
+    }
+    assert!(
+        found,
+        "no metric budget logs; build the wasm with --features budget-instrumentation"
+    );
+}

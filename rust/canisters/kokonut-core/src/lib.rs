@@ -3771,6 +3771,10 @@ fn compute_metric(
     request: MetricComputationRequest,
     idempotency_key: String,
 ) -> ApiResult<MetricValue> {
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_instructions = ic_cdk::api::performance_counter(0);
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_stable_pages = ic_cdk::api::stable_size();
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
     let organization = load_organization(&request.organization_id)?;
@@ -3891,6 +3895,13 @@ fn compute_metric(
             .borrow_mut()
             .insert(audit_key(sequence), StableBytes(audit_bytes));
     });
+    #[cfg(feature = "budget-instrumentation")]
+    ic_cdk::println!(
+        "metric_budget compute instructions={} stable_pages_before={} stable_pages_after={}",
+        ic_cdk::api::performance_counter(0).saturating_sub(budget_instructions),
+        budget_stable_pages,
+        ic_cdk::api::stable_size()
+    );
     Ok(metric_value)
 }
 
@@ -3963,6 +3974,8 @@ fn verify_metric_value(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<MetricValue> {
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_instructions = ic_cdk::api::performance_counter(0);
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
     let reason = validate_review_reason(&reason)
@@ -4032,6 +4045,11 @@ fn verify_metric_value(
             .borrow_mut()
             .insert(audit_key(sequence), StableBytes(audit_bytes));
     });
+    #[cfg(feature = "budget-instrumentation")]
+    ic_cdk::println!(
+        "metric_budget verify instructions={}",
+        ic_cdk::api::performance_counter(0).saturating_sub(budget_instructions)
+    );
     Ok(metric_value)
 }
 

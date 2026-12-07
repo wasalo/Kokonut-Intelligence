@@ -186,7 +186,8 @@ that fails closed for draft, non-consented or cross-tenant records. The
 `/ops/metrics` screen is implemented with a typed data layer and Orca browser
 verification of draft computation, independent verification and the public
 projection; the legacy gateway metric list remains at `/ops/metrics/legacy`.
-Only execution-budget measurement remains.
+The feature-gated [budget probe](metric-budget.md) records instruction counts,
+stable-page growth, cycle deltas and the enforced input limits.
 
 ## Test coverage
 
