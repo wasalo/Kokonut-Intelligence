@@ -24,6 +24,9 @@ pub enum Capability {
     /// Reviewing an observation created by somebody else. Kept separate from
     /// `ManageRegistry`: writing a record is not the same as approving it.
     ReviewEvidence,
+    /// Authorizing an already verified public claim for an external attestation.
+    /// Kept separate from review: the reviewer of a claim cannot be its publisher.
+    PublishAttestation,
 }
 
 /// Deny by default. A role grants exactly what is listed here, and a role added
@@ -39,11 +42,13 @@ pub fn capabilities_for(role: MembershipRole) -> &'static [Capability] {
             Capability::ManageRegistry,
             Capability::ManageMembers,
             Capability::ReviewEvidence,
+            Capability::PublishAttestation,
         ],
-        // Registry writes and administration stay with the owner. A member may read
-        // the organization and registry, and may review evidence created by somebody
-        // else; it may not create registry records, read the audit log, or grant a
-        // membership — otherwise the first grant a member makes is itself.
+        // Registry writes, administration and external publication stay with the
+        // owner. A member may read the organization and registry, and may review
+        // evidence created by somebody else; it may not create registry records,
+        // publish claims externally, read the audit log, or grant a membership —
+        // otherwise the first grant a member makes is itself.
         MembershipRole::Member => &[
             Capability::ReadOrganization,
             Capability::ReadMembership,
@@ -135,6 +140,23 @@ pub fn may_manage_registry(
     membership: Option<&Membership>,
 ) -> bool {
     may_access_organization(caller, organization, membership, Capability::ManageRegistry)
+}
+
+/// Authorizing an externally visible attestation. This is deliberately
+/// separate from reviewing the underlying evidence: the caller of an
+/// attestation intent must also differ from the recorded reviewer, and that
+/// check needs the domain record in addition to this capability.
+pub fn may_publish_attestation(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(
+        caller,
+        organization,
+        membership,
+        Capability::PublishAttestation,
+    )
 }
 
 #[cfg(test)]
@@ -280,6 +302,7 @@ mod tests {
                 Capability::ManageRegistry,
                 Capability::ManageMembers,
                 Capability::ReviewEvidence,
+                Capability::PublishAttestation,
             ]
         );
     }
@@ -364,9 +387,9 @@ mod tests {
 
     #[test]
     fn a_member_may_read_but_not_manage_audit_or_members() {
-        // The three capabilities a member lacks are the three that reach beyond the
-        // member's own records: changing the registry, reading every actor in the audit
-        // log, and deciding who else may read.
+        // The capabilities a member lacks are the ones that reach beyond the member's
+        // own records: changing the registry, publishing externally, reading every
+        // actor in the audit log, and deciding who else may read.
         let membership = Membership {
             organization_id: ORG_ID.to_owned(),
             principal: member(),
@@ -394,11 +417,59 @@ mod tests {
             &organization(),
             Some(&membership)
         ));
+        assert!(!may_publish_attestation(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
         assert!(!may_access_organization(
             member(),
             &organization(),
             Some(&membership),
             Capability::ReadOrganizationAudit
+        ));
+    }
+
+    #[test]
+    fn attestation_publication_is_owner_only_and_scoped_to_the_organization() {
+        let membership = Membership {
+            organization_id: ORG_ID.to_owned(),
+            principal: member(),
+            role: MembershipRole::Member,
+            created_at_ns: 1_700_000_000_000_000_000,
+        };
+        let foreign = Membership {
+            organization_id: OTHER_ORG_ID.to_owned(),
+            principal: member(),
+            role: MembershipRole::Member,
+            created_at_ns: 1_700_000_000_000_000_000,
+        };
+        let borrowed = owner_membership_of(ORG_ID, Principal::anonymous());
+
+        // Positive controls for both authority paths.
+        assert!(may_publish_attestation(owner(), &organization(), None));
+        assert!(may_publish_attestation(
+            owner(),
+            &organization(),
+            Some(&owner_membership_of(ORG_ID, owner()))
+        ));
+
+        // A member can review but cannot publish, and a foreign membership or
+        // anonymous caller cannot borrow the owner's capability.
+        assert!(!may_publish_attestation(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(!may_publish_attestation(
+            member(),
+            &organization(),
+            Some(&foreign)
+        ));
+        assert!(!may_publish_attestation(
+            Principal::anonymous(),
+            &organization(),
+            Some(&borrowed)
         ));
     }
 
