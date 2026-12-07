@@ -1,9 +1,10 @@
 # Phase 3 plan — Rust metric engine vertical slice
 
-**Status:** Kernel and computation slices merged; review/projection and the
-metric screen are implemented on their branches; only the budget PR remains.
-Phase 2 source slices are merged, but their independent security review,
-production policy approval and mainnet/device acceptance remain open.
+**Status:** All five implementation slices are complete on their branches;
+review/projection and the metric screen are merged, and the budget probe is
+recorded in [metric execution budget](metric-budget.md). Phase 2 source slices
+are merged, but their independent security review, production policy approval
+and mainnet/device acceptance remain open.
 
 ## Outcome
 
@@ -103,7 +104,7 @@ Each PR is independently reviewable and lands through `develop`.
 | 2 | `feat/icp-metric-computation` — stable registry/run/value maps, Candid methods, authorization, idempotency and upgrade persistence | Implemented: 49 service methods, 72 PocketIC tests, generated bindings; controller-only closed-formula registration, draft computation, exact replay/conflict, validation, member reads, cross-tenant denial, and upgrade persistence |
 | 3 | `feat/icp-metric-review-projection` — independent verification and public projection | Implemented: 51 service methods, 74 PocketIC tests; self-review/non-member/anonymous denial, exact review replay/conflict, public gates, audit visibility and upgrade persistence |
 | 4 | `feat/icp-metric-screen` — typed client and `/ops/metrics` | Implemented: 122 Vitest tests, typecheck, lint, build and Orca browser pass; draft computation, independent CLI review and public projection verified, plus bigint idempotency-fingerprint regression coverage |
-| 5 | `chore/icp-metric-budgets` — execution and storage measurements | `performance_counter`/instruction and cycles evidence, recorded limits |
+| 5 | `chore/icp-metric-budgets` — execution and storage measurements | Implemented: feature-gated probe and script; compute/verify instruction counts, stable-page growth, cycle deltas and enforced input limits in [metric-budget.md](metric-budget.md) |
 
 Do not combine the kernel, canister authorization and UI into one large PR.
 

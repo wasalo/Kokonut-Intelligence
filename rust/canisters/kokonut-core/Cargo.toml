@@ -7,6 +7,12 @@ license.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = []
+# Enables instruction/stable-memory logging for the budget probe. Off in
+# normal builds; scripts/measure-icp-metric-budget.sh turns it on.
+budget-instrumentation = []
+
 [dependencies]
 candid.workspace = true
 ciborium.workspace = true
