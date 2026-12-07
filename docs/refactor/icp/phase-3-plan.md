@@ -1,7 +1,7 @@
 # Phase 3 plan — Rust metric engine vertical slice
 
-**Status:** Kernel and computation slices merged; review/projection implemented
-on `feat/icp-metric-review-projection`; UI and budget PRs are not started.
+**Status:** Kernel and computation slices merged; review/projection and the
+metric screen are implemented on their branches; only the budget PR remains.
 Phase 2 source slices are merged, but their independent security review,
 production policy approval and mainnet/device acceptance remain open.
 
@@ -102,7 +102,7 @@ Each PR is independently reviewable and lands through `develop`.
 | 1 | `feat/icp-metric-kernel` — deterministic types, formula registry, two formulas and Python differential fixtures | Implemented: 11 Rust unit tests, 1 differential test over 12 Python-generated cases, and 2 fixture-integrity Python tests |
 | 2 | `feat/icp-metric-computation` — stable registry/run/value maps, Candid methods, authorization, idempotency and upgrade persistence | Implemented: 49 service methods, 72 PocketIC tests, generated bindings; controller-only closed-formula registration, draft computation, exact replay/conflict, validation, member reads, cross-tenant denial, and upgrade persistence |
 | 3 | `feat/icp-metric-review-projection` — independent verification and public projection | Implemented: 51 service methods, 74 PocketIC tests; self-review/non-member/anonymous denial, exact review replay/conflict, public gates, audit visibility and upgrade persistence |
-| 4 | `feat/icp-metric-screen` — typed client and `/ops/metrics` | Vitest, typecheck, lint, build and Orca browser pass |
+| 4 | `feat/icp-metric-screen` — typed client and `/ops/metrics` | Implemented: 122 Vitest tests, typecheck, lint, build and Orca browser pass; draft computation, independent CLI review and public projection verified, plus bigint idempotency-fingerprint regression coverage |
 | 5 | `chore/icp-metric-budgets` — execution and storage measurements | `performance_counter`/instruction and cycles evidence, recorded limits |
 
 Do not combine the kernel, canister authorization and UI into one large PR.
