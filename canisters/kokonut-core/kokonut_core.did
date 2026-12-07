@@ -280,6 +280,92 @@ type StorageState = record {
   migrated_through_sequence : opt nat64;
 };
 
+type MetricUnit = variant { Percent };
+type FormulaId = variant { LossRatePct; FirstTimeThroughYieldPct };
+
+type MetricDefinition = record {
+  metric_key : text;
+  version : nat32;
+  formula : FormulaId;
+  display_name : text;
+  unit : MetricUnit;
+  scale : nat8;
+  active : bool;
+};
+
+type SourceRecordRef = record {
+  kind : text;
+  id : text;
+};
+
+type LossRateInput = record {
+  gross_harvest : nat64;
+  net_harvest : nat64;
+};
+
+type FirstTimeThroughYieldInput = record {
+  published : nat64;
+  published_without_rejection : nat64;
+};
+
+type MetricInputPayload = variant {
+  LossRate : LossRateInput;
+  FirstTimeThroughYield : FirstTimeThroughYieldInput;
+};
+
+type MetricInput = record {
+  payload : MetricInputPayload;
+  source_records : vec SourceRecordRef;
+};
+
+type MetricValueStatus = variant { Draft; Verified };
+
+type MetricComputationRequest = record {
+  organization_id : text;
+  location_id : text;
+  metric_key : text;
+  formula_version : nat32;
+  period_start_ns : opt nat64;
+  period_end_ns : opt nat64;
+  input : MetricInput;
+  public_consent : bool;
+  public_summary : opt text;
+};
+
+type MetricValue = record {
+  id : text;
+  organization_id : text;
+  location_id : text;
+  metric_key : text;
+  formula_version : nat32;
+  input : MetricInput;
+  input_digest : text;
+  value : opt int64;
+  unit : MetricUnit;
+  scale : nat8;
+  period_start_ns : opt nat64;
+  period_end_ns : opt nat64;
+  public_consent : bool;
+  public_summary : opt text;
+  computed_by : principal;
+  computed_at_ns : nat64;
+  status : MetricValueStatus;
+  reviewed_by : opt principal;
+  reviewed_at_ns : opt nat64;
+  review_reason : opt text;
+};
+
+type MetricValuePage = record {
+  entries : vec MetricValue;
+  next_after_value_id : opt text;
+  scanned : nat32;
+};
+
+type ResultMetricDefinition = variant { Ok : MetricDefinition; Err : CoreError };
+type ResultMetricDefinitionList = variant { Ok : vec MetricDefinition; Err : CoreError };
+type ResultMetricValue = variant { Ok : MetricValue; Err : CoreError };
+type ResultMetricValuePage = variant { Ok : MetricValuePage; Err : CoreError };
+
 type CoreError = variant {
   AnonymousCaller;
   InvalidInput : text;
@@ -335,4 +421,9 @@ service : {
   list_organization_audit : (text, opt nat64, opt nat16) -> (ResultAuditPage);
   list_my_audit : (opt nat64, opt nat16) -> (ResultAuditPage);
   storage_state : () -> (StorageState) query;
+  list_metric_definitions : () -> (ResultMetricDefinitionList) query;
+  register_metric_definition : (MetricDefinition) -> (ResultMetricDefinition);
+  compute_metric : (MetricComputationRequest, text) -> (ResultMetricValue);
+  get_my_metric_value : (text, text) -> (ResultMetricValue);
+  list_my_metric_values : (text, opt text, opt nat16) -> (ResultMetricValuePage);
 }

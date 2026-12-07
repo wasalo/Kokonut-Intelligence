@@ -1,9 +1,9 @@
 # Phase 3 plan — Rust metric engine vertical slice
 
-**Status:** Kernel slice implemented on `feat/icp-metric-kernel`; canister
-contract, review/projection, UI and budget PRs are not started. Phase 2 source
-slices are merged, but their independent security review, production policy
-approval and mainnet/device acceptance remain open.
+**Status:** Kernel merged and computation slice implemented on
+`feat/icp-metric-computation`; review/projection, UI and budget PRs are not
+started. Phase 2 source slices are merged, but their independent security
+review, production policy approval and mainnet/device acceptance remain open.
 
 ## Outcome
 
@@ -100,7 +100,7 @@ Each PR is independently reviewable and lands through `develop`.
 |---|---|---|
 | 0 | `docs/icp-phase-3-sprint-plan` — this plan | Documentation only |
 | 1 | `feat/icp-metric-kernel` — deterministic types, formula registry, two formulas and Python differential fixtures | Implemented: 11 Rust unit tests, 1 differential test over 12 Python-generated cases, and 2 fixture-integrity Python tests |
-| 2 | `feat/icp-metric-computation` — stable registry/run/value maps, Candid methods, authorization, idempotency and upgrade persistence | PocketIC authorization, replay, cross-tenant and upgrade tests |
+| 2 | `feat/icp-metric-computation` — stable registry/run/value maps, Candid methods, authorization, idempotency and upgrade persistence | Implemented: 49 service methods, 72 PocketIC tests, generated bindings; controller-only closed-formula registration, draft computation, exact replay/conflict, validation, member reads, cross-tenant denial, and upgrade persistence |
 | 3 | `feat/icp-metric-review-projection` — independent verification and public projection | PocketIC review/public-gate tests; positive controls for every denial |
 | 4 | `feat/icp-metric-screen` — typed client and `/ops/metrics` | Vitest, typecheck, lint, build and Orca browser pass |
 | 5 | `chore/icp-metric-budgets` — execution and storage measurements | `performance_counter`/instruction and cycles evidence, recorded limits |

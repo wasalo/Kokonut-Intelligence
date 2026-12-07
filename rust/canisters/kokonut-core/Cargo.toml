@@ -13,6 +13,7 @@ ciborium.workspace = true
 ic-cdk.workspace = true
 ic-stable-structures.workspace = true
 kokonut-identity = { path = "../../crates/kokonut-identity" }
+kokonut-metric = { path = "../../crates/kokonut-metric" }
 kokonut-policy = { path = "../../crates/kokonut-policy" }
 kokonut-storage = { path = "../../crates/kokonut-storage" }
 serde.workspace = true

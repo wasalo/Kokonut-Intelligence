@@ -77,6 +77,12 @@ export interface FarmPage {
  * location id: both are derived from the location created in the same call.
  */
 export interface FarmSetupInput { 'name' : string, 'slug' : string }
+export interface FirstTimeThroughYieldInput {
+  'published' : bigint,
+  'published_without_rejection' : bigint,
+}
+export type FormulaId = { 'LossRatePct' : null } |
+  { 'FirstTimeThroughYieldPct' : null };
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -121,6 +127,10 @@ export interface LocationPage {
   'entries' : Array<Location>,
   'next_after_location_id' : [] | [string],
 }
+export interface LossRateInput {
+  'gross_harvest' : bigint,
+  'net_harvest' : bigint,
+}
 export interface Membership {
   'role' : MembershipRole,
   'created_at_ns' : bigint,
@@ -146,6 +156,64 @@ export interface MembershipPage {
  */
 export type MembershipRole = { 'Member' : null } |
   { 'Owner' : null };
+export interface MetricComputationRequest {
+  'location_id' : string,
+  'public_consent' : boolean,
+  'formula_version' : number,
+  'period_start_ns' : [] | [bigint],
+  'organization_id' : string,
+  'input' : MetricInput,
+  'public_summary' : [] | [string],
+  'metric_key' : string,
+  'period_end_ns' : [] | [bigint],
+}
+export interface MetricDefinition {
+  'active' : boolean,
+  'unit' : MetricUnit,
+  'display_name' : string,
+  'scale' : number,
+  'version' : number,
+  'metric_key' : string,
+  'formula' : FormulaId,
+}
+export interface MetricInput {
+  'source_records' : Array<SourceRecordRef>,
+  'payload' : MetricInputPayload,
+}
+export type MetricInputPayload = {
+    'FirstTimeThroughYield' : FirstTimeThroughYieldInput
+  } |
+  { 'LossRate' : LossRateInput };
+export type MetricUnit = { 'Percent' : null };
+export interface MetricValue {
+  'id' : string,
+  'location_id' : string,
+  'status' : MetricValueStatus,
+  'value' : [] | [bigint],
+  'reviewed_at_ns' : [] | [bigint],
+  'unit' : MetricUnit,
+  'computed_at_ns' : bigint,
+  'reviewed_by' : [] | [Principal],
+  'public_consent' : boolean,
+  'scale' : number,
+  'formula_version' : number,
+  'review_reason' : [] | [string],
+  'period_start_ns' : [] | [bigint],
+  'organization_id' : string,
+  'input' : MetricInput,
+  'public_summary' : [] | [string],
+  'metric_key' : string,
+  'computed_by' : Principal,
+  'period_end_ns' : [] | [bigint],
+  'input_digest' : string,
+}
+export interface MetricValuePage {
+  'next_after_value_id' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<MetricValue>,
+}
+export type MetricValueStatus = { 'Draft' : null } |
+  { 'Verified' : null };
 export interface Observation {
   'id' : string,
   'location_id' : string,
@@ -260,6 +328,14 @@ export type ResultMembership = { 'Ok' : Membership } |
   { 'Err' : CoreError };
 export type ResultMembershipPage = { 'Ok' : MembershipPage } |
   { 'Err' : CoreError };
+export type ResultMetricDefinition = { 'Ok' : MetricDefinition } |
+  { 'Err' : CoreError };
+export type ResultMetricDefinitionList = { 'Ok' : Array<MetricDefinition> } |
+  { 'Err' : CoreError };
+export type ResultMetricValue = { 'Ok' : MetricValue } |
+  { 'Err' : CoreError };
+export type ResultMetricValuePage = { 'Ok' : MetricValuePage } |
+  { 'Err' : CoreError };
 export type ResultObservation = { 'Ok' : Observation } |
   { 'Err' : CoreError };
 export type ResultObservationPage = { 'Ok' : ObservationPage } |
@@ -280,6 +356,7 @@ export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
   { 'Err' : CoreError };
+export interface SourceRecordRef { 'id' : string, 'kind' : string }
 export interface StorageState {
   'current_record_version' : number,
   'migrated_through_sequence' : [] | [bigint],
@@ -307,6 +384,10 @@ export interface _SERVICE {
     ResultMembership
   >,
   'clear_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
+  'compute_metric' : ActorMethod<
+    [MetricComputationRequest, string],
+    ResultMetricValue
+  >,
   'configure_recovery_policy' : ActorMethod<
     [string, Principal, string],
     ResultRecoveryPolicy
@@ -347,6 +428,7 @@ export interface _SERVICE {
   'get_my_farm' : ActorMethod<[string, string], ResultFarm>,
   'get_my_location' : ActorMethod<[string, string], ResultLocation>,
   'get_my_membership' : ActorMethod<[string], ResultMembership>,
+  'get_my_metric_value' : ActorMethod<[string, string], ResultMetricValue>,
   'get_my_observation' : ActorMethod<[string, string], ResultObservation>,
   'get_my_observation_rework' : ActorMethod<
     [string, string],
@@ -365,6 +447,7 @@ export interface _SERVICE {
   >,
   'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
   'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
+  'list_metric_definitions' : ActorMethod<[], ResultMetricDefinitionList>,
   'list_my_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultAuditPage
@@ -376,6 +459,10 @@ export interface _SERVICE {
   'list_my_locations' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultLocationPage
+  >,
+  'list_my_metric_values' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultMetricValuePage
   >,
   'list_my_observations' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -400,6 +487,10 @@ export interface _SERVICE {
   'recover_organization_owner' : ActorMethod<
     [string, Principal, string],
     ResultOrganization
+  >,
+  'register_metric_definition' : ActorMethod<
+    [MetricDefinition],
+    ResultMetricDefinition
   >,
   'reject_observation' : ActorMethod<
     [string, string, string, string],

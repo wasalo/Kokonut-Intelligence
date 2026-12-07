@@ -97,6 +97,11 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "list_organization_audit": "update",
         "list_my_audit": "update",
         "storage_state": "query",
+        "list_metric_definitions": "query",
+        "register_metric_definition": "update",
+        "compute_metric": "update",
+        "get_my_metric_value": "update",
+        "list_my_metric_values": "update",
     }
 
 

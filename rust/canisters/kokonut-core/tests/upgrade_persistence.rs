@@ -24,9 +24,11 @@ use kokonut_core::observation::{
 use kokonut_core::recovery::RecoveryPolicy;
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
-    CoreError, FarmPage, FarmSetupInput, LocationFarmSetup, LocationFarmSetupInput, LocationPage,
-    Membership, MembershipPage, MembershipRole, Organization, OrganizationPage, Profile,
-    StorageState, VetKeyConfig, VetKeyPolicyView,
+    CoreError, FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup, LocationFarmSetupInput,
+    LocationPage, LossRateInput, Membership, MembershipPage, MembershipRole,
+    MetricComputationRequest, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
+    MetricValue, MetricValuePage, MetricValueStatus, Organization, OrganizationPage, Profile,
+    SourceRecordRef, StorageState, VetKeyConfig, VetKeyPolicyView,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -401,6 +403,283 @@ fn invalid_input_is_rejected_before_any_state_is_written() {
 
 fn storage_state(pic: &PocketIc, canister: Principal, caller: Principal) -> StorageState {
     query::<StorageState>(pic, canister, caller, "storage_state", unit_args())
+}
+
+#[test]
+fn metric_computation_is_authorized_idempotent_and_scoped() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, _farm) =
+        owner_with_observation_scope(&pic, canister, b"metric-owner", "Adelphi", "metric");
+    let controller = set_test_controller(&pic, canister, b"metric-controller");
+    let bob = user(b"metric-bob");
+    create_profile(&pic, canister, bob);
+    let carol = user(b"metric-carol");
+    create_profile(&pic, canister, carol);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        carol,
+        MembershipRole::Member,
+        "metric-member-0001",
+    )
+    .expect("the owner grants a member");
+
+    let definition = loss_metric_definition();
+    assert_refused(
+        register_metric_definition(&pic, canister, alice, definition.clone()),
+        CoreError::NotFound,
+        "the owner cannot register a formula",
+    );
+    let mut unknown = definition.clone();
+    unknown.version = 2;
+    assert_refused(
+        register_metric_definition(&pic, canister, controller, unknown),
+        CoreError::InvalidInput("unknown metric formula or version".to_owned()),
+        "the controller cannot register an unknown formula",
+    );
+    assert_eq!(
+        register_metric_definition(&pic, canister, controller, definition.clone())
+            .expect("the controller registers the formula"),
+        definition
+    );
+    assert_eq!(
+        list_metric_definitions(&pic, canister, controller).expect("the controller lists formulas"),
+        vec![definition.clone()]
+    );
+
+    let request = loss_metric_request(&organization.id, &location.id, 1_400);
+    assert_refused(
+        compute_metric(&pic, canister, bob, request.clone(), "metric-bob-0001"),
+        CoreError::NotFound,
+        "a non-member cannot compute",
+    );
+    let value = compute_metric(&pic, canister, alice, request.clone(), "metric-alice-0001")
+        .expect("the owner computes a draft");
+    assert_eq!(value.metric_key, "loss_rate_pct");
+    assert_eq!(value.formula_version, 1);
+    assert_eq!(value.value, Some(667));
+    assert_eq!(value.unit, MetricUnit::Percent);
+    assert_eq!(value.scale, 2);
+    assert_eq!(value.input_digest.len(), 64);
+    assert_eq!(value.computed_by, alice);
+    assert_eq!(value.status, MetricValueStatus::Draft);
+    assert_eq!(value.reviewed_by, None);
+    assert_eq!(value.reviewed_at_ns, None);
+    assert_eq!(value.review_reason, None);
+    assert_eq!(value.public_summary.as_deref(), Some("Public loss rate"));
+
+    assert_eq!(
+        compute_metric(&pic, canister, alice, request.clone(), "metric-alice-0001")
+            .expect("an exact replay returns the original value"),
+        value
+    );
+    let mut changed = request.clone();
+    changed.input = MetricInput {
+        payload: MetricInputPayload::LossRate(LossRateInput {
+            gross_harvest: 1_500,
+            net_harvest: 1_399,
+        }),
+        source_records: vec![],
+    };
+    assert_refused(
+        compute_metric(&pic, canister, alice, changed, "metric-alice-0001"),
+        CoreError::IdempotencyConflict,
+        "a changed request cannot reuse the receipt",
+    );
+
+    assert_eq!(
+        get_metric_value(&pic, canister, alice, &organization.id, &value.id)
+            .expect("the owner reads the value"),
+        value
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists values")
+            .entries,
+        vec![value.clone()]
+    );
+    assert_eq!(
+        get_metric_value(&pic, canister, carol, &organization.id, &value.id)
+            .expect("a member reads the value"),
+        value
+    );
+    assert_refused(
+        compute_metric(&pic, canister, carol, request.clone(), "metric-carol-0001"),
+        CoreError::NotFound,
+        "a member cannot compute without ManageRegistry",
+    );
+
+    let bob_org = create_organization(
+        &pic,
+        canister,
+        bob,
+        "Bob organization",
+        "metric-bob-org-0001",
+    )
+    .expect("bob creates his own organization");
+    assert_refused(
+        get_metric_value(&pic, canister, bob, &organization.id, &value.id),
+        CoreError::NotFound,
+        "a non-member cannot read another organization's value",
+    );
+    assert_refused(
+        list_metric_values(&pic, canister, bob, &organization.id, None, None),
+        CoreError::NotFound,
+        "a non-member cannot list another organization's values",
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, bob, &bob_org.id, None, None)
+            .expect("bob reads his own organization")
+            .entries,
+        Vec::<MetricValue>::new(),
+        "the cross-tenant denial has a positive control"
+    );
+    assert_refused(
+        compute_metric(
+            &pic,
+            canister,
+            Principal::anonymous(),
+            request,
+            "metric-anonymous-0001",
+        ),
+        CoreError::AnonymousCaller,
+        "anonymous callers cannot compute",
+    );
+}
+
+#[test]
+fn metric_computation_validates_period_consent_and_input() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-validation",
+        "Adelphi",
+        "metric-validation",
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-validation-controller");
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the formula");
+
+    let mut bad_period = loss_metric_request(&organization.id, &location.id, 1_400);
+    bad_period.period_start_ns = Some(3);
+    bad_period.period_end_ns = Some(2);
+    assert_refused(
+        compute_metric(&pic, canister, alice, bad_period, "metric-bad-period-0001"),
+        CoreError::InvalidInput("metric period start must not be after its end".to_owned()),
+        "a reversed period is rejected",
+    );
+
+    let mut no_summary = loss_metric_request(&organization.id, &location.id, 1_400);
+    no_summary.public_summary = None;
+    assert_refused(
+        compute_metric(&pic, canister, alice, no_summary, "metric-no-summary-0001"),
+        CoreError::InvalidInput("public consent requires a public summary".to_owned()),
+        "public consent requires a summary",
+    );
+
+    let mut blank_summary = loss_metric_request(&organization.id, &location.id, 1_400);
+    blank_summary.public_summary = Some("   ".to_owned());
+    assert_refused(
+        compute_metric(
+            &pic,
+            canister,
+            alice,
+            blank_summary,
+            "metric-blank-summary-0001",
+        ),
+        CoreError::InvalidInput("public_summary must not be empty".to_owned()),
+        "a blank summary is rejected",
+    );
+
+    let mut invalid_input = loss_metric_request(&organization.id, &location.id, 1_501);
+    invalid_input.public_summary = Some("Public loss rate".to_owned());
+    assert_refused(
+        compute_metric(
+            &pic,
+            canister,
+            alice,
+            invalid_input,
+            "metric-invalid-input-0001",
+        ),
+        CoreError::InvalidInput("net harvest cannot exceed gross harvest".to_owned()),
+        "the kernel rejects an invalid source snapshot",
+    );
+
+    assert_eq!(
+        list_metric_values(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists values")
+            .entries,
+        Vec::<MetricValue>::new(),
+        "invalid requests write no metric values"
+    );
+}
+
+#[test]
+fn metric_definitions_values_and_receipts_survive_an_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (alice, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-upgrade",
+        "Adelphi",
+        "metric-upgrade",
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-upgrade-controller");
+    let definition = loss_metric_definition();
+    register_metric_definition(&pic, canister, controller, definition.clone())
+        .expect("register the formula");
+    let request = loss_metric_request(&organization.id, &location.id, 1_400);
+    let value = compute_metric(
+        &pic,
+        canister,
+        alice,
+        request.clone(),
+        "metric-upgrade-0001",
+    )
+    .expect("compute a value");
+    let page = list_metric_values(&pic, canister, alice, &organization.id, None, None)
+        .expect("list values before upgrade");
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+
+    assert_eq!(
+        list_metric_definitions(&pic, canister, controller)
+            .expect("definitions survive the upgrade"),
+        vec![definition]
+    );
+    assert_eq!(
+        get_metric_value(&pic, canister, alice, &organization.id, &value.id)
+            .expect("the value survives the upgrade"),
+        value
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, alice, &organization.id, None, None)
+            .expect("the value page survives the upgrade"),
+        page
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            alice,
+            request.clone(),
+            "metric-upgrade-0001"
+        )
+        .expect("the receipt survives the upgrade"),
+        value
+    );
+    let second = compute_metric(&pic, canister, alice, request, "metric-upgrade-0002")
+        .expect("a new key computes a new value");
+    assert_eq!(second.id, "metric-0000000000000001");
+    assert_ne!(second.id, value.id);
 }
 
 #[test]
@@ -3418,6 +3697,109 @@ fn recover_organization_owner(
     ))
     .unwrap();
     update::<ApiResult<Organization>>(pic, canister, caller, "recover_organization_owner", payload)
+}
+
+fn loss_metric_definition() -> MetricDefinition {
+    MetricDefinition {
+        metric_key: "loss_rate_pct".to_owned(),
+        version: 1,
+        formula: FormulaId::LossRatePct,
+        display_name: "Loss rate".to_owned(),
+        unit: MetricUnit::Percent,
+        scale: 2,
+        active: true,
+    }
+}
+
+fn loss_metric_request(
+    organization_id: &str,
+    location_id: &str,
+    net_harvest: u64,
+) -> MetricComputationRequest {
+    MetricComputationRequest {
+        organization_id: organization_id.to_owned(),
+        location_id: location_id.to_owned(),
+        metric_key: "loss_rate_pct".to_owned(),
+        formula_version: 1,
+        period_start_ns: Some(1),
+        period_end_ns: Some(2),
+        input: MetricInput {
+            payload: MetricInputPayload::LossRate(LossRateInput {
+                gross_harvest: 1_500,
+                net_harvest,
+            }),
+            source_records: vec![SourceRecordRef {
+                kind: "harvest_event".to_owned(),
+                id: "harvest-1".to_owned(),
+            }],
+        },
+        public_consent: true,
+        public_summary: Some("Public loss rate".to_owned()),
+    }
+}
+
+fn register_metric_definition(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    definition: MetricDefinition,
+) -> ApiResult<MetricDefinition> {
+    let payload = encode_args((definition,)).unwrap();
+    update::<ApiResult<MetricDefinition>>(
+        pic,
+        canister,
+        caller,
+        "register_metric_definition",
+        payload,
+    )
+}
+
+fn list_metric_definitions(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+) -> ApiResult<Vec<MetricDefinition>> {
+    query::<ApiResult<Vec<MetricDefinition>>>(
+        pic,
+        canister,
+        caller,
+        "list_metric_definitions",
+        unit_args(),
+    )
+}
+
+fn compute_metric(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    request: MetricComputationRequest,
+    key: &str,
+) -> ApiResult<MetricValue> {
+    let payload = encode_args((request, key.to_owned())).unwrap();
+    update::<ApiResult<MetricValue>>(pic, canister, caller, "compute_metric", payload)
+}
+
+fn get_metric_value(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    value_id: &str,
+) -> ApiResult<MetricValue> {
+    let payload = encode_args((organization_id.to_owned(), value_id.to_owned())).unwrap();
+    update::<ApiResult<MetricValue>>(pic, canister, caller, "get_my_metric_value", payload)
+}
+
+fn list_metric_values(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_value_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<MetricValuePage> {
+    let payload = encode_args((organization_id.to_owned(), after_value_id, limit)).unwrap();
+    update::<ApiResult<MetricValuePage>>(pic, canister, caller, "list_my_metric_values", payload)
 }
 
 fn set_test_controller(pic: &PocketIc, canister: Principal, tag: &[u8]) -> Principal {

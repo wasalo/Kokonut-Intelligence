@@ -1436,6 +1436,7 @@ dependencies = [
  "ic-cdk",
  "ic-stable-structures",
  "kokonut-identity",
+ "kokonut-metric",
  "kokonut-policy",
  "kokonut-storage",
  "pocket-ic",

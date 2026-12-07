@@ -19,7 +19,7 @@ use kokonut_identity::observation::{
     Observation, ObservationCreatedReceipt, ObservationInput, ObservationLifecycleReceipt,
     ObservationPage, ObservationRework, ObservationReworkReceipt, ObservationStatus,
     PublicObservation, ENCRYPTED_OBSERVATION_ALGORITHM, MAX_ENCRYPTED_CIPHERTEXT_BYTES,
-    OBSERVATION_PAYLOAD_CONTEXT, OBSERVATION_PAYLOAD_KEY_NAME,
+    MAX_PUBLIC_SUMMARY_BYTES, OBSERVATION_PAYLOAD_CONTEXT, OBSERVATION_PAYLOAD_KEY_NAME,
 };
 use kokonut_identity::registry::{
     farm_key, farm_slug_key, location_key, location_slug_key, Farm, FarmCreatedReceipt, FarmInput,
@@ -28,6 +28,11 @@ use kokonut_identity::registry::{
 use kokonut_identity::{
     audit_migration_steps, AuditSubject, Membership as StoredMembership, MembershipGrantedReceipt,
     Organization as StoredOrganization, OrganizationCreatedReceipt, Profile as StoredProfile,
+};
+use kokonut_metric::{compute as compute_metric_kernel, formula_spec, ComputationRun, MetricError};
+pub use kokonut_metric::{
+    FirstTimeThroughYieldInput, FormulaId, LossRateInput, MetricDefinition, MetricInput,
+    MetricInputPayload, MetricUnit, SourceRecordRef,
 };
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to
@@ -108,6 +113,11 @@ mod memory_id {
     pub const VETKEY_USAGE: u8 = 21;
     // Controller-attested organization recovery policies.
     pub const RECOVERY_POLICIES: u8 = 22;
+    // Phase 3 metric registry, computation runs, values and id counter.
+    pub const METRIC_DEFINITIONS: u8 = 23;
+    pub const METRIC_RUNS: u8 = 24;
+    pub const METRIC_VALUES: u8 = 25;
+    pub const METRIC_VALUE_COUNTER: u8 = 26;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -221,6 +231,71 @@ pub struct VetKeyPolicyView {
     pub usage: VetKeyUsage,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MetricValueStatus {
+    Draft,
+    Verified,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricComputationRequest {
+    pub organization_id: String,
+    pub location_id: String,
+    pub metric_key: String,
+    pub formula_version: u32,
+    pub period_start_ns: Option<u64>,
+    pub period_end_ns: Option<u64>,
+    pub input: MetricInput,
+    pub public_consent: bool,
+    pub public_summary: Option<String>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricValue {
+    pub id: String,
+    pub organization_id: String,
+    pub location_id: String,
+    pub metric_key: String,
+    pub formula_version: u32,
+    pub input: MetricInput,
+    pub input_digest: String,
+    pub value: Option<i64>,
+    pub unit: MetricUnit,
+    pub scale: u8,
+    pub period_start_ns: Option<u64>,
+    pub period_end_ns: Option<u64>,
+    pub public_consent: bool,
+    pub public_summary: Option<String>,
+    pub computed_by: Principal,
+    pub computed_at_ns: u64,
+    pub status: MetricValueStatus,
+    pub reviewed_by: Option<Principal>,
+    pub reviewed_at_ns: Option<u64>,
+    pub review_reason: Option<String>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricValuePage {
+    pub entries: Vec<MetricValue>,
+    pub next_after_value_id: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct MetricRunRecord {
+    value_id: String,
+    organization_id: String,
+    location_id: String,
+    computed_by: Principal,
+    run: ComputationRun,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct MetricComputationReceipt {
+    request_digest: String,
+    value_id: String,
+}
+
 type ApiResult<T> = Result<T, CoreError>;
 
 #[derive(Clone)]
@@ -329,6 +404,18 @@ thread_local! {
     );
     static RECOVERY_POLICIES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::RECOVERY_POLICIES))))
+    );
+    static METRIC_DEFINITIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_DEFINITIONS))))
+    );
+    static METRIC_RUNS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_RUNS))))
+    );
+    static METRIC_VALUES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_VALUES))))
+    );
+    static METRIC_VALUE_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_VALUE_COUNTER)), 0))
     );
 }
 
@@ -773,6 +860,7 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::Farm => "farm",
         AuditSubjectKind::Observation => "observation",
         AuditSubjectKind::Other => "other",
+        AuditSubjectKind::MetricValue => "metric_value",
     }
     .to_owned()
 }
@@ -3471,6 +3559,375 @@ fn recover_organization_owner(
             .insert(audit_key(sequence), StableBytes(audit_bytes));
     });
     Ok(to_organization(organization))
+}
+
+fn metric_definition_key(metric_key: &str, version: u32) -> String {
+    format!("{metric_key}/{version}")
+}
+
+fn metric_value_key(organization_id: &str, value_id: &str) -> String {
+    format!("{organization_id}/{value_id}")
+}
+
+fn metric_error(error: MetricError) -> CoreError {
+    match error {
+        MetricError::Serialization => CoreError::StorageError,
+        other => CoreError::InvalidInput(other.to_string()),
+    }
+}
+
+fn load_metric_definition(metric_key: &str, version: u32) -> ApiResult<MetricDefinition> {
+    let bytes = METRIC_DEFINITIONS
+        .with(|definitions| {
+            definitions
+                .borrow()
+                .get(&metric_definition_key(metric_key, version))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
+}
+
+fn load_metric_value(organization_id: &str, value_id: &str) -> ApiResult<MetricValue> {
+    let bytes = METRIC_VALUES
+        .with(|values| {
+            values
+                .borrow()
+                .get(&metric_value_key(organization_id, value_id))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
+}
+
+fn validate_metric_period(
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+) -> ApiResult<()> {
+    if period_start_ns == Some(0) || period_end_ns == Some(0) {
+        return Err(CoreError::InvalidInput(
+            "metric period timestamps must be greater than zero".to_owned(),
+        ));
+    }
+    if let (Some(start), Some(end)) = (period_start_ns, period_end_ns) {
+        if start > end {
+            return Err(CoreError::InvalidInput(
+                "metric period start must not be after its end".to_owned(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn normalize_metric_summary(
+    public_consent: bool,
+    public_summary: Option<String>,
+) -> ApiResult<Option<String>> {
+    let summary = match public_summary {
+        None => None,
+        Some(summary) => {
+            let summary = summary.trim().to_owned();
+            if summary.is_empty() {
+                return Err(CoreError::InvalidInput(
+                    "public_summary must not be empty".to_owned(),
+                ));
+            }
+            if summary.len() > MAX_PUBLIC_SUMMARY_BYTES {
+                return Err(CoreError::InvalidInput(
+                    "public_summary is too long".to_owned(),
+                ));
+            }
+            Some(summary)
+        }
+    };
+    if public_consent && summary.is_none() {
+        return Err(CoreError::InvalidInput(
+            "public consent requires a public summary".to_owned(),
+        ));
+    }
+    Ok(summary)
+}
+
+fn push_metric_digest_field(bytes: &mut Vec<u8>, value: &str) {
+    bytes.extend((value.len() as u64).to_be_bytes());
+    bytes.extend(value.as_bytes());
+}
+
+fn metric_request_digest(
+    request: &MetricComputationRequest,
+    public_summary: Option<&str>,
+    input_digest: &str,
+) -> String {
+    let mut bytes = b"kokonut-metric-computation-v1".to_vec();
+    for value in [
+        &request.organization_id,
+        &request.location_id,
+        &request.metric_key,
+    ] {
+        push_metric_digest_field(&mut bytes, value);
+    }
+    bytes.extend(request.formula_version.to_be_bytes());
+    for period in [request.period_start_ns, request.period_end_ns] {
+        match period {
+            Some(value) => {
+                bytes.push(1);
+                bytes.extend(value.to_be_bytes());
+            }
+            None => bytes.push(0),
+        }
+    }
+    push_metric_digest_field(&mut bytes, input_digest);
+    bytes.push(u8::from(request.public_consent));
+    match public_summary {
+        Some(summary) => {
+            bytes.push(1);
+            push_metric_digest_field(&mut bytes, summary);
+        }
+        None => bytes.push(0),
+    }
+    sha256_hex(&bytes)
+}
+
+/// Controller-only formula registration. The definition must match the closed
+/// Rust formula registry; a caller cannot register an arbitrary formula.
+#[update]
+fn register_metric_definition(definition: MetricDefinition) -> ApiResult<MetricDefinition> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    let spec = formula_spec(&definition.metric_key, definition.version)
+        .ok_or_else(|| CoreError::InvalidInput("unknown metric formula or version".to_owned()))?;
+    if definition.formula != spec.formula
+        || definition.unit != spec.unit
+        || definition.scale != spec.scale
+        || !definition.active
+    {
+        return Err(CoreError::InvalidInput(
+            "metric definition does not match the registered formula".to_owned(),
+        ));
+    }
+    if definition.display_name.trim().is_empty() || definition.display_name.len() > MAX_NAME_BYTES {
+        return Err(CoreError::InvalidInput(
+            "metric display name must be non-empty and bounded".to_owned(),
+        ));
+    }
+    let key = metric_definition_key(&definition.metric_key, definition.version);
+    if let Some(bytes) = METRIC_DEFINITIONS.with(|definitions| definitions.borrow().get(&key)) {
+        let existing: MetricDefinition = decode(&bytes.0)?;
+        if existing == definition {
+            return Ok(existing);
+        }
+        return Err(CoreError::AlreadyExists);
+    }
+    let bytes = encode_record(&definition)?;
+    METRIC_DEFINITIONS.with(|definitions| {
+        definitions.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(definition)
+}
+
+#[query]
+fn list_metric_definitions() -> ApiResult<Vec<MetricDefinition>> {
+    let entries: Vec<StableBytes> = METRIC_DEFINITIONS.with(|definitions| {
+        definitions
+            .borrow()
+            .iter()
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    entries
+        .into_iter()
+        .map(|bytes| decode::<MetricDefinition>(&bytes.0))
+        .collect()
+}
+
+/// Compute one draft metric value. Computation never verifies. The caller
+/// supplies a typed source snapshot; the kernel validates and evaluates it,
+/// and the canister records the run, the value, the receipt and the audit event
+/// in one update.
+#[update]
+fn compute_metric(
+    request: MetricComputationRequest,
+    idempotency_key: String,
+) -> ApiResult<MetricValue> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&request.organization_id)?;
+    let membership = load_membership(&request.organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let location_bytes = LOCATIONS
+        .with(|locations| {
+            locations.borrow().get(&location_key(
+                &request.organization_id,
+                &request.location_id,
+            ))
+        })
+        .ok_or(CoreError::NotFound)?;
+    let _location: Location = decode(&location_bytes.0)?;
+    validate_metric_period(request.period_start_ns, request.period_end_ns)?;
+    let public_summary =
+        normalize_metric_summary(request.public_consent, request.public_summary.clone())?;
+    let definition = load_metric_definition(&request.metric_key, request.formula_version)?;
+    if !definition.active {
+        return Err(CoreError::InvalidInput(
+            "metric formula is inactive".to_owned(),
+        ));
+    }
+
+    let now = api::time();
+    let run = compute_metric_kernel(
+        &request.metric_key,
+        request.formula_version,
+        request.input.clone(),
+        now,
+    )
+    .map_err(metric_error)?;
+    let input_digest = run.value.input_digest.clone();
+    let request_digest = metric_request_digest(&request, public_summary.as_deref(), &input_digest);
+    let receipt_key = receipt_key("metric_compute", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: MetricComputationReceipt = decode(&bytes.0)?;
+        if receipt.request_digest != request_digest {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return load_metric_value(&request.organization_id, &receipt.value_id);
+    }
+
+    let current = METRIC_VALUE_COUNTER.with(|counter| *counter.borrow().get());
+    let next = current.checked_add(1).ok_or(CoreError::StorageError)?;
+    let value_id = format!("metric-{current:016x}");
+    let computed = run.value.clone();
+    let metric_value = MetricValue {
+        id: value_id.clone(),
+        organization_id: request.organization_id.clone(),
+        location_id: request.location_id.clone(),
+        metric_key: request.metric_key.clone(),
+        formula_version: request.formula_version,
+        input: request.input.clone(),
+        input_digest,
+        value: computed.value,
+        unit: computed.unit,
+        scale: computed.scale,
+        period_start_ns: request.period_start_ns,
+        period_end_ns: request.period_end_ns,
+        public_consent: request.public_consent,
+        public_summary,
+        computed_by: caller,
+        computed_at_ns: now,
+        status: MetricValueStatus::Draft,
+        reviewed_by: None,
+        reviewed_at_ns: None,
+        review_reason: None,
+    };
+    let run_record = MetricRunRecord {
+        value_id: value_id.clone(),
+        organization_id: request.organization_id.clone(),
+        location_id: request.location_id.clone(),
+        computed_by: caller,
+        run,
+    };
+    let receipt = MetricComputationReceipt {
+        request_digest,
+        value_id: value_id.clone(),
+    };
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next_sequence = sequence.checked_add(1).ok_or(CoreError::StorageError)?;
+    let audit = kokonut_identity::AuditEvent {
+        sequence,
+        actor: caller,
+        action: "metric_computed".to_owned(),
+        subject: AuditSubject::metric_value(metric_value_key(&request.organization_id, &value_id)),
+        occurred_at_ns: now,
+    };
+    let value_bytes = encode_record(&metric_value)?;
+    let run_bytes = encode_record(&run_record)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    let audit_bytes = encode_record(&audit)?;
+
+    METRIC_VALUE_COUNTER.with(|counter| counter.borrow_mut().set(next));
+    METRIC_VALUES.with(|values| {
+        values.borrow_mut().insert(
+            metric_value_key(&request.organization_id, &value_id),
+            StableBytes(value_bytes),
+        );
+    });
+    METRIC_RUNS.with(|runs| {
+        runs.borrow_mut().insert(
+            metric_value_key(&request.organization_id, &value_id),
+            StableBytes(run_bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(audit_bytes));
+    });
+    Ok(metric_value)
+}
+
+#[update]
+fn get_my_metric_value(organization_id: String, value_id: String) -> ApiResult<MetricValue> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    load_metric_value(&organization_id, &value_id)
+}
+
+#[update]
+fn list_my_metric_values(
+    organization_id: String,
+    after_value_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<MetricValuePage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let prefix = format!("{organization_id}/");
+    let start = match after_value_id {
+        Some(id) => RangeBound::Excluded(metric_value_key(&organization_id, &id)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = METRIC_VALUES.with(|values| {
+        values
+            .borrow()
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<MetricValue>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_value_id = if has_more {
+        entries.last().map(|value| value.id.clone())
+    } else {
+        None
+    };
+    Ok(MetricValuePage {
+        entries,
+        next_after_value_id,
+        scanned,
+    })
 }
 
 #[cfg(test)]
