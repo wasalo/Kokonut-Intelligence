@@ -114,13 +114,16 @@ existing maps. The intent PR records the exact IDs. The expected allocation is:
 | ID | Purpose |
 |---|---|
 | 27 | Attestation intents |
-| 28 | Attestation intent counter |
-| 29 | Chain/EAS/schema/signer configuration |
-| 30 | Signer/submission coordination state |
+| 28 | Chain/EAS/schema/signer configuration |
+| 29 | Signer/submission coordination state |
 
-Idempotency receipts reuse the existing namespaced receipt map. An intent
-freezes the metric identity, claim digest, schema, chain and publisher at
-approval time. Later calls cannot substitute a different metric, payload,
+Intent ids are content-addressed as `attestation-<claim_digest>`, so the
+implementation needs no counter map. A second request for the same metric and
+chain/schema context returns the existing intent even under a different
+idempotency key; a changed claim under the same key is still an idempotency
+conflict. Idempotency receipts reuse the existing namespaced receipt map. An
+intent freezes the metric identity, claim digest, schema, chain and publisher
+at approval time. Later calls cannot substitute a different metric, payload,
 recipient, schema or chain under the same key.
 
 The externally visible lifecycle is explicit:
@@ -227,7 +230,7 @@ storage and signing changes carry their own test evidence.
 | 0 | `docs/icp-phase-4-sprint-plan` — this plan | Documentation and owner decisions only |
 | 1 | `feat/icp-attestation-payload` — pure claim/schema/ABI kernel | Exact Python differential fixtures, digest stability, scale/optional-value/period validation, schema-UID tests; no canister or RPC |
 | 2 | `feat/icp-publisher-capability` — authorization only | Owner allow, member/anonymous/foreign/cross-tenant denial with positive controls; no attestation storage |
-| 3 | `feat/icp-attestation-intents` — durable approved intents | Stable IDs 27–28 as needed, eligibility, publisher/reviewer separation, exact replay/conflict, private reads, audit and upgrade persistence |
+| 3 | `feat/icp-attestation-intents` — durable approved intents | Stable ID 27, 54 service methods, 78 PocketIC tests; content-addressed ids, eligibility, publisher/reviewer separation, exact replay/conflict, private reads, audit and upgrade persistence |
 | 4 | `feat/icp-celo-rpc-config` — custom Celo RPC read path | Controller-only config, no-secret validation, chain/code/schema/resolver verification, all RPC result variants, mock-canister tests; no signing |
 | 5 | `feat/icp-threshold-attestation-signer` — ECDSA address and exact transaction signing | PocketIC test key, signature/address verification, fixed derivation, no arbitrary signing, signed bytes/hash persisted before send |
 | 6 | `feat/icp-attestation-reconciliation` — submit and finality workflow | Mock success/failure/inconsistent/duplicate/ambiguous/reorg paths, one nonce lineage, upgrade recovery, no false `Confirmed` |

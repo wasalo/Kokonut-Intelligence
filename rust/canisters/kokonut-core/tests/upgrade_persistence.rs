@@ -17,6 +17,10 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_attestation::{
+    AttestationContext as ClaimContext, EligibleMetricClaim, EvmAddress, MetricClaimInput,
+    PreparedMetricAttestation,
+};
 use kokonut_core::observation::{
     EncryptedObservationInput, EncryptedObservationPayload, Observation, ObservationInput,
     ObservationPage, ObservationRework, ObservationStatus, PublicObservation,
@@ -24,8 +28,9 @@ use kokonut_core::observation::{
 use kokonut_core::recovery::RecoveryPolicy;
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
-    CoreError, FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup, LocationFarmSetupInput,
-    LocationPage, LossRateInput, Membership, MembershipPage, MembershipRole,
+    AttestationIntentStatus, CoreError, FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup,
+    LocationFarmSetupInput, LocationPage, LossRateInput, Membership, MembershipPage,
+    MembershipRole, MetricAttestationIntent, MetricAttestationIntentPage, MetricAttestationRequest,
     MetricComputationRequest, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
     MetricValue, MetricValuePage, MetricValueStatus, Organization, OrganizationPage, Profile,
     PublicMetricValue, SourceRecordRef, StorageState, VetKeyConfig, VetKeyPolicyView,
@@ -3837,6 +3842,106 @@ fn public_metric_value(
     )
 }
 
+fn attestation_request(organization_id: &str, value_id: &str) -> MetricAttestationRequest {
+    MetricAttestationRequest {
+        organization_id: organization_id.to_owned(),
+        value_id: value_id.to_owned(),
+        chain_id: 42_220,
+        eas_address: format!("0x{}", "22".repeat(20)),
+        resolver_address: format!("0x{}", "33".repeat(20)),
+    }
+}
+
+fn request_attestation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    request: MetricAttestationRequest,
+    key: &str,
+) -> ApiResult<MetricAttestationIntent> {
+    let payload = encode_args((request, key.to_owned())).unwrap();
+    update::<ApiResult<MetricAttestationIntent>>(
+        pic,
+        canister,
+        caller,
+        "request_metric_attestation",
+        payload,
+    )
+}
+
+fn get_attestation_intent(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    intent_id: &str,
+) -> ApiResult<MetricAttestationIntent> {
+    let payload = encode_args((organization_id.to_owned(), intent_id.to_owned())).unwrap();
+    update::<ApiResult<MetricAttestationIntent>>(
+        pic,
+        canister,
+        caller,
+        "get_my_attestation_intent",
+        payload,
+    )
+}
+
+fn list_attestation_intents(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_intent_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<MetricAttestationIntentPage> {
+    let payload = encode_args((organization_id.to_owned(), after_intent_id, limit)).unwrap();
+    update::<ApiResult<MetricAttestationIntentPage>>(
+        pic,
+        canister,
+        caller,
+        "list_my_attestation_intents",
+        payload,
+    )
+}
+
+fn fty_metric_definition() -> MetricDefinition {
+    MetricDefinition {
+        metric_key: "first_time_through_yield_pct".to_owned(),
+        version: 1,
+        formula: FormulaId::FirstTimeThroughYieldPct,
+        display_name: "First-time-through yield".to_owned(),
+        unit: MetricUnit::Percent,
+        scale: 2,
+        active: true,
+    }
+}
+
+fn fty_metric_request(
+    organization_id: &str,
+    location_id: &str,
+    published: u64,
+) -> MetricComputationRequest {
+    MetricComputationRequest {
+        organization_id: organization_id.to_owned(),
+        location_id: location_id.to_owned(),
+        metric_key: "first_time_through_yield_pct".to_owned(),
+        formula_version: 1,
+        period_start_ns: Some(1),
+        period_end_ns: Some(2),
+        input: MetricInput {
+            payload: MetricInputPayload::FirstTimeThroughYield(
+                kokonut_core::FirstTimeThroughYieldInput {
+                    published,
+                    published_without_rejection: 0,
+                },
+            ),
+            source_records: vec![],
+        },
+        public_consent: true,
+        public_summary: Some("Public first-time-through yield".to_owned()),
+    }
+}
+
 fn set_test_controller(pic: &PocketIc, canister: Principal, tag: &[u8]) -> Principal {
     let current = pic.get_controllers(canister)[0];
     let controller = user(tag);
@@ -6205,6 +6310,602 @@ fn metric_review_and_public_projection_survive_an_upgrade() {
         )
         .expect("the review receipt survives the upgrade"),
         verified
+    );
+}
+
+#[test]
+fn metric_attestation_intents_are_authorized_idempotent_and_scoped() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"attestation-owner",
+        "Adelphi",
+        "attestation",
+    );
+    let controller = set_test_controller(&pic, canister, b"attestation-controller");
+    let reviewer = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"attestation-reviewer",
+        "attestation-member-0001",
+    );
+    let bob = user(b"attestation-bob");
+    create_profile(&pic, canister, bob);
+    let bob_org = create_organization(
+        &pic,
+        canister,
+        bob,
+        "Bob organization",
+        "attestation-bob-org-0001",
+    )
+    .expect("bob creates his own organization");
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the formula");
+
+    let value = compute_metric(
+        &pic,
+        canister,
+        alice,
+        loss_metric_request(&organization.id, &location.id, 1_400),
+        "attestation-metric-0001",
+    )
+    .expect("the owner computes a draft");
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &value.id,
+        "Reviewed for attestation",
+        "attestation-review-0001",
+    )
+    .expect("the independent reviewer verifies the value");
+
+    let request = attestation_request(&organization.id, &value.id);
+    assert_refused(
+        request_attestation(
+            &pic,
+            canister,
+            reviewer,
+            request.clone(),
+            "attestation-0001",
+        ),
+        CoreError::NotFound,
+        "a reviewer without PublishAttestation cannot publish",
+    );
+    assert_refused(
+        request_attestation(&pic, canister, bob, request.clone(), "attestation-bob-0001"),
+        CoreError::NotFound,
+        "a non-member cannot publish",
+    );
+    assert_refused(
+        request_attestation(
+            &pic,
+            canister,
+            Principal::anonymous(),
+            request.clone(),
+            "attestation-anonymous-0001",
+        ),
+        CoreError::AnonymousCaller,
+        "anonymous callers cannot publish",
+    );
+
+    let intent = request_attestation(
+        &pic,
+        canister,
+        alice,
+        request.clone(),
+        "attestation-owner-0001",
+    )
+    .expect("the owner publishes an approved intent");
+    assert_eq!(intent.organization_id, organization.id);
+    assert_eq!(intent.location_id, location.id);
+    assert_eq!(intent.value_id, value.id);
+    assert_eq!(intent.metric_key, "loss_rate_pct");
+    assert_eq!(intent.formula_version, 1);
+    assert_eq!(intent.value, 667);
+    assert_eq!(intent.unit, MetricUnit::Percent);
+    assert_eq!(intent.scale, 2);
+    assert_eq!(intent.period_start_ns, 1);
+    assert_eq!(intent.period_end_ns, 2);
+    assert_eq!(intent.public_summary, "Public loss rate");
+    assert_eq!(intent.reviewed_by, reviewer);
+    assert_eq!(intent.reviewed_at_ns, verified.reviewed_at_ns.unwrap());
+    assert_eq!(intent.publisher, alice);
+    assert_eq!(intent.chain_id, 42_220);
+    assert_eq!(intent.eas_address, format!("0x{}", "22".repeat(20)));
+    assert_eq!(intent.resolver_address, format!("0x{}", "33".repeat(20)));
+    assert_eq!(intent.status, AttestationIntentStatus::Approved);
+
+    let claim = EligibleMetricClaim::new(MetricClaimInput {
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        value_id: value.id.clone(),
+        metric_key: verified.metric_key.clone(),
+        formula_version: verified.formula_version,
+        value: 667,
+        unit: verified.unit,
+        scale: verified.scale,
+        period_start_ns: 1,
+        period_end_ns: 2,
+        input_digest: verified.input_digest.clone(),
+        public_summary: "Public loss rate".to_owned(),
+        reviewed_at_ns: verified.reviewed_at_ns.unwrap(),
+    })
+    .expect("the verified metric is an eligible claim");
+    let context =
+        ClaimContext::new(42_220, EvmAddress([0x22_u8; 20]), EvmAddress([0x33_u8; 20])).unwrap();
+    let prepared = PreparedMetricAttestation::new(claim, context.clone()).unwrap();
+    assert_eq!(intent.schema_uid, context.schema_uid().to_hex());
+    assert_eq!(intent.claim_digest, prepared.claim_digest().to_hex());
+    assert_eq!(intent.eas_data, prepared.eas_data());
+
+    assert_eq!(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            request.clone(),
+            "attestation-owner-0001",
+        )
+        .expect("an exact replay returns the original intent"),
+        intent
+    );
+    assert_eq!(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            request.clone(),
+            "attestation-owner-0002",
+        )
+        .expect("a second key for the same claim returns the same intent"),
+        intent
+    );
+    assert_eq!(
+        list_attestation_intents(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists intents")
+            .entries,
+        vec![intent.clone()],
+        "two idempotency keys do not create two business intents"
+    );
+    assert_eq!(
+        get_attestation_intent(&pic, canister, reviewer, &organization.id, &intent.id)
+            .expect("a member reads the private intent"),
+        intent
+    );
+    assert_refused(
+        get_attestation_intent(&pic, canister, bob, &organization.id, &intent.id),
+        CoreError::NotFound,
+        "a non-member cannot read another organization's intent",
+    );
+    assert_refused(
+        list_attestation_intents(&pic, canister, bob, &organization.id, None, None),
+        CoreError::NotFound,
+        "a non-member cannot list another organization's intents",
+    );
+    assert_eq!(
+        list_attestation_intents(&pic, canister, bob, &bob_org.id, None, None)
+            .expect("bob reads his own organization")
+            .entries,
+        Vec::<MetricAttestationIntent>::new(),
+        "the cross-tenant denial has a positive control"
+    );
+
+    let mut changed = request.clone();
+    changed.chain_id = 44_787;
+    assert_refused(
+        request_attestation(&pic, canister, alice, changed, "attestation-owner-0001"),
+        CoreError::IdempotencyConflict,
+        "a changed chain cannot reuse the receipt",
+    );
+
+    let mut other_context = request;
+    other_context.resolver_address = format!("0x{}", "44".repeat(20));
+    let other = request_attestation(
+        &pic,
+        canister,
+        alice,
+        other_context,
+        "attestation-owner-0003",
+    )
+    .expect("a different chain/schema context is a separate intent");
+    assert_ne!(other.id, intent.id);
+
+    let first_page =
+        list_attestation_intents(&pic, canister, alice, &organization.id, None, Some(1))
+            .expect("the owner pages intents");
+    assert_eq!(first_page.entries.len(), 1);
+    let cursor = first_page
+        .next_after_intent_id
+        .expect("a second intent produces a cursor");
+    let second_page = list_attestation_intents(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        Some(cursor),
+        Some(1),
+    )
+    .expect("the second page resumes after the cursor");
+    assert_eq!(second_page.entries.len(), 1);
+    assert_eq!(second_page.next_after_intent_id, None);
+    let mut ids = vec![
+        first_page.entries[0].id.clone(),
+        second_page.entries[0].id.clone(),
+    ];
+    ids.sort();
+    let mut expected_ids = vec![intent.id.clone(), other.id.clone()];
+    expected_ids.sort();
+    assert_eq!(ids, expected_ids);
+
+    let audit = organization_audit(&pic, canister, alice, &organization.id, None, Some(100))
+        .expect("the owner reads the audit");
+    assert!(
+        audit.entries.iter().any(|entry| {
+            entry.action == "attestation_intent_approved"
+                && entry.subject_kind == "attestation_intent"
+        }),
+        "attestation approval is audited with its typed subject"
+    );
+}
+
+#[test]
+fn attestation_publisher_must_differ_from_the_metric_reviewer() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"attestation-separation",
+        "Adelphi",
+        "attestation-separation",
+    );
+    let controller = set_test_controller(&pic, canister, b"attestation-separation-controller");
+    let reviewer = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"attestation-separation-reviewer",
+        "attestation-separation-member-0001",
+    );
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the formula");
+    let value = compute_metric(
+        &pic,
+        canister,
+        alice,
+        loss_metric_request(&organization.id, &location.id, 1_400),
+        "attestation-separation-metric-0001",
+    )
+    .expect("compute a draft");
+    verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &value.id,
+        "Reviewed before ownership recovery",
+        "attestation-separation-review-0001",
+    )
+    .expect("the member verifies the value");
+
+    // Move ownership to the reviewer. The same principal then holds the
+    // publisher capability and is the recorded reviewer, so the domain-level
+    // separation check must still refuse the intent.
+    configure_recovery_policy(
+        &pic,
+        canister,
+        controller,
+        &organization.id,
+        reviewer,
+        &"ab".repeat(32),
+    )
+    .expect("configure recovery");
+    recover_organization_owner(
+        &pic,
+        canister,
+        controller,
+        &organization.id,
+        reviewer,
+        &"ab".repeat(32),
+    )
+    .expect("recover ownership to the reviewer");
+
+    assert_refused(
+        request_attestation(
+            &pic,
+            canister,
+            reviewer,
+            attestation_request(&organization.id, &value.id),
+            "attestation-separation-request-0001",
+        ),
+        CoreError::InvalidInput("the metric reviewer cannot publish the same value".to_owned()),
+        "the reviewer cannot publish even after becoming owner",
+    );
+    assert_eq!(
+        list_attestation_intents(&pic, canister, reviewer, &organization.id, None, None)
+            .expect("the new owner lists intents")
+            .entries,
+        Vec::<MetricAttestationIntent>::new(),
+        "the denied request writes no intent"
+    );
+}
+
+#[test]
+fn metric_attestation_rejects_ineligible_metrics_and_writes_no_intents() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"attestation-validation",
+        "Adelphi",
+        "attestation-validation",
+    );
+    let controller = set_test_controller(&pic, canister, b"attestation-validation-controller");
+    let reviewer = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"attestation-validation-reviewer",
+        "attestation-validation-member-0001",
+    );
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the loss formula");
+    register_metric_definition(&pic, canister, controller, fty_metric_definition())
+        .expect("register the first-time-through formula");
+
+    let draft = compute_metric(
+        &pic,
+        canister,
+        alice,
+        loss_metric_request(&organization.id, &location.id, 1_400),
+        "attestation-validation-draft-0001",
+    )
+    .expect("compute a draft");
+    assert_refused(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            attestation_request(&organization.id, &draft.id),
+            "attestation-validation-draft-request-0001",
+        ),
+        CoreError::InvalidInput("only a verified metric can be attested".to_owned()),
+        "a draft is not eligible",
+    );
+
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &draft.id,
+        "Reviewed",
+        "attestation-validation-review-0001",
+    )
+    .expect("verify the draft");
+    let mut bad_chain = attestation_request(&organization.id, &verified.id);
+    bad_chain.chain_id = 0;
+    assert_refused(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            bad_chain,
+            "attestation-validation-chain-0001",
+        ),
+        CoreError::InvalidInput("chain_id must be greater than zero".to_owned()),
+        "the chain context is validated before any write",
+    );
+
+    let mut private_request = loss_metric_request(&organization.id, &location.id, 1_400);
+    private_request.public_consent = false;
+    private_request.public_summary = Some("Private summary".to_owned());
+    let private_value = compute_metric(
+        &pic,
+        canister,
+        alice,
+        private_request,
+        "attestation-validation-private-0001",
+    )
+    .expect("compute a non-public value");
+    verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &private_value.id,
+        "Reviewed but private",
+        "attestation-validation-private-review-0001",
+    )
+    .expect("verify the private value");
+    assert_refused(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            attestation_request(&organization.id, &private_value.id),
+            "attestation-validation-private-request-0001",
+        ),
+        CoreError::InvalidInput("metric is not public".to_owned()),
+        "a non-consented value is not eligible",
+    );
+
+    let mut missing_period = loss_metric_request(&organization.id, &location.id, 1_400);
+    missing_period.period_start_ns = None;
+    missing_period.period_end_ns = None;
+    let no_period = compute_metric(
+        &pic,
+        canister,
+        alice,
+        missing_period,
+        "attestation-validation-period-0001",
+    )
+    .expect("compute a value without a period");
+    verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &no_period.id,
+        "Reviewed without a period",
+        "attestation-validation-period-review-0001",
+    )
+    .expect("verify the period-less value");
+    assert_refused(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            attestation_request(&organization.id, &no_period.id),
+            "attestation-validation-period-request-0001",
+        ),
+        CoreError::InvalidInput("metric period start is required for attestation".to_owned()),
+        "an unbounded period is not eligible",
+    );
+
+    let null_value = compute_metric(
+        &pic,
+        canister,
+        alice,
+        fty_metric_request(&organization.id, &location.id, 0),
+        "attestation-validation-null-0001",
+    )
+    .expect("compute a null first-time-through value");
+    assert_eq!(null_value.value, None);
+    verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &null_value.id,
+        "Reviewed null value",
+        "attestation-validation-null-review-0001",
+    )
+    .expect("verify the null value");
+    assert_refused(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            attestation_request(&organization.id, &null_value.id),
+            "attestation-validation-null-request-0001",
+        ),
+        CoreError::InvalidInput("a null metric value cannot be attested".to_owned()),
+        "a null metric value is not eligible",
+    );
+
+    assert_eq!(
+        list_attestation_intents(&pic, canister, alice, &organization.id, None, None)
+            .expect("the owner lists intents")
+            .entries,
+        Vec::<MetricAttestationIntent>::new(),
+        "invalid requests write no intents"
+    );
+}
+
+#[test]
+fn attestation_intents_and_receipts_survive_an_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (alice, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"attestation-upgrade",
+        "Adelphi",
+        "attestation-upgrade",
+    );
+    let controller = set_test_controller(&pic, canister, b"attestation-upgrade-controller");
+    let reviewer = grant_reviewer(
+        &pic,
+        canister,
+        alice,
+        &organization.id,
+        b"attestation-upgrade-reviewer",
+        "attestation-upgrade-member-0001",
+    );
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the formula");
+    let value = compute_metric(
+        &pic,
+        canister,
+        alice,
+        loss_metric_request(&organization.id, &location.id, 1_400),
+        "attestation-upgrade-metric-0001",
+    )
+    .expect("compute a draft");
+    verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &value.id,
+        "Reviewed before upgrade",
+        "attestation-upgrade-review-0001",
+    )
+    .expect("verify the value");
+
+    let request = attestation_request(&organization.id, &value.id);
+    let intent = request_attestation(
+        &pic,
+        canister,
+        alice,
+        request.clone(),
+        "attestation-upgrade-request-0001",
+    )
+    .expect("approve an intent");
+    let page = list_attestation_intents(&pic, canister, alice, &organization.id, None, None)
+        .expect("list intents before upgrade");
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+
+    assert_eq!(
+        get_attestation_intent(&pic, canister, alice, &organization.id, &intent.id)
+            .expect("the intent survives the upgrade"),
+        intent
+    );
+    assert_eq!(
+        list_attestation_intents(&pic, canister, alice, &organization.id, None, None)
+            .expect("the intent page survives the upgrade"),
+        page
+    );
+    assert_eq!(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            request.clone(),
+            "attestation-upgrade-request-0001",
+        )
+        .expect("the receipt survives the upgrade"),
+        intent
+    );
+    assert_eq!(
+        request_attestation(
+            &pic,
+            canister,
+            alice,
+            request,
+            "attestation-upgrade-request-0002",
+        )
+        .expect("a new key still finds the content-addressed intent"),
+        intent
+    );
+    assert_eq!(
+        list_attestation_intents(&pic, canister, alice, &organization.id, None, None)
+            .expect("the list still has one intent")
+            .entries,
+        vec![intent]
     );
 }
 

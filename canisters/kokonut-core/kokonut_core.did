@@ -376,11 +376,56 @@ type PublicMetricValue = record {
   reviewed_at_ns : nat64;
 };
 
+type MetricAttestationRequest = record {
+  organization_id : text;
+  value_id : text;
+  chain_id : nat64;
+  eas_address : text;
+  resolver_address : text;
+};
+
+type AttestationIntentStatus = variant { Approved };
+
+type MetricAttestationIntent = record {
+  id : text;
+  organization_id : text;
+  location_id : text;
+  value_id : text;
+  metric_key : text;
+  formula_version : nat32;
+  value : int64;
+  unit : MetricUnit;
+  scale : nat8;
+  period_start_ns : nat64;
+  period_end_ns : nat64;
+  input_digest : text;
+  public_summary : text;
+  reviewed_by : principal;
+  reviewed_at_ns : nat64;
+  publisher : principal;
+  chain_id : nat64;
+  eas_address : text;
+  resolver_address : text;
+  schema_uid : text;
+  claim_digest : text;
+  eas_data : blob;
+  status : AttestationIntentStatus;
+  created_at_ns : nat64;
+};
+
+type MetricAttestationIntentPage = record {
+  entries : vec MetricAttestationIntent;
+  next_after_intent_id : opt text;
+  scanned : nat32;
+};
+
 type ResultMetricDefinition = variant { Ok : MetricDefinition; Err : CoreError };
 type ResultMetricDefinitionList = variant { Ok : vec MetricDefinition; Err : CoreError };
 type ResultMetricValue = variant { Ok : MetricValue; Err : CoreError };
 type ResultMetricValuePage = variant { Ok : MetricValuePage; Err : CoreError };
 type ResultPublicMetricValue = variant { Ok : PublicMetricValue; Err : CoreError };
+type ResultMetricAttestationIntent = variant { Ok : MetricAttestationIntent; Err : CoreError };
+type ResultMetricAttestationIntentPage = variant { Ok : MetricAttestationIntentPage; Err : CoreError };
 
 type CoreError = variant {
   AnonymousCaller;
@@ -444,4 +489,7 @@ service : {
   list_my_metric_values : (text, opt text, opt nat16) -> (ResultMetricValuePage);
   verify_metric_value : (text, text, text, text) -> (ResultMetricValue);
   get_public_metric_value : (text, text) -> (ResultPublicMetricValue) query;
+  request_metric_attestation : (MetricAttestationRequest, text) -> (ResultMetricAttestationIntent);
+  get_my_attestation_intent : (text, text) -> (ResultMetricAttestationIntent);
+  list_my_attestation_intents : (text, opt text, opt nat16) -> (ResultMetricAttestationIntentPage);
 }

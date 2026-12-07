@@ -235,6 +235,37 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(IDL.Nat8),
     'Err' : CoreError,
   });
+  const AttestationIntentStatus = IDL.Variant({ 'Approved' : IDL.Null });
+  const MetricAttestationIntent = IDL.Record({
+    'id' : IDL.Text,
+    'location_id' : IDL.Text,
+    'status' : AttestationIntentStatus,
+    'value' : IDL.Int64,
+    'reviewed_at_ns' : IDL.Nat64,
+    'eas_data' : IDL.Vec(IDL.Nat8),
+    'schema_uid' : IDL.Text,
+    'publisher' : IDL.Principal,
+    'eas_address' : IDL.Text,
+    'unit' : MetricUnit,
+    'reviewed_by' : IDL.Principal,
+    'scale' : IDL.Nat8,
+    'created_at_ns' : IDL.Nat64,
+    'formula_version' : IDL.Nat32,
+    'chain_id' : IDL.Nat64,
+    'period_start_ns' : IDL.Nat64,
+    'claim_digest' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'public_summary' : IDL.Text,
+    'metric_key' : IDL.Text,
+    'period_end_ns' : IDL.Nat64,
+    'value_id' : IDL.Text,
+    'input_digest' : IDL.Text,
+    'resolver_address' : IDL.Text,
+  });
+  const ResultMetricAttestationIntent = IDL.Variant({
+    'Ok' : MetricAttestationIntent,
+    'Err' : CoreError,
+  });
   const EncryptedObservationPayload = IDL.Record({
     'algorithm' : IDL.Text,
     'ciphertext' : IDL.Vec(IDL.Nat8),
@@ -318,6 +349,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(MetricDefinition),
     'Err' : CoreError,
   });
+  const MetricAttestationIntentPage = IDL.Record({
+    'next_after_intent_id' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(MetricAttestationIntent),
+  });
+  const ResultMetricAttestationIntentPage = IDL.Variant({
+    'Ok' : MetricAttestationIntentPage,
+    'Err' : CoreError,
+  });
   const AuditEntry = IDL.Record({
     'action' : IDL.Text,
     'actor' : IDL.Principal,
@@ -386,6 +426,13 @@ export const idlFactory = ({ IDL }) => {
   const ResultMetricDefinition = IDL.Variant({
     'Ok' : MetricDefinition,
     'Err' : CoreError,
+  });
+  const MetricAttestationRequest = IDL.Record({
+    'eas_address' : IDL.Text,
+    'chain_id' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'value_id' : IDL.Text,
+    'resolver_address' : IDL.Text,
   });
   const StorageState = IDL.Record({
     'current_record_version' : IDL.Nat16,
@@ -458,6 +505,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultBlob],
         [],
       ),
+    'get_my_attestation_intent' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultMetricAttestationIntent],
+        [],
+      ),
     'get_my_encrypted_observation_payload' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultEncryptedObservationPayload],
@@ -505,6 +557,11 @@ export const idlFactory = ({ IDL }) => {
         [],
         [ResultMetricDefinitionList],
         ['query'],
+      ),
+    'list_my_attestation_intents' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultMetricAttestationIntentPage],
+        [],
       ),
     'list_my_audit' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
@@ -564,6 +621,11 @@ export const idlFactory = ({ IDL }) => {
     'reject_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'request_metric_attestation' : IDL.Func(
+        [MetricAttestationRequest, IDL.Text],
+        [ResultMetricAttestationIntent],
         [],
       ),
     'revoke_membership' : IDL.Func(

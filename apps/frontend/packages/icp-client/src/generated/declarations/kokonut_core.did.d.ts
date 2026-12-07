@@ -10,6 +10,7 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export type AttestationIntentStatus = { 'Approved' : null };
 export interface AuditEntry {
   'action' : string,
   'actor' : Principal,
@@ -156,6 +157,44 @@ export interface MembershipPage {
  */
 export type MembershipRole = { 'Member' : null } |
   { 'Owner' : null };
+export interface MetricAttestationIntent {
+  'id' : string,
+  'location_id' : string,
+  'status' : AttestationIntentStatus,
+  'value' : bigint,
+  'reviewed_at_ns' : bigint,
+  'eas_data' : Uint8Array,
+  'schema_uid' : string,
+  'publisher' : Principal,
+  'eas_address' : string,
+  'unit' : MetricUnit,
+  'reviewed_by' : Principal,
+  'scale' : number,
+  'created_at_ns' : bigint,
+  'formula_version' : number,
+  'chain_id' : bigint,
+  'period_start_ns' : bigint,
+  'claim_digest' : string,
+  'organization_id' : string,
+  'public_summary' : string,
+  'metric_key' : string,
+  'period_end_ns' : bigint,
+  'value_id' : string,
+  'input_digest' : string,
+  'resolver_address' : string,
+}
+export interface MetricAttestationIntentPage {
+  'next_after_intent_id' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<MetricAttestationIntent>,
+}
+export interface MetricAttestationRequest {
+  'eas_address' : string,
+  'chain_id' : bigint,
+  'organization_id' : string,
+  'value_id' : string,
+  'resolver_address' : string,
+}
 export interface MetricComputationRequest {
   'location_id' : string,
   'public_consent' : boolean,
@@ -344,6 +383,12 @@ export type ResultMembership = { 'Ok' : Membership } |
   { 'Err' : CoreError };
 export type ResultMembershipPage = { 'Ok' : MembershipPage } |
   { 'Err' : CoreError };
+export type ResultMetricAttestationIntent = { 'Ok' : MetricAttestationIntent } |
+  { 'Err' : CoreError };
+export type ResultMetricAttestationIntentPage = {
+    'Ok' : MetricAttestationIntentPage
+  } |
+  { 'Err' : CoreError };
 export type ResultMetricDefinition = { 'Ok' : MetricDefinition } |
   { 'Err' : CoreError };
 export type ResultMetricDefinitionList = { 'Ok' : Array<MetricDefinition> } |
@@ -439,6 +484,10 @@ export interface _SERVICE {
     [string, string, Uint8Array],
     ResultBlob
   >,
+  'get_my_attestation_intent' : ActorMethod<
+    [string, string],
+    ResultMetricAttestationIntent
+  >,
   'get_my_encrypted_observation_payload' : ActorMethod<
     [string, string],
     ResultEncryptedObservationPayload
@@ -470,6 +519,10 @@ export interface _SERVICE {
   'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
   'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
   'list_metric_definitions' : ActorMethod<[], ResultMetricDefinitionList>,
+  'list_my_attestation_intents' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultMetricAttestationIntentPage
+  >,
   'list_my_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultAuditPage
@@ -517,6 +570,10 @@ export interface _SERVICE {
   'reject_observation' : ActorMethod<
     [string, string, string, string],
     ResultObservation
+  >,
+  'request_metric_attestation' : ActorMethod<
+    [MetricAttestationRequest, string],
+    ResultMetricAttestationIntent
   >,
   'revoke_membership' : ActorMethod<
     [string, Principal, string],

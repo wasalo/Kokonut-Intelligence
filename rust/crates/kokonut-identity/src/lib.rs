@@ -78,6 +78,8 @@ pub enum AuditSubjectKind {
     /// A computed metric value. Appended after Other so existing CBOR variant
     /// order is unchanged.
     MetricValue,
+    /// An approved metric attestation intent. Appended after MetricValue.
+    AttestationIntent,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -128,6 +130,13 @@ impl AuditSubject {
     pub fn metric_value(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::MetricValue,
+            id: id.into(),
+        }
+    }
+
+    pub fn attestation_intent(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::AttestationIntent,
             id: id.into(),
         }
     }
