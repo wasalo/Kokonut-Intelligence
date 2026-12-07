@@ -309,3 +309,12 @@ export function formatScaledMetricValue(value: bigint | null, scale: number): st
   const fraction = (absolute % base).toString().padStart(scale, "0");
   return `${negative ? "-" : ""}${whole}.${fraction}`;
 }
+
+/// JSON.stringify throws on bigint, which appears throughout metric requests.
+/// The idempotency fingerprint must still be deterministic and must distinguish
+/// different integer values, so bigint is tagged and stringified explicitly.
+export function metricRequestFingerprint(value: unknown): string {
+  return JSON.stringify(value, (_key, entry) =>
+    typeof entry === "bigint" ? `bigint:${entry.toString()}` : entry,
+  );
+}

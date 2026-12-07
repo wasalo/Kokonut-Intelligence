@@ -15,6 +15,7 @@ import {
   getPublicMetricValue,
   listMetricDefinitions,
   listMetricValues,
+  metricRequestFingerprint,
   verifyMetricValue,
   type MetricDefinitionRecord,
   type MetricInputRecord,
@@ -265,7 +266,7 @@ export function MetricEnginePage() {
         publicConsent,
         publicSummary: publicConsent ? publicSummary : null,
       };
-      const current = idempotencyKeyFor(computeAttempt.current, fields);
+      const current = idempotencyKeyFor(computeAttempt.current, metricRequestFingerprint(fields));
       computeAttempt.current = current;
       const created = await computeMetric(actor, fields, current.key);
       computeAttempt.current = null;

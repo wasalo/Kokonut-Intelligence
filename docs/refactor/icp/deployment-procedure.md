@@ -235,6 +235,32 @@ evidence, not production or mainnet acceptance. The
 [vetKeys evaluation](vetkeys-evaluation.md) records the open independent-review
 and key-policy gates.
 
+### Phase 3 metric engine verification — 7 December 2026
+
+The metric kernel, computation, review/projection and `/ops/metrics` screen
+were deployed to the local replica. Formula definitions were registered by the
+controller identity:
+
+- Orca's embedded browser computed a loss-rate draft from gross harvest 1,500
+  and net harvest 1,400. The screen showed `6.67%`, formula version 1, the
+  canonical input digest and the draft status.
+- The first attempt exposed a real UI defect: the idempotency fingerprint used
+  `JSON.stringify` on `bigint` fields, so computation failed before reaching
+  the canister. The fingerprint now tags and stringifies bigint values, with a
+  regression test. The fixed frontend was rebuilt, redeployed and retested.
+- The owner could not verify its own value. A second principal was granted
+  `Member` and verified the value through the canister with
+  `Reviewed in Orca pass`.
+- The browser then showed the value as `verified` and rendered the public
+  projection: `6.67%`, `Public loss rate`, formula version 1, the input digest
+  and the review timestamp. The legacy gateway metric list remains available
+  at `/ops/metrics/legacy`.
+
+The independent review itself was driven by the second principal through the
+CLI, not by a second browser session. The browser verified the resulting
+review state and public projection; it did not exercise the review button as
+the member.
+
 ## `icp canister call` prompts and has no flag to suppress it
 
 1.9.0 prints `Do you want to send this message? [y/N]` and, without a terminal,

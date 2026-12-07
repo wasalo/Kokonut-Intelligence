@@ -14,6 +14,7 @@ import {
   getPublicMetricValue,
   listMetricDefinitions,
   listMetricValues,
+  metricRequestFingerprint,
   verifyMetricValue,
   type MetricComputationFields,
 } from "./metricData";
@@ -280,5 +281,13 @@ describe("metric value formatting", () => {
     expect(formatScaledMetricValue(10_000n, 2)).toBe("100.00");
     expect(formatScaledMetricValue(312n, 2)).toBe("3.12");
     expect(formatScaledMetricValue(null, 2)).toBe("not available");
+  });
+
+  it("fingerprints bigint requests deterministically for idempotent retries", () => {
+    const first = metricRequestFingerprint({ value: 667n, nested: { at: 1n } });
+    const second = metricRequestFingerprint({ value: 667n, nested: { at: 1n } });
+    expect(first).toBe(second);
+    expect(first).toContain("bigint:667");
+    expect(metricRequestFingerprint({ value: 668n })).not.toBe(first);
   });
 });
