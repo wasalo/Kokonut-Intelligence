@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
   "rust/canisters/kokonut-core",
+  "rust/crates/kokonut-attestation",
   "rust/crates/kokonut-identity",
   "rust/crates/kokonut-metric",
   "rust/crates/kokonut-policy",
@@ -20,6 +21,8 @@ candid = "=0.10.41"
 ciborium = "=0.2.2"
 ic-cdk = "=0.19.0"
 ic-stable-structures = "=0.7.2"
+proptest = "=1.12.0"
 serde = { version = "=1.0.228", features = ["derive"] }
 sha2 = "=0.10.9"
 serde_json = "=1.0.157"
+sha3 = "=0.10.8"

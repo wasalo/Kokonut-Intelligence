@@ -1,0 +1,47 @@
+use crate::AttestationError;
+
+pub(crate) fn decode_hex<const N: usize>(value: &str) -> Result<[u8; N], AttestationError> {
+    let value = value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+        .unwrap_or(value);
+    if value.len() != N * 2 {
+        return Err(AttestationError::InvalidInput(format!(
+            "expected {N} bytes of hex, got {} characters",
+            value.len()
+        )));
+    }
+    let mut bytes = [0_u8; N];
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        let offset = index * 2;
+        let high = nibble(value.as_bytes()[offset])?;
+        let low = nibble(value.as_bytes()[offset + 1])?;
+        *byte = (high << 4) | low;
+    }
+    Ok(bytes)
+}
+
+fn nibble(value: u8) -> Result<u8, AttestationError> {
+    match value {
+        b'0'..=b'9' => Ok(value - b'0'),
+        b'a'..=b'f' => Ok(value - b'a' + 10),
+        b'A'..=b'F' => Ok(value - b'A' + 10),
+        _ => Err(AttestationError::InvalidInput(
+            "value is not valid hexadecimal".to_owned(),
+        )),
+    }
+}
+
+pub(crate) fn encode_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(char::from(HEX[usize::from(byte >> 4)]));
+        output.push(char::from(HEX[usize::from(byte & 0x0f)]));
+    }
+    output
+}
+
+pub(crate) fn encode_hex_prefixed(bytes: &[u8]) -> String {
+    format!("0x{}", encode_hex(bytes))
+}
