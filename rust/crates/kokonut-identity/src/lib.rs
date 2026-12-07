@@ -75,6 +75,9 @@ pub enum AuditSubjectKind {
     /// guesses a kind it cannot derive deterministically.
     Observation,
     Other,
+    /// A computed metric value. Appended after Other so existing CBOR variant
+    /// order is unchanged.
+    MetricValue,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -118,6 +121,13 @@ impl AuditSubject {
     pub fn observation(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::Observation,
+            id: id.into(),
+        }
+    }
+
+    pub fn metric_value(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::MetricValue,
             id: id.into(),
         }
     }
@@ -170,6 +180,7 @@ pub mod legacy {
             match self.action.as_str() {
                 "profile_created" => AuditSubjectKind::Profile,
                 "organization_created" => AuditSubjectKind::Organization,
+                "metric_computed" | "metric_verified" => AuditSubjectKind::MetricValue,
                 _ => AuditSubjectKind::Other,
             }
         }

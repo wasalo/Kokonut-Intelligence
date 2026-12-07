@@ -43,6 +43,65 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : RecoveryPolicy,
     'Err' : CoreError,
   });
+  const SourceRecordRef = IDL.Record({ 'id' : IDL.Text, 'kind' : IDL.Text });
+  const FirstTimeThroughYieldInput = IDL.Record({
+    'published' : IDL.Nat64,
+    'published_without_rejection' : IDL.Nat64,
+  });
+  const LossRateInput = IDL.Record({
+    'gross_harvest' : IDL.Nat64,
+    'net_harvest' : IDL.Nat64,
+  });
+  const MetricInputPayload = IDL.Variant({
+    'FirstTimeThroughYield' : FirstTimeThroughYieldInput,
+    'LossRate' : LossRateInput,
+  });
+  const MetricInput = IDL.Record({
+    'source_records' : IDL.Vec(SourceRecordRef),
+    'payload' : MetricInputPayload,
+  });
+  const MetricComputationRequest = IDL.Record({
+    'location_id' : IDL.Text,
+    'public_consent' : IDL.Bool,
+    'formula_version' : IDL.Nat32,
+    'period_start_ns' : IDL.Opt(IDL.Nat64),
+    'organization_id' : IDL.Text,
+    'input' : MetricInput,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'metric_key' : IDL.Text,
+    'period_end_ns' : IDL.Opt(IDL.Nat64),
+  });
+  const MetricValueStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const MetricUnit = IDL.Variant({ 'Percent' : IDL.Null });
+  const MetricValue = IDL.Record({
+    'id' : IDL.Text,
+    'location_id' : IDL.Text,
+    'status' : MetricValueStatus,
+    'value' : IDL.Opt(IDL.Int64),
+    'reviewed_at_ns' : IDL.Opt(IDL.Nat64),
+    'unit' : MetricUnit,
+    'computed_at_ns' : IDL.Nat64,
+    'reviewed_by' : IDL.Opt(IDL.Principal),
+    'public_consent' : IDL.Bool,
+    'scale' : IDL.Nat8,
+    'formula_version' : IDL.Nat32,
+    'review_reason' : IDL.Opt(IDL.Text),
+    'period_start_ns' : IDL.Opt(IDL.Nat64),
+    'organization_id' : IDL.Text,
+    'input' : MetricInput,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'metric_key' : IDL.Text,
+    'computed_by' : IDL.Principal,
+    'period_end_ns' : IDL.Opt(IDL.Nat64),
+    'input_digest' : IDL.Text,
+  });
+  const ResultMetricValue = IDL.Variant({
+    'Ok' : MetricValue,
+    'Err' : CoreError,
+  });
   const VetKeyConfig = IDL.Record({
     'production_mode' : IDL.Bool,
     'max_cycles_per_window' : IDL.Nat64,
@@ -226,6 +285,23 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : VetKeyPolicyView,
     'Err' : CoreError,
   });
+  const FormulaId = IDL.Variant({
+    'LossRatePct' : IDL.Null,
+    'FirstTimeThroughYieldPct' : IDL.Null,
+  });
+  const MetricDefinition = IDL.Record({
+    'active' : IDL.Bool,
+    'unit' : MetricUnit,
+    'display_name' : IDL.Text,
+    'scale' : IDL.Nat8,
+    'version' : IDL.Nat32,
+    'metric_key' : IDL.Text,
+    'formula' : FormulaId,
+  });
+  const ResultMetricDefinitionList = IDL.Variant({
+    'Ok' : IDL.Vec(MetricDefinition),
+    'Err' : CoreError,
+  });
   const AuditEntry = IDL.Record({
     'action' : IDL.Text,
     'actor' : IDL.Principal,
@@ -255,6 +331,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : LocationPage,
     'Err' : CoreError,
   });
+  const MetricValuePage = IDL.Record({
+    'next_after_value_id' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(MetricValue),
+  });
+  const ResultMetricValuePage = IDL.Variant({
+    'Ok' : MetricValuePage,
+    'Err' : CoreError,
+  });
   const ObservationPage = IDL.Record({
     'next_after_observation_id' : IDL.Opt(IDL.Text),
     'scanned' : IDL.Nat32,
@@ -282,6 +367,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : MembershipPage,
     'Err' : CoreError,
   });
+  const ResultMetricDefinition = IDL.Variant({
+    'Ok' : MetricDefinition,
+    'Err' : CoreError,
+  });
   const StorageState = IDL.Record({
     'current_record_version' : IDL.Nat16,
     'migrated_through_sequence' : IDL.Opt(IDL.Nat64),
@@ -296,6 +385,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'clear_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
+    'compute_metric' : IDL.Func(
+        [MetricComputationRequest, IDL.Text],
+        [ResultMetricValue],
+        [],
+      ),
     'configure_recovery_policy' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultRecoveryPolicy],
@@ -356,6 +450,11 @@ export const idlFactory = ({ IDL }) => {
     'get_my_farm' : IDL.Func([IDL.Text, IDL.Text], [ResultFarm], []),
     'get_my_location' : IDL.Func([IDL.Text, IDL.Text], [ResultLocation], []),
     'get_my_membership' : IDL.Func([IDL.Text], [ResultMembership], []),
+    'get_my_metric_value' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultMetricValue],
+        [],
+      ),
     'get_my_observation' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultObservation],
@@ -381,6 +480,11 @@ export const idlFactory = ({ IDL }) => {
       ),
     'get_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
     'get_vetkey_policy' : IDL.Func([], [ResultVetKeyPolicy], ['query']),
+    'list_metric_definitions' : IDL.Func(
+        [],
+        [ResultMetricDefinitionList],
+        ['query'],
+      ),
     'list_my_audit' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
         [ResultAuditPage],
@@ -394,6 +498,11 @@ export const idlFactory = ({ IDL }) => {
     'list_my_locations' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultLocationPage],
+        [],
+      ),
+    'list_my_metric_values' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultMetricValuePage],
         [],
       ),
     'list_my_observations' : IDL.Func(
@@ -424,6 +533,11 @@ export const idlFactory = ({ IDL }) => {
     'recover_organization_owner' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultOrganization],
+        [],
+      ),
+    'register_metric_definition' : IDL.Func(
+        [MetricDefinition],
+        [ResultMetricDefinition],
         [],
       ),
     'reject_observation' : IDL.Func(
