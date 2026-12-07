@@ -2,7 +2,7 @@
 
 This directory tracks implementation of the ICP-native roadmap from the
 [ICP-native architecture PRD](../icp-native-architecture-and-implementation-prd.md),
-including the Phase 1 foundation and Phase 2's first field evidence slice.
+including the Phase 1 foundation and the subsequent Adelphi vertical slices.
 The PRD governs future architecture and roadmap; the
 [candidate completion guide](../current-state-and-implementation.md) records
 only the existing Kernel candidate's status and evidence.
@@ -190,6 +190,18 @@ The feature-gated [budget probe](metric-budget.md) records instruction counts,
 stable-page growth, cycle deltas and the enforced input limits. All five
 implementation PRs (#140–#144) are merged; the final source evidence is 51
 service methods, 74 PocketIC tests and 122 frontend tests.
+
+## Phase 4 plan
+
+Phase 4's working plan is [phase 4 plan](phase-4-plan.md). It starts the
+Celo EAS/Chain Fusion slice from the Phase 3 verified metric: a new versioned
+EAS schema preserves fixed-point scale and formula version, an owner-only
+`PublishAttestation` capability requires a publisher different from the
+reviewer, and deterministic claim/ABI fixtures bind the public proof without
+exposing private sources or identifiers. The plan separates durable approved
+intents, custom Celo RPC reads, threshold ECDSA signing and reconciliation into
+small PRs. It is mock-first: no Celo testnet/mainnet write, schema registration,
+production key/controller/cycles approval or live attestation is claimed.
 
 ## Test coverage
 
