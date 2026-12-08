@@ -23,8 +23,10 @@ use kokonut_attestation::{
     PreparedMetricAttestation, SchemaUid, METRIC_SCHEMA_TEXT,
 };
 use kokonut_governance::{
-    ActorContext, Assignment, AssignmentType, AuthorityDomain, AuthorityLevel, Circle, Role,
-    ScopeType, Tension, TensionLink, TensionType,
+    ActorContext, Assignment, AssignmentType, AuthorityDomain, AuthorityLevel, Circle,
+    ObjectionType, Proposal, ProposalApprovalGates, ProposalDecision, ProposalDecisionType,
+    ProposalObjection, ProposalReview, ProposalType, ReviewStatus, ReviewType, Role, ScopeType,
+    Tension, TensionLink, TensionType,
 };
 use kokonut_identity::observation::{
     encrypted_observation_request_digest, observation_digest, observation_key,
@@ -162,6 +164,14 @@ mod memory_id {
     pub const GOVERNANCE_AUTHORITY_DOMAINS: u8 = 35;
     // Phase 5 governance tensions. Appended, never renumbered.
     pub const GOVERNANCE_TENSIONS: u8 = 36;
+    // Phase 5 governance proposals. Appended, never renumbered.
+    pub const GOVERNANCE_PROPOSALS: u8 = 37;
+    // Phase 5 proposal objections. Appended, never renumbered.
+    pub const GOVERNANCE_OBJECTIONS: u8 = 38;
+    // Phase 5 proposal reviews. Appended, never renumbered.
+    pub const GOVERNANCE_REVIEWS: u8 = 39;
+    // Phase 5 append-only proposal decision history. Appended, never renumbered.
+    pub const GOVERNANCE_DECISIONS: u8 = 40;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -712,6 +722,22 @@ thread_local! {
     static GOVERNANCE_TENSIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_TENSIONS))))
     );
+    // Phase 5 durable governance proposals. Appended stable memory ID.
+    static GOVERNANCE_PROPOSALS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_PROPOSALS))))
+    );
+    // Phase 5 durable proposal objections. Appended stable memory ID.
+    static GOVERNANCE_OBJECTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_OBJECTIONS))))
+    );
+    // Phase 5 durable proposal reviews. Appended stable memory ID.
+    static GOVERNANCE_REVIEWS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_REVIEWS))))
+    );
+    // Phase 5 append-only proposal decision history. Appended stable memory ID.
+    static GOVERNANCE_DECISIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_DECISIONS))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -1162,6 +1188,10 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::Assignment => "assignment",
         AuditSubjectKind::AuthorityDomain => "authority_domain",
         AuditSubjectKind::Tension => "tension",
+        AuditSubjectKind::Proposal => "proposal",
+        AuditSubjectKind::ProposalObjection => "proposal_objection",
+        AuditSubjectKind::ProposalReview => "proposal_review",
+        AuditSubjectKind::ProposalDecision => "proposal_decision",
     }
     .to_owned()
 }
@@ -1271,7 +1301,12 @@ fn event_concerns_organization(
         | AuditSubjectKind::Assignment
         | AuditSubjectKind::AuthorityDomain
         // Governance tensions share the `{organization_id}/{key}` convention.
-        | AuditSubjectKind::Tension => {
+        | AuditSubjectKind::Tension
+        // Proposal records + append-only decisions share `{organization_id}/...`.
+        | AuditSubjectKind::Proposal
+        | AuditSubjectKind::ProposalObjection
+        | AuditSubjectKind::ProposalReview
+        | AuditSubjectKind::ProposalDecision => {
             event.subject.id.starts_with(&format!("{organization_id}/"))
         }
         _ => false,
@@ -2513,6 +2548,1492 @@ fn list_governance_tensions(
     Ok(GovernanceTensionPage {
         entries,
         next_after_tension_key,
+        scanned,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #6: proposals, objections, reviews + append-only decision history.
+//
+// Organization-scoped proposal records on appended stable memory IDs 37–40.
+// Pure `kokonut_governance` types own validation + lifecycle; canister owns
+// persistence, objection/review gates, idempotency, audit, decision history
+// + paging. `ManageGovernance` + `ReviewGovernance` authority; creator/
+// proposer cannot review or approve own record; self-approval fails closed;
+// material + material-harm + consent objections + required harm/minority
+// reviews block approval; `Implemented` requires human approval + bounded
+// implementation summary + reference. `Rejected`, `Superseded`, `Cancelled`.
+// ---------------------------------------------------------------------------
+
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceProposalInput {
+    pub organization_id: String,
+    pub proposal_key: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub proposal_type: ProposalType,
+    pub circle_key: Option<String>,
+    pub role_key: Option<String>,
+    pub source_tension_key: Option<String>,
+    pub required_reviews: Vec<ReviewType>,
+}
+
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceObjectionInput {
+    pub organization_id: String,
+    pub proposal_key: String,
+    pub objection_key: String,
+    pub objection_type: ObjectionType,
+    pub reason: String,
+    pub evidence: Vec<String>,
+}
+
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceReviewInput {
+    pub organization_id: String,
+    pub proposal_key: String,
+    pub review_key: String,
+    pub review_type: ReviewType,
+    pub status: ReviewStatus,
+    pub reason: String,
+    pub evidence: Vec<String>,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct GovernanceProposalPage {
+    pub entries: Vec<Proposal>,
+    pub next_after_proposal_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct GovernanceObjectionPage {
+    pub entries: Vec<ProposalObjection>,
+    pub next_after_objection_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct GovernanceReviewPage {
+    pub entries: Vec<ProposalReview>,
+    pub next_after_review_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct GovernanceDecisionPage {
+    pub entries: Vec<ProposalDecision>,
+    pub next_after_decision_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceProposalReceipt {
+    organization_id: String,
+    proposal_key: String,
+    title: String,
+    description: Option<String>,
+    proposal_type: ProposalType,
+    circle_key: Option<String>,
+    role_key: Option<String>,
+    source_tension_key: Option<String>,
+    required_reviews: Vec<ReviewType>,
+    result: Proposal,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceProposalTransitionReceipt {
+    organization_id: String,
+    proposal_key: String,
+    reason: String,
+    result: Proposal,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceProposalApproveReceipt {
+    organization_id: String,
+    proposal_key: String,
+    reason: String,
+    evidence: Vec<String>,
+    result: Proposal,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceProposalImplementReceipt {
+    organization_id: String,
+    proposal_key: String,
+    implementation_summary: String,
+    implementation_reference: String,
+    reason: String,
+    result: Proposal,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceObjectionReceipt {
+    organization_id: String,
+    proposal_key: String,
+    objection_key: String,
+    objection_type: ObjectionType,
+    reason: String,
+    evidence: Vec<String>,
+    result: ProposalObjection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceObjectionResolveReceipt {
+    organization_id: String,
+    proposal_key: String,
+    objection_key: String,
+    resolution_summary: String,
+    reason: String,
+    result: ProposalObjection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceObjectionWithdrawReceipt {
+    organization_id: String,
+    proposal_key: String,
+    objection_key: String,
+    reason: String,
+    result: ProposalObjection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceReviewReceipt {
+    organization_id: String,
+    proposal_key: String,
+    review_key: String,
+    review_type: ReviewType,
+    status: ReviewStatus,
+    reason: String,
+    evidence: Vec<String>,
+    result: ProposalReview,
+}
+
+fn governance_proposal_key(organization_id: &str, proposal_key: &str) -> String {
+    format!("govproposal:{organization_id}:{proposal_key}")
+}
+
+fn governance_objection_key(
+    organization_id: &str,
+    proposal_key: &str,
+    objection_key: &str,
+) -> String {
+    format!("govobjection:{organization_id}:{proposal_key}:{objection_key}")
+}
+
+fn governance_review_key(organization_id: &str, proposal_key: &str, review_key: &str) -> String {
+    format!("govreview:{organization_id}:{proposal_key}:{review_key}")
+}
+
+fn governance_objection_prefix(organization_id: &str, proposal_key: &str) -> String {
+    format!("govobjection:{organization_id}:{proposal_key}:")
+}
+
+fn governance_review_prefix(organization_id: &str, proposal_key: &str) -> String {
+    format!("govreview:{organization_id}:{proposal_key}:")
+}
+
+fn governance_decision_key(organization_id: &str, proposal_key: &str, sequence: u64) -> String {
+    format!("govdecision:{organization_id}:{proposal_key}:{sequence:012}")
+}
+
+fn governance_decision_prefix(organization_id: &str, proposal_key: &str) -> String {
+    format!("govdecision:{organization_id}:{proposal_key}:")
+}
+
+fn checked_evidence(evidence: &[String]) -> ApiResult<()> {
+    if evidence.len() > kokonut_governance::model::MAX_LIST_LIMIT {
+        return Err(CoreError::InvalidInput(
+            "too many evidence references".to_owned(),
+        ));
+    }
+    for item in evidence {
+        if item.is_empty()
+            || item.len() > kokonut_governance::model::MAX_KEY_BYTES
+            || !item.is_ascii()
+        {
+            return Err(CoreError::InvalidInput(
+                "evidence references must be non-empty bounded ASCII".to_owned(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn load_governance_proposal(organization_id: &str, proposal_key: &str) -> ApiResult<Proposal> {
+    let stored = GOVERNANCE_PROPOSALS
+        .with(|proposals| {
+            proposals
+                .borrow()
+                .get(&governance_proposal_key(organization_id, proposal_key))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+fn save_governance_proposal(
+    organization_id: &str,
+    proposal_key: &str,
+    proposal: &Proposal,
+) -> ApiResult<()> {
+    let bytes = encode_record(proposal)?;
+    GOVERNANCE_PROPOSALS.with(|proposals| {
+        proposals.borrow_mut().insert(
+            governance_proposal_key(organization_id, proposal_key),
+            StableBytes(bytes),
+        );
+    });
+    Ok(())
+}
+
+fn append_proposal_decision(
+    organization_id: &str,
+    proposal_key: &str,
+    decision_type: ProposalDecisionType,
+    actor: Principal,
+    reason: &str,
+    evidence: Vec<String>,
+    occurred_at_ns: u64,
+) -> ApiResult<()> {
+    checked_evidence(&evidence)?;
+    let prefix = governance_decision_prefix(organization_id, proposal_key);
+    let sequence = GOVERNANCE_DECISIONS.with(|decisions| {
+        let decisions = decisions.borrow();
+        decisions
+            .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .count() as u64
+    });
+    let decision_key = format!("{sequence:012}");
+    let record = ProposalDecision {
+        decision_key: decision_key.clone(),
+        proposal_key: proposal_key.to_owned(),
+        decision_type,
+        actor,
+        reason: reason.to_owned(),
+        evidence,
+        occurred_at_ns,
+    };
+    let bytes = encode_record(&record)?;
+    GOVERNANCE_DECISIONS.with(|decisions| {
+        decisions.borrow_mut().insert(
+            governance_decision_key(organization_id, proposal_key, sequence),
+            StableBytes(bytes),
+        );
+    });
+    record_audit(
+        actor,
+        "governance_proposal_decision",
+        AuditSubject::proposal_decision(format!("{organization_id}/{proposal_key}/{decision_key}")),
+        occurred_at_ns,
+    )?;
+    Ok(())
+}
+
+fn proposal_approval_gates(
+    organization_id: &str,
+    proposal_key: &str,
+    required_reviews: &[ReviewType],
+) -> ProposalApprovalGates {
+    let objection_prefix = governance_objection_prefix(organization_id, proposal_key);
+    let objections: Vec<ProposalObjection> = GOVERNANCE_OBJECTIONS
+        .with(|objections| {
+            let objections = objections.borrow();
+            objections
+                .range((
+                    RangeBound::Included(objection_prefix.clone()),
+                    RangeBound::Unbounded,
+                ))
+                .take_while(|entry| entry.key().starts_with(&objection_prefix))
+                .map(|entry| entry.value().clone())
+                .collect::<Vec<StableBytes>>()
+        })
+        .into_iter()
+        .filter_map(|bytes| decode::<ProposalObjection>(&bytes.0).ok())
+        .collect();
+
+    let review_prefix = governance_review_prefix(organization_id, proposal_key);
+    let reviews: Vec<ProposalReview> = GOVERNANCE_REVIEWS
+        .with(|reviews| {
+            let reviews = reviews.borrow();
+            reviews
+                .range((
+                    RangeBound::Included(review_prefix.clone()),
+                    RangeBound::Unbounded,
+                ))
+                .take_while(|entry| entry.key().starts_with(&review_prefix))
+                .map(|entry| entry.value().clone())
+                .collect::<Vec<StableBytes>>()
+        })
+        .into_iter()
+        .filter_map(|bytes| decode::<ProposalReview>(&bytes.0).ok())
+        .collect();
+
+    let has_open_material_objection = objections.iter().any(|objection| {
+        objection.status == kokonut_governance::ObjectionStatus::Open
+            && objection.objection_type.blocks_approval()
+    });
+    let has_open_material_harm_objection = objections.iter().any(|objection| {
+        objection.status == kokonut_governance::ObjectionStatus::Open
+            && objection.objection_type == ObjectionType::MaterialHarm
+    });
+    let has_open_consent_objection = objections.iter().any(|objection| {
+        objection.status == kokonut_governance::ObjectionStatus::Open
+            && objection.objection_type == ObjectionType::Consent
+    });
+    let required_reviews_unresolved = !required_reviews.iter().all(|review_type| {
+        reviews.iter().any(|review| {
+            review.review_type == *review_type && review.status == ReviewStatus::Satisfied
+        })
+    });
+
+    ProposalApprovalGates {
+        has_open_material_objection,
+        has_open_material_harm_objection,
+        has_open_consent_objection,
+        required_reviews_unresolved,
+    }
+}
+
+#[update]
+fn create_governance_proposal(
+    input: GovernanceProposalInput,
+    idempotency_key: String,
+) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&input.organization_id)?;
+    let membership = load_membership(&input.organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    checked_evidence(&[])?;
+
+    let receipt_key = receipt_key("governance_proposal", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceProposalReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != input.organization_id
+            || receipt.proposal_key != input.proposal_key
+            || receipt.title != input.title
+            || receipt.description != input.description
+            || receipt.proposal_type != input.proposal_type
+            || receipt.circle_key != input.circle_key
+            || receipt.role_key != input.role_key
+            || receipt.source_tension_key != input.source_tension_key
+            || receipt.required_reviews != input.required_reviews
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = governance_proposal_key(&input.organization_id, &input.proposal_key);
+    if GOVERNANCE_PROPOSALS.with(|proposals| proposals.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    let proposal = Proposal::new(
+        input.proposal_key.clone(),
+        input.title.clone(),
+        input.description.clone(),
+        input.proposal_type,
+        caller,
+        input.circle_key.clone(),
+        input.role_key.clone(),
+        input.source_tension_key.clone(),
+        input.required_reviews.clone(),
+        now,
+    )
+    .map_err(governance_input_error)?;
+    let receipt_bytes = encode_record(&GovernanceProposalReceipt {
+        organization_id: input.organization_id.clone(),
+        proposal_key: input.proposal_key.clone(),
+        title: input.title.clone(),
+        description: input.description.clone(),
+        proposal_type: input.proposal_type,
+        circle_key: input.circle_key.clone(),
+        role_key: input.role_key.clone(),
+        source_tension_key: input.source_tension_key.clone(),
+        required_reviews: input.required_reviews.clone(),
+        result: proposal.clone(),
+    })?;
+    let proposal_bytes = encode_record(&proposal)?;
+
+    GOVERNANCE_PROPOSALS.with(|proposals| {
+        proposals
+            .borrow_mut()
+            .insert(key, StableBytes(proposal_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let proposal_ref = format!("{}/{}", input.organization_id, input.proposal_key);
+    record_audit(
+        caller,
+        "governance_proposal_created",
+        AuditSubject::proposal(proposal_ref.clone()),
+        now,
+    )?;
+    append_proposal_decision(
+        &input.organization_id,
+        &input.proposal_key,
+        ProposalDecisionType::Created,
+        caller,
+        "created",
+        Vec::new(),
+        now,
+    )?;
+    Ok(proposal)
+}
+
+#[query]
+fn get_governance_proposal(organization_id: String, proposal_key: String) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    load_governance_proposal(&organization_id, &proposal_key)
+}
+
+#[query]
+fn list_governance_proposals(
+    organization_id: String,
+    after_proposal_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceProposalPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("govproposal:{organization_id}:");
+    let start = match after_proposal_key.as_deref() {
+        Some(after) => RangeBound::Excluded(governance_proposal_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = GOVERNANCE_PROPOSALS.with(|proposals| {
+        let proposals = proposals.borrow();
+        proposals
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Proposal>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_proposal_key = if has_more {
+        entries.last().map(|proposal| proposal.proposal_key.clone())
+    } else {
+        None
+    };
+    Ok(GovernanceProposalPage {
+        entries,
+        next_after_proposal_key,
+        scanned,
+    })
+}
+
+#[update]
+fn submit_governance_proposal(
+    organization_id: String,
+    proposal_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_proposal_submit", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    proposal
+        .submit(&actor, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = proposal.clone();
+    save_governance_proposal(&organization_id, &proposal_key, &proposal)?;
+    let receipt_bytes = encode_record(&GovernanceProposalTransitionReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}");
+    record_audit(
+        caller,
+        "governance_proposal_submitted",
+        AuditSubject::proposal(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::Submitted,
+        caller,
+        &reason,
+        Vec::new(),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn start_governance_proposal_review(
+    organization_id: String,
+    proposal_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_proposal_start_review", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    proposal
+        .start_review(&actor, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = proposal.clone();
+    save_governance_proposal(&organization_id, &proposal_key, &proposal)?;
+    let receipt_bytes = encode_record(&GovernanceProposalTransitionReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}");
+    record_audit(
+        caller,
+        "governance_proposal_review_started",
+        AuditSubject::proposal(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::ReviewStarted,
+        caller,
+        &reason,
+        Vec::new(),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn approve_governance_proposal(
+    organization_id: String,
+    proposal_key: String,
+    reason: String,
+    evidence: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    checked_evidence(&evidence)?;
+
+    let receipt_key = receipt_key("governance_proposal_approve", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceProposalApproveReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.reason != reason
+            || receipt.evidence != evidence
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let gates =
+        proposal_approval_gates(&organization_id, &proposal_key, &proposal.required_reviews);
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    proposal
+        .approve(&actor, gates, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = proposal.clone();
+    save_governance_proposal(&organization_id, &proposal_key, &proposal)?;
+    let receipt_bytes = encode_record(&GovernanceProposalApproveReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        reason: reason.clone(),
+        evidence: evidence.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}");
+    record_audit(
+        caller,
+        "governance_proposal_approved",
+        AuditSubject::proposal(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::Approved,
+        caller,
+        &reason,
+        evidence,
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn reject_governance_proposal(
+    organization_id: String,
+    proposal_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_proposal_reject", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    proposal
+        .reject(&actor, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = proposal.clone();
+    save_governance_proposal(&organization_id, &proposal_key, &proposal)?;
+    let receipt_bytes = encode_record(&GovernanceProposalTransitionReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}");
+    record_audit(
+        caller,
+        "governance_proposal_rejected",
+        AuditSubject::proposal(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::Rejected,
+        caller,
+        &reason,
+        Vec::new(),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn implement_governance_proposal(
+    organization_id: String,
+    proposal_key: String,
+    implementation_summary: String,
+    implementation_reference: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_proposal_implement", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceProposalImplementReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.implementation_summary != implementation_summary
+            || receipt.implementation_reference != implementation_reference
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let gates =
+        proposal_approval_gates(&organization_id, &proposal_key, &proposal.required_reviews);
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    proposal
+        .implement(
+            &actor,
+            gates,
+            &implementation_summary,
+            &implementation_reference,
+            now,
+            &reason,
+        )
+        .map_err(governance_transition_error)?;
+    let result = proposal.clone();
+    save_governance_proposal(&organization_id, &proposal_key, &proposal)?;
+    let receipt_bytes = encode_record(&GovernanceProposalImplementReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        implementation_summary: implementation_summary.clone(),
+        implementation_reference: implementation_reference.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}");
+    record_audit(
+        caller,
+        "governance_proposal_implemented",
+        AuditSubject::proposal(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::Implemented,
+        caller,
+        &reason,
+        vec![implementation_reference.clone()],
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn supersede_governance_proposal(
+    organization_id: String,
+    proposal_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_proposal_supersede", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    proposal
+        .supersede(&actor, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = proposal.clone();
+    save_governance_proposal(&organization_id, &proposal_key, &proposal)?;
+    let receipt_bytes = encode_record(&GovernanceProposalTransitionReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}");
+    record_audit(
+        caller,
+        "governance_proposal_superseded",
+        AuditSubject::proposal(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::Superseded,
+        caller,
+        &reason,
+        Vec::new(),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn cancel_governance_proposal(
+    organization_id: String,
+    proposal_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Proposal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_proposal_cancel", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    proposal
+        .cancel(&actor, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = proposal.clone();
+    save_governance_proposal(&organization_id, &proposal_key, &proposal)?;
+    let receipt_bytes = encode_record(&GovernanceProposalTransitionReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}");
+    record_audit(
+        caller,
+        "governance_proposal_cancelled",
+        AuditSubject::proposal(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::Cancelled,
+        caller,
+        &reason,
+        Vec::new(),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn raise_governance_objection(
+    input: GovernanceObjectionInput,
+    idempotency_key: String,
+) -> ApiResult<ProposalObjection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&input.organization_id)?;
+    let membership = load_membership(&input.organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    checked_evidence(&input.evidence)?;
+
+    // Proposal must exist in this organization; objections attach to it.
+    let _proposal = load_governance_proposal(&input.organization_id, &input.proposal_key)?;
+
+    let receipt_key = receipt_key("governance_proposal_objection", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceObjectionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != input.organization_id
+            || receipt.proposal_key != input.proposal_key
+            || receipt.objection_key != input.objection_key
+            || receipt.objection_type != input.objection_type
+            || receipt.reason != input.reason
+            || receipt.evidence != input.evidence
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = governance_objection_key(
+        &input.organization_id,
+        &input.proposal_key,
+        &input.objection_key,
+    );
+    if GOVERNANCE_OBJECTIONS.with(|objections| objections.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    let objection = ProposalObjection::new(
+        input.objection_key.clone(),
+        input.proposal_key.clone(),
+        caller,
+        input.objection_type,
+        input.reason.clone(),
+        input.evidence.clone(),
+        now,
+    )
+    .map_err(governance_input_error)?;
+    let objection_bytes = encode_record(&objection)?;
+    let receipt_bytes = encode_record(&GovernanceObjectionReceipt {
+        organization_id: input.organization_id.clone(),
+        proposal_key: input.proposal_key.clone(),
+        objection_key: input.objection_key.clone(),
+        objection_type: input.objection_type,
+        reason: input.reason.clone(),
+        evidence: input.evidence.clone(),
+        result: objection.clone(),
+    })?;
+
+    GOVERNANCE_OBJECTIONS.with(|objections| {
+        objections
+            .borrow_mut()
+            .insert(key, StableBytes(objection_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!(
+        "{}/{}/{}",
+        input.organization_id, input.proposal_key, input.objection_key
+    );
+    record_audit(
+        caller,
+        "governance_objection_raised",
+        AuditSubject::proposal_objection(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &input.organization_id,
+        &input.proposal_key,
+        ProposalDecisionType::ObjectionRaised,
+        caller,
+        &input.reason,
+        input.evidence.clone(),
+        now,
+    )?;
+    Ok(objection)
+}
+
+#[query]
+fn list_governance_objections(
+    organization_id: String,
+    proposal_key: String,
+    after_objection_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceObjectionPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    // Proposal scope check + missing==foreign hiding.
+    let _proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = governance_objection_prefix(&organization_id, &proposal_key);
+    let start = match after_objection_key.as_deref() {
+        Some(after) => RangeBound::Excluded(governance_objection_key(
+            &organization_id,
+            &proposal_key,
+            after,
+        )),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = GOVERNANCE_OBJECTIONS.with(|objections| {
+        let objections = objections.borrow();
+        objections
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<ProposalObjection>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_objection_key = if has_more {
+        entries
+            .last()
+            .map(|objection| objection.objection_key.clone())
+    } else {
+        None
+    };
+    Ok(GovernanceObjectionPage {
+        entries,
+        next_after_objection_key,
+        scanned,
+    })
+}
+
+#[update]
+fn resolve_governance_objection(
+    organization_id: String,
+    proposal_key: String,
+    objection_key: String,
+    resolution_summary: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<ProposalObjection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_objection_resolve", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceObjectionResolveReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.objection_key != objection_key
+            || receipt.resolution_summary != resolution_summary
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let key = governance_objection_key(&organization_id, &proposal_key, &objection_key);
+    let stored = GOVERNANCE_OBJECTIONS
+        .with(|objections| objections.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let mut objection: ProposalObjection = decode(&stored.0)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    objection
+        .resolve(
+            &actor,
+            proposal.proposed_by,
+            &resolution_summary,
+            now,
+            &reason,
+        )
+        .map_err(governance_transition_error)?;
+    let result = objection.clone();
+    let bytes = encode_record(&objection)?;
+    GOVERNANCE_OBJECTIONS.with(|objections| {
+        objections.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    let receipt_bytes = encode_record(&GovernanceObjectionResolveReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        objection_key: objection_key.clone(),
+        resolution_summary: resolution_summary.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}/{objection_key}");
+    record_audit(
+        caller,
+        "governance_objection_resolved",
+        AuditSubject::proposal_objection(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::ObjectionResolved,
+        caller,
+        &reason,
+        Vec::new(),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn withdraw_governance_objection(
+    organization_id: String,
+    proposal_key: String,
+    objection_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<ProposalObjection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_objection_withdraw", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceObjectionWithdrawReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.proposal_key != proposal_key
+            || receipt.objection_key != objection_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = governance_objection_key(&organization_id, &proposal_key, &objection_key);
+    let stored = GOVERNANCE_OBJECTIONS
+        .with(|objections| objections.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let mut objection: ProposalObjection = decode(&stored.0)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    objection
+        .withdraw(&actor, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = objection.clone();
+    let bytes = encode_record(&objection)?;
+    GOVERNANCE_OBJECTIONS.with(|objections| {
+        objections.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    let receipt_bytes = encode_record(&GovernanceObjectionWithdrawReceipt {
+        organization_id: organization_id.clone(),
+        proposal_key: proposal_key.clone(),
+        objection_key: objection_key.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!("{organization_id}/{proposal_key}/{objection_key}");
+    record_audit(
+        caller,
+        "governance_objection_withdrawn",
+        AuditSubject::proposal_objection(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &organization_id,
+        &proposal_key,
+        ProposalDecisionType::ObjectionWithdrawn,
+        caller,
+        &reason,
+        Vec::new(),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn record_governance_review(
+    input: GovernanceReviewInput,
+    idempotency_key: String,
+) -> ApiResult<ProposalReview> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&input.organization_id)?;
+    let membership = load_membership(&input.organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    checked_evidence(&input.evidence)?;
+    if input.status == ReviewStatus::Pending {
+        return Err(CoreError::InvalidInput(
+            "record_governance_review records a finalized review".to_owned(),
+        ));
+    }
+
+    let proposal = load_governance_proposal(&input.organization_id, &input.proposal_key)?;
+    if proposal.proposed_by == caller {
+        return Err(CoreError::InvalidInput(
+            "a creator/proposer cannot review or approve the same record".to_owned(),
+        ));
+    }
+
+    let receipt_key = receipt_key("governance_proposal_review", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceReviewReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != input.organization_id
+            || receipt.proposal_key != input.proposal_key
+            || receipt.review_key != input.review_key
+            || receipt.review_type != input.review_type
+            || receipt.status != input.status
+            || receipt.reason != input.reason
+            || receipt.evidence != input.evidence
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = governance_review_key(
+        &input.organization_id,
+        &input.proposal_key,
+        &input.review_key,
+    );
+    if GOVERNANCE_REVIEWS.with(|reviews| reviews.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    let review = ProposalReview::new(
+        input.review_key.clone(),
+        input.proposal_key.clone(),
+        caller,
+        input.review_type,
+        input.status,
+        input.reason.clone(),
+        input.evidence.clone(),
+        now,
+    )
+    .map_err(governance_input_error)?;
+    let review_bytes = encode_record(&review)?;
+    let receipt_bytes = encode_record(&GovernanceReviewReceipt {
+        organization_id: input.organization_id.clone(),
+        proposal_key: input.proposal_key.clone(),
+        review_key: input.review_key.clone(),
+        review_type: input.review_type,
+        status: input.status,
+        reason: input.reason.clone(),
+        evidence: input.evidence.clone(),
+        result: review.clone(),
+    })?;
+
+    GOVERNANCE_REVIEWS.with(|reviews| {
+        reviews.borrow_mut().insert(key, StableBytes(review_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let subject = format!(
+        "{}/{}/{}",
+        input.organization_id, input.proposal_key, input.review_key
+    );
+    record_audit(
+        caller,
+        "governance_review_recorded",
+        AuditSubject::proposal_review(subject),
+        now,
+    )?;
+    append_proposal_decision(
+        &input.organization_id,
+        &input.proposal_key,
+        ProposalDecisionType::ReviewRecorded,
+        caller,
+        &input.reason,
+        input.evidence.clone(),
+        now,
+    )?;
+    Ok(review)
+}
+
+#[query]
+fn list_governance_reviews(
+    organization_id: String,
+    proposal_key: String,
+    after_review_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceReviewPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let _proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = governance_review_prefix(&organization_id, &proposal_key);
+    let start = match after_review_key.as_deref() {
+        Some(after) => RangeBound::Excluded(governance_review_key(
+            &organization_id,
+            &proposal_key,
+            after,
+        )),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = GOVERNANCE_REVIEWS.with(|reviews| {
+        let reviews = reviews.borrow();
+        reviews
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<ProposalReview>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_review_key = if has_more {
+        entries.last().map(|review| review.review_key.clone())
+    } else {
+        None
+    };
+    Ok(GovernanceReviewPage {
+        entries,
+        next_after_review_key,
+        scanned,
+    })
+}
+
+#[query]
+fn list_governance_decisions(
+    organization_id: String,
+    proposal_key: String,
+    after_decision_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceDecisionPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let _proposal = load_governance_proposal(&organization_id, &proposal_key)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = governance_decision_prefix(&organization_id, &proposal_key);
+    let start = match after_decision_key.as_deref() {
+        Some(after) => RangeBound::Excluded(format!("{prefix}{after}")),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = GOVERNANCE_DECISIONS.with(|decisions| {
+        let decisions = decisions.borrow();
+        decisions
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<ProposalDecision>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_decision_key = if has_more {
+        entries.last().map(|decision| decision.decision_key.clone())
+    } else {
+        None
+    };
+    Ok(GovernanceDecisionPage {
+        entries,
+        next_after_decision_key,
         scanned,
     })
 }

@@ -1172,6 +1172,628 @@ impl Tension {
     }
 }
 
+/// Closed proposal types. Free-form proposal categories are not authority.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum ProposalType {
+    Process,
+    Structure,
+    Policy,
+    Role,
+    Technical,
+    Resource,
+    Other,
+}
+
+impl ProposalType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Process => "process",
+            Self::Structure => "structure",
+            Self::Policy => "policy",
+            Self::Role => "role",
+            Self::Technical => "technical",
+            Self::Resource => "resource",
+            Self::Other => "other",
+        }
+    }
+}
+
+/// Proposal lifecycle: `Draft -> Submitted -> InReview -> Approved ->
+/// Implemented`, plus `Rejected`, `Superseded`, `Cancelled`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum ProposalStatus {
+    Draft,
+    Submitted,
+    InReview,
+    Approved,
+    Implemented,
+    Rejected,
+    Superseded,
+    Cancelled,
+}
+
+impl ProposalStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Submitted => "submitted",
+            Self::InReview => "in_review",
+            Self::Approved => "approved",
+            Self::Implemented => "implemented",
+            Self::Rejected => "rejected",
+            Self::Superseded => "superseded",
+            Self::Cancelled => "cancelled",
+        }
+    }
+}
+
+/// Closed objection types. Material, material-harm and consent objections
+/// block approval while open.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum ObjectionType {
+    Material,
+    MaterialHarm,
+    Consent,
+    Process,
+    Clarity,
+    Other,
+}
+
+impl ObjectionType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Material => "material",
+            Self::MaterialHarm => "material_harm",
+            Self::Consent => "consent",
+            Self::Process => "process",
+            Self::Clarity => "clarity",
+            Self::Other => "other",
+        }
+    }
+
+    pub fn blocks_approval(self) -> bool {
+        matches!(self, Self::Material | Self::MaterialHarm | Self::Consent)
+    }
+}
+
+/// Closed objection states. `Resolved`/`Withdrawn` do not block; `Open` can.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum ObjectionStatus {
+    Open,
+    Resolved,
+    Withdrawn,
+    Rejected,
+}
+
+impl ObjectionStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Resolved => "resolved",
+            Self::Withdrawn => "withdrawn",
+            Self::Rejected => "rejected",
+        }
+    }
+}
+
+/// Closed review types. `Harm` + `Minority` are independently required when
+/// listed in `Proposal::required_reviews`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum ReviewType {
+    Harm,
+    Minority,
+    Domain,
+    Process,
+    Other,
+}
+
+impl ReviewType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Harm => "harm",
+            Self::Minority => "minority",
+            Self::Domain => "domain",
+            Self::Process => "process",
+            Self::Other => "other",
+        }
+    }
+}
+
+/// Closed review outcome states.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum ReviewStatus {
+    Pending,
+    Satisfied,
+    Rejected,
+}
+
+impl ReviewStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Satisfied => "satisfied",
+            Self::Rejected => "rejected",
+        }
+    }
+}
+
+/// Closed decision-history kinds, append-only.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum ProposalDecisionType {
+    Created,
+    Submitted,
+    ReviewStarted,
+    Approved,
+    Rejected,
+    Implemented,
+    Superseded,
+    Cancelled,
+    ObjectionRaised,
+    ObjectionResolved,
+    ObjectionWithdrawn,
+    ReviewRecorded,
+}
+
+impl ProposalDecisionType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Created => "created",
+            Self::Submitted => "submitted",
+            Self::ReviewStarted => "review_started",
+            Self::Approved => "approved",
+            Self::Rejected => "rejected",
+            Self::Implemented => "implemented",
+            Self::Superseded => "superseded",
+            Self::Cancelled => "cancelled",
+            Self::ObjectionRaised => "objection_raised",
+            Self::ObjectionResolved => "objection_resolved",
+            Self::ObjectionWithdrawn => "objection_withdrawn",
+            Self::ReviewRecorded => "review_recorded",
+        }
+    }
+}
+
+/// Gate snapshot for `Proposal::approve` / `implement`. The canister computes
+/// it from durable objections + reviews; the pure kernel re-checks it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub struct ProposalApprovalGates {
+    pub has_open_material_objection: bool,
+    pub has_open_material_harm_objection: bool,
+    pub has_open_consent_objection: bool,
+    pub required_reviews_unresolved: bool,
+}
+
+impl ProposalApprovalGates {
+    pub fn blocks_approval(self) -> bool {
+        self.has_open_material_objection
+            || self.has_open_material_harm_objection
+            || self.has_open_consent_objection
+            || self.required_reviews_unresolved
+    }
+}
+
+/// A bounded governance proposal.
+#[derive(Clone, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub struct Proposal {
+    pub proposal_key: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub proposal_type: ProposalType,
+    pub status: ProposalStatus,
+    pub proposed_by: Principal,
+    pub circle_key: Option<String>,
+    pub role_key: Option<String>,
+    pub source_tension_key: Option<String>,
+    /// Bounded required independent reviews (e.g. `Harm`, `Minority`); both
+    /// harm and minority reviews are separate records when required.
+    pub required_reviews: Vec<ReviewType>,
+    pub approved_by: Option<Principal>,
+    pub implementation_summary: Option<String>,
+    pub implementation_reference: Option<String>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+impl Proposal {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        proposal_key: impl Into<String>,
+        title: impl Into<String>,
+        description: Option<String>,
+        proposal_type: ProposalType,
+        proposed_by: Principal,
+        circle_key: Option<String>,
+        role_key: Option<String>,
+        source_tension_key: Option<String>,
+        required_reviews: Vec<ReviewType>,
+        created_at_ns: u64,
+    ) -> Result<Self, GovernanceError> {
+        let proposal_key = bounded(&proposal_key.into(), "proposal_key", MAX_KEY_BYTES, false)?;
+        let title = bounded(&title.into(), "title", MAX_NAME_BYTES, false)?;
+        let description = bounded_optional(description, "description", MAX_TEXT_BYTES)?;
+        let proposed_by = bounded_principal(proposed_by, "proposed_by")?;
+        let circle_key = bounded_optional(circle_key, "circle_key", MAX_KEY_BYTES)?;
+        let role_key = bounded_optional(role_key, "role_key", MAX_KEY_BYTES)?;
+        let source_tension_key =
+            bounded_optional(source_tension_key, "source_tension_key", MAX_KEY_BYTES)?;
+        if required_reviews.len() > MAX_LIST_LIMIT {
+            return Err(GovernanceError::InvalidInput(
+                "too many required reviews".to_owned(),
+            ));
+        }
+        let mut checked_reviews: Vec<ReviewType> = Vec::with_capacity(required_reviews.len());
+        for review_type in required_reviews {
+            if !checked_reviews.contains(&review_type) {
+                checked_reviews.push(review_type);
+            }
+        }
+
+        Ok(Self {
+            proposal_key,
+            title,
+            description,
+            proposal_type,
+            status: ProposalStatus::Draft,
+            proposed_by,
+            circle_key,
+            role_key,
+            source_tension_key,
+            required_reviews: checked_reviews,
+            approved_by: None,
+            implementation_summary: None,
+            implementation_reference: None,
+            created_at_ns,
+            updated_at_ns: created_at_ns,
+        })
+    }
+
+    pub fn status(&self) -> ProposalStatus {
+        self.status
+    }
+
+    fn step(
+        &mut self,
+        to: ProposalStatus,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        actor.require_human()?;
+        assert_reason(reason)?;
+        let from = self.status;
+        if !Proposal::transition_allowed(from, to) {
+            return Err(GovernanceError::InvalidTransition {
+                from: from.as_str(),
+                to: to.as_str(),
+            });
+        }
+        self.status = to;
+        self.updated_at_ns = now_ns;
+        Ok(())
+    }
+
+    fn transition_allowed(from: ProposalStatus, to: ProposalStatus) -> bool {
+        use ProposalStatus::*;
+        match to {
+            Submitted => matches!(from, Draft),
+            InReview => matches!(from, Submitted),
+            Approved => matches!(from, InReview),
+            Rejected => matches!(from, Submitted | InReview),
+            Implemented => matches!(from, Approved),
+            Superseded => matches!(from, Draft | Submitted | InReview | Approved),
+            Cancelled => matches!(from, Draft | Submitted | InReview | Approved),
+            _ => false,
+        }
+    }
+
+    /// `Draft -> Submitted`.
+    pub fn submit(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        self.step(ProposalStatus::Submitted, actor, now_ns, reason)
+    }
+
+    /// `Submitted -> InReview`. Creator/proposer cannot review own record.
+    pub fn start_review(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        if actor.principal == self.proposed_by {
+            return Err(GovernanceError::Unauthorized);
+        }
+        self.step(ProposalStatus::InReview, actor, now_ns, reason)
+    }
+
+    /// `InReview -> Approved`, gated on objections + required reviews +
+    /// independent human approval. Creator/proposer cannot approve own record.
+    pub fn approve(
+        &mut self,
+        actor: &ActorContext,
+        gates: ProposalApprovalGates,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        if actor.principal == self.proposed_by {
+            return Err(GovernanceError::Unauthorized);
+        }
+        if gates.has_open_material_objection {
+            return Err(GovernanceError::InvalidInput(
+                "a material objection remains open".to_owned(),
+            ));
+        }
+        if gates.has_open_material_harm_objection {
+            return Err(GovernanceError::InvalidInput(
+                "a material-harm objection remains open".to_owned(),
+            ));
+        }
+        if gates.has_open_consent_objection {
+            return Err(GovernanceError::InvalidInput(
+                "a consent objection remains open".to_owned(),
+            ));
+        }
+        if gates.required_reviews_unresolved {
+            return Err(GovernanceError::InvalidInput(
+                "required harm or minority reviews are unresolved".to_owned(),
+            ));
+        }
+        self.step(ProposalStatus::Approved, actor, now_ns, reason)?;
+        self.approved_by = Some(actor.principal);
+        Ok(())
+    }
+
+    /// `Submitted/InReview -> Rejected`.
+    pub fn reject(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        self.step(ProposalStatus::Rejected, actor, now_ns, reason)
+    }
+
+    /// `Approved -> Implemented`; requires recorded human approval, a bounded
+    /// implementation summary + reference, and re-checks objection/review
+    /// gates. Creator/proposer cannot implement own approval; `implemented`
+    /// requires an identified independent approver already recorded.
+    pub fn implement(
+        &mut self,
+        actor: &ActorContext,
+        gates: ProposalApprovalGates,
+        implementation_summary: &str,
+        implementation_reference: &str,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        let summary = bounded(
+            implementation_summary,
+            "implementation_summary",
+            MAX_TEXT_BYTES,
+            false,
+        )?;
+        let reference = bounded(
+            implementation_reference,
+            "implementation_reference",
+            MAX_KEY_BYTES,
+            false,
+        )?;
+        if self.approved_by.is_none() {
+            return Err(GovernanceError::InvalidInput(
+                "implemented proposals require a human approval".to_owned(),
+            ));
+        }
+        if gates.blocks_approval() {
+            return Err(GovernanceError::InvalidInput(
+                "material objections or required reviews block implementation".to_owned(),
+            ));
+        }
+        self.step(ProposalStatus::Implemented, actor, now_ns, reason)?;
+        self.implementation_summary = Some(summary);
+        self.implementation_reference = Some(reference);
+        Ok(())
+    }
+
+    /// `Draft/Submitted/InReview/Approved -> Superseded`.
+    pub fn supersede(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        self.step(ProposalStatus::Superseded, actor, now_ns, reason)
+    }
+
+    /// `Draft/Submitted/InReview/Approved -> Cancelled`.
+    pub fn cancel(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        self.step(ProposalStatus::Cancelled, actor, now_ns, reason)
+    }
+}
+
+/// An objection raised against a proposal. Bounded; append-only provenance.
+#[derive(Clone, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub struct ProposalObjection {
+    pub objection_key: String,
+    pub proposal_key: String,
+    pub objector: Principal,
+    pub objection_type: ObjectionType,
+    pub status: ObjectionStatus,
+    pub reason: String,
+    pub evidence: Vec<String>,
+    pub resolution_summary: Option<String>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+impl ProposalObjection {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        objection_key: impl Into<String>,
+        proposal_key: impl Into<String>,
+        objector: Principal,
+        objection_type: ObjectionType,
+        reason: impl Into<String>,
+        evidence: Vec<String>,
+        created_at_ns: u64,
+    ) -> Result<Self, GovernanceError> {
+        let objection_key = bounded(&objection_key.into(), "objection_key", MAX_KEY_BYTES, false)?;
+        let proposal_key = bounded(&proposal_key.into(), "proposal_key", MAX_KEY_BYTES, false)?;
+        let objector = bounded_principal(objector, "objector")?;
+        let reason = bounded(&reason.into(), "reason", MAX_TEXT_BYTES, false)?;
+        let evidence = checked_evidence(evidence)?;
+
+        Ok(Self {
+            objection_key,
+            proposal_key,
+            objector,
+            objection_type,
+            status: ObjectionStatus::Open,
+            reason,
+            evidence,
+            resolution_summary: None,
+            created_at_ns,
+            updated_at_ns: created_at_ns,
+        })
+    }
+
+    /// `Open -> Resolved`, with bounded resolution summary. The objector or
+    /// an independent reviewer (authorized at canister) can resolve; the
+    /// proposer cannot clear a material objection for themselves.
+    pub fn resolve(
+        &mut self,
+        actor: &ActorContext,
+        proposal_proposed_by: Principal,
+        resolution_summary: &str,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        actor.require_human()?;
+        assert_reason(reason)?;
+        if actor.principal == proposal_proposed_by {
+            return Err(GovernanceError::Unauthorized);
+        }
+        let summary = bounded(
+            resolution_summary,
+            "resolution_summary",
+            MAX_TEXT_BYTES,
+            false,
+        )?;
+        if self.status != ObjectionStatus::Open {
+            return Err(GovernanceError::InvalidTransition {
+                from: self.status.as_str(),
+                to: ObjectionStatus::Resolved.as_str(),
+            });
+        }
+        self.status = ObjectionStatus::Resolved;
+        self.resolution_summary = Some(summary);
+        self.updated_at_ns = now_ns;
+        Ok(())
+    }
+
+    /// `Open -> Withdrawn`. Only the objector may withdraw their objection.
+    pub fn withdraw(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        actor.require_human()?;
+        assert_reason(reason)?;
+        if actor.principal != self.objector {
+            return Err(GovernanceError::Unauthorized);
+        }
+        if self.status != ObjectionStatus::Open {
+            return Err(GovernanceError::InvalidTransition {
+                from: self.status.as_str(),
+                to: ObjectionStatus::Withdrawn.as_str(),
+            });
+        }
+        self.status = ObjectionStatus::Withdrawn;
+        self.updated_at_ns = now_ns;
+        Ok(())
+    }
+}
+
+/// An independent review record against a proposal.
+#[derive(Clone, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub struct ProposalReview {
+    pub review_key: String,
+    pub proposal_key: String,
+    pub reviewer: Principal,
+    pub review_type: ReviewType,
+    pub status: ReviewStatus,
+    pub reason: String,
+    pub evidence: Vec<String>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+impl ProposalReview {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        review_key: impl Into<String>,
+        proposal_key: impl Into<String>,
+        reviewer: Principal,
+        review_type: ReviewType,
+        status: ReviewStatus,
+        reason: impl Into<String>,
+        evidence: Vec<String>,
+        created_at_ns: u64,
+    ) -> Result<Self, GovernanceError> {
+        let review_key = bounded(&review_key.into(), "review_key", MAX_KEY_BYTES, false)?;
+        let proposal_key = bounded(&proposal_key.into(), "proposal_key", MAX_KEY_BYTES, false)?;
+        let reviewer = bounded_principal(reviewer, "reviewer")?;
+        let reason = bounded(&reason.into(), "reason", MAX_TEXT_BYTES, false)?;
+        let evidence = checked_evidence(evidence)?;
+
+        Ok(Self {
+            review_key,
+            proposal_key,
+            reviewer,
+            review_type,
+            status,
+            reason,
+            evidence,
+            created_at_ns,
+            updated_at_ns: created_at_ns,
+        })
+    }
+}
+
+fn checked_evidence(evidence: Vec<String>) -> Result<Vec<String>, GovernanceError> {
+    if evidence.len() > MAX_LIST_LIMIT {
+        return Err(GovernanceError::InvalidInput(
+            "too many evidence references".to_owned(),
+        ));
+    }
+    let mut checked = Vec::with_capacity(evidence.len());
+    for item in evidence {
+        checked.push(bounded(&item, "evidence", MAX_KEY_BYTES, false)?);
+    }
+    Ok(checked)
+}
+
+/// One append-only decision-history record: actor, reason, evidence,
+/// timestamp. Never mutated or removed.
+#[derive(Clone, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub struct ProposalDecision {
+    pub decision_key: String,
+    pub proposal_key: String,
+    pub decision_type: ProposalDecisionType,
+    pub actor: Principal,
+    pub reason: String,
+    pub evidence: Vec<String>,
+    pub occurred_at_ns: u64,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1713,5 +2335,363 @@ mod tests {
             unsubmitted.reject(&actor, now(), "drop"),
             Err(GovernanceError::InvalidTransition { .. })
         ));
+    }
+
+    // --- Proposals -------------------------------------------------------------
+
+    fn proposal_fixture(required_reviews: Vec<ReviewType>) -> Proposal {
+        Proposal::new(
+            "proposal-0000000000001",
+            "Clarify circle purpose",
+            Some("Clarify the stated purpose.".to_owned()),
+            ProposalType::Structure,
+            human(1).principal,
+            Some("agri-circle".to_owned()),
+            Some("steward".to_owned()),
+            Some("tension-0000000000001".to_owned()),
+            required_reviews,
+            now(),
+        )
+        .unwrap()
+    }
+
+    fn clear_gates() -> ProposalApprovalGates {
+        ProposalApprovalGates {
+            has_open_material_objection: false,
+            has_open_material_harm_objection: false,
+            has_open_consent_objection: false,
+            required_reviews_unresolved: false,
+        }
+    }
+
+    fn proposal_to_in_review(required_reviews: Vec<ReviewType>, reviewer: u8) -> Proposal {
+        let mut proposal = proposal_fixture(required_reviews);
+        let actor = human(1); // proposer
+        proposal.submit(&actor, now(), "submit").unwrap();
+        let reviewer = human(reviewer);
+        proposal.start_review(&reviewer, now(), "review").unwrap();
+        proposal
+    }
+
+    #[test]
+    fn proposal_lifecycle_draft_submitted_in_review_approved_implemented() {
+        let mut proposal = proposal_to_in_review(vec![ReviewType::Harm, ReviewType::Minority], 2);
+        let approver = human(2);
+        proposal
+            .approve(&approver, clear_gates(), now(), "approve")
+            .unwrap();
+        assert_eq!(proposal.status(), ProposalStatus::Approved);
+        assert_eq!(proposal.approved_by, Some(approver.principal));
+        proposal
+            .implement(
+                &approver,
+                clear_gates(),
+                "Circle purpose updated.",
+                "circle-purpose-v2",
+                now(),
+                "implement",
+            )
+            .unwrap();
+        assert_eq!(proposal.status(), ProposalStatus::Implemented);
+        assert_eq!(
+            proposal.implementation_summary.as_deref(),
+            Some("Circle purpose updated.")
+        );
+        assert_eq!(
+            proposal.implementation_reference.as_deref(),
+            Some("circle-purpose-v2")
+        );
+        // Terminal.
+        assert!(proposal.cancel(&approver, now(), "too late").is_err());
+    }
+
+    #[test]
+    fn proposer_cannot_review_or_approve_the_same_record() {
+        let mut proposal = proposal_fixture(Vec::new());
+        let proposer = human(1);
+        proposal.submit(&proposer, now(), "submit").unwrap();
+        assert!(matches!(
+            proposal.start_review(&proposer, now(), "self review"),
+            Err(GovernanceError::Unauthorized)
+        ));
+        // Move into review by an independent reviewer.
+        let reviewer = human(2);
+        proposal.start_review(&reviewer, now(), "review").unwrap();
+        assert!(matches!(
+            proposal.approve(&proposer, clear_gates(), now(), "self approval"),
+            Err(GovernanceError::Unauthorized)
+        ));
+    }
+
+    #[test]
+    fn material_objections_block_approval() {
+        let mut proposal = proposal_to_in_review(Vec::new(), 2);
+        let reviewer = human(2);
+        let blocked = ProposalApprovalGates {
+            has_open_material_objection: true,
+            ..clear_gates()
+        };
+        assert!(matches!(
+            proposal.approve(&reviewer, blocked, now(), "approve"),
+            Err(GovernanceError::InvalidInput(msg)) if msg.contains("material objection")
+        ));
+        assert_eq!(proposal.status(), ProposalStatus::InReview);
+    }
+
+    #[test]
+    fn material_harm_and_consent_objections_block_approval() {
+        let mut proposal = proposal_to_in_review(Vec::new(), 2);
+        let reviewer = human(2);
+        let harm = ProposalApprovalGates {
+            has_open_material_harm_objection: true,
+            ..clear_gates()
+        };
+        assert!(matches!(
+            proposal.approve(&reviewer, harm, now(), "approve"),
+            Err(GovernanceError::InvalidInput(msg)) if msg.contains("material-harm")
+        ));
+        let consent = ProposalApprovalGates {
+            has_open_consent_objection: true,
+            ..clear_gates()
+        };
+        assert!(matches!(
+            proposal.approve(&reviewer, consent, now(), "approve"),
+            Err(GovernanceError::InvalidInput(msg)) if msg.contains("consent")
+        ));
+    }
+
+    #[test]
+    fn required_harm_and_minority_reviews_block_approval() {
+        let mut proposal = proposal_to_in_review(vec![ReviewType::Harm, ReviewType::Minority], 2);
+        let reviewer = human(2);
+        let unresolved = ProposalApprovalGates {
+            required_reviews_unresolved: true,
+            ..clear_gates()
+        };
+        assert!(matches!(
+            proposal.approve(&reviewer, unresolved, now(), "approve"),
+            Err(GovernanceError::InvalidInput(msg)) if msg.contains("harm or minority reviews")
+        ));
+        // Required reviews listed are checked; unknown review types in a full
+        // proposal list would need satisfaction. Canister computes the flag.
+    }
+
+    #[test]
+    fn implemented_requires_human_approval_summary_and_reference() {
+        let mut proposal = proposal_to_in_review(Vec::new(), 2);
+        let reviewer = human(2);
+        proposal
+            .approve(&reviewer, clear_gates(), now(), "approve")
+            .unwrap();
+        assert!(matches!(
+            proposal.implement(&reviewer, clear_gates(), "", "ref", now(), "implement"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            proposal.implement(&reviewer, clear_gates(), "summary", "", now(), "implement"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        let blocked = ProposalApprovalGates {
+            has_open_consent_objection: true,
+            ..clear_gates()
+        };
+        assert!(matches!(
+            proposal.implement(&reviewer, blocked, "summary", "ref", now(), "implement"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert_eq!(proposal.status(), ProposalStatus::Approved);
+    }
+
+    #[test]
+    fn implemented_requires_human_approval_recorded() {
+        // Construct an Approved proposal without an approver recorded (not
+        // reachable through `approve`, which always records it); `implement`
+        // still refuses.
+        let mut proposal = proposal_to_in_review(Vec::new(), 2);
+        let reviewer = human(2);
+        proposal
+            .approve(&reviewer, clear_gates(), now(), "approve")
+            .unwrap();
+        proposal.approved_by = None;
+        assert!(matches!(
+            proposal.implement(&reviewer, clear_gates(), "summary", "ref", now(), "implement"),
+            Err(GovernanceError::InvalidInput(msg)) if msg.contains("human approval")
+        ));
+    }
+
+    #[test]
+    fn proposal_rejected_superseded_and_cancelled() {
+        let reviewer = human(2);
+
+        let mut rejected = proposal_fixture(Vec::new());
+        rejected.submit(&human(1), now(), "submit").unwrap();
+        rejected.start_review(&reviewer, now(), "review").unwrap();
+        rejected.reject(&reviewer, now(), "not aligned").unwrap();
+        assert_eq!(rejected.status(), ProposalStatus::Rejected);
+
+        let mut superseded = proposal_fixture(Vec::new());
+        superseded
+            .supersede(&human(1), now(), "superseded by newer")
+            .unwrap();
+        assert_eq!(superseded.status(), ProposalStatus::Superseded);
+
+        let mut cancelled = proposal_fixture(Vec::new());
+        cancelled.cancel(&human(1), now(), "withdrawn").unwrap();
+        assert_eq!(cancelled.status(), ProposalStatus::Cancelled);
+    }
+
+    #[test]
+    fn proposal_validation_and_objection_types() {
+        let created_by = human(1).principal;
+        assert!(Proposal::new(
+            "",
+            "title",
+            None,
+            ProposalType::Process,
+            created_by,
+            None,
+            None,
+            None,
+            Vec::new(),
+            now()
+        )
+        .is_err());
+        assert!(Proposal::new(
+            "p1",
+            "",
+            None,
+            ProposalType::Process,
+            created_by,
+            None,
+            None,
+            None,
+            Vec::new(),
+            now()
+        )
+        .is_err());
+        // Duplicate required reviews are de-duplicated.
+        let proposal = Proposal::new(
+            "p1",
+            "title",
+            None,
+            ProposalType::Process,
+            created_by,
+            None,
+            None,
+            None,
+            vec![ReviewType::Harm, ReviewType::Harm, ReviewType::Minority],
+            now(),
+        )
+        .unwrap();
+        assert_eq!(
+            proposal.required_reviews,
+            vec![ReviewType::Harm, ReviewType::Minority]
+        );
+
+        assert!(ObjectionType::Material.blocks_approval());
+        assert!(ObjectionType::MaterialHarm.blocks_approval());
+        assert!(ObjectionType::Consent.blocks_approval());
+        assert!(!ObjectionType::Process.blocks_approval());
+    }
+
+    #[test]
+    fn objection_creation_validation() {
+        let objector = human(2).principal;
+        assert!(ProposalObjection::new(
+            "o1",
+            "p1",
+            objector,
+            ObjectionType::MaterialHarm,
+            "harm",
+            vec!["evidence-1".to_owned()],
+            now(),
+        )
+        .is_ok());
+        assert!(matches!(
+            ProposalObjection::new(
+                "o1",
+                "p1",
+                objector,
+                ObjectionType::Consent,
+                "",
+                Vec::new(),
+                now()
+            ),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+    }
+
+    #[test]
+    fn objection_resolve_requires_reason_summary_and_independent_actor() {
+        let mut objection = ProposalObjection::new(
+            "o1",
+            "p1",
+            human(2).principal,
+            ObjectionType::Material,
+            "material issue",
+            Vec::new(),
+            now(),
+        )
+        .unwrap();
+        let proposer = human(1);
+        let independent = human(3);
+        let proposer_principal = human(1).principal;
+        assert!(matches!(
+            objection.resolve(&independent, proposer_principal, "fixed", now(), ""),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            objection.resolve(&independent, proposer_principal, "", now(), "reason"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        // The proposer cannot clear objections on their own proposal.
+        assert!(matches!(
+            objection.resolve(&proposer, proposer_principal, "fixed", now(), "reason"),
+            Err(GovernanceError::Unauthorized)
+        ));
+        objection
+            .resolve(&independent, proposer_principal, "fixed", now(), "reason")
+            .unwrap();
+        assert_eq!(objection.status, ObjectionStatus::Resolved);
+        assert_eq!(objection.resolution_summary.as_deref(), Some("fixed"));
+    }
+
+    #[test]
+    fn objection_withdraw_requires_the_objector() {
+        let objector = human(2);
+        let mut objection = ProposalObjection::new(
+            "o1",
+            "p1",
+            objector.principal,
+            ObjectionType::Clarity,
+            "unclear",
+            Vec::new(),
+            now(),
+        )
+        .unwrap();
+        assert!(matches!(
+            objection.withdraw(&human(3), now(), "withdraw"),
+            Err(GovernanceError::Unauthorized)
+        ));
+        objection.withdraw(&objector, now(), "withdrawn").unwrap();
+        assert_eq!(objection.status, ObjectionStatus::Withdrawn);
+    }
+
+    #[test]
+    fn review_creation_and_types() {
+        let review = ProposalReview::new(
+            "review-1",
+            "p1",
+            human(2).principal,
+            ReviewType::Harm,
+            ReviewStatus::Satisfied,
+            "no harm found",
+            vec!["assessment-1".to_owned()],
+            now(),
+        )
+        .unwrap();
+        assert_eq!(review.review_type, ReviewType::Harm);
+        assert_eq!(review.status, ReviewStatus::Satisfied);
+        assert_eq!(review.reviewer, human(2).principal);
     }
 }

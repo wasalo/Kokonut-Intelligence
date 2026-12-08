@@ -15,6 +15,8 @@ pub use actor::{ActorContext, ActorKind};
 pub use error::GovernanceError;
 pub use model::{
     Assignment, AssignmentStatus, AssignmentType, AuthorityDomain, AuthorityDomainStatus,
-    AuthorityLevel, Circle, CircleStatus, RecusalStatus, Role, RoleStatus, ScopeType, Tension,
-    TensionLink, TensionLinkKind, TensionStatus, TensionType,
+    AuthorityLevel, Circle, CircleStatus, ObjectionStatus, ObjectionType, Proposal,
+    ProposalApprovalGates, ProposalDecision, ProposalDecisionType, ProposalObjection,
+    ProposalReview, ProposalStatus, ProposalType, RecusalStatus, ReviewStatus, ReviewType, Role,
+    RoleStatus, ScopeType, Tension, TensionLink, TensionLinkKind, TensionStatus, TensionType,
 };

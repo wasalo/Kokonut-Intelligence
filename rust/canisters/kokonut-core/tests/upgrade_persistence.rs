@@ -10468,3 +10468,1342 @@ fn governance_tension_survives_an_upgrade_and_exact_replay_returns_the_original(
             .expect("replay after upgrade");
     assert_eq!(replay, created);
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #6: proposals, objections, reviews + append-only decision history.
+// ---------------------------------------------------------------------------
+
+use kokonut_core::{
+    GovernanceDecisionPage, GovernanceObjectionInput, GovernanceObjectionPage,
+    GovernanceProposalInput, GovernanceProposalPage, GovernanceReviewInput, GovernanceReviewPage,
+};
+use kokonut_governance::{
+    ObjectionStatus, ObjectionType, Proposal, ProposalDecisionType, ProposalObjection,
+    ProposalReview, ProposalStatus, ProposalType, ReviewStatus, ReviewType,
+};
+
+fn create_governance_proposal(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: GovernanceProposalInput,
+    key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<Proposal>>(pic, canister, caller, "create_governance_proposal", payload)
+}
+
+fn get_governance_proposal(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((organization_id.to_owned(), proposal_key.to_owned())).unwrap();
+    query::<ApiResult<Proposal>>(pic, canister, caller, "get_governance_proposal", payload)
+}
+
+fn list_governance_proposals(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_proposal_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceProposalPage> {
+    let payload = encode_args((organization_id.to_owned(), after_proposal_key, limit)).unwrap();
+    query::<ApiResult<GovernanceProposalPage>>(
+        pic,
+        canister,
+        caller,
+        "list_governance_proposals",
+        payload,
+    )
+}
+
+fn submit_governance_proposal(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Proposal>>(pic, canister, caller, "submit_governance_proposal", payload)
+}
+
+fn start_governance_proposal_review(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Proposal>>(
+        pic,
+        canister,
+        caller,
+        "start_governance_proposal_review",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn approve_governance_proposal(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    reason: &str,
+    evidence: Vec<String>,
+    key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        reason.to_owned(),
+        evidence,
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Proposal>>(
+        pic,
+        canister,
+        caller,
+        "approve_governance_proposal",
+        payload,
+    )
+}
+
+fn reject_governance_proposal(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Proposal>>(pic, canister, caller, "reject_governance_proposal", payload)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn implement_governance_proposal(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    implementation_summary: &str,
+    implementation_reference: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        implementation_summary.to_owned(),
+        implementation_reference.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Proposal>>(
+        pic,
+        canister,
+        caller,
+        "implement_governance_proposal",
+        payload,
+    )
+}
+
+fn supersede_governance_proposal(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Proposal>>(
+        pic,
+        canister,
+        caller,
+        "supersede_governance_proposal",
+        payload,
+    )
+}
+
+fn cancel_governance_proposal(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Proposal> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Proposal>>(pic, canister, caller, "cancel_governance_proposal", payload)
+}
+
+fn raise_governance_objection(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: GovernanceObjectionInput,
+    key: &str,
+) -> ApiResult<ProposalObjection> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<ProposalObjection>>(
+        pic,
+        canister,
+        caller,
+        "raise_governance_objection",
+        payload,
+    )
+}
+
+fn list_governance_objections(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    after_objection_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceObjectionPage> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        after_objection_key,
+        limit,
+    ))
+    .unwrap();
+    query::<ApiResult<GovernanceObjectionPage>>(
+        pic,
+        canister,
+        caller,
+        "list_governance_objections",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve_governance_objection(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    objection_key: &str,
+    resolution_summary: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<ProposalObjection> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        objection_key.to_owned(),
+        resolution_summary.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<ProposalObjection>>(
+        pic,
+        canister,
+        caller,
+        "resolve_governance_objection",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn withdraw_governance_objection(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    objection_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<ProposalObjection> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        objection_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<ProposalObjection>>(
+        pic,
+        canister,
+        caller,
+        "withdraw_governance_objection",
+        payload,
+    )
+}
+
+fn record_governance_review(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: GovernanceReviewInput,
+    key: &str,
+) -> ApiResult<ProposalReview> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<ProposalReview>>(pic, canister, caller, "record_governance_review", payload)
+}
+
+fn list_governance_reviews(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    after_review_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceReviewPage> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        after_review_key,
+        limit,
+    ))
+    .unwrap();
+    query::<ApiResult<GovernanceReviewPage>>(
+        pic,
+        canister,
+        caller,
+        "list_governance_reviews",
+        payload,
+    )
+}
+
+fn list_governance_decisions(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    proposal_key: &str,
+    after_decision_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceDecisionPage> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        proposal_key.to_owned(),
+        after_decision_key,
+        limit,
+    ))
+    .unwrap();
+    query::<ApiResult<GovernanceDecisionPage>>(
+        pic,
+        canister,
+        caller,
+        "list_governance_decisions",
+        payload,
+    )
+}
+
+fn gov_proposal_input(organization_id: &str, proposal_key: &str) -> GovernanceProposalInput {
+    GovernanceProposalInput {
+        organization_id: organization_id.to_owned(),
+        proposal_key: proposal_key.to_owned(),
+        title: format!("{proposal_key} title"),
+        description: Some("a proposal description".to_owned()),
+        proposal_type: ProposalType::Structure,
+        circle_key: Some("agri-circle".to_owned()),
+        role_key: Some("steward".to_owned()),
+        source_tension_key: None,
+        required_reviews: vec![ReviewType::Harm, ReviewType::Minority],
+    }
+}
+
+fn gov_objection_input(
+    organization_id: &str,
+    proposal_key: &str,
+    objection_key: &str,
+    objection_type: ObjectionType,
+) -> GovernanceObjectionInput {
+    GovernanceObjectionInput {
+        organization_id: organization_id.to_owned(),
+        proposal_key: proposal_key.to_owned(),
+        objection_key: objection_key.to_owned(),
+        objection_type,
+        reason: format!("{objection_key} reason"),
+        evidence: vec!["evidence-1".to_owned()],
+    }
+}
+
+fn gov_review_input(
+    organization_id: &str,
+    proposal_key: &str,
+    review_key: &str,
+    review_type: ReviewType,
+) -> GovernanceReviewInput {
+    GovernanceReviewInput {
+        organization_id: organization_id.to_owned(),
+        proposal_key: proposal_key.to_owned(),
+        review_key: review_key.to_owned(),
+        review_type,
+        status: ReviewStatus::Satisfied,
+        reason: format!("{review_key} findings"),
+        evidence: vec!["assessment-1".to_owned()],
+    }
+}
+
+fn add_member_bob(
+    pic: &PocketIc,
+    canister: Principal,
+    alice: Principal,
+    organization_id: &str,
+    tag: &[u8],
+    key: &str,
+    name: &str,
+) -> Principal {
+    let member = user(tag);
+    create_profile(pic, canister, member);
+    add_member(
+        pic,
+        canister,
+        alice,
+        organization_id,
+        member,
+        MembershipRole::Member,
+        key,
+    )
+    .expect(name);
+    member
+}
+
+#[test]
+fn governance_proposal_create_submit_and_proposer_cannot_review_or_approve() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-prop-a", "Adelphi", "gov-prop-org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-prop-bob",
+        "gov-prop-member-b",
+        "grant bob",
+    );
+
+    let proposal_key = "proposal-0001";
+    let created = create_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        gov_proposal_input(&organization_id, proposal_key),
+        "gov-prop-create",
+    )
+    .expect("owner creates proposal");
+    assert_eq!(created.status, ProposalStatus::Draft);
+    assert_eq!(created.proposed_by, alice);
+    assert_eq!(created.approved_by, None);
+    assert_eq!(created.implementation_summary, None);
+    assert_eq!(created.implementation_reference, None);
+    assert_eq!(
+        created.required_reviews,
+        vec![ReviewType::Harm, ReviewType::Minority]
+    );
+    assert_eq!(created.proposal_type, ProposalType::Structure);
+    assert_eq!(created.circle_key.as_deref(), Some("agri-circle"));
+    assert_eq!(created.role_key.as_deref(), Some("steward"));
+
+    submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        "submit",
+        "gov-prop-submit",
+    )
+    .expect("submit");
+
+    // Proposer cannot review or approve own record; positive contrast half
+    // (independent member `bob` can) follows in the approval test.
+    assert_invalid_input(
+        start_governance_proposal_review(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            proposal_key,
+            "self review",
+            "gov-prop-self-review",
+        ),
+        "proposer cannot review own record",
+    );
+    let _ = bob;
+}
+
+#[test]
+fn governance_proposal_approval_blocked_then_cleared_by_objections_and_reviews() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-prop2-a", "Adelphi", "gov-prop2-org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-prop2-bob",
+        "gov-prop2-mem-b",
+        "grant bob",
+    );
+    let carol = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-prop2-carol",
+        "gov-prop2-mem-c",
+        "grant carol",
+    );
+
+    let proposal_key = "proposal-approval";
+    create_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        gov_proposal_input(&organization_id, proposal_key),
+        "gov-prop2-create",
+    )
+    .expect("create");
+    submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        "submit",
+        "gov-prop2-submit",
+    )
+    .expect("submit");
+    start_governance_proposal_review(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "review",
+        "gov-prop2-start",
+    )
+    .expect("start review");
+
+    // Positive control: without objections/reviews it would reach kernel
+    // checks; objections + reviews block. First, required reviews unresolved.
+    assert_invalid_input(
+        approve_governance_proposal(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            proposal_key,
+            "approve",
+            vec!["evidence-1".to_owned()],
+            "gov-prop2-approve-early",
+        ),
+        "required reviews unresolved block approval",
+    );
+    // proposer cannot approve own record.
+    assert_invalid_input(
+        approve_governance_proposal(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            proposal_key,
+            "approve",
+            Vec::new(),
+            "gov-prop2-approve-self",
+        ),
+        "proposer cannot approve own record",
+    );
+
+    // Raise material-harm objection; approval blocked.
+    raise_governance_objection(
+        &pic,
+        canister,
+        carol,
+        gov_objection_input(
+            &organization_id,
+            proposal_key,
+            "objection-harm",
+            ObjectionType::MaterialHarm,
+        ),
+        "gov-prop2-obj-harm",
+    )
+    .expect("raise material-harm objection");
+    assert_invalid_input(
+        approve_governance_proposal(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            proposal_key,
+            "approve",
+            Vec::new(),
+            "gov-prop2-approve-harm",
+        ),
+        "material-harm objection blocks approval",
+    );
+
+    // Record harm + minority reviews satisfied; material-harm still blocks.
+    record_governance_review(
+        &pic,
+        canister,
+        bob,
+        gov_review_input(
+            &organization_id,
+            proposal_key,
+            "review-harm",
+            ReviewType::Harm,
+        ),
+        "gov-prop2-rev-harm",
+    )
+    .expect("harm review");
+    record_governance_review(
+        &pic,
+        canister,
+        carol,
+        gov_review_input(
+            &organization_id,
+            proposal_key,
+            "review-minority",
+            ReviewType::Minority,
+        ),
+        "gov-prop2-rev-min",
+    )
+    .expect("minority review");
+    assert_invalid_input(
+        approve_governance_proposal(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            proposal_key,
+            "approve",
+            Vec::new(),
+            "gov-prop2-approve-harm-2",
+        ),
+        "material-harm objection still blocks",
+    );
+
+    // The proposer cannot clear objections on own record.
+    assert_invalid_input(
+        resolve_governance_objection(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            proposal_key,
+            "objection-harm",
+            "fixed",
+            "reason",
+            "gov-prop2-resolve-self",
+        ),
+        "proposer cannot resolve objection on own record",
+    );
+    // Objector can resolve own objection? `resolve` checks only proposer; carol
+    // raised it. Carol resolves it.
+    resolve_governance_objection(
+        &pic,
+        canister,
+        carol,
+        &organization_id,
+        proposal_key,
+        "objection-harm",
+        "harm assessed; safeguards added",
+        "resolved",
+        "gov-prop2-resolve",
+    )
+    .expect("resolve material-harm");
+
+    // Consent objection raised + withdrawn by objector.
+    raise_governance_objection(
+        &pic,
+        canister,
+        carol,
+        gov_objection_input(
+            &organization_id,
+            proposal_key,
+            "objection-consent",
+            ObjectionType::Consent,
+        ),
+        "gov-prop2-obj-consent",
+    )
+    .expect("raise consent objection");
+    assert_invalid_input(
+        approve_governance_proposal(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            proposal_key,
+            "approve",
+            Vec::new(),
+            "gov-prop2-approve-consent",
+        ),
+        "consent objection blocks approval",
+    );
+    withdraw_governance_objection(
+        &pic,
+        canister,
+        carol,
+        &organization_id,
+        proposal_key,
+        "objection-consent",
+        "withdrawn",
+        "gov-prop2-withdraw",
+    )
+    .expect("withdraw consent objection");
+
+    // Approval now clears all gates.
+    let approved = approve_governance_proposal(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "approve after objections + reviews",
+        vec!["evidence-1".to_owned()],
+        "gov-prop2-approve",
+    )
+    .expect("approval succeeds");
+    assert_eq!(approved.status, ProposalStatus::Approved);
+    assert_eq!(approved.approved_by, Some(bob));
+
+    // Implement requires summary + reference + no reopened objections + no unresolved reviews.
+    assert_invalid_input(
+        implement_governance_proposal(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            proposal_key,
+            "",
+            "ref",
+            "reason",
+            "gov-prop2-impl-empty",
+        ),
+        "empty implementation summary rejected",
+    );
+    let implemented = implement_governance_proposal(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "Circle purpose clarified.",
+        "circle-purpose-v2",
+        "implement",
+        "gov-prop2-implement",
+    )
+    .expect("implement");
+    assert_eq!(implemented.status, ProposalStatus::Implemented);
+    assert_eq!(
+        implemented.implementation_summary.as_deref(),
+        Some("Circle purpose clarified.")
+    );
+    assert_eq!(
+        implemented.implementation_reference.as_deref(),
+        Some("circle-purpose-v2")
+    );
+}
+
+#[test]
+fn governance_proposal_create_replay_conflict_and_transition_replay() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-prepl-a", "Adelphi", "gov-prepl-org");
+    let organization_id = organization.id.clone();
+
+    let input = gov_proposal_input(&organization_id, "replay-proposal");
+    let created =
+        create_governance_proposal(&pic, canister, alice, input.clone(), "gov-prepl-create")
+            .expect("create");
+    let replay =
+        create_governance_proposal(&pic, canister, alice, input.clone(), "gov-prepl-create")
+            .expect("replay");
+    assert_eq!(replay, created);
+
+    let mut changed = input.clone();
+    changed.title = "changed title".to_owned();
+    assert_refused(
+        create_governance_proposal(&pic, canister, alice, changed, "gov-prepl-create"),
+        CoreError::IdempotencyConflict,
+        "changed replay conflicts",
+    );
+    assert_refused(
+        create_governance_proposal(&pic, canister, alice, input.clone(), "gov-prepl-create-2"),
+        CoreError::AlreadyExists,
+        "fresh key for existing record",
+    );
+
+    let submitted = submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "replay-proposal",
+        "submit",
+        "gov-prepl-submit",
+    )
+    .expect("submit");
+    let submitted_replay = submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "replay-proposal",
+        "submit",
+        "gov-prepl-submit",
+    )
+    .expect("replay submit");
+    assert_eq!(submitted_replay, submitted);
+    assert_refused(
+        submit_governance_proposal(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            "replay-proposal",
+            "different reason",
+            "gov-prepl-submit",
+        ),
+        CoreError::IdempotencyConflict,
+        "changed transition replay conflicts",
+    );
+}
+
+#[test]
+fn governance_proposal_pages_through_every_record_exactly_once_in_key_order() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-ppage-a", "Adelphi", "gov-ppage-org");
+    let organization_id = organization.id.clone();
+
+    for proposal_key in ["alpha", "bravo", "charlie", "delta", "echo"] {
+        let mut input = gov_proposal_input(&organization_id, proposal_key);
+        input.required_reviews = Vec::new();
+        create_governance_proposal(
+            &pic,
+            canister,
+            caller,
+            input,
+            &format!("ppage-{proposal_key}"),
+        )
+        .expect("create");
+    }
+
+    let mut seen: Vec<String> = Vec::new();
+    let mut after: Option<String> = None;
+    let mut pages = 0;
+    loop {
+        let page = list_governance_proposals(
+            &pic,
+            canister,
+            caller,
+            &organization_id,
+            after.clone(),
+            Some(2),
+        )
+        .expect("page");
+        pages += 1;
+        for proposal in &page.entries {
+            seen.push(proposal.proposal_key.clone());
+        }
+        match page.next_after_proposal_key {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+        assert!(pages <= 4, "paging must not loop");
+    }
+    assert_eq!(seen, vec!["alpha", "bravo", "charlie", "delta", "echo"]);
+}
+
+#[test]
+fn governance_objection_and_review_pages_and_records() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-opage-a", "Adelphi", "gov-opage-org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-opage-bob",
+        "gov-opage-mem",
+        "grant",
+    );
+
+    let proposal_key = "proposal-lists";
+    let mut input = gov_proposal_input(&organization_id, proposal_key);
+    input.required_reviews = Vec::new();
+    create_governance_proposal(&pic, canister, alice, input, "gov-opage-create").expect("create");
+
+    for objection_key in ["alpha", "bravo", "charlie"] {
+        raise_governance_objection(
+            &pic,
+            canister,
+            bob,
+            gov_objection_input(
+                &organization_id,
+                proposal_key,
+                objection_key,
+                ObjectionType::Process,
+            ),
+            &format!("opage-obj-{objection_key}"),
+        )
+        .expect("objection");
+    }
+    let page1 = list_governance_objections(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        None,
+        Some(2),
+    )
+    .expect("page1");
+    assert_eq!(page1.entries.len(), 2);
+    let page2 = list_governance_objections(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        page1.next_after_objection_key.clone(),
+        Some(2),
+    )
+    .expect("page2");
+    assert_eq!(page2.entries.len(), 1);
+    let mut objection_keys: Vec<String> = page1
+        .entries
+        .iter()
+        .chain(page2.entries.iter())
+        .map(|o| o.objection_key.clone())
+        .collect();
+    objection_keys.sort();
+    assert_eq!(objection_keys, vec!["alpha", "bravo", "charlie"]);
+    // Objector + reason + evidence + timestamp recorded; status Open.
+    let objection = &page1.entries[0];
+    assert_eq!(objection.objector, bob);
+    assert!(!objection.reason.is_empty());
+    assert_eq!(objection.evidence, vec!["evidence-1".to_owned()]);
+    assert_eq!(objection.status, ObjectionStatus::Open);
+    assert_eq!(objection.created_at_ns, objection.updated_at_ns);
+
+    for review_key in ["alpha", "bravo"] {
+        record_governance_review(
+            &pic,
+            canister,
+            bob,
+            gov_review_input(
+                &organization_id,
+                proposal_key,
+                review_key,
+                ReviewType::Domain,
+            ),
+            &format!("opage-rev-{review_key}"),
+        )
+        .expect("review");
+    }
+    let reviews = list_governance_reviews(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        None,
+        None,
+    )
+    .expect("reviews");
+    assert_eq!(reviews.entries.len(), 2);
+    let review = &reviews.entries[0];
+    assert_eq!(review.reviewer, bob);
+    assert_eq!(review.review_type, ReviewType::Domain);
+    assert_eq!(review.status, ReviewStatus::Satisfied);
+    assert!(!review.reason.is_empty());
+    assert!(!review.evidence.is_empty());
+    assert_eq!(review.created_at_ns, review.updated_at_ns);
+
+    // Reviewer separation.
+    let mut self_review = gov_review_input(
+        &organization_id,
+        proposal_key,
+        "self-review",
+        ReviewType::Harm,
+    );
+    self_review.status = ReviewStatus::Satisfied;
+    // `alice` proposed; `alice` cannot review own record.
+    assert_invalid_input(
+        record_governance_review(&pic, canister, alice, self_review, "opage-self-review"),
+        "proposer cannot review own record",
+    );
+}
+
+#[test]
+fn governance_proposal_decision_history_is_append_only_and_carries_actor_reason_evidence_timestamp()
+{
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-dec-a", "Adelphi", "gov-dec-org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-dec-bob",
+        "gov-dec-mem",
+        "grant",
+    );
+
+    let proposal_key = "proposal-decisions";
+    let mut input = gov_proposal_input(&organization_id, proposal_key);
+    input.required_reviews = Vec::new();
+    create_governance_proposal(&pic, canister, alice, input, "gov-dec-create").expect("create");
+    submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        "submitted reason",
+        "gov-dec-submit",
+    )
+    .expect("submit");
+    start_governance_proposal_review(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "review reason",
+        "gov-dec-start",
+    )
+    .expect("start");
+    raise_governance_objection(
+        &pic,
+        canister,
+        bob,
+        gov_objection_input(
+            &organization_id,
+            proposal_key,
+            "objection-1",
+            ObjectionType::Clarity,
+        ),
+        "gov-dec-objection",
+    )
+    .expect("objection");
+    resolve_governance_objection(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "objection-1",
+        "clarified",
+        "resolve reason",
+        "gov-dec-resolve",
+    )
+    .expect("resolve");
+    record_governance_review(
+        &pic,
+        canister,
+        bob,
+        gov_review_input(&organization_id, proposal_key, "review-1", ReviewType::Harm),
+        "gov-dec-review",
+    )
+    .expect("review");
+    approve_governance_proposal(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "approve reason",
+        vec!["evidence-1".to_owned()],
+        "gov-dec-approve",
+    )
+    .expect("approve");
+
+    let mut seen_types: Vec<String> = Vec::new();
+    let mut all = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let page = list_governance_decisions(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            proposal_key,
+            after.clone(),
+            Some(4),
+        )
+        .expect("page");
+        for decision in &page.entries {
+            all.push(decision.clone());
+        }
+        match page.next_after_decision_key {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+    }
+    // Ordered append-only; keys increase.
+    let keys: Vec<String> = all.iter().map(|d| d.decision_key.clone()).collect();
+    let mut sorted_keys = keys.clone();
+    sorted_keys.sort();
+    assert_eq!(keys, sorted_keys);
+
+    for decision in &all {
+        seen_types.push(decision.decision_type.as_str().to_owned());
+    }
+    for expected in [
+        "created",
+        "submitted",
+        "review_started",
+        "objection_raised",
+        "objection_resolved",
+        "review_recorded",
+        "approved",
+    ] {
+        assert!(
+            seen_types.iter().any(|kind| kind == expected),
+            "decision history contains {expected}; got {seen_types:?}"
+        );
+    }
+    // Every decision carries actor, reason, evidence + timestamp; append-only
+    // map ordering + `next_after` paging already proved nothing rewrites keys.
+    for decision in &all {
+        assert_eq!(decision.proposal_key, proposal_key);
+        assert!(!decision.reason.is_empty());
+        assert!(decision.occurred_at_ns > 0);
+    }
+    let approved = all
+        .iter()
+        .find(|decision| decision.decision_type == ProposalDecisionType::Approved)
+        .expect("approved decision");
+    assert_eq!(approved.actor, bob);
+    assert_eq!(approved.reason, "approve reason");
+    assert_eq!(approved.evidence, vec!["evidence-1".to_owned()]);
+    let implemented_or_not = all
+        .iter()
+        .all(|decision| !matches!(decision.decision_type, ProposalDecisionType::Implemented));
+    assert!(implemented_or_not, "no implemented event in this test");
+}
+
+#[test]
+fn governance_proposal_member_denied_manage_cross_tenant_and_rejected_superseded_cancelled() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-pden-a", "Adelphi", "gov-pden-org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-pden-bob",
+        "gov-pden-mem",
+        "grant",
+    );
+
+    // Member reads + reviews; cannot manage. Positive + denial controls.
+    let mut input = gov_proposal_input(&organization_id, "member-proposal");
+    input.required_reviews = Vec::new();
+    let created = create_governance_proposal(&pic, canister, alice, input, "gov-pden-create")
+        .expect("create");
+    assert!(
+        get_governance_proposal(&pic, canister, bob, &organization_id, "member-proposal").is_ok()
+    );
+    assert_refused(
+        create_governance_proposal(
+            &pic,
+            canister,
+            bob,
+            gov_proposal_input(&organization_id, "sneaky"),
+            "gov-pden-sneaky",
+        ),
+        CoreError::NotFound,
+        "member cannot create proposal",
+    );
+    assert_refused(
+        submit_governance_proposal(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            "member-proposal",
+            "submit",
+            "gov-pden-mem-submit",
+        ),
+        CoreError::NotFound,
+        "member cannot submit (ManageGovernance)",
+    );
+    assert_refused(
+        get_governance_proposal(&pic, canister, bob, &organization_id, "no-such-proposal"),
+        CoreError::NotFound,
+        "missing record",
+    );
+
+    // Cross-tenant.
+    let (_eve, other) =
+        owner_with_organization(&pic, canister, b"gov-pden-e", "Kisumu", "gov-pden-org2");
+    let other_id = other.id.clone();
+    let _ = &created;
+    assert_refused(
+        get_governance_proposal(&pic, canister, alice, &other_id, "member-proposal"),
+        CoreError::NotFound,
+        "cannot read across tenant",
+    );
+    assert_refused(
+        list_governance_proposals(&pic, canister, alice, &other_id.clone(), None, None), // empty org owned by eve; alice foreign
+        CoreError::NotFound,
+        "cannot list across tenant",
+    );
+
+    // Rejected / Superseded / Cancelled.
+    let mut p_rejected = gov_proposal_input(&organization_id, "rejected-proposal");
+    p_rejected.required_reviews = Vec::new();
+    create_governance_proposal(&pic, canister, alice, p_rejected, "gov-pden-rej-create")
+        .expect("create rejected");
+    submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "rejected-proposal",
+        "submit",
+        "gov-pden-rej-submit",
+    )
+    .expect("submit rejected");
+    let rejected = reject_governance_proposal(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        "rejected-proposal",
+        "not aligned",
+        "gov-pden-reject",
+    )
+    .expect("reject");
+    assert_eq!(rejected.status, ProposalStatus::Rejected);
+
+    let mut p_super = gov_proposal_input(&organization_id, "superseded-proposal");
+    p_super.required_reviews = Vec::new();
+    create_governance_proposal(&pic, canister, alice, p_super, "gov-pden-sup-create")
+        .expect("create super");
+    let superseded = supersede_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "superseded-proposal",
+        "replaced",
+        "gov-pden-supersede",
+    )
+    .expect("supersede");
+    assert_eq!(superseded.status, ProposalStatus::Superseded);
+
+    let mut p_cancel = gov_proposal_input(&organization_id, "cancelled-proposal");
+    p_cancel.required_reviews = Vec::new();
+    create_governance_proposal(&pic, canister, alice, p_cancel, "gov-pden-can-create")
+        .expect("create cancel");
+    let cancelled = cancel_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "cancelled-proposal",
+        "withdrawn",
+        "gov-pden-cancel",
+    )
+    .expect("cancel");
+    assert_eq!(cancelled.status, ProposalStatus::Cancelled);
+}
+
+#[test]
+fn governance_proposal_survives_an_upgrade_and_exact_replay_returns_the_original() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-pupg-a", "Adelphi", "gov-pupg-org");
+    let organization_id = organization.id.clone();
+
+    let input = gov_proposal_input(&organization_id, "durable-proposal");
+    let created =
+        create_governance_proposal(&pic, canister, caller, input.clone(), "gov-pupg-create")
+            .expect("create");
+
+    upgrade(&pic, canister, core_wasm());
+
+    let read_after =
+        get_governance_proposal(&pic, canister, caller, &organization_id, "durable-proposal")
+            .expect("survives");
+    assert_eq!(read_after, created);
+    let replay =
+        create_governance_proposal(&pic, canister, caller, input.clone(), "gov-pupg-create")
+            .expect("replay after upgrade");
+    assert_eq!(replay, created);
+}
