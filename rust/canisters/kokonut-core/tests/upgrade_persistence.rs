@@ -11807,3 +11807,129 @@ fn governance_proposal_survives_an_upgrade_and_exact_replay_returns_the_original
             .expect("replay after upgrade");
     assert_eq!(replay, created);
 }
+
+// Phase 5 PR #7: canister tension submission + triage required by the screen.
+
+fn submit_governance_tension(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    tension_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Tension> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        tension_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Tension>>(pic, canister, caller, "submit_governance_tension", payload)
+}
+
+fn triage_governance_tension(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    tension_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Tension> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        tension_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Tension>>(pic, canister, caller, "triage_governance_tension", payload)
+}
+
+#[test]
+fn governance_tension_submission_and_triage_transitions() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-ttrans-a", "Adelphi", "gov-ttrans-org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-ttrans-bob",
+        "gov-ttrans-mem",
+        "grant",
+    );
+
+    let created = create_governance_tension(
+        &pic,
+        canister,
+        alice,
+        gov_tension_input(&organization_id, "trans-tension", alice),
+        "gov-ttrans-create",
+    )
+    .expect("create");
+    assert_eq!(created.status, TensionStatus::Draft);
+
+    let submitted = submit_governance_tension(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "trans-tension",
+        "submit for triage",
+        "gov-ttrans-submit",
+    )
+    .expect("submit");
+    assert_eq!(submitted.status, TensionStatus::Submitted);
+
+    // Submission/triage separation + replay + denials.
+    assert!(submit_governance_tension(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "trans-tension",
+        "submit again",
+        "gov-ttrans-submit-2"
+    )
+    .is_err());
+    let replay = submit_governance_tension(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "trans-tension",
+        "submit for triage",
+        "gov-ttrans-submit",
+    )
+    .expect("replay");
+    assert_eq!(replay, submitted);
+
+    let triaged = triage_governance_tension(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        "trans-tension",
+        "triage complete",
+        "gov-ttrans-triage",
+    )
+    .expect("triage");
+    assert_eq!(triaged.status, TensionStatus::Triaged);
+    // Triage on a triaged tension is refused.
+    assert!(triage_governance_tension(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        "trans-tension",
+        "again",
+        "gov-ttrans-triage-2"
+    )
+    .is_err());
+}

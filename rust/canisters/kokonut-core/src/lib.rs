@@ -1816,6 +1816,138 @@ fn list_governance_roles(
     })
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceTensionTransitionReceipt {
+    organization_id: String,
+    tension_key: String,
+    reason: String,
+    result: Tension,
+}
+
+#[update]
+fn submit_governance_tension(
+    organization_id: String,
+    tension_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Tension> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_tension_submit", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceTensionTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.tension_key != tension_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = governance_tension_key(&organization_id, &tension_key);
+    let stored = GOVERNANCE_TENSIONS
+        .with(|tensions| tensions.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let mut tension: Tension = decode(&stored.0)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    tension
+        .submit(&actor, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = tension.clone();
+    let bytes = encode_record(&tension)?;
+    GOVERNANCE_TENSIONS.with(|tensions| {
+        tensions.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    let receipt_bytes = encode_record(&GovernanceTensionTransitionReceipt {
+        organization_id: organization_id.clone(),
+        tension_key: tension_key.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "governance_tension_submitted",
+        AuditSubject::tension(format!("{organization_id}/{tension_key}")),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn triage_governance_tension(
+    organization_id: String,
+    tension_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Tension> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_tension_triage", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceTensionTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.tension_key != tension_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = governance_tension_key(&organization_id, &tension_key);
+    let stored = GOVERNANCE_TENSIONS
+        .with(|tensions| tensions.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let mut tension: Tension = decode(&stored.0)?;
+    let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
+    let now = api::time();
+    tension
+        .triage(&actor, now, &reason)
+        .map_err(governance_transition_error)?;
+    let result = tension.clone();
+    let bytes = encode_record(&tension)?;
+    GOVERNANCE_TENSIONS.with(|tensions| {
+        tensions.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    let receipt_bytes = encode_record(&GovernanceTensionTransitionReceipt {
+        organization_id: organization_id.clone(),
+        tension_key: tension_key.clone(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "governance_tension_triaged",
+        AuditSubject::tension(format!("{organization_id}/{tension_key}")),
+        now,
+    )?;
+    Ok(result)
+}
+
 // ---------------------------------------------------------------------------
 // Phase 5 PR #4: durable governance assignments + authority domains.
 //

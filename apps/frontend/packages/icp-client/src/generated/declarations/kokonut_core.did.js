@@ -1392,6 +1392,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultProposal],
         [],
       ),
+    'submit_governance_tension' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultTension],
+        [],
+      ),
     'submit_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
@@ -1400,6 +1405,11 @@ export const idlFactory = ({ IDL }) => {
     'supersede_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
+        [],
+      ),
+    'triage_governance_tension' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultTension],
         [],
       ),
     'verify_attestation_chain' : IDL.Func(

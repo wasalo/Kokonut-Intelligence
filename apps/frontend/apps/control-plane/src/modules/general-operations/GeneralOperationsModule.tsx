@@ -10,6 +10,7 @@ import { FarmRegistryPage } from "./FarmRegistryPage";
 import { LocationSetupPage } from "./LocationSetupPage";
 import { ObservationPage } from "./ObservationPage";
 import { OrganizationAdminPage } from "./OrganizationAdminPage";
+import { GovernanceScreen } from "./GovernanceScreen";
 import "./app.css";
 
 const navigation: NavigationItem[] = [
@@ -23,6 +24,7 @@ const navigation: NavigationItem[] = [
   { to: "/ops/insights", label: "Insights and analysis" },
   { to: "/ops/administration", label: "Administration" },
   { to: "/ops/organizations", label: "Organizations" },
+  { to: "/ops/governance", label: "Governance" },
   { to: "/ops/registry", label: "Farm registry" },
   { to: "/ops/observations", label: "Observations" },
 ];
@@ -117,6 +119,7 @@ export function GeneralOperationsModule() {
           path="administration"
           element={<LocationSetupPage />}
         />
+        <Route path="governance" element={<GovernanceScreen />} />
         <Route
           path="organizations"
           element={<OrganizationAdminPage />}

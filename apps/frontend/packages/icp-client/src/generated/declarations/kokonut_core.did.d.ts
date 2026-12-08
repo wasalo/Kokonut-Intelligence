@@ -1219,6 +1219,10 @@ export interface _SERVICE {
     [string, string, string, string],
     ResultProposal
   >,
+  'submit_governance_tension' : ActorMethod<
+    [string, string, string, string],
+    ResultTension
+  >,
   'submit_observation' : ActorMethod<
     [string, string, string],
     ResultObservation
@@ -1226,6 +1230,10 @@ export interface _SERVICE {
   'supersede_governance_proposal' : ActorMethod<
     [string, string, string, string],
     ResultProposal
+  >,
+  'triage_governance_tension' : ActorMethod<
+    [string, string, string, string],
+    ResultTension
   >,
   'verify_attestation_chain' : ActorMethod<[], ResultAttestationChainConfig>,
   'verify_metric_value' : ActorMethod<
