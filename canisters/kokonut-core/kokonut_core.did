@@ -376,6 +376,16 @@ type PublicMetricValue = record {
   reviewed_at_ns : nat64;
 };
 
+type AttestationSignerView = record {
+  chain_id : nat64;
+  key_name : text;
+  derivation_path : vec blob;
+  public_key : blob;
+  address : text;
+  pending_intent_id : opt text;
+  updated_at_ns : nat64;
+};
+
 type AttestationChainConfigInput = record {
   chain_id : nat64;
   rpc_url : text;
@@ -466,6 +476,7 @@ type ResultMetricValue = variant { Ok : MetricValue; Err : CoreError };
 type ResultMetricValuePage = variant { Ok : MetricValuePage; Err : CoreError };
 type ResultPublicMetricValue = variant { Ok : PublicMetricValue; Err : CoreError };
 type ResultAttestationChainConfig = variant { Ok : AttestationChainConfig; Err : CoreError };
+type ResultAttestationSignerView = variant { Ok : AttestationSignerView; Err : CoreError };
 type ResultMetricAttestationIntent = variant { Ok : MetricAttestationIntent; Err : CoreError };
 type ResultMetricAttestationIntentPage = variant { Ok : MetricAttestationIntentPage; Err : CoreError };
 
@@ -532,6 +543,7 @@ service : {
   verify_metric_value : (text, text, text, text) -> (ResultMetricValue);
   get_public_metric_value : (text, text) -> (ResultPublicMetricValue) query;
   configure_attestation_chain : (AttestationChainConfigInput) -> (ResultAttestationChainConfig);
+  get_attestation_signer : () -> (ResultAttestationSignerView);
   get_attestation_chain_config : () -> (ResultAttestationChainConfig) query;
   verify_attestation_chain : () -> (ResultAttestationChainConfig);
   request_metric_attestation : (MetricAttestationRequest, text) -> (ResultMetricAttestationIntent);

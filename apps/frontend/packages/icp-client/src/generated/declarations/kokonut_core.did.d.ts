@@ -50,6 +50,15 @@ export interface AttestationChainConfigInput {
   'resolver_address' : string,
 }
 export type AttestationIntentStatus = { 'Approved' : null };
+export interface AttestationSignerView {
+  'public_key' : Uint8Array,
+  'derivation_path' : Array<Uint8Array>,
+  'updated_at_ns' : bigint,
+  'chain_id' : bigint,
+  'address' : string,
+  'key_name' : string,
+  'pending_intent_id' : [] | [string],
+}
 export interface AuditEntry {
   'action' : string,
   'actor' : Principal,
@@ -402,6 +411,8 @@ export interface RecoveryPolicy {
 }
 export type ResultAttestationChainConfig = { 'Ok' : AttestationChainConfig } |
   { 'Err' : CoreError };
+export type ResultAttestationSignerView = { 'Ok' : AttestationSignerView } |
+  { 'Err' : CoreError };
 export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
@@ -533,6 +544,7 @@ export interface _SERVICE {
     [],
     ResultAttestationChainConfig
   >,
+  'get_attestation_signer' : ActorMethod<[], ResultAttestationSignerView>,
   'get_my_attestation_intent' : ActorMethod<
     [string, string],
     ResultMetricAttestationIntent

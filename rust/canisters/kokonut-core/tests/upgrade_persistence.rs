@@ -19,8 +19,9 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use evm_rpc_types::{MultiRpcResult, RpcError, ValidationError};
 use kokonut_attestation::{
-    encode_hex_bytes, metric_schema_uid, AttestationContext as ClaimContext, EligibleMetricClaim,
-    EvmAddress, MetricClaimInput, PreparedMetricAttestation, SchemaUid, METRIC_SCHEMA_TEXT,
+    encode_hex_bytes, keccak256, metric_schema_uid, AttestationContext as ClaimContext,
+    EligibleMetricClaim, EvmAddress, MetricClaimInput, PreparedMetricAttestation, SchemaUid,
+    METRIC_SCHEMA_TEXT,
 };
 use kokonut_core::observation::{
     sha256_hex, EncryptedObservationInput, EncryptedObservationPayload, Observation,
@@ -29,13 +30,13 @@ use kokonut_core::observation::{
 use kokonut_core::recovery::RecoveryPolicy;
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
-    AttestationChainConfig, AttestationChainConfigInput, AttestationIntentStatus, CoreError,
-    FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup, LocationFarmSetupInput, LocationPage,
-    LossRateInput, Membership, MembershipPage, MembershipRole, MetricAttestationIntent,
-    MetricAttestationIntentPage, MetricAttestationRequest, MetricComputationRequest,
-    MetricDefinition, MetricInput, MetricInputPayload, MetricUnit, MetricValue, MetricValuePage,
-    MetricValueStatus, Organization, OrganizationPage, Profile, PublicMetricValue, SourceRecordRef,
-    StorageState, VetKeyConfig, VetKeyPolicyView,
+    AttestationChainConfig, AttestationChainConfigInput, AttestationIntentStatus,
+    AttestationSignerView, CoreError, FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup,
+    LocationFarmSetupInput, LocationPage, LossRateInput, Membership, MembershipPage,
+    MembershipRole, MetricAttestationIntent, MetricAttestationIntentPage, MetricAttestationRequest,
+    MetricComputationRequest, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
+    MetricValue, MetricValuePage, MetricValueStatus, Organization, OrganizationPage, Profile,
+    PublicMetricValue, SourceRecordRef, StorageState, VetKeyConfig, VetKeyPolicyView,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -4105,6 +4106,28 @@ fn successful_chain_replies() -> Vec<MultiRpcResult<String>> {
     ]
 }
 
+fn get_attestation_signer(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+) -> ApiResult<AttestationSignerView> {
+    update::<ApiResult<AttestationSignerView>>(
+        pic,
+        canister,
+        caller,
+        "get_attestation_signer",
+        unit_args(),
+    )
+}
+
+fn expected_ethereum_address(public_key: &[u8]) -> String {
+    use k256::elliptic_curve::sec1::ToSec1Point;
+    let key = k256::PublicKey::from_sec1_bytes(public_key).unwrap();
+    let point = key.to_sec1_point(false);
+    let digest = keccak256(&point.as_bytes()[1..]);
+    format!("0x{}", encode_hex_bytes(&digest[12..]))
+}
+
 fn set_test_controller(pic: &PocketIc, canister: Principal, tag: &[u8]) -> Principal {
     let current = pic.get_controllers(canister)[0];
     let controller = user(tag);
@@ -6473,6 +6496,80 @@ fn metric_review_and_public_projection_survive_an_upgrade() {
         )
         .expect("the review receipt survives the upgrade"),
         verified
+    );
+}
+
+#[test]
+fn attestation_signer_requires_a_verified_chain_and_a_controller() {
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, core_wasm());
+    let controller = set_test_controller(&pic, canister, b"attestation-signer-controller");
+    let alice = user(b"attestation-signer-alice");
+    create_profile(&pic, canister, alice);
+
+    assert_refused(
+        get_attestation_signer(&pic, canister, controller),
+        CoreError::NotFound,
+        "no signer exists before chain configuration",
+    );
+    let rpc = install_mock_evm_rpc(&pic, successful_chain_replies());
+    configure_attestation_chain(&pic, canister, controller, attestation_chain_input(rpc))
+        .expect("configure the chain");
+    assert_refused(
+        get_attestation_signer(&pic, canister, controller),
+        CoreError::InvalidInput("attestation chain is not verified".to_owned()),
+        "the signer is unavailable until the chain is verified",
+    );
+    verify_attestation_chain(&pic, canister, controller).expect("verify the chain");
+    assert_refused(
+        get_attestation_signer(&pic, canister, alice),
+        CoreError::NotFound,
+        "a non-controller cannot read the signer",
+    );
+}
+
+#[test]
+fn attestation_signer_address_is_threshold_derived_and_survives_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, wasm.clone());
+    let controller = set_test_controller(&pic, canister, b"attestation-signer-success-controller");
+    let rpc = install_mock_evm_rpc(&pic, successful_chain_replies());
+    configure_attestation_chain(&pic, canister, controller, attestation_chain_input(rpc))
+        .expect("configure the chain");
+    verify_attestation_chain(&pic, canister, controller).expect("verify the chain");
+
+    let signer =
+        get_attestation_signer(&pic, canister, controller).expect("derive the threshold signer");
+    assert_eq!(signer.chain_id, 42_220);
+    assert_eq!(signer.key_name, "test_key_1");
+    assert_eq!(
+        signer.derivation_path,
+        vec![
+            b"kokonut-attestation-v1".to_vec(),
+            42_220_u64.to_be_bytes().to_vec(),
+        ]
+    );
+    assert_eq!(signer.public_key.len(), 33);
+    assert_eq!(signer.address.len(), 42);
+    assert_eq!(
+        signer.address,
+        expected_ethereum_address(&signer.public_key),
+        "the address is the last 20 bytes of keccak(uncompressed public key)"
+    );
+    assert_eq!(signer.pending_intent_id, None);
+    assert_eq!(
+        get_attestation_signer(&pic, canister, controller).expect("the cached signer is stable"),
+        signer
+    );
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+
+    assert_eq!(
+        get_attestation_signer(&pic, canister, controller)
+            .expect("the signer survives the upgrade"),
+        signer
     );
 }
 

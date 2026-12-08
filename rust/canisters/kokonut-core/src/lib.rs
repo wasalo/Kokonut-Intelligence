@@ -5,8 +5,8 @@ use candid::{CandidType, Principal};
 use evm_rpc_types::{ConsensusStrategy, MultiRpcResult, RpcApi, RpcConfig, RpcServices};
 use ic_cdk::call::Call;
 use ic_cdk::management_canister::{
-    cost_vetkd_derive_key, vetkd_derive_key, vetkd_public_key, VetKDCurve, VetKDDeriveKeyArgs,
-    VetKDKeyId, VetKDPublicKeyArgs,
+    cost_vetkd_derive_key, ecdsa_public_key, vetkd_derive_key, vetkd_public_key, EcdsaCurve,
+    EcdsaKeyId, EcdsaPublicKeyArgs, VetKDCurve, VetKDDeriveKeyArgs, VetKDKeyId, VetKDPublicKeyArgs,
 };
 use ic_cdk::{api, query, update};
 use ic_stable_structures::{
@@ -14,6 +14,7 @@ use ic_stable_structures::{
     storable::Bound,
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
+use k256::elliptic_curve::sec1::ToSec1Point;
 use kokonut_attestation::{
     decode_hex_bytes, encode_hex_bytes, keccak256, metric_schema_uid, AttestationContext,
     AttestationError, EligibleMetricClaim, EvmAddress, MetricClaimInput, PreparedMetricAttestation,
@@ -138,6 +139,8 @@ mod memory_id {
     // Controller-only Celo/EAS/schema/signer configuration for the RPC read
     // path. It contains no API keys or other secrets.
     pub const ATTESTATION_CHAIN_CONFIG: u8 = 28;
+    // Threshold-ECDSA signer identity and one-in-flight-transaction marker.
+    pub const ATTESTATION_SIGNER_STATE: u8 = 29;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -409,6 +412,42 @@ pub struct AttestationChainConfig {
     pub updated_at_ns: u64,
 }
 
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AttestationSignerView {
+    pub chain_id: u64,
+    pub key_name: String,
+    pub derivation_path: Vec<Vec<u8>>,
+    pub public_key: Vec<u8>,
+    pub address: String,
+    pub pending_intent_id: Option<String>,
+    pub updated_at_ns: u64,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct AttestationSignerState {
+    chain_id: u64,
+    key_name: String,
+    derivation_path: Vec<Vec<u8>>,
+    public_key: Vec<u8>,
+    address: String,
+    pending_intent_id: Option<String>,
+    updated_at_ns: u64,
+}
+
+impl AttestationSignerState {
+    fn view(&self) -> AttestationSignerView {
+        AttestationSignerView {
+            chain_id: self.chain_id,
+            key_name: self.key_name.clone(),
+            derivation_path: self.derivation_path.clone(),
+            public_key: self.public_key.clone(),
+            address: self.address.clone(),
+            pending_intent_id: self.pending_intent_id.clone(),
+            updated_at_ns: self.updated_at_ns,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct MetricRunRecord {
     value_id: String,
@@ -562,6 +601,9 @@ thread_local! {
     );
     static ATTESTATION_CHAIN_CONFIG: RefCell<StableCell<StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_CHAIN_CONFIG)), StableBytes(Vec::new())))
+    );
+    static ATTESTATION_SIGNER_STATE: RefCell<StableCell<StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SIGNER_STATE)), StableBytes(Vec::new())))
     );
 }
 
@@ -3786,6 +3828,42 @@ fn store_attestation_chain_config(config: &AttestationChainConfig) -> ApiResult<
     Ok(())
 }
 
+fn load_attestation_signer_state() -> ApiResult<Option<AttestationSignerState>> {
+    let bytes = ATTESTATION_SIGNER_STATE.with(|cell| cell.borrow().get().clone());
+    if bytes.0.is_empty() {
+        return Ok(None);
+    }
+    decode(&bytes.0).map(Some)
+}
+
+fn store_attestation_signer_state(state: &AttestationSignerState) -> ApiResult<()> {
+    let bytes = encode_record(state)?;
+    ATTESTATION_SIGNER_STATE.with(|cell| cell.borrow_mut().set(StableBytes(bytes)));
+    Ok(())
+}
+
+fn attestation_derivation_path(chain_id: u64) -> Vec<Vec<u8>> {
+    vec![
+        b"kokonut-attestation-v1".to_vec(),
+        chain_id.to_be_bytes().to_vec(),
+    ]
+}
+
+fn ethereum_address_from_sec1(public_key: &[u8]) -> ApiResult<String> {
+    let key = k256::PublicKey::from_sec1_bytes(public_key).map_err(|_| {
+        CoreError::InvalidInput("threshold ECDSA returned an invalid public key".to_owned())
+    })?;
+    let point = key.to_sec1_point(false);
+    let bytes = point.as_bytes();
+    if bytes.len() != 65 || bytes[0] != 4 {
+        return Err(CoreError::InvalidInput(
+            "threshold ECDSA public key was not uncompressed secp256k1".to_owned(),
+        ));
+    }
+    let digest = keccak256(&bytes[1..]);
+    Ok(format!("0x{}", encode_hex_bytes(&digest[12..])))
+}
+
 fn validate_rpc_url(url: &str) -> ApiResult<()> {
     let rest = url.strip_prefix("https://").ok_or_else(|| {
         CoreError::InvalidInput("rpc_url must use https:// and contain no credentials".to_owned())
@@ -4896,6 +4974,63 @@ async fn verify_attestation_chain() -> ApiResult<AttestationChainConfig> {
     config.updated_at_ns = api::time();
     store_attestation_chain_config(&config)?;
     Ok(config)
+}
+
+/// Return the canister's threshold-ECDSA attestation signer, deriving and
+/// caching it on first use. The derivation path is fixed by the canister and
+/// the configured chain; callers cannot choose a key name or path.
+#[update]
+async fn get_attestation_signer() -> ApiResult<AttestationSignerView> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    let config = load_attestation_chain_config()?;
+    if !config.verified {
+        return Err(CoreError::InvalidInput(
+            "attestation chain is not verified".to_owned(),
+        ));
+    }
+    let derivation_path = attestation_derivation_path(config.chain_id);
+    if let Some(state) = load_attestation_signer_state()? {
+        if state.chain_id == config.chain_id
+            && state.key_name == config.key_name
+            && state.derivation_path == derivation_path
+        {
+            return Ok(state.view());
+        }
+        if state.pending_intent_id.is_some() {
+            return Err(CoreError::InvalidInput(
+                "the current signer has a pending attestation transaction".to_owned(),
+            ));
+        }
+    }
+
+    let key_id = EcdsaKeyId {
+        curve: EcdsaCurve::Secp256k1,
+        name: config.key_name.clone(),
+    };
+    let result = ecdsa_public_key(&EcdsaPublicKeyArgs {
+        canister_id: None,
+        derivation_path: derivation_path.clone(),
+        key_id,
+    })
+    .await
+    .map_err(|_| {
+        CoreError::InvalidInput("threshold ECDSA public key derivation failed".to_owned())
+    })?;
+    let address = ethereum_address_from_sec1(&result.public_key)?;
+    let state = AttestationSignerState {
+        chain_id: config.chain_id,
+        key_name: config.key_name,
+        derivation_path,
+        public_key: result.public_key,
+        address,
+        pending_intent_id: None,
+        updated_at_ns: api::time(),
+    };
+    store_attestation_signer_state(&state)?;
+    Ok(state.view())
 }
 
 #[cfg(test)]

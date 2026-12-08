@@ -278,6 +278,19 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(IDL.Nat8),
     'Err' : CoreError,
   });
+  const AttestationSignerView = IDL.Record({
+    'public_key' : IDL.Vec(IDL.Nat8),
+    'derivation_path' : IDL.Vec(IDL.Vec(IDL.Nat8)),
+    'updated_at_ns' : IDL.Nat64,
+    'chain_id' : IDL.Nat64,
+    'address' : IDL.Text,
+    'key_name' : IDL.Text,
+    'pending_intent_id' : IDL.Opt(IDL.Text),
+  });
+  const ResultAttestationSignerView = IDL.Variant({
+    'Ok' : AttestationSignerView,
+    'Err' : CoreError,
+  });
   const AttestationIntentStatus = IDL.Variant({ 'Approved' : IDL.Null });
   const MetricAttestationIntent = IDL.Record({
     'id' : IDL.Text,
@@ -558,6 +571,7 @@ export const idlFactory = ({ IDL }) => {
         [ResultAttestationChainConfig],
         ['query'],
       ),
+    'get_attestation_signer' : IDL.Func([], [ResultAttestationSignerView], []),
     'get_my_attestation_intent' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultMetricAttestationIntent],
