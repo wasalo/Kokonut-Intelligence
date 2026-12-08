@@ -671,6 +671,50 @@ type GovernanceAuthorityDomainPage = record {
   scanned : nat32;
 };
 
+type ResultTension = variant { Ok : Tension; Err : CoreError };
+type TensionStatus = variant { Draft; Submitted; Triaged; InProgress; Resolved; Closed; Deferred; Rejected };
+type TensionType = variant { Operational; Governance; Technical; Interpersonal; Resource; Other };
+type TensionLinkKind = variant { Circle; Role; Assignment; AuthorityDomain; Tension; Other };
+type TensionLink = record {
+  kind : TensionLinkKind;
+  id : text;
+};
+type Tension = record {
+  tension_key : text;
+  title : text;
+  description : opt text;
+  tension_type : TensionType;
+  severity : nat8;
+  urgency : nat8;
+  status : TensionStatus;
+  owner_principal : opt principal;
+  owner_role_key : opt text;
+  links : vec TensionLink;
+  deferred_until_ns : opt nat64;
+  resolution_summary : opt text;
+  created_by : principal;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type GovernanceTensionInput = record {
+  organization_id : text;
+  tension_key : text;
+  title : text;
+  description : opt text;
+  tension_type : TensionType;
+  severity : nat8;
+  urgency : nat8;
+  owner_principal : opt principal;
+  owner_role_key : opt text;
+  links : vec TensionLink;
+};
+type ResultGovernanceTensionPage = variant { Ok : GovernanceTensionPage; Err : CoreError };
+type GovernanceTensionPage = record {
+  entries : vec Tension;
+  next_after_tension_key : opt text;
+  scanned : nat32;
+};
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -748,4 +792,7 @@ service : {
   create_governance_authority_domain : (GovernanceAuthorityDomainInput, text) -> (ResultAuthorityDomain);
   get_governance_authority_domain : (text, text) -> (ResultAuthorityDomain) query;
   list_governance_authority_domains : (text, opt text, opt nat16) -> (ResultGovernanceAuthorityDomainPage) query;
+  create_governance_tension : (GovernanceTensionInput, text) -> (ResultTension);
+  get_governance_tension : (text, text) -> (ResultTension) query;
+  list_governance_tensions : (text, opt text, opt nat16) -> (ResultGovernanceTensionPage) query;
 }

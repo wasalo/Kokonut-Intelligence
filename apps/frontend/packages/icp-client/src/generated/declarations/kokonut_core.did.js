@@ -352,6 +352,63 @@ export const idlFactory = ({ IDL }) => {
     'purpose' : IDL.Text,
   });
   const ResultRole = IDL.Variant({ 'Ok' : Role, 'Err' : CoreError });
+  const TensionLinkKind = IDL.Variant({
+    'AuthorityDomain' : IDL.Null,
+    'Assignment' : IDL.Null,
+    'Role' : IDL.Null,
+    'Circle' : IDL.Null,
+    'Tension' : IDL.Null,
+    'Other' : IDL.Null,
+  });
+  const TensionLink = IDL.Record({ 'id' : IDL.Text, 'kind' : TensionLinkKind });
+  const TensionType = IDL.Variant({
+    'Technical' : IDL.Null,
+    'Operational' : IDL.Null,
+    'Governance' : IDL.Null,
+    'Other' : IDL.Null,
+    'Interpersonal' : IDL.Null,
+    'Resource' : IDL.Null,
+  });
+  const GovernanceTensionInput = IDL.Record({
+    'title' : IDL.Text,
+    'urgency' : IDL.Nat8,
+    'description' : IDL.Opt(IDL.Text),
+    'links' : IDL.Vec(TensionLink),
+    'tension_type' : TensionType,
+    'tension_key' : IDL.Text,
+    'severity' : IDL.Nat8,
+    'organization_id' : IDL.Text,
+    'owner_principal' : IDL.Opt(IDL.Principal),
+    'owner_role_key' : IDL.Opt(IDL.Text),
+  });
+  const TensionStatus = IDL.Variant({
+    'Closed' : IDL.Null,
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Deferred' : IDL.Null,
+    'InProgress' : IDL.Null,
+    'Resolved' : IDL.Null,
+    'Triaged' : IDL.Null,
+  });
+  const Tension = IDL.Record({
+    'status' : TensionStatus,
+    'title' : IDL.Text,
+    'urgency' : IDL.Nat8,
+    'resolution_summary' : IDL.Opt(IDL.Text),
+    'description' : IDL.Opt(IDL.Text),
+    'updated_at_ns' : IDL.Nat64,
+    'created_by' : IDL.Principal,
+    'links' : IDL.Vec(TensionLink),
+    'created_at_ns' : IDL.Nat64,
+    'tension_type' : TensionType,
+    'deferred_until_ns' : IDL.Opt(IDL.Nat64),
+    'tension_key' : IDL.Text,
+    'severity' : IDL.Nat8,
+    'owner_principal' : IDL.Opt(IDL.Principal),
+    'owner_role_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultTension = IDL.Variant({ 'Ok' : Tension, 'Err' : CoreError });
   const FarmInput = IDL.Record({
     'location_id' : IDL.Text,
     'name' : IDL.Text,
@@ -635,6 +692,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : GovernanceRolePage,
     'Err' : CoreError,
   });
+  const GovernanceTensionPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'next_after_tension_key' : IDL.Opt(IDL.Text),
+    'entries' : IDL.Vec(Tension),
+  });
+  const ResultGovernanceTensionPage = IDL.Variant({
+    'Ok' : GovernanceTensionPage,
+    'Err' : CoreError,
+  });
   const FormulaId = IDL.Variant({
     'LossRatePct' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
@@ -808,6 +874,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultRole],
         [],
       ),
+    'create_governance_tension' : IDL.Func(
+        [GovernanceTensionInput, IDL.Text],
+        [ResultTension],
+        [],
+      ),
     'create_my_farm' : IDL.Func([FarmInput, IDL.Text], [ResultFarm], []),
     'create_my_location' : IDL.Func(
         [LocationInput, IDL.Text],
@@ -869,6 +940,11 @@ export const idlFactory = ({ IDL }) => {
     'get_governance_role' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultRole],
+        ['query'],
+      ),
+    'get_governance_tension' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultTension],
         ['query'],
       ),
     'get_my_attestation_intent' : IDL.Func(
@@ -947,6 +1023,11 @@ export const idlFactory = ({ IDL }) => {
     'list_governance_roles' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultGovernanceRolePage],
+        ['query'],
+      ),
+    'list_governance_tensions' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceTensionPage],
         ['query'],
       ),
     'list_metric_definitions' : IDL.Func(

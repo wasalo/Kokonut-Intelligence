@@ -24,7 +24,7 @@ use kokonut_attestation::{
 };
 use kokonut_governance::{
     ActorContext, Assignment, AssignmentType, AuthorityDomain, AuthorityLevel, Circle, Role,
-    ScopeType,
+    ScopeType, Tension, TensionLink, TensionType,
 };
 use kokonut_identity::observation::{
     encrypted_observation_request_digest, observation_digest, observation_key,
@@ -160,6 +160,8 @@ mod memory_id {
     pub const GOVERNANCE_ASSIGNMENTS: u8 = 34;
     // Phase 5 governance authority domains. Appended, never renumbered.
     pub const GOVERNANCE_AUTHORITY_DOMAINS: u8 = 35;
+    // Phase 5 governance tensions. Appended, never renumbered.
+    pub const GOVERNANCE_TENSIONS: u8 = 36;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -706,6 +708,10 @@ thread_local! {
     static GOVERNANCE_AUTHORITY_DOMAINS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_AUTHORITY_DOMAINS))))
     );
+    // Phase 5 durable governance tensions. Appended stable memory ID.
+    static GOVERNANCE_TENSIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_TENSIONS))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -1155,6 +1161,7 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::Role => "role",
         AuditSubjectKind::Assignment => "assignment",
         AuditSubjectKind::AuthorityDomain => "authority_domain",
+        AuditSubjectKind::Tension => "tension",
     }
     .to_owned()
 }
@@ -1262,7 +1269,9 @@ fn event_concerns_organization(
         // Governance assignments/authority domains carry `{organization_id}/...`
         // subject ids, appended after the pre-existing kinds.
         | AuditSubjectKind::Assignment
-        | AuditSubjectKind::AuthorityDomain => {
+        | AuditSubjectKind::AuthorityDomain
+        // Governance tensions share the `{organization_id}/{key}` convention.
+        | AuditSubjectKind::Tension => {
             event.subject.id.starts_with(&format!("{organization_id}/"))
         }
         _ => false,
@@ -2297,6 +2306,213 @@ fn list_governance_authority_domains(
     Ok(GovernanceAuthorityDomainPage {
         entries,
         next_after_domain_key,
+        scanned,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #5: durable governance tensions.
+//
+// Organization-scoped tension records (problem/solution patterns, ownership,
+// triage/deferral/resolution fields, bounded links) on appended stable memory
+// ID 36. The pure `kokonut_governance::Tension` kernel owns validation and
+// lifecycle transitions; canister `create` persists `Draft` records; canister
+// lifecycle wiring arrives with the tension transitions PR. `ManageGovernance`
+// creates; `ReadGovernance` reads; missing and foreign are `NotFound`.
+// ---------------------------------------------------------------------------
+
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceTensionInput {
+    pub organization_id: String,
+    pub tension_key: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub tension_type: TensionType,
+    pub severity: u8,
+    pub urgency: u8,
+    pub owner_principal: Option<Principal>,
+    pub owner_role_key: Option<String>,
+    pub links: Vec<TensionLink>,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct GovernanceTensionPage {
+    pub entries: Vec<Tension>,
+    pub next_after_tension_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceTensionReceipt {
+    organization_id: String,
+    tension_key: String,
+    title: String,
+    description: Option<String>,
+    tension_type: TensionType,
+    severity: u8,
+    urgency: u8,
+    owner_principal: Option<Principal>,
+    owner_role_key: Option<String>,
+    links: Vec<TensionLink>,
+}
+
+fn governance_tension_key(organization_id: &str, tension_key: &str) -> String {
+    format!("govtension:{organization_id}:{tension_key}")
+}
+
+#[update]
+fn create_governance_tension(
+    input: GovernanceTensionInput,
+    idempotency_key: String,
+) -> ApiResult<Tension> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&input.organization_id)?;
+    let membership = load_membership(&input.organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_tension", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceTensionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != input.organization_id
+            || receipt.tension_key != input.tension_key
+            || receipt.title != input.title
+            || receipt.description != input.description
+            || receipt.tension_type != input.tension_type
+            || receipt.severity != input.severity
+            || receipt.urgency != input.urgency
+            || receipt.owner_principal != input.owner_principal
+            || receipt.owner_role_key != input.owner_role_key
+            || receipt.links != input.links
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let stored = GOVERNANCE_TENSIONS
+            .with(|tensions| {
+                tensions.borrow().get(&governance_tension_key(
+                    &input.organization_id,
+                    &input.tension_key,
+                ))
+            })
+            .ok_or(CoreError::NotFound)?;
+        return decode(&stored.0);
+    }
+
+    let key = governance_tension_key(&input.organization_id, &input.tension_key);
+    if GOVERNANCE_TENSIONS.with(|tensions| tensions.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    let tension = Tension::new(
+        input.tension_key.clone(),
+        input.title.clone(),
+        input.description.clone(),
+        input.tension_type,
+        input.severity,
+        input.urgency,
+        input.owner_principal,
+        input.owner_role_key.clone(),
+        caller,
+        now,
+        input.links.clone(),
+    )
+    .map_err(governance_input_error)?;
+    let tension_bytes = encode_record(&tension)?;
+    let receipt_bytes = encode_record(&GovernanceTensionReceipt {
+        organization_id: input.organization_id.clone(),
+        tension_key: input.tension_key.clone(),
+        title: input.title.clone(),
+        description: input.description.clone(),
+        tension_type: input.tension_type,
+        severity: input.severity,
+        urgency: input.urgency,
+        owner_principal: input.owner_principal,
+        owner_role_key: input.owner_role_key.clone(),
+        links: input.links.clone(),
+    })?;
+
+    GOVERNANCE_TENSIONS.with(|tensions| {
+        tensions
+            .borrow_mut()
+            .insert(key, StableBytes(tension_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "governance_tension_created",
+        AuditSubject::tension(format!("{}/{}", input.organization_id, input.tension_key)),
+        now,
+    )?;
+    Ok(tension)
+}
+
+#[query]
+fn get_governance_tension(organization_id: String, tension_key: String) -> ApiResult<Tension> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let stored = GOVERNANCE_TENSIONS
+        .with(|tensions| {
+            tensions
+                .borrow()
+                .get(&governance_tension_key(&organization_id, &tension_key))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_governance_tensions(
+    organization_id: String,
+    after_tension_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceTensionPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("govtension:{organization_id}:");
+    let start = match after_tension_key.as_deref() {
+        Some(after) => RangeBound::Excluded(governance_tension_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = GOVERNANCE_TENSIONS.with(|tensions| {
+        let tensions = tensions.borrow();
+        tensions
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Tension>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_tension_key = if has_more {
+        entries.last().map(|tension| tension.tension_key.clone())
+    } else {
+        None
+    };
+    Ok(GovernanceTensionPage {
+        entries,
+        next_after_tension_key,
         scanned,
     })
 }
