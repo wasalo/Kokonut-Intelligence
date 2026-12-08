@@ -414,6 +414,22 @@ describe("attestation public proof", () => {
         matches: true,
       });
     }
+
+    const { binding, projection } = fixtureProof(fixtureCases[0]);
+    const bomSummary = `\uFEFF${projection.publicSummary}\uFEFF`;
+    expect(
+      canonicalAttestationClaim(binding, {
+        ...projection,
+        publicSummary: bomSummary,
+      }),
+    ).toContain(`"public_summary":"${bomSummary}"`);
+    const bomOnly = "\uFEFF";
+    expect(
+      canonicalAttestationClaim(binding, {
+        ...projection,
+        publicSummary: bomOnly,
+      }),
+    ).toContain(`"public_summary":"${bomOnly}"`);
   });
 
   it("fails closed when the public projection differs from the payload", async () => {
