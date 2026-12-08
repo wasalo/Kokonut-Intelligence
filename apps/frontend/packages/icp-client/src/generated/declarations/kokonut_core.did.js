@@ -291,7 +291,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : AttestationSignerView,
     'Err' : CoreError,
   });
-  const AttestationIntentStatus = IDL.Variant({ 'Approved' : IDL.Null });
+  const AttestationIntentStatus = IDL.Variant({
+    'Approved' : IDL.Null,
+    'Signed' : IDL.Null,
+  });
   const MetricAttestationIntent = IDL.Record({
     'id' : IDL.Text,
     'location_id' : IDL.Text,
@@ -320,6 +323,29 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultMetricAttestationIntent = IDL.Variant({
     'Ok' : MetricAttestationIntent,
+    'Err' : CoreError,
+  });
+  const SignedAttestationTransaction = IDL.Record({
+    'destination' : IDL.Text,
+    'signature' : IDL.Text,
+    'transaction_hash' : IDL.Text,
+    'recovery_id' : IDL.Nat8,
+    'raw_transaction' : IDL.Vec(IDL.Nat8),
+    'signed_at_ns' : IDL.Nat64,
+    'max_priority_fee_per_gas_wei' : IDL.Nat64,
+    'signer_address' : IDL.Text,
+    'chain_id' : IDL.Nat64,
+    'data_digest' : IDL.Text,
+    'nonce' : IDL.Nat64,
+    'value_wei' : IDL.Nat64,
+    'gas_limit' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'signing_hash' : IDL.Text,
+    'max_fee_per_gas_wei' : IDL.Nat64,
+    'intent_id' : IDL.Text,
+  });
+  const ResultSignedAttestationTransaction = IDL.Variant({
+    'Ok' : SignedAttestationTransaction,
     'Err' : CoreError,
   });
   const EncryptedObservationPayload = IDL.Record({
@@ -490,6 +516,13 @@ export const idlFactory = ({ IDL }) => {
     'value_id' : IDL.Text,
     'resolver_address' : IDL.Text,
   });
+  const AttestationSigningRequest = IDL.Record({
+    'max_priority_fee_per_gas_wei' : IDL.Nat64,
+    'gas_limit' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'max_fee_per_gas_wei' : IDL.Nat64,
+    'intent_id' : IDL.Text,
+  });
   const StorageState = IDL.Record({
     'current_record_version' : IDL.Nat16,
     'migrated_through_sequence' : IDL.Opt(IDL.Nat64),
@@ -575,6 +608,11 @@ export const idlFactory = ({ IDL }) => {
     'get_my_attestation_intent' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultMetricAttestationIntent],
+        [],
+      ),
+    'get_my_attestation_signature' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultSignedAttestationTransaction],
         [],
       ),
     'get_my_encrypted_observation_payload' : IDL.Func(
@@ -708,6 +746,11 @@ export const idlFactory = ({ IDL }) => {
     'rework_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'sign_attestation_intent' : IDL.Func(
+        [AttestationSigningRequest],
+        [ResultSignedAttestationTransaction],
         [],
       ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),

@@ -11,6 +11,7 @@ mod hex;
 pub use hex::{decode_hex_bytes, encode_hex as encode_hex_bytes};
 mod model;
 mod schema;
+mod transaction;
 
 pub use error::AttestationError;
 pub use model::{
@@ -21,4 +22,8 @@ pub use schema::{
     eas_schema_uid, encode_metric_attestation, keccak256, metric_schema_uid,
     PreparedMetricAttestation, METRIC_SCHEMA_NAME, METRIC_SCHEMA_REVOCABLE, METRIC_SCHEMA_TEXT,
     METRIC_SCHEMA_VERSION,
+};
+pub use transaction::{
+    signature_hex, Eip1559Transaction, EIP1559_TRANSACTION_TYPE, MAX_TRANSACTION_DATA_BYTES,
+    MAX_TRANSACTION_FEE_WEI, MAX_TRANSACTION_GAS_LIMIT,
 };

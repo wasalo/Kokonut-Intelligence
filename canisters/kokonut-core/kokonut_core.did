@@ -386,6 +386,34 @@ type AttestationSignerView = record {
   updated_at_ns : nat64;
 };
 
+type AttestationSigningRequest = record {
+  organization_id : text;
+  intent_id : text;
+  gas_limit : nat64;
+  max_fee_per_gas_wei : nat64;
+  max_priority_fee_per_gas_wei : nat64;
+};
+
+type SignedAttestationTransaction = record {
+  organization_id : text;
+  intent_id : text;
+  chain_id : nat64;
+  signer_address : text;
+  destination : text;
+  nonce : nat64;
+  gas_limit : nat64;
+  max_fee_per_gas_wei : nat64;
+  max_priority_fee_per_gas_wei : nat64;
+  value_wei : nat64;
+  data_digest : text;
+  signing_hash : text;
+  signature : text;
+  recovery_id : nat8;
+  transaction_hash : text;
+  raw_transaction : blob;
+  signed_at_ns : nat64;
+};
+
 type AttestationChainConfigInput = record {
   chain_id : nat64;
   rpc_url : text;
@@ -435,7 +463,7 @@ type MetricAttestationRequest = record {
   resolver_address : text;
 };
 
-type AttestationIntentStatus = variant { Approved };
+type AttestationIntentStatus = variant { Approved; Signed };
 
 type MetricAttestationIntent = record {
   id : text;
@@ -477,6 +505,7 @@ type ResultMetricValuePage = variant { Ok : MetricValuePage; Err : CoreError };
 type ResultPublicMetricValue = variant { Ok : PublicMetricValue; Err : CoreError };
 type ResultAttestationChainConfig = variant { Ok : AttestationChainConfig; Err : CoreError };
 type ResultAttestationSignerView = variant { Ok : AttestationSignerView; Err : CoreError };
+type ResultSignedAttestationTransaction = variant { Ok : SignedAttestationTransaction; Err : CoreError };
 type ResultMetricAttestationIntent = variant { Ok : MetricAttestationIntent; Err : CoreError };
 type ResultMetricAttestationIntentPage = variant { Ok : MetricAttestationIntentPage; Err : CoreError };
 
@@ -544,6 +573,8 @@ service : {
   get_public_metric_value : (text, text) -> (ResultPublicMetricValue) query;
   configure_attestation_chain : (AttestationChainConfigInput) -> (ResultAttestationChainConfig);
   get_attestation_signer : () -> (ResultAttestationSignerView);
+  sign_attestation_intent : (AttestationSigningRequest) -> (ResultSignedAttestationTransaction);
+  get_my_attestation_signature : (text, text) -> (ResultSignedAttestationTransaction);
   get_attestation_chain_config : () -> (ResultAttestationChainConfig) query;
   verify_attestation_chain : () -> (ResultAttestationChainConfig);
   request_metric_attestation : (MetricAttestationRequest, text) -> (ResultMetricAttestationIntent);

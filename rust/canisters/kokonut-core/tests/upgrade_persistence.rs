@@ -19,9 +19,9 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use evm_rpc_types::{MultiRpcResult, RpcError, ValidationError};
 use kokonut_attestation::{
-    encode_hex_bytes, keccak256, metric_schema_uid, AttestationContext as ClaimContext,
-    EligibleMetricClaim, EvmAddress, MetricClaimInput, PreparedMetricAttestation, SchemaUid,
-    METRIC_SCHEMA_TEXT,
+    decode_hex_bytes, encode_hex_bytes, keccak256, metric_schema_uid,
+    AttestationContext as ClaimContext, Eip1559Transaction, EligibleMetricClaim, EvmAddress,
+    MetricClaimInput, PreparedMetricAttestation, SchemaUid, METRIC_SCHEMA_TEXT,
 };
 use kokonut_core::observation::{
     sha256_hex, EncryptedObservationInput, EncryptedObservationPayload, Observation,
@@ -31,12 +31,13 @@ use kokonut_core::recovery::RecoveryPolicy;
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
     AttestationChainConfig, AttestationChainConfigInput, AttestationIntentStatus,
-    AttestationSignerView, CoreError, FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup,
-    LocationFarmSetupInput, LocationPage, LossRateInput, Membership, MembershipPage,
-    MembershipRole, MetricAttestationIntent, MetricAttestationIntentPage, MetricAttestationRequest,
-    MetricComputationRequest, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
-    MetricValue, MetricValuePage, MetricValueStatus, Organization, OrganizationPage, Profile,
-    PublicMetricValue, SourceRecordRef, StorageState, VetKeyConfig, VetKeyPolicyView,
+    AttestationSignerView, AttestationSigningRequest, CoreError, FarmPage, FarmSetupInput,
+    FormulaId, LocationFarmSetup, LocationFarmSetupInput, LocationPage, LossRateInput, Membership,
+    MembershipPage, MembershipRole, MetricAttestationIntent, MetricAttestationIntentPage,
+    MetricAttestationRequest, MetricComputationRequest, MetricDefinition, MetricInput,
+    MetricInputPayload, MetricUnit, MetricValue, MetricValuePage, MetricValueStatus, Organization,
+    OrganizationPage, Profile, PublicMetricValue, SignedAttestationTransaction, SourceRecordRef,
+    StorageState, VetKeyConfig, VetKeyPolicyView,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -4128,6 +4129,133 @@ fn expected_ethereum_address(public_key: &[u8]) -> String {
     format!("0x{}", encode_hex_bytes(&digest[12..]))
 }
 
+struct VerifiedAttestationFixture {
+    pic: PocketIc,
+    canister: Principal,
+    controller: Principal,
+    owner: Principal,
+    reviewer: Principal,
+    organization: Organization,
+    location: Location,
+    intent: MetricAttestationIntent,
+    signer: AttestationSignerView,
+}
+
+fn verified_attestation_fixture() -> VerifiedAttestationFixture {
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, core_wasm());
+    let controller = set_test_controller(&pic, canister, b"attestation-sign-controller");
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"attestation-sign-owner",
+        "Adelphi",
+        "attestation-sign",
+    );
+    let reviewer = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"attestation-sign-reviewer",
+        "attestation-sign-member-0001",
+    );
+    let mut replies = successful_chain_replies();
+    replies.push(MultiRpcResult::Consistent(Ok(json_rpc_result(
+        "0x0".to_owned(),
+    ))));
+    let rpc = install_mock_evm_rpc(&pic, replies);
+    configure_attestation_chain(&pic, canister, controller, attestation_chain_input(rpc))
+        .expect("configure the chain");
+    verify_attestation_chain(&pic, canister, controller).expect("verify the chain");
+    let signer =
+        get_attestation_signer(&pic, canister, controller).expect("derive the threshold signer");
+
+    register_metric_definition(&pic, canister, controller, loss_metric_definition())
+        .expect("register the formula");
+    let value = compute_metric(
+        &pic,
+        canister,
+        owner,
+        loss_metric_request(&organization.id, &location.id, 1_400),
+        "attestation-sign-metric-0001",
+    )
+    .expect("compute a draft");
+    verify_metric_value(
+        &pic,
+        canister,
+        reviewer,
+        &organization.id,
+        &value.id,
+        "Reviewed for signing",
+        "attestation-sign-review-0001",
+    )
+    .expect("verify the metric");
+    let intent = request_attestation(
+        &pic,
+        canister,
+        owner,
+        attestation_request(&organization.id, &value.id),
+        "attestation-sign-intent-0001",
+    )
+    .expect("approve the attestation intent");
+
+    VerifiedAttestationFixture {
+        pic,
+        canister,
+        controller,
+        owner,
+        reviewer,
+        organization,
+        location,
+        intent,
+        signer,
+    }
+}
+
+fn sign_attestation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    request: AttestationSigningRequest,
+) -> ApiResult<SignedAttestationTransaction> {
+    let payload = encode_args((request,)).unwrap();
+    update::<ApiResult<SignedAttestationTransaction>>(
+        pic,
+        canister,
+        caller,
+        "sign_attestation_intent",
+        payload,
+    )
+}
+
+fn get_attestation_signature(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    intent_id: &str,
+) -> ApiResult<SignedAttestationTransaction> {
+    let payload = encode_args((organization_id.to_owned(), intent_id.to_owned())).unwrap();
+    update::<ApiResult<SignedAttestationTransaction>>(
+        pic,
+        canister,
+        caller,
+        "get_my_attestation_signature",
+        payload,
+    )
+}
+
+fn signing_request(organization_id: &str, intent_id: &str) -> AttestationSigningRequest {
+    AttestationSigningRequest {
+        organization_id: organization_id.to_owned(),
+        intent_id: intent_id.to_owned(),
+        gas_limit: 250_000,
+        max_fee_per_gas_wei: 30_000_000_000,
+        max_priority_fee_per_gas_wei: 2_000_000_000,
+    }
+}
+
 fn set_test_controller(pic: &PocketIc, canister: Principal, tag: &[u8]) -> Principal {
     let current = pic.get_controllers(canister)[0];
     let controller = user(tag);
@@ -6570,6 +6698,227 @@ fn attestation_signer_address_is_threshold_derived_and_survives_upgrade() {
         get_attestation_signer(&pic, canister, controller)
             .expect("the signer survives the upgrade"),
         signer
+    );
+}
+
+#[test]
+fn attestation_transaction_signing_is_exact_and_persists() {
+    let fixture = verified_attestation_fixture();
+    let request = signing_request(&fixture.organization.id, &fixture.intent.id);
+    assert_refused(
+        sign_attestation(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            request.clone(),
+        ),
+        CoreError::NotFound,
+        "only a controller can sign",
+    );
+    let mut bad_gas = request.clone();
+    bad_gas.gas_limit = 0;
+    assert_refused(
+        sign_attestation(&fixture.pic, fixture.canister, fixture.controller, bad_gas),
+        CoreError::InvalidInput("gas_limit is outside the allowed range".to_owned()),
+        "invalid gas is rejected before the nonce read",
+    );
+
+    let signed = sign_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        request.clone(),
+    )
+    .expect("the controller signs the approved intent");
+    assert_eq!(signed.organization_id, fixture.organization.id);
+    assert_eq!(signed.intent_id, fixture.intent.id);
+    assert_eq!(signed.chain_id, 42_220);
+    assert_eq!(signed.signer_address, fixture.signer.address);
+    assert_eq!(signed.destination, fixture.intent.eas_address);
+    assert_eq!(signed.nonce, 0);
+    assert_eq!(signed.gas_limit, 250_000);
+    assert_eq!(signed.max_fee_per_gas_wei, 30_000_000_000);
+    assert_eq!(signed.max_priority_fee_per_gas_wei, 2_000_000_000);
+    assert_eq!(signed.value_wei, 0);
+    assert_eq!(signed.data_digest, sha256_hex(&fixture.intent.eas_data));
+    assert_eq!(signed.signature.len(), 128);
+    assert!(signed.recovery_id <= 1);
+    assert_eq!(signed.transaction_hash.len(), 64);
+    assert_eq!(signed.raw_transaction[0], 2);
+
+    let transaction = Eip1559Transaction::new(
+        signed.chain_id,
+        signed.nonce,
+        signed.max_priority_fee_per_gas_wei,
+        signed.max_fee_per_gas_wei,
+        signed.gas_limit,
+        EvmAddress::from_hex(&signed.destination).unwrap(),
+        signed.value_wei,
+        fixture.intent.eas_data.clone(),
+    )
+    .unwrap();
+    let signature_bytes = decode_hex_bytes(&signed.signature).unwrap();
+    let signature: [u8; 64] = signature_bytes.try_into().unwrap();
+    assert_eq!(
+        encode_hex_bytes(&transaction.signing_hash()),
+        signed.signing_hash
+    );
+    assert_eq!(
+        transaction
+            .signed_payload(&signature, signed.recovery_id)
+            .unwrap(),
+        signed.raw_transaction
+    );
+    assert_eq!(
+        encode_hex_bytes(&transaction.transaction_hash(&signed.raw_transaction)),
+        signed.transaction_hash
+    );
+
+    let stored_intent = get_attestation_intent(
+        &fixture.pic,
+        fixture.canister,
+        fixture.owner,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("the owner reads the signed intent");
+    assert_eq!(stored_intent.status, AttestationIntentStatus::Signed);
+    assert_eq!(
+        get_attestation_signature(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("the owner reads the signature"),
+        signed
+    );
+    let signer = get_attestation_signer(&fixture.pic, fixture.canister, fixture.controller)
+        .expect("the signer records the pending intent");
+    assert_eq!(signer.pending_intent_id, Some(fixture.intent.id.clone()));
+    assert_eq!(
+        sign_attestation(&fixture.pic, fixture.canister, fixture.controller, request,)
+            .expect("an exact retry returns the stored signature"),
+        signed
+    );
+
+    let bob = user(b"attestation-sign-bob");
+    create_profile(&fixture.pic, fixture.canister, bob);
+    assert_refused(
+        get_attestation_signature(
+            &fixture.pic,
+            fixture.canister,
+            bob,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        ),
+        CoreError::NotFound,
+        "a non-member cannot read the signed transaction",
+    );
+
+    let wasm = core_wasm();
+    fixture
+        .pic
+        .upgrade_canister(
+            fixture.canister,
+            wasm,
+            unit_args(),
+            Some(fixture.controller),
+        )
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_attestation_signature(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("the signature survives the upgrade"),
+        signed
+    );
+    assert_eq!(
+        get_attestation_intent(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("the signed status survives the upgrade")
+        .status,
+        AttestationIntentStatus::Signed
+    );
+}
+
+#[test]
+fn attestation_transaction_signing_is_single_flight() {
+    let fixture = verified_attestation_fixture();
+    let first = sign_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        signing_request(&fixture.organization.id, &fixture.intent.id),
+    )
+    .expect("the first intent is signed");
+
+    let second_value = compute_metric(
+        &fixture.pic,
+        fixture.canister,
+        fixture.owner,
+        loss_metric_request(&fixture.organization.id, &fixture.location.id, 1_399),
+        "attestation-sign-second-metric-0001",
+    )
+    .expect("compute a second metric");
+    verify_metric_value(
+        &fixture.pic,
+        fixture.canister,
+        fixture.reviewer,
+        &fixture.organization.id,
+        &second_value.id,
+        "Reviewed second metric",
+        "attestation-sign-second-review-0001",
+    )
+    .expect("verify the second metric");
+    let second = request_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.owner,
+        attestation_request(&fixture.organization.id, &second_value.id),
+        "attestation-sign-second-intent-0001",
+    )
+    .expect("approve the second intent");
+    assert_ne!(second.id, fixture.intent.id);
+
+    assert_refused(
+        sign_attestation(
+            &fixture.pic,
+            fixture.canister,
+            fixture.controller,
+            signing_request(&fixture.organization.id, &second.id),
+        ),
+        CoreError::InvalidInput(
+            "another attestation transaction is awaiting submission".to_owned(),
+        ),
+        "a second intent cannot create a second nonce lineage",
+    );
+    assert_refused(
+        get_attestation_signature(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &second.id,
+        ),
+        CoreError::NotFound,
+        "the refused intent has no signature",
+    );
+    assert_eq!(
+        get_attestation_signer(&fixture.pic, fixture.canister, fixture.controller)
+            .expect("the signer remains on the first intent")
+            .pending_intent_id,
+        Some(first.intent_id)
     );
 }
 
