@@ -31,16 +31,18 @@ use kokonut_core::recovery::RecoveryPolicy;
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
     AttestationChainConfig, AttestationChainConfigInput, AttestationIntentStatus,
-    AttestationSignerView, AttestationSigningRequest, CoreError, FarmPage, FarmSetupInput,
-    FormulaId, LocationFarmSetup, LocationFarmSetupInput, LocationPage, LossRateInput, Membership,
-    MembershipPage, MembershipRole, MetricAttestationIntent, MetricAttestationIntentPage,
-    MetricAttestationRequest, MetricComputationRequest, MetricDefinition, MetricInput,
-    MetricInputPayload, MetricUnit, MetricValue, MetricValuePage, MetricValueStatus, Organization,
-    OrganizationPage, Profile, PublicMetricValue, SignedAttestationTransaction, SourceRecordRef,
-    StorageState, VetKeyConfig, VetKeyPolicyView,
+    AttestationSignerView, AttestationSigningRequest, AttestationSubmission,
+    AttestationSubmissionStatus, CoreError, FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup,
+    LocationFarmSetupInput, LocationPage, LossRateInput, Membership, MembershipPage,
+    MembershipRole, MetricAttestationIntent, MetricAttestationIntentPage, MetricAttestationRequest,
+    MetricComputationRequest, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
+    MetricValue, MetricValuePage, MetricValueStatus, Organization, OrganizationPage, Profile,
+    PublicMetricValue, SignedAttestationTransaction, SourceRecordRef, StorageState, VetKeyConfig,
+    VetKeyPolicyView,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
+use serde_json::{json, Value as JsonValue};
 
 type ApiResult<T> = Result<T, CoreError>;
 
@@ -4142,6 +4144,12 @@ struct VerifiedAttestationFixture {
 }
 
 fn verified_attestation_fixture() -> VerifiedAttestationFixture {
+    verified_attestation_fixture_with_replies(Vec::new())
+}
+
+fn verified_attestation_fixture_with_replies(
+    extra_replies: Vec<MultiRpcResult<String>>,
+) -> VerifiedAttestationFixture {
     let pic = new_pocket_ic_with_vetkd();
     let canister = install_core(&pic, core_wasm());
     let controller = set_test_controller(&pic, canister, b"attestation-sign-controller");
@@ -4164,6 +4172,7 @@ fn verified_attestation_fixture() -> VerifiedAttestationFixture {
     replies.push(MultiRpcResult::Consistent(Ok(json_rpc_result(
         "0x0".to_owned(),
     ))));
+    replies.extend(extra_replies);
     let rpc = install_mock_evm_rpc(&pic, replies);
     configure_attestation_chain(&pic, canister, controller, attestation_chain_input(rpc))
         .expect("configure the chain");
@@ -4254,6 +4263,137 @@ fn signing_request(organization_id: &str, intent_id: &str) -> AttestationSigning
         max_fee_per_gas_wei: 30_000_000_000,
         max_priority_fee_per_gas_wei: 2_000_000_000,
     }
+}
+
+fn json_rpc_value_result(result: JsonValue) -> String {
+    json!({"jsonrpc":"2.0","id":1,"result":result}).to_string()
+}
+
+fn send_result(transaction_hash: &str) -> MultiRpcResult<String> {
+    MultiRpcResult::Consistent(Ok(json_rpc_result(transaction_hash.to_owned())))
+}
+
+fn receipt_result(receipt: JsonValue) -> MultiRpcResult<String> {
+    MultiRpcResult::Consistent(Ok(json_rpc_value_result(receipt)))
+}
+
+fn block_number_result(block_number: u64) -> MultiRpcResult<String> {
+    MultiRpcResult::Consistent(Ok(json_rpc_result(format!("0x{block_number:x}"))))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn attested_receipt(
+    transaction_hash: &str,
+    block_number: u64,
+    block_hash: &str,
+    status: u64,
+    signer_address: &str,
+    eas_address: &str,
+    schema_uid: &str,
+    attestation_uid: &str,
+) -> JsonValue {
+    let event_topic = format!(
+        "0x{}",
+        encode_hex_bytes(&keccak256(b"Attested(address,address,bytes32,bytes32)"))
+    );
+    let signer_topic = format!(
+        "0x{}{}",
+        "0".repeat(24),
+        signer_address.trim_start_matches("0x")
+    );
+    let zero_topic = format!("0x{}", "0".repeat(64));
+    json!({
+        "transactionHash": transaction_hash,
+        "blockNumber": format!("0x{block_number:x}"),
+        "blockHash": block_hash,
+        "status": format!("0x{status:x}"),
+        "to": eas_address,
+        "from": signer_address,
+        "logs": [{
+            "address": eas_address,
+            "topics": [event_topic, zero_topic, signer_topic, schema_uid],
+            "data": attestation_uid,
+        }],
+    })
+}
+
+fn reverify_chain_with_replies(
+    fixture: &VerifiedAttestationFixture,
+    replies: Vec<MultiRpcResult<String>>,
+) {
+    let mut all_replies = successful_chain_replies();
+    all_replies.extend(replies);
+    let rpc = install_mock_evm_rpc(&fixture.pic, all_replies);
+    configure_attestation_chain(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        attestation_chain_input(rpc),
+    )
+    .expect("reconfigure the chain");
+    verify_attestation_chain(&fixture.pic, fixture.canister, fixture.controller)
+        .expect("reverify the chain");
+}
+
+fn submit_attestation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    intent_id: &str,
+) -> ApiResult<AttestationSubmission> {
+    let payload = encode_args((organization_id.to_owned(), intent_id.to_owned())).unwrap();
+    update::<ApiResult<AttestationSubmission>>(
+        pic,
+        canister,
+        caller,
+        "submit_attestation_intent",
+        payload,
+    )
+}
+
+fn reconcile_attestation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    intent_id: &str,
+) -> ApiResult<AttestationSubmission> {
+    let payload = encode_args((organization_id.to_owned(), intent_id.to_owned())).unwrap();
+    update::<ApiResult<AttestationSubmission>>(
+        pic,
+        canister,
+        caller,
+        "reconcile_attestation_intent",
+        payload,
+    )
+}
+
+fn get_attestation_submission(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    intent_id: &str,
+) -> ApiResult<AttestationSubmission> {
+    let payload = encode_args((organization_id.to_owned(), intent_id.to_owned())).unwrap();
+    update::<ApiResult<AttestationSubmission>>(
+        pic,
+        canister,
+        caller,
+        "get_my_attestation_submission",
+        payload,
+    )
+}
+
+fn sign_fixture_intent(fixture: &VerifiedAttestationFixture) -> SignedAttestationTransaction {
+    sign_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        signing_request(&fixture.organization.id, &fixture.intent.id),
+    )
+    .expect("sign the fixture intent")
 }
 
 fn set_test_controller(pic: &PocketIc, canister: Principal, tag: &[u8]) -> Principal {
@@ -6920,6 +7060,294 @@ fn attestation_transaction_signing_is_single_flight() {
             .pending_intent_id,
         Some(first.intent_id)
     );
+}
+
+#[test]
+fn attestation_submission_and_reconciliation_confirm_and_clear_pending() {
+    let fixture = verified_attestation_fixture();
+    let signed = sign_fixture_intent(&fixture);
+    let block_hash = format!("0x{}", "11".repeat(32));
+    let attestation_uid = format!("0x{}", "ab".repeat(32));
+    let receipt = attested_receipt(
+        &signed.transaction_hash,
+        16,
+        &block_hash,
+        1,
+        &signed.signer_address,
+        &fixture.intent.eas_address,
+        &fixture.intent.schema_uid,
+        &attestation_uid,
+    );
+    reverify_chain_with_replies(
+        &fixture,
+        vec![
+            send_result(&signed.transaction_hash),
+            receipt_result(receipt.clone()),
+            block_number_result(16),
+            receipt_result(receipt),
+        ],
+    );
+
+    let submitted = submit_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("submit the signed transaction");
+    assert_eq!(submitted.status, AttestationSubmissionStatus::Submitted);
+    assert_eq!(submitted.attempts, 1);
+    assert_eq!(submitted.transaction_hash, signed.transaction_hash);
+    assert_eq!(
+        get_attestation_intent(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("the intent is submitted")
+        .status,
+        AttestationIntentStatus::Submitted
+    );
+    assert_eq!(
+        get_attestation_signer(&fixture.pic, fixture.canister, fixture.controller)
+            .expect("the signer remains pending")
+            .pending_intent_id,
+        Some(fixture.intent.id.clone())
+    );
+
+    let confirmed = reconcile_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("reconcile the confirmed receipt");
+    assert_eq!(confirmed.status, AttestationSubmissionStatus::Confirmed);
+    assert_eq!(confirmed.block_number, Some(16));
+    assert_eq!(confirmed.block_hash.as_deref(), Some(block_hash.as_str()));
+    assert_eq!(
+        confirmed.attestation_uid.as_deref(),
+        Some(attestation_uid.as_str())
+    );
+    assert_eq!(confirmed.confirmed_at_ns, confirmed.confirmed_at_ns);
+    assert_eq!(
+        get_attestation_intent(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("the intent is confirmed")
+        .status,
+        AttestationIntentStatus::Confirmed
+    );
+    assert_eq!(
+        get_attestation_signer(&fixture.pic, fixture.canister, fixture.controller)
+            .expect("confirmation clears the pending intent")
+            .pending_intent_id,
+        None
+    );
+    assert_eq!(
+        get_attestation_submission(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("the owner reads the submission"),
+        confirmed
+    );
+    assert_eq!(
+        reconcile_attestation(
+            &fixture.pic,
+            fixture.canister,
+            fixture.controller,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("re-reconciling the same block is stable"),
+        confirmed
+    );
+}
+
+#[test]
+fn attestation_reconciliation_marks_reorgs_and_reverted_receipts() {
+    let fixture = verified_attestation_fixture();
+    let signed = sign_fixture_intent(&fixture);
+    let block_hash = format!("0x{}", "22".repeat(32));
+    let attestation_uid = format!("0x{}", "cd".repeat(32));
+    let receipt = attested_receipt(
+        &signed.transaction_hash,
+        16,
+        &block_hash,
+        1,
+        &signed.signer_address,
+        &fixture.intent.eas_address,
+        &fixture.intent.schema_uid,
+        &attestation_uid,
+    );
+    reverify_chain_with_replies(
+        &fixture,
+        vec![
+            send_result(&signed.transaction_hash),
+            receipt_result(receipt),
+            block_number_result(16),
+        ],
+    );
+    submit_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("submit");
+    let confirmed = reconcile_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("confirm");
+    assert_eq!(confirmed.status, AttestationSubmissionStatus::Confirmed);
+
+    reverify_chain_with_replies(&fixture, vec![receipt_result(JsonValue::Null)]);
+    let reorged = reconcile_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("a missing receipt after confirmation is a reorg");
+    assert_eq!(reorged.status, AttestationSubmissionStatus::Reorged);
+    assert_eq!(
+        reorged.failure.as_deref(),
+        Some("transaction receipt disappeared")
+    );
+    assert_eq!(
+        get_attestation_intent(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("the intent is reorged")
+        .status,
+        AttestationIntentStatus::Reorged
+    );
+    assert_eq!(
+        get_attestation_signer(&fixture.pic, fixture.canister, fixture.controller)
+            .expect("a reorg keeps the signer pending")
+            .pending_intent_id,
+        Some(fixture.intent.id.clone())
+    );
+
+    let reverted = verified_attestation_fixture();
+    let signed = sign_fixture_intent(&reverted);
+    let receipt = attested_receipt(
+        &signed.transaction_hash,
+        16,
+        &block_hash,
+        0,
+        &signed.signer_address,
+        &reverted.intent.eas_address,
+        &reverted.intent.schema_uid,
+        &attestation_uid,
+    );
+    reverify_chain_with_replies(
+        &reverted,
+        vec![
+            send_result(&signed.transaction_hash),
+            receipt_result(receipt),
+        ],
+    );
+    submit_attestation(
+        &reverted.pic,
+        reverted.canister,
+        reverted.controller,
+        &reverted.organization.id,
+        &reverted.intent.id,
+    )
+    .expect("submit");
+    let failed = reconcile_attestation(
+        &reverted.pic,
+        reverted.canister,
+        reverted.controller,
+        &reverted.organization.id,
+        &reverted.intent.id,
+    )
+    .expect("a status-zero receipt is a failed attestation");
+    assert_eq!(failed.status, AttestationSubmissionStatus::Failed);
+    assert_eq!(
+        failed.failure.as_deref(),
+        Some("transaction reverted on chain")
+    );
+    assert_eq!(
+        get_attestation_signer(&reverted.pic, reverted.canister, reverted.controller)
+            .expect("a reverted transaction releases the nonce lineage")
+            .pending_intent_id,
+        None
+    );
+}
+
+#[test]
+fn attestation_submission_failure_is_not_confirmed_or_retried_with_a_new_nonce() {
+    let fixture = verified_attestation_fixture();
+    sign_fixture_intent(&fixture);
+    let mismatched_send = send_result(&format!("0x{}", "de".repeat(32)));
+    reverify_chain_with_replies(&fixture, vec![mismatched_send.clone(), mismatched_send]);
+    let submission = submit_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("an unacknowledged send is recorded, not lost");
+    assert_eq!(submission.status, AttestationSubmissionStatus::Ambiguous);
+    assert_eq!(
+        submission.failure.as_deref(),
+        Some("EVM RPC returned a different transaction hash")
+    );
+    assert_eq!(
+        get_attestation_intent(
+            &fixture.pic,
+            fixture.canister,
+            fixture.owner,
+            &fixture.organization.id,
+            &fixture.intent.id,
+        )
+        .expect("the intent is ambiguous")
+        .status,
+        AttestationIntentStatus::Ambiguous
+    );
+    assert_eq!(
+        get_attestation_signer(&fixture.pic, fixture.canister, fixture.controller)
+            .expect("the ambiguous submission keeps the signer pending")
+            .pending_intent_id,
+        Some(fixture.intent.id.clone())
+    );
+    let retry = submit_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("a retry reuses the same signed transaction");
+    assert_eq!(retry.status, AttestationSubmissionStatus::Ambiguous);
+    assert_eq!(retry.attempts, 2);
+    assert_eq!(retry.transaction_hash, submission.transaction_hash);
+    assert_eq!(retry.failure, submission.failure);
 }
 
 fn assert_chain_verification_fails(replies: Vec<MultiRpcResult<String>>, expected: CoreError) {

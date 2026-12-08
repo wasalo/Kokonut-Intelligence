@@ -145,6 +145,8 @@ mod memory_id {
     pub const ATTESTATION_SIGNER_STATE: u8 = 29;
     // Exact signed transactions, keyed by organization and intent id.
     pub const ATTESTATION_SIGNED_TRANSACTIONS: u8 = 30;
+    // Submission/confirmation state for those signed transactions.
+    pub const ATTESTATION_SUBMISSIONS: u8 = 31;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -337,6 +339,11 @@ pub struct MetricAttestationRequest {
 pub enum AttestationIntentStatus {
     Approved,
     Signed,
+    Submitted,
+    Confirmed,
+    Failed,
+    Ambiguous,
+    Reorged,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -481,6 +488,31 @@ pub struct SignedAttestationTransaction {
     pub transaction_hash: String,
     pub raw_transaction: Vec<u8>,
     pub signed_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum AttestationSubmissionStatus {
+    Submitted,
+    Confirmed,
+    Failed,
+    Ambiguous,
+    Reorged,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AttestationSubmission {
+    pub organization_id: String,
+    pub intent_id: String,
+    pub transaction_hash: String,
+    pub status: AttestationSubmissionStatus,
+    pub block_number: Option<u64>,
+    pub block_hash: Option<String>,
+    pub attestation_uid: Option<String>,
+    pub failure: Option<String>,
+    pub first_submitted_at_ns: u64,
+    pub last_checked_at_ns: u64,
+    pub confirmed_at_ns: Option<u64>,
+    pub attempts: u32,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -642,6 +674,9 @@ thread_local! {
     );
     static ATTESTATION_SIGNED_TRANSACTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SIGNED_TRANSACTIONS))))
+    );
+    static ATTESTATION_SUBMISSIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SUBMISSIONS))))
     );
 }
 
@@ -3895,6 +3930,138 @@ fn load_signed_attestation_transaction(
         .transpose()
 }
 
+fn attestation_submission_key(organization_id: &str, intent_id: &str) -> String {
+    attestation_intent_key(organization_id, intent_id)
+}
+
+fn load_attestation_submission(
+    organization_id: &str,
+    intent_id: &str,
+) -> ApiResult<Option<AttestationSubmission>> {
+    let bytes = ATTESTATION_SUBMISSIONS.with(|submissions| {
+        submissions
+            .borrow()
+            .get(&attestation_submission_key(organization_id, intent_id))
+    });
+    bytes
+        .as_ref()
+        .map(|bytes| decode::<AttestationSubmission>(&bytes.0))
+        .transpose()
+}
+
+fn persist_attestation_state(
+    submission: &AttestationSubmission,
+    intent: &MetricAttestationIntent,
+    signer_state: &AttestationSignerState,
+) -> ApiResult<()> {
+    let submission_bytes = encode_record(submission)?;
+    let intent_bytes = encode_record(intent)?;
+    let signer_bytes = encode_record(signer_state)?;
+    ATTESTATION_SUBMISSIONS.with(|submissions| {
+        submissions.borrow_mut().insert(
+            attestation_submission_key(&submission.organization_id, &submission.intent_id),
+            StableBytes(submission_bytes),
+        );
+    });
+    ATTESTATION_INTENTS.with(|intents| {
+        intents.borrow_mut().insert(
+            attestation_intent_key(&intent.organization_id, &intent.id),
+            StableBytes(intent_bytes),
+        );
+    });
+    ATTESTATION_SIGNER_STATE.with(|state| {
+        state.borrow_mut().set(StableBytes(signer_bytes));
+    });
+    Ok(())
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct JsonTransactionReceipt {
+    #[serde(rename = "transactionHash")]
+    transaction_hash: String,
+    #[serde(rename = "blockNumber")]
+    block_number: String,
+    #[serde(rename = "blockHash")]
+    block_hash: String,
+    status: Option<String>,
+    to: Option<String>,
+    from: String,
+    logs: Vec<JsonLog>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct JsonLog {
+    address: String,
+    topics: Vec<String>,
+    data: String,
+}
+
+fn send_raw_transaction_request(raw_transaction: &str) -> JsonValue {
+    json_rpc_request("eth_sendRawTransaction", json!([raw_transaction]))
+}
+
+fn transaction_receipt_request(transaction_hash: &str) -> JsonValue {
+    json_rpc_request("eth_getTransactionReceipt", json!([transaction_hash]))
+}
+
+fn block_number_request() -> JsonValue {
+    json_rpc_request("eth_blockNumber", json!([]))
+}
+
+fn parse_hex_quantity(value: &str, field: &str) -> ApiResult<u64> {
+    let value = value
+        .strip_prefix("0x")
+        .ok_or_else(|| CoreError::InvalidInput(format!("{field} was not hex")))?;
+    if value.is_empty() || value.len() > 16 {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} was not a bounded uint64"
+        )));
+    }
+    u64::from_str_radix(value, 16)
+        .map_err(|_| CoreError::InvalidInput(format!("{field} was not hex")))
+}
+
+fn hex_eq(left: &str, right: &str) -> bool {
+    left.trim_start_matches("0x")
+        .eq_ignore_ascii_case(right.trim_start_matches("0x"))
+}
+
+fn attestation_uid_from_logs(
+    logs: &[JsonLog],
+    config: &AttestationChainConfig,
+    signer_address: &str,
+) -> Option<String> {
+    let event_topic = format!(
+        "0x{}",
+        encode_hex_bytes(&keccak256(b"Attested(address,address,bytes32,bytes32)"))
+    );
+    let signer_topic = format!(
+        "0x{}{}",
+        "0".repeat(24),
+        signer_address.trim_start_matches("0x")
+    );
+    let zero_topic = format!("0x{}", "0".repeat(64));
+    for log in logs {
+        if !hex_eq(&log.address, &config.eas_address) || log.topics.len() != 4 {
+            continue;
+        }
+        if !hex_eq(&log.topics[0], &event_topic)
+            || !hex_eq(&log.topics[1], &zero_topic)
+            || !hex_eq(&log.topics[2], &signer_topic)
+            || !hex_eq(&log.topics[3], &config.schema_uid)
+        {
+            continue;
+        }
+        let Ok(uid) = decode_hex_bytes(&log.data) else {
+            continue;
+        };
+        if uid.len() == 32 {
+            return Some(format!("0x{}", encode_hex_bytes(&uid)));
+        }
+    }
+    None
+}
+
 fn parse_nonce(value: &str) -> ApiResult<u64> {
     let value = value
         .strip_prefix("0x")
@@ -4125,7 +4292,7 @@ fn owner_calldata() -> String {
     contract_calldata("owner()", &[])
 }
 
-fn parse_json_rpc_result(text: &str) -> ApiResult<String> {
+fn parse_json_rpc_value(text: &str) -> ApiResult<JsonValue> {
     if text.len() > MAX_RPC_JSON_BYTES {
         return Err(CoreError::InvalidInput(
             "EVM RPC response exceeded the size limit".to_owned(),
@@ -4145,15 +4312,14 @@ fn parse_json_rpc_result(text: &str) -> ApiResult<String> {
     }
     value
         .get("result")
-        .and_then(JsonValue::as_str)
-        .map(str::to_owned)
+        .cloned()
         .ok_or_else(|| CoreError::InvalidInput("EVM RPC response had no result".to_owned()))
 }
 
-async fn call_evm_rpc_json(
+async fn call_evm_rpc_value(
     config: &AttestationChainConfig,
     request: JsonValue,
-) -> ApiResult<String> {
+) -> ApiResult<JsonValue> {
     let args = (
         rpc_services(config),
         Some(rpc_config()),
@@ -4169,12 +4335,24 @@ async fn call_evm_rpc_json(
         .candid_tuple()
         .map_err(|_| CoreError::InvalidInput("EVM RPC response was not decodable".to_owned()))?;
     match result {
-        MultiRpcResult::Consistent(Ok(text)) => parse_json_rpc_result(&text),
+        MultiRpcResult::Consistent(Ok(text)) => parse_json_rpc_value(&text),
         MultiRpcResult::Consistent(Err(_)) => Err(CoreError::InvalidInput(
             "EVM RPC returned a provider error".to_owned(),
         )),
         MultiRpcResult::Inconsistent(_) => Err(CoreError::InvalidInput(
             "EVM RPC providers returned inconsistent results".to_owned(),
+        )),
+    }
+}
+
+async fn call_evm_rpc_json(
+    config: &AttestationChainConfig,
+    request: JsonValue,
+) -> ApiResult<String> {
+    match call_evm_rpc_value(config, request).await? {
+        JsonValue::String(result) => Ok(result),
+        _ => Err(CoreError::InvalidInput(
+            "EVM RPC result was not a string".to_owned(),
         )),
     }
 }
@@ -5296,6 +5474,310 @@ fn get_my_attestation_signature(
         return Err(CoreError::NotFound);
     }
     load_signed_attestation_transaction(&organization_id, &intent_id)?.ok_or(CoreError::NotFound)
+}
+
+/// Submit the exact signed transaction. Retries reuse the same raw bytes, so
+/// they cannot create a second business attestation. A send that is not
+/// acknowledged becomes Ambiguous rather than being retried with a new nonce.
+#[update]
+async fn submit_attestation_intent(
+    organization_id: String,
+    intent_id: String,
+) -> ApiResult<AttestationSubmission> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    let signed = load_signed_attestation_transaction(&organization_id, &intent_id)?
+        .ok_or(CoreError::NotFound)?;
+    let mut intent = load_attestation_intent(&organization_id, &intent_id)?;
+    let config = load_attestation_chain_config()?;
+    if !config.verified {
+        return Err(CoreError::InvalidInput(
+            "attestation chain is not verified".to_owned(),
+        ));
+    }
+    let mut submission = load_attestation_submission(&organization_id, &intent_id)?.unwrap_or(
+        AttestationSubmission {
+            organization_id: organization_id.clone(),
+            intent_id: intent_id.clone(),
+            transaction_hash: signed.transaction_hash.clone(),
+            status: AttestationSubmissionStatus::Submitted,
+            block_number: None,
+            block_hash: None,
+            attestation_uid: None,
+            failure: None,
+            first_submitted_at_ns: 0,
+            last_checked_at_ns: 0,
+            confirmed_at_ns: None,
+            attempts: 0,
+        },
+    );
+    if matches!(
+        submission.status,
+        AttestationSubmissionStatus::Confirmed
+            | AttestationSubmissionStatus::Failed
+            | AttestationSubmissionStatus::Reorged
+    ) {
+        return Ok(submission);
+    }
+
+    let raw_transaction = format!("0x{}", encode_hex_bytes(&signed.raw_transaction));
+    let result = call_evm_rpc_json(&config, send_raw_transaction_request(&raw_transaction)).await;
+    let now = api::time();
+    let (status, failure) = match result {
+        Ok(hash) if hex_eq(&hash, &signed.transaction_hash) => {
+            (AttestationSubmissionStatus::Submitted, None)
+        }
+        Ok(_) => (
+            AttestationSubmissionStatus::Ambiguous,
+            Some("EVM RPC returned a different transaction hash".to_owned()),
+        ),
+        Err(_) => (
+            AttestationSubmissionStatus::Ambiguous,
+            Some("transaction submission was not acknowledged".to_owned()),
+        ),
+    };
+    if submission.first_submitted_at_ns == 0 {
+        submission.first_submitted_at_ns = now;
+    }
+    submission.status = status;
+    submission.failure = failure;
+    submission.last_checked_at_ns = now;
+    submission.attempts = submission.attempts.saturating_add(1);
+    intent.status = match status {
+        AttestationSubmissionStatus::Submitted => AttestationIntentStatus::Submitted,
+        _ => AttestationIntentStatus::Ambiguous,
+    };
+    let mut signer_state = load_attestation_signer_state()?.ok_or(CoreError::StorageError)?;
+    signer_state.pending_intent_id = Some(intent.id.clone());
+    signer_state.updated_at_ns = now;
+    persist_attestation_state(&submission, &intent, &signer_state)?;
+    record_audit(
+        caller,
+        match status {
+            AttestationSubmissionStatus::Submitted => "attestation_intent_submitted",
+            _ => "attestation_submission_ambiguous",
+        },
+        AuditSubject::attestation_intent(attestation_intent_key(&organization_id, &intent_id)),
+        now,
+    )?;
+    Ok(submission)
+}
+
+/// Reconcile the stored transaction hash with Celo. Confirmation requires the
+/// configured depth and the expected EAS Attested event; a missing receipt
+/// after confirmation is a reorg, not a successful attestation.
+#[update]
+async fn reconcile_attestation_intent(
+    organization_id: String,
+    intent_id: String,
+) -> ApiResult<AttestationSubmission> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    let signed = load_signed_attestation_transaction(&organization_id, &intent_id)?
+        .ok_or(CoreError::NotFound)?;
+    let mut submission =
+        load_attestation_submission(&organization_id, &intent_id)?.ok_or(CoreError::NotFound)?;
+    if submission.transaction_hash != signed.transaction_hash {
+        return Err(CoreError::StorageError);
+    }
+    let mut intent = load_attestation_intent(&organization_id, &intent_id)?;
+    let config = load_attestation_chain_config()?;
+    if !config.verified {
+        return Err(CoreError::InvalidInput(
+            "attestation chain is not verified".to_owned(),
+        ));
+    }
+    if submission.status == AttestationSubmissionStatus::Reorged {
+        return Ok(submission);
+    }
+    let mut signer_state = load_attestation_signer_state()?.ok_or(CoreError::StorageError)?;
+    let now = api::time();
+
+    let receipt_value = call_evm_rpc_value(
+        &config,
+        transaction_receipt_request(&signed.transaction_hash),
+    )
+    .await?;
+    if receipt_value.is_null() {
+        if submission.status == AttestationSubmissionStatus::Confirmed {
+            submission.status = AttestationSubmissionStatus::Reorged;
+            submission.failure = Some("transaction receipt disappeared".to_owned());
+            submission.last_checked_at_ns = now;
+            intent.status = AttestationIntentStatus::Reorged;
+            signer_state.pending_intent_id = Some(intent.id.clone());
+            signer_state.updated_at_ns = now;
+            persist_attestation_state(&submission, &intent, &signer_state)?;
+            record_audit(
+                caller,
+                "attestation_submission_reorged",
+                AuditSubject::attestation_intent(attestation_intent_key(
+                    &organization_id,
+                    &intent_id,
+                )),
+                now,
+            )?;
+        } else {
+            submission.last_checked_at_ns = now;
+            persist_attestation_state(&submission, &intent, &signer_state)?;
+        }
+        return Ok(submission);
+    }
+
+    let receipt: JsonTransactionReceipt = serde_json::from_value(receipt_value)
+        .map_err(|_| CoreError::InvalidInput("transaction receipt was not decodable".to_owned()))?;
+    if !hex_eq(&receipt.transaction_hash, &signed.transaction_hash) {
+        return Err(CoreError::InvalidInput(
+            "receipt transaction hash did not match".to_owned(),
+        ));
+    }
+    if receipt
+        .to
+        .as_deref()
+        .is_none_or(|to| !hex_eq(to, &config.eas_address))
+    {
+        return Err(CoreError::InvalidInput(
+            "receipt destination did not match EAS".to_owned(),
+        ));
+    }
+    if !hex_eq(&receipt.from, &signed.signer_address) {
+        return Err(CoreError::InvalidInput(
+            "receipt sender did not match the attestation signer".to_owned(),
+        ));
+    }
+    let block_number = parse_hex_quantity(&receipt.block_number, "receipt block number")?;
+    if receipt.block_hash.is_empty() {
+        return Err(CoreError::InvalidInput(
+            "receipt block hash was empty".to_owned(),
+        ));
+    }
+    if submission.status == AttestationSubmissionStatus::Confirmed {
+        if submission.block_hash.as_deref() != Some(receipt.block_hash.as_str())
+            || submission.block_number != Some(block_number)
+        {
+            submission.status = AttestationSubmissionStatus::Reorged;
+            submission.failure = Some("confirmed receipt changed block".to_owned());
+            submission.last_checked_at_ns = now;
+            intent.status = AttestationIntentStatus::Reorged;
+            signer_state.pending_intent_id = Some(intent.id.clone());
+            signer_state.updated_at_ns = now;
+            persist_attestation_state(&submission, &intent, &signer_state)?;
+            record_audit(
+                caller,
+                "attestation_submission_reorged",
+                AuditSubject::attestation_intent(attestation_intent_key(
+                    &organization_id,
+                    &intent_id,
+                )),
+                now,
+            )?;
+        }
+        return Ok(submission);
+    }
+
+    submission.block_number = Some(block_number);
+    submission.block_hash = Some(receipt.block_hash.clone());
+    submission.last_checked_at_ns = now;
+    let receipt_status = receipt
+        .status
+        .as_deref()
+        .map(|status| parse_hex_quantity(status, "receipt status"))
+        .transpose()?;
+    if receipt_status == Some(0) {
+        submission.status = AttestationSubmissionStatus::Failed;
+        submission.failure = Some("transaction reverted on chain".to_owned());
+        intent.status = AttestationIntentStatus::Failed;
+        if signer_state.pending_intent_id.as_deref() == Some(intent.id.as_str()) {
+            signer_state.pending_intent_id = None;
+        }
+        signer_state.updated_at_ns = now;
+        persist_attestation_state(&submission, &intent, &signer_state)?;
+        record_audit(
+            caller,
+            "attestation_submission_failed",
+            AuditSubject::attestation_intent(attestation_intent_key(&organization_id, &intent_id)),
+            now,
+        )?;
+        return Ok(submission);
+    }
+    if receipt_status != Some(1) {
+        submission.status = AttestationSubmissionStatus::Ambiguous;
+        submission.failure = Some("receipt status was missing or unknown".to_owned());
+        intent.status = AttestationIntentStatus::Ambiguous;
+        signer_state.pending_intent_id = Some(intent.id.clone());
+        signer_state.updated_at_ns = now;
+        persist_attestation_state(&submission, &intent, &signer_state)?;
+        return Ok(submission);
+    }
+
+    let latest_block = parse_hex_quantity(
+        &call_evm_rpc_json(&config, block_number_request()).await?,
+        "latest block",
+    )?;
+    if latest_block < block_number {
+        return Err(CoreError::InvalidInput(
+            "latest block preceded the receipt".to_owned(),
+        ));
+    }
+    let confirmations = latest_block - block_number + 1;
+    if confirmations < u64::from(config.required_confirmations) {
+        submission.status = AttestationSubmissionStatus::Submitted;
+        intent.status = AttestationIntentStatus::Submitted;
+        signer_state.pending_intent_id = Some(intent.id.clone());
+        signer_state.updated_at_ns = now;
+        persist_attestation_state(&submission, &intent, &signer_state)?;
+        return Ok(submission);
+    }
+
+    match attestation_uid_from_logs(&receipt.logs, &config, &signed.signer_address) {
+        Some(uid) => {
+            submission.status = AttestationSubmissionStatus::Confirmed;
+            submission.attestation_uid = Some(uid);
+            submission.confirmed_at_ns = Some(now);
+            submission.failure = None;
+            intent.status = AttestationIntentStatus::Confirmed;
+            if signer_state.pending_intent_id.as_deref() == Some(intent.id.as_str()) {
+                signer_state.pending_intent_id = None;
+            }
+        }
+        None => {
+            submission.status = AttestationSubmissionStatus::Failed;
+            submission.failure = Some("expected Attested event was not found".to_owned());
+            intent.status = AttestationIntentStatus::Failed;
+            if signer_state.pending_intent_id.as_deref() == Some(intent.id.as_str()) {
+                signer_state.pending_intent_id = None;
+            }
+        }
+    }
+    signer_state.updated_at_ns = now;
+    persist_attestation_state(&submission, &intent, &signer_state)?;
+    record_audit(
+        caller,
+        match submission.status {
+            AttestationSubmissionStatus::Confirmed => "attestation_submission_confirmed",
+            _ => "attestation_submission_failed",
+        },
+        AuditSubject::attestation_intent(attestation_intent_key(&organization_id, &intent_id)),
+        now,
+    )?;
+    Ok(submission)
+}
+
+#[update]
+fn get_my_attestation_submission(
+    organization_id: String,
+    intent_id: String,
+) -> ApiResult<AttestationSubmission> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    load_attestation_submission(&organization_id, &intent_id)?.ok_or(CoreError::NotFound)
 }
 
 #[cfg(test)]

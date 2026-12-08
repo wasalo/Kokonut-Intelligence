@@ -49,7 +49,12 @@ export interface AttestationChainConfigInput {
   'evm_rpc_canister' : Principal,
   'resolver_address' : string,
 }
-export type AttestationIntentStatus = { 'Approved' : null } |
+export type AttestationIntentStatus = { 'Failed' : null } |
+  { 'Confirmed' : null } |
+  { 'Ambiguous' : null } |
+  { 'Approved' : null } |
+  { 'Submitted' : null } |
+  { 'Reorged' : null } |
   { 'Signed' : null };
 export interface AttestationSignerView {
   'public_key' : Uint8Array,
@@ -67,6 +72,25 @@ export interface AttestationSigningRequest {
   'max_fee_per_gas_wei' : bigint,
   'intent_id' : string,
 }
+export interface AttestationSubmission {
+  'status' : AttestationSubmissionStatus,
+  'transaction_hash' : string,
+  'failure' : [] | [string],
+  'attestation_uid' : [] | [string],
+  'block_hash' : [] | [string],
+  'attempts' : number,
+  'confirmed_at_ns' : [] | [bigint],
+  'block_number' : [] | [bigint],
+  'last_checked_at_ns' : bigint,
+  'first_submitted_at_ns' : bigint,
+  'organization_id' : string,
+  'intent_id' : string,
+}
+export type AttestationSubmissionStatus = { 'Failed' : null } |
+  { 'Confirmed' : null } |
+  { 'Ambiguous' : null } |
+  { 'Submitted' : null } |
+  { 'Reorged' : null };
 export interface AuditEntry {
   'action' : string,
   'actor' : Principal,
@@ -421,6 +445,8 @@ export type ResultAttestationChainConfig = { 'Ok' : AttestationChainConfig } |
   { 'Err' : CoreError };
 export type ResultAttestationSignerView = { 'Ok' : AttestationSignerView } |
   { 'Err' : CoreError };
+export type ResultAttestationSubmission = { 'Ok' : AttestationSubmission } |
+  { 'Err' : CoreError };
 export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
@@ -584,6 +610,10 @@ export interface _SERVICE {
     [string, string],
     ResultSignedAttestationTransaction
   >,
+  'get_my_attestation_submission' : ActorMethod<
+    [string, string],
+    ResultAttestationSubmission
+  >,
   'get_my_encrypted_observation_payload' : ActorMethod<
     [string, string],
     ResultEncryptedObservationPayload
@@ -655,6 +685,10 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultObservationPage
   >,
+  'reconcile_attestation_intent' : ActorMethod<
+    [string, string],
+    ResultAttestationSubmission
+  >,
   'recover_organization_owner' : ActorMethod<
     [string, Principal, string],
     ResultOrganization
@@ -688,6 +722,10 @@ export interface _SERVICE {
     ResultSignedAttestationTransaction
   >,
   'storage_state' : ActorMethod<[], StorageState>,
+  'submit_attestation_intent' : ActorMethod<
+    [string, string],
+    ResultAttestationSubmission
+  >,
   'submit_observation' : ActorMethod<
     [string, string, string],
     ResultObservation
