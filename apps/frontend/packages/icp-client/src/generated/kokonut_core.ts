@@ -1363,8 +1363,10 @@ export interface kokonut_coreInterface {
     storage_state(): Promise<StorageState>;
     submit_attestation_intent(arg0: string, arg1: string): Promise<ResultAttestationSubmission>;
     submit_governance_proposal(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultProposal>;
+    submit_governance_tension(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTension>;
     submit_observation(arg0: string, arg1: string, arg2: string): Promise<ResultObservation>;
     supersede_governance_proposal(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultProposal>;
+    triage_governance_tension(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTension>;
     verify_attestation_chain(): Promise<ResultAttestationChainConfig>;
     verify_metric_value(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultMetricValue>;
     verify_observation(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultObservation>;
@@ -1730,6 +1732,10 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.submit_governance_proposal(arg0, arg1, arg2, arg3);
         return from_candid_ResultProposal_n19(result);
     }
+    async submit_governance_tension(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTension> {
+        const result = await this.actor.submit_governance_tension(arg0, arg1, arg2, arg3);
+        return from_candid_ResultTension_n97(result);
+    }
     async submit_observation(arg0: string, arg1: string, arg2: string): Promise<ResultObservation> {
         const result = await this.actor.submit_observation(arg0, arg1, arg2);
         return from_candid_ResultObservation_n52(result);
@@ -1737,6 +1743,10 @@ export class Kokonut_core implements kokonut_coreInterface {
     async supersede_governance_proposal(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultProposal> {
         const result = await this.actor.supersede_governance_proposal(arg0, arg1, arg2, arg3);
         return from_candid_ResultProposal_n19(result);
+    }
+    async triage_governance_tension(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTension> {
+        const result = await this.actor.triage_governance_tension(arg0, arg1, arg2, arg3);
+        return from_candid_ResultTension_n97(result);
     }
     async verify_attestation_chain(): Promise<ResultAttestationChainConfig> {
         const result = await this.actor.verify_attestation_chain();
