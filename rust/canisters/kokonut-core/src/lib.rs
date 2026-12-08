@@ -172,6 +172,10 @@ mod memory_id {
     pub const GOVERNANCE_REVIEWS: u8 = 39;
     // Phase 5 append-only proposal decision history. Appended, never renumbered.
     pub const GOVERNANCE_DECISIONS: u8 = 40;
+    // Phase 5 durable workflow schedules. Appended, never renumbered.
+    pub const WORKFLOW_SCHEDULES: u8 = 41;
+    // Phase 5 durable workflow outbox event intents. Appended, never renumbered.
+    pub const WORKFLOW_OUTBOX: u8 = 42;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -737,6 +741,14 @@ thread_local! {
     // Phase 5 append-only proposal decision history. Appended stable memory ID.
     static GOVERNANCE_DECISIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_DECISIONS))))
+    );
+    // Phase 5 durable workflow schedules. Appended stable memory ID.
+    static WORKFLOW_SCHEDULES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::WORKFLOW_SCHEDULES))))
+    );
+    // Phase 5 durable workflow outbox event intents. Appended stable memory ID.
+    static WORKFLOW_OUTBOX: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::WORKFLOW_OUTBOX))))
     );
 }
 
@@ -3362,6 +3374,17 @@ fn approve_governance_proposal(
             .insert(receipt_key, StableBytes(receipt_bytes));
     });
     let subject = format!("{organization_id}/{proposal_key}");
+    // Phase 5 PR9: atomic domain update + event intent. An approved proposal
+    // writes a bounded notification/external-action intent in the same
+    // canister update; no external effect is performed; PR10/PR11 dispatch
+    // + reconcile. Replayed approvals cannot duplicate intent by event key.
+    let _ = append_governance_workflow_event(
+        &organization_id,
+        &proposal_key,
+        "approved",
+        &reason,
+        now,
+    )?;
     record_audit(
         caller,
         "governance_proposal_approved",
@@ -4170,6 +4193,419 @@ fn list_governance_decisions(
     })
 }
 
+// ---------------------------------------------------------------------------
+// Phase 5 PR #9: durable workflow schedules + timer recovery + atomic
+// domain/event intent. Appended stable memory IDs 41 (schedules) + 42
+// (outbox). Pure `kokonut_workflow` kernel owns validation + state machines;
+// canister owns persistence, idempotency, audit + paging. Timers only
+// trigger; persisted schedules + outbox are authoritative. No dispatcher /
+// delivery reconciliation (PR10); no external effects; no arbitrary workflow
+// language; no production claims.
+// ---------------------------------------------------------------------------
+
+/// Maximum number of schedule records one bounded sweep examines; at most
+/// `MAX_WORKFLOW_SWEEP` due events are emitted per timer tick. `rearm` keeps
+/// remaining due work discoverable.
+pub const MAX_WORKFLOW_SWEEP: usize = 50;
+
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceWorkflowScheduleInput {
+    pub run_id: String,
+    pub definition_id: String,
+    pub due_at_ns: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct StoredWorkflowSchedule {
+    run: kokonut_workflow::WorkflowRun,
+    event_emitted: bool,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct WorkflowScheduleReceipt {
+    organization_id: String,
+    run_id: String,
+    definition_id: String,
+    due_at_ns: u64,
+    result_run_id: String,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct WorkflowSchedulePage {
+    pub entries: Vec<kokonut_workflow::WorkflowRun>,
+    pub next_after_run_id: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct WorkflowOutboxPage {
+    pub entries: Vec<kokonut_workflow::OutboxEvent>,
+    pub next_after_event_id: Option<String>,
+    pub scanned: u32,
+}
+
+fn workflow_schedule_key(organization_id: &str, run_id: &str) -> String {
+    format!("workflowschedule:{organization_id}:{run_id}")
+}
+
+fn workflow_outbox_key(organization_id: &str, event_id: &str) -> String {
+    format!("workflowoutbox:{organization_id}:{event_id}")
+}
+
+fn checked_workflow_id(value: &str, field: &str) -> ApiResult<String> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() || trimmed.len() > kokonut_workflow::MAX_ID_BYTES {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be non-empty and bounded by {} bytes",
+            kokonut_workflow::MAX_ID_BYTES
+        )));
+    }
+    Ok(trimmed.to_owned())
+}
+
+fn workflow_retry_policy() -> kokonut_workflow::RetryPolicy {
+    kokonut_workflow::RetryPolicy::new(3, 1_000_000_000, 60_000_000_000)
+        .expect("static retry policy is valid")
+}
+
+fn insert_workflow_outbox_event(
+    organization_id: &str,
+    event_id: &str,
+    payload_digest: &str,
+    originating_workflow: Option<String>,
+    due_at_ns: u64,
+    created_at_ns: u64,
+) -> ApiResult<bool> {
+    let key = workflow_outbox_key(organization_id, event_id);
+    if WORKFLOW_OUTBOX.with(|outbox| outbox.borrow().contains_key(&key)) {
+        return Ok(false);
+    }
+    let event = kokonut_workflow::OutboxEvent::new(
+        event_id,
+        organization_id,
+        event_id,
+        1,
+        payload_digest,
+        originating_workflow,
+        workflow_retry_policy(),
+        due_at_ns,
+        created_at_ns,
+    )
+    .map_err(workflow_error_to_core)?;
+    let bytes = encode_record(&event)?;
+    WORKFLOW_OUTBOX.with(|outbox| {
+        outbox.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(true)
+}
+
+fn workflow_error_to_core(error: kokonut_workflow::WorkflowError) -> CoreError {
+    CoreError::InvalidInput(error.message())
+}
+
+#[update]
+fn schedule_workflow_run(
+    organization_id: String,
+    input: GovernanceWorkflowScheduleInput,
+    idempotency_key: String,
+) -> ApiResult<kokonut_workflow::WorkflowRun> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let run_id = checked_workflow_id(&input.run_id, "run_id")?;
+    let definition_id = checked_workflow_id(&input.definition_id, "definition_id")?;
+    let key = workflow_schedule_key(&organization_id, &run_id);
+
+    let receipt_key = receipt_key("workflow_schedule", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: WorkflowScheduleReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.run_id != run_id
+            || receipt.definition_id != definition_id
+            || receipt.due_at_ns != input.due_at_ns
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let stored = WORKFLOW_SCHEDULES
+            .with(|schedules| schedules.borrow().get(&key))
+            .ok_or(CoreError::NotFound)?;
+        let stored: StoredWorkflowSchedule = decode(&stored.0)?;
+        return Ok(stored.run);
+    }
+
+    if WORKFLOW_SCHEDULES.with(|schedules| schedules.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    let run = kokonut_workflow::WorkflowRun::scheduled(
+        run_id.clone(),
+        definition_id.clone(),
+        organization_id.clone(),
+        input.due_at_ns,
+        now,
+    )
+    .map_err(workflow_error_to_core)?;
+    let stored = StoredWorkflowSchedule {
+        run: run.clone(),
+        event_emitted: false,
+    };
+    let stored_bytes = encode_record(&stored)?;
+    let receipt_bytes = encode_record(&WorkflowScheduleReceipt {
+        organization_id: organization_id.clone(),
+        run_id: run_id.clone(),
+        definition_id,
+        due_at_ns: input.due_at_ns,
+        result_run_id: run_id.clone(),
+    })?;
+
+    // Domain schedule + durable event scheduling intent commit in one update;
+    // `process_due_workflow_schedules` atomically emits event intent when due.
+    WORKFLOW_SCHEDULES.with(|schedules| {
+        schedules
+            .borrow_mut()
+            .insert(key, StableBytes(stored_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "workflow_schedule_created",
+        AuditSubject::proposal(format!("{organization_id}/workflow/{run_id}")),
+        now,
+    )?;
+    rearm_workflow_timer();
+    Ok(run)
+}
+
+#[query]
+fn list_workflow_schedules(
+    organization_id: String,
+    after_run_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<WorkflowSchedulePage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("workflowschedule:{organization_id}:");
+    let start = match after_run_id.as_deref() {
+        Some(after) => RangeBound::Excluded(workflow_schedule_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = WORKFLOW_SCHEDULES.with(|schedules| {
+        let schedules = schedules.borrow();
+        schedules
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<StoredWorkflowSchedule>(&bytes.0).map(|stored| stored.run))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_run_id = if has_more {
+        entries.last().map(|run| run.run_id.clone())
+    } else {
+        None
+    };
+    Ok(WorkflowSchedulePage {
+        entries,
+        next_after_run_id,
+        scanned,
+    })
+}
+
+#[query]
+fn list_workflow_outbox(
+    organization_id: String,
+    after_event_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<WorkflowOutboxPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("workflowoutbox:{organization_id}:");
+    let start = match after_event_id.as_deref() {
+        Some(after) => RangeBound::Excluded(workflow_outbox_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = WORKFLOW_OUTBOX.with(|outbox| {
+        let outbox = outbox.borrow();
+        outbox
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<kokonut_workflow::OutboxEvent>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_event_id = if has_more {
+        entries.last().map(|event| event.event_id.clone())
+    } else {
+        None
+    };
+    Ok(WorkflowOutboxPage {
+        entries,
+        next_after_event_id,
+        scanned,
+    })
+}
+
+/// Bounded sweep: finds due schedules + emits event intents atomically;
+/// returns count emitted. Never assumes delivery; dispatcher reconciliation
+/// is PR10. Idempotent event key prevents duplicate intents on replay.
+pub fn process_due_workflow_schedules() -> u32 {
+    let now = api::time();
+    let prefix = "workflowschedule:".to_owned();
+    let candidates: Vec<(String, StoredWorkflowSchedule)> = WORKFLOW_SCHEDULES.with(|schedules| {
+        let schedules = schedules.borrow();
+        schedules
+            .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(MAX_WORKFLOW_SWEEP)
+            .filter_map(|entry| {
+                decode::<StoredWorkflowSchedule>(&entry.value().0)
+                    .ok()
+                    .map(|stored| (entry.key().clone(), stored))
+            })
+            .collect()
+    });
+
+    let mut emitted: u32 = 0;
+    for (key, mut stored) in candidates {
+        if emitted as usize >= MAX_WORKFLOW_SWEEP {
+            break;
+        }
+        if stored.event_emitted || stored.run.due_at_ns > now {
+            continue;
+        }
+        // `stored.run.status` Pending + `due_at_ns <= now`; emit + mark.
+        let rest = key.strip_prefix("workflowschedule:").unwrap_or("");
+        let organization_id = rest.split(':').next().unwrap_or("").to_owned();
+        let event_id = format!("workflow_run_{}", stored.run.run_id);
+        let payload_digest = format!("{}/{}/event-intent", organization_id, stored.run.run_id);
+        let inserted = insert_workflow_outbox_event(
+            &organization_id,
+            &event_id,
+            &payload_digest,
+            stored
+                .run
+                .terminal_outcome
+                .clone()
+                .or(Some(stored.run.definition_id.clone())),
+            now,
+            now,
+        )
+        .unwrap_or(false);
+        // Mark `event_emitted` even when `inserted == false`, because the
+        // event key already exists (replay/missed-work sweep after upgrade).
+        stored.event_emitted = true;
+        stored.run.status = kokonut_workflow::OutboxStatus::Delivered;
+        stored.run.terminal_outcome = Some(if inserted {
+            "event_intent_emitted".to_owned()
+        } else {
+            "event_intent_already_present".to_owned()
+        });
+        stored.run.updated_at_ns = now;
+        if let Ok(bytes) = encode_record(&stored) {
+            WORKFLOW_SCHEDULES.with(|schedules| {
+                schedules.borrow_mut().insert(key, StableBytes(bytes));
+            });
+        }
+        if inserted {
+            emitted += 1;
+        }
+    }
+    emitted
+}
+
+/// Earliest eligible due time among un-emitted schedules, or `None`.
+fn next_workflow_due_at_ns() -> Option<u64> {
+    let prefix = "workflowschedule:".to_owned();
+    WORKFLOW_SCHEDULES.with(|schedules| {
+        let schedules = schedules.borrow();
+        schedules
+            .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .filter_map(|entry| decode::<StoredWorkflowSchedule>(&entry.value().0).ok())
+            .filter(|stored| !stored.event_emitted)
+            .map(|stored| stored.run.due_at_ns)
+            .min()
+    })
+}
+
+/// Re-arm the canister global timer for the earliest persisted schedule;
+/// `global_timer_set(0)` disables when nothing is eligible. Persisted state
+/// is authoritative; timers only trigger.
+pub fn rearm_workflow_timer() {
+    match next_workflow_due_at_ns() {
+        Some(due_at_ns) => {
+            api::global_timer_set(due_at_ns);
+        }
+        None => {
+            api::global_timer_set(0);
+        }
+    }
+}
+
+/// `post_upgrade`: reconstruct timers + bounded missed-work sweep from
+/// persisted schedules; nothing depends on timer registration surviving.
+pub fn recover_workflow_timers() {
+    process_due_workflow_schedules();
+    rearm_workflow_timer();
+}
+
+/// Atomically append a governance notification / external-action intent.
+/// Used by `approve_governance_proposal`; no external effect is performed
+/// here; PR11 supplies a deterministic adapter; PR10 dispatches. Event key is
+/// tenant-scoped + namespaced; replays do not duplicate intent.
+pub fn append_governance_workflow_event(
+    organization_id: &str,
+    proposal_key: &str,
+    kind: &str,
+    reason: &str,
+    occurred_at_ns: u64,
+) -> ApiResult<bool> {
+    let event_id = format!("governance_proposal_{kind}_{proposal_key}");
+    let payload_digest =
+        sha256_hex(format!("{organization_id}/{proposal_key}/{kind}/{reason}").as_bytes());
+    insert_workflow_outbox_event(
+        organization_id,
+        &event_id,
+        &payload_digest,
+        Some(format!("governance_proposal:{proposal_key}")),
+        occurred_at_ns,
+        occurred_at_ns,
+    )
+}
+
 /// Re-registers durable state after a module replacement and resumes migration.
 ///
 /// Stable structures re-attach to their memory regions on their own; this hook
@@ -4183,6 +4619,20 @@ fn post_upgrade() {
              the durable cursor was left at the last successful record"
         ));
     }
+    // Phase 5 PR9: reconstruct timers + bounded missed-work sweep from
+    // persisted schedules; timers only trigger; persisted state is
+    // authoritative.
+    recover_workflow_timers();
+}
+
+/// Canister global timer hook. Timers only trigger; persisted schedules +
+/// outbox are authoritative. Each tick runs a bounded sweep + re-arms the
+/// earliest persisted due time. Recoverable state makes a missed tick safe;
+/// `post_upgrade` + schedule creation reconstruct it.
+#[no_mangle]
+pub extern "C" fn canister_global_timer() {
+    process_due_workflow_schedules();
+    rearm_workflow_timer();
 }
 
 /// Load an organization or report it absent.

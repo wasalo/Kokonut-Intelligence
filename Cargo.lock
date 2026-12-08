@@ -1740,6 +1740,10 @@ dependencies = [
 [[package]]
 name = "kokonut-workflow"
 version = "0.1.0"
+dependencies = [
+ "candid",
+ "serde",
+]
 
 [[package]]
 name = "kokonut_core"
@@ -1757,6 +1761,7 @@ dependencies = [
  "kokonut-metric",
  "kokonut-policy",
  "kokonut-storage",
+ "kokonut-workflow",
  "pocket-ic",
  "serde",
  "serde_json",

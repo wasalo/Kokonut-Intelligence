@@ -363,6 +363,16 @@ export interface GovernanceTensionPage {
   'next_after_tension_key' : [] | [string],
   'entries' : Array<Tension>,
 }
+export interface GovernanceWorkflowScheduleInput {
+  'due_at_ns' : bigint,
+  'run_id' : string,
+  'definition_id' : string,
+}
+export interface Lease {
+  'token' : string,
+  'owner' : string,
+  'expires_at_ns' : bigint,
+}
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -610,6 +620,30 @@ export interface OrganizationPage {
   'entries' : Array<Organization>,
   'next_after_organization_id' : [] | [string],
 }
+export interface OutboxEvent {
+  'last_error' : [] | [string],
+  'originating_workflow' : [] | [string],
+  'status' : OutboxStatus,
+  'tenant_scope' : string,
+  'due_at_ns' : bigint,
+  'terminal_reason' : [] | [string],
+  'attempts' : number,
+  'updated_at_ns' : bigint,
+  'lease' : [] | [Lease],
+  'created_at_ns' : bigint,
+  'schema_version' : number,
+  'poisoned' : boolean,
+  'retry_policy' : RetryPolicy,
+  'event_id' : string,
+  'payload_digest' : string,
+  'idempotency_key' : string,
+}
+export type OutboxStatus = { 'Delivered' : null } |
+  { 'DeadLettered' : null } |
+  { 'RetryScheduled' : null } |
+  { 'Leased' : null } |
+  { 'Discarded' : null } |
+  { 'Pending' : null };
 export interface Profile {
   'created_at_ns' : bigint,
   'principal_id' : Principal,
@@ -835,6 +869,17 @@ export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
   { 'Err' : CoreError };
+export type ResultWorkflowOutboxPage = { 'Ok' : WorkflowOutboxPage } |
+  { 'Err' : CoreError };
+export type ResultWorkflowRun = { 'Ok' : WorkflowRun } |
+  { 'Err' : CoreError };
+export type ResultWorkflowSchedulePage = { 'Ok' : WorkflowSchedulePage } |
+  { 'Err' : CoreError };
+export interface RetryPolicy {
+  'initial_backoff_ns' : bigint,
+  'max_backoff_ns' : bigint,
+  'max_attempts' : number,
+}
 export type ReviewStatus = { 'Satisfied' : null } |
   { 'Rejected' : null } |
   { 'Pending' : null };
@@ -933,6 +978,28 @@ export interface VetKeyPolicyView {
 export interface VetKeyUsage {
   'cycles_reserved' : bigint,
   'window_started_at_ns' : bigint,
+}
+export interface WorkflowOutboxPage {
+  'next_after_event_id' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<OutboxEvent>,
+}
+export interface WorkflowRun {
+  'status' : OutboxStatus,
+  'tenant_scope' : string,
+  'due_at_ns' : bigint,
+  'run_id' : string,
+  'attempts' : number,
+  'updated_at_ns' : bigint,
+  'lease' : [] | [Lease],
+  'created_at_ns' : bigint,
+  'definition_id' : string,
+  'terminal_outcome' : [] | [string],
+}
+export interface WorkflowSchedulePage {
+  'scanned' : number,
+  'entries' : Array<WorkflowRun>,
+  'next_after_run_id' : [] | [string],
 }
 export interface _SERVICE {
   'activate_governance_assignment' : ActorMethod<
@@ -1154,6 +1221,14 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultObservationPage
   >,
+  'list_workflow_outbox' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultWorkflowOutboxPage
+  >,
+  'list_workflow_schedules' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultWorkflowSchedulePage
+  >,
   'raise_governance_objection' : ActorMethod<
     [GovernanceObjectionInput, string],
     ResultProposalObjection
@@ -1201,6 +1276,10 @@ export interface _SERVICE {
   'rework_observation' : ActorMethod<
     [string, string, string, string, string],
     ResultObservation
+  >,
+  'schedule_workflow_run' : ActorMethod<
+    [string, GovernanceWorkflowScheduleInput, string],
+    ResultWorkflowRun
   >,
   'sign_attestation_intent' : ActorMethod<
     [AttestationSigningRequest],

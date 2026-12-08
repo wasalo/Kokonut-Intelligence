@@ -948,6 +948,72 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : MembershipPage,
     'Err' : CoreError,
   });
+  const OutboxStatus = IDL.Variant({
+    'Delivered' : IDL.Null,
+    'DeadLettered' : IDL.Null,
+    'RetryScheduled' : IDL.Null,
+    'Leased' : IDL.Null,
+    'Discarded' : IDL.Null,
+    'Pending' : IDL.Null,
+  });
+  const Lease = IDL.Record({
+    'token' : IDL.Text,
+    'owner' : IDL.Text,
+    'expires_at_ns' : IDL.Nat64,
+  });
+  const RetryPolicy = IDL.Record({
+    'initial_backoff_ns' : IDL.Nat64,
+    'max_backoff_ns' : IDL.Nat64,
+    'max_attempts' : IDL.Nat32,
+  });
+  const OutboxEvent = IDL.Record({
+    'last_error' : IDL.Opt(IDL.Text),
+    'originating_workflow' : IDL.Opt(IDL.Text),
+    'status' : OutboxStatus,
+    'tenant_scope' : IDL.Text,
+    'due_at_ns' : IDL.Nat64,
+    'terminal_reason' : IDL.Opt(IDL.Text),
+    'attempts' : IDL.Nat32,
+    'updated_at_ns' : IDL.Nat64,
+    'lease' : IDL.Opt(Lease),
+    'created_at_ns' : IDL.Nat64,
+    'schema_version' : IDL.Nat16,
+    'poisoned' : IDL.Bool,
+    'retry_policy' : RetryPolicy,
+    'event_id' : IDL.Text,
+    'payload_digest' : IDL.Text,
+    'idempotency_key' : IDL.Text,
+  });
+  const WorkflowOutboxPage = IDL.Record({
+    'next_after_event_id' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(OutboxEvent),
+  });
+  const ResultWorkflowOutboxPage = IDL.Variant({
+    'Ok' : WorkflowOutboxPage,
+    'Err' : CoreError,
+  });
+  const WorkflowRun = IDL.Record({
+    'status' : OutboxStatus,
+    'tenant_scope' : IDL.Text,
+    'due_at_ns' : IDL.Nat64,
+    'run_id' : IDL.Text,
+    'attempts' : IDL.Nat32,
+    'updated_at_ns' : IDL.Nat64,
+    'lease' : IDL.Opt(Lease),
+    'created_at_ns' : IDL.Nat64,
+    'definition_id' : IDL.Text,
+    'terminal_outcome' : IDL.Opt(IDL.Text),
+  });
+  const WorkflowSchedulePage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(WorkflowRun),
+    'next_after_run_id' : IDL.Opt(IDL.Text),
+  });
+  const ResultWorkflowSchedulePage = IDL.Variant({
+    'Ok' : WorkflowSchedulePage,
+    'Err' : CoreError,
+  });
   const GovernanceObjectionInput = IDL.Record({
     'objection_key' : IDL.Text,
     'proposal_key' : IDL.Text,
@@ -983,6 +1049,15 @@ export const idlFactory = ({ IDL }) => {
     'organization_id' : IDL.Text,
     'value_id' : IDL.Text,
     'resolver_address' : IDL.Text,
+  });
+  const GovernanceWorkflowScheduleInput = IDL.Record({
+    'due_at_ns' : IDL.Nat64,
+    'run_id' : IDL.Text,
+    'definition_id' : IDL.Text,
+  });
+  const ResultWorkflowRun = IDL.Variant({
+    'Ok' : WorkflowRun,
+    'Err' : CoreError,
   });
   const AttestationSigningRequest = IDL.Record({
     'max_priority_fee_per_gas_wei' : IDL.Nat64,
@@ -1311,6 +1386,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultObservationPage],
         [],
       ),
+    'list_workflow_outbox' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultWorkflowOutboxPage],
+        ['query'],
+      ),
+    'list_workflow_schedules' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultWorkflowSchedulePage],
+        ['query'],
+      ),
     'raise_governance_objection' : IDL.Func(
         [GovernanceObjectionInput, IDL.Text],
         [ResultProposalObjection],
@@ -1369,6 +1454,11 @@ export const idlFactory = ({ IDL }) => {
     'rework_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'schedule_workflow_run' : IDL.Func(
+        [IDL.Text, GovernanceWorkflowScheduleInput, IDL.Text],
+        [ResultWorkflowRun],
         [],
       ),
     'sign_attestation_intent' : IDL.Func(
