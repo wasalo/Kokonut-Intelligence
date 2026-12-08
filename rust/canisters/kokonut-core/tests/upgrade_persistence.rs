@@ -8130,6 +8130,155 @@ fn attestation_intents_and_receipts_survive_an_upgrade() {
 
 #[test]
 #[ignore]
+fn attestation_budget_probe() {
+    let fixture = verified_attestation_fixture();
+
+    // A fresh verified metric measures the complete claim/intent path rather
+    // than the content-addressed replay path.
+    let value = compute_metric(
+        &fixture.pic,
+        fixture.canister,
+        fixture.owner,
+        loss_metric_request(&fixture.organization.id, &fixture.location.id, 1_400),
+        "attestation-budget-metric-0001",
+    )
+    .expect("budget probe computes a fresh metric");
+    verify_metric_value(
+        &fixture.pic,
+        fixture.canister,
+        fixture.reviewer,
+        &fixture.organization.id,
+        &value.id,
+        "Budget review",
+        "attestation-budget-review-0001",
+    )
+    .expect("budget probe verifies a fresh metric");
+
+    let before = fixture.pic.cycle_balance(fixture.canister);
+    let intent = request_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.owner,
+        attestation_request(&fixture.organization.id, &value.id),
+        "attestation-budget-intent-0001",
+    )
+    .expect("budget probe approves an intent");
+    let after = fixture.pic.cycle_balance(fixture.canister);
+    println!(
+        "attestation_budget cycles label=request before={before} after={after} delta={}",
+        before.saturating_sub(after)
+    );
+
+    let before = fixture.pic.cycle_balance(fixture.canister);
+    let signed = sign_fixture_intent(&fixture);
+    let after = fixture.pic.cycle_balance(fixture.canister);
+    println!(
+        "attestation_budget cycles label=sign before={before} after={after} delta={}",
+        before.saturating_sub(after)
+    );
+    assert_eq!(signed.intent_id, fixture.intent.id);
+
+    let block_hash = format!("0x{}", "11".repeat(32));
+    let attestation_uid = format!("0x{}", "ab".repeat(32));
+    let receipt = attested_receipt(
+        &signed.transaction_hash,
+        16,
+        &block_hash,
+        1,
+        &signed.signer_address,
+        &fixture.intent.eas_address,
+        &fixture.intent.schema_uid,
+        &attestation_uid,
+    );
+    let receipt_json_bytes = receipt.to_string().len();
+    let send_reply = send_result(&signed.transaction_hash);
+    let receipt_reply = receipt_result(receipt);
+    let block_reply = block_number_result(16);
+    let send_request_bytes = json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "eth_sendRawTransaction",
+        "params": [format!("0x{}", encode_hex_bytes(&signed.raw_transaction))],
+    })
+    .to_string()
+    .len();
+    let send_candid_bytes = encode_args((&send_reply,)).unwrap().len();
+    let receipt_candid_bytes = encode_args((&receipt_reply,)).unwrap().len();
+    reverify_chain_with_replies(&fixture, vec![send_reply, receipt_reply, block_reply]);
+
+    let before = fixture.pic.cycle_balance(fixture.canister);
+    let submitted = submit_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("budget probe submits the signed transaction");
+    let after = fixture.pic.cycle_balance(fixture.canister);
+    println!(
+        "attestation_budget cycles label=submit before={before} after={after} delta={}",
+        before.saturating_sub(after)
+    );
+    assert_eq!(submitted.status, AttestationSubmissionStatus::Submitted);
+
+    let before = fixture.pic.cycle_balance(fixture.canister);
+    let confirmed = reconcile_attestation(
+        &fixture.pic,
+        fixture.canister,
+        fixture.controller,
+        &fixture.organization.id,
+        &fixture.intent.id,
+    )
+    .expect("budget probe reconciles the confirmed receipt");
+    let after = fixture.pic.cycle_balance(fixture.canister);
+    println!(
+        "attestation_budget cycles label=reconcile before={before} after={after} delta={}",
+        before.saturating_sub(after)
+    );
+    assert_eq!(confirmed.status, AttestationSubmissionStatus::Confirmed);
+    assert_eq!(
+        confirmed.attestation_uid.as_deref(),
+        Some(attestation_uid.as_str())
+    );
+
+    println!(
+        "attestation_budget sizes claim_eas_data={} raw_transaction={} signature={} signing_hash={} transaction_hash={} send_request_json={} receipt_response_json={} send_candid_response={} receipt_candid_response={}",
+        intent.eas_data.len(),
+        signed.raw_transaction.len(),
+        signed.signature.len() / 2,
+        signed.signing_hash.len() / 2,
+        signed.transaction_hash.len() / 2,
+        send_request_bytes,
+        receipt_json_bytes,
+        send_candid_bytes,
+        receipt_candid_bytes,
+    );
+
+    let logs = fixture
+        .pic
+        .fetch_canister_logs(fixture.canister, fixture.controller)
+        .expect("controller fetches canister logs");
+    let mut found = Vec::new();
+    for record in logs {
+        let content = String::from_utf8_lossy(&record.content);
+        if content.contains("attestation_budget") {
+            println!("{content}");
+            found.push(content.into_owned());
+        }
+    }
+    for operation in ["request", "sign", "submit", "reconcile"] {
+        assert!(
+            found.iter().any(|line| line.contains(&format!(
+                "attestation_budget {operation} instructions="
+            ))),
+            "missing attestation budget log for {operation}; build the wasm with --features budget-instrumentation"
+        );
+    }
+}
+
+#[test]
+#[ignore]
 fn metric_budget_probe() {
     let pic = new_pocket_ic();
     let canister = install_core(&pic, core_wasm());

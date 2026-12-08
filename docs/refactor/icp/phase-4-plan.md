@@ -1,8 +1,9 @@
 # Phase 4 plan — Celo EAS attestation vertical slice
 
-**Status:** Proposed. Phase 3's deterministic metric kernel, independent review,
-public projection and budget evidence are merged. This plan starts the next
-roadmap slice; it does not implement it or authorize a live chain write.
+**Status:** Source implementation complete; production gates open. Phase 3's
+deterministic metric kernel, independent review, public projection and budget
+evidence are merged. All Phase 4 source/local PRs (#148–#157) are merged. This
+plan does not authorize a live chain write.
 
 ## Outcome
 
@@ -117,6 +118,7 @@ existing maps. The intent PR records the exact IDs. The expected allocation is:
 | 28 | Chain/EAS/schema/signer configuration |
 | 29 | Threshold-ECDSA signer identity and pending-intent marker |
 | 30 | Signed transaction records |
+| 31 | Submission/reconciliation records |
 
 Intent ids are content-addressed as `attestation-<claim_digest>`, so the
 implementation needs no counter map. A second request for the same metric and
@@ -229,15 +231,15 @@ storage and signing changes carry their own test evidence.
 | Order | Branch / concern | Evidence |
 |---|---|---|
 | 0 | `docs/icp-phase-4-sprint-plan` — this plan | Documentation and owner decisions only |
-| 1 | `feat/icp-attestation-payload` — pure claim/schema/ABI kernel | Exact Python differential fixtures, digest stability, scale/optional-value/period validation, schema-UID tests; no canister or RPC |
-| 2 | `feat/icp-publisher-capability` — authorization only | Owner allow, member/anonymous/foreign/cross-tenant denial with positive controls; no attestation storage |
-| 3 | `feat/icp-attestation-intents` — durable approved intents | Stable ID 27, 54 service methods, 78 PocketIC tests; content-addressed ids, eligibility, publisher/reviewer separation, exact replay/conflict, private reads, audit and upgrade persistence |
-| 4 | `feat/icp-celo-rpc-config` — custom Celo RPC read path | Stable ID 28, 57 service methods, 81 PocketIC tests; controller-only config, no-secret validation, chain/code/schema/resolver verification, all RPC result variants, deterministic mock-canister tests; no signing |
-| 5a | `feat/icp-attestation-signer-address` — threshold-ECDSA identity and address | Stable ID 29, 58 service methods, 83 PocketIC tests; verified-chain/controller gating, fixed derivation path, cached address/public key, upgrade persistence |
-| 5b | `feat/icp-attestation-transaction-signing` — exact EIP-1559 transaction signing | Stable ID 30, 60 service methods, 85 PocketIC tests; controller-provided gas/fee bounds, pending nonce read, signature/recovery verification, no broadcast, signed bytes/hash persisted before send |
-| 6 | `feat/icp-attestation-reconciliation` — submit and finality workflow | Stable ID 31, 63 service methods, 88 PocketIC tests; mock success/failure/inconsistent/duplicate/ambiguous/reorg paths, one nonce lineage, upgrade recovery, no false `Confirmed` |
-| 7 | `feat/icp-attestation-screen` — typed client and proof UI | Metric-screen attestation controls, publisher separation, pending/confirmed/failed states, public proof verification, Vitest and Orca pass |
-| 8 | `chore/icp-attestation-budgets` — execution and storage evidence | Payload/signature/submit/reconcile instruction and cycle measurements, stable-page growth, bounded RPC/response/transaction sizes |
+| 1 | `feat/icp-attestation-payload` — pure claim/schema/ABI kernel | Merged #148: exact Python differential fixtures, digest stability, scale/optional-value/period validation, schema-UID tests; no canister or RPC |
+| 2 | `feat/icp-publisher-capability` — authorization only | Merged #149: owner allow, member/anonymous/foreign/cross-tenant denial with positive controls; no attestation storage |
+| 3 | `feat/icp-attestation-intents` — durable approved intents | Merged #150: stable ID 27, 54 service methods, 78 PocketIC tests; content-addressed ids, eligibility, publisher/reviewer separation, exact replay/conflict, private reads, audit and upgrade persistence |
+| 4 | `feat/icp-celo-rpc-config` — custom Celo RPC read path | Merged #151: stable ID 28, 57 service methods, 81 PocketIC tests; controller-only config, no-secret validation, chain/code/schema/resolver verification, all RPC result variants, deterministic mock-canister tests; no signing |
+| 5a | `feat/icp-attestation-signer-address` — threshold-ECDSA identity and address | Merged #152: stable ID 29, 58 service methods, 83 PocketIC tests; verified-chain/controller gating, fixed derivation path, cached address/public key, upgrade persistence |
+| 5b | `feat/icp-attestation-transaction-signing` — exact EIP-1559 transaction signing | Merged #153: stable ID 30, 60 service methods, 85 PocketIC tests; controller-provided gas/fee bounds, pending nonce read, signature/recovery verification, no broadcast, signed bytes/hash persisted before send |
+| 6 | `feat/icp-attestation-reconciliation` — submit and finality workflow | Merged #154: stable ID 31, 63 service methods, 88 PocketIC tests; mock success/failure/inconsistent/duplicate/ambiguous/reorg paths, one nonce lineage, upgrade recovery, no false `Confirmed` |
+| 7 | `feat/icp-attestation-screen` — typed client and proof UI | Merged #155 plus exact-summary follow-up #157: typed data layer, attestation controls, pending/confirmed/failed states, independent browser claim/ABI verification, 134 Vitest tests and a local mocked Orca pass |
+| 8 | `chore/icp-attestation-budgets` — execution and storage evidence | Merged #156: [attestation budget](attestation-budget.md) with request/signature/submit/reconcile instruction, cycle, stable-page and payload/response measurements |
 
 Do not combine the payload kernel, authorization, stable state, signing and
 reconciliation into one large PR.
@@ -296,6 +298,30 @@ reconciliation into one large PR.
 | Custom Celo RPC assumptions | Verify chain/code/schema/resolver through the EVM RPC custom path; legacy config is not evidence |
 | Dependency and Wasm growth | Pin/audit dependencies, record measurements, reject arbitrary-call or general-purpose EVM surface |
 | Test key escaping into production | Controller-only config, explicit key name, production approval gate and no production deployment in this sprint |
+
+## Source evidence at completion
+
+- PRs #148–#157 are merged through `develop`. Stable IDs 27–31 are additive;
+  no earlier map was renumbered.
+- The generated Candid contract exposes 63 service methods. The local PocketIC
+  acceptance suite reports 90 tests: 88 passed and two ignored budget probes
+  (`metric_budget_probe` and `attestation_budget_probe`).
+- The frontend suite reports 134 Vitest tests, with typecheck, lint and
+  production build. The Rust kernel/differential/transaction tests, `cargo
+  clippy -D warnings`, Candid/Wasm contract checks and `cargo audit` pass on
+  the final evidence runs. `cargo audit` exits 0; its 32 allowed
+  unmaintained/unsound/yanked warnings remain recorded as dependency-review
+  input rather than being described as a clean audit. Follow-up #157 preserves
+  the exact public-summary bytes when browser and Rust whitespace rules differ.
+- The [attestation budget](attestation-budget.md) records 1,700,936 request,
+  9,240,692 signing, 2,078,585 submission and 2,021,524 reconciliation
+  instructions on the local instrumented build, plus cycles, stable pages and
+  payload/response sizes.
+- Orca's embedded browser exercised the local mocked operator flow: approve,
+  sign, submit, reconcile to `Confirmed`, clear the pending signer state and
+  display a public proof only after the browser re-derived the canonical claim
+  digest and re-encoded the complete EAS payload. The temporary mock was
+  removed and the real frontend was rebuilt and re-opened.
 
 ## External gates that remain open
 
