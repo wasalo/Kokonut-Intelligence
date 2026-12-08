@@ -830,6 +830,66 @@ type GovernanceDecisionPage = record {
   scanned : nat32;
 };
 
+type ResultWorkflowRun = variant { Ok : WorkflowRun; Err : CoreError };
+type OutboxStatus = variant { Pending; Leased; RetryScheduled; Delivered; DeadLettered; Discarded };
+type RetryPolicy = record {
+  max_attempts : nat32;
+  initial_backoff_ns : nat64;
+  max_backoff_ns : nat64;
+};
+type Lease = record {
+  owner : text;
+  token : text;
+  expires_at_ns : nat64;
+};
+type OutboxEvent = record {
+  event_id : text;
+  tenant_scope : text;
+  idempotency_key : text;
+  schema_version : nat16;
+  payload_digest : text;
+  originating_workflow : opt text;
+  status : OutboxStatus;
+  attempts : nat32;
+  retry_policy : RetryPolicy;
+  due_at_ns : nat64;
+  lease : opt Lease;
+  terminal_reason : opt text;
+  last_error : opt text;
+  poisoned : bool;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type WorkflowRun = record {
+  run_id : text;
+  definition_id : text;
+  tenant_scope : text;
+  due_at_ns : nat64;
+  attempts : nat32;
+  lease : opt Lease;
+  status : OutboxStatus;
+  terminal_outcome : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type GovernanceWorkflowScheduleInput = record {
+  run_id : text;
+  definition_id : text;
+  due_at_ns : nat64;
+};
+type ResultWorkflowSchedulePage = variant { Ok : WorkflowSchedulePage; Err : CoreError };
+type WorkflowSchedulePage = record {
+  entries : vec WorkflowRun;
+  next_after_run_id : opt text;
+  scanned : nat32;
+};
+type ResultWorkflowOutboxPage = variant { Ok : WorkflowOutboxPage; Err : CoreError };
+type WorkflowOutboxPage = record {
+  entries : vec OutboxEvent;
+  next_after_event_id : opt text;
+  scanned : nat32;
+};
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -929,4 +989,7 @@ service : {
   record_governance_review : (GovernanceReviewInput, text) -> (ResultProposalReview);
   list_governance_reviews : (text, text, opt text, opt nat16) -> (ResultGovernanceReviewPage) query;
   list_governance_decisions : (text, text, opt text, opt nat16) -> (ResultGovernanceDecisionPage) query;
+  schedule_workflow_run : (text, GovernanceWorkflowScheduleInput, text) -> (ResultWorkflowRun);
+  list_workflow_schedules : (text, opt text, opt nat16) -> (ResultWorkflowSchedulePage) query;
+  list_workflow_outbox : (text, opt text, opt nat16) -> (ResultWorkflowOutboxPage) query;
 }

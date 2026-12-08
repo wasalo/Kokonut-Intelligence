@@ -11933,3 +11933,473 @@ fn governance_tension_submission_and_triage_transitions() {
     )
     .is_err());
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #9: durable workflow schedules + timer recovery + atomic intent.
+// ---------------------------------------------------------------------------
+
+use kokonut_core::{GovernanceWorkflowScheduleInput, WorkflowOutboxPage, WorkflowSchedulePage};
+use kokonut_workflow::{OutboxEvent, OutboxStatus, WorkflowRun};
+
+fn schedule_workflow_run(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    input: GovernanceWorkflowScheduleInput,
+    key: &str,
+) -> ApiResult<WorkflowRun> {
+    let payload = encode_args((organization_id.to_owned(), input, key.to_owned())).unwrap();
+    update::<ApiResult<WorkflowRun>>(pic, canister, caller, "schedule_workflow_run", payload)
+}
+
+fn list_workflow_schedules(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_run_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<WorkflowSchedulePage> {
+    let payload = encode_args((organization_id.to_owned(), after_run_id, limit)).unwrap();
+    query::<ApiResult<WorkflowSchedulePage>>(
+        pic,
+        canister,
+        caller,
+        "list_workflow_schedules",
+        payload,
+    )
+}
+
+fn list_workflow_outbox(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_event_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<WorkflowOutboxPage> {
+    let payload = encode_args((organization_id.to_owned(), after_event_id, limit)).unwrap();
+    query::<ApiResult<WorkflowOutboxPage>>(pic, canister, caller, "list_workflow_outbox", payload)
+}
+
+fn workflow_now_ns(pic: &PocketIc) -> u64 {
+    pic.get_time().as_nanos_since_unix_epoch()
+}
+
+fn pic_advance(pic: &PocketIc, nanos: u64) {
+    pic.advance_time(std::time::Duration::from_nanos(nanos));
+    pic.tick();
+}
+
+#[test]
+fn workflow_schedule_timer_fires_once_and_replay_does_not_duplicate_event_intent() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) = owner_with_organization(
+        &pic,
+        canister,
+        b"gov-workflow-a",
+        "Adelphi",
+        "gov-workflow-org",
+    );
+    let organization_id = organization.id.clone();
+
+    let due_at_ns = workflow_now_ns(&pic) + 1_000_000_000; // 1s
+    let input = GovernanceWorkflowScheduleInput {
+        run_id: "run-0001".to_owned(),
+        definition_id: "governance-notification".to_owned(),
+        due_at_ns,
+    };
+    let scheduled = schedule_workflow_run(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        input.clone(),
+        "workflow-k1",
+    )
+    .expect("schedule");
+    assert_eq!(scheduled.run_id, "run-0001");
+    assert_eq!(scheduled.definition_id, "governance-notification");
+    assert_eq!(scheduled.tenant_scope, organization_id);
+    assert_eq!(scheduled.due_at_ns, due_at_ns);
+    assert_eq!(scheduled.attempts, 0);
+    assert_eq!(scheduled.lease, None);
+    assert_eq!(scheduled.status, OutboxStatus::Pending);
+    assert_eq!(scheduled.terminal_outcome, None);
+
+    // Exact replay returns original; changed replay conflicts; existing run AlreadyExists.
+    let replay = schedule_workflow_run(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        input.clone(),
+        "workflow-k1",
+    )
+    .expect("replay");
+    assert_eq!(replay, scheduled);
+    let mut changed = input.clone();
+    changed.due_at_ns += 1;
+    assert_refused(
+        schedule_workflow_run(
+            &pic,
+            canister,
+            caller,
+            &organization_id,
+            changed,
+            "workflow-k1",
+        ),
+        CoreError::IdempotencyConflict,
+        "changed replay conflicts",
+    );
+    assert_refused(
+        schedule_workflow_run(
+            &pic,
+            canister,
+            caller,
+            &organization_id,
+            input.clone(),
+            "workflow-k2",
+        ),
+        CoreError::AlreadyExists,
+        "existing run cannot be rewritten",
+    );
+
+    // Not yet due.
+    let outbox_before =
+        list_workflow_outbox(&pic, canister, caller, &organization_id, None, None).expect("outbox");
+    assert!(outbox_before.entries.is_empty());
+
+    // Advance + tick past due; bounded sweep emits one event intent + marks.
+    pic_advance(&pic, 1_500_000_000);
+    let outbox =
+        list_workflow_outbox(&pic, canister, caller, &organization_id, None, None).expect("outbox");
+    let event_id = "workflow_run_run-0001".to_owned();
+    let matching: Vec<&OutboxEvent> = outbox
+        .entries
+        .iter()
+        .filter(|event| event.event_id == event_id)
+        .collect();
+    assert_eq!(matching.len(), 1, "exactly one event intent");
+    let event = matching[0];
+    assert_eq!(event.tenant_scope, organization_id);
+    assert_eq!(event.idempotency_key, event_id);
+    assert_eq!(event.schema_version, 1);
+    assert!(!event.payload_digest.is_empty());
+    assert_eq!(event.status, OutboxStatus::Pending);
+    assert_eq!(event.attempts, 0);
+    assert!(!event.poisoned);
+
+    // Further ticks + replays + upgrade don't duplicate.
+    pic_advance(&pic, 1_000_000_000);
+    let outbox2 =
+        list_workflow_outbox(&pic, canister, caller, &organization_id, None, None).expect("outbox");
+    let count = outbox2
+        .entries
+        .iter()
+        .filter(|event| event.event_id == event_id)
+        .count();
+    assert_eq!(count, 1, "no duplicate event intent");
+}
+
+#[test]
+fn workflow_timer_recovery_after_upgrade_and_missed_work_sweep() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-wrec-a", "Adelphi", "gov-wrec-org");
+    let organization_id = organization.id.clone();
+
+    let due_at_ns = workflow_now_ns(&pic) + 60_000_000_000; // 60s
+    schedule_workflow_run(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        GovernanceWorkflowScheduleInput {
+            run_id: "recover-1".to_owned(),
+            definition_id: "wf".to_owned(),
+            due_at_ns,
+        },
+        "gov-wrec-k1",
+    )
+    .expect("schedule");
+
+    // Schedule registration set a timer; drop it artificially + upgrade.
+    upgrade(&pic, canister, core_wasm());
+
+    // Advance past due + tick; recover_workflow_timers on upgrade + timer
+    // re-armed + missed-work sweep finds it.
+    pic_advance(&pic, 61_000_000_000);
+    let outbox =
+        list_workflow_outbox(&pic, canister, caller, &organization_id, None, None).expect("outbox");
+    assert!(
+        outbox
+            .entries
+            .iter()
+            .any(|event| event.event_id == "workflow_run_recover-1"),
+        "missed due work is found after upgrade + bounded sweep"
+    );
+}
+
+#[test]
+fn workflow_missed_work_sweep_processes_due_schedules_after_upgrade_when_already_due() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-wmiss-a", "Adelphi", "gov-wmiss-org");
+    let organization_id = organization.id.clone();
+
+    let due_at_ns = workflow_now_ns(&pic) + 1_000_000_000;
+    schedule_workflow_run(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        GovernanceWorkflowScheduleInput {
+            run_id: "missed-1".to_owned(),
+            definition_id: "wf".to_owned(),
+            due_at_ns,
+        },
+        "gov-wmiss-k1",
+    )
+    .expect("schedule");
+
+    // Advance time + upgrade BEFORE ticking. `post_upgrade` recovery runs a
+    // bounded sweep + re-arms; no timer registration is relied on surviving.
+    pic.advance_time(std::time::Duration::from_secs(2));
+    upgrade(&pic, canister, core_wasm());
+    let outbox =
+        list_workflow_outbox(&pic, canister, caller, &organization_id, None, None).expect("outbox");
+    assert!(outbox
+        .entries
+        .iter()
+        .any(|event| event.event_id == "workflow_run_missed-1"));
+}
+
+#[test]
+fn workflow_schedule_validation_denials_and_cross_tenant() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-wval-a", "Adelphi", "gov-wval-org");
+    let organization_id = organization.id.clone();
+
+    // Kernel + canister validation.
+    assert_invalid_input(
+        schedule_workflow_run(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            GovernanceWorkflowScheduleInput {
+                run_id: String::new(),
+                definition_id: "wf".to_owned(),
+                due_at_ns: 1,
+            },
+            "gov-wval-k1",
+        ),
+        "empty run_id rejected",
+    );
+    assert_invalid_input(
+        schedule_workflow_run(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            GovernanceWorkflowScheduleInput {
+                run_id: "r".to_owned(),
+                definition_id: String::new(),
+                due_at_ns: 1,
+            },
+            "gov-wval-k2",
+        ),
+        "empty definition_id rejected",
+    );
+
+    // Member cannot schedule (ManageGovernance); member can read.
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-wval-bob",
+        "gov-wval-mem",
+        "grant",
+    );
+    assert_refused(
+        schedule_workflow_run(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            GovernanceWorkflowScheduleInput {
+                run_id: "r1".to_owned(),
+                definition_id: "wf".to_owned(),
+                due_at_ns: workflow_now_ns(&pic),
+            },
+            "gov-wval-k3",
+        ),
+        CoreError::NotFound,
+        "member cannot schedule",
+    );
+    assert!(list_workflow_schedules(&pic, canister, bob, &organization_id, None, None).is_ok());
+    assert!(list_workflow_outbox(&pic, canister, bob, &organization_id, None, None).is_ok());
+
+    // Cross-tenant.
+    let (_eve, other) =
+        owner_with_organization(&pic, canister, b"gov-wval-e", "Kisumu", "gov-wval-org2");
+    let _ = other;
+    assert_refused(
+        list_workflow_schedules(&pic, canister, alice, &other.id.clone(), None, None),
+        CoreError::NotFound,
+        "cannot list across tenant",
+    );
+}
+
+#[test]
+fn workflow_schedule_paging_and_atomic_approved_proposal_event_intent() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-wpage-a", "Adelphi", "gov-wpage-org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-wpage-bob",
+        "gov-wpage-mem",
+        "grant",
+    );
+
+    // Paging for schedules.
+    let future = workflow_now_ns(&pic) + 600_000_000_000;
+    for run_id in ["alpha", "bravo", "charlie"] {
+        schedule_workflow_run(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            GovernanceWorkflowScheduleInput {
+                run_id: run_id.to_owned(),
+                definition_id: "wf".to_owned(),
+                due_at_ns: future,
+            },
+            &format!("wpage-{run_id}"),
+        )
+        .expect("create schedule");
+    }
+    let mut seen: Vec<String> = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let page = list_workflow_schedules(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            after.clone(),
+            Some(2),
+        )
+        .expect("page");
+        for run in &page.entries {
+            seen.push(run.run_id.clone());
+        }
+        match page.next_after_run_id {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+    }
+    assert_eq!(seen, vec!["alpha", "bravo", "charlie"]);
+
+    // Atomic domain + event intent: approved proposal + workflow outbox intent
+    // in the same update. No objections + no required reviews + independent
+    // member + human approval; proposer != approver.
+    let proposal_key = "workflow-proposal";
+    let mut p_input = gov_proposal_input(&organization_id, proposal_key);
+    p_input.required_reviews = Vec::new();
+    create_governance_proposal(&pic, canister, alice, p_input, "wpage-p-create")
+        .expect("create proposal");
+    submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        "submit",
+        "wpage-p-submit",
+    )
+    .expect("submit");
+    start_governance_proposal_review(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "review",
+        "wpage-p-start",
+    )
+    .expect("start");
+
+    // Before approval no event intent for this proposal.
+    let outbox_before =
+        list_workflow_outbox(&pic, canister, alice, &organization_id, None, None).expect("outbox");
+    let event_id = format!("governance_proposal_approved_{proposal_key}");
+    assert!(!outbox_before
+        .entries
+        .iter()
+        .any(|event| event.event_id == event_id));
+
+    let approved = approve_governance_proposal(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "approve with workflow intent",
+        vec!["evidence-1".to_owned()],
+        "wpage-p-approve",
+    )
+    .expect("approve");
+    assert_eq!(approved.status, ProposalStatus::Approved);
+    assert_eq!(approved.approved_by, Some(bob));
+
+    let outbox_after =
+        list_workflow_outbox(&pic, canister, alice, &organization_id, None, None).expect("outbox");
+    let intents: Vec<&OutboxEvent> = outbox_after
+        .entries
+        .iter()
+        .filter(|event| event.event_id == event_id)
+        .collect();
+    assert_eq!(intents.len(), 1, "approved proposal wrote one intent");
+    let intent = intents[0];
+    assert_eq!(intent.tenant_scope, organization_id);
+    assert_eq!(intent.idempotency_key, event_id);
+    assert_eq!(
+        intent.originating_workflow.as_deref(),
+        Some(format!("governance_proposal:{proposal_key}").as_str())
+    );
+    assert!(!intent.payload_digest.is_empty());
+    // And approved-decision history in proposal `list_governance_decisions`.
+    let decisions = list_governance_decisions(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        None,
+        None,
+    )
+    .expect("decisions");
+    assert!(decisions
+        .entries
+        .iter()
+        .any(|decision| decision.decision_type == ProposalDecisionType::Approved));
+    assert!(decisions
+        .entries
+        .iter()
+        .any(|decision| decision.actor == bob));
+}

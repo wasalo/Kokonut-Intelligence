@@ -108,7 +108,9 @@ fn checked_bounded(
 // Retry policy + bounded backoff
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, candid::CandidType,
+)]
 pub struct RetryPolicy {
     /// Total delivery attempts permitted per event (including the first).
     pub max_attempts: u32,
@@ -168,7 +170,7 @@ pub fn retry_backoff_ns(attempt: u32, policy: RetryPolicy) -> u64 {
 
 /// A durable claim on an event. `token` distinguishes successive claims by the
 /// same owner; stale tokens cannot complete or fail an event.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, candid::CandidType)]
 pub struct Lease {
     pub owner: String,
     pub token: String,
@@ -202,7 +204,9 @@ impl Lease {
 // ---------------------------------------------------------------------------
 
 /// Closed event states.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, candid::CandidType,
+)]
 pub enum OutboxStatus {
     Pending,
     Leased,
@@ -232,7 +236,7 @@ impl OutboxStatus {
 /// One durable outbox event. `event_id` + `tenant_scope` +
 /// `idempotency_key` de-duplicate; consumers de-duplicate on tenant-scoped
 /// event ID + idempotency key; replayed events do not repeat business effects.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, candid::CandidType)]
 pub struct OutboxEvent {
     pub event_id: String,
     pub tenant_scope: String,
@@ -580,7 +584,7 @@ fn bounded_reason(value: &str) -> String {
 // shared with outbox; no arbitrary workflow language; no canister in PR8).
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, candid::CandidType)]
 pub struct WorkflowDefinition {
     pub definition_id: WorkflowDefinitionId,
     pub tenant_scope: String,
@@ -624,7 +628,7 @@ impl WorkflowDefinition {
 /// One scheduled run of a definition. `due_at_ns`; `attempts`; `lease`;
 /// terminal `outcome`. Durable persistence + transitions land in PR9/PR10;
 /// PR8 fixes identifiers, validation and schedule invariants.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, candid::CandidType)]
 pub struct WorkflowRun {
     pub run_id: WorkflowRunId,
     pub definition_id: WorkflowDefinitionId,
