@@ -32,6 +32,10 @@ pub fn eas_schema_uid(
     Ok(SchemaUid(Keccak256::digest(packed).into()))
 }
 
+pub fn keccak256(value: &[u8]) -> [u8; 32] {
+    Keccak256::digest(value).into()
+}
+
 pub fn metric_schema_uid(resolver: EvmAddress) -> SchemaUid {
     // The closed constant is valid by construction. Keeping the fallible
     // helper separate lets tests validate the algorithm against known EAS

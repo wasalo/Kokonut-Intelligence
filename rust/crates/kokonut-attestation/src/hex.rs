@@ -1,24 +1,35 @@
 use crate::AttestationError;
 
-pub(crate) fn decode_hex<const N: usize>(value: &str) -> Result<[u8; N], AttestationError> {
+pub fn decode_hex_bytes(value: &str) -> Result<Vec<u8>, AttestationError> {
     let value = value
         .strip_prefix("0x")
         .or_else(|| value.strip_prefix("0X"))
         .unwrap_or(value);
-    if value.len() != N * 2 {
-        return Err(AttestationError::InvalidInput(format!(
-            "expected {N} bytes of hex, got {} characters",
-            value.len()
-        )));
+    if !value.len().is_multiple_of(2) {
+        return Err(AttestationError::InvalidInput(
+            "hex value must contain complete bytes".to_owned(),
+        ));
     }
-    let mut bytes = [0_u8; N];
-    for (index, byte) in bytes.iter_mut().enumerate() {
-        let offset = index * 2;
+    let mut bytes = Vec::with_capacity(value.len() / 2);
+    for offset in (0..value.len()).step_by(2) {
         let high = nibble(value.as_bytes()[offset])?;
         let low = nibble(value.as_bytes()[offset + 1])?;
-        *byte = (high << 4) | low;
+        bytes.push((high << 4) | low);
     }
     Ok(bytes)
+}
+
+pub(crate) fn decode_hex<const N: usize>(value: &str) -> Result<[u8; N], AttestationError> {
+    let bytes = decode_hex_bytes(value)?;
+    if bytes.len() != N {
+        return Err(AttestationError::InvalidInput(format!(
+            "expected {N} bytes of hex, got {} bytes",
+            bytes.len()
+        )));
+    }
+    let mut output = [0_u8; N];
+    output.copy_from_slice(&bytes);
+    Ok(output)
 }
 
 fn nibble(value: u8) -> Result<u8, AttestationError> {
@@ -32,7 +43,7 @@ fn nibble(value: u8) -> Result<u8, AttestationError> {
     }
 }
 
-pub(crate) fn encode_hex(bytes: &[u8]) -> String {
+pub fn encode_hex(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut output = String::with_capacity(bytes.len() * 2);
     for byte in bytes {

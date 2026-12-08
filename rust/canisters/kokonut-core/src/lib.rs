@@ -2,6 +2,8 @@ use std::cell::RefCell;
 use std::ops::Bound as RangeBound;
 
 use candid::{CandidType, Principal};
+use evm_rpc_types::{ConsensusStrategy, MultiRpcResult, RpcApi, RpcConfig, RpcServices};
+use ic_cdk::call::Call;
 use ic_cdk::management_canister::{
     cost_vetkd_derive_key, vetkd_derive_key, vetkd_public_key, VetKDCurve, VetKDDeriveKeyArgs,
     VetKDKeyId, VetKDPublicKeyArgs,
@@ -13,8 +15,9 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_attestation::{
-    AttestationContext, AttestationError, EligibleMetricClaim, EvmAddress, MetricClaimInput,
-    PreparedMetricAttestation,
+    decode_hex_bytes, encode_hex_bytes, keccak256, metric_schema_uid, AttestationContext,
+    AttestationError, EligibleMetricClaim, EvmAddress, MetricClaimInput, PreparedMetricAttestation,
+    SchemaUid, METRIC_SCHEMA_TEXT,
 };
 use kokonut_identity::observation::{
     encrypted_observation_request_digest, observation_digest, observation_key,
@@ -54,11 +57,18 @@ use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
 };
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde_json::{json, Value as JsonValue};
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
 const MAX_STABLE_RECORD_BYTES: usize = MAX_RECORD_BYTES;
 const MAX_NAME_BYTES: usize = 120;
 const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
+const MAX_RPC_URL_BYTES: usize = 2_048;
+const MAX_RPC_JSON_BYTES: usize = 262_144;
+const MAX_CONTRACT_CODE_BYTES: usize = 65_536;
+const EVM_RPC_READ_CYCLES: u128 = 10_000_000_000;
+const EVM_RPC_TIMEOUT_SECONDS: u32 = 30;
+const EVM_RPC_RESPONSE_ESTIMATE: u64 = 140_000;
 
 /// How many audit records one bounded migration sweep converts. Keeping this
 /// small is the point: an upgrade must never do unbounded work.
@@ -125,6 +135,9 @@ mod memory_id {
     // Phase 4 content-addressed attestation intents. The claim digest is the
     // id, so one metric/context has one intent and no counter map is needed.
     pub const ATTESTATION_INTENTS: u8 = 27;
+    // Controller-only Celo/EAS/schema/signer configuration for the RPC read
+    // path. It contains no API keys or other secrets.
+    pub const ATTESTATION_CHAIN_CONFIG: u8 = 28;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -353,6 +366,49 @@ pub struct MetricAttestationIntentPage {
     pub scanned: u32,
 }
 
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AttestationChainConfigInput {
+    pub chain_id: u64,
+    pub rpc_url: String,
+    pub evm_rpc_canister: Principal,
+    pub eas_address: String,
+    pub schema_registry_address: String,
+    pub resolver_address: String,
+    pub resolver_owner: String,
+    pub eas_code_hash: String,
+    pub schema_registry_code_hash: String,
+    pub resolver_code_hash: String,
+    pub required_confirmations: u32,
+    pub production_mode: bool,
+    pub key_name: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AttestationChainConfig {
+    pub chain_id: u64,
+    pub rpc_url: String,
+    pub evm_rpc_canister: Principal,
+    pub eas_address: String,
+    pub schema_registry_address: String,
+    pub resolver_address: String,
+    pub resolver_owner: String,
+    pub schema_uid: String,
+    pub eas_code_hash: String,
+    pub schema_registry_code_hash: String,
+    pub resolver_code_hash: String,
+    pub required_confirmations: u32,
+    pub production_mode: bool,
+    pub key_name: String,
+    pub chain_verified: bool,
+    pub eas_code_verified: bool,
+    pub schema_registry_code_verified: bool,
+    pub resolver_code_verified: bool,
+    pub schema_verified: bool,
+    pub resolver_verified: bool,
+    pub verified: bool,
+    pub updated_at_ns: u64,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct MetricRunRecord {
     value_id: String,
@@ -503,6 +559,9 @@ thread_local! {
     );
     static ATTESTATION_INTENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_INTENTS))))
+    );
+    static ATTESTATION_CHAIN_CONFIG: RefCell<StableCell<StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_CHAIN_CONFIG)), StableBytes(Vec::new())))
     );
 }
 
@@ -3713,6 +3772,346 @@ fn attestation_error(error: AttestationError) -> CoreError {
     }
 }
 
+fn load_attestation_chain_config() -> ApiResult<AttestationChainConfig> {
+    let bytes = ATTESTATION_CHAIN_CONFIG.with(|cell| cell.borrow().get().clone());
+    if bytes.0.is_empty() {
+        return Err(CoreError::NotFound);
+    }
+    decode(&bytes.0)
+}
+
+fn store_attestation_chain_config(config: &AttestationChainConfig) -> ApiResult<()> {
+    let bytes = encode_record(config)?;
+    ATTESTATION_CHAIN_CONFIG.with(|cell| cell.borrow_mut().set(StableBytes(bytes)));
+    Ok(())
+}
+
+fn validate_rpc_url(url: &str) -> ApiResult<()> {
+    let rest = url.strip_prefix("https://").ok_or_else(|| {
+        CoreError::InvalidInput("rpc_url must use https:// and contain no credentials".to_owned())
+    })?;
+    if url.len() > MAX_RPC_URL_BYTES
+        || url.trim() != url
+        || url.chars().any(char::is_whitespace)
+        || rest.is_empty()
+        || rest.starts_with('/')
+        || url.contains('@')
+        || url.contains('?')
+        || url.contains('#')
+    {
+        return Err(CoreError::InvalidInput(
+            "rpc_url must be a bounded public https URL without userinfo, query or fragment"
+                .to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn normalize_code_hash(value: &str, field: &str) -> ApiResult<String> {
+    let bytes = decode_hex_bytes(value).map_err(attestation_error)?;
+    if bytes.len() != 32 {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be exactly 32 bytes"
+        )));
+    }
+    Ok(encode_hex_bytes(&bytes))
+}
+
+fn normalize_evm_address(value: &str, field: &str) -> ApiResult<EvmAddress> {
+    let address = EvmAddress::from_hex(value).map_err(attestation_error)?;
+    if address.is_zero() {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must not be the zero address"
+        )));
+    }
+    Ok(address)
+}
+
+fn build_attestation_chain_config(
+    input: AttestationChainConfigInput,
+) -> ApiResult<AttestationChainConfig> {
+    if input.chain_id == 0 {
+        return Err(CoreError::InvalidInput(
+            "chain_id must be greater than zero".to_owned(),
+        ));
+    }
+    if input.evm_rpc_canister == Principal::anonymous() {
+        return Err(CoreError::InvalidInput(
+            "evm_rpc_canister must not be anonymous".to_owned(),
+        ));
+    }
+    validate_rpc_url(&input.rpc_url)?;
+    let eas_address = normalize_evm_address(&input.eas_address, "eas_address")?;
+    let schema_registry_address =
+        normalize_evm_address(&input.schema_registry_address, "schema_registry_address")?;
+    let resolver = normalize_evm_address(&input.resolver_address, "resolver_address")?;
+    let resolver_owner = normalize_evm_address(&input.resolver_owner, "resolver_owner")?;
+    let eas_code_hash = normalize_code_hash(&input.eas_code_hash, "eas_code_hash")?;
+    let schema_registry_code_hash = normalize_code_hash(
+        &input.schema_registry_code_hash,
+        "schema_registry_code_hash",
+    )?;
+    let resolver_code_hash = normalize_code_hash(&input.resolver_code_hash, "resolver_code_hash")?;
+    if input.required_confirmations == 0 || input.required_confirmations > 10_000 {
+        return Err(CoreError::InvalidInput(
+            "required_confirmations must be between 1 and 10000".to_owned(),
+        ));
+    }
+    if !matches!(
+        input.key_name.as_str(),
+        "test_key_1" | "dfx_test_key" | "key_1"
+    ) {
+        return Err(CoreError::InvalidInput(
+            "key_name must be test_key_1, dfx_test_key or key_1".to_owned(),
+        ));
+    }
+    if input.production_mode && input.key_name != "key_1" {
+        return Err(CoreError::InvalidInput(
+            "production mode requires key_1".to_owned(),
+        ));
+    }
+    Ok(AttestationChainConfig {
+        chain_id: input.chain_id,
+        rpc_url: input.rpc_url,
+        evm_rpc_canister: input.evm_rpc_canister,
+        eas_address: eas_address.to_hex(),
+        schema_registry_address: schema_registry_address.to_hex(),
+        resolver_address: resolver.to_hex(),
+        resolver_owner: resolver_owner.to_hex(),
+        schema_uid: metric_schema_uid(resolver).to_hex(),
+        eas_code_hash,
+        schema_registry_code_hash,
+        resolver_code_hash,
+        required_confirmations: input.required_confirmations,
+        production_mode: input.production_mode,
+        key_name: input.key_name,
+        chain_verified: false,
+        eas_code_verified: false,
+        schema_registry_code_verified: false,
+        resolver_code_verified: false,
+        schema_verified: false,
+        resolver_verified: false,
+        verified: false,
+        updated_at_ns: 0,
+    })
+}
+
+fn rpc_services(config: &AttestationChainConfig) -> RpcServices {
+    RpcServices::Custom {
+        chain_id: config.chain_id,
+        services: vec![RpcApi {
+            url: config.rpc_url.clone(),
+            headers: None,
+        }],
+    }
+}
+
+fn rpc_config() -> RpcConfig {
+    RpcConfig {
+        response_size_estimate: Some(EVM_RPC_RESPONSE_ESTIMATE),
+        response_consensus: Some(ConsensusStrategy::Equality),
+    }
+}
+
+fn json_rpc_request(method: &str, params: JsonValue) -> JsonValue {
+    json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": method,
+        "params": params,
+    })
+}
+
+fn chain_id_request() -> JsonValue {
+    json_rpc_request("eth_chainId", json!([]))
+}
+
+fn code_request(address: &str) -> JsonValue {
+    json_rpc_request("eth_getCode", json!([address, "latest"]))
+}
+
+fn contract_call_request(to: &str, input: &str) -> JsonValue {
+    json_rpc_request("eth_call", json!([{"to": to, "input": input}, "latest"]))
+}
+
+fn function_selector(signature: &str) -> [u8; 4] {
+    let digest = keccak256(signature.as_bytes());
+    [digest[0], digest[1], digest[2], digest[3]]
+}
+
+fn contract_calldata(signature: &str, args: &[[u8; 32]]) -> String {
+    let mut data = function_selector(signature).to_vec();
+    for arg in args {
+        data.extend(arg);
+    }
+    format!("0x{}", encode_hex_bytes(&data))
+}
+
+fn schema_calldata(schema_uid: &SchemaUid) -> String {
+    contract_calldata("getSchema(bytes32)", &[schema_uid.0])
+}
+
+fn owner_calldata() -> String {
+    contract_calldata("owner()", &[])
+}
+
+fn parse_json_rpc_result(text: &str) -> ApiResult<String> {
+    if text.len() > MAX_RPC_JSON_BYTES {
+        return Err(CoreError::InvalidInput(
+            "EVM RPC response exceeded the size limit".to_owned(),
+        ));
+    }
+    let value: JsonValue = serde_json::from_str(text)
+        .map_err(|_| CoreError::InvalidInput("EVM RPC response was not JSON".to_owned()))?;
+    if value.get("id").and_then(JsonValue::as_u64) != Some(1) {
+        return Err(CoreError::InvalidInput(
+            "EVM RPC response id did not match the request".to_owned(),
+        ));
+    }
+    if value.get("error").is_some_and(|error| !error.is_null()) {
+        return Err(CoreError::InvalidInput(
+            "EVM RPC returned a JSON-RPC error".to_owned(),
+        ));
+    }
+    value
+        .get("result")
+        .and_then(JsonValue::as_str)
+        .map(str::to_owned)
+        .ok_or_else(|| CoreError::InvalidInput("EVM RPC response had no result".to_owned()))
+}
+
+async fn call_evm_rpc_json(
+    config: &AttestationChainConfig,
+    request: JsonValue,
+) -> ApiResult<String> {
+    let args = (
+        rpc_services(config),
+        Some(rpc_config()),
+        request.to_string(),
+    );
+    let response = Call::bounded_wait(config.evm_rpc_canister, "multi_request")
+        .with_args(&args)
+        .with_cycles(EVM_RPC_READ_CYCLES)
+        .change_timeout(EVM_RPC_TIMEOUT_SECONDS)
+        .await
+        .map_err(|_| CoreError::InvalidInput("EVM RPC call failed".to_owned()))?;
+    let (result,): (MultiRpcResult<String>,) = response
+        .candid_tuple()
+        .map_err(|_| CoreError::InvalidInput("EVM RPC response was not decodable".to_owned()))?;
+    match result {
+        MultiRpcResult::Consistent(Ok(text)) => parse_json_rpc_result(&text),
+        MultiRpcResult::Consistent(Err(_)) => Err(CoreError::InvalidInput(
+            "EVM RPC returned a provider error".to_owned(),
+        )),
+        MultiRpcResult::Inconsistent(_) => Err(CoreError::InvalidInput(
+            "EVM RPC providers returned inconsistent results".to_owned(),
+        )),
+    }
+}
+
+fn parse_chain_id(value: &str) -> ApiResult<u64> {
+    let value = value
+        .strip_prefix("0x")
+        .ok_or_else(|| CoreError::InvalidInput("chain id response was not hex".to_owned()))?;
+    if value.is_empty() || value.len() > 16 {
+        return Err(CoreError::InvalidInput(
+            "chain id response was not a bounded uint64".to_owned(),
+        ));
+    }
+    u64::from_str_radix(value, 16)
+        .map_err(|_| CoreError::InvalidInput("chain id response was not hex".to_owned()))
+}
+
+async fn read_contract_code(config: &AttestationChainConfig, address: &str) -> ApiResult<Vec<u8>> {
+    let result = call_evm_rpc_json(config, code_request(address)).await?;
+    let code = decode_hex_bytes(&result).map_err(attestation_error)?;
+    if code.is_empty() || code.len() > MAX_CONTRACT_CODE_BYTES {
+        return Err(CoreError::InvalidInput(
+            "contract code was empty or exceeded the size limit".to_owned(),
+        ));
+    }
+    Ok(code)
+}
+
+fn word_u64(data: &[u8], word_index: usize) -> ApiResult<u64> {
+    let start = word_index.checked_mul(32).ok_or(CoreError::StorageError)?;
+    let end = start.checked_add(32).ok_or(CoreError::StorageError)?;
+    let word = data.get(start..end).ok_or_else(|| {
+        CoreError::InvalidInput("ABI response was shorter than expected".to_owned())
+    })?;
+    if word[..24].iter().any(|byte| *byte != 0) {
+        return Err(CoreError::InvalidInput(
+            "ABI word did not fit in uint64".to_owned(),
+        ));
+    }
+    Ok(u64::from_be_bytes(
+        word[24..].try_into().map_err(|_| CoreError::StorageError)?,
+    ))
+}
+
+fn verify_schema_record(data: &[u8], config: &AttestationChainConfig) -> ApiResult<()> {
+    if data.len() < 160 {
+        return Err(CoreError::InvalidInput(
+            "schema registry response was too short".to_owned(),
+        ));
+    }
+    let expected_uid = SchemaUid::from_hex(&config.schema_uid).map_err(attestation_error)?;
+    if data[..32] != expected_uid.0 {
+        return Err(CoreError::InvalidInput(
+            "schema registry returned a different UID".to_owned(),
+        ));
+    }
+    let expected_resolver =
+        EvmAddress::from_hex(&config.resolver_address).map_err(attestation_error)?;
+    if data[32..44].iter().any(|byte| *byte != 0) || data[44..64] != expected_resolver.as_bytes() {
+        return Err(CoreError::InvalidInput(
+            "schema registry returned a different resolver".to_owned(),
+        ));
+    }
+    if data[64..95].iter().any(|byte| *byte != 0) || data[95] != 1 {
+        return Err(CoreError::InvalidInput(
+            "schema registry returned a non-revocable schema".to_owned(),
+        ));
+    }
+    let offset = usize::try_from(word_u64(data, 3)?).map_err(|_| CoreError::StorageError)?;
+    if offset < 128 || !offset.is_multiple_of(32) {
+        return Err(CoreError::InvalidInput(
+            "schema registry returned an invalid string offset".to_owned(),
+        ));
+    }
+    let length_index = offset / 32;
+    let length =
+        usize::try_from(word_u64(data, length_index)?).map_err(|_| CoreError::StorageError)?;
+    let start = offset.checked_add(32).ok_or(CoreError::StorageError)?;
+    let end = start.checked_add(length).ok_or(CoreError::StorageError)?;
+    let schema = data.get(start..end).ok_or_else(|| {
+        CoreError::InvalidInput("schema registry string exceeded the response".to_owned())
+    })?;
+    if schema != METRIC_SCHEMA_TEXT.as_bytes() {
+        return Err(CoreError::InvalidInput(
+            "schema registry returned different schema text".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn verify_resolver_owner(data: &[u8], config: &AttestationChainConfig) -> ApiResult<()> {
+    if data.len() < 32 || data[..12].iter().any(|byte| *byte != 0) {
+        return Err(CoreError::InvalidInput(
+            "resolver owner response was not an address".to_owned(),
+        ));
+    }
+    let mut actual = [0_u8; 20];
+    actual.copy_from_slice(&data[12..32]);
+    let expected = EvmAddress::from_hex(&config.resolver_owner).map_err(attestation_error)?;
+    if actual != expected.as_bytes() {
+        return Err(CoreError::InvalidInput(
+            "resolver owner did not match the configured owner".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 fn validate_metric_period(
     period_start_ns: Option<u64>,
     period_end_ns: Option<u64>,
@@ -4401,6 +4800,102 @@ fn list_my_attestation_intents(
         next_after_intent_id,
         scanned,
     })
+}
+
+/// Controller-only configuration for the Celo EVM RPC read path. The URL must
+/// be a public HTTPS endpoint; canister state is replicated, so credentialed
+/// URLs, headers and API keys are not accepted.
+#[update]
+fn configure_attestation_chain(
+    input: AttestationChainConfigInput,
+) -> ApiResult<AttestationChainConfig> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    let mut config = build_attestation_chain_config(input)?;
+    config.updated_at_ns = api::time();
+    store_attestation_chain_config(&config)?;
+    Ok(config)
+}
+
+/// The configuration and its verification status are public and contain no
+/// secret material. Verification itself is controller-only.
+#[query]
+fn get_attestation_chain_config() -> ApiResult<AttestationChainConfig> {
+    load_attestation_chain_config()
+}
+
+/// Read-only Chain Fusion verification. It checks the chain ID, contract code
+/// hashes, EAS schema record and resolver owner. It never signs or submits a
+/// transaction. Any failure leaves the stored configuration unverified.
+#[update]
+async fn verify_attestation_chain() -> ApiResult<AttestationChainConfig> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    let mut config = load_attestation_chain_config()?;
+    if config.verified {
+        return Ok(config);
+    }
+
+    let chain_id = parse_chain_id(&call_evm_rpc_json(&config, chain_id_request()).await?)?;
+    if chain_id != config.chain_id {
+        return Err(CoreError::InvalidInput(format!(
+            "chain id mismatch: expected {}, got {chain_id}",
+            config.chain_id
+        )));
+    }
+
+    let eas_code = read_contract_code(&config, &config.eas_address).await?;
+    if sha256_hex(&eas_code) != config.eas_code_hash {
+        return Err(CoreError::InvalidInput(
+            "EAS code hash did not match the configured hash".to_owned(),
+        ));
+    }
+    let registry_code = read_contract_code(&config, &config.schema_registry_address).await?;
+    if sha256_hex(&registry_code) != config.schema_registry_code_hash {
+        return Err(CoreError::InvalidInput(
+            "schema registry code hash did not match the configured hash".to_owned(),
+        ));
+    }
+    let resolver_code = read_contract_code(&config, &config.resolver_address).await?;
+    if sha256_hex(&resolver_code) != config.resolver_code_hash {
+        return Err(CoreError::InvalidInput(
+            "resolver code hash did not match the configured hash".to_owned(),
+        ));
+    }
+
+    let schema_uid = SchemaUid::from_hex(&config.schema_uid).map_err(attestation_error)?;
+    let schema_input = schema_calldata(&schema_uid);
+    let schema_result = call_evm_rpc_json(
+        &config,
+        contract_call_request(&config.schema_registry_address, &schema_input),
+    )
+    .await?;
+    let schema_data = decode_hex_bytes(&schema_result).map_err(attestation_error)?;
+    verify_schema_record(&schema_data, &config)?;
+
+    let owner_input = owner_calldata();
+    let owner_result = call_evm_rpc_json(
+        &config,
+        contract_call_request(&config.resolver_address, &owner_input),
+    )
+    .await?;
+    let owner_data = decode_hex_bytes(&owner_result).map_err(attestation_error)?;
+    verify_resolver_owner(&owner_data, &config)?;
+
+    config.chain_verified = true;
+    config.eas_code_verified = true;
+    config.schema_registry_code_verified = true;
+    config.resolver_code_verified = true;
+    config.schema_verified = true;
+    config.resolver_verified = true;
+    config.verified = true;
+    config.updated_at_ns = api::time();
+    store_attestation_chain_config(&config)?;
+    Ok(config)
 }
 
 #[cfg(test)]

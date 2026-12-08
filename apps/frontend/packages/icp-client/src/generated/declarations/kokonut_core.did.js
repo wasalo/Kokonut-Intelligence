@@ -102,6 +102,49 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : MetricValue,
     'Err' : CoreError,
   });
+  const AttestationChainConfigInput = IDL.Record({
+    'production_mode' : IDL.Bool,
+    'schema_registry_code_hash' : IDL.Text,
+    'resolver_owner' : IDL.Text,
+    'eas_address' : IDL.Text,
+    'required_confirmations' : IDL.Nat32,
+    'chain_id' : IDL.Nat64,
+    'rpc_url' : IDL.Text,
+    'eas_code_hash' : IDL.Text,
+    'key_name' : IDL.Text,
+    'schema_registry_address' : IDL.Text,
+    'resolver_code_hash' : IDL.Text,
+    'evm_rpc_canister' : IDL.Principal,
+    'resolver_address' : IDL.Text,
+  });
+  const AttestationChainConfig = IDL.Record({
+    'verified' : IDL.Bool,
+    'production_mode' : IDL.Bool,
+    'schema_registry_code_hash' : IDL.Text,
+    'resolver_owner' : IDL.Text,
+    'schema_uid' : IDL.Text,
+    'eas_address' : IDL.Text,
+    'eas_code_verified' : IDL.Bool,
+    'chain_verified' : IDL.Bool,
+    'updated_at_ns' : IDL.Nat64,
+    'schema_registry_code_verified' : IDL.Bool,
+    'required_confirmations' : IDL.Nat32,
+    'resolver_code_verified' : IDL.Bool,
+    'chain_id' : IDL.Nat64,
+    'rpc_url' : IDL.Text,
+    'schema_verified' : IDL.Bool,
+    'eas_code_hash' : IDL.Text,
+    'key_name' : IDL.Text,
+    'resolver_verified' : IDL.Bool,
+    'schema_registry_address' : IDL.Text,
+    'resolver_code_hash' : IDL.Text,
+    'evm_rpc_canister' : IDL.Principal,
+    'resolver_address' : IDL.Text,
+  });
+  const ResultAttestationChainConfig = IDL.Variant({
+    'Ok' : AttestationChainConfig,
+    'Err' : CoreError,
+  });
   const VetKeyConfig = IDL.Record({
     'production_mode' : IDL.Bool,
     'max_cycles_per_window' : IDL.Nat64,
@@ -453,6 +496,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultMetricValue],
         [],
       ),
+    'configure_attestation_chain' : IDL.Func(
+        [AttestationChainConfigInput],
+        [ResultAttestationChainConfig],
+        [],
+      ),
     'configure_recovery_policy' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultRecoveryPolicy],
@@ -504,6 +552,11 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Text, IDL.Text, IDL.Vec(IDL.Nat8)],
         [ResultBlob],
         [],
+      ),
+    'get_attestation_chain_config' : IDL.Func(
+        [],
+        [ResultAttestationChainConfig],
+        ['query'],
       ),
     'get_my_attestation_intent' : IDL.Func(
         [IDL.Text, IDL.Text],
@@ -647,6 +700,11 @@ export const idlFactory = ({ IDL }) => {
     'submit_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'verify_attestation_chain' : IDL.Func(
+        [],
+        [ResultAttestationChainConfig],
         [],
       ),
     'verify_metric_value' : IDL.Func(

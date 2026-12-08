@@ -17,23 +17,25 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
+use evm_rpc_types::{MultiRpcResult, RpcError, ValidationError};
 use kokonut_attestation::{
-    AttestationContext as ClaimContext, EligibleMetricClaim, EvmAddress, MetricClaimInput,
-    PreparedMetricAttestation,
+    encode_hex_bytes, metric_schema_uid, AttestationContext as ClaimContext, EligibleMetricClaim,
+    EvmAddress, MetricClaimInput, PreparedMetricAttestation, SchemaUid, METRIC_SCHEMA_TEXT,
 };
 use kokonut_core::observation::{
-    EncryptedObservationInput, EncryptedObservationPayload, Observation, ObservationInput,
-    ObservationPage, ObservationRework, ObservationStatus, PublicObservation,
+    sha256_hex, EncryptedObservationInput, EncryptedObservationPayload, Observation,
+    ObservationInput, ObservationPage, ObservationRework, ObservationStatus, PublicObservation,
 };
 use kokonut_core::recovery::RecoveryPolicy;
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
-    AttestationIntentStatus, CoreError, FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup,
-    LocationFarmSetupInput, LocationPage, LossRateInput, Membership, MembershipPage,
-    MembershipRole, MetricAttestationIntent, MetricAttestationIntentPage, MetricAttestationRequest,
-    MetricComputationRequest, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
-    MetricValue, MetricValuePage, MetricValueStatus, Organization, OrganizationPage, Profile,
-    PublicMetricValue, SourceRecordRef, StorageState, VetKeyConfig, VetKeyPolicyView,
+    AttestationChainConfig, AttestationChainConfigInput, AttestationIntentStatus, CoreError,
+    FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup, LocationFarmSetupInput, LocationPage,
+    LossRateInput, Membership, MembershipPage, MembershipRole, MetricAttestationIntent,
+    MetricAttestationIntentPage, MetricAttestationRequest, MetricComputationRequest,
+    MetricDefinition, MetricInput, MetricInputPayload, MetricUnit, MetricValue, MetricValuePage,
+    MetricValueStatus, Organization, OrganizationPage, Profile, PublicMetricValue, SourceRecordRef,
+    StorageState, VetKeyConfig, VetKeyPolicyView,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -3942,6 +3944,167 @@ fn fty_metric_request(
     }
 }
 
+fn contract_code_hash() -> String {
+    sha256_hex(&[0x60, 0x00])
+}
+
+fn attestation_chain_input(evm_rpc_canister: Principal) -> AttestationChainConfigInput {
+    AttestationChainConfigInput {
+        chain_id: 42_220,
+        rpc_url: "https://celo.test/rpc".to_owned(),
+        evm_rpc_canister,
+        eas_address: format!("0x{}", "22".repeat(20)),
+        schema_registry_address: format!("0x{}", "44".repeat(20)),
+        resolver_address: format!("0x{}", "33".repeat(20)),
+        resolver_owner: format!("0x{}", "55".repeat(20)),
+        eas_code_hash: contract_code_hash(),
+        schema_registry_code_hash: contract_code_hash(),
+        resolver_code_hash: contract_code_hash(),
+        required_confirmations: 1,
+        production_mode: false,
+        key_name: "test_key_1".to_owned(),
+    }
+}
+
+fn json_rpc_result(result: String) -> String {
+    format!(r#"{{"jsonrpc":"2.0","id":1,"result":"{result}"}}"#)
+}
+
+fn chain_id_result(chain_id: u64) -> String {
+    json_rpc_result(format!("0x{chain_id:x}"))
+}
+
+fn code_result(code_hex: &str) -> String {
+    json_rpc_result(format!("0x{code_hex}"))
+}
+
+fn schema_record_result(schema_uid: SchemaUid, resolver: EvmAddress, schema: &str) -> String {
+    let mut data = Vec::new();
+    data.extend(schema_uid.0);
+    let mut word = [0_u8; 32];
+    word[12..].copy_from_slice(&resolver.as_bytes());
+    data.extend(word);
+    let mut word = [0_u8; 32];
+    word[31] = 1;
+    data.extend(word);
+    let mut word = [0_u8; 32];
+    word[31] = 0x80;
+    data.extend(word);
+    let mut word = [0_u8; 32];
+    word[24..].copy_from_slice(&(schema.len() as u64).to_be_bytes());
+    data.extend(word);
+    data.extend(schema.as_bytes());
+    while !data.len().is_multiple_of(32) {
+        data.push(0);
+    }
+    json_rpc_result(format!("0x{}", encode_hex_bytes(&data)))
+}
+
+fn address_result(address: EvmAddress) -> String {
+    let mut word = [0_u8; 32];
+    word[12..].copy_from_slice(&address.as_bytes());
+    json_rpc_result(format!("0x{}", encode_hex_bytes(&word)))
+}
+
+fn mock_evm_rpc_wasm(replies: &[MultiRpcResult<String>]) -> Vec<u8> {
+    let mut data = String::new();
+    let mut dispatch = String::new();
+    let mut offset = 1_024_usize;
+    for (index, reply) in replies.iter().enumerate() {
+        let encoded = candid::encode_args((reply,)).expect("encode mock EVM RPC response");
+        let escaped: String = encoded.iter().map(|byte| format!("\\{byte:02x}")).collect();
+        data.push_str(&format!("(data (i32.const {offset}) \"{escaped}\")\n"));
+        dispatch.push_str(&format!(
+            "(if (i32.eq (global.get $n) (i32.const {index})) (then (call $reply_bytes (i32.const {offset}) (i32.const {})) (global.set $n (i32.const {})) (return)))\n",
+            encoded.len(),
+            index + 1
+        ));
+        offset += encoded.len() + 8;
+    }
+    let wat = format!(
+        r#"(module
+  (import "ic0" "msg_reply_data_append" (func $append (param i32 i32)))
+  (import "ic0" "msg_reply" (func $reply))
+  (memory (export "memory") 2)
+  (global $n (mut i32) (i32.const 0))
+  {data}
+  (func $reply_bytes (param $ptr i32) (param $len i32)
+    (call $append (local.get $ptr) (local.get $len))
+    (call $reply))
+  (func (export "canister_update multi_request")
+    {dispatch}
+    unreachable))
+"#
+    );
+    wat::parse_str(wat).expect("the mock EVM RPC WAT is valid")
+}
+
+fn install_mock_evm_rpc(pic: &PocketIc, replies: Vec<MultiRpcResult<String>>) -> Principal {
+    let canister = pic.create_canister();
+    pic.install_canister(canister, mock_evm_rpc_wasm(&replies), vec![], None);
+    canister
+}
+
+fn configure_attestation_chain(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: AttestationChainConfigInput,
+) -> ApiResult<AttestationChainConfig> {
+    let payload = encode_args((input,)).unwrap();
+    update::<ApiResult<AttestationChainConfig>>(
+        pic,
+        canister,
+        caller,
+        "configure_attestation_chain",
+        payload,
+    )
+}
+
+fn get_attestation_chain_config(
+    pic: &PocketIc,
+    canister: Principal,
+) -> ApiResult<AttestationChainConfig> {
+    query::<ApiResult<AttestationChainConfig>>(
+        pic,
+        canister,
+        Principal::anonymous(),
+        "get_attestation_chain_config",
+        unit_args(),
+    )
+}
+
+fn verify_attestation_chain(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+) -> ApiResult<AttestationChainConfig> {
+    update::<ApiResult<AttestationChainConfig>>(
+        pic,
+        canister,
+        caller,
+        "verify_attestation_chain",
+        unit_args(),
+    )
+}
+
+fn successful_chain_replies() -> Vec<MultiRpcResult<String>> {
+    let resolver = EvmAddress([0x33_u8; 20]);
+    let schema_uid = metric_schema_uid(resolver);
+    vec![
+        MultiRpcResult::Consistent(Ok(chain_id_result(42_220))),
+        MultiRpcResult::Consistent(Ok(code_result("6000"))),
+        MultiRpcResult::Consistent(Ok(code_result("6000"))),
+        MultiRpcResult::Consistent(Ok(code_result("6000"))),
+        MultiRpcResult::Consistent(Ok(schema_record_result(
+            schema_uid,
+            resolver,
+            METRIC_SCHEMA_TEXT,
+        ))),
+        MultiRpcResult::Consistent(Ok(address_result(EvmAddress([0x55_u8; 20])))),
+    ]
+}
+
 fn set_test_controller(pic: &PocketIc, canister: Principal, tag: &[u8]) -> Principal {
     let current = pic.get_controllers(canister)[0];
     let controller = user(tag);
@@ -6310,6 +6473,188 @@ fn metric_review_and_public_projection_survive_an_upgrade() {
         )
         .expect("the review receipt survives the upgrade"),
         verified
+    );
+}
+
+fn assert_chain_verification_fails(replies: Vec<MultiRpcResult<String>>, expected: CoreError) {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let controller = set_test_controller(&pic, canister, b"attestation-rpc-failure-controller");
+    let rpc = install_mock_evm_rpc(&pic, replies);
+    let config =
+        configure_attestation_chain(&pic, canister, controller, attestation_chain_input(rpc))
+            .expect("configure the chain");
+    assert!(!config.verified);
+    assert_refused(
+        verify_attestation_chain(&pic, canister, controller),
+        expected,
+        "verification must fail closed",
+    );
+    let after = get_attestation_chain_config(&pic, canister).expect("read the config");
+    assert!(!after.chain_verified);
+    assert!(!after.eas_code_verified);
+    assert!(!after.schema_registry_code_verified);
+    assert!(!after.resolver_code_verified);
+    assert!(!after.schema_verified);
+    assert!(!after.resolver_verified);
+    assert!(!after.verified);
+}
+
+#[test]
+fn attestation_chain_config_is_controller_only_and_validated() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let controller = set_test_controller(&pic, canister, b"attestation-rpc-controller");
+    let rpc = install_mock_evm_rpc(&pic, vec![]);
+    let input = attestation_chain_input(rpc);
+    let alice = user(b"attestation-rpc-alice");
+    create_profile(&pic, canister, alice);
+
+    assert_refused(
+        configure_attestation_chain(&pic, canister, alice, input.clone()),
+        CoreError::NotFound,
+        "a non-controller cannot configure the chain",
+    );
+    let mut bad_url = input.clone();
+    bad_url.rpc_url = "http://celo.test".to_owned();
+    assert_refused(
+        configure_attestation_chain(&pic, canister, controller, bad_url),
+        CoreError::InvalidInput("rpc_url must use https:// and contain no credentials".to_owned()),
+        "plaintext RPC endpoints are refused",
+    );
+    let mut bad_hash = input.clone();
+    bad_hash.eas_code_hash = "0x1234".to_owned();
+    assert_refused(
+        configure_attestation_chain(&pic, canister, controller, bad_hash),
+        CoreError::InvalidInput("eas_code_hash must be exactly 32 bytes".to_owned()),
+        "code hashes must be complete 32-byte values",
+    );
+    let mut bad_key = input.clone();
+    bad_key.production_mode = true;
+    assert_refused(
+        configure_attestation_chain(&pic, canister, controller, bad_key),
+        CoreError::InvalidInput("production mode requires key_1".to_owned()),
+        "production mode requires the production key name",
+    );
+    let mut bad_confirmations = input.clone();
+    bad_confirmations.required_confirmations = 0;
+    assert_refused(
+        configure_attestation_chain(&pic, canister, controller, bad_confirmations),
+        CoreError::InvalidInput("required_confirmations must be between 1 and 10000".to_owned()),
+        "confirmation policy must be explicit",
+    );
+
+    let config = configure_attestation_chain(&pic, canister, controller, input)
+        .expect("the controller configures the chain");
+    assert_eq!(config.chain_id, 42_220);
+    assert_eq!(config.rpc_url, "https://celo.test/rpc");
+    assert_eq!(config.eas_address, format!("0x{}", "22".repeat(20)));
+    assert_eq!(
+        config.schema_registry_address,
+        format!("0x{}", "44".repeat(20))
+    );
+    assert_eq!(config.resolver_address, format!("0x{}", "33".repeat(20)));
+    assert_eq!(config.resolver_owner, format!("0x{}", "55".repeat(20)));
+    assert_eq!(
+        config.schema_uid,
+        metric_schema_uid(EvmAddress([0x33_u8; 20])).to_hex()
+    );
+    assert_eq!(config.eas_code_hash, contract_code_hash());
+    assert_eq!(config.key_name, "test_key_1");
+    assert!(!config.verified);
+    assert_eq!(
+        get_attestation_chain_config(&pic, canister).expect("anyone can read the public config"),
+        config
+    );
+    assert_refused(
+        verify_attestation_chain(&pic, canister, alice),
+        CoreError::NotFound,
+        "a non-controller cannot run verification",
+    );
+}
+
+#[test]
+fn attestation_chain_verification_reads_celo_state_and_survives_upgrade() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let controller = set_test_controller(&pic, canister, b"attestation-rpc-success-controller");
+    let rpc = install_mock_evm_rpc(&pic, successful_chain_replies());
+    let configured =
+        configure_attestation_chain(&pic, canister, controller, attestation_chain_input(rpc))
+            .expect("configure the chain");
+    assert!(!configured.verified);
+
+    let verified = verify_attestation_chain(&pic, canister, controller)
+        .expect("verification reads the mock Celo state");
+    assert!(verified.chain_verified);
+    assert!(verified.eas_code_verified);
+    assert!(verified.schema_registry_code_verified);
+    assert!(verified.resolver_code_verified);
+    assert!(verified.schema_verified);
+    assert!(verified.resolver_verified);
+    assert!(verified.verified);
+    assert_eq!(
+        get_attestation_chain_config(&pic, canister).expect("read verified config"),
+        verified
+    );
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+
+    assert_eq!(
+        get_attestation_chain_config(&pic, canister).expect("config survives upgrade"),
+        verified
+    );
+    assert_eq!(
+        verify_attestation_chain(&pic, canister, controller)
+            .expect("verified config is returned without another RPC call"),
+        verified
+    );
+}
+
+#[test]
+fn attestation_chain_verification_fails_closed_on_rpc_or_state_mismatch() {
+    assert_chain_verification_fails(
+        vec![MultiRpcResult::Consistent(Ok(chain_id_result(1)))],
+        CoreError::InvalidInput("chain id mismatch: expected 42220, got 1".to_owned()),
+    );
+    assert_chain_verification_fails(
+        vec![MultiRpcResult::Inconsistent(vec![])],
+        CoreError::InvalidInput("EVM RPC providers returned inconsistent results".to_owned()),
+    );
+    assert_chain_verification_fails(
+        vec![MultiRpcResult::Consistent(Err(RpcError::ValidationError(
+            ValidationError::Custom("provider unavailable".to_owned()),
+        )))],
+        CoreError::InvalidInput("EVM RPC returned a provider error".to_owned()),
+    );
+
+    let mut wrong_code = successful_chain_replies();
+    wrong_code[1] = MultiRpcResult::Consistent(Ok(code_result("6001")));
+    assert_chain_verification_fails(
+        wrong_code,
+        CoreError::InvalidInput("EAS code hash did not match the configured hash".to_owned()),
+    );
+
+    let resolver = EvmAddress([0x33_u8; 20]);
+    let schema_uid = metric_schema_uid(resolver);
+    let mut wrong_schema = successful_chain_replies();
+    wrong_schema[4] = MultiRpcResult::Consistent(Ok(schema_record_result(
+        schema_uid,
+        resolver,
+        "string wrong",
+    )));
+    assert_chain_verification_fails(
+        wrong_schema,
+        CoreError::InvalidInput("schema registry returned different schema text".to_owned()),
+    );
+
+    let mut wrong_owner = successful_chain_replies();
+    wrong_owner[5] = MultiRpcResult::Consistent(Ok(address_result(EvmAddress([0x66_u8; 20]))));
+    assert_chain_verification_fails(
+        wrong_owner,
+        CoreError::InvalidInput("resolver owner did not match the configured owner".to_owned()),
     );
 }
 
