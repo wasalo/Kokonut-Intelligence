@@ -267,6 +267,9 @@ export function AttestationPage() {
         priority,
       );
       setSignature(signed);
+      setSigner((current) =>
+        current ? { ...current, pendingIntentId: selectedIntent.id } : current,
+      );
       setIntents((existing) =>
         existing.map((intent) =>
           intent.id === selectedIntent.id ? { ...intent, status: "signed" } : intent,
@@ -292,6 +295,9 @@ export function AttestationPage() {
         selectedIntent.id,
       );
       setSubmission(result);
+      setSigner((current) =>
+        current ? { ...current, pendingIntentId: selectedIntent.id } : current,
+      );
       setIntents((existing) =>
         existing.map((intent) =>
           intent.id === selectedIntent.id
@@ -319,6 +325,17 @@ export function AttestationPage() {
         selectedIntent.id,
       );
       setSubmission(result);
+      setSigner((current) =>
+        current
+          ? {
+              ...current,
+              pendingIntentId:
+                result.status === "confirmed" || result.status === "failed"
+                  ? null
+                  : selectedIntent.id,
+            }
+          : current,
+      );
       setIntents((existing) =>
         existing.map((intent) =>
           intent.id === selectedIntent.id ? { ...intent, status: result.status } : intent,
