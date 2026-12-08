@@ -9,15 +9,38 @@
 import { IDL } from '@icp-sdk/core/candid';
 
 export const idlFactory = ({ IDL }) => {
-  const MembershipRole = IDL.Variant({
-    'Member' : IDL.Null,
-    'Owner' : IDL.Null,
+  const AssignmentStatus = IDL.Variant({
+    'Ended' : IDL.Null,
+    'Active' : IDL.Null,
+    'Suspended' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Proposed' : IDL.Null,
   });
-  const Membership = IDL.Record({
-    'role' : MembershipRole,
+  const AssignmentType = IDL.Variant({
+    'Delegate' : IDL.Null,
+    'Primary' : IDL.Null,
+    'Representative' : IDL.Null,
+    'Interim' : IDL.Null,
+  });
+  const RecusalStatus = IDL.Variant({
+    'Recused' : IDL.Null,
+    'Declared' : IDL.Null,
+    'Clear' : IDL.Null,
+  });
+  const Assignment = IDL.Record({
+    'status' : AssignmentStatus,
+    'principal' : IDL.Principal,
+    'role_key' : IDL.Text,
+    'mandate' : IDL.Opt(IDL.Text),
+    'effective_until_ns' : IDL.Opt(IDL.Nat64),
+    'effective_from_ns' : IDL.Opt(IDL.Nat64),
+    'assignment_key' : IDL.Text,
+    'assignment_type' : AssignmentType,
+    'approved_by' : IDL.Opt(IDL.Principal),
+    'updated_at_ns' : IDL.Nat64,
+    'recusal_status' : RecusalStatus,
     'created_at_ns' : IDL.Nat64,
-    'organization_id' : IDL.Text,
-    'principal_id' : IDL.Principal,
+    'assigned_by' : IDL.Principal,
   });
   const CoreError = IDL.Variant({
     'UnsupportedRecordVersion' : IDL.Nat16,
@@ -27,6 +50,20 @@ export const idlFactory = ({ IDL }) => {
     'IdempotencyConflict' : IDL.Null,
     'StorageError' : IDL.Null,
     'AnonymousCaller' : IDL.Null,
+  });
+  const ResultAssignment = IDL.Variant({
+    'Ok' : Assignment,
+    'Err' : CoreError,
+  });
+  const MembershipRole = IDL.Variant({
+    'Member' : IDL.Null,
+    'Owner' : IDL.Null,
+  });
+  const Membership = IDL.Record({
+    'role' : MembershipRole,
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'principal_id' : IDL.Principal,
   });
   const ResultMembership = IDL.Variant({
     'Ok' : Membership,
@@ -195,6 +232,50 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultObservation = IDL.Variant({
     'Ok' : Observation,
+    'Err' : CoreError,
+  });
+  const GovernanceAssignmentInput = IDL.Record({
+    'circle_key' : IDL.Text,
+    'principal' : IDL.Principal,
+    'role_key' : IDL.Text,
+    'mandate' : IDL.Opt(IDL.Text),
+    'effective_until_ns' : IDL.Opt(IDL.Nat64),
+    'effective_from_ns' : IDL.Opt(IDL.Nat64),
+    'assignment_key' : IDL.Text,
+    'assignment_type' : AssignmentType,
+    'organization_id' : IDL.Text,
+  });
+  const AuthorityLevel = IDL.Variant({
+    'Observe' : IDL.Null,
+    'Execute' : IDL.Null,
+    'Decide' : IDL.Null,
+    'Recommend' : IDL.Null,
+  });
+  const GovernanceAuthorityDomainInput = IDL.Record({
+    'role_key' : IDL.Text,
+    'domain_type' : IDL.Text,
+    'domain_key' : IDL.Text,
+    'requires_human_approval' : IDL.Bool,
+    'organization_id' : IDL.Text,
+    'authority_level' : AuthorityLevel,
+  });
+  const AuthorityDomainStatus = IDL.Variant({
+    'Active' : IDL.Null,
+    'Draft' : IDL.Null,
+    'Retired' : IDL.Null,
+  });
+  const AuthorityDomain = IDL.Record({
+    'status' : AuthorityDomainStatus,
+    'role_key' : IDL.Text,
+    'domain_type' : IDL.Text,
+    'domain_key' : IDL.Text,
+    'updated_at_ns' : IDL.Nat64,
+    'created_at_ns' : IDL.Nat64,
+    'requires_human_approval' : IDL.Bool,
+    'authority_level' : AuthorityLevel,
+  });
+  const ResultAuthorityDomain = IDL.Variant({
+    'Ok' : AuthorityDomain,
     'Err' : CoreError,
   });
   const GovernanceScopeType = IDL.Variant({
@@ -518,6 +599,24 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : VetKeyPolicyView,
     'Err' : CoreError,
   });
+  const GovernanceAssignmentPage = IDL.Record({
+    'next_after_assignment_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Assignment),
+  });
+  const ResultGovernanceAssignmentPage = IDL.Variant({
+    'Ok' : GovernanceAssignmentPage,
+    'Err' : CoreError,
+  });
+  const GovernanceAuthorityDomainPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(AuthorityDomain),
+    'next_after_domain_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultGovernanceAuthorityDomainPage = IDL.Variant({
+    'Ok' : GovernanceAuthorityDomainPage,
+    'Err' : CoreError,
+  });
   const GovernanceCirclePage = IDL.Record({
     'scanned' : IDL.Nat32,
     'entries' : IDL.Vec(Circle),
@@ -653,6 +752,11 @@ export const idlFactory = ({ IDL }) => {
   });
   
   return IDL.Service({
+    'activate_governance_assignment' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultAssignment],
+        [],
+      ),
     'add_member' : IDL.Func(
         [IDL.Text, IDL.Principal, MembershipRole, IDL.Text],
         [ResultMembership],
@@ -682,6 +786,16 @@ export const idlFactory = ({ IDL }) => {
     'create_encrypted_observation' : IDL.Func(
         [EncryptedObservationInput, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'create_governance_assignment' : IDL.Func(
+        [GovernanceAssignmentInput, IDL.Text],
+        [ResultAssignment],
+        [],
+      ),
+    'create_governance_authority_domain' : IDL.Func(
+        [GovernanceAuthorityDomainInput, IDL.Text],
+        [ResultAuthorityDomain],
         [],
       ),
     'create_governance_circle' : IDL.Func(
@@ -737,6 +851,16 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'get_attestation_signer' : IDL.Func([], [ResultAttestationSignerView], []),
+    'get_governance_assignment' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultAssignment],
+        ['query'],
+      ),
+    'get_governance_authority_domain' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultAuthorityDomain],
+        ['query'],
+      ),
     'get_governance_circle' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultCircle],
@@ -805,6 +929,16 @@ export const idlFactory = ({ IDL }) => {
       ),
     'get_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
     'get_vetkey_policy' : IDL.Func([], [ResultVetKeyPolicy], ['query']),
+    'list_governance_assignments' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceAssignmentPage],
+        ['query'],
+      ),
+    'list_governance_authority_domains' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceAuthorityDomainPage],
+        ['query'],
+      ),
     'list_governance_circles' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultGovernanceCirclePage],

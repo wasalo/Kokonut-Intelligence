@@ -10,6 +10,30 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface Assignment {
+  'status' : AssignmentStatus,
+  'principal' : Principal,
+  'role_key' : string,
+  'mandate' : [] | [string],
+  'effective_until_ns' : [] | [bigint],
+  'effective_from_ns' : [] | [bigint],
+  'assignment_key' : string,
+  'assignment_type' : AssignmentType,
+  'approved_by' : [] | [Principal],
+  'updated_at_ns' : bigint,
+  'recusal_status' : RecusalStatus,
+  'created_at_ns' : bigint,
+  'assigned_by' : Principal,
+}
+export type AssignmentStatus = { 'Ended' : null } |
+  { 'Active' : null } |
+  { 'Suspended' : null } |
+  { 'Rejected' : null } |
+  { 'Proposed' : null };
+export type AssignmentType = { 'Delegate' : null } |
+  { 'Primary' : null } |
+  { 'Representative' : null } |
+  { 'Interim' : null };
 export interface AttestationChainConfig {
   'verified' : boolean,
   'production_mode' : boolean,
@@ -104,6 +128,23 @@ export interface AuditPage {
   'scanned' : number,
   'entries' : Array<AuditEntry>,
 }
+export interface AuthorityDomain {
+  'status' : AuthorityDomainStatus,
+  'role_key' : string,
+  'domain_type' : string,
+  'domain_key' : string,
+  'updated_at_ns' : bigint,
+  'created_at_ns' : bigint,
+  'requires_human_approval' : boolean,
+  'authority_level' : AuthorityLevel,
+}
+export type AuthorityDomainStatus = { 'Active' : null } |
+  { 'Draft' : null } |
+  { 'Retired' : null };
+export type AuthorityLevel = { 'Observe' : null } |
+  { 'Execute' : null } |
+  { 'Decide' : null } |
+  { 'Recommend' : null };
 export interface Circle {
   'circle_key' : string,
   'status' : GovernanceCircleStatus,
@@ -178,6 +219,35 @@ export interface FirstTimeThroughYieldInput {
 }
 export type FormulaId = { 'LossRatePct' : null } |
   { 'FirstTimeThroughYieldPct' : null };
+export interface GovernanceAssignmentInput {
+  'circle_key' : string,
+  'principal' : Principal,
+  'role_key' : string,
+  'mandate' : [] | [string],
+  'effective_until_ns' : [] | [bigint],
+  'effective_from_ns' : [] | [bigint],
+  'assignment_key' : string,
+  'assignment_type' : AssignmentType,
+  'organization_id' : string,
+}
+export interface GovernanceAssignmentPage {
+  'next_after_assignment_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<Assignment>,
+}
+export interface GovernanceAuthorityDomainInput {
+  'role_key' : string,
+  'domain_type' : string,
+  'domain_key' : string,
+  'requires_human_approval' : boolean,
+  'organization_id' : string,
+  'authority_level' : AuthorityLevel,
+}
+export interface GovernanceAuthorityDomainPage {
+  'scanned' : number,
+  'entries' : Array<AuthorityDomain>,
+  'next_after_domain_key' : [] | [string],
+}
 export interface GovernanceCircleInput {
   'circle_key' : string,
   'name' : string,
@@ -505,6 +575,11 @@ export interface RecoveryPolicy {
   'configured_at_ns' : bigint,
   'organization_id' : string,
 }
+export type RecusalStatus = { 'Recused' : null } |
+  { 'Declared' : null } |
+  { 'Clear' : null };
+export type ResultAssignment = { 'Ok' : Assignment } |
+  { 'Err' : CoreError };
 export type ResultAttestationChainConfig = { 'Ok' : AttestationChainConfig } |
   { 'Err' : CoreError };
 export type ResultAttestationSignerView = { 'Ok' : AttestationSignerView } |
@@ -512,6 +587,8 @@ export type ResultAttestationSignerView = { 'Ok' : AttestationSignerView } |
 export type ResultAttestationSubmission = { 'Ok' : AttestationSubmission } |
   { 'Err' : CoreError };
 export type ResultAuditPage = { 'Ok' : AuditPage } |
+  { 'Err' : CoreError };
+export type ResultAuthorityDomain = { 'Ok' : AuthorityDomain } |
   { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
   { 'Err' : CoreError };
@@ -524,6 +601,14 @@ export type ResultEncryptedObservationPayload = {
 export type ResultFarm = { 'Ok' : Farm } |
   { 'Err' : CoreError };
 export type ResultFarmPage = { 'Ok' : FarmPage } |
+  { 'Err' : CoreError };
+export type ResultGovernanceAssignmentPage = {
+    'Ok' : GovernanceAssignmentPage
+  } |
+  { 'Err' : CoreError };
+export type ResultGovernanceAuthorityDomainPage = {
+    'Ok' : GovernanceAuthorityDomainPage
+  } |
   { 'Err' : CoreError };
 export type ResultGovernanceCirclePage = { 'Ok' : GovernanceCirclePage } |
   { 'Err' : CoreError };
@@ -635,6 +720,10 @@ export interface VetKeyUsage {
   'window_started_at_ns' : bigint,
 }
 export interface _SERVICE {
+  'activate_governance_assignment' : ActorMethod<
+    [string, string, string, string],
+    ResultAssignment
+  >,
   'add_member' : ActorMethod<
     [string, Principal, MembershipRole, string],
     ResultMembership
@@ -656,6 +745,14 @@ export interface _SERVICE {
   'create_encrypted_observation' : ActorMethod<
     [EncryptedObservationInput, string],
     ResultObservation
+  >,
+  'create_governance_assignment' : ActorMethod<
+    [GovernanceAssignmentInput, string],
+    ResultAssignment
+  >,
+  'create_governance_authority_domain' : ActorMethod<
+    [GovernanceAuthorityDomainInput, string],
+    ResultAuthorityDomain
   >,
   'create_governance_circle' : ActorMethod<
     [GovernanceCircleInput, string],
@@ -694,6 +791,11 @@ export interface _SERVICE {
     ResultAttestationChainConfig
   >,
   'get_attestation_signer' : ActorMethod<[], ResultAttestationSignerView>,
+  'get_governance_assignment' : ActorMethod<[string, string], ResultAssignment>,
+  'get_governance_authority_domain' : ActorMethod<
+    [string, string],
+    ResultAuthorityDomain
+  >,
   'get_governance_circle' : ActorMethod<[string, string], ResultCircle>,
   'get_governance_role' : ActorMethod<[string, string, string], ResultRole>,
   'get_my_attestation_intent' : ActorMethod<
@@ -738,6 +840,14 @@ export interface _SERVICE {
   >,
   'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
   'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
+  'list_governance_assignments' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultGovernanceAssignmentPage
+  >,
+  'list_governance_authority_domains' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultGovernanceAuthorityDomainPage
+  >,
   'list_governance_circles' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultGovernanceCirclePage

@@ -606,6 +606,71 @@ type GovernanceRolePage = record {
   scanned : nat32;
 };
 
+type ResultAssignment = variant { Ok : Assignment; Err : CoreError };
+type AssignmentStatus = variant { Proposed; Active; Suspended; Ended; Rejected };
+type AssignmentType = variant { Primary; Delegate; Representative; Interim };
+type RecusalStatus = variant { Clear; Declared; Recused };
+type Assignment = record {
+  assignment_key : text;
+  role_key : text;
+  "principal" : principal;
+  assignment_type : AssignmentType;
+  status : AssignmentStatus;
+  assigned_by : principal;
+  approved_by : opt principal;
+  mandate : opt text;
+  recusal_status : RecusalStatus;
+  effective_from_ns : opt nat64;
+  effective_until_ns : opt nat64;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type GovernanceAssignmentInput = record {
+  organization_id : text;
+  assignment_key : text;
+  circle_key : text;
+  role_key : text;
+  "principal" : principal;
+  assignment_type : AssignmentType;
+  mandate : opt text;
+  effective_from_ns : opt nat64;
+  effective_until_ns : opt nat64;
+};
+type ResultGovernanceAssignmentPage = variant { Ok : GovernanceAssignmentPage; Err : CoreError };
+type GovernanceAssignmentPage = record {
+  entries : vec Assignment;
+  next_after_assignment_key : opt text;
+  scanned : nat32;
+};
+
+type ResultAuthorityDomain = variant { Ok : AuthorityDomain; Err : CoreError };
+type AuthorityDomainStatus = variant { Draft; Active; Retired };
+type AuthorityLevel = variant { Observe; Recommend; Decide; Execute };
+type AuthorityDomain = record {
+  domain_key : text;
+  role_key : text;
+  domain_type : text;
+  authority_level : AuthorityLevel;
+  requires_human_approval : bool;
+  status : AuthorityDomainStatus;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type GovernanceAuthorityDomainInput = record {
+  organization_id : text;
+  domain_key : text;
+  role_key : text;
+  domain_type : text;
+  authority_level : AuthorityLevel;
+  requires_human_approval : bool;
+};
+type ResultGovernanceAuthorityDomainPage = variant { Ok : GovernanceAuthorityDomainPage; Err : CoreError };
+type GovernanceAuthorityDomainPage = record {
+  entries : vec AuthorityDomain;
+  next_after_domain_key : opt text;
+  scanned : nat32;
+};
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -676,4 +741,11 @@ service : {
   create_governance_role : (GovernanceRoleInput, text) -> (ResultRole);
   get_governance_role : (text, text, text) -> (ResultRole) query;
   list_governance_roles : (text, text, opt text, opt nat16) -> (ResultGovernanceRolePage) query;
+  create_governance_assignment : (GovernanceAssignmentInput, text) -> (ResultAssignment);
+  get_governance_assignment : (text, text) -> (ResultAssignment) query;
+  list_governance_assignments : (text, opt text, opt nat16) -> (ResultGovernanceAssignmentPage) query;
+  activate_governance_assignment : (text, text, text, text) -> (ResultAssignment);
+  create_governance_authority_domain : (GovernanceAuthorityDomainInput, text) -> (ResultAuthorityDomain);
+  get_governance_authority_domain : (text, text) -> (ResultAuthorityDomain) query;
+  list_governance_authority_domains : (text, opt text, opt nat16) -> (ResultGovernanceAuthorityDomainPage) query;
 }

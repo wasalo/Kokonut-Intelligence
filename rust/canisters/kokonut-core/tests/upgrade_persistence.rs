@@ -9065,3 +9065,973 @@ fn governance_records_survive_an_upgrade_and_appended_memory_is_stable() {
     .expect("replay after upgrade");
     assert_eq!(replay, circle_after);
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #4: durable governance assignments + authority domains.
+// ---------------------------------------------------------------------------
+
+use kokonut_core::{
+    GovernanceAssignmentInput, GovernanceAssignmentPage, GovernanceAuthorityDomainInput,
+    GovernanceAuthorityDomainPage,
+};
+use kokonut_governance::{
+    Assignment, AssignmentStatus, AssignmentType, AuthorityDomain, AuthorityDomainStatus,
+    AuthorityLevel, RecusalStatus,
+};
+
+fn create_governance_assignment(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: GovernanceAssignmentInput,
+    key: &str,
+) -> ApiResult<Assignment> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<Assignment>>(
+        pic,
+        canister,
+        caller,
+        "create_governance_assignment",
+        payload,
+    )
+}
+
+fn get_governance_assignment(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    assignment_key: &str,
+) -> ApiResult<Assignment> {
+    let payload = encode_args((organization_id.to_owned(), assignment_key.to_owned())).unwrap();
+    query::<ApiResult<Assignment>>(pic, canister, caller, "get_governance_assignment", payload)
+}
+
+fn list_governance_assignments(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_assignment_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceAssignmentPage> {
+    let payload = encode_args((organization_id.to_owned(), after_assignment_key, limit)).unwrap();
+    query::<ApiResult<GovernanceAssignmentPage>>(
+        pic,
+        canister,
+        caller,
+        "list_governance_assignments",
+        payload,
+    )
+}
+
+fn activate_governance_assignment(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    assignment_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<Assignment> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        assignment_key.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<Assignment>>(
+        pic,
+        canister,
+        caller,
+        "activate_governance_assignment",
+        payload,
+    )
+}
+
+fn create_governance_authority_domain(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: GovernanceAuthorityDomainInput,
+    key: &str,
+) -> ApiResult<AuthorityDomain> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<AuthorityDomain>>(
+        pic,
+        canister,
+        caller,
+        "create_governance_authority_domain",
+        payload,
+    )
+}
+
+fn get_governance_authority_domain(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    domain_key: &str,
+) -> ApiResult<AuthorityDomain> {
+    let payload = encode_args((organization_id.to_owned(), domain_key.to_owned())).unwrap();
+    query::<ApiResult<AuthorityDomain>>(
+        pic,
+        canister,
+        caller,
+        "get_governance_authority_domain",
+        payload,
+    )
+}
+
+fn list_governance_authority_domains(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_domain_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceAuthorityDomainPage> {
+    let payload = encode_args((organization_id.to_owned(), after_domain_key, limit)).unwrap();
+    query::<ApiResult<GovernanceAuthorityDomainPage>>(
+        pic,
+        canister,
+        caller,
+        "list_governance_authority_domains",
+        payload,
+    )
+}
+
+fn gov_assignment_input(
+    organization_id: &str,
+    assignment_key: &str,
+    circle_key: &str,
+    role_key: &str,
+    principal: Principal,
+) -> GovernanceAssignmentInput {
+    GovernanceAssignmentInput {
+        organization_id: organization_id.to_owned(),
+        assignment_key: assignment_key.to_owned(),
+        circle_key: circle_key.to_owned(),
+        role_key: role_key.to_owned(),
+        principal,
+        assignment_type: AssignmentType::Primary,
+        mandate: Some("Coordinate harvests.".to_owned()),
+        effective_from_ns: None,
+        effective_until_ns: None,
+    }
+}
+
+fn gov_domain_input(
+    organization_id: &str,
+    domain_key: &str,
+    role_key: &str,
+) -> GovernanceAuthorityDomainInput {
+    GovernanceAuthorityDomainInput {
+        organization_id: organization_id.to_owned(),
+        domain_key: domain_key.to_owned(),
+        role_key: role_key.to_owned(),
+        domain_type: "field-operations".to_owned(),
+        authority_level: AuthorityLevel::Recommend,
+        requires_human_approval: true,
+    }
+}
+
+/// Circle + role scaffolding in `Draft`; active transitions are a later PR.
+fn circle_role_and_member(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    circle_key: &str,
+    role_key: &str,
+    key_tag: &str,
+) -> Principal {
+    create_governance_circle(
+        pic,
+        canister,
+        caller,
+        gov_circle_input(organization_id, circle_key),
+        &format!("{key_tag}-circle"),
+    )
+    .expect("circle");
+    create_governance_role(
+        pic,
+        canister,
+        caller,
+        gov_role_input(organization_id, circle_key, role_key),
+        &format!("{key_tag}-role"),
+    )
+    .expect("role");
+    user(format!("{key_tag}-assignee").as_bytes())
+}
+
+#[test]
+fn governance_assignment_create_read_replay_conflict_validation_and_separation() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-asg-a", "Adelphi", "gov-asg-org");
+    let organization_id = organization.id.clone();
+    let assignee = circle_role_and_member(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "agri-circle",
+        "steward",
+        "gov-asg",
+    );
+
+    let mut input = gov_assignment_input(
+        &organization_id,
+        "assignment-0001",
+        "agri-circle",
+        "steward",
+        assignee,
+    );
+    input.effective_from_ns = Some(1_700_000_000_000_000_000);
+    input.effective_until_ns = Some(1_800_000_000_000_000_000);
+    input.assignment_type = AssignmentType::Delegate;
+
+    let created = create_governance_assignment(&pic, canister, caller, input.clone(), "gov-asg-k1")
+        .expect("an owner may create an assignment");
+    assert_eq!(created.assignment_key, "assignment-0001");
+    assert_eq!(created.role_key, "steward");
+    assert_eq!(created.principal, assignee);
+    assert_eq!(created.assignment_type, AssignmentType::Delegate);
+    assert_eq!(created.status, AssignmentStatus::Proposed);
+    assert_eq!(created.assigned_by, caller);
+    assert_eq!(created.approved_by, None, "no one has approved yet");
+    assert_eq!(created.mandate.as_deref(), Some("Coordinate harvests."));
+    assert_eq!(created.recusal_status, RecusalStatus::Clear);
+    assert_eq!(created.effective_from_ns, input.effective_from_ns);
+    assert_eq!(created.effective_until_ns, input.effective_until_ns);
+    assert_eq!(created.created_at_ns, created.updated_at_ns);
+    // Approver/assignee separation starts structurally: assigner != assignee here;
+    // `SelfAssignmentApproval` independently blocks assignee approval at activation.
+    assert_ne!(created.assigned_by, created.principal);
+
+    let read_back =
+        get_governance_assignment(&pic, canister, caller, &organization_id, "assignment-0001")
+            .expect("read back");
+    assert_eq!(read_back, created);
+
+    let replay = create_governance_assignment(&pic, canister, caller, input.clone(), "gov-asg-k1")
+        .expect("a replay returns the original");
+    assert_eq!(replay, created);
+
+    let mut changed_principal = input.clone();
+    changed_principal.principal = caller;
+    assert_refused(
+        create_governance_assignment(&pic, canister, caller, changed_principal, "gov-asg-k1"),
+        CoreError::IdempotencyConflict,
+        "a changed principal under the same key must conflict",
+    );
+    let mut changed_window = input.clone();
+    changed_window.effective_until_ns = Some(1_900_000_000_000_000_000);
+    assert_refused(
+        create_governance_assignment(&pic, canister, caller, changed_window, "gov-asg-k1"),
+        CoreError::IdempotencyConflict,
+        "a changed effective window under the same key must conflict",
+    );
+    let mut changed_mandate = input.clone();
+    changed_mandate.mandate = Some("Changed.".to_owned());
+    assert_refused(
+        create_governance_assignment(&pic, canister, caller, changed_mandate, "gov-asg-k1"),
+        CoreError::IdempotencyConflict,
+        "a changed mandate under the same key must conflict",
+    );
+    assert_refused(
+        create_governance_assignment(&pic, canister, caller, input.clone(), "gov-asg-k2"),
+        CoreError::AlreadyExists,
+        "a second create of an existing assignment must not overwrite it",
+    );
+
+    // Kernel + canister validation, no partial writes.
+    let mut bad_window = gov_assignment_input(
+        &organization_id,
+        "assignment-bad-window",
+        "agri-circle",
+        "steward",
+        assignee,
+    );
+    bad_window.effective_from_ns = Some(10);
+    bad_window.effective_until_ns = Some(5);
+    assert_invalid_input(
+        create_governance_assignment(&pic, canister, caller, bad_window, "gov-asg-k3"),
+        "effective_until before effective_from must be rejected",
+    );
+    let mut empty_key =
+        gov_assignment_input(&organization_id, "", "agri-circle", "steward", assignee);
+    empty_key.assignment_key = String::new();
+    assert_invalid_input(
+        create_governance_assignment(&pic, canister, caller, empty_key, "gov-asg-k4"),
+        "an empty assignment key must be rejected",
+    );
+    assert_refused(
+        create_governance_assignment(
+            &pic,
+            canister,
+            caller,
+            gov_assignment_input(
+                &organization_id,
+                "assignment-anon",
+                "agri-circle",
+                "steward",
+                Principal::anonymous(),
+            ),
+            "gov-asg-k5",
+        ),
+        CoreError::InvalidInput("principal must identify a real principal".to_owned()),
+        "an anonymous assignee must be rejected",
+    );
+    assert_refused(
+        create_governance_assignment(
+            &pic,
+            canister,
+            caller,
+            gov_assignment_input(
+                &organization_id,
+                "assignment-orphan",
+                "agri-circle",
+                "no-such-role",
+                assignee,
+            ),
+            "gov-asg-k6",
+        ),
+        CoreError::NotFound,
+        "a role in the named circle is required",
+    );
+    assert_refused(
+        create_governance_assignment(
+            &pic,
+            canister,
+            caller,
+            gov_assignment_input(
+                &organization_id,
+                "assignment-orphan",
+                "no-such-circle",
+                "steward",
+                assignee,
+            ),
+            "gov-asg-k7",
+        ),
+        CoreError::NotFound,
+        "a circle in this organization is required",
+    );
+    let remaining =
+        list_governance_assignments(&pic, canister, caller, &organization_id, None, None)
+            .expect("list");
+    assert_eq!(
+        remaining.entries.len(),
+        1,
+        "rejected creates left nothing behind"
+    );
+}
+
+#[test]
+fn governance_assignment_activation_fails_closed_on_approver_assignee_separation_and_inactive_role_or_circle(
+) {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-act-a", "Adelphi", "gov-act-org");
+    let organization_id = organization.id.clone();
+
+    create_governance_circle(
+        &pic,
+        canister,
+        caller,
+        gov_circle_input(&organization_id, "agri-circle"),
+        "gov-act-circle",
+    )
+    .expect("circle");
+    create_governance_role(
+        &pic,
+        canister,
+        caller,
+        gov_role_input(&organization_id, "agri-circle", "steward"),
+        "gov-act-role",
+    )
+    .expect("role");
+
+    let assignee = user(b"gov-act-assignee");
+
+    // Assignee approval of their own assignment fails closed.
+    create_governance_assignment(
+        &pic,
+        canister,
+        caller,
+        gov_assignment_input(
+            &organization_id,
+            "assignment-self",
+            "agri-circle",
+            "steward",
+            caller,
+        ),
+        "gov-act-self",
+    )
+    .expect("create self-held assignment");
+    let before =
+        get_governance_assignment(&pic, canister, caller, &organization_id, "assignment-self")
+            .expect("read");
+    assert_invalid_input(
+        activate_governance_assignment(
+            &pic,
+            canister,
+            caller, // caller == principal
+            &organization_id,
+            "assignment-self",
+            "self approval attempt",
+            "gov-act-self-key",
+        ),
+        "an assignee cannot approve their own role assignment",
+    );
+    let after =
+        get_governance_assignment(&pic, canister, caller, &organization_id, "assignment-self")
+            .expect("read");
+    assert_eq!(before, after, "a denied activation changes nothing");
+
+    // Positive contrast + inactive-role/circle check: an independent approver
+    // passes separation-of-duties and hits inactive role/circle while they are
+    // still Draft. (Role/circle activation transitions are a later PR; kernel
+    // `Assignment::activate` covers the full active check.)
+    create_governance_assignment(
+        &pic,
+        canister,
+        caller,
+        gov_assignment_input(
+            &organization_id,
+            "assignment-other",
+            "agri-circle",
+            "steward",
+            assignee,
+        ),
+        "gov-act-other",
+    )
+    .expect("create assignment for another principal");
+    assert_invalid_input(
+        activate_governance_assignment(
+            &pic,
+            canister,
+            caller, // caller != principal
+            &organization_id,
+            "assignment-other",
+            "independent approval attempt",
+            "gov-act-other-key",
+        ),
+        "an inactive role or circle blocks activation",
+    );
+
+    // No `governance_assignment_activated` events were recorded for denials.
+    let audit = organization_audit(&pic, canister, caller, &organization_id, None, Some(50))
+        .expect("audit");
+    assert!(
+        !audit
+            .entries
+            .iter()
+            .any(|event| event.action == "governance_assignment_activated"),
+        "denied activations append no audit"
+    );
+    assert_eq!(
+        audit
+            .entries
+            .iter()
+            .filter(|event| event.action == "governance_assignment_created")
+            .count(),
+        2,
+        "only accepted creates are audited"
+    );
+}
+
+#[test]
+fn governance_assignment_pages_through_every_record_exactly_once_in_key_order() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-apage", "Adelphi", "gov-apage");
+    let organization_id = organization.id.clone();
+    let assignee = circle_role_and_member(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "agri-circle",
+        "steward",
+        "gov-apage",
+    );
+
+    for assignment_key in ["alpha", "bravo", "charlie", "delta", "echo"] {
+        create_governance_assignment(
+            &pic,
+            canister,
+            caller,
+            gov_assignment_input(
+                &organization_id,
+                assignment_key,
+                "agri-circle",
+                "steward",
+                assignee,
+            ),
+            &format!("apage-{assignment_key}"),
+        )
+        .expect("create assignment");
+    }
+
+    let mut seen: Vec<String> = Vec::new();
+    let mut after: Option<String> = None;
+    let mut pages = 0;
+    loop {
+        let page = list_governance_assignments(
+            &pic,
+            canister,
+            caller,
+            &organization_id,
+            after.clone(),
+            Some(2),
+        )
+        .expect("page");
+        pages += 1;
+        for assignment in &page.entries {
+            seen.push(assignment.assignment_key.clone());
+        }
+        match page.next_after_assignment_key {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+        assert!(pages <= 4, "paging must not loop");
+    }
+    assert_eq!(
+        seen,
+        vec!["alpha", "bravo", "charlie", "delta", "echo"],
+        "every record exactly once, in key order"
+    );
+}
+
+#[test]
+fn governance_assignment_member_reads_but_cannot_manage_and_denials_reveal_nothing() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-ascope-a", "Adelphi", "gov-ascope-a");
+    let organization_id = organization.id.clone();
+    let assignee = user(b"gov-ascope-assignee");
+
+    create_governance_circle(
+        &pic,
+        canister,
+        alice,
+        gov_circle_input(&organization_id, "agri-circle"),
+        "gov-ascope-circle",
+    )
+    .expect("circle");
+    create_governance_role(
+        &pic,
+        canister,
+        alice,
+        gov_role_input(&organization_id, "agri-circle", "steward"),
+        "gov-ascope-role",
+    )
+    .expect("role");
+    let created = create_governance_assignment(
+        &pic,
+        canister,
+        alice,
+        gov_assignment_input(
+            &organization_id,
+            "shared-assignment",
+            "agri-circle",
+            "steward",
+            assignee,
+        ),
+        "gov-ascope-create",
+    )
+    .expect("owner creates assignment");
+
+    // Grant bob read/review eligibility as a plain member.
+    let bob_member = user(b"gov-ascope-bob");
+    create_profile(&pic, canister, bob_member);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        bob_member,
+        MembershipRole::Member,
+        "gov-ascope-member",
+    )
+    .expect("grant");
+
+    // Positive controls: member reads + lists.
+    let read_by_member = get_governance_assignment(
+        &pic,
+        canister,
+        bob_member,
+        &organization_id,
+        "shared-assignment",
+    )
+    .expect("member reads");
+    assert_eq!(read_by_member, created);
+    let listed_by_member =
+        list_governance_assignments(&pic, canister, bob_member, &organization_id, None, None)
+            .expect("member lists");
+    assert_eq!(listed_by_member.entries, vec![created.clone()]);
+
+    // Denial: member cannot create; denial reveals nothing; nothing was written.
+    assert_refused(
+        create_governance_assignment(
+            &pic,
+            canister,
+            bob_member,
+            gov_assignment_input(
+                &organization_id,
+                "sneaky",
+                "agri-circle",
+                "steward",
+                assignee,
+            ),
+            "gov-ascope-sneaky",
+        ),
+        CoreError::NotFound,
+        "a member must not create an assignment",
+    );
+    assert_refused(
+        get_governance_assignment(&pic, canister, alice, &organization_id, "sneaky"),
+        CoreError::NotFound,
+        "denied create left no assignment",
+    );
+}
+
+#[test]
+fn governance_assignment_foreign_and_missing_organizations_are_indistinguishable() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-ax-a", "Adelphi", "gov-ax-a");
+    let (bob, organization_b) =
+        owner_with_organization(&pic, canister, b"gov-ax-b", "Kisumu", "gov-ax-b");
+    let organization_id = organization.id.clone();
+    let _ = &organization_b;
+    let assignee = user(b"gov-ax-assignee");
+
+    create_governance_circle(
+        &pic,
+        canister,
+        alice,
+        gov_circle_input(&organization_id, "agri-circle"),
+        "gov-ax-circle",
+    )
+    .expect("circle");
+    create_governance_role(
+        &pic,
+        canister,
+        alice,
+        gov_role_input(&organization_id, "agri-circle", "steward"),
+        "gov-ax-role",
+    )
+    .expect("role");
+    create_governance_assignment(
+        &pic,
+        canister,
+        alice,
+        gov_assignment_input(
+            &organization_id,
+            "shared-assignment",
+            "agri-circle",
+            "steward",
+            assignee,
+        ),
+        "gov-ax-create",
+    )
+    .expect("create");
+
+    assert_refused(
+        get_governance_assignment(&pic, canister, bob, &organization_id, "shared-assignment"),
+        CoreError::NotFound,
+        "bob cannot read alice's organization",
+    );
+    assert_refused(
+        list_governance_assignments(
+            &pic,
+            canister,
+            alice,
+            &organization_b.id.clone(),
+            None,
+            None,
+        ),
+        CoreError::NotFound,
+        "a cannot list b",
+    );
+    assert_refused(
+        list_governance_assignments(&pic, canister, alice, "no-such-organization", None, None),
+        CoreError::NotFound,
+        "missing and foreign are identical",
+    );
+    assert_refused(
+        create_governance_assignment(
+            &pic,
+            canister,
+            bob,
+            gov_assignment_input(
+                &organization_id,
+                "intruder",
+                "agri-circle",
+                "steward",
+                assignee,
+            ),
+            "gov-ax-intruder",
+        ),
+        CoreError::NotFound,
+        "bob cannot create in alice's organization",
+    );
+}
+
+#[test]
+fn governance_assignment_survives_an_upgrade_and_exact_replay_returns_the_original() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-aupg-a", "Adelphi", "gov-aupg");
+    let organization_id = organization.id.clone();
+    let assignee = circle_role_and_member(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "durable-circle",
+        "steward",
+        "gov-aupg",
+    );
+
+    let input = gov_assignment_input(
+        &organization_id,
+        "durable-assignment",
+        "durable-circle",
+        "steward",
+        assignee,
+    );
+    let created =
+        create_governance_assignment(&pic, canister, caller, input.clone(), "gov-aupg-create")
+            .expect("create");
+
+    upgrade(&pic, canister, core_wasm());
+
+    let read_after = get_governance_assignment(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "durable-assignment",
+    )
+    .expect("survives upgrade");
+    assert_eq!(read_after, created);
+    let replay =
+        create_governance_assignment(&pic, canister, caller, input.clone(), "gov-aupg-create")
+            .expect("replay after upgrade");
+    assert_eq!(replay, created);
+}
+
+#[test]
+fn governance_authority_domain_create_read_replay_conflict_validation_and_audit() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-dom-a", "Adelphi", "gov-dom-org");
+    let organization_id = organization.id.clone();
+
+    let mut input = gov_domain_input(&organization_id, "field-ops-domain", "steward");
+    input.authority_level = AuthorityLevel::Execute;
+    input.requires_human_approval = true;
+
+    let created =
+        create_governance_authority_domain(&pic, canister, caller, input.clone(), "gov-dom-k1")
+            .expect("an owner may create an authority domain");
+    assert_eq!(created.domain_key, "field-ops-domain");
+    assert_eq!(created.role_key, "steward");
+    assert_eq!(created.domain_type, "field-operations");
+    assert_eq!(created.authority_level, AuthorityLevel::Execute);
+    assert!(created.requires_human_approval);
+    assert_eq!(created.status, AuthorityDomainStatus::Draft);
+    assert_eq!(created.created_at_ns, created.updated_at_ns);
+
+    let read_back = get_governance_authority_domain(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "field-ops-domain",
+    )
+    .expect("read back");
+    assert_eq!(read_back, created);
+
+    let replay =
+        create_governance_authority_domain(&pic, canister, caller, input.clone(), "gov-dom-k1")
+            .expect("a replay returns the original");
+    assert_eq!(replay, created);
+
+    let mut changed = input.clone();
+    changed.authority_level = AuthorityLevel::Decide;
+    assert_refused(
+        create_governance_authority_domain(&pic, canister, caller, changed, "gov-dom-k1"),
+        CoreError::IdempotencyConflict,
+        "a changed replay under the same key must conflict",
+    );
+    assert_refused(
+        create_governance_authority_domain(&pic, canister, caller, input.clone(), "gov-dom-k2"),
+        CoreError::AlreadyExists,
+        "a second create of an existing domain must not overwrite it",
+    );
+
+    let mut invalid = gov_domain_input(&organization_id, "invalid-domain", "steward");
+    invalid.domain_type = String::new();
+    assert_invalid_input(
+        create_governance_authority_domain(&pic, canister, caller, invalid, "gov-dom-k3"),
+        "an empty domain type must be rejected",
+    );
+
+    let audit = organization_audit(&pic, canister, caller, &organization_id, None, Some(50))
+        .expect("audit");
+    let events: Vec<_> = audit
+        .entries
+        .iter()
+        .filter(|event| event.action == "governance_authority_domain_created")
+        .collect();
+    assert_eq!(events.len(), 1, "exactly one accepted create is audited");
+    assert_eq!(events[0].subject_kind, "authority_domain");
+    assert_eq!(
+        events[0].subject_id,
+        format!("{organization_id}/field-ops-domain")
+    );
+    assert_eq!(events[0].actor, caller);
+}
+
+#[test]
+fn governance_authority_domain_pages_scopes_denials_and_upgrade() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-dpage", "Adelphi", "gov-dpage");
+    let organization_id = organization.id.clone();
+
+    for domain_key in ["alpha", "bravo", "charlie"] {
+        create_governance_authority_domain(
+            &pic,
+            canister,
+            alice,
+            gov_domain_input(&organization_id, domain_key, "steward"),
+            &format!("dpage-{domain_key}"),
+        )
+        .expect("create domain");
+    }
+
+    let mut seen: Vec<String> = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let page = list_governance_authority_domains(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            after.clone(),
+            Some(2),
+        )
+        .expect("page");
+        for domain in &page.entries {
+            seen.push(domain.domain_key.clone());
+        }
+        match page.next_after_domain_key {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+    }
+    assert_eq!(seen, vec!["alpha", "bravo", "charlie"]);
+
+    // Cross-tenant + member denials with positive controls.
+    let bob_member = user(b"gov-dpage-bob");
+    create_profile(&pic, canister, bob_member);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        bob_member,
+        MembershipRole::Member,
+        "gov-dpage-member",
+    )
+    .expect("grant");
+    assert!(
+        get_governance_authority_domain(&pic, canister, bob_member, &organization_id, "alpha")
+            .is_ok()
+    );
+    assert_refused(
+        create_governance_authority_domain(
+            &pic,
+            canister,
+            bob_member,
+            gov_domain_input(&organization_id, "sneaky", "steward"),
+            "gov-dpage-sneaky",
+        ),
+        CoreError::NotFound,
+        "a member must not create an authority domain",
+    );
+    let bob_foreign = user(b"gov-dpage-bob2");
+    create_profile(&pic, canister, bob_foreign);
+    let foreign = create_organization(
+        &pic,
+        canister,
+        bob_foreign,
+        "Kisumu",
+        "gov-dpage-foreign-org",
+    )
+    .expect("foreign org");
+    assert_refused(
+        list_governance_authority_domains(
+            &pic,
+            canister,
+            bob_foreign,
+            &organization_id,
+            None,
+            None,
+        ),
+        CoreError::NotFound,
+        "a foreign caller cannot list",
+    );
+    assert!(list_governance_authority_domains(
+        &pic,
+        canister,
+        bob_foreign,
+        &foreign.id,
+        None,
+        None
+    )
+    .is_ok());
+
+    // Upgrade persistence.
+    let before = get_governance_authority_domain(&pic, canister, alice, &organization_id, "alpha")
+        .expect("read");
+    upgrade(&pic, canister, core_wasm());
+    let after_upgrade =
+        get_governance_authority_domain(&pic, canister, alice, &organization_id, "alpha")
+            .expect("survives upgrade");
+    assert_eq!(before, after_upgrade);
+}
+
+#[test]
+fn anonymous_callers_cannot_use_governance_assignments_or_domains() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let anonymous = Principal::anonymous();
+
+    // CoreError::AnonymousCaller rejects anonymous calls.
+    match create_governance_assignment(
+        &pic,
+        canister,
+        anonymous,
+        gov_assignment_input("org", "assignment-0001", "circle", "role", anonymous),
+        "anon-key-0001",
+    ) {
+        Err(CoreError::AnonymousCaller) | Err(CoreError::NotFound) => {}
+        other => panic!("anonymous caller must be refused, got {other:?}"),
+    }
+}
