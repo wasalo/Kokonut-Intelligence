@@ -8,6 +8,7 @@ members = [
   "rust/crates/kokonut-metric",
   "rust/crates/kokonut-policy",
   "rust/crates/kokonut-storage",
+  "rust/crates/kokonut-workflow",
   # ADR-ICP-010 measurement only. Not a production crate: see its lib.rs.
   "rust/crates/kokonut-geo-eval",
 ]
