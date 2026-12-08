@@ -69,6 +69,50 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Membership,
     'Err' : CoreError,
   });
+  const ProposalStatus = IDL.Variant({
+    'Superseded' : IDL.Null,
+    'Approved' : IDL.Null,
+    'InReview' : IDL.Null,
+    'Draft' : IDL.Null,
+    'Implemented' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Cancelled' : IDL.Null,
+    'Submitted' : IDL.Null,
+  });
+  const ReviewType = IDL.Variant({
+    'Harm' : IDL.Null,
+    'Domain' : IDL.Null,
+    'Minority' : IDL.Null,
+    'Process' : IDL.Null,
+    'Other' : IDL.Null,
+  });
+  const ProposalType = IDL.Variant({
+    'Technical' : IDL.Null,
+    'Policy' : IDL.Null,
+    'Role' : IDL.Null,
+    'Process' : IDL.Null,
+    'Other' : IDL.Null,
+    'Structure' : IDL.Null,
+    'Resource' : IDL.Null,
+  });
+  const Proposal = IDL.Record({
+    'circle_key' : IDL.Opt(IDL.Text),
+    'status' : ProposalStatus,
+    'title' : IDL.Text,
+    'role_key' : IDL.Opt(IDL.Text),
+    'source_tension_key' : IDL.Opt(IDL.Text),
+    'required_reviews' : IDL.Vec(ReviewType),
+    'implementation_reference' : IDL.Opt(IDL.Text),
+    'approved_by' : IDL.Opt(IDL.Principal),
+    'description' : IDL.Opt(IDL.Text),
+    'updated_at_ns' : IDL.Nat64,
+    'created_at_ns' : IDL.Nat64,
+    'proposal_key' : IDL.Text,
+    'implementation_summary' : IDL.Opt(IDL.Text),
+    'proposal_type' : ProposalType,
+    'proposed_by' : IDL.Principal,
+  });
+  const ResultProposal = IDL.Variant({ 'Ok' : Proposal, 'Err' : CoreError });
   const RecoveryPolicy = IDL.Record({
     'configured_by' : IDL.Principal,
     'recovery_principal' : IDL.Principal,
@@ -321,6 +365,17 @@ export const idlFactory = ({ IDL }) => {
     'scope_id' : IDL.Opt(IDL.Text),
   });
   const ResultCircle = IDL.Variant({ 'Ok' : Circle, 'Err' : CoreError });
+  const GovernanceProposalInput = IDL.Record({
+    'circle_key' : IDL.Opt(IDL.Text),
+    'title' : IDL.Text,
+    'role_key' : IDL.Opt(IDL.Text),
+    'source_tension_key' : IDL.Opt(IDL.Text),
+    'required_reviews' : IDL.Vec(ReviewType),
+    'description' : IDL.Opt(IDL.Text),
+    'proposal_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'proposal_type' : ProposalType,
+  });
   const GovernanceRoleInput = IDL.Record({
     'circle_key' : IDL.Text,
     'role_key' : IDL.Text,
@@ -683,6 +738,107 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : GovernanceCirclePage,
     'Err' : CoreError,
   });
+  const ProposalDecisionType = IDL.Variant({
+    'Superseded' : IDL.Null,
+    'ReviewStarted' : IDL.Null,
+    'ObjectionRaised' : IDL.Null,
+    'Approved' : IDL.Null,
+    'Implemented' : IDL.Null,
+    'ReviewRecorded' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'ObjectionResolved' : IDL.Null,
+    'Cancelled' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'ObjectionWithdrawn' : IDL.Null,
+    'Created' : IDL.Null,
+  });
+  const ProposalDecision = IDL.Record({
+    'actor' : IDL.Principal,
+    'decision_key' : IDL.Text,
+    'decision_type' : ProposalDecisionType,
+    'occurred_at_ns' : IDL.Nat64,
+    'proposal_key' : IDL.Text,
+    'evidence' : IDL.Vec(IDL.Text),
+    'reason' : IDL.Text,
+  });
+  const GovernanceDecisionPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'next_after_decision_key' : IDL.Opt(IDL.Text),
+    'entries' : IDL.Vec(ProposalDecision),
+  });
+  const ResultGovernanceDecisionPage = IDL.Variant({
+    'Ok' : GovernanceDecisionPage,
+    'Err' : CoreError,
+  });
+  const ObjectionStatus = IDL.Variant({
+    'Open' : IDL.Null,
+    'Withdrawn' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Resolved' : IDL.Null,
+  });
+  const ObjectionType = IDL.Variant({
+    'Clarity' : IDL.Null,
+    'MaterialHarm' : IDL.Null,
+    'Process' : IDL.Null,
+    'Other' : IDL.Null,
+    'Material' : IDL.Null,
+    'Consent' : IDL.Null,
+  });
+  const ProposalObjection = IDL.Record({
+    'status' : ObjectionStatus,
+    'objection_key' : IDL.Text,
+    'resolution_summary' : IDL.Opt(IDL.Text),
+    'updated_at_ns' : IDL.Nat64,
+    'created_at_ns' : IDL.Nat64,
+    'proposal_key' : IDL.Text,
+    'objector' : IDL.Principal,
+    'evidence' : IDL.Vec(IDL.Text),
+    'objection_type' : ObjectionType,
+    'reason' : IDL.Text,
+  });
+  const GovernanceObjectionPage = IDL.Record({
+    'next_after_objection_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(ProposalObjection),
+  });
+  const ResultGovernanceObjectionPage = IDL.Variant({
+    'Ok' : GovernanceObjectionPage,
+    'Err' : CoreError,
+  });
+  const GovernanceProposalPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Proposal),
+    'next_after_proposal_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultGovernanceProposalPage = IDL.Variant({
+    'Ok' : GovernanceProposalPage,
+    'Err' : CoreError,
+  });
+  const ReviewStatus = IDL.Variant({
+    'Satisfied' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Pending' : IDL.Null,
+  });
+  const ProposalReview = IDL.Record({
+    'status' : ReviewStatus,
+    'updated_at_ns' : IDL.Nat64,
+    'review_key' : IDL.Text,
+    'created_at_ns' : IDL.Nat64,
+    'proposal_key' : IDL.Text,
+    'evidence' : IDL.Vec(IDL.Text),
+    'reviewer' : IDL.Principal,
+    'review_type' : ReviewType,
+    'reason' : IDL.Text,
+  });
+  const GovernanceReviewPage = IDL.Record({
+    'next_after_review_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(ProposalReview),
+  });
+  const ResultGovernanceReviewPage = IDL.Variant({
+    'Ok' : GovernanceReviewPage,
+    'Err' : CoreError,
+  });
   const GovernanceRolePage = IDL.Record({
     'scanned' : IDL.Nat32,
     'entries' : IDL.Vec(Role),
@@ -792,6 +948,31 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : MembershipPage,
     'Err' : CoreError,
   });
+  const GovernanceObjectionInput = IDL.Record({
+    'objection_key' : IDL.Text,
+    'proposal_key' : IDL.Text,
+    'evidence' : IDL.Vec(IDL.Text),
+    'objection_type' : ObjectionType,
+    'organization_id' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const ResultProposalObjection = IDL.Variant({
+    'Ok' : ProposalObjection,
+    'Err' : CoreError,
+  });
+  const GovernanceReviewInput = IDL.Record({
+    'status' : ReviewStatus,
+    'review_key' : IDL.Text,
+    'proposal_key' : IDL.Text,
+    'evidence' : IDL.Vec(IDL.Text),
+    'organization_id' : IDL.Text,
+    'review_type' : ReviewType,
+    'reason' : IDL.Text,
+  });
+  const ResultProposalReview = IDL.Variant({
+    'Ok' : ProposalReview,
+    'Err' : CoreError,
+  });
   const ResultMetricDefinition = IDL.Variant({
     'Ok' : MetricDefinition,
     'Err' : CoreError,
@@ -826,6 +1007,16 @@ export const idlFactory = ({ IDL }) => {
     'add_member' : IDL.Func(
         [IDL.Text, IDL.Principal, MembershipRole, IDL.Text],
         [ResultMembership],
+        [],
+      ),
+    'approve_governance_proposal' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
+        [ResultProposal],
+        [],
+      ),
+    'cancel_governance_proposal' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultProposal],
         [],
       ),
     'clear_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
@@ -867,6 +1058,11 @@ export const idlFactory = ({ IDL }) => {
     'create_governance_circle' : IDL.Func(
         [GovernanceCircleInput, IDL.Text],
         [ResultCircle],
+        [],
+      ),
+    'create_governance_proposal' : IDL.Func(
+        [GovernanceProposalInput, IDL.Text],
+        [ResultProposal],
         [],
       ),
     'create_governance_role' : IDL.Func(
@@ -937,6 +1133,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultCircle],
         ['query'],
       ),
+    'get_governance_proposal' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultProposal],
+        ['query'],
+      ),
     'get_governance_role' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultRole],
@@ -1005,6 +1206,11 @@ export const idlFactory = ({ IDL }) => {
       ),
     'get_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
     'get_vetkey_policy' : IDL.Func([], [ResultVetKeyPolicy], ['query']),
+    'implement_governance_proposal' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultProposal],
+        [],
+      ),
     'list_governance_assignments' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultGovernanceAssignmentPage],
@@ -1018,6 +1224,26 @@ export const idlFactory = ({ IDL }) => {
     'list_governance_circles' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultGovernanceCirclePage],
+        ['query'],
+      ),
+    'list_governance_decisions' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceDecisionPage],
+        ['query'],
+      ),
+    'list_governance_objections' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceObjectionPage],
+        ['query'],
+      ),
+    'list_governance_proposals' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceProposalPage],
+        ['query'],
+      ),
+    'list_governance_reviews' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceReviewPage],
         ['query'],
       ),
     'list_governance_roles' : IDL.Func(
@@ -1085,9 +1311,19 @@ export const idlFactory = ({ IDL }) => {
         [ResultObservationPage],
         [],
       ),
+    'raise_governance_objection' : IDL.Func(
+        [GovernanceObjectionInput, IDL.Text],
+        [ResultProposalObjection],
+        [],
+      ),
     'reconcile_attestation_intent' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultAttestationSubmission],
+        [],
+      ),
+    'record_governance_review' : IDL.Func(
+        [GovernanceReviewInput, IDL.Text],
+        [ResultProposalReview],
         [],
       ),
     'recover_organization_owner' : IDL.Func(
@@ -1100,6 +1336,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultMetricDefinition],
         [],
       ),
+    'reject_governance_proposal' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultProposal],
+        [],
+      ),
     'reject_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
@@ -1108,6 +1349,11 @@ export const idlFactory = ({ IDL }) => {
     'request_metric_attestation' : IDL.Func(
         [MetricAttestationRequest, IDL.Text],
         [ResultMetricAttestationIntent],
+        [],
+      ),
+    'resolve_governance_objection' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultProposalObjection],
         [],
       ),
     'revoke_membership' : IDL.Func(
@@ -1130,15 +1376,30 @@ export const idlFactory = ({ IDL }) => {
         [ResultSignedAttestationTransaction],
         [],
       ),
+    'start_governance_proposal_review' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultProposal],
+        [],
+      ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),
     'submit_attestation_intent' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultAttestationSubmission],
         [],
       ),
+    'submit_governance_proposal' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultProposal],
+        [],
+      ),
     'submit_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'supersede_governance_proposal' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultProposal],
         [],
       ),
     'verify_attestation_chain' : IDL.Func(
@@ -1157,6 +1418,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'whoami' : IDL.Func([], [IDL.Principal], ['query']),
+    'withdraw_governance_objection' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultProposalObjection],
+        [],
+      ),
   });
 };
 

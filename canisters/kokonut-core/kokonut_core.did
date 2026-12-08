@@ -715,6 +715,121 @@ type GovernanceTensionPage = record {
   scanned : nat32;
 };
 
+type ResultProposal = variant { Ok : Proposal; Err : CoreError };
+type ProposalStatus = variant { Draft; Submitted; InReview; Approved; Implemented; Rejected; Superseded; Cancelled };
+type ProposalType = variant { Process; Structure; Policy; Role; Technical; Resource; Other };
+type Proposal = record {
+  proposal_key : text;
+  title : text;
+  description : opt text;
+  proposal_type : ProposalType;
+  status : ProposalStatus;
+  proposed_by : principal;
+  circle_key : opt text;
+  role_key : opt text;
+  source_tension_key : opt text;
+  required_reviews : vec ReviewType;
+  approved_by : opt principal;
+  implementation_summary : opt text;
+  implementation_reference : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type GovernanceProposalInput = record {
+  organization_id : text;
+  proposal_key : text;
+  title : text;
+  description : opt text;
+  proposal_type : ProposalType;
+  circle_key : opt text;
+  role_key : opt text;
+  source_tension_key : opt text;
+  required_reviews : vec ReviewType;
+};
+type ResultGovernanceProposalPage = variant { Ok : GovernanceProposalPage; Err : CoreError };
+type GovernanceProposalPage = record {
+  entries : vec Proposal;
+  next_after_proposal_key : opt text;
+  scanned : nat32;
+};
+
+type ObjectionType = variant { Material; MaterialHarm; Consent; Process; Clarity; Other };
+type ObjectionStatus = variant { Open; Resolved; Withdrawn; Rejected };
+type ProposalObjection = record {
+  objection_key : text;
+  proposal_key : text;
+  objector : principal;
+  objection_type : ObjectionType;
+  status : ObjectionStatus;
+  reason : text;
+  evidence : vec text;
+  resolution_summary : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type GovernanceObjectionInput = record {
+  organization_id : text;
+  proposal_key : text;
+  objection_key : text;
+  objection_type : ObjectionType;
+  reason : text;
+  evidence : vec text;
+};
+type ResultProposalObjection = variant { Ok : ProposalObjection; Err : CoreError };
+type ResultGovernanceObjectionPage = variant { Ok : GovernanceObjectionPage; Err : CoreError };
+type GovernanceObjectionPage = record {
+  entries : vec ProposalObjection;
+  next_after_objection_key : opt text;
+  scanned : nat32;
+};
+
+type ReviewType = variant { Harm; Minority; Domain; Process; Other };
+type ReviewStatus = variant { Pending; Satisfied; Rejected };
+type ProposalReview = record {
+  review_key : text;
+  proposal_key : text;
+  reviewer : principal;
+  review_type : ReviewType;
+  status : ReviewStatus;
+  reason : text;
+  evidence : vec text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type GovernanceReviewInput = record {
+  organization_id : text;
+  proposal_key : text;
+  review_key : text;
+  review_type : ReviewType;
+  status : ReviewStatus;
+  reason : text;
+  evidence : vec text;
+};
+type ResultProposalReview = variant { Ok : ProposalReview; Err : CoreError };
+type ResultGovernanceReviewPage = variant { Ok : GovernanceReviewPage; Err : CoreError };
+type GovernanceReviewPage = record {
+  entries : vec ProposalReview;
+  next_after_review_key : opt text;
+  scanned : nat32;
+};
+
+type ProposalDecisionType = variant { Created; Submitted; ReviewStarted; Approved; Rejected; Implemented; Superseded; Cancelled; ObjectionRaised; ObjectionResolved; ObjectionWithdrawn; ReviewRecorded };
+type ProposalDecision = record {
+  decision_key : text;
+  proposal_key : text;
+  decision_type : ProposalDecisionType;
+  actor : principal;
+  reason : text;
+  evidence : vec text;
+  occurred_at_ns : nat64;
+};
+type ResultGovernanceDecisionPage = variant { Ok : GovernanceDecisionPage; Err : CoreError };
+type GovernanceDecisionPage = record {
+  entries : vec ProposalDecision;
+  next_after_decision_key : opt text;
+  scanned : nat32;
+};
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -795,4 +910,21 @@ service : {
   create_governance_tension : (GovernanceTensionInput, text) -> (ResultTension);
   get_governance_tension : (text, text) -> (ResultTension) query;
   list_governance_tensions : (text, opt text, opt nat16) -> (ResultGovernanceTensionPage) query;
+  create_governance_proposal : (GovernanceProposalInput, text) -> (ResultProposal);
+  get_governance_proposal : (text, text) -> (ResultProposal) query;
+  list_governance_proposals : (text, opt text, opt nat16) -> (ResultGovernanceProposalPage) query;
+  submit_governance_proposal : (text, text, text, text) -> (ResultProposal);
+  start_governance_proposal_review : (text, text, text, text) -> (ResultProposal);
+  approve_governance_proposal : (text, text, text, vec text, text) -> (ResultProposal);
+  reject_governance_proposal : (text, text, text, text) -> (ResultProposal);
+  implement_governance_proposal : (text, text, text, text, text, text) -> (ResultProposal);
+  supersede_governance_proposal : (text, text, text, text) -> (ResultProposal);
+  cancel_governance_proposal : (text, text, text, text) -> (ResultProposal);
+  raise_governance_objection : (GovernanceObjectionInput, text) -> (ResultProposalObjection);
+  list_governance_objections : (text, text, opt text, opt nat16) -> (ResultGovernanceObjectionPage) query;
+  resolve_governance_objection : (text, text, text, text, text, text) -> (ResultProposalObjection);
+  withdraw_governance_objection : (text, text, text, text, text) -> (ResultProposalObjection);
+  record_governance_review : (GovernanceReviewInput, text) -> (ResultProposalReview);
+  list_governance_reviews : (text, text, opt text, opt nat16) -> (ResultGovernanceReviewPage) query;
+  list_governance_decisions : (text, text, opt text, opt nat16) -> (ResultGovernanceDecisionPage) query;
 }

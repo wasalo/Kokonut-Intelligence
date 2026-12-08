@@ -91,6 +91,14 @@ pub enum AuditSubjectKind {
     AuthorityDomain,
     /// A governance tension. Appended after AuthorityDomain.
     Tension,
+    /// A governance proposal. Appended after Tension.
+    Proposal,
+    /// An objection raised against a governance proposal.
+    ProposalObjection,
+    /// An independent review recorded on a governance proposal.
+    ProposalReview,
+    /// An append-only decision-history record for a governance proposal.
+    ProposalDecision,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -183,6 +191,34 @@ impl AuditSubject {
     pub fn tension(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::Tension,
+            id: id.into(),
+        }
+    }
+
+    pub fn proposal(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Proposal,
+            id: id.into(),
+        }
+    }
+
+    pub fn proposal_objection(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::ProposalObjection,
+            id: id.into(),
+        }
+    }
+
+    pub fn proposal_review(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::ProposalReview,
+            id: id.into(),
+        }
+    }
+
+    pub fn proposal_decision(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::ProposalDecision,
             id: id.into(),
         }
     }

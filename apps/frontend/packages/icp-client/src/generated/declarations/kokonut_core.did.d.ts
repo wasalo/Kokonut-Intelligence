@@ -269,6 +269,54 @@ export type GovernanceCircleStatus = { 'Active' : null } |
   { 'Rejected' : null } |
   { 'Retired' : null } |
   { 'Submitted' : null };
+export interface GovernanceDecisionPage {
+  'scanned' : number,
+  'next_after_decision_key' : [] | [string],
+  'entries' : Array<ProposalDecision>,
+}
+export interface GovernanceObjectionInput {
+  'objection_key' : string,
+  'proposal_key' : string,
+  'evidence' : Array<string>,
+  'objection_type' : ObjectionType,
+  'organization_id' : string,
+  'reason' : string,
+}
+export interface GovernanceObjectionPage {
+  'next_after_objection_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<ProposalObjection>,
+}
+export interface GovernanceProposalInput {
+  'circle_key' : [] | [string],
+  'title' : string,
+  'role_key' : [] | [string],
+  'source_tension_key' : [] | [string],
+  'required_reviews' : Array<ReviewType>,
+  'description' : [] | [string],
+  'proposal_key' : string,
+  'organization_id' : string,
+  'proposal_type' : ProposalType,
+}
+export interface GovernanceProposalPage {
+  'scanned' : number,
+  'entries' : Array<Proposal>,
+  'next_after_proposal_key' : [] | [string],
+}
+export interface GovernanceReviewInput {
+  'status' : ReviewStatus,
+  'review_key' : string,
+  'proposal_key' : string,
+  'evidence' : Array<string>,
+  'organization_id' : string,
+  'review_type' : ReviewType,
+  'reason' : string,
+}
+export interface GovernanceReviewPage {
+  'next_after_review_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<ProposalReview>,
+}
 export interface GovernanceRoleInput {
   'circle_key' : string,
   'role_key' : string,
@@ -484,6 +532,16 @@ export interface MetricValuePage {
 }
 export type MetricValueStatus = { 'Draft' : null } |
   { 'Verified' : null };
+export type ObjectionStatus = { 'Open' : null } |
+  { 'Withdrawn' : null } |
+  { 'Rejected' : null } |
+  { 'Resolved' : null };
+export type ObjectionType = { 'Clarity' : null } |
+  { 'MaterialHarm' : null } |
+  { 'Process' : null } |
+  { 'Other' : null } |
+  { 'Material' : null } |
+  { 'Consent' : null };
 export interface Observation {
   'id' : string,
   'location_id' : string,
@@ -556,6 +614,82 @@ export interface Profile {
   'created_at_ns' : bigint,
   'principal_id' : Principal,
 }
+export interface Proposal {
+  'circle_key' : [] | [string],
+  'status' : ProposalStatus,
+  'title' : string,
+  'role_key' : [] | [string],
+  'source_tension_key' : [] | [string],
+  'required_reviews' : Array<ReviewType>,
+  'implementation_reference' : [] | [string],
+  'approved_by' : [] | [Principal],
+  'description' : [] | [string],
+  'updated_at_ns' : bigint,
+  'created_at_ns' : bigint,
+  'proposal_key' : string,
+  'implementation_summary' : [] | [string],
+  'proposal_type' : ProposalType,
+  'proposed_by' : Principal,
+}
+export interface ProposalDecision {
+  'actor' : Principal,
+  'decision_key' : string,
+  'decision_type' : ProposalDecisionType,
+  'occurred_at_ns' : bigint,
+  'proposal_key' : string,
+  'evidence' : Array<string>,
+  'reason' : string,
+}
+export type ProposalDecisionType = { 'Superseded' : null } |
+  { 'ReviewStarted' : null } |
+  { 'ObjectionRaised' : null } |
+  { 'Approved' : null } |
+  { 'Implemented' : null } |
+  { 'ReviewRecorded' : null } |
+  { 'Rejected' : null } |
+  { 'ObjectionResolved' : null } |
+  { 'Cancelled' : null } |
+  { 'Submitted' : null } |
+  { 'ObjectionWithdrawn' : null } |
+  { 'Created' : null };
+export interface ProposalObjection {
+  'status' : ObjectionStatus,
+  'objection_key' : string,
+  'resolution_summary' : [] | [string],
+  'updated_at_ns' : bigint,
+  'created_at_ns' : bigint,
+  'proposal_key' : string,
+  'objector' : Principal,
+  'evidence' : Array<string>,
+  'objection_type' : ObjectionType,
+  'reason' : string,
+}
+export interface ProposalReview {
+  'status' : ReviewStatus,
+  'updated_at_ns' : bigint,
+  'review_key' : string,
+  'created_at_ns' : bigint,
+  'proposal_key' : string,
+  'evidence' : Array<string>,
+  'reviewer' : Principal,
+  'review_type' : ReviewType,
+  'reason' : string,
+}
+export type ProposalStatus = { 'Superseded' : null } |
+  { 'Approved' : null } |
+  { 'InReview' : null } |
+  { 'Draft' : null } |
+  { 'Implemented' : null } |
+  { 'Rejected' : null } |
+  { 'Cancelled' : null } |
+  { 'Submitted' : null };
+export type ProposalType = { 'Technical' : null } |
+  { 'Policy' : null } |
+  { 'Role' : null } |
+  { 'Process' : null } |
+  { 'Other' : null } |
+  { 'Structure' : null } |
+  { 'Resource' : null };
 /**
  * Allowlisted public projection. It deliberately has no input, source
  * records, creator, reviewer, consent or private metadata fields.
@@ -629,6 +763,14 @@ export type ResultGovernanceAuthorityDomainPage = {
   { 'Err' : CoreError };
 export type ResultGovernanceCirclePage = { 'Ok' : GovernanceCirclePage } |
   { 'Err' : CoreError };
+export type ResultGovernanceDecisionPage = { 'Ok' : GovernanceDecisionPage } |
+  { 'Err' : CoreError };
+export type ResultGovernanceObjectionPage = { 'Ok' : GovernanceObjectionPage } |
+  { 'Err' : CoreError };
+export type ResultGovernanceProposalPage = { 'Ok' : GovernanceProposalPage } |
+  { 'Err' : CoreError };
+export type ResultGovernanceReviewPage = { 'Ok' : GovernanceReviewPage } |
+  { 'Err' : CoreError };
 export type ResultGovernanceRolePage = { 'Ok' : GovernanceRolePage } |
   { 'Err' : CoreError };
 export type ResultGovernanceTensionPage = { 'Ok' : GovernanceTensionPage } |
@@ -669,6 +811,12 @@ export type ResultOrganizationPage = { 'Ok' : OrganizationPage } |
   { 'Err' : CoreError };
 export type ResultProfile = { 'Ok' : Profile } |
   { 'Err' : CoreError };
+export type ResultProposal = { 'Ok' : Proposal } |
+  { 'Err' : CoreError };
+export type ResultProposalObjection = { 'Ok' : ProposalObjection } |
+  { 'Err' : CoreError };
+export type ResultProposalReview = { 'Ok' : ProposalReview } |
+  { 'Err' : CoreError };
 export type ResultPublicMetricValue = { 'Ok' : PublicMetricValue } |
   { 'Err' : CoreError };
 export type ResultPublicObservation = { 'Ok' : PublicObservation } |
@@ -687,6 +835,14 @@ export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
   { 'Err' : CoreError };
+export type ReviewStatus = { 'Satisfied' : null } |
+  { 'Rejected' : null } |
+  { 'Pending' : null };
+export type ReviewType = { 'Harm' : null } |
+  { 'Domain' : null } |
+  { 'Minority' : null } |
+  { 'Process' : null } |
+  { 'Other' : null };
 export interface Role {
   'circle_key' : string,
   'status' : GovernanceRoleStatus,
@@ -787,6 +943,14 @@ export interface _SERVICE {
     [string, Principal, MembershipRole, string],
     ResultMembership
   >,
+  'approve_governance_proposal' : ActorMethod<
+    [string, string, string, Array<string>, string],
+    ResultProposal
+  >,
+  'cancel_governance_proposal' : ActorMethod<
+    [string, string, string, string],
+    ResultProposal
+  >,
   'clear_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
   'compute_metric' : ActorMethod<
     [MetricComputationRequest, string],
@@ -816,6 +980,10 @@ export interface _SERVICE {
   'create_governance_circle' : ActorMethod<
     [GovernanceCircleInput, string],
     ResultCircle
+  >,
+  'create_governance_proposal' : ActorMethod<
+    [GovernanceProposalInput, string],
+    ResultProposal
   >,
   'create_governance_role' : ActorMethod<
     [GovernanceRoleInput, string],
@@ -860,6 +1028,7 @@ export interface _SERVICE {
     ResultAuthorityDomain
   >,
   'get_governance_circle' : ActorMethod<[string, string], ResultCircle>,
+  'get_governance_proposal' : ActorMethod<[string, string], ResultProposal>,
   'get_governance_role' : ActorMethod<[string, string, string], ResultRole>,
   'get_governance_tension' : ActorMethod<[string, string], ResultTension>,
   'get_my_attestation_intent' : ActorMethod<
@@ -904,6 +1073,10 @@ export interface _SERVICE {
   >,
   'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
   'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
+  'implement_governance_proposal' : ActorMethod<
+    [string, string, string, string, string, string],
+    ResultProposal
+  >,
   'list_governance_assignments' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultGovernanceAssignmentPage
@@ -915,6 +1088,22 @@ export interface _SERVICE {
   'list_governance_circles' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultGovernanceCirclePage
+  >,
+  'list_governance_decisions' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultGovernanceDecisionPage
+  >,
+  'list_governance_objections' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultGovernanceObjectionPage
+  >,
+  'list_governance_proposals' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultGovernanceProposalPage
+  >,
+  'list_governance_reviews' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultGovernanceReviewPage
   >,
   'list_governance_roles' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
@@ -965,9 +1154,17 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultObservationPage
   >,
+  'raise_governance_objection' : ActorMethod<
+    [GovernanceObjectionInput, string],
+    ResultProposalObjection
+  >,
   'reconcile_attestation_intent' : ActorMethod<
     [string, string],
     ResultAttestationSubmission
+  >,
+  'record_governance_review' : ActorMethod<
+    [GovernanceReviewInput, string],
+    ResultProposalReview
   >,
   'recover_organization_owner' : ActorMethod<
     [string, Principal, string],
@@ -977,6 +1174,10 @@ export interface _SERVICE {
     [MetricDefinition],
     ResultMetricDefinition
   >,
+  'reject_governance_proposal' : ActorMethod<
+    [string, string, string, string],
+    ResultProposal
+  >,
   'reject_observation' : ActorMethod<
     [string, string, string, string],
     ResultObservation
@@ -984,6 +1185,10 @@ export interface _SERVICE {
   'request_metric_attestation' : ActorMethod<
     [MetricAttestationRequest, string],
     ResultMetricAttestationIntent
+  >,
+  'resolve_governance_objection' : ActorMethod<
+    [string, string, string, string, string, string],
+    ResultProposalObjection
   >,
   'revoke_membership' : ActorMethod<
     [string, Principal, string],
@@ -1001,14 +1206,26 @@ export interface _SERVICE {
     [AttestationSigningRequest],
     ResultSignedAttestationTransaction
   >,
+  'start_governance_proposal_review' : ActorMethod<
+    [string, string, string, string],
+    ResultProposal
+  >,
   'storage_state' : ActorMethod<[], StorageState>,
   'submit_attestation_intent' : ActorMethod<
     [string, string],
     ResultAttestationSubmission
   >,
+  'submit_governance_proposal' : ActorMethod<
+    [string, string, string, string],
+    ResultProposal
+  >,
   'submit_observation' : ActorMethod<
     [string, string, string],
     ResultObservation
+  >,
+  'supersede_governance_proposal' : ActorMethod<
+    [string, string, string, string],
+    ResultProposal
   >,
   'verify_attestation_chain' : ActorMethod<[], ResultAttestationChainConfig>,
   'verify_metric_value' : ActorMethod<
@@ -1020,6 +1237,10 @@ export interface _SERVICE {
     ResultObservation
   >,
   'whoami' : ActorMethod<[], Principal>,
+  'withdraw_governance_objection' : ActorMethod<
+    [string, string, string, string, string],
+    ResultProposalObjection
+  >,
 }
 export declare const idlFactory: IDL.InterfaceFactory;
 export declare const init: (args: { IDL: typeof IDL }) => IDL.Type[];
