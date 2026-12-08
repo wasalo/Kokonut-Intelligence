@@ -113,6 +113,9 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "get_attestation_signer": "update",
         "sign_attestation_intent": "update",
         "get_my_attestation_signature": "update",
+        "submit_attestation_intent": "update",
+        "reconcile_attestation_intent": "update",
+        "get_my_attestation_submission": "update",
     }
 
 

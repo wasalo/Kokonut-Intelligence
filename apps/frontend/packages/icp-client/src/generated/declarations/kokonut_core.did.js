@@ -292,7 +292,12 @@ export const idlFactory = ({ IDL }) => {
     'Err' : CoreError,
   });
   const AttestationIntentStatus = IDL.Variant({
+    'Failed' : IDL.Null,
+    'Confirmed' : IDL.Null,
+    'Ambiguous' : IDL.Null,
     'Approved' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Reorged' : IDL.Null,
     'Signed' : IDL.Null,
   });
   const MetricAttestationIntent = IDL.Record({
@@ -346,6 +351,31 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultSignedAttestationTransaction = IDL.Variant({
     'Ok' : SignedAttestationTransaction,
+    'Err' : CoreError,
+  });
+  const AttestationSubmissionStatus = IDL.Variant({
+    'Failed' : IDL.Null,
+    'Confirmed' : IDL.Null,
+    'Ambiguous' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Reorged' : IDL.Null,
+  });
+  const AttestationSubmission = IDL.Record({
+    'status' : AttestationSubmissionStatus,
+    'transaction_hash' : IDL.Text,
+    'failure' : IDL.Opt(IDL.Text),
+    'attestation_uid' : IDL.Opt(IDL.Text),
+    'block_hash' : IDL.Opt(IDL.Text),
+    'attempts' : IDL.Nat32,
+    'confirmed_at_ns' : IDL.Opt(IDL.Nat64),
+    'block_number' : IDL.Opt(IDL.Nat64),
+    'last_checked_at_ns' : IDL.Nat64,
+    'first_submitted_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'intent_id' : IDL.Text,
+  });
+  const ResultAttestationSubmission = IDL.Variant({
+    'Ok' : AttestationSubmission,
     'Err' : CoreError,
   });
   const EncryptedObservationPayload = IDL.Record({
@@ -615,6 +645,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultSignedAttestationTransaction],
         [],
       ),
+    'get_my_attestation_submission' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultAttestationSubmission],
+        [],
+      ),
     'get_my_encrypted_observation_payload' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultEncryptedObservationPayload],
@@ -713,6 +748,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultObservationPage],
         [],
       ),
+    'reconcile_attestation_intent' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultAttestationSubmission],
+        [],
+      ),
     'recover_organization_owner' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultOrganization],
@@ -754,6 +794,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),
+    'submit_attestation_intent' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultAttestationSubmission],
+        [],
+      ),
     'submit_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
