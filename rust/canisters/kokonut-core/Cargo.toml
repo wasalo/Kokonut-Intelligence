@@ -16,6 +16,7 @@ budget-instrumentation = []
 [dependencies]
 candid.workspace = true
 ciborium.workspace = true
+evm_rpc_types.workspace = true
 ic-cdk.workspace = true
 ic-stable-structures.workspace = true
 kokonut-attestation = { path = "../../crates/kokonut-attestation" }
@@ -24,8 +25,10 @@ kokonut-metric = { path = "../../crates/kokonut-metric" }
 kokonut-policy = { path = "../../crates/kokonut-policy" }
 kokonut-storage = { path = "../../crates/kokonut-storage" }
 serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 # PocketIC drives real canister install/upgrade cycles in tests/. The server
 # binary is not vendored; see scripts/ci-icp-pocket-ic.sh and POCKET_IC_BIN.
 pocket-ic = "=16.1.0"
+wat.workspace = true

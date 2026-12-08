@@ -376,6 +376,47 @@ type PublicMetricValue = record {
   reviewed_at_ns : nat64;
 };
 
+type AttestationChainConfigInput = record {
+  chain_id : nat64;
+  rpc_url : text;
+  evm_rpc_canister : principal;
+  eas_address : text;
+  schema_registry_address : text;
+  resolver_address : text;
+  resolver_owner : text;
+  eas_code_hash : text;
+  schema_registry_code_hash : text;
+  resolver_code_hash : text;
+  required_confirmations : nat32;
+  production_mode : bool;
+  key_name : text;
+};
+
+type AttestationChainConfig = record {
+  chain_id : nat64;
+  rpc_url : text;
+  evm_rpc_canister : principal;
+  eas_address : text;
+  schema_registry_address : text;
+  resolver_address : text;
+  resolver_owner : text;
+  schema_uid : text;
+  eas_code_hash : text;
+  schema_registry_code_hash : text;
+  resolver_code_hash : text;
+  required_confirmations : nat32;
+  production_mode : bool;
+  key_name : text;
+  chain_verified : bool;
+  eas_code_verified : bool;
+  schema_registry_code_verified : bool;
+  resolver_code_verified : bool;
+  schema_verified : bool;
+  resolver_verified : bool;
+  verified : bool;
+  updated_at_ns : nat64;
+};
+
 type MetricAttestationRequest = record {
   organization_id : text;
   value_id : text;
@@ -424,6 +465,7 @@ type ResultMetricDefinitionList = variant { Ok : vec MetricDefinition; Err : Cor
 type ResultMetricValue = variant { Ok : MetricValue; Err : CoreError };
 type ResultMetricValuePage = variant { Ok : MetricValuePage; Err : CoreError };
 type ResultPublicMetricValue = variant { Ok : PublicMetricValue; Err : CoreError };
+type ResultAttestationChainConfig = variant { Ok : AttestationChainConfig; Err : CoreError };
 type ResultMetricAttestationIntent = variant { Ok : MetricAttestationIntent; Err : CoreError };
 type ResultMetricAttestationIntentPage = variant { Ok : MetricAttestationIntentPage; Err : CoreError };
 
@@ -489,6 +531,9 @@ service : {
   list_my_metric_values : (text, opt text, opt nat16) -> (ResultMetricValuePage);
   verify_metric_value : (text, text, text, text) -> (ResultMetricValue);
   get_public_metric_value : (text, text) -> (ResultPublicMetricValue) query;
+  configure_attestation_chain : (AttestationChainConfigInput) -> (ResultAttestationChainConfig);
+  get_attestation_chain_config : () -> (ResultAttestationChainConfig) query;
+  verify_attestation_chain : () -> (ResultAttestationChainConfig);
   request_metric_attestation : (MetricAttestationRequest, text) -> (ResultMetricAttestationIntent);
   get_my_attestation_intent : (text, text) -> (ResultMetricAttestationIntent);
   list_my_attestation_intents : (text, opt text, opt nat16) -> (ResultMetricAttestationIntentPage);

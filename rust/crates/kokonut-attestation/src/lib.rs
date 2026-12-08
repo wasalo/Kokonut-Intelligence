@@ -7,6 +7,8 @@
 
 mod error;
 mod hex;
+
+pub use hex::{decode_hex_bytes, encode_hex as encode_hex_bytes};
 mod model;
 mod schema;
 
@@ -16,6 +18,7 @@ pub use model::{
     CLAIM_DOMAIN, MAX_CLAIM_ID_BYTES, MAX_METRIC_KEY_BYTES, MAX_PUBLIC_SUMMARY_BYTES,
 };
 pub use schema::{
-    eas_schema_uid, encode_metric_attestation, metric_schema_uid, PreparedMetricAttestation,
-    METRIC_SCHEMA_NAME, METRIC_SCHEMA_REVOCABLE, METRIC_SCHEMA_TEXT, METRIC_SCHEMA_VERSION,
+    eas_schema_uid, encode_metric_attestation, keccak256, metric_schema_uid,
+    PreparedMetricAttestation, METRIC_SCHEMA_NAME, METRIC_SCHEMA_REVOCABLE, METRIC_SCHEMA_TEXT,
+    METRIC_SCHEMA_VERSION,
 };

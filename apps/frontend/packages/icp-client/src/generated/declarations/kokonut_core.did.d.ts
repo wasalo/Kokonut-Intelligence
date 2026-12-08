@@ -10,6 +10,45 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface AttestationChainConfig {
+  'verified' : boolean,
+  'production_mode' : boolean,
+  'schema_registry_code_hash' : string,
+  'resolver_owner' : string,
+  'schema_uid' : string,
+  'eas_address' : string,
+  'eas_code_verified' : boolean,
+  'chain_verified' : boolean,
+  'updated_at_ns' : bigint,
+  'schema_registry_code_verified' : boolean,
+  'required_confirmations' : number,
+  'resolver_code_verified' : boolean,
+  'chain_id' : bigint,
+  'rpc_url' : string,
+  'schema_verified' : boolean,
+  'eas_code_hash' : string,
+  'key_name' : string,
+  'resolver_verified' : boolean,
+  'schema_registry_address' : string,
+  'resolver_code_hash' : string,
+  'evm_rpc_canister' : Principal,
+  'resolver_address' : string,
+}
+export interface AttestationChainConfigInput {
+  'production_mode' : boolean,
+  'schema_registry_code_hash' : string,
+  'resolver_owner' : string,
+  'eas_address' : string,
+  'required_confirmations' : number,
+  'chain_id' : bigint,
+  'rpc_url' : string,
+  'eas_code_hash' : string,
+  'key_name' : string,
+  'schema_registry_address' : string,
+  'resolver_code_hash' : string,
+  'evm_rpc_canister' : Principal,
+  'resolver_address' : string,
+}
 export type AttestationIntentStatus = { 'Approved' : null };
 export interface AuditEntry {
   'action' : string,
@@ -361,6 +400,8 @@ export interface RecoveryPolicy {
   'configured_at_ns' : bigint,
   'organization_id' : string,
 }
+export type ResultAttestationChainConfig = { 'Ok' : AttestationChainConfig } |
+  { 'Err' : CoreError };
 export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
@@ -451,6 +492,10 @@ export interface _SERVICE {
     [MetricComputationRequest, string],
     ResultMetricValue
   >,
+  'configure_attestation_chain' : ActorMethod<
+    [AttestationChainConfigInput],
+    ResultAttestationChainConfig
+  >,
   'configure_recovery_policy' : ActorMethod<
     [string, Principal, string],
     ResultRecoveryPolicy
@@ -483,6 +528,10 @@ export interface _SERVICE {
   'derive_recovery_payload_key' : ActorMethod<
     [string, string, Uint8Array],
     ResultBlob
+  >,
+  'get_attestation_chain_config' : ActorMethod<
+    [],
+    ResultAttestationChainConfig
   >,
   'get_my_attestation_intent' : ActorMethod<
     [string, string],
@@ -592,6 +641,7 @@ export interface _SERVICE {
     [string, string, string],
     ResultObservation
   >,
+  'verify_attestation_chain' : ActorMethod<[], ResultAttestationChainConfig>,
   'verify_metric_value' : ActorMethod<
     [string, string, string, string],
     ResultMetricValue
