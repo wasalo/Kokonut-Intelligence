@@ -430,8 +430,10 @@ export function canonicalAttestationClaim(
   ) {
     throw new Error("The public metric is not eligible for attestation.");
   }
-  const publicSummary = projection.publicSummary.trim();
-  if (!publicSummary) {
+  // The public projection already contains the canister's Rust-trimmed summary.
+  // Do not trim it again: JavaScript and Rust whitespace sets differ (for
+  // example U+FEFF), and the claim binds the exact stored text.
+  if (projection.publicSummary.length === 0) {
     throw new Error("The public metric has no public summary.");
   }
   return JSON.stringify({
@@ -445,7 +447,7 @@ export function canonicalAttestationClaim(
     organization_id: binding.organizationId,
     period_end_ns: projection.periodEndNs.toString(),
     period_start_ns: projection.periodStartNs.toString(),
-    public_summary: publicSummary,
+    public_summary: projection.publicSummary,
     reviewed_at_ns: projection.reviewedAtNs.toString(),
     scale: projection.scale,
     schema_uid: binding.schemaUid.toLowerCase(),
