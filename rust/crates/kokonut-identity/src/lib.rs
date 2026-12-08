@@ -85,6 +85,10 @@ pub enum AuditSubjectKind {
     Circle,
     /// A governance role. Appended after Circle.
     Role,
+    /// A governance role assignment. Appended after Role.
+    Assignment,
+    /// A governance authority domain. Appended after Assignment.
+    AuthorityDomain,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -156,6 +160,20 @@ impl AuditSubject {
     pub fn role(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::Role,
+            id: id.into(),
+        }
+    }
+
+    pub fn assignment(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Assignment,
+            id: id.into(),
+        }
+    }
+
+    pub fn authority_domain(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::AuthorityDomain,
             id: id.into(),
         }
     }
