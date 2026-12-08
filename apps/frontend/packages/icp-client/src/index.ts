@@ -6,6 +6,12 @@ export {
   // The record types the canister exchanges. Re-exported because a consumer that can call
   // `get_my_profile` but cannot name `Profile` has to reach into the generated declarations
   // to type the answer — which is how a UI ends up parsing its own backend.
+  type AttestationChainConfig,
+  type AttestationIntentStatus,
+  type AttestationSignerView,
+  type AttestationSigningRequest,
+  type AttestationSubmission,
+  type AttestationSubmissionStatus,
   type AuditEntry,
   type AuditPage,
   type CoreError,
@@ -26,6 +32,9 @@ export {
   type Membership,
   type MembershipPage,
   type MembershipRole,
+  type MetricAttestationIntent,
+  type MetricAttestationIntentPage,
+  type MetricAttestationRequest,
   type MetricComputationRequest,
   type MetricDefinition,
   type MetricInput,
@@ -68,8 +77,10 @@ export {
   type ResultPublicMetricValue,
   type ResultPublicObservation,
   type ResultRecoveryPolicy,
+  type ResultSignedAttestationTransaction,
   type ResultVetKeyConfig,
   type ResultVetKeyPolicy,
+  type SignedAttestationTransaction,
   type SourceRecordRef,
   type StorageState,
   type VetKeyConfig,

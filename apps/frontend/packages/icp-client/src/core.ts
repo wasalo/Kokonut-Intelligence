@@ -7,6 +7,12 @@ import { createIcpActor, type IcpActorOptions } from "./actor";
 
 export type KokonutCoreActor = ActorSubclass<_SERVICE>;
 export type {
+  AttestationChainConfig,
+  AttestationIntentStatus,
+  AttestationSignerView,
+  AttestationSigningRequest,
+  AttestationSubmission,
+  AttestationSubmissionStatus,
   AuditEntry,
   AuditPage,
   CoreError,
@@ -31,6 +37,9 @@ export type {
   Membership,
   MembershipPage,
   MembershipRole,
+  MetricAttestationIntent,
+  MetricAttestationIntentPage,
+  MetricAttestationRequest,
   MetricComputationRequest,
   MetricDefinition,
   MetricInput,
@@ -73,8 +82,10 @@ export type {
   ResultPublicMetricValue,
   ResultPublicObservation,
   ResultRecoveryPolicy,
+  ResultSignedAttestationTransaction,
   ResultVetKeyConfig,
   ResultVetKeyPolicy,
+  SignedAttestationTransaction,
   SourceRecordRef,
   StorageState,
   VetKeyConfig,

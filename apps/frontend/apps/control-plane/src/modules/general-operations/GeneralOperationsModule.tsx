@@ -4,6 +4,7 @@ import { ReportReviewPage } from "./ReportReviewPage";
 import { ReportExportPage } from "./ReportExportPage";
 import { MetricListPage } from "./MetricListPage";
 import { MetricEnginePage } from "./MetricEnginePage";
+import { AttestationPage } from "./AttestationPage";
 import { CoordinationSummaryPage } from "./CoordinationSummaryPage";
 import { FarmRegistryPage } from "./FarmRegistryPage";
 import { LocationSetupPage } from "./LocationSetupPage";
@@ -16,6 +17,7 @@ const navigation: NavigationItem[] = [
   { to: "/ops/reports", label: "Report review" },
   { to: "/ops/exports", label: "Private exports" },
   { to: "/ops/metrics", label: "Metrics" },
+  { to: "/ops/attestations", label: "Attestations" },
   { to: "/ops/programs", label: "Programs and solutions" },
   { to: "/ops/planning", label: "Planning and coordination" },
   { to: "/ops/insights", label: "Insights and analysis" },
@@ -100,6 +102,7 @@ export function GeneralOperationsModule() {
         <Route path="reports" element={<ReportReviewPage />} />
         <Route path="exports" element={<ReportExportPage />} />
         <Route path="metrics" element={<MetricEnginePage />} />
+        <Route path="attestations" element={<AttestationPage />} />
         <Route path="metrics/legacy" element={<MetricListPage />} />
         <Route path="planning" element={<CoordinationSummaryPage />} />
         <Route
