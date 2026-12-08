@@ -1748,6 +1748,7 @@ dependencies = [
  "ic-stable-structures",
  "k256",
  "kokonut-attestation",
+ "kokonut-governance",
  "kokonut-identity",
  "kokonut-metric",
  "kokonut-policy",

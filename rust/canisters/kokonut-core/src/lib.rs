@@ -22,6 +22,7 @@ use kokonut_attestation::{
     AttestationError, Eip1559Transaction, EligibleMetricClaim, EvmAddress, MetricClaimInput,
     PreparedMetricAttestation, SchemaUid, METRIC_SCHEMA_TEXT,
 };
+use kokonut_governance::{Circle, Role, ScopeType};
 use kokonut_identity::observation::{
     encrypted_observation_request_digest, observation_digest, observation_key,
     observation_payload_key_input, observation_rework_request_digest, sha256_hex,
@@ -53,8 +54,9 @@ use kokonut_identity::recovery::RecoveryPolicy;
 pub use kokonut_identity::registry;
 pub use kokonut_identity::MembershipRole;
 use kokonut_policy::{
-    may_access_organization, may_manage_members, may_manage_registry, may_publish_attestation,
-    may_read_organization, may_read_registry, may_review_evidence, Capability,
+    may_access_organization, may_manage_governance, may_manage_members, may_manage_registry,
+    may_publish_attestation, may_read_governance, may_read_organization, may_read_registry,
+    may_review_evidence, Capability,
 };
 use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
@@ -147,6 +149,10 @@ mod memory_id {
     pub const ATTESTATION_SIGNED_TRANSACTIONS: u8 = 30;
     // Submission/confirmation state for those signed transactions.
     pub const ATTESTATION_SUBMISSIONS: u8 = 31;
+    // Phase 5 governance circles. Appended after the attestation IDs, never renumbered.
+    pub const GOVERNANCE_CIRCLES: u8 = 32;
+    // Phase 5 governance roles. Appended after the circle ID, never renumbered.
+    pub const GOVERNANCE_ROLES: u8 = 33;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -678,6 +684,13 @@ thread_local! {
     static ATTESTATION_SUBMISSIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SUBMISSIONS))))
     );
+    // Phase 5 durable governance circles and roles. Appended stable memory IDs.
+    static GOVERNANCE_CIRCLES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_CIRCLES))))
+    );
+    static GOVERNANCE_ROLES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_ROLES))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -1123,6 +1136,8 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::Other => "other",
         AuditSubjectKind::MetricValue => "metric_value",
         AuditSubjectKind::AttestationIntent => "attestation_intent",
+        AuditSubjectKind::Circle => "circle",
+        AuditSubjectKind::Role => "role",
     }
     .to_owned()
 }
@@ -1222,7 +1237,11 @@ fn event_concerns_organization(
         AuditSubjectKind::Organization => event.subject.id == organization_id,
         AuditSubjectKind::Observation
         | AuditSubjectKind::MetricValue
-        | AuditSubjectKind::AttestationIntent => {
+        | AuditSubjectKind::AttestationIntent
+        // Governance circles/roles carry `{organization_id}/...` subject ids,
+        // appended after the pre-existing kinds.
+        | AuditSubjectKind::Circle
+        | AuditSubjectKind::Role => {
             event.subject.id.starts_with(&format!("{organization_id}/"))
         }
         _ => false,
@@ -1327,6 +1346,409 @@ fn sweep_audit_records() -> Result<(), CoreError> {
         outcome.complete
     ));
     Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 governance: durable circles and roles.
+//
+// The stable-memory maps hold the pure `kokonut_governance` records under
+// appended IDs 32 (circles) and 33 (roles). The pure kernel owns validation and
+// transitions; this section owns persistence, idempotency, audit and paged
+// reads. Authority for writes comes from the governance capabilities added in
+// the authorization PR; this section only stores what authorized callers submit.
+// ---------------------------------------------------------------------------
+
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceCircleInput {
+    pub organization_id: String,
+    pub circle_key: String,
+    pub name: String,
+    pub purpose: String,
+    pub description: Option<String>,
+    pub parent_circle_key: Option<String>,
+    pub scope_type: ScopeType,
+    pub scope_id: Option<String>,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct GovernanceCirclePage {
+    pub entries: Vec<Circle>,
+    pub next_after_circle_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceRoleInput {
+    pub organization_id: String,
+    pub circle_key: String,
+    pub role_key: String,
+    pub name: String,
+    pub purpose: String,
+    pub effective_from_ns: Option<u64>,
+    pub effective_until_ns: Option<u64>,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct GovernanceRolePage {
+    pub entries: Vec<Role>,
+    pub next_after_role_key: Option<String>,
+    pub scanned: u32,
+}
+
+fn governance_input_error(error: kokonut_governance::GovernanceError) -> CoreError {
+    CoreError::InvalidInput(error.message())
+}
+
+fn governance_circle_key(organization_id: &str, circle_key: &str) -> String {
+    format!("govcircle:{organization_id}:{circle_key}")
+}
+
+fn governance_role_key(organization_id: &str, circle_key: &str, role_key: &str) -> String {
+    format!("govrole:{organization_id}:{circle_key}:{role_key}")
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceCircleReceipt {
+    organization_id: String,
+    circle_key: String,
+    name: String,
+    purpose: String,
+    description: Option<String>,
+    parent_circle_key: Option<String>,
+    scope_type: ScopeType,
+    scope_id: Option<String>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GovernanceRoleReceipt {
+    organization_id: String,
+    circle_key: String,
+    role_key: String,
+    name: String,
+    purpose: String,
+    effective_from_ns: Option<u64>,
+    effective_until_ns: Option<u64>,
+}
+
+#[update]
+fn create_governance_circle(
+    input: GovernanceCircleInput,
+    idempotency_key: String,
+) -> ApiResult<Circle> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&input.organization_id)?;
+    let membership = load_membership(&input.organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        // NotFound, not Unauthorized: a caller outside the tenant learns nothing
+        // about whether the circle exists.
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("governance_circle", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceCircleReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != input.organization_id
+            || receipt.circle_key != input.circle_key
+            || receipt.name != input.name
+            || receipt.purpose != input.purpose
+            || receipt.description != input.description
+            || receipt.parent_circle_key != input.parent_circle_key
+            || receipt.scope_type != input.scope_type
+            || receipt.scope_id != input.scope_id
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let stored = GOVERNANCE_CIRCLES
+            .with(|circles| {
+                circles.borrow().get(&governance_circle_key(
+                    &input.organization_id,
+                    &input.circle_key,
+                ))
+            })
+            .ok_or(CoreError::NotFound)?;
+        return decode(&stored.0);
+    }
+
+    let key = governance_circle_key(&input.organization_id, &input.circle_key);
+    if GOVERNANCE_CIRCLES.with(|circles| circles.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    // The pure kernel owns validation; construction returns a Draft circle.
+    let circle = Circle::new(
+        input.circle_key.clone(),
+        input.name.clone(),
+        input.purpose.clone(),
+        input.description.clone(),
+        input.parent_circle_key.clone(),
+        input.scope_type,
+        input.scope_id.clone(),
+        caller,
+        now,
+    )
+    .map_err(governance_input_error)?;
+    let circle_bytes = encode_record(&circle)?;
+    let receipt_bytes = encode_record(&GovernanceCircleReceipt {
+        organization_id: input.organization_id.clone(),
+        circle_key: input.circle_key.clone(),
+        name: input.name.clone(),
+        purpose: input.purpose.clone(),
+        description: input.description.clone(),
+        parent_circle_key: input.parent_circle_key.clone(),
+        scope_type: input.scope_type,
+        scope_id: input.scope_id.clone(),
+    })?;
+
+    GOVERNANCE_CIRCLES.with(|circles| {
+        circles.borrow_mut().insert(
+            governance_circle_key(&input.organization_id, &input.circle_key),
+            StableBytes(circle_bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "governance_circle_created",
+        AuditSubject::circle(format!("{}/{}", input.organization_id, input.circle_key)),
+        now,
+    )?;
+    Ok(circle)
+}
+
+#[query]
+fn get_governance_circle(organization_id: String, circle_key: String) -> ApiResult<Circle> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let stored = GOVERNANCE_CIRCLES
+        .with(|circles| {
+            circles
+                .borrow()
+                .get(&governance_circle_key(&organization_id, &circle_key))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_governance_circles(
+    organization_id: String,
+    after_circle_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceCirclePage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("govcircle:{organization_id}:");
+    let start = match after_circle_key.as_deref() {
+        Some(after) => RangeBound::Excluded(governance_circle_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = GOVERNANCE_CIRCLES.with(|circles| {
+        let circles = circles.borrow();
+        circles
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Circle>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_circle_key = if has_more {
+        entries.last().map(|circle| circle.circle_key.clone())
+    } else {
+        None
+    };
+    Ok(GovernanceCirclePage {
+        entries,
+        next_after_circle_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_governance_role(input: GovernanceRoleInput, idempotency_key: String) -> ApiResult<Role> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&input.organization_id)?;
+    let membership = load_membership(&input.organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let stored = GOVERNANCE_CIRCLES
+        .with(|circles| {
+            circles.borrow().get(&governance_circle_key(
+                &input.organization_id,
+                &input.circle_key,
+            ))
+        })
+        .ok_or(CoreError::NotFound)?;
+    let _circle: Circle = decode(&stored.0)?;
+
+    let receipt_key = receipt_key("governance_role", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GovernanceRoleReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != input.organization_id
+            || receipt.circle_key != input.circle_key
+            || receipt.role_key != input.role_key
+            || receipt.name != input.name
+            || receipt.purpose != input.purpose
+            || receipt.effective_from_ns != input.effective_from_ns
+            || receipt.effective_until_ns != input.effective_until_ns
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let stored = GOVERNANCE_ROLES
+            .with(|roles| {
+                roles.borrow().get(&governance_role_key(
+                    &input.organization_id,
+                    &input.circle_key,
+                    &input.role_key,
+                ))
+            })
+            .ok_or(CoreError::NotFound)?;
+        return decode(&stored.0);
+    }
+
+    let key = governance_role_key(&input.organization_id, &input.circle_key, &input.role_key);
+    if GOVERNANCE_ROLES.with(|roles| roles.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    // The pure kernel owns validation; construction returns a Draft role.
+    let role = Role::new(
+        input.role_key.clone(),
+        input.name.clone(),
+        input.purpose.clone(),
+        input.circle_key.clone(),
+        input.effective_from_ns,
+        input.effective_until_ns,
+        caller,
+        now,
+    )
+    .map_err(governance_input_error)?;
+    let role_bytes = encode_record(&role)?;
+    let receipt_bytes = encode_record(&GovernanceRoleReceipt {
+        organization_id: input.organization_id.clone(),
+        circle_key: input.circle_key.clone(),
+        role_key: input.role_key.clone(),
+        name: input.name.clone(),
+        purpose: input.purpose.clone(),
+        effective_from_ns: input.effective_from_ns,
+        effective_until_ns: input.effective_until_ns,
+    })?;
+
+    GOVERNANCE_ROLES.with(|roles| {
+        roles.borrow_mut().insert(key, StableBytes(role_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "governance_role_created",
+        AuditSubject::role(format!(
+            "{}/{}/{}",
+            input.organization_id, input.circle_key, input.role_key
+        )),
+        now,
+    )?;
+    Ok(role)
+}
+
+#[query]
+fn get_governance_role(
+    organization_id: String,
+    circle_key: String,
+    role_key: String,
+) -> ApiResult<Role> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let stored = GOVERNANCE_ROLES
+        .with(|roles| {
+            roles.borrow().get(&governance_role_key(
+                &organization_id,
+                &circle_key,
+                &role_key,
+            ))
+        })
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_governance_roles(
+    organization_id: String,
+    circle_key: String,
+    after_role_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceRolePage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("govrole:{organization_id}:{circle_key}:");
+    let start = match after_role_key.as_deref() {
+        Some(after) => {
+            RangeBound::Excluded(governance_role_key(&organization_id, &circle_key, after))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = GOVERNANCE_ROLES.with(|roles| {
+        let roles = roles.borrow();
+        roles
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Role>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_role_key = if has_more {
+        entries.last().map(|role| role.role_key.clone())
+    } else {
+        None
+    };
+    Ok(GovernanceRolePage {
+        entries,
+        next_after_role_key,
+        scanned,
+    })
 }
 
 /// Re-registers durable state after a module replacement and resumes migration.

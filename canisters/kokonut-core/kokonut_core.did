@@ -543,6 +543,69 @@ type CoreError = variant {
   UnsupportedRecordVersion : nat16;
 };
 
+type ResultCircle = variant { Ok : Circle; Err : CoreError };
+type GovernanceCircleStatus = variant { Draft; Submitted; Active; Suspended; Retired; Rejected };
+type GovernanceScopeType = variant { Network; Organization; Location; Farm; Cooperative; ValueStream; Initiative; Decision };
+type Circle = record {
+  circle_key : text;
+  name : text;
+  purpose : text;
+  description : opt text;
+  parent_circle_key : opt text;
+  scope_type : GovernanceScopeType;
+  scope_id : opt text;
+  status : GovernanceCircleStatus;
+  created_by : principal;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+  retired_at_ns : opt nat64;
+};
+type GovernanceCircleInput = record {
+  organization_id : text;
+  circle_key : text;
+  name : text;
+  purpose : text;
+  description : opt text;
+  parent_circle_key : opt text;
+  scope_type : GovernanceScopeType;
+  scope_id : opt text;
+};
+type ResultGovernanceCirclePage = variant { Ok : GovernanceCirclePage; Err : CoreError };
+type GovernanceCirclePage = record {
+  entries : vec Circle;
+  next_after_circle_key : opt text;
+  scanned : nat32;
+};
+type ResultRole = variant { Ok : Role; Err : CoreError };
+type GovernanceRoleStatus = variant { Draft; Submitted; Approved; Active; Suspended; Retired; Rejected };
+type Role = record {
+  role_key : text;
+  name : text;
+  purpose : text;
+  circle_key : text;
+  status : GovernanceRoleStatus;
+  effective_from_ns : opt nat64;
+  effective_until_ns : opt nat64;
+  created_by : principal;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type GovernanceRoleInput = record {
+  organization_id : text;
+  circle_key : text;
+  role_key : text;
+  name : text;
+  purpose : text;
+  effective_from_ns : opt nat64;
+  effective_until_ns : opt nat64;
+};
+type ResultGovernanceRolePage = variant { Ok : GovernanceRolePage; Err : CoreError };
+type GovernanceRolePage = record {
+  entries : vec Role;
+  next_after_role_key : opt text;
+  scanned : nat32;
+};
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -607,4 +670,10 @@ service : {
   request_metric_attestation : (MetricAttestationRequest, text) -> (ResultMetricAttestationIntent);
   get_my_attestation_intent : (text, text) -> (ResultMetricAttestationIntent);
   list_my_attestation_intents : (text, opt text, opt nat16) -> (ResultMetricAttestationIntentPage);
+  create_governance_circle : (GovernanceCircleInput, text) -> (ResultCircle);
+  get_governance_circle : (text, text) -> (ResultCircle) query;
+  list_governance_circles : (text, opt text, opt nat16) -> (ResultGovernanceCirclePage) query;
+  create_governance_role : (GovernanceRoleInput, text) -> (ResultRole);
+  get_governance_role : (text, text, text) -> (ResultRole) query;
+  list_governance_roles : (text, text, opt text, opt nat16) -> (ResultGovernanceRolePage) query;
 }
