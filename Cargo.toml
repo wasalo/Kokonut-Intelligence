@@ -3,6 +3,7 @@ resolver = "2"
 members = [
   "rust/canisters/kokonut-core",
   "rust/crates/kokonut-attestation",
+  "rust/crates/kokonut-governance",
   "rust/crates/kokonut-identity",
   "rust/crates/kokonut-metric",
   "rust/crates/kokonut-policy",
