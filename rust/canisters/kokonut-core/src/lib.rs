@@ -4937,6 +4937,10 @@ fn request_metric_attestation(
     request: MetricAttestationRequest,
     idempotency_key: String,
 ) -> ApiResult<MetricAttestationIntent> {
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_instructions = ic_cdk::api::performance_counter(0);
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_stable_pages = ic_cdk::api::stable_size();
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
     let organization = load_organization(&request.organization_id)?;
@@ -5086,6 +5090,13 @@ fn request_metric_attestation(
         )),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    ic_cdk::println!(
+        "attestation_budget request instructions={} stable_pages_before={} stable_pages_after={}",
+        ic_cdk::api::performance_counter(0).saturating_sub(budget_instructions),
+        budget_stable_pages,
+        ic_cdk::api::stable_size()
+    );
     Ok(intent)
 }
 
@@ -5312,6 +5323,10 @@ async fn get_attestation_signer() -> ApiResult<AttestationSignerView> {
 async fn sign_attestation_intent(
     request: AttestationSigningRequest,
 ) -> ApiResult<SignedAttestationTransaction> {
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_instructions = ic_cdk::api::performance_counter(0);
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_stable_pages = ic_cdk::api::stable_size();
     let caller = authenticated_caller()?;
     if !ic_cdk::api::is_controller(&caller) {
         return Err(CoreError::NotFound);
@@ -5459,6 +5474,13 @@ async fn sign_attestation_intent(
         )),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    ic_cdk::println!(
+        "attestation_budget sign instructions={} stable_pages_before={} stable_pages_after={}",
+        ic_cdk::api::performance_counter(0).saturating_sub(budget_instructions),
+        budget_stable_pages,
+        ic_cdk::api::stable_size()
+    );
     Ok(record)
 }
 
@@ -5484,6 +5506,10 @@ async fn submit_attestation_intent(
     organization_id: String,
     intent_id: String,
 ) -> ApiResult<AttestationSubmission> {
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_instructions = ic_cdk::api::performance_counter(0);
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_stable_pages = ic_cdk::api::stable_size();
     let caller = authenticated_caller()?;
     if !ic_cdk::api::is_controller(&caller) {
         return Err(CoreError::NotFound);
@@ -5562,6 +5588,13 @@ async fn submit_attestation_intent(
         AuditSubject::attestation_intent(attestation_intent_key(&organization_id, &intent_id)),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    ic_cdk::println!(
+        "attestation_budget submit instructions={} stable_pages_before={} stable_pages_after={}",
+        ic_cdk::api::performance_counter(0).saturating_sub(budget_instructions),
+        budget_stable_pages,
+        ic_cdk::api::stable_size()
+    );
     Ok(submission)
 }
 
@@ -5573,6 +5606,10 @@ async fn reconcile_attestation_intent(
     organization_id: String,
     intent_id: String,
 ) -> ApiResult<AttestationSubmission> {
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_instructions = ic_cdk::api::performance_counter(0);
+    #[cfg(feature = "budget-instrumentation")]
+    let budget_stable_pages = ic_cdk::api::stable_size();
     let caller = authenticated_caller()?;
     if !ic_cdk::api::is_controller(&caller) {
         return Err(CoreError::NotFound);
@@ -5763,6 +5800,13 @@ async fn reconcile_attestation_intent(
         AuditSubject::attestation_intent(attestation_intent_key(&organization_id, &intent_id)),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    ic_cdk::println!(
+        "attestation_budget reconcile instructions={} stable_pages_before={} stable_pages_after={}",
+        ic_cdk::api::performance_counter(0).saturating_sub(budget_instructions),
+        budget_stable_pages,
+        ic_cdk::api::stable_size()
+    );
     Ok(submission)
 }
 
