@@ -22,7 +22,9 @@ import {
   shortHex,
   signAttestationIntent,
   submitAttestationIntent,
+  verifyAttestationClaim,
   type AttestationChainConfigRecord,
+  type AttestationClaimVerification,
   type AttestationIntentRecord,
   type AttestationSignerRecord,
   type AttestationSubmissionRecord,
@@ -30,6 +32,7 @@ import {
 } from "./attestationData";
 import {
   formatScaledMetricValue,
+  getPublicMetricValue,
   listMetricValues,
   type MetricValueRecord,
 } from "./metricData";
@@ -65,6 +68,8 @@ export function AttestationPage() {
   const [selectedIntentId, setSelectedIntentId] = useState("");
   const [signature, setSignature] = useState<SignedAttestationRecord | null>(null);
   const [submission, setSubmission] = useState<AttestationSubmissionRecord | null>(null);
+  const [proof, setProof] = useState<AttestationClaimVerification | null>(null);
+  const [proofError, setProofError] = useState("");
   const [gasLimit, setGasLimit] = useState("250000");
   const [maxFeeGwei, setMaxFeeGwei] = useState("30");
   const [priorityFeeGwei, setPriorityFeeGwei] = useState("2");
@@ -184,6 +189,32 @@ export function AttestationPage() {
     };
   }, [actor, selectedIntent]);
 
+  useEffect(() => {
+    if (!actor || !selectedIntent || submission?.status !== "confirmed") {
+      setProof(null);
+      setProofError("");
+      return;
+    }
+    let active = true;
+    setProof(null);
+    setProofError("");
+    void getPublicMetricValue(
+      actor,
+      selectedIntent.organizationId,
+      selectedIntent.valueId,
+    )
+      .then((projection) => verifyAttestationClaim(selectedIntent, projection))
+      .then((verification) => {
+        if (active) setProof(verification);
+      })
+      .catch((cause: unknown) => {
+        if (active) setProofError(errorMessage(cause));
+      });
+    return () => {
+      active = false;
+    };
+  }, [actor, selectedIntent, submission?.status]);
+
   async function handleApprove(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!actor || !selectedValue || !chainConfig) return;
@@ -264,10 +295,7 @@ export function AttestationPage() {
       setIntents((existing) =>
         existing.map((intent) =>
           intent.id === selectedIntent.id
-            ? {
-                ...intent,
-                status: result.status === "submitted" ? "submitted" : "ambiguous",
-              }
+            ? { ...intent, status: result.status }
             : intent,
         ),
       );
@@ -590,13 +618,33 @@ export function AttestationPage() {
                 The attestation is confirmed on chain {selectedIntent.chainId.toString()} at
                 block {submission.blockNumber?.toString() ?? "unknown"}.
               </p>
-              <dl>
-                <div><dt>EAS</dt><dd><code>{selectedIntent.easAddress}</code></dd></div>
-                <div><dt>Schema UID</dt><dd><code>{selectedIntent.schemaUid}</code></dd></div>
-                <div><dt>Attestation UID</dt><dd><code>{submission.attestationUid}</code></dd></div>
-                <div><dt>Transaction</dt><dd><code>{submission.transactionHash}</code></dd></div>
-                <div><dt>Claim digest</dt><dd><code>{selectedIntent.claimDigest}</code></dd></div>
-              </dl>
+              {proofError ? (
+                <p role="alert">
+                  The public claim could not be verified: {proofError}
+                </p>
+              ) : !proof ? (
+                <p role="status">Verifying the public claim digest…</p>
+              ) : !proof.matches ? (
+                <p role="alert">
+                  The public metric projection, approved intent and frozen EAS
+                  payload do not carry the same claim digest. Treat this proof as
+                  invalid until the discrepancy is resolved.
+                </p>
+              ) : (
+                <>
+                  <p role="status">
+                    The public metric projection, approved intent and frozen EAS
+                    payload all carry this claim digest.
+                  </p>
+                  <dl>
+                    <div><dt>EAS</dt><dd><code>{selectedIntent.easAddress}</code></dd></div>
+                    <div><dt>Schema UID</dt><dd><code>{selectedIntent.schemaUid}</code></dd></div>
+                    <div><dt>Attestation UID</dt><dd><code>{submission.attestationUid}</code></dd></div>
+                    <div><dt>Transaction</dt><dd><code>{submission.transactionHash}</code></dd></div>
+                    <div><dt>Claim digest</dt><dd><code>{proof.recomputedClaimDigest}</code></dd></div>
+                  </dl>
+                </>
+              )}
             </article>
           ) : null}
         </section>

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { Principal } from "@icp-sdk/core/principal";
 import { describe, expect, it } from "vitest";
 
@@ -11,7 +13,10 @@ import type {
 } from "@kokonut/icp-client";
 
 import {
+  attestationPayloadClaimDigest,
   attestationRequestFingerprint,
+  canonicalAttestationClaim,
+  encodeAttestationPayload,
   formatWeiAsGwei,
   getAttestationChainConfig,
   getAttestationSignature,
@@ -23,7 +28,10 @@ import {
   shortHex,
   signAttestationIntent,
   submitAttestationIntent,
+  verifyAttestationClaim,
+  type AttestationProofBinding,
 } from "./attestationData";
+import type { PublicMetricValueRecord } from "./metricData";
 
 const ALICE = Principal.selfAuthenticating(new Uint8Array([1]));
 const BOB = Principal.selfAuthenticating(new Uint8Array([2]));
@@ -309,6 +317,139 @@ describe("attestation signing and submission", () => {
     await expect(
       reconcileAttestationIntent(actor, "org-1", "attestation-abc"),
     ).resolves.toMatchObject({ status: "confirmed", blockNumber: 16n });
+  });
+});
+
+interface FixtureCase {
+  name: string;
+  canonical_claim: {
+    chain_id: string;
+    eas_address: string;
+    claim_domain: string;
+    formula_version: number;
+    input_digest: string;
+    location_id: string;
+    metric_key: string;
+    organization_id: string;
+    period_end_ns: string;
+    period_start_ns: string;
+    public_summary: string;
+    reviewed_at_ns: string;
+    scale: number;
+    schema_uid: string;
+    unit: string;
+    value: string;
+    value_id: string;
+  };
+  canonical_json: string;
+  claim_digest: string;
+  abi_data: string;
+}
+
+const fixtureCases = (
+  JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../../../../../tests/fixtures/icp_attestation/cases.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as { cases: FixtureCase[] }
+).cases;
+
+function bytesFromHex(value: string): Uint8Array {
+  const hex = value.startsWith("0x") ? value.slice(2) : value;
+  return new Uint8Array(
+    (hex.match(/.{2}/g) ?? []).map((byte) => Number.parseInt(byte, 16)),
+  );
+}
+
+function fixtureProof(testCase: FixtureCase): {
+  binding: AttestationProofBinding;
+  projection: PublicMetricValueRecord;
+} {
+  const claim = testCase.canonical_claim;
+  return {
+    binding: {
+      organizationId: claim.organization_id,
+      locationId: claim.location_id,
+      valueId: claim.value_id,
+      chainId: BigInt(claim.chain_id),
+      easAddress: claim.eas_address,
+      schemaUid: claim.schema_uid,
+      claimDigest: testCase.claim_digest,
+      easData: bytesFromHex(testCase.abi_data),
+    },
+    projection: {
+      metricKey: claim.metric_key as PublicMetricValueRecord["metricKey"],
+      formulaVersion: claim.formula_version,
+      value: BigInt(claim.value),
+      unit: "percent",
+      scale: claim.scale,
+      periodStartNs: BigInt(claim.period_start_ns),
+      periodEndNs: BigInt(claim.period_end_ns),
+      inputDigest: claim.input_digest,
+      publicSummary: claim.public_summary,
+      reviewedAtNs: BigInt(claim.reviewed_at_ns),
+    },
+  };
+}
+
+describe("attestation public proof", () => {
+  it("reproduces every Python-reference claim and payload fixture", async () => {
+    for (const testCase of fixtureCases) {
+      const { binding, projection } = fixtureProof(testCase);
+      expect(canonicalAttestationClaim(binding, projection)).toBe(
+        testCase.canonical_json,
+      );
+      expect(encodeAttestationPayload(projection, testCase.claim_digest)).toEqual(
+        binding.easData,
+      );
+      await expect(verifyAttestationClaim(binding, projection)).resolves.toEqual({
+        claimDigest: testCase.claim_digest,
+        recomputedClaimDigest: testCase.claim_digest,
+        payloadClaimDigest: testCase.claim_digest,
+        payloadMatches: true,
+        matches: true,
+      });
+    }
+  });
+
+  it("fails closed when the public projection differs from the payload", async () => {
+    const { binding, projection } = fixtureProof(fixtureCases[0]);
+    const changed = {
+      ...projection,
+      value: (projection.value ?? 0n) + 1n,
+    };
+    const result = await verifyAttestationClaim(binding, changed);
+    expect(result.matches).toBe(false);
+    expect(result.recomputedClaimDigest).not.toBe(result.claimDigest);
+    expect(result.payloadClaimDigest).toBe(result.claimDigest);
+  });
+
+  it("rejects a payload whose non-digest fields were substituted", async () => {
+    const { binding, projection } = fixtureProof(fixtureCases[0]);
+    const substituted = binding.easData.slice();
+    // The value is ABI head word 2. Changing it leaves the claim-digest word
+    // untouched, so a digest-only check would incorrectly accept the payload.
+    substituted[2 * 32 + 31] ^= 1;
+    const result = await verifyAttestationClaim(
+      { ...binding, easData: substituted },
+      projection,
+    );
+    expect(result.payloadClaimDigest).toBe(result.claimDigest);
+    expect(result.payloadMatches).toBe(false);
+    expect(result.matches).toBe(false);
+  });
+
+  it("rejects truncated or differently shaped payloads", () => {
+    expect(() => attestationPayloadClaimDigest(new Uint8Array(32))).toThrow(
+      "truncated",
+    );
+    expect(() => attestationPayloadClaimDigest(new Uint8Array(288))).toThrow(
+      "unexpected ABI layout",
+    );
   });
 });
 

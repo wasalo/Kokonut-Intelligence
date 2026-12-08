@@ -20,7 +20,15 @@ import {
   toCandidOpt,
   unwrap,
 } from "./locationSetupData";
-import { metricRequestFingerprint } from "./metricData";
+import {
+  metricRequestFingerprint,
+  type PublicMetricValueRecord,
+} from "./metricData";
+
+const CLAIM_DOMAIN = "kokonut:icp:metric-attestation:v1";
+const EAS_ABI_HEAD_WORDS = 9;
+const EAS_ABI_WORD_BYTES = 32;
+const EAS_ABI_HEAD_BYTES = EAS_ABI_HEAD_WORDS * EAS_ABI_WORD_BYTES;
 
 export type AttestationIntentState =
   | "approved"
@@ -85,8 +93,31 @@ export interface AttestationIntentRecord {
   resolverAddress: string;
   schemaUid: string;
   claimDigest: string;
+  easData: Uint8Array;
   status: AttestationIntentState;
   createdAtNs: bigint;
+}
+
+/// The private intent fields needed to bind a public metric projection to the
+/// exact EAS payload that was approved. Nothing in this structure is a secret;
+/// it is the public proof's integrity check.
+export interface AttestationProofBinding {
+  organizationId: string;
+  locationId: string;
+  valueId: string;
+  chainId: bigint;
+  easAddress: string;
+  schemaUid: string;
+  claimDigest: string;
+  easData: Uint8Array;
+}
+
+export interface AttestationClaimVerification {
+  claimDigest: string;
+  recomputedClaimDigest: string;
+  payloadClaimDigest: string;
+  payloadMatches: boolean;
+  matches: boolean;
 }
 
 export interface SignedAttestationRecord {
@@ -210,6 +241,7 @@ function toIntent(intent: MetricAttestationIntent): AttestationIntentRecord {
     resolverAddress: intent.resolver_address,
     schemaUid: intent.schema_uid,
     claimDigest: intent.claim_digest,
+    easData: intent.eas_data,
     status: intentState(intent.status),
     createdAtNs: intent.created_at_ns,
   };
@@ -381,6 +413,199 @@ export async function getAttestationSubmission(
 
 export function attestationRequestFingerprint(fields: AttestationRequestFields): string {
   return metricRequestFingerprint(fields);
+}
+
+/// Reproduce the Rust kernel's canonical claim JSON in the browser. The keys
+/// are inserted in the same lexicographic order as serde_json's BTreeMap.
+/// Every 64-bit quantity is a decimal string; this is what prevents a browser
+/// Number from silently changing a claim digest.
+export function canonicalAttestationClaim(
+  binding: AttestationProofBinding,
+  projection: PublicMetricValueRecord,
+): string {
+  if (
+    projection.value === null ||
+    projection.periodStartNs === null ||
+    projection.periodEndNs === null
+  ) {
+    throw new Error("The public metric is not eligible for attestation.");
+  }
+  const publicSummary = projection.publicSummary.trim();
+  if (!publicSummary) {
+    throw new Error("The public metric has no public summary.");
+  }
+  return JSON.stringify({
+    chain_id: binding.chainId.toString(),
+    claim_domain: CLAIM_DOMAIN,
+    eas_address: binding.easAddress.toLowerCase(),
+    formula_version: projection.formulaVersion,
+    input_digest: projection.inputDigest,
+    location_id: binding.locationId,
+    metric_key: projection.metricKey,
+    organization_id: binding.organizationId,
+    period_end_ns: projection.periodEndNs.toString(),
+    period_start_ns: projection.periodStartNs.toString(),
+    public_summary: publicSummary,
+    reviewed_at_ns: projection.reviewedAtNs.toString(),
+    scale: projection.scale,
+    schema_uid: binding.schemaUid.toLowerCase(),
+    unit: projection.unit,
+    value: projection.value.toString(),
+    value_id: binding.valueId,
+  });
+}
+
+function hexBytes(value: Uint8Array): string {
+  return Array.from(value, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function decodeHex32(value: string): Uint8Array {
+  const hex = value.startsWith("0x") ? value.slice(2) : value;
+  if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+    throw new Error("Expected a 32-byte hexadecimal value.");
+  }
+  return new Uint8Array(
+    (hex.match(/.{2}/g) ?? []).map((byte) => Number.parseInt(byte, 16)),
+  );
+}
+
+function abiWord(value: bigint): Uint8Array {
+  if (value < -(1n << 255n) || value >= (1n << 256n)) {
+    throw new Error("A value does not fit the metric ABI integer width.");
+  }
+  let remaining = value < 0n ? (1n << 256n) + value : value;
+  const word = new Uint8Array(EAS_ABI_WORD_BYTES);
+  for (let index = word.length - 1; index >= 0; index -= 1) {
+    word[index] = Number(remaining & 0xffn);
+    remaining >>= 8n;
+  }
+  return word;
+}
+
+function dynamicTailLength(byteLength: number): number {
+  return (
+    EAS_ABI_WORD_BYTES +
+    Math.ceil(byteLength / EAS_ABI_WORD_BYTES) * EAS_ABI_WORD_BYTES
+  );
+}
+
+function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left[index] ^ right[index];
+  }
+  return difference === 0;
+}
+
+/// Re-encode the closed metric schema tuple from the public projection. This
+/// lets the browser verify the complete frozen EAS payload, not only the
+/// digest word, against the public claim.
+export function encodeAttestationPayload(
+  projection: PublicMetricValueRecord,
+  claimDigest: string,
+): Uint8Array {
+  if (
+    projection.value === null ||
+    projection.periodStartNs === null ||
+    projection.periodEndNs === null
+  ) {
+    throw new Error("The public metric is not eligible for attestation.");
+  }
+  const metricKey = new TextEncoder().encode(projection.metricKey);
+  const unit = new TextEncoder().encode(projection.unit);
+  const unitOffset =
+    EAS_ABI_HEAD_BYTES + dynamicTailLength(metricKey.length);
+  const output = new Uint8Array(
+    unitOffset + dynamicTailLength(unit.length),
+  );
+  const setWord = (index: number, value: bigint) => {
+    output.set(abiWord(value), index * EAS_ABI_WORD_BYTES);
+  };
+
+  setWord(0, BigInt(EAS_ABI_HEAD_BYTES));
+  setWord(1, BigInt(projection.formulaVersion));
+  setWord(2, projection.value);
+  setWord(3, BigInt(projection.scale));
+  setWord(4, BigInt(unitOffset));
+  setWord(5, projection.periodStartNs);
+  setWord(6, projection.periodEndNs);
+  output.set(decodeHex32(projection.inputDigest), 7 * EAS_ABI_WORD_BYTES);
+  output.set(decodeHex32(claimDigest), 8 * EAS_ABI_WORD_BYTES);
+
+  setWord(EAS_ABI_HEAD_WORDS, BigInt(metricKey.length));
+  output.set(metricKey, EAS_ABI_HEAD_BYTES + EAS_ABI_WORD_BYTES);
+  const unitTailWord = unitOffset / EAS_ABI_WORD_BYTES;
+  setWord(unitTailWord, BigInt(unit.length));
+  output.set(unit, unitOffset + EAS_ABI_WORD_BYTES);
+  return output;
+}
+
+/// The frozen `eas_data` is the ABI tuple for METRIC_SCHEMA_TEXT. Its ninth
+/// head word (index 8) is the bytes32 claim digest. Validate the head width
+/// and tuple offset before reading it so a different payload cannot be
+/// presented as proof.
+export function attestationPayloadClaimDigest(easData: Uint8Array): string {
+  if (easData.length < EAS_ABI_HEAD_BYTES) {
+    throw new Error("The frozen EAS payload is truncated.");
+  }
+  const view = new DataView(easData.buffer, easData.byteOffset, easData.byteLength);
+  if (easData.subarray(0, EAS_ABI_WORD_BYTES - 8).some((byte) => byte !== 0)) {
+    throw new Error("The frozen EAS payload has an unexpected ABI layout.");
+  }
+  const tupleOffset = view.getBigUint64(EAS_ABI_WORD_BYTES - 8, false);
+  if (tupleOffset !== BigInt(EAS_ABI_HEAD_BYTES)) {
+    throw new Error("The frozen EAS payload has an unexpected ABI layout.");
+  }
+  return hexBytes(
+    easData.slice(
+      8 * EAS_ABI_WORD_BYTES,
+      EAS_ABI_HEAD_BYTES,
+    ),
+  );
+}
+
+export async function recomputeAttestationClaimDigest(
+  binding: AttestationProofBinding,
+  projection: PublicMetricValueRecord,
+): Promise<string> {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error("This browser cannot verify the public claim digest.");
+  }
+  const canonical = new TextEncoder().encode(
+    canonicalAttestationClaim(binding, projection),
+  );
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", canonical);
+  return hexBytes(new Uint8Array(digest));
+}
+
+/// Bind the public projection, the approved intent and the frozen EAS payload
+/// together. Confirmation still comes from reconciliation's receipt/event
+/// checks; this proves the claim shown here is the claim that was submitted.
+export async function verifyAttestationClaim(
+  binding: AttestationProofBinding,
+  projection: PublicMetricValueRecord,
+): Promise<AttestationClaimVerification> {
+  const claimDigest = binding.claimDigest.toLowerCase();
+  const recomputedClaimDigest = await recomputeAttestationClaimDigest(
+    binding,
+    projection,
+  );
+  const payloadClaimDigest = attestationPayloadClaimDigest(binding.easData);
+  const payloadMatches = sameBytes(
+    encodeAttestationPayload(projection, recomputedClaimDigest),
+    binding.easData,
+  );
+  return {
+    claimDigest,
+    recomputedClaimDigest,
+    payloadClaimDigest,
+    payloadMatches,
+    matches:
+      claimDigest === recomputedClaimDigest &&
+      claimDigest === payloadClaimDigest &&
+      payloadMatches,
+  };
 }
 
 export function formatWeiAsGwei(value: bigint): string {
