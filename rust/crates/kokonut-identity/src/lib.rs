@@ -80,6 +80,11 @@ pub enum AuditSubjectKind {
     MetricValue,
     /// An approved metric attestation intent. Appended after MetricValue.
     AttestationIntent,
+    /// A governance circle. Appended after AttestationIntent so existing CBOR
+    /// variant order is unchanged; Phase 5 governance records append further.
+    Circle,
+    /// A governance role. Appended after Circle.
+    Role,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -137,6 +142,20 @@ impl AuditSubject {
     pub fn attestation_intent(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::AttestationIntent,
+            id: id.into(),
+        }
+    }
+
+    pub fn circle(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Circle,
+            id: id.into(),
+        }
+    }
+
+    pub fn role(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Role,
             id: id.into(),
         }
     }

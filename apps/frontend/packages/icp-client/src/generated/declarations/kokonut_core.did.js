@@ -197,6 +197,80 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Observation,
     'Err' : CoreError,
   });
+  const GovernanceScopeType = IDL.Variant({
+    'Network' : IDL.Null,
+    'Farm' : IDL.Null,
+    'Organization' : IDL.Null,
+    'Cooperative' : IDL.Null,
+    'Location' : IDL.Null,
+    'Initiative' : IDL.Null,
+    'Decision' : IDL.Null,
+    'ValueStream' : IDL.Null,
+  });
+  const GovernanceCircleInput = IDL.Record({
+    'circle_key' : IDL.Text,
+    'name' : IDL.Text,
+    'scope_type' : GovernanceScopeType,
+    'description' : IDL.Opt(IDL.Text),
+    'parent_circle_key' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'purpose' : IDL.Text,
+    'scope_id' : IDL.Opt(IDL.Text),
+  });
+  const GovernanceCircleStatus = IDL.Variant({
+    'Active' : IDL.Null,
+    'Suspended' : IDL.Null,
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Retired' : IDL.Null,
+    'Submitted' : IDL.Null,
+  });
+  const Circle = IDL.Record({
+    'circle_key' : IDL.Text,
+    'status' : GovernanceCircleStatus,
+    'retired_at_ns' : IDL.Opt(IDL.Nat64),
+    'name' : IDL.Text,
+    'scope_type' : GovernanceScopeType,
+    'description' : IDL.Opt(IDL.Text),
+    'updated_at_ns' : IDL.Nat64,
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'parent_circle_key' : IDL.Opt(IDL.Text),
+    'purpose' : IDL.Text,
+    'scope_id' : IDL.Opt(IDL.Text),
+  });
+  const ResultCircle = IDL.Variant({ 'Ok' : Circle, 'Err' : CoreError });
+  const GovernanceRoleInput = IDL.Record({
+    'circle_key' : IDL.Text,
+    'role_key' : IDL.Text,
+    'effective_until_ns' : IDL.Opt(IDL.Nat64),
+    'effective_from_ns' : IDL.Opt(IDL.Nat64),
+    'name' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'purpose' : IDL.Text,
+  });
+  const GovernanceRoleStatus = IDL.Variant({
+    'Active' : IDL.Null,
+    'Approved' : IDL.Null,
+    'Suspended' : IDL.Null,
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Retired' : IDL.Null,
+    'Submitted' : IDL.Null,
+  });
+  const Role = IDL.Record({
+    'circle_key' : IDL.Text,
+    'status' : GovernanceRoleStatus,
+    'role_key' : IDL.Text,
+    'effective_until_ns' : IDL.Opt(IDL.Nat64),
+    'effective_from_ns' : IDL.Opt(IDL.Nat64),
+    'name' : IDL.Text,
+    'updated_at_ns' : IDL.Nat64,
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'purpose' : IDL.Text,
+  });
+  const ResultRole = IDL.Variant({ 'Ok' : Role, 'Err' : CoreError });
   const FarmInput = IDL.Record({
     'location_id' : IDL.Text,
     'name' : IDL.Text,
@@ -444,6 +518,24 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : VetKeyPolicyView,
     'Err' : CoreError,
   });
+  const GovernanceCirclePage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Circle),
+    'next_after_circle_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultGovernanceCirclePage = IDL.Variant({
+    'Ok' : GovernanceCirclePage,
+    'Err' : CoreError,
+  });
+  const GovernanceRolePage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Role),
+    'next_after_role_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultGovernanceRolePage = IDL.Variant({
+    'Ok' : GovernanceRolePage,
+    'Err' : CoreError,
+  });
   const FormulaId = IDL.Variant({
     'LossRatePct' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
@@ -592,6 +684,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultObservation],
         [],
       ),
+    'create_governance_circle' : IDL.Func(
+        [GovernanceCircleInput, IDL.Text],
+        [ResultCircle],
+        [],
+      ),
+    'create_governance_role' : IDL.Func(
+        [GovernanceRoleInput, IDL.Text],
+        [ResultRole],
+        [],
+      ),
     'create_my_farm' : IDL.Func([FarmInput, IDL.Text], [ResultFarm], []),
     'create_my_location' : IDL.Func(
         [LocationInput, IDL.Text],
@@ -635,6 +737,16 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'get_attestation_signer' : IDL.Func([], [ResultAttestationSignerView], []),
+    'get_governance_circle' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultCircle],
+        ['query'],
+      ),
+    'get_governance_role' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text],
+        [ResultRole],
+        ['query'],
+      ),
     'get_my_attestation_intent' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultMetricAttestationIntent],
@@ -693,6 +805,16 @@ export const idlFactory = ({ IDL }) => {
       ),
     'get_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
     'get_vetkey_policy' : IDL.Func([], [ResultVetKeyPolicy], ['query']),
+    'list_governance_circles' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceCirclePage],
+        ['query'],
+      ),
+    'list_governance_roles' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGovernanceRolePage],
+        ['query'],
+      ),
     'list_metric_definitions' : IDL.Func(
         [],
         [ResultMetricDefinitionList],

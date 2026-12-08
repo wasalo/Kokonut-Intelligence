@@ -21,6 +21,7 @@ ic-cdk.workspace = true
 ic-stable-structures.workspace = true
 k256.workspace = true
 kokonut-attestation = { path = "../../crates/kokonut-attestation" }
+kokonut-governance = { path = "../../crates/kokonut-governance" }
 kokonut-identity = { path = "../../crates/kokonut-identity" }
 kokonut-metric = { path = "../../crates/kokonut-metric" }
 kokonut-policy = { path = "../../crates/kokonut-policy" }

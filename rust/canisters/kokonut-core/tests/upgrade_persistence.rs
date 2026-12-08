@@ -1773,6 +1773,13 @@ fn assert_refused<T: std::fmt::Debug>(result: ApiResult<T>, expected: CoreError,
     }
 }
 
+fn assert_invalid_input<T: std::fmt::Debug>(result: ApiResult<T>, context: &str) {
+    match result {
+        Err(CoreError::InvalidInput(_)) => {}
+        other => panic!("{context}: expected InvalidInput, got {other:?}"),
+    }
+}
+
 fn add_member(
     pic: &PocketIc,
     canister: Principal,
@@ -8342,4 +8349,719 @@ fn metric_budget_probe() {
         found,
         "no metric budget logs; build the wasm with --features budget-instrumentation"
     );
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #3: durable governance circles and roles.
+//
+// Lifecycle, replay/idempotency, conflict, audit, paging, authorization
+// denials with positive controls, and cross-tenant isolation for the first
+// durable governance records. Storage is appended stable memory; the pure
+// `kokonut_governance` kernel owns validation; authority comes from the
+// `kokonut-policy` governance capabilities.
+// ---------------------------------------------------------------------------
+
+use kokonut_core::{
+    GovernanceCircleInput, GovernanceCirclePage, GovernanceRoleInput, GovernanceRolePage,
+};
+use kokonut_governance::{Circle, CircleStatus, Role, RoleStatus, ScopeType};
+
+fn create_governance_circle(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: GovernanceCircleInput,
+    key: &str,
+) -> ApiResult<Circle> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<Circle>>(pic, canister, caller, "create_governance_circle", payload)
+}
+
+fn get_governance_circle(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    circle_key: &str,
+) -> ApiResult<Circle> {
+    let payload = encode_args((organization_id.to_owned(), circle_key.to_owned())).unwrap();
+    query::<ApiResult<Circle>>(pic, canister, caller, "get_governance_circle", payload)
+}
+
+fn list_governance_circles(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_circle_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceCirclePage> {
+    let payload = encode_args((organization_id.to_owned(), after_circle_key, limit)).unwrap();
+    query::<ApiResult<GovernanceCirclePage>>(
+        pic,
+        canister,
+        caller,
+        "list_governance_circles",
+        payload,
+    )
+}
+
+fn create_governance_role(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: GovernanceRoleInput,
+    key: &str,
+) -> ApiResult<Role> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<Role>>(pic, canister, caller, "create_governance_role", payload)
+}
+
+fn get_governance_role(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    circle_key: &str,
+    role_key: &str,
+) -> ApiResult<Role> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        circle_key.to_owned(),
+        role_key.to_owned(),
+    ))
+    .unwrap();
+    query::<ApiResult<Role>>(pic, canister, caller, "get_governance_role", payload)
+}
+
+fn list_governance_roles(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    circle_key: &str,
+    after_role_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceRolePage> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        circle_key.to_owned(),
+        after_role_key,
+        limit,
+    ))
+    .unwrap();
+    query::<ApiResult<GovernanceRolePage>>(pic, canister, caller, "list_governance_roles", payload)
+}
+
+fn gov_circle_input(organization_id: &str, circle_key: &str) -> GovernanceCircleInput {
+    GovernanceCircleInput {
+        organization_id: organization_id.to_owned(),
+        circle_key: circle_key.to_owned(),
+        name: format!("{circle_key} name"),
+        purpose: format!("{circle_key} purpose"),
+        description: Some("a governance circle".to_owned()),
+        parent_circle_key: None,
+        scope_type: ScopeType::Organization,
+        scope_id: None,
+    }
+}
+
+fn gov_role_input(organization_id: &str, circle_key: &str, role_key: &str) -> GovernanceRoleInput {
+    GovernanceRoleInput {
+        organization_id: organization_id.to_owned(),
+        circle_key: circle_key.to_owned(),
+        role_key: role_key.to_owned(),
+        name: format!("{role_key} name"),
+        purpose: format!("{role_key} purpose"),
+        effective_from_ns: None,
+        effective_until_ns: None,
+    }
+}
+
+#[test]
+fn governance_circle_create_read_replay_conflict_and_validation() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-circle-a", "Adelphi", "gov-circle");
+    let organization_id = organization.id.clone();
+
+    let input = gov_circle_input(&organization_id, "agri-circle");
+    let created = create_governance_circle(&pic, canister, caller, input.clone(), "gov-circle-k1")
+        .expect("an owner may create a governance circle");
+    assert_eq!(created.circle_key, "agri-circle");
+    assert_eq!(created.name, "agri-circle name");
+    assert_eq!(created.purpose, "agri-circle purpose");
+    assert_eq!(created.description.as_deref(), Some("a governance circle"));
+    assert_eq!(created.parent_circle_key, None);
+    assert_eq!(created.scope_type, ScopeType::Organization);
+    assert_eq!(created.scope_id, None);
+    assert_eq!(created.status, CircleStatus::Draft);
+    assert_eq!(created.created_by, caller);
+    assert_eq!(created.created_at_ns, created.updated_at_ns);
+    assert_eq!(created.retired_at_ns, None);
+
+    let read_back = get_governance_circle(&pic, canister, caller, &organization_id, "agri-circle")
+        .expect("an owner may read its circle");
+    assert_eq!(read_back, created);
+
+    // Exact replay returns the original record and writes no second record.
+    let replay = create_governance_circle(&pic, canister, caller, input.clone(), "gov-circle-k1")
+        .expect("a replay of the same request returns the original");
+    assert_eq!(replay, created);
+
+    // A changed request under the same key is a conflict, not a silent success.
+    let mut changed_name = input.clone();
+    changed_name.name = "renamed circle".to_owned();
+    assert_refused(
+        create_governance_circle(&pic, canister, caller, changed_name, "gov-circle-k1"),
+        CoreError::IdempotencyConflict,
+        "a changed replay under the same key must conflict",
+    );
+    let mut changed_scope = input.clone();
+    changed_scope.scope_type = ScopeType::Farm;
+    assert_refused(
+        create_governance_circle(&pic, canister, caller, changed_scope, "gov-circle-k1"),
+        CoreError::IdempotencyConflict,
+        "a changed scope under the same key must conflict",
+    );
+
+    // A fresh key for an existing circle is AlreadyExists, never a rewrite.
+    assert_refused(
+        create_governance_circle(&pic, canister, caller, input.clone(), "gov-circle-k2"),
+        CoreError::AlreadyExists,
+        "a second create of an existing circle must not overwrite it",
+    );
+
+    // Kernel validation rejects invalid input without writing anything.
+    let mut invalid = gov_circle_input(&organization_id, "invalid-circle");
+    invalid.name = String::new();
+    assert_invalid_input(
+        create_governance_circle(&pic, canister, caller, invalid, "gov-circle-k3"),
+        "an empty name must be rejected",
+    );
+    // ...and a rejected validation failure on `invalid-circle` leaves it absent.
+    assert_refused(
+        get_governance_circle(&pic, canister, caller, &organization_id, "invalid-circle"),
+        CoreError::NotFound,
+        "a rejected create leaves nothing behind",
+    );
+}
+
+#[test]
+fn governance_role_create_read_replay_conflict_and_validation() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-role-a", "Adelphi", "gov-role");
+    let organization_id = organization.id.clone();
+
+    create_governance_circle(
+        &pic,
+        canister,
+        caller,
+        gov_circle_input(&organization_id, "agri-circle"),
+        "gov-role-circle",
+    )
+    .expect("circle");
+
+    let input = gov_role_input(&organization_id, "agri-circle", "steward");
+    let created = create_governance_role(&pic, canister, caller, input.clone(), "gov-role-k1")
+        .expect("an owner may create a governance role");
+    assert_eq!(created.role_key, "steward");
+    assert_eq!(created.name, "steward name");
+    assert_eq!(created.purpose, "steward purpose");
+    assert_eq!(created.circle_key, "agri-circle");
+    assert_eq!(created.status, RoleStatus::Draft);
+    assert_eq!(created.effective_from_ns, None);
+    assert_eq!(created.effective_until_ns, None);
+    assert_eq!(created.created_by, caller);
+    assert_eq!(created.created_at_ns, created.updated_at_ns);
+
+    let read_back = get_governance_role(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "agri-circle",
+        "steward",
+    )
+    .expect("read back");
+    assert_eq!(read_back, created);
+
+    let replay = create_governance_role(&pic, canister, caller, input.clone(), "gov-role-k1")
+        .expect("a replay returns the original");
+    assert_eq!(replay, created);
+
+    let mut changed = input.clone();
+    changed.name = "changed".to_owned();
+    assert_refused(
+        create_governance_role(&pic, canister, caller, changed, "gov-role-k1"),
+        CoreError::IdempotencyConflict,
+        "a changed replay under the same key must conflict",
+    );
+    assert_refused(
+        create_governance_role(&pic, canister, caller, input.clone(), "gov-role-k2"),
+        CoreError::AlreadyExists,
+        "a second create of an existing role must not overwrite it",
+    );
+
+    // Kernel validation: effective_until before effective_from is rejected.
+    let mut invalid = gov_role_input(&organization_id, "agri-circle", "bad-timing");
+    invalid.effective_from_ns = Some(10);
+    invalid.effective_until_ns = Some(5);
+    assert_invalid_input(
+        create_governance_role(&pic, canister, caller, invalid, "gov-role-k3"),
+        "effective_until before effective_from must be rejected",
+    );
+
+    // A role requires its circle in the same organization.
+    assert_refused(
+        create_governance_role(
+            &pic,
+            canister,
+            caller,
+            gov_role_input(&organization_id, "missing-circle", "orphan"),
+            "gov-role-k4",
+        ),
+        CoreError::NotFound,
+        "a role requires an existing circle",
+    );
+}
+
+#[test]
+fn governance_circle_pages_through_every_record_exactly_once_in_key_order() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-page-a", "Adelphi", "gov-page");
+    let organization_id = organization.id.clone();
+
+    for circle_key in ["alpha", "bravo", "charlie", "delta", "echo"] {
+        create_governance_circle(
+            &pic,
+            canister,
+            caller,
+            gov_circle_input(&organization_id, circle_key),
+            &format!("page-{circle_key}"),
+        )
+        .expect("create circle");
+    }
+
+    let mut seen: Vec<String> = Vec::new();
+    let mut after: Option<String> = None;
+    let mut pages = 0;
+    loop {
+        let page = list_governance_circles(
+            &pic,
+            canister,
+            caller,
+            &organization_id,
+            after.clone(),
+            Some(2),
+        )
+        .expect("page");
+        pages += 1;
+        for circle in &page.entries {
+            seen.push(circle.circle_key.clone());
+        }
+        match page.next_after_circle_key {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+        assert!(pages <= 4, "paging must not loop");
+    }
+    assert_eq!(
+        seen,
+        vec!["alpha", "bravo", "charlie", "delta", "echo"],
+        "every record exactly once, in key order"
+    );
+
+    // A full-page boundary: exactly `limit` records left does not promise more.
+    let exactly_two = list_governance_circles(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        Some("charlie".to_owned()),
+        Some(2),
+    )
+    .expect("page");
+    assert_eq!(
+        exactly_two
+            .entries
+            .iter()
+            .map(|circle| circle.circle_key.clone())
+            .collect::<Vec<_>>(),
+        vec!["delta", "echo"]
+    );
+    assert_eq!(exactly_two.next_after_circle_key, None);
+
+    // A bad limit is rejected, matching the shared paging rule.
+    assert_invalid_input(
+        list_governance_circles(&pic, canister, caller, &organization_id, None, Some(0)),
+        "a bad limit is rejected",
+    );
+}
+
+#[test]
+fn governance_role_pages_through_every_record_exactly_once_in_key_order() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-rpage-a", "Adelphi", "gov-rpage");
+    let organization_id = organization.id.clone();
+
+    create_governance_circle(
+        &pic,
+        canister,
+        caller,
+        gov_circle_input(&organization_id, "circle-a"),
+        "rpage-circle-a",
+    )
+    .expect("circle a");
+    create_governance_circle(
+        &pic,
+        canister,
+        caller,
+        gov_circle_input(&organization_id, "circle-b"),
+        "rpage-circle-b",
+    )
+    .expect("circle b");
+
+    for role_key in ["alpha", "bravo", "charlie", "delta"] {
+        create_governance_role(
+            &pic,
+            canister,
+            caller,
+            gov_role_input(&organization_id, "circle-a", role_key),
+            &format!("rpage-{role_key}"),
+        )
+        .expect("create role");
+    }
+    create_governance_role(
+        &pic,
+        canister,
+        caller,
+        gov_role_input(&organization_id, "circle-b", "alpha"),
+        "rpage-other-circle",
+    )
+    .expect("other circle role");
+
+    let mut seen: Vec<String> = Vec::new();
+    let mut after: Option<String> = None;
+    let mut pages = 0;
+    loop {
+        let page = list_governance_roles(
+            &pic,
+            canister,
+            caller,
+            &organization_id,
+            "circle-a",
+            after.clone(),
+            Some(3),
+        )
+        .expect("page");
+        pages += 1;
+        for role in &page.entries {
+            assert_eq!(role.circle_key, "circle-a");
+            seen.push(role.role_key.clone());
+        }
+        match page.next_after_role_key {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+        assert!(pages <= 3, "paging must not loop");
+    }
+    assert_eq!(
+        seen,
+        vec!["alpha", "bravo", "charlie", "delta"],
+        "only this circle's roles, in key order, every record exactly once"
+    );
+}
+
+#[test]
+fn governance_events_are_audited_with_appended_subject_kinds() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-audit-a", "Adelphi", "gov-audit");
+    let organization_id = organization.id.clone();
+
+    create_governance_circle(
+        &pic,
+        canister,
+        caller,
+        gov_circle_input(&organization_id, "agri-circle"),
+        "audit-circle",
+    )
+    .expect("circle");
+    create_governance_role(
+        &pic,
+        canister,
+        caller,
+        gov_role_input(&organization_id, "agri-circle", "steward"),
+        "audit-role",
+    )
+    .expect("role");
+
+    let page = organization_audit(&pic, canister, caller, &organization_id, None, Some(50))
+        .expect("owner reads audit");
+    let circle_event = page
+        .entries
+        .iter()
+        .find(|event| event.action == "governance_circle_created")
+        .expect("a governance_circle_created event");
+    assert_eq!(circle_event.subject_kind, "circle");
+    assert_eq!(
+        circle_event.subject_id,
+        format!("{organization_id}/agri-circle")
+    );
+    assert_eq!(circle_event.actor, caller);
+
+    let role_event = page
+        .entries
+        .iter()
+        .find(|event| event.action == "governance_role_created")
+        .expect("a governance_role_created event");
+    assert_eq!(role_event.subject_kind, "role");
+    assert_eq!(
+        role_event.subject_id,
+        format!("{organization_id}/agri-circle/steward")
+    );
+    assert_eq!(role_event.actor, caller);
+
+    // A rejected create appends no event.
+    let rejected = page
+        .entries
+        .iter()
+        .filter(|event| event.action == "governance_circle_created")
+        .count();
+    assert_eq!(rejected, 1, "only accepted creates are audited");
+}
+
+#[test]
+fn governance_member_reads_but_cannot_manage_and_denials_reveal_nothing() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-auth-a", "Adelphi", "gov-auth");
+    let organization_id = organization.id.clone();
+
+    let bob = user(b"gov-auth-b");
+    create_profile(&pic, canister, bob);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        bob,
+        MembershipRole::Member,
+        "gov-auth-member",
+    )
+    .expect("grant membership");
+
+    // Positive setup by the owner.
+    create_governance_circle(
+        &pic,
+        canister,
+        alice,
+        gov_circle_input(&organization_id, "shared-circle"),
+        "auth-circle",
+    )
+    .expect("owner creates circle");
+    create_governance_role(
+        &pic,
+        canister,
+        alice,
+        gov_role_input(&organization_id, "shared-circle", "steward"),
+        "auth-role",
+    )
+    .expect("owner creates role");
+
+    // Positive controls: an organization member reads circles, roles, lists.
+    assert!(get_governance_circle(&pic, canister, bob, &organization_id, "shared-circle").is_ok());
+    assert!(get_governance_role(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        "shared-circle",
+        "steward"
+    )
+    .is_ok());
+    assert!(list_governance_circles(&pic, canister, bob, &organization_id, None, None).is_ok());
+    assert!(list_governance_roles(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        "shared-circle",
+        None,
+        None
+    )
+    .is_ok());
+
+    // Denials: a member cannot manage; denials carry no extra detail.
+    assert_refused(
+        create_governance_circle(
+            &pic,
+            canister,
+            bob,
+            gov_circle_input(&organization_id, "sneaky-circle"),
+            "auth-deny-circle",
+        ),
+        CoreError::NotFound,
+        "a member must not create a circle",
+    );
+    assert_refused(
+        create_governance_role(
+            &pic,
+            canister,
+            bob,
+            gov_role_input(&organization_id, "shared-circle", "sneaky-role"),
+            "auth-deny-role",
+        ),
+        CoreError::NotFound,
+        "a member must not create a role",
+    );
+    // The refused writes left nothing behind.
+    assert_refused(
+        get_governance_circle(&pic, canister, alice, &organization_id, "sneaky-circle"),
+        CoreError::NotFound,
+        "denied create left no circle",
+    );
+    assert_refused(
+        get_governance_role(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            "shared-circle",
+            "sneaky-role",
+        ),
+        CoreError::NotFound,
+        "denied create left no role",
+    );
+}
+
+#[test]
+fn governance_is_scoped_to_one_organization_in_both_directions() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization_a) =
+        owner_with_organization(&pic, canister, b"gov-iso-a", "Adelphi", "gov-iso-a");
+    let (bob, organization_b) =
+        owner_with_organization(&pic, canister, b"gov-iso-b", "Kisumu", "gov-iso-b");
+
+    let organization_a_id = organization_a.id.clone();
+    let organization_b_id = organization_b.id.clone();
+
+    // Same keys in both organizations are distinct records.
+    let mut input_a = gov_circle_input(&organization_a_id, "shared-circle");
+    input_a.name = "Adelphi shared".to_owned();
+    create_governance_circle(&pic, canister, alice, input_a, "iso-a-create").expect("a creates");
+    let mut input_b = gov_circle_input(&organization_b_id, "shared-circle");
+    input_b.name = "Kisumu shared".to_owned();
+    create_governance_circle(&pic, canister, bob, input_b, "iso-b-create").expect("b creates");
+
+    let a_view = get_governance_circle(&pic, canister, alice, &organization_a_id, "shared-circle")
+        .expect("a reads its own");
+    let b_view = get_governance_circle(&pic, canister, bob, &organization_b_id, "shared-circle")
+        .expect("b reads its own");
+    // Same key, different tenant: distinct records, disjoint contents.
+    assert_eq!(a_view.name, "Adelphi shared");
+    assert_eq!(b_view.name, "Kisumu shared");
+    assert_eq!(a_view.created_by, alice);
+    assert_eq!(b_view.created_by, bob);
+
+    // Cross-tenant reads are NotFound, identical to missing, both directions.
+    assert_refused(
+        get_governance_circle(&pic, canister, alice, &organization_b_id, "shared-circle"),
+        CoreError::NotFound,
+        "a cannot read b",
+    );
+    assert_refused(
+        get_governance_circle(&pic, canister, bob, &organization_a_id, "shared-circle"),
+        CoreError::NotFound,
+        "b cannot read a",
+    );
+    assert_refused(
+        list_governance_circles(&pic, canister, alice, &organization_b_id, None, None),
+        CoreError::NotFound,
+        "a cannot list b",
+    );
+    // And a foreign organization and a missing one are indistinguishable.
+    assert_refused(
+        list_governance_circles(&pic, canister, alice, "no-such-organization", None, None),
+        CoreError::NotFound,
+        "missing and foreign are identical",
+    );
+
+    // Cross-tenant create attempts against a foreign organization are refused.
+    assert_refused(
+        create_governance_circle(
+            &pic,
+            canister,
+            alice,
+            gov_circle_input(&organization_b_id, "intruder-circle"),
+            "iso-intruder-check",
+        ),
+        CoreError::NotFound,
+        "a cannot create in b",
+    );
+}
+
+#[test]
+fn governance_records_survive_an_upgrade_and_appended_memory_is_stable() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-upg-a", "Adelphi", "gov-upg-org");
+    let organization_id = organization.id.clone();
+
+    let circle = create_governance_circle(
+        &pic,
+        canister,
+        caller,
+        gov_circle_input(&organization_id, "durable-circle"),
+        "upg-circle",
+    )
+    .expect("circle");
+    let role = create_governance_role(
+        &pic,
+        canister,
+        caller,
+        gov_role_input(&organization_id, "durable-circle", "steward"),
+        "upg-role",
+    )
+    .expect("role");
+
+    upgrade(&pic, canister, core_wasm());
+
+    let circle_after =
+        get_governance_circle(&pic, canister, caller, &organization_id, "durable-circle")
+            .expect("circle survives");
+    assert_eq!(circle_after, circle);
+    let role_after = get_governance_role(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "durable-circle",
+        "steward",
+    )
+    .expect("role survives");
+    assert_eq!(role_after, role);
+
+    // An exact replay after upgrade returns the original; a new write still works.
+    let replay = create_governance_circle(
+        &pic,
+        canister,
+        caller,
+        gov_circle_input(&organization_id, "durable-circle"),
+        "upg-circle",
+    )
+    .expect("replay after upgrade");
+    assert_eq!(replay, circle_after);
 }

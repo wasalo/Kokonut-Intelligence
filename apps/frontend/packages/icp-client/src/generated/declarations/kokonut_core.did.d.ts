@@ -104,6 +104,20 @@ export interface AuditPage {
   'scanned' : number,
   'entries' : Array<AuditEntry>,
 }
+export interface Circle {
+  'circle_key' : string,
+  'status' : GovernanceCircleStatus,
+  'retired_at_ns' : [] | [bigint],
+  'name' : string,
+  'scope_type' : GovernanceScopeType,
+  'description' : [] | [string],
+  'updated_at_ns' : bigint,
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'parent_circle_key' : [] | [string],
+  'purpose' : string,
+  'scope_id' : [] | [string],
+}
 export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'InvalidInput' : string } |
   { 'NotFound' : null } |
@@ -164,6 +178,56 @@ export interface FirstTimeThroughYieldInput {
 }
 export type FormulaId = { 'LossRatePct' : null } |
   { 'FirstTimeThroughYieldPct' : null };
+export interface GovernanceCircleInput {
+  'circle_key' : string,
+  'name' : string,
+  'scope_type' : GovernanceScopeType,
+  'description' : [] | [string],
+  'parent_circle_key' : [] | [string],
+  'organization_id' : string,
+  'purpose' : string,
+  'scope_id' : [] | [string],
+}
+export interface GovernanceCirclePage {
+  'scanned' : number,
+  'entries' : Array<Circle>,
+  'next_after_circle_key' : [] | [string],
+}
+export type GovernanceCircleStatus = { 'Active' : null } |
+  { 'Suspended' : null } |
+  { 'Draft' : null } |
+  { 'Rejected' : null } |
+  { 'Retired' : null } |
+  { 'Submitted' : null };
+export interface GovernanceRoleInput {
+  'circle_key' : string,
+  'role_key' : string,
+  'effective_until_ns' : [] | [bigint],
+  'effective_from_ns' : [] | [bigint],
+  'name' : string,
+  'organization_id' : string,
+  'purpose' : string,
+}
+export interface GovernanceRolePage {
+  'scanned' : number,
+  'entries' : Array<Role>,
+  'next_after_role_key' : [] | [string],
+}
+export type GovernanceRoleStatus = { 'Active' : null } |
+  { 'Approved' : null } |
+  { 'Suspended' : null } |
+  { 'Draft' : null } |
+  { 'Rejected' : null } |
+  { 'Retired' : null } |
+  { 'Submitted' : null };
+export type GovernanceScopeType = { 'Network' : null } |
+  { 'Farm' : null } |
+  { 'Organization' : null } |
+  { 'Cooperative' : null } |
+  { 'Location' : null } |
+  { 'Initiative' : null } |
+  { 'Decision' : null } |
+  { 'ValueStream' : null };
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -451,6 +515,8 @@ export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
   { 'Err' : CoreError };
+export type ResultCircle = { 'Ok' : Circle } |
+  { 'Err' : CoreError };
 export type ResultEncryptedObservationPayload = {
     'Ok' : EncryptedObservationPayload
   } |
@@ -458,6 +524,10 @@ export type ResultEncryptedObservationPayload = {
 export type ResultFarm = { 'Ok' : Farm } |
   { 'Err' : CoreError };
 export type ResultFarmPage = { 'Ok' : FarmPage } |
+  { 'Err' : CoreError };
+export type ResultGovernanceCirclePage = { 'Ok' : GovernanceCirclePage } |
+  { 'Err' : CoreError };
+export type ResultGovernanceRolePage = { 'Ok' : GovernanceRolePage } |
   { 'Err' : CoreError };
 export type ResultLocation = { 'Ok' : Location } |
   { 'Err' : CoreError };
@@ -501,6 +571,8 @@ export type ResultPublicObservation = { 'Ok' : PublicObservation } |
   { 'Err' : CoreError };
 export type ResultRecoveryPolicy = { 'Ok' : RecoveryPolicy } |
   { 'Err' : CoreError };
+export type ResultRole = { 'Ok' : Role } |
+  { 'Err' : CoreError };
 export type ResultSignedAttestationTransaction = {
     'Ok' : SignedAttestationTransaction
   } |
@@ -509,6 +581,18 @@ export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
   { 'Err' : CoreError };
+export interface Role {
+  'circle_key' : string,
+  'status' : GovernanceRoleStatus,
+  'role_key' : string,
+  'effective_until_ns' : [] | [bigint],
+  'effective_from_ns' : [] | [bigint],
+  'name' : string,
+  'updated_at_ns' : bigint,
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'purpose' : string,
+}
 export interface SignedAttestationTransaction {
   'destination' : string,
   'signature' : string,
@@ -573,6 +657,14 @@ export interface _SERVICE {
     [EncryptedObservationInput, string],
     ResultObservation
   >,
+  'create_governance_circle' : ActorMethod<
+    [GovernanceCircleInput, string],
+    ResultCircle
+  >,
+  'create_governance_role' : ActorMethod<
+    [GovernanceRoleInput, string],
+    ResultRole
+  >,
   'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
   'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
   'create_my_location_with_farm' : ActorMethod<
@@ -602,6 +694,8 @@ export interface _SERVICE {
     ResultAttestationChainConfig
   >,
   'get_attestation_signer' : ActorMethod<[], ResultAttestationSignerView>,
+  'get_governance_circle' : ActorMethod<[string, string], ResultCircle>,
+  'get_governance_role' : ActorMethod<[string, string, string], ResultRole>,
   'get_my_attestation_intent' : ActorMethod<
     [string, string],
     ResultMetricAttestationIntent
@@ -644,6 +738,14 @@ export interface _SERVICE {
   >,
   'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
   'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
+  'list_governance_circles' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultGovernanceCirclePage
+  >,
+  'list_governance_roles' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultGovernanceRolePage
+  >,
   'list_metric_definitions' : ActorMethod<[], ResultMetricDefinitionList>,
   'list_my_attestation_intents' : ActorMethod<
     [string, [] | [string], [] | [number]],
