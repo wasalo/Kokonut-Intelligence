@@ -89,6 +89,8 @@ pub enum AuditSubjectKind {
     Assignment,
     /// A governance authority domain. Appended after Assignment.
     AuthorityDomain,
+    /// A governance tension. Appended after AuthorityDomain.
+    Tension,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -174,6 +176,13 @@ impl AuditSubject {
     pub fn authority_domain(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::AuthorityDomain,
+            id: id.into(),
+        }
+    }
+
+    pub fn tension(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Tension,
             id: id.into(),
         }
     }

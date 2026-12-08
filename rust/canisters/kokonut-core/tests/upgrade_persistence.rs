@@ -10035,3 +10035,436 @@ fn anonymous_callers_cannot_use_governance_assignments_or_domains() {
         other => panic!("anonymous caller must be refused, got {other:?}"),
     }
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #5: durable governance tensions.
+// ---------------------------------------------------------------------------
+
+use kokonut_core::{GovernanceTensionInput, GovernanceTensionPage};
+use kokonut_governance::{Tension, TensionLink, TensionLinkKind, TensionStatus, TensionType};
+
+fn create_governance_tension(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    input: GovernanceTensionInput,
+    key: &str,
+) -> ApiResult<Tension> {
+    let payload = encode_args((input, key.to_owned())).unwrap();
+    update::<ApiResult<Tension>>(pic, canister, caller, "create_governance_tension", payload)
+}
+
+fn get_governance_tension(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    tension_key: &str,
+) -> ApiResult<Tension> {
+    let payload = encode_args((organization_id.to_owned(), tension_key.to_owned())).unwrap();
+    query::<ApiResult<Tension>>(pic, canister, caller, "get_governance_tension", payload)
+}
+
+fn list_governance_tensions(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after_tension_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GovernanceTensionPage> {
+    let payload = encode_args((organization_id.to_owned(), after_tension_key, limit)).unwrap();
+    query::<ApiResult<GovernanceTensionPage>>(
+        pic,
+        canister,
+        caller,
+        "list_governance_tensions",
+        payload,
+    )
+}
+
+fn gov_tension_input(
+    organization_id: &str,
+    tension_key: &str,
+    owner: Principal,
+) -> GovernanceTensionInput {
+    GovernanceTensionInput {
+        organization_id: organization_id.to_owned(),
+        tension_key: tension_key.to_owned(),
+        title: format!("{tension_key} title"),
+        description: Some("a tension between recorded purpose and practice".to_owned()),
+        tension_type: TensionType::Governance,
+        severity: 3,
+        urgency: 4,
+        owner_principal: Some(owner),
+        owner_role_key: None,
+        links: vec![
+            TensionLink {
+                kind: TensionLinkKind::Circle,
+                id: "agri-circle".to_owned(),
+            },
+            TensionLink {
+                kind: TensionLinkKind::Role,
+                id: "steward".to_owned(),
+            },
+        ],
+    }
+}
+
+#[test]
+fn governance_tension_create_read_replay_conflict_validation_and_ownership() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) = owner_with_organization(
+        &pic,
+        canister,
+        b"gov-tension-a",
+        "Adelphi",
+        "gov-tension-org",
+    );
+    let organization_id = organization.id.clone();
+    let owner = user(b"gov-tension-owner");
+
+    let mut input = gov_tension_input(&organization_id, "tension-0001", owner);
+    input.owner_role_key = Some("steward".to_owned()); // role OR principal; both recorded
+
+    let created =
+        create_governance_tension(&pic, canister, caller, input.clone(), "gov-tension-k1")
+            .expect("an owner may create a tension");
+    assert_eq!(created.tension_key, "tension-0001");
+    assert_eq!(created.title, "tension-0001 title");
+    assert_eq!(
+        created.description.as_deref(),
+        Some("a tension between recorded purpose and practice")
+    );
+    assert_eq!(created.tension_type, TensionType::Governance);
+    assert_eq!(created.severity, 3);
+    assert_eq!(created.urgency, 4);
+    assert_eq!(created.status, TensionStatus::Draft);
+    assert_eq!(created.owner_principal, Some(owner));
+    assert_eq!(created.owner_role_key.as_deref(), Some("steward"));
+    assert_eq!(created.links, input.links);
+    assert_eq!(created.deferred_until_ns, None);
+    assert_eq!(created.resolution_summary, None);
+    assert_eq!(created.created_by, caller);
+    assert_eq!(created.created_at_ns, created.updated_at_ns);
+
+    let read_back =
+        get_governance_tension(&pic, canister, caller, &organization_id, "tension-0001")
+            .expect("read back");
+    assert_eq!(read_back, created);
+
+    let replay = create_governance_tension(&pic, canister, caller, input.clone(), "gov-tension-k1")
+        .expect("a replay returns the original");
+    assert_eq!(replay, created);
+
+    let mut changed_owner = input.clone();
+    changed_owner.owner_principal = None;
+    assert_refused(
+        create_governance_tension(&pic, canister, caller, changed_owner, "gov-tension-k1"),
+        CoreError::IdempotencyConflict,
+        "a changed owner under the same key must conflict",
+    );
+    let mut changed_links = input.clone();
+    changed_links.links = Vec::new();
+    assert_refused(
+        create_governance_tension(&pic, canister, caller, changed_links, "gov-tension-k1"),
+        CoreError::IdempotencyConflict,
+        "changed links under the same key must conflict",
+    );
+    assert_refused(
+        create_governance_tension(&pic, canister, caller, input.clone(), "gov-tension-k2"),
+        CoreError::AlreadyExists,
+        "a second create of an existing tension must not overwrite it",
+    );
+
+    // Kernel + canister validation; rejected creates leave nothing behind.
+    let mut bad_severity = gov_tension_input(&organization_id, "tension-bad-sev", owner);
+    bad_severity.severity = 0;
+    assert_invalid_input(
+        create_governance_tension(&pic, canister, caller, bad_severity, "gov-tension-k3"),
+        "severity 0 must be rejected",
+    );
+    let mut bad_urgency = gov_tension_input(&organization_id, "tension-bad-urg", owner);
+    bad_urgency.urgency = 6;
+    assert_invalid_input(
+        create_governance_tension(&pic, canister, caller, bad_urgency, "gov-tension-k4"),
+        "urgency 6 must be rejected",
+    );
+    let mut empty_title = gov_tension_input(&organization_id, "tension-bad-title", owner);
+    empty_title.title = String::new();
+    assert_invalid_input(
+        create_governance_tension(&pic, canister, caller, empty_title, "gov-tension-k5"),
+        "an empty title must be rejected",
+    );
+    let mut empty_link_id = gov_tension_input(&organization_id, "tension-bad-link", owner);
+    empty_link_id.links = vec![TensionLink {
+        kind: TensionLinkKind::Other,
+        id: String::new(),
+    }];
+    assert_invalid_input(
+        create_governance_tension(&pic, canister, caller, empty_link_id, "gov-tension-k6"),
+        "an empty link id must be rejected",
+    );
+    let listed = list_governance_tensions(&pic, canister, caller, &organization_id, None, None)
+        .expect("list");
+    assert_eq!(listed.entries.len(), 1, "rejected creates left nothing");
+}
+
+#[test]
+fn governance_tension_records_owner_or_role_owner_and_ownerless_drafts() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-towner-a", "Adelphi", "gov-towner-org");
+    let organization_id = organization.id.clone();
+
+    // An ownerless *Draft* can exist; *active* ownership requires an owner at
+    // transition time (kernel `has_owner`); nothing else can advance it.
+    let mut no_owner = gov_tension_input(&organization_id, "tension-no-owner", caller);
+    no_owner.owner_principal = None;
+    no_owner.owner_role_key = None;
+    let created_no_owner =
+        create_governance_tension(&pic, canister, caller, no_owner.clone(), "gov-towner-k1")
+            .expect("a draft can be recorded before ownership is assigned");
+    assert!(!created_no_owner.has_owner());
+
+    // A role key alone is sufficient ownership.
+    let mut role_owner = gov_tension_input(&organization_id, "tension-role-owner", caller);
+    role_owner.owner_principal = None;
+    role_owner.owner_role_key = Some("steward".to_owned());
+    let created_role_owner =
+        create_governance_tension(&pic, canister, caller, role_owner.clone(), "gov-towner-k2")
+            .expect("role-owned tension");
+    assert!(created_role_owner.has_owner());
+    assert_eq!(created_role_owner.owner_principal, None);
+    assert_eq!(
+        created_role_owner.owner_role_key.as_deref(),
+        Some("steward")
+    );
+
+    // A principal alone is sufficient ownership.
+    let mut principal_owner =
+        gov_tension_input(&organization_id, "tension-principal-owner", caller);
+    principal_owner.owner_principal = Some(user(b"gov-towner-assignee"));
+    principal_owner.owner_role_key = None;
+    let created_principal_owner = create_governance_tension(
+        &pic,
+        canister,
+        caller,
+        principal_owner.clone(),
+        "gov-towner-k3",
+    )
+    .expect("principal-owned tension");
+    assert!(created_principal_owner.has_owner());
+    assert_eq!(created_principal_owner.owner_role_key, None);
+}
+
+#[test]
+fn governance_tension_pages_through_every_record_exactly_once_in_key_order() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-tpage-a", "Adelphi", "gov-tpage-org");
+    let organization_id = organization.id.clone();
+    let owner = user(b"gov-tpage-owner");
+
+    for tension_key in ["alpha", "bravo", "charlie", "delta", "echo"] {
+        create_governance_tension(
+            &pic,
+            canister,
+            caller,
+            gov_tension_input(&organization_id, tension_key, owner),
+            &format!("tpage-{tension_key}"),
+        )
+        .expect("create tension");
+    }
+
+    let mut seen: Vec<String> = Vec::new();
+    let mut after: Option<String> = None;
+    let mut pages = 0;
+    loop {
+        let page = list_governance_tensions(
+            &pic,
+            canister,
+            caller,
+            &organization_id,
+            after.clone(),
+            Some(2),
+        )
+        .expect("page");
+        pages += 1;
+        for tension in &page.entries {
+            seen.push(tension.tension_key.clone());
+        }
+        match page.next_after_tension_key {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+        assert!(pages <= 4, "paging must not loop");
+    }
+    assert_eq!(
+        seen,
+        vec!["alpha", "bravo", "charlie", "delta", "echo"],
+        "every record exactly once, in key order"
+    );
+}
+
+#[test]
+fn governance_tension_events_are_audited() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-taudit-a", "Adelphi", "gov-taudit-org");
+    let organization_id = organization.id.clone();
+
+    create_governance_tension(
+        &pic,
+        canister,
+        caller,
+        gov_tension_input(&organization_id, "audited-tension", caller),
+        "gov-taudit-create",
+    )
+    .expect("create");
+
+    let audit = organization_audit(&pic, canister, caller, &organization_id, None, Some(50))
+        .expect("audit");
+    let event = audit
+        .entries
+        .iter()
+        .find(|event| event.action == "governance_tension_created")
+        .expect("a governance_tension_created event");
+    assert_eq!(event.subject_kind, "tension");
+    assert_eq!(
+        event.subject_id,
+        format!("{organization_id}/audited-tension")
+    );
+    assert_eq!(event.actor, caller);
+}
+
+#[test]
+fn governance_tension_member_reads_but_cannot_manage_and_denials_reveal_nothing() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-tauth-a", "Adelphi", "gov-tauth-org");
+    let organization_id = organization.id.clone();
+
+    let created = create_governance_tension(
+        &pic,
+        canister,
+        alice,
+        gov_tension_input(&organization_id, "shared-tension", alice),
+        "gov-tauth-create",
+    )
+    .expect("owner creates");
+
+    let bob = user(b"gov-tauth-bob");
+    create_profile(&pic, canister, bob);
+    add_member(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        bob,
+        MembershipRole::Member,
+        "gov-tauth-member",
+    )
+    .expect("grant");
+
+    assert_eq!(
+        get_governance_tension(&pic, canister, bob, &organization_id, "shared-tension")
+            .expect("member reads"),
+        created
+    );
+    assert!(list_governance_tensions(&pic, canister, bob, &organization_id, None, None).is_ok());
+    assert_refused(
+        create_governance_tension(
+            &pic,
+            canister,
+            bob,
+            gov_tension_input(&organization_id, "sneaky-tension", bob),
+            "gov-tauth-sneaky",
+        ),
+        CoreError::NotFound,
+        "a member must not create a tension",
+    );
+    assert_refused(
+        get_governance_tension(&pic, canister, alice, &organization_id, "sneaky-tension"),
+        CoreError::NotFound,
+        "denied create left nothing",
+    );
+}
+
+#[test]
+fn governance_tension_is_scoped_to_one_organization_in_both_directions() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization_a) =
+        owner_with_organization(&pic, canister, b"gov-tiso-a", "Adelphi", "gov-tiso-a");
+    let (bob, organization_b) =
+        owner_with_organization(&pic, canister, b"gov-tiso-b", "Kisumu", "gov-tiso-b");
+    let organization_a_id = organization_a.id.clone();
+    let organization_b_id = organization_b.id.clone();
+
+    create_governance_tension(
+        &pic,
+        canister,
+        alice,
+        gov_tension_input(&organization_a_id, "shared-tension", alice),
+        "gov-tiso-a-create",
+    )
+    .expect("a creates");
+
+    assert_refused(
+        get_governance_tension(&pic, canister, bob, &organization_a_id, "shared-tension"),
+        CoreError::NotFound,
+        "bob cannot read a",
+    );
+    assert_refused(
+        list_governance_tensions(&pic, canister, alice, &organization_b_id, None, None),
+        CoreError::NotFound,
+        "a cannot list b",
+    );
+    assert_refused(
+        list_governance_tensions(&pic, canister, alice, "no-such-organization", None, None),
+        CoreError::NotFound,
+        "missing and foreign are identical",
+    );
+    assert_refused(
+        create_governance_tension(
+            &pic,
+            canister,
+            bob,
+            gov_tension_input(&organization_a_id, "intruder", bob),
+            "gov-tiso-intruder",
+        ),
+        CoreError::NotFound,
+        "bob cannot create in a",
+    );
+}
+
+#[test]
+fn governance_tension_survives_an_upgrade_and_exact_replay_returns_the_original() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-tupg-a", "Adelphi", "gov-tupg-org");
+    let organization_id = organization.id.clone();
+
+    let input = gov_tension_input(&organization_id, "durable-tension", caller);
+    let created =
+        create_governance_tension(&pic, canister, caller, input.clone(), "gov-tupg-create")
+            .expect("create");
+
+    upgrade(&pic, canister, core_wasm());
+
+    let read_after =
+        get_governance_tension(&pic, canister, caller, &organization_id, "durable-tension")
+            .expect("survives upgrade");
+    assert_eq!(read_after, created);
+    let replay =
+        create_governance_tension(&pic, canister, caller, input.clone(), "gov-tupg-create")
+            .expect("replay after upgrade");
+    assert_eq!(replay, created);
+}

@@ -298,6 +298,23 @@ export type GovernanceScopeType = { 'Network' : null } |
   { 'Initiative' : null } |
   { 'Decision' : null } |
   { 'ValueStream' : null };
+export interface GovernanceTensionInput {
+  'title' : string,
+  'urgency' : number,
+  'description' : [] | [string],
+  'links' : Array<TensionLink>,
+  'tension_type' : TensionType,
+  'tension_key' : string,
+  'severity' : number,
+  'organization_id' : string,
+  'owner_principal' : [] | [Principal],
+  'owner_role_key' : [] | [string],
+}
+export interface GovernanceTensionPage {
+  'scanned' : number,
+  'next_after_tension_key' : [] | [string],
+  'entries' : Array<Tension>,
+}
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -614,6 +631,8 @@ export type ResultGovernanceCirclePage = { 'Ok' : GovernanceCirclePage } |
   { 'Err' : CoreError };
 export type ResultGovernanceRolePage = { 'Ok' : GovernanceRolePage } |
   { 'Err' : CoreError };
+export type ResultGovernanceTensionPage = { 'Ok' : GovernanceTensionPage } |
+  { 'Err' : CoreError };
 export type ResultLocation = { 'Ok' : Location } |
   { 'Err' : CoreError };
 export type ResultLocationFarmSetup = { 'Ok' : LocationFarmSetup } |
@@ -662,6 +681,8 @@ export type ResultSignedAttestationTransaction = {
     'Ok' : SignedAttestationTransaction
   } |
   { 'Err' : CoreError };
+export type ResultTension = { 'Ok' : Tension } |
+  { 'Err' : CoreError };
 export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
@@ -704,6 +725,44 @@ export interface StorageState {
   'first_supported_version' : number,
   'migration_target_version' : number,
 }
+export interface Tension {
+  'status' : TensionStatus,
+  'title' : string,
+  'urgency' : number,
+  'resolution_summary' : [] | [string],
+  'description' : [] | [string],
+  'updated_at_ns' : bigint,
+  'created_by' : Principal,
+  'links' : Array<TensionLink>,
+  'created_at_ns' : bigint,
+  'tension_type' : TensionType,
+  'deferred_until_ns' : [] | [bigint],
+  'tension_key' : string,
+  'severity' : number,
+  'owner_principal' : [] | [Principal],
+  'owner_role_key' : [] | [string],
+}
+export interface TensionLink { 'id' : string, 'kind' : TensionLinkKind }
+export type TensionLinkKind = { 'AuthorityDomain' : null } |
+  { 'Assignment' : null } |
+  { 'Role' : null } |
+  { 'Circle' : null } |
+  { 'Tension' : null } |
+  { 'Other' : null };
+export type TensionStatus = { 'Closed' : null } |
+  { 'Draft' : null } |
+  { 'Rejected' : null } |
+  { 'Submitted' : null } |
+  { 'Deferred' : null } |
+  { 'InProgress' : null } |
+  { 'Resolved' : null } |
+  { 'Triaged' : null };
+export type TensionType = { 'Technical' : null } |
+  { 'Operational' : null } |
+  { 'Governance' : null } |
+  { 'Other' : null } |
+  { 'Interpersonal' : null } |
+  { 'Resource' : null };
 export interface VetKeyConfig {
   'production_mode' : boolean,
   'max_cycles_per_window' : bigint,
@@ -762,6 +821,10 @@ export interface _SERVICE {
     [GovernanceRoleInput, string],
     ResultRole
   >,
+  'create_governance_tension' : ActorMethod<
+    [GovernanceTensionInput, string],
+    ResultTension
+  >,
   'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
   'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
   'create_my_location_with_farm' : ActorMethod<
@@ -798,6 +861,7 @@ export interface _SERVICE {
   >,
   'get_governance_circle' : ActorMethod<[string, string], ResultCircle>,
   'get_governance_role' : ActorMethod<[string, string, string], ResultRole>,
+  'get_governance_tension' : ActorMethod<[string, string], ResultTension>,
   'get_my_attestation_intent' : ActorMethod<
     [string, string],
     ResultMetricAttestationIntent
@@ -855,6 +919,10 @@ export interface _SERVICE {
   'list_governance_roles' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
     ResultGovernanceRolePage
+  >,
+  'list_governance_tensions' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultGovernanceTensionPage
   >,
   'list_metric_definitions' : ActorMethod<[], ResultMetricDefinitionList>,
   'list_my_attestation_intents' : ActorMethod<

@@ -817,6 +817,361 @@ impl AuthorityDomain {
     }
 }
 
+/// Closed tension types. Free-form tension labels are not authority; this
+/// vocabulary keeps governance triage bounded and deterministic.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum TensionType {
+    Operational,
+    Governance,
+    Technical,
+    Interpersonal,
+    Resource,
+    Other,
+}
+
+impl TensionType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Operational => "operational",
+            Self::Governance => "governance",
+            Self::Technical => "technical",
+            Self::Interpersonal => "interpersonal",
+            Self::Resource => "resource",
+            Self::Other => "other",
+        }
+    }
+}
+
+/// Closed link kinds. Tension links are bounded child records; a link's `id`
+/// references an existing governance record key inside the same organization
+/// where one exists, but creation does not require proposal kinds not yet in
+/// scope.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum TensionLinkKind {
+    Circle,
+    Role,
+    Assignment,
+    AuthorityDomain,
+    Tension,
+    Other,
+}
+
+impl TensionLinkKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Circle => "circle",
+            Self::Role => "role",
+            Self::Assignment => "assignment",
+            Self::AuthorityDomain => "authority_domain",
+            Self::Tension => "tension",
+            Self::Other => "other",
+        }
+    }
+}
+
+/// One bounded link from a tension to a related record or context.
+#[derive(Clone, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub struct TensionLink {
+    pub kind: TensionLinkKind,
+    pub id: String,
+}
+
+/// Tension lifecycle: `Draft -> Submitted -> Triaged -> InProgress ->
+/// Resolved/Closed`, plus `Deferred` and `Rejected`. `Resolved`/`Closed`
+/// require a resolution summary; `Deferred` requires `deferred_until_ns`;
+/// active work requires an identified owner.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub enum TensionStatus {
+    Draft,
+    Submitted,
+    Triaged,
+    InProgress,
+    Resolved,
+    Closed,
+    Deferred,
+    Rejected,
+}
+
+impl TensionStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Submitted => "submitted",
+            Self::Triaged => "triaged",
+            Self::InProgress => "in_progress",
+            Self::Resolved => "resolved",
+            Self::Closed => "closed",
+            Self::Deferred => "deferred",
+            Self::Rejected => "rejected",
+        }
+    }
+}
+
+/// A bounded governance tension.
+#[derive(Clone, Debug, Eq, PartialEq, candid::CandidType, Serialize, Deserialize)]
+pub struct Tension {
+    pub tension_key: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub tension_type: TensionType,
+    /// Bounded severity, 1–5.
+    pub severity: u8,
+    /// Bounded urgency, 1–5.
+    pub urgency: u8,
+    pub status: TensionStatus,
+    pub owner_principal: Option<Principal>,
+    pub owner_role_key: Option<String>,
+    pub links: Vec<TensionLink>,
+    pub deferred_until_ns: Option<u64>,
+    pub resolution_summary: Option<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+impl Tension {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        tension_key: impl Into<String>,
+        title: impl Into<String>,
+        description: Option<String>,
+        tension_type: TensionType,
+        severity: u8,
+        urgency: u8,
+        owner_principal: Option<Principal>,
+        owner_role_key: Option<String>,
+        created_by: Principal,
+        created_at_ns: u64,
+        links: Vec<TensionLink>,
+    ) -> Result<Self, GovernanceError> {
+        let tension_key = bounded(&tension_key.into(), "tension_key", MAX_KEY_BYTES, false)?;
+        let title = bounded(&title.into(), "title", MAX_NAME_BYTES, false)?;
+        let description = bounded_optional(description, "description", MAX_TEXT_BYTES)?;
+        if !(1..=5).contains(&severity) {
+            return Err(GovernanceError::InvalidInput(
+                "severity must be between 1 and 5".to_owned(),
+            ));
+        }
+        if !(1..=5).contains(&urgency) {
+            return Err(GovernanceError::InvalidInput(
+                "urgency must be between 1 and 5".to_owned(),
+            ));
+        }
+        let owner_principal = owner_principal
+            .map(|principal| bounded_principal(principal, "owner_principal"))
+            .transpose()?;
+        let owner_role_key = bounded_optional(owner_role_key, "owner_role_key", MAX_KEY_BYTES)?;
+        let created_by = bounded_principal(created_by, "created_by")?;
+        if links.len() > MAX_LIST_LIMIT {
+            return Err(GovernanceError::InvalidInput(
+                "too many tension links".to_owned(),
+            ));
+        }
+        let mut checked_links = Vec::with_capacity(links.len());
+        for link in links {
+            checked_links.push(TensionLink {
+                kind: link.kind,
+                id: bounded(&link.id, "link id", MAX_KEY_BYTES, false)?,
+            });
+        }
+
+        Ok(Self {
+            tension_key,
+            title,
+            description,
+            tension_type,
+            severity,
+            urgency,
+            status: TensionStatus::Draft,
+            owner_principal,
+            owner_role_key,
+            links: checked_links,
+            deferred_until_ns: None,
+            resolution_summary: None,
+            created_by,
+            created_at_ns,
+            updated_at_ns: created_at_ns,
+        })
+    }
+
+    pub fn status(&self) -> TensionStatus {
+        self.status
+    }
+
+    /// An active tension requires an identified owner: a principal or a
+    /// (non-empty) role key.
+    pub fn has_owner(&self) -> bool {
+        self.owner_principal.is_some()
+            || self
+                .owner_role_key
+                .as_deref()
+                .is_some_and(|value| !value.is_empty())
+    }
+
+    fn step(
+        &mut self,
+        to: TensionStatus,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        actor.require_human()?;
+        assert_reason(reason)?;
+        let from = self.status;
+        if !Tension::transition_allowed(from, to) {
+            return Err(GovernanceError::InvalidTransition {
+                from: from.as_str(),
+                to: to.as_str(),
+            });
+        }
+        // Ownership invariant: anything past `Draft`/`Rejected` needs a
+        // recorded owner; nothing can act on an ownerless active tension.
+        if !matches!(to, TensionStatus::Rejected) && !self.has_owner() {
+            return Err(GovernanceError::InvalidInput(
+                "active tension ownership requires a role or principal owner".to_owned(),
+            ));
+        }
+        self.status = to;
+        self.updated_at_ns = now_ns;
+        Ok(())
+    }
+
+    fn transition_allowed(from: TensionStatus, to: TensionStatus) -> bool {
+        matches!(
+            (from, to),
+            (TensionStatus::Draft, TensionStatus::Submitted)
+                | (TensionStatus::Submitted, TensionStatus::Triaged)
+                | (TensionStatus::Submitted, TensionStatus::Deferred)
+                | (TensionStatus::Submitted, TensionStatus::Rejected)
+                | (TensionStatus::Triaged, TensionStatus::InProgress)
+                | (TensionStatus::Triaged, TensionStatus::Deferred)
+                | (TensionStatus::Triaged, TensionStatus::Rejected)
+                | (TensionStatus::InProgress, TensionStatus::Resolved)
+                | (TensionStatus::InProgress, TensionStatus::Closed)
+                | (TensionStatus::InProgress, TensionStatus::Deferred)
+                | (TensionStatus::InProgress, TensionStatus::Rejected)
+                | (TensionStatus::Deferred, TensionStatus::Triaged)
+                | (TensionStatus::Deferred, TensionStatus::InProgress)
+                | (TensionStatus::Deferred, TensionStatus::Rejected)
+        )
+    }
+
+    /// `Draft -> Submitted`.
+    pub fn submit(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        self.step(TensionStatus::Submitted, actor, now_ns, reason)
+    }
+
+    /// `Submitted -> Triaged`.
+    pub fn triage(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        self.step(TensionStatus::Triaged, actor, now_ns, reason)
+    }
+
+    /// `Triaged -> InProgress`.
+    pub fn start(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        self.step(TensionStatus::InProgress, actor, now_ns, reason)
+    }
+
+    /// `InProgress -> Resolved`, with a bounded resolution summary.
+    pub fn resolve(
+        &mut self,
+        actor: &ActorContext,
+        resolution_summary: &str,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        let summary = bounded(
+            resolution_summary,
+            "resolution_summary",
+            MAX_TEXT_BYTES,
+            false,
+        )?;
+        self.step(TensionStatus::Resolved, actor, now_ns, reason)?;
+        self.resolution_summary = Some(summary);
+        Ok(())
+    }
+
+    /// `InProgress -> Closed`, with a bounded resolution summary.
+    pub fn close(
+        &mut self,
+        actor: &ActorContext,
+        resolution_summary: &str,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        let summary = bounded(
+            resolution_summary,
+            "resolution_summary",
+            MAX_TEXT_BYTES,
+            false,
+        )?;
+        self.step(TensionStatus::Closed, actor, now_ns, reason)?;
+        self.resolution_summary = Some(summary);
+        Ok(())
+    }
+
+    /// `{Submitted, Triaged, InProgress} -> Deferred`, with `deferred_until`.
+    pub fn defer(
+        &mut self,
+        actor: &ActorContext,
+        deferred_until_ns: u64,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        if deferred_until_ns <= now_ns {
+            return Err(GovernanceError::InvalidInput(
+                "deferred_until must be in the future".to_owned(),
+            ));
+        }
+        self.step(TensionStatus::Deferred, actor, now_ns, reason)?;
+        self.deferred_until_ns = Some(deferred_until_ns);
+        Ok(())
+    }
+
+    /// `Deferred -> Triaged`, provided the deferred-until time has passed.
+    pub fn undefer(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        if let Some(deferred_until_ns) = self.deferred_until_ns {
+            if deferred_until_ns > now_ns {
+                return Err(GovernanceError::InvalidInput(
+                    "deferred-until time has not passed".to_owned(),
+                ));
+            }
+        }
+        self.step(TensionStatus::Triaged, actor, now_ns, reason)?;
+        self.deferred_until_ns = None;
+        Ok(())
+    }
+
+    /// `-> Rejected`.
+    pub fn reject(
+        &mut self,
+        actor: &ActorContext,
+        now_ns: u64,
+        reason: &str,
+    ) -> Result<(), GovernanceError> {
+        self.step(TensionStatus::Rejected, actor, now_ns, reason)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1048,5 +1403,315 @@ mod tests {
 
         domain.retire(&human(1), now(), "retire domain").unwrap();
         assert_eq!(domain.status(), AuthorityDomainStatus::Retired);
+    }
+
+    // --- Tension -------------------------------------------------------------
+
+    fn tension_fixture(
+        owner_principal: Option<Principal>,
+        owner_role_key: Option<String>,
+    ) -> Tension {
+        Tension::new(
+            "tension-0000000000001",
+            "Circle purpose is stale",
+            Some("The stated purpose no longer matches practice.".to_owned()),
+            TensionType::Governance,
+            3,
+            4,
+            owner_principal,
+            owner_role_key,
+            Principal::from_slice(&[9]),
+            now(),
+            vec![TensionLink {
+                kind: TensionLinkKind::Circle,
+                id: "circle-0000000000001".to_owned(),
+            }],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn tension_validation_bounds_severity_urgency_keys_and_links() {
+        let created_by = Principal::from_slice(&[1]);
+        let base = || {
+            Tension::new(
+                "t1",
+                "title",
+                None,
+                TensionType::Operational,
+                3,
+                3,
+                None,
+                None,
+                created_by,
+                now(),
+                Vec::new(),
+            )
+        };
+        assert!(base().is_ok());
+        assert!(matches!(
+            Tension::new(
+                "t1",
+                "title",
+                None,
+                TensionType::Operational,
+                0,
+                3,
+                None,
+                None,
+                created_by,
+                now(),
+                Vec::new()
+            ),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            Tension::new(
+                "t1",
+                "title",
+                None,
+                TensionType::Operational,
+                3,
+                6,
+                None,
+                None,
+                created_by,
+                now(),
+                Vec::new()
+            ),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            Tension::new(
+                "",
+                "title",
+                None,
+                TensionType::Operational,
+                3,
+                3,
+                None,
+                None,
+                created_by,
+                now(),
+                Vec::new()
+            ),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            Tension::new(
+                "t1",
+                "",
+                None,
+                TensionType::Operational,
+                3,
+                3,
+                None,
+                None,
+                created_by,
+                now(),
+                Vec::new()
+            ),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        let mut too_many_links = Vec::new();
+        for _ in 0..MAX_LIST_LIMIT + 1 {
+            too_many_links.push(TensionLink {
+                kind: TensionLinkKind::Other,
+                id: "x".to_owned(),
+            });
+        }
+        assert!(matches!(
+            Tension::new(
+                "t1",
+                "title",
+                None,
+                TensionType::Operational,
+                3,
+                3,
+                None,
+                None,
+                created_by,
+                now(),
+                too_many_links
+            ),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+    }
+
+    #[test]
+    fn tension_lifecycle_happy_path_and_transition_refusals() {
+        let actor = human(1);
+        let mut tension = tension_fixture(Some(Principal::from_slice(&[2])), None);
+
+        assert_eq!(tension.status(), TensionStatus::Draft);
+        // Illegal jumps are refused without state change.
+        let before = tension.clone();
+        assert!(matches!(
+            tension.triage(&actor, now(), "skip submission"),
+            Err(GovernanceError::InvalidTransition { .. })
+        ));
+        assert_eq!(tension, before);
+
+        tension.submit(&actor, now(), "submit").unwrap();
+        assert_eq!(tension.status(), TensionStatus::Submitted);
+        tension.triage(&actor, now(), "triage").unwrap();
+        assert_eq!(tension.status(), TensionStatus::Triaged);
+        tension.start(&actor, now(), "start").unwrap();
+        assert_eq!(tension.status(), TensionStatus::InProgress);
+        tension
+            .resolve(&actor, "Purpose clarified and adopted.", now(), "resolve")
+            .unwrap();
+        assert_eq!(tension.status(), TensionStatus::Resolved);
+        assert_eq!(
+            tension.resolution_summary.as_deref(),
+            Some("Purpose clarified and adopted.")
+        );
+        // Terminal states do not move.
+        assert!(tension.submit(&actor, now(), "reopen").is_err());
+    }
+
+    #[test]
+    fn active_tension_ownership_requires_a_role_or_principal_owner() {
+        let actor = human(1);
+
+        // No owner at all: cannot advance.
+        let mut no_owner = tension_fixture(None, None);
+        assert!(!no_owner.has_owner());
+        assert!(matches!(
+            no_owner.submit(&actor, now(), "submit"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+
+        // Empty role key is not an owner. (Construction rejects it; this
+        // exercises `has_owner`'s own guard.)
+        let mut empty_role = tension_fixture(None, None);
+        empty_role.owner_role_key = Some(String::new());
+        assert!(!empty_role.has_owner());
+        assert!(empty_role.submit(&actor, now(), "submit").is_err());
+
+        // A role owner alone suffices.
+        let mut role_owner = tension_fixture(None, Some("steward".to_owned()));
+        assert!(role_owner.has_owner());
+        role_owner.submit(&actor, now(), "submit").unwrap();
+
+        // A principal owner alone suffices.
+        let mut principal_owner = tension_fixture(Some(Principal::from_slice(&[3])), None);
+        assert!(principal_owner.has_owner());
+        principal_owner.submit(&actor, now(), "submit").unwrap();
+
+        // Anonymous cannot be an owner.
+        assert!(matches!(
+            Tension::new(
+                "t1",
+                "title",
+                None,
+                TensionType::Operational,
+                3,
+                3,
+                Some(Principal::anonymous()),
+                None,
+                Principal::from_slice(&[1]),
+                now(),
+                Vec::new(),
+            ),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+    }
+
+    #[test]
+    fn deferral_requires_a_deferred_until_time_and_blocks_until_it_passes() {
+        let actor = human(1);
+        let mut tension = tension_fixture(Some(Principal::from_slice(&[2])), None);
+        let created = now();
+
+        tension.submit(&actor, created, "submit").unwrap();
+        tension.triage(&actor, created, "triage").unwrap();
+
+        // deferred_until must be in the future.
+        assert!(matches!(
+            tension.defer(&actor, created, created, "defer"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            tension.defer(&actor, created + 1, created + 5, "defer with past until"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        // Failed attempts leave the tension un-deferred.
+        assert_eq!(tension.status(), TensionStatus::Triaged);
+        assert_eq!(tension.deferred_until_ns, None);
+
+        let deferred_until = created + 1_000;
+        tension
+            .defer(&actor, deferred_until, created + 1, "defer")
+            .unwrap();
+        assert_eq!(tension.status(), TensionStatus::Deferred);
+        assert_eq!(tension.deferred_until_ns, Some(deferred_until));
+
+        // Cannot un-defer before the deferred-until time.
+        assert!(matches!(
+            tension.undefer(&actor, created + 500, "too early"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        tension.undefer(&actor, deferred_until + 1, "due").unwrap();
+        assert_eq!(tension.status(), TensionStatus::Triaged);
+        assert_eq!(tension.deferred_until_ns, None);
+    }
+
+    #[test]
+    fn resolved_and_closed_require_a_resolution_summary() {
+        let actor = human(1);
+
+        let mut resolved = tension_fixture(Some(Principal::from_slice(&[2])), None);
+        resolved.submit(&actor, now(), "submit").unwrap();
+        resolved.triage(&actor, now(), "triage").unwrap();
+        resolved.start(&actor, now(), "start").unwrap();
+        assert!(matches!(
+            resolved.resolve(&actor, "", now(), "resolve"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert_eq!(resolved.status(), TensionStatus::InProgress);
+        assert_eq!(resolved.resolution_summary, None);
+
+        let mut closed = tension_fixture(Some(Principal::from_slice(&[2])), None);
+        closed.submit(&actor, now(), "submit").unwrap();
+        closed.triage(&actor, now(), "triage").unwrap();
+        closed.start(&actor, now(), "start").unwrap();
+        assert!(matches!(
+            closed.close(&actor, "", now(), "close"),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert_eq!(closed.status(), TensionStatus::InProgress);
+
+        closed
+            .close(&actor, "No change needed.", now(), "close")
+            .unwrap();
+        assert_eq!(closed.status(), TensionStatus::Closed);
+        assert_eq!(
+            closed.resolution_summary.as_deref(),
+            Some("No change needed.")
+        );
+    }
+
+    #[test]
+    fn rejection_requires_a_reason_and_a_legal_transition() {
+        let actor = human(1);
+
+        let mut tension = tension_fixture(Some(Principal::from_slice(&[2])), None);
+        tension.submit(&actor, now(), "submit").unwrap();
+        assert!(matches!(
+            tension.reject(&actor, now(), ""),
+            Err(GovernanceError::InvalidInput(_))
+        ));
+        assert_eq!(tension.status(), TensionStatus::Submitted);
+        tension.reject(&actor, now(), "not actionable").unwrap();
+        assert_eq!(tension.status(), TensionStatus::Rejected);
+
+        // Rejected does not require an owner on its own, but the transition
+        // into it from `Draft` is not on the lifecycle table.
+        let mut unsubmitted = tension_fixture(None, None);
+        assert!(matches!(
+            unsubmitted.reject(&actor, now(), "drop"),
+            Err(GovernanceError::InvalidTransition { .. })
+        ));
     }
 }
