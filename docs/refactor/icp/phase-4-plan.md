@@ -115,7 +115,8 @@ existing maps. The intent PR records the exact IDs. The expected allocation is:
 |---|---|
 | 27 | Attestation intents |
 | 28 | Chain/EAS/schema/signer configuration |
-| 29 | Signer/submission coordination state |
+| 29 | Threshold-ECDSA signer identity and pending-intent marker |
+| 30 | Signed transaction records |
 
 Intent ids are content-addressed as `attestation-<claim_digest>`, so the
 implementation needs no counter map. A second request for the same metric and
@@ -232,7 +233,8 @@ storage and signing changes carry their own test evidence.
 | 2 | `feat/icp-publisher-capability` — authorization only | Owner allow, member/anonymous/foreign/cross-tenant denial with positive controls; no attestation storage |
 | 3 | `feat/icp-attestation-intents` — durable approved intents | Stable ID 27, 54 service methods, 78 PocketIC tests; content-addressed ids, eligibility, publisher/reviewer separation, exact replay/conflict, private reads, audit and upgrade persistence |
 | 4 | `feat/icp-celo-rpc-config` — custom Celo RPC read path | Stable ID 28, 57 service methods, 81 PocketIC tests; controller-only config, no-secret validation, chain/code/schema/resolver verification, all RPC result variants, deterministic mock-canister tests; no signing |
-| 5 | `feat/icp-threshold-attestation-signer` — ECDSA address and exact transaction signing | PocketIC test key, signature/address verification, fixed derivation, no arbitrary signing, signed bytes/hash persisted before send |
+| 5a | `feat/icp-attestation-signer-address` — threshold-ECDSA identity and address | Stable ID 29, 58 service methods, 83 PocketIC tests; verified-chain/controller gating, fixed derivation path, cached address/public key, upgrade persistence |
+| 5b | `feat/icp-attestation-transaction-signing` — exact EIP-1559 transaction signing | Stable ID 30, controller-provided gas/fee bounds, pending nonce read, signature/recovery verification, no broadcast, signed bytes/hash persisted before send |
 | 6 | `feat/icp-attestation-reconciliation` — submit and finality workflow | Mock success/failure/inconsistent/duplicate/ambiguous/reorg paths, one nonce lineage, upgrade recovery, no false `Confirmed` |
 | 7 | `feat/icp-attestation-screen` — typed client and proof UI | Metric-screen attestation controls, publisher separation, pending/confirmed/failed states, public proof verification, Vitest and Orca pass |
 | 8 | `chore/icp-attestation-budgets` — execution and storage evidence | Payload/signature/submit/reconcile instruction and cycle measurements, stable-page growth, bounded RPC/response/transaction sizes |

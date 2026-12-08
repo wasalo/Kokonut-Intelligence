@@ -90,6 +90,15 @@ export interface AttestationChainConfigInput {
     evm_rpc_canister: Principal;
     resolver_address: string;
 }
+export interface AttestationSignerView {
+    public_key: Uint8Array;
+    derivation_path: Array<Uint8Array>;
+    updated_at_ns: bigint;
+    chain_id: bigint;
+    address: string;
+    key_name: string;
+    pending_intent_id?: string;
+}
 export interface AuditEntry {
     action: string;
     actor: Principal;
@@ -447,6 +456,13 @@ export type ResultAttestationChainConfig = {
     __kind__: "Err";
     Err: CoreError;
 };
+export type ResultAttestationSignerView = {
+    __kind__: "Ok";
+    Ok: AttestationSignerView;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+};
 export type ResultAuditPage = {
     __kind__: "Ok";
     Ok: AuditPage;
@@ -704,6 +720,7 @@ export interface kokonut_coreInterface {
     derive_observation_payload_key_for_upload(arg0: string, arg1: string, arg2: Uint8Array): Promise<ResultBlob>;
     derive_recovery_payload_key(arg0: string, arg1: string, arg2: Uint8Array): Promise<ResultBlob>;
     get_attestation_chain_config(): Promise<ResultAttestationChainConfig>;
+    get_attestation_signer(): Promise<ResultAttestationSignerView>;
     get_my_attestation_intent(arg0: string, arg1: string): Promise<ResultMetricAttestationIntent>;
     get_my_encrypted_observation_payload(arg0: string, arg1: string): Promise<ResultEncryptedObservationPayload>;
     get_my_farm(arg0: string, arg1: string): Promise<ResultFarm>;
@@ -745,7 +762,7 @@ export interface kokonut_coreInterface {
     verify_observation(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultObservation>;
     whoami(): Promise<Principal>;
 }
-import type { AttestationChainConfig as _AttestationChainConfig, AttestationIntentStatus as _AttestationIntentStatus, AuditEntry as _AuditEntry, AuditPage as _AuditPage, CoreError as _CoreError, EncryptedObservationInput as _EncryptedObservationInput, EncryptedObservationPayload as _EncryptedObservationPayload, Farm as _Farm, FarmPage as _FarmPage, FarmSetupInput as _FarmSetupInput, FirstTimeThroughYieldInput as _FirstTimeThroughYieldInput, FormulaId as _FormulaId, Location as _Location, LocationFarmSetup as _LocationFarmSetup, LocationFarmSetupInput as _LocationFarmSetupInput, LocationInput as _LocationInput, LocationPage as _LocationPage, LossRateInput as _LossRateInput, Membership as _Membership, MembershipPage as _MembershipPage, MembershipRole as _MembershipRole, MetricAttestationIntent as _MetricAttestationIntent, MetricAttestationIntentPage as _MetricAttestationIntentPage, MetricComputationRequest as _MetricComputationRequest, MetricDefinition as _MetricDefinition, MetricInput as _MetricInput, MetricInputPayload as _MetricInputPayload, MetricUnit as _MetricUnit, MetricValue as _MetricValue, MetricValuePage as _MetricValuePage, MetricValueStatus as _MetricValueStatus, Observation as _Observation, ObservationInput as _ObservationInput, ObservationPage as _ObservationPage, ObservationRework as _ObservationRework, ObservationStatus as _ObservationStatus, Organization as _Organization, OrganizationPage as _OrganizationPage, Profile as _Profile, PublicMetricValue as _PublicMetricValue, PublicObservation as _PublicObservation, RecoveryPolicy as _RecoveryPolicy, ResultAttestationChainConfig as _ResultAttestationChainConfig, ResultAuditPage as _ResultAuditPage, ResultBlob as _ResultBlob, ResultEncryptedObservationPayload as _ResultEncryptedObservationPayload, ResultFarm as _ResultFarm, ResultFarmPage as _ResultFarmPage, ResultLocation as _ResultLocation, ResultLocationFarmSetup as _ResultLocationFarmSetup, ResultLocationPage as _ResultLocationPage, ResultMembership as _ResultMembership, ResultMembershipPage as _ResultMembershipPage, ResultMetricAttestationIntent as _ResultMetricAttestationIntent, ResultMetricAttestationIntentPage as _ResultMetricAttestationIntentPage, ResultMetricDefinition as _ResultMetricDefinition, ResultMetricDefinitionList as _ResultMetricDefinitionList, ResultMetricValue as _ResultMetricValue, ResultMetricValuePage as _ResultMetricValuePage, ResultObservation as _ResultObservation, ResultObservationPage as _ResultObservationPage, ResultObservationRework as _ResultObservationRework, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultProfile as _ResultProfile, ResultPublicMetricValue as _ResultPublicMetricValue, ResultPublicObservation as _ResultPublicObservation, ResultRecoveryPolicy as _ResultRecoveryPolicy, ResultVetKeyConfig as _ResultVetKeyConfig, ResultVetKeyPolicy as _ResultVetKeyPolicy, SourceRecordRef as _SourceRecordRef, StorageState as _StorageState, VetKeyConfig as _VetKeyConfig, VetKeyPolicyView as _VetKeyPolicyView } from "./declarations/kokonut_core.did";
+import type { AttestationChainConfig as _AttestationChainConfig, AttestationIntentStatus as _AttestationIntentStatus, AttestationSignerView as _AttestationSignerView, AuditEntry as _AuditEntry, AuditPage as _AuditPage, CoreError as _CoreError, EncryptedObservationInput as _EncryptedObservationInput, EncryptedObservationPayload as _EncryptedObservationPayload, Farm as _Farm, FarmPage as _FarmPage, FarmSetupInput as _FarmSetupInput, FirstTimeThroughYieldInput as _FirstTimeThroughYieldInput, FormulaId as _FormulaId, Location as _Location, LocationFarmSetup as _LocationFarmSetup, LocationFarmSetupInput as _LocationFarmSetupInput, LocationInput as _LocationInput, LocationPage as _LocationPage, LossRateInput as _LossRateInput, Membership as _Membership, MembershipPage as _MembershipPage, MembershipRole as _MembershipRole, MetricAttestationIntent as _MetricAttestationIntent, MetricAttestationIntentPage as _MetricAttestationIntentPage, MetricComputationRequest as _MetricComputationRequest, MetricDefinition as _MetricDefinition, MetricInput as _MetricInput, MetricInputPayload as _MetricInputPayload, MetricUnit as _MetricUnit, MetricValue as _MetricValue, MetricValuePage as _MetricValuePage, MetricValueStatus as _MetricValueStatus, Observation as _Observation, ObservationInput as _ObservationInput, ObservationPage as _ObservationPage, ObservationRework as _ObservationRework, ObservationStatus as _ObservationStatus, Organization as _Organization, OrganizationPage as _OrganizationPage, Profile as _Profile, PublicMetricValue as _PublicMetricValue, PublicObservation as _PublicObservation, RecoveryPolicy as _RecoveryPolicy, ResultAttestationChainConfig as _ResultAttestationChainConfig, ResultAttestationSignerView as _ResultAttestationSignerView, ResultAuditPage as _ResultAuditPage, ResultBlob as _ResultBlob, ResultEncryptedObservationPayload as _ResultEncryptedObservationPayload, ResultFarm as _ResultFarm, ResultFarmPage as _ResultFarmPage, ResultLocation as _ResultLocation, ResultLocationFarmSetup as _ResultLocationFarmSetup, ResultLocationPage as _ResultLocationPage, ResultMembership as _ResultMembership, ResultMembershipPage as _ResultMembershipPage, ResultMetricAttestationIntent as _ResultMetricAttestationIntent, ResultMetricAttestationIntentPage as _ResultMetricAttestationIntentPage, ResultMetricDefinition as _ResultMetricDefinition, ResultMetricDefinitionList as _ResultMetricDefinitionList, ResultMetricValue as _ResultMetricValue, ResultMetricValuePage as _ResultMetricValuePage, ResultObservation as _ResultObservation, ResultObservationPage as _ResultObservationPage, ResultObservationRework as _ResultObservationRework, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultProfile as _ResultProfile, ResultPublicMetricValue as _ResultPublicMetricValue, ResultPublicObservation as _ResultPublicObservation, ResultRecoveryPolicy as _ResultRecoveryPolicy, ResultVetKeyConfig as _ResultVetKeyConfig, ResultVetKeyPolicy as _ResultVetKeyPolicy, SourceRecordRef as _SourceRecordRef, StorageState as _StorageState, VetKeyConfig as _VetKeyConfig, VetKeyPolicyView as _VetKeyPolicyView } from "./declarations/kokonut_core.did";
 export class Kokonut_core implements kokonut_coreInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async add_member(arg0: string, arg1: Principal, arg2: MembershipRole, arg3: string): Promise<ResultMembership> {
@@ -816,13 +833,17 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.get_attestation_chain_config();
         return from_candid_ResultAttestationChainConfig_n31(result);
     }
+    async get_attestation_signer(): Promise<ResultAttestationSignerView> {
+        const result = await this.actor.get_attestation_signer();
+        return from_candid_ResultAttestationSignerView_n64(result);
+    }
     async get_my_attestation_intent(arg0: string, arg1: string): Promise<ResultMetricAttestationIntent> {
         const result = await this.actor.get_my_attestation_intent(arg0, arg1);
-        return from_candid_ResultMetricAttestationIntent_n64(result);
+        return from_candid_ResultMetricAttestationIntent_n68(result);
     }
     async get_my_encrypted_observation_payload(arg0: string, arg1: string): Promise<ResultEncryptedObservationPayload> {
         const result = await this.actor.get_my_encrypted_observation_payload(arg0, arg1);
-        return from_candid_ResultEncryptedObservationPayload_n69(result);
+        return from_candid_ResultEncryptedObservationPayload_n73(result);
     }
     async get_my_farm(arg0: string, arg1: string): Promise<ResultFarm> {
         const result = await this.actor.get_my_farm(arg0, arg1);
@@ -846,7 +867,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_my_observation_rework(arg0: string, arg1: string): Promise<ResultObservationRework> {
         const result = await this.actor.get_my_observation_rework(arg0, arg1);
-        return from_candid_ResultObservationRework_n71(result);
+        return from_candid_ResultObservationRework_n75(result);
     }
     async get_my_organization(arg0: string): Promise<ResultOrganization> {
         const result = await this.actor.get_my_organization(arg0);
@@ -862,15 +883,15 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_public_metric_value(arg0: string, arg1: string): Promise<ResultPublicMetricValue> {
         const result = await this.actor.get_public_metric_value(arg0, arg1);
-        return from_candid_ResultPublicMetricValue_n75(result);
+        return from_candid_ResultPublicMetricValue_n79(result);
     }
     async get_public_observation(arg0: string, arg1: string): Promise<ResultPublicObservation> {
         const result = await this.actor.get_public_observation(arg0, arg1);
-        return from_candid_ResultPublicObservation_n79(result);
+        return from_candid_ResultPublicObservation_n83(result);
     }
     async get_recovery_encrypted_payload(arg0: string, arg1: string): Promise<ResultEncryptedObservationPayload> {
         const result = await this.actor.get_recovery_encrypted_payload(arg0, arg1);
-        return from_candid_ResultEncryptedObservationPayload_n69(result);
+        return from_candid_ResultEncryptedObservationPayload_n73(result);
     }
     async get_recovery_policy(arg0: string): Promise<ResultRecoveryPolicy> {
         const result = await this.actor.get_recovery_policy(arg0);
@@ -878,59 +899,59 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_vetkey_policy(): Promise<ResultVetKeyPolicy> {
         const result = await this.actor.get_vetkey_policy();
-        return from_candid_ResultVetKeyPolicy_n81(result);
+        return from_candid_ResultVetKeyPolicy_n85(result);
     }
     async list_metric_definitions(): Promise<ResultMetricDefinitionList> {
         const result = await this.actor.list_metric_definitions();
-        return from_candid_ResultMetricDefinitionList_n83(result);
+        return from_candid_ResultMetricDefinitionList_n87(result);
     }
     async list_my_attestation_intents(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultMetricAttestationIntentPage> {
-        const result = await this.actor.list_my_attestation_intents(arg0, to_candid_opt_n89(arg1), to_candid_opt_n90(arg2));
-        return from_candid_ResultMetricAttestationIntentPage_n91(result);
+        const result = await this.actor.list_my_attestation_intents(arg0, to_candid_opt_n93(arg1), to_candid_opt_n94(arg2));
+        return from_candid_ResultMetricAttestationIntentPage_n95(result);
     }
     async list_my_audit(arg0: bigint | null, arg1: number | null): Promise<ResultAuditPage> {
-        const result = await this.actor.list_my_audit(to_candid_opt_n96(arg0), to_candid_opt_n90(arg1));
-        return from_candid_ResultAuditPage_n97(result);
+        const result = await this.actor.list_my_audit(to_candid_opt_n100(arg0), to_candid_opt_n94(arg1));
+        return from_candid_ResultAuditPage_n101(result);
     }
     async list_my_farms(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultFarmPage> {
-        const result = await this.actor.list_my_farms(arg0, to_candid_opt_n89(arg1), to_candid_opt_n90(arg2));
-        return from_candid_ResultFarmPage_n101(result);
+        const result = await this.actor.list_my_farms(arg0, to_candid_opt_n93(arg1), to_candid_opt_n94(arg2));
+        return from_candid_ResultFarmPage_n105(result);
     }
     async list_my_locations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultLocationPage> {
-        const result = await this.actor.list_my_locations(arg0, to_candid_opt_n89(arg1), to_candid_opt_n90(arg2));
-        return from_candid_ResultLocationPage_n105(result);
+        const result = await this.actor.list_my_locations(arg0, to_candid_opt_n93(arg1), to_candid_opt_n94(arg2));
+        return from_candid_ResultLocationPage_n109(result);
     }
     async list_my_metric_values(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultMetricValuePage> {
-        const result = await this.actor.list_my_metric_values(arg0, to_candid_opt_n89(arg1), to_candid_opt_n90(arg2));
-        return from_candid_ResultMetricValuePage_n110(result);
+        const result = await this.actor.list_my_metric_values(arg0, to_candid_opt_n93(arg1), to_candid_opt_n94(arg2));
+        return from_candid_ResultMetricValuePage_n114(result);
     }
     async list_my_observations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultObservationPage> {
-        const result = await this.actor.list_my_observations(arg0, to_candid_opt_n89(arg1), to_candid_opt_n90(arg2));
-        return from_candid_ResultObservationPage_n115(result);
+        const result = await this.actor.list_my_observations(arg0, to_candid_opt_n93(arg1), to_candid_opt_n94(arg2));
+        return from_candid_ResultObservationPage_n119(result);
     }
     async list_my_organizations(arg0: string | null, arg1: number | null): Promise<ResultOrganizationPage> {
-        const result = await this.actor.list_my_organizations(to_candid_opt_n89(arg0), to_candid_opt_n90(arg1));
-        return from_candid_ResultOrganizationPage_n120(result);
+        const result = await this.actor.list_my_organizations(to_candid_opt_n93(arg0), to_candid_opt_n94(arg1));
+        return from_candid_ResultOrganizationPage_n124(result);
     }
     async list_organization_audit(arg0: string, arg1: bigint | null, arg2: number | null): Promise<ResultAuditPage> {
-        const result = await this.actor.list_organization_audit(arg0, to_candid_opt_n96(arg1), to_candid_opt_n90(arg2));
-        return from_candid_ResultAuditPage_n97(result);
+        const result = await this.actor.list_organization_audit(arg0, to_candid_opt_n100(arg1), to_candid_opt_n94(arg2));
+        return from_candid_ResultAuditPage_n101(result);
     }
     async list_organization_members(arg0: string, arg1: Principal | null, arg2: number | null): Promise<ResultMembershipPage> {
-        const result = await this.actor.list_organization_members(arg0, to_candid_opt_n124(arg1), to_candid_opt_n90(arg2));
-        return from_candid_ResultMembershipPage_n125(result);
+        const result = await this.actor.list_organization_members(arg0, to_candid_opt_n128(arg1), to_candid_opt_n94(arg2));
+        return from_candid_ResultMembershipPage_n129(result);
     }
     async list_recovery_observations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultObservationPage> {
-        const result = await this.actor.list_recovery_observations(arg0, to_candid_opt_n89(arg1), to_candid_opt_n90(arg2));
-        return from_candid_ResultObservationPage_n115(result);
+        const result = await this.actor.list_recovery_observations(arg0, to_candid_opt_n93(arg1), to_candid_opt_n94(arg2));
+        return from_candid_ResultObservationPage_n119(result);
     }
     async recover_organization_owner(arg0: string, arg1: Principal, arg2: string): Promise<ResultOrganization> {
         const result = await this.actor.recover_organization_owner(arg0, arg1, arg2);
         return from_candid_ResultOrganization_n60(result);
     }
     async register_metric_definition(arg0: MetricDefinition): Promise<ResultMetricDefinition> {
-        const result = await this.actor.register_metric_definition(to_candid_MetricDefinition_n130(arg0));
-        return from_candid_ResultMetricDefinition_n134(result);
+        const result = await this.actor.register_metric_definition(to_candid_MetricDefinition_n134(arg0));
+        return from_candid_ResultMetricDefinition_n138(result);
     }
     async reject_observation(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultObservation> {
         const result = await this.actor.reject_observation(arg0, arg1, arg2, arg3);
@@ -938,7 +959,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async request_metric_attestation(arg0: MetricAttestationRequest, arg1: string): Promise<ResultMetricAttestationIntent> {
         const result = await this.actor.request_metric_attestation(arg0, arg1);
-        return from_candid_ResultMetricAttestationIntent_n64(result);
+        return from_candid_ResultMetricAttestationIntent_n68(result);
     }
     async revoke_membership(arg0: string, arg1: Principal, arg2: string): Promise<ResultMembership> {
         const result = await this.actor.revoke_membership(arg0, arg1, arg2);
@@ -954,7 +975,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async storage_state(): Promise<StorageState> {
         const result = await this.actor.storage_state();
-        return from_candid_StorageState_n136(result);
+        return from_candid_StorageState_n140(result);
     }
     async submit_observation(arg0: string, arg1: string, arg2: string): Promise<ResultObservation> {
         const result = await this.actor.submit_observation(arg0, arg1, arg2);
@@ -977,32 +998,35 @@ export class Kokonut_core implements kokonut_coreInterface {
         return result;
     }
 }
-function from_candid_AttestationIntentStatus_n68(value: _AttestationIntentStatus): AttestationIntentStatus {
+function from_candid_AttestationIntentStatus_n72(value: _AttestationIntentStatus): AttestationIntentStatus {
     return "Approved" in value ? AttestationIntentStatus.Approved : value;
 }
-function from_candid_AuditPage_n99(value: _AuditPage): AuditPage {
-    return from_candid_record_n100(value);
+function from_candid_AttestationSignerView_n66(value: _AttestationSignerView): AttestationSignerView {
+    return from_candid_record_n67(value);
+}
+function from_candid_AuditPage_n103(value: _AuditPage): AuditPage {
+    return from_candid_record_n104(value);
 }
 function from_candid_CoreError_n7(value: _CoreError): CoreError {
     return from_candid_variant_n8(value);
 }
-function from_candid_FarmPage_n103(value: _FarmPage): FarmPage {
-    return from_candid_record_n104(value);
+function from_candid_FarmPage_n107(value: _FarmPage): FarmPage {
+    return from_candid_record_n108(value);
 }
-function from_candid_FormulaId_n88(value: _FormulaId): FormulaId {
+function from_candid_FormulaId_n92(value: _FormulaId): FormulaId {
     return "LossRatePct" in value ? FormulaId.LossRatePct : "FirstTimeThroughYieldPct" in value ? FormulaId.FirstTimeThroughYieldPct : value;
 }
 function from_candid_LocationFarmSetup_n54(value: _LocationFarmSetup): LocationFarmSetup {
     return from_candid_record_n55(value);
 }
-function from_candid_LocationPage_n107(value: _LocationPage): LocationPage {
-    return from_candid_record_n108(value);
+function from_candid_LocationPage_n111(value: _LocationPage): LocationPage {
+    return from_candid_record_n112(value);
 }
 function from_candid_Location_n48(value: _Location): Location {
     return from_candid_record_n49(value);
 }
-function from_candid_MembershipPage_n127(value: _MembershipPage): MembershipPage {
-    return from_candid_record_n128(value);
+function from_candid_MembershipPage_n131(value: _MembershipPage): MembershipPage {
+    return from_candid_record_n132(value);
 }
 function from_candid_MembershipRole_n6(value: _MembershipRole): MembershipRole {
     return "Member" in value ? MembershipRole.Member : "Owner" in value ? MembershipRole.Owner : value;
@@ -1010,14 +1034,14 @@ function from_candid_MembershipRole_n6(value: _MembershipRole): MembershipRole {
 function from_candid_Membership_n4(value: _Membership): Membership {
     return from_candid_record_n5(value);
 }
-function from_candid_MetricAttestationIntentPage_n93(value: _MetricAttestationIntentPage): MetricAttestationIntentPage {
-    return from_candid_record_n94(value);
+function from_candid_MetricAttestationIntentPage_n97(value: _MetricAttestationIntentPage): MetricAttestationIntentPage {
+    return from_candid_record_n98(value);
 }
-function from_candid_MetricAttestationIntent_n66(value: _MetricAttestationIntent): MetricAttestationIntent {
-    return from_candid_record_n67(value);
+function from_candid_MetricAttestationIntent_n70(value: _MetricAttestationIntent): MetricAttestationIntent {
+    return from_candid_record_n71(value);
 }
-function from_candid_MetricDefinition_n86(value: _MetricDefinition): MetricDefinition {
-    return from_candid_record_n87(value);
+function from_candid_MetricDefinition_n90(value: _MetricDefinition): MetricDefinition {
+    return from_candid_record_n91(value);
 }
 function from_candid_MetricInputPayload_n29(value: _MetricInputPayload): MetricInputPayload {
     return from_candid_variant_n30(value);
@@ -1028,8 +1052,8 @@ function from_candid_MetricInput_n27(value: _MetricInput): MetricInput {
 function from_candid_MetricUnit_n24(value: _MetricUnit): MetricUnit {
     return "Percent" in value ? MetricUnit.Percent : value;
 }
-function from_candid_MetricValuePage_n112(value: _MetricValuePage): MetricValuePage {
-    return from_candid_record_n113(value);
+function from_candid_MetricValuePage_n116(value: _MetricValuePage): MetricValuePage {
+    return from_candid_record_n117(value);
 }
 function from_candid_MetricValueStatus_n21(value: _MetricValueStatus): MetricValueStatus {
     return "Draft" in value ? MetricValueStatus.Draft : "Verified" in value ? MetricValueStatus.Verified : value;
@@ -1037,11 +1061,11 @@ function from_candid_MetricValueStatus_n21(value: _MetricValueStatus): MetricVal
 function from_candid_MetricValue_n19(value: _MetricValue): MetricValue {
     return from_candid_record_n20(value);
 }
-function from_candid_ObservationPage_n117(value: _ObservationPage): ObservationPage {
-    return from_candid_record_n118(value);
+function from_candid_ObservationPage_n121(value: _ObservationPage): ObservationPage {
+    return from_candid_record_n122(value);
 }
-function from_candid_ObservationRework_n73(value: _ObservationRework): ObservationRework {
-    return from_candid_record_n74(value);
+function from_candid_ObservationRework_n77(value: _ObservationRework): ObservationRework {
+    return from_candid_record_n78(value);
 }
 function from_candid_ObservationStatus_n41(value: _ObservationStatus): ObservationStatus {
     return "Rework" in value ? ObservationStatus.Rework : "Draft" in value ? ObservationStatus.Draft : "Rejected" in value ? ObservationStatus.Rejected : "Submitted" in value ? ObservationStatus.Submitted : "Verified" in value ? ObservationStatus.Verified : value;
@@ -1049,26 +1073,29 @@ function from_candid_ObservationStatus_n41(value: _ObservationStatus): Observati
 function from_candid_Observation_n39(value: _Observation): Observation {
     return from_candid_record_n40(value);
 }
-function from_candid_OrganizationPage_n122(value: _OrganizationPage): OrganizationPage {
-    return from_candid_record_n123(value);
+function from_candid_OrganizationPage_n126(value: _OrganizationPage): OrganizationPage {
+    return from_candid_record_n127(value);
 }
-function from_candid_PublicMetricValue_n77(value: _PublicMetricValue): PublicMetricValue {
-    return from_candid_record_n78(value);
+function from_candid_PublicMetricValue_n81(value: _PublicMetricValue): PublicMetricValue {
+    return from_candid_record_n82(value);
 }
 function from_candid_ResultAttestationChainConfig_n31(value: _ResultAttestationChainConfig): ResultAttestationChainConfig {
     return from_candid_variant_n32(value);
 }
-function from_candid_ResultAuditPage_n97(value: _ResultAuditPage): ResultAuditPage {
-    return from_candid_variant_n98(value);
+function from_candid_ResultAttestationSignerView_n64(value: _ResultAttestationSignerView): ResultAttestationSignerView {
+    return from_candid_variant_n65(value);
+}
+function from_candid_ResultAuditPage_n101(value: _ResultAuditPage): ResultAuditPage {
+    return from_candid_variant_n102(value);
 }
 function from_candid_ResultBlob_n62(value: _ResultBlob): ResultBlob {
     return from_candid_variant_n63(value);
 }
-function from_candid_ResultEncryptedObservationPayload_n69(value: _ResultEncryptedObservationPayload): ResultEncryptedObservationPayload {
-    return from_candid_variant_n70(value);
+function from_candid_ResultEncryptedObservationPayload_n73(value: _ResultEncryptedObservationPayload): ResultEncryptedObservationPayload {
+    return from_candid_variant_n74(value);
 }
-function from_candid_ResultFarmPage_n101(value: _ResultFarmPage): ResultFarmPage {
-    return from_candid_variant_n102(value);
+function from_candid_ResultFarmPage_n105(value: _ResultFarmPage): ResultFarmPage {
+    return from_candid_variant_n106(value);
 }
 function from_candid_ResultFarm_n42(value: _ResultFarm): ResultFarm {
     return from_candid_variant_n43(value);
@@ -1076,47 +1103,47 @@ function from_candid_ResultFarm_n42(value: _ResultFarm): ResultFarm {
 function from_candid_ResultLocationFarmSetup_n52(value: _ResultLocationFarmSetup): ResultLocationFarmSetup {
     return from_candid_variant_n53(value);
 }
-function from_candid_ResultLocationPage_n105(value: _ResultLocationPage): ResultLocationPage {
-    return from_candid_variant_n106(value);
+function from_candid_ResultLocationPage_n109(value: _ResultLocationPage): ResultLocationPage {
+    return from_candid_variant_n110(value);
 }
 function from_candid_ResultLocation_n46(value: _ResultLocation): ResultLocation {
     return from_candid_variant_n47(value);
 }
-function from_candid_ResultMembershipPage_n125(value: _ResultMembershipPage): ResultMembershipPage {
-    return from_candid_variant_n126(value);
+function from_candid_ResultMembershipPage_n129(value: _ResultMembershipPage): ResultMembershipPage {
+    return from_candid_variant_n130(value);
 }
 function from_candid_ResultMembership_n2(value: _ResultMembership): ResultMembership {
     return from_candid_variant_n3(value);
 }
-function from_candid_ResultMetricAttestationIntentPage_n91(value: _ResultMetricAttestationIntentPage): ResultMetricAttestationIntentPage {
-    return from_candid_variant_n92(value);
+function from_candid_ResultMetricAttestationIntentPage_n95(value: _ResultMetricAttestationIntentPage): ResultMetricAttestationIntentPage {
+    return from_candid_variant_n96(value);
 }
-function from_candid_ResultMetricAttestationIntent_n64(value: _ResultMetricAttestationIntent): ResultMetricAttestationIntent {
-    return from_candid_variant_n65(value);
+function from_candid_ResultMetricAttestationIntent_n68(value: _ResultMetricAttestationIntent): ResultMetricAttestationIntent {
+    return from_candid_variant_n69(value);
 }
-function from_candid_ResultMetricDefinitionList_n83(value: _ResultMetricDefinitionList): ResultMetricDefinitionList {
-    return from_candid_variant_n84(value);
+function from_candid_ResultMetricDefinitionList_n87(value: _ResultMetricDefinitionList): ResultMetricDefinitionList {
+    return from_candid_variant_n88(value);
 }
-function from_candid_ResultMetricDefinition_n134(value: _ResultMetricDefinition): ResultMetricDefinition {
-    return from_candid_variant_n135(value);
+function from_candid_ResultMetricDefinition_n138(value: _ResultMetricDefinition): ResultMetricDefinition {
+    return from_candid_variant_n139(value);
 }
-function from_candid_ResultMetricValuePage_n110(value: _ResultMetricValuePage): ResultMetricValuePage {
-    return from_candid_variant_n111(value);
+function from_candid_ResultMetricValuePage_n114(value: _ResultMetricValuePage): ResultMetricValuePage {
+    return from_candid_variant_n115(value);
 }
 function from_candid_ResultMetricValue_n17(value: _ResultMetricValue): ResultMetricValue {
     return from_candid_variant_n18(value);
 }
-function from_candid_ResultObservationPage_n115(value: _ResultObservationPage): ResultObservationPage {
-    return from_candid_variant_n116(value);
+function from_candid_ResultObservationPage_n119(value: _ResultObservationPage): ResultObservationPage {
+    return from_candid_variant_n120(value);
 }
-function from_candid_ResultObservationRework_n71(value: _ResultObservationRework): ResultObservationRework {
-    return from_candid_variant_n72(value);
+function from_candid_ResultObservationRework_n75(value: _ResultObservationRework): ResultObservationRework {
+    return from_candid_variant_n76(value);
 }
 function from_candid_ResultObservation_n37(value: _ResultObservation): ResultObservation {
     return from_candid_variant_n38(value);
 }
-function from_candid_ResultOrganizationPage_n120(value: _ResultOrganizationPage): ResultOrganizationPage {
-    return from_candid_variant_n121(value);
+function from_candid_ResultOrganizationPage_n124(value: _ResultOrganizationPage): ResultOrganizationPage {
+    return from_candid_variant_n125(value);
 }
 function from_candid_ResultOrganization_n60(value: _ResultOrganization): ResultOrganization {
     return from_candid_variant_n61(value);
@@ -1124,11 +1151,11 @@ function from_candid_ResultOrganization_n60(value: _ResultOrganization): ResultO
 function from_candid_ResultProfile_n56(value: _ResultProfile): ResultProfile {
     return from_candid_variant_n57(value);
 }
-function from_candid_ResultPublicMetricValue_n75(value: _ResultPublicMetricValue): ResultPublicMetricValue {
-    return from_candid_variant_n76(value);
-}
-function from_candid_ResultPublicObservation_n79(value: _ResultPublicObservation): ResultPublicObservation {
+function from_candid_ResultPublicMetricValue_n79(value: _ResultPublicMetricValue): ResultPublicMetricValue {
     return from_candid_variant_n80(value);
+}
+function from_candid_ResultPublicObservation_n83(value: _ResultPublicObservation): ResultPublicObservation {
+    return from_candid_variant_n84(value);
 }
 function from_candid_ResultRecoveryPolicy_n9(value: _ResultRecoveryPolicy): ResultRecoveryPolicy {
     return from_candid_variant_n10(value);
@@ -1136,11 +1163,11 @@ function from_candid_ResultRecoveryPolicy_n9(value: _ResultRecoveryPolicy): Resu
 function from_candid_ResultVetKeyConfig_n33(value: _ResultVetKeyConfig): ResultVetKeyConfig {
     return from_candid_variant_n34(value);
 }
-function from_candid_ResultVetKeyPolicy_n81(value: _ResultVetKeyPolicy): ResultVetKeyPolicy {
-    return from_candid_variant_n82(value);
+function from_candid_ResultVetKeyPolicy_n85(value: _ResultVetKeyPolicy): ResultVetKeyPolicy {
+    return from_candid_variant_n86(value);
 }
-function from_candid_StorageState_n136(value: _StorageState): StorageState {
-    return from_candid_record_n137(value);
+function from_candid_StorageState_n140(value: _StorageState): StorageState {
+    return from_candid_record_n141(value);
 }
 function from_candid_opt_n22(value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
@@ -1154,7 +1181,7 @@ function from_candid_opt_n25(value: [] | [Principal]): Principal | null {
 function from_candid_opt_n26(value: [] | [string]): string | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_record_n100(value: {
+function from_candid_record_n104(value: {
     next_after_sequence: [] | [bigint];
     scanned: number;
     entries: Array<_AuditEntry>;
@@ -1169,7 +1196,7 @@ function from_candid_record_n100(value: {
         entries: value.entries
     };
 }
-function from_candid_record_n104(value: {
+function from_candid_record_n108(value: {
     next_after_farm_id: [] | [string];
     scanned: number;
     entries: Array<_Farm>;
@@ -1184,7 +1211,7 @@ function from_candid_record_n104(value: {
         entries: value.entries
     };
 }
-function from_candid_record_n108(value: {
+function from_candid_record_n112(value: {
     scanned: number;
     entries: Array<_Location>;
     next_after_location_id: [] | [string];
@@ -1195,11 +1222,11 @@ function from_candid_record_n108(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n109(value.entries),
+        entries: from_candid_vec_n113(value.entries),
         next_after_location_id: record_opt_to_undefined(from_candid_opt_n26(value.next_after_location_id))
     };
 }
-function from_candid_record_n113(value: {
+function from_candid_record_n117(value: {
     next_after_value_id: [] | [string];
     scanned: number;
     entries: Array<_MetricValue>;
@@ -1211,10 +1238,10 @@ function from_candid_record_n113(value: {
     return {
         next_after_value_id: record_opt_to_undefined(from_candid_opt_n26(value.next_after_value_id)),
         scanned: value.scanned,
-        entries: from_candid_vec_n114(value.entries)
+        entries: from_candid_vec_n118(value.entries)
     };
 }
-function from_candid_record_n118(value: {
+function from_candid_record_n122(value: {
     next_after_observation_id: [] | [string];
     scanned: number;
     entries: Array<_Observation>;
@@ -1226,10 +1253,10 @@ function from_candid_record_n118(value: {
     return {
         next_after_observation_id: record_opt_to_undefined(from_candid_opt_n26(value.next_after_observation_id)),
         scanned: value.scanned,
-        entries: from_candid_vec_n119(value.entries)
+        entries: from_candid_vec_n123(value.entries)
     };
 }
-function from_candid_record_n123(value: {
+function from_candid_record_n127(value: {
     scanned: number;
     entries: Array<_Organization>;
     next_after_organization_id: [] | [string];
@@ -1244,7 +1271,7 @@ function from_candid_record_n123(value: {
         next_after_organization_id: record_opt_to_undefined(from_candid_opt_n26(value.next_after_organization_id))
     };
 }
-function from_candid_record_n128(value: {
+function from_candid_record_n132(value: {
     next_after_principal: [] | [Principal];
     scanned: number;
     entries: Array<_Membership>;
@@ -1256,10 +1283,10 @@ function from_candid_record_n128(value: {
     return {
         next_after_principal: record_opt_to_undefined(from_candid_opt_n25(value.next_after_principal)),
         scanned: value.scanned,
-        entries: from_candid_vec_n129(value.entries)
+        entries: from_candid_vec_n133(value.entries)
     };
 }
-function from_candid_record_n137(value: {
+function from_candid_record_n141(value: {
     current_record_version: number;
     migrated_through_sequence: [] | [bigint];
     first_supported_version: number;
@@ -1482,6 +1509,33 @@ function from_candid_record_n55(value: {
     };
 }
 function from_candid_record_n67(value: {
+    public_key: Uint8Array;
+    derivation_path: Array<Uint8Array>;
+    updated_at_ns: bigint;
+    chain_id: bigint;
+    address: string;
+    key_name: string;
+    pending_intent_id: [] | [string];
+}): {
+    public_key: Uint8Array;
+    derivation_path: Array<Uint8Array>;
+    updated_at_ns: bigint;
+    chain_id: bigint;
+    address: string;
+    key_name: string;
+    pending_intent_id?: string;
+} {
+    return {
+        public_key: value.public_key,
+        derivation_path: value.derivation_path,
+        updated_at_ns: value.updated_at_ns,
+        chain_id: value.chain_id,
+        address: value.address,
+        key_name: value.key_name,
+        pending_intent_id: record_opt_to_undefined(from_candid_opt_n26(value.pending_intent_id))
+    };
+}
+function from_candid_record_n71(value: {
     id: string;
     location_id: string;
     status: _AttestationIntentStatus;
@@ -1535,7 +1589,7 @@ function from_candid_record_n67(value: {
     return {
         id: value.id,
         location_id: value.location_id,
-        status: from_candid_AttestationIntentStatus_n68(value.status),
+        status: from_candid_AttestationIntentStatus_n72(value.status),
         value: value.value,
         reviewed_at_ns: value.reviewed_at_ns,
         eas_data: value.eas_data,
@@ -1559,7 +1613,7 @@ function from_candid_record_n67(value: {
         resolver_address: value.resolver_address
     };
 }
-function from_candid_record_n74(value: {
+function from_candid_record_n78(value: {
     observation_id: string;
     actor: Principal;
     previous_reviewed_at_ns: [] | [bigint];
@@ -1589,7 +1643,7 @@ function from_candid_record_n74(value: {
         reason: value.reason
     };
 }
-function from_candid_record_n78(value: {
+function from_candid_record_n82(value: {
     value: [] | [bigint];
     reviewed_at_ns: bigint;
     unit: _MetricUnit;
@@ -1625,7 +1679,7 @@ function from_candid_record_n78(value: {
         input_digest: value.input_digest
     };
 }
-function from_candid_record_n87(value: {
+function from_candid_record_n91(value: {
     active: boolean;
     unit: _MetricUnit;
     display_name: string;
@@ -1649,10 +1703,10 @@ function from_candid_record_n87(value: {
         scale: value.scale,
         version: value.version,
         metric_key: value.metric_key,
-        formula: from_candid_FormulaId_n88(value.formula)
+        formula: from_candid_FormulaId_n92(value.formula)
     };
 }
-function from_candid_record_n94(value: {
+function from_candid_record_n98(value: {
     next_after_intent_id: [] | [string];
     scanned: number;
     entries: Array<_MetricAttestationIntent>;
@@ -1664,7 +1718,7 @@ function from_candid_record_n94(value: {
     return {
         next_after_intent_id: record_opt_to_undefined(from_candid_opt_n26(value.next_after_intent_id)),
         scanned: value.scanned,
-        entries: from_candid_vec_n95(value.entries)
+        entries: from_candid_vec_n99(value.entries)
     };
 }
 function from_candid_variant_n10(value: {
@@ -1687,6 +1741,25 @@ function from_candid_variant_n10(value: {
     } : value;
 }
 function from_candid_variant_n102(value: {
+    Ok: _AuditPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: AuditPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_AuditPage_n103(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n106(value: {
     Ok: _FarmPage;
 } | {
     Err: _CoreError;
@@ -1699,13 +1772,13 @@ function from_candid_variant_n102(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_FarmPage_n103(value.Ok)
+        Ok: from_candid_FarmPage_n107(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n106(value: {
+function from_candid_variant_n110(value: {
     Ok: _LocationPage;
 } | {
     Err: _CoreError;
@@ -1718,13 +1791,13 @@ function from_candid_variant_n106(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_LocationPage_n107(value.Ok)
+        Ok: from_candid_LocationPage_n111(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n111(value: {
+function from_candid_variant_n115(value: {
     Ok: _MetricValuePage;
 } | {
     Err: _CoreError;
@@ -1737,13 +1810,13 @@ function from_candid_variant_n111(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MetricValuePage_n112(value.Ok)
+        Ok: from_candid_MetricValuePage_n116(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n116(value: {
+function from_candid_variant_n120(value: {
     Ok: _ObservationPage;
 } | {
     Err: _CoreError;
@@ -1756,13 +1829,13 @@ function from_candid_variant_n116(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ObservationPage_n117(value.Ok)
+        Ok: from_candid_ObservationPage_n121(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n121(value: {
+function from_candid_variant_n125(value: {
     Ok: _OrganizationPage;
 } | {
     Err: _CoreError;
@@ -1775,13 +1848,13 @@ function from_candid_variant_n121(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_OrganizationPage_n122(value.Ok)
+        Ok: from_candid_OrganizationPage_n126(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n126(value: {
+function from_candid_variant_n130(value: {
     Ok: _MembershipPage;
 } | {
     Err: _CoreError;
@@ -1794,13 +1867,13 @@ function from_candid_variant_n126(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MembershipPage_n127(value.Ok)
+        Ok: from_candid_MembershipPage_n131(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n135(value: {
+function from_candid_variant_n139(value: {
     Ok: _MetricDefinition;
 } | {
     Err: _CoreError;
@@ -1813,7 +1886,7 @@ function from_candid_variant_n135(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MetricDefinition_n86(value.Ok)
+        Ok: from_candid_MetricDefinition_n90(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
@@ -2048,6 +2121,25 @@ function from_candid_variant_n63(value: {
     } : value;
 }
 function from_candid_variant_n65(value: {
+    Ok: _AttestationSignerView;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: AttestationSignerView;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_AttestationSignerView_n66(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n69(value: {
     Ok: _MetricAttestationIntent;
 } | {
     Err: _CoreError;
@@ -2060,13 +2152,13 @@ function from_candid_variant_n65(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MetricAttestationIntent_n66(value.Ok)
+        Ok: from_candid_MetricAttestationIntent_n70(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n70(value: {
+function from_candid_variant_n74(value: {
     Ok: _EncryptedObservationPayload;
 } | {
     Err: _CoreError;
@@ -2085,7 +2177,7 @@ function from_candid_variant_n70(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n72(value: {
+function from_candid_variant_n76(value: {
     Ok: _ObservationRework;
 } | {
     Err: _CoreError;
@@ -2098,26 +2190,7 @@ function from_candid_variant_n72(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ObservationRework_n73(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n76(value: {
-    Ok: _PublicMetricValue;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: PublicMetricValue;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_PublicMetricValue_n77(value.Ok)
+        Ok: from_candid_ObservationRework_n77(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
@@ -2183,6 +2256,25 @@ function from_candid_variant_n8(value: {
     } : value;
 }
 function from_candid_variant_n80(value: {
+    Ok: _PublicMetricValue;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: PublicMetricValue;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_PublicMetricValue_n81(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n84(value: {
     Ok: _PublicObservation;
 } | {
     Err: _CoreError;
@@ -2201,7 +2293,7 @@ function from_candid_variant_n80(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n82(value: {
+function from_candid_variant_n86(value: {
     Ok: _VetKeyPolicyView;
 } | {
     Err: _CoreError;
@@ -2220,7 +2312,7 @@ function from_candid_variant_n82(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n84(value: {
+function from_candid_variant_n88(value: {
     Ok: Array<_MetricDefinition>;
 } | {
     Err: _CoreError;
@@ -2233,13 +2325,13 @@ function from_candid_variant_n84(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n85(value.Ok)
+        Ok: from_candid_vec_n89(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n92(value: {
+function from_candid_variant_n96(value: {
     Ok: _MetricAttestationIntentPage;
 } | {
     Err: _CoreError;
@@ -2252,53 +2344,34 @@ function from_candid_variant_n92(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MetricAttestationIntentPage_n93(value.Ok)
+        Ok: from_candid_MetricAttestationIntentPage_n97(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n98(value: {
-    Ok: _AuditPage;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: AuditPage;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_AuditPage_n99(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_vec_n109(value: Array<_Location>): Array<Location> {
+function from_candid_vec_n113(value: Array<_Location>): Array<Location> {
     return value.map((x)=>from_candid_Location_n48(x));
 }
-function from_candid_vec_n114(value: Array<_MetricValue>): Array<MetricValue> {
+function from_candid_vec_n118(value: Array<_MetricValue>): Array<MetricValue> {
     return value.map((x)=>from_candid_MetricValue_n19(x));
 }
-function from_candid_vec_n119(value: Array<_Observation>): Array<Observation> {
+function from_candid_vec_n123(value: Array<_Observation>): Array<Observation> {
     return value.map((x)=>from_candid_Observation_n39(x));
 }
-function from_candid_vec_n129(value: Array<_Membership>): Array<Membership> {
+function from_candid_vec_n133(value: Array<_Membership>): Array<Membership> {
     return value.map((x)=>from_candid_Membership_n4(x));
 }
-function from_candid_vec_n85(value: Array<_MetricDefinition>): Array<MetricDefinition> {
-    return value.map((x)=>from_candid_MetricDefinition_n86(x));
+function from_candid_vec_n89(value: Array<_MetricDefinition>): Array<MetricDefinition> {
+    return value.map((x)=>from_candid_MetricDefinition_n90(x));
 }
-function from_candid_vec_n95(value: Array<_MetricAttestationIntent>): Array<MetricAttestationIntent> {
-    return value.map((x)=>from_candid_MetricAttestationIntent_n66(x));
+function from_candid_vec_n99(value: Array<_MetricAttestationIntent>): Array<MetricAttestationIntent> {
+    return value.map((x)=>from_candid_MetricAttestationIntent_n70(x));
 }
 function to_candid_EncryptedObservationInput_n35(value: EncryptedObservationInput): _EncryptedObservationInput {
     return to_candid_record_n36(value);
 }
-function to_candid_FormulaId_n133(value: FormulaId): _FormulaId {
+function to_candid_FormulaId_n137(value: FormulaId): _FormulaId {
     return value == FormulaId.LossRatePct ? {
         LossRatePct: null
     } : value == FormulaId.FirstTimeThroughYieldPct ? {
@@ -2321,8 +2394,8 @@ function to_candid_MembershipRole_n1(value: MembershipRole): _MembershipRole {
 function to_candid_MetricComputationRequest_n11(value: MetricComputationRequest): _MetricComputationRequest {
     return to_candid_record_n12(value);
 }
-function to_candid_MetricDefinition_n130(value: MetricDefinition): _MetricDefinition {
-    return to_candid_record_n131(value);
+function to_candid_MetricDefinition_n134(value: MetricDefinition): _MetricDefinition {
+    return to_candid_record_n135(value);
 }
 function to_candid_MetricInputPayload_n15(value: MetricInputPayload): _MetricInputPayload {
     return to_candid_variant_n16(value);
@@ -2330,7 +2403,7 @@ function to_candid_MetricInputPayload_n15(value: MetricInputPayload): _MetricInp
 function to_candid_MetricInput_n13(value: MetricInput): _MetricInput {
     return to_candid_record_n14(value);
 }
-function to_candid_MetricUnit_n132(value: MetricUnit): _MetricUnit {
+function to_candid_MetricUnit_n136(value: MetricUnit): _MetricUnit {
     return value == MetricUnit.Percent ? {
         Percent: null
     } : value;
@@ -2338,16 +2411,16 @@ function to_candid_MetricUnit_n132(value: MetricUnit): _MetricUnit {
 function to_candid_ObservationInput_n58(value: ObservationInput): _ObservationInput {
     return to_candid_record_n59(value);
 }
-function to_candid_opt_n124(value: Principal | null): [] | [Principal] {
+function to_candid_opt_n100(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n89(value: string | null): [] | [string] {
+function to_candid_opt_n128(value: Principal | null): [] | [Principal] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n90(value: number | null): [] | [number] {
+function to_candid_opt_n93(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n96(value: bigint | null): [] | [bigint] {
+function to_candid_opt_n94(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_record_n12(value: {
@@ -2383,7 +2456,7 @@ function to_candid_record_n12(value: {
         period_end_ns: value.period_end_ns ? candid_some(value.period_end_ns) : candid_none()
     };
 }
-function to_candid_record_n131(value: {
+function to_candid_record_n135(value: {
     active: boolean;
     unit: MetricUnit;
     display_name: string;
@@ -2402,12 +2475,12 @@ function to_candid_record_n131(value: {
 } {
     return {
         active: value.active,
-        unit: to_candid_MetricUnit_n132(value.unit),
+        unit: to_candid_MetricUnit_n136(value.unit),
         display_name: value.display_name,
         scale: value.scale,
         version: value.version,
         metric_key: value.metric_key,
-        formula: to_candid_FormulaId_n133(value.formula)
+        formula: to_candid_FormulaId_n137(value.formula)
     };
 }
 function to_candid_record_n14(value: {
