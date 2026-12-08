@@ -222,6 +222,19 @@ production key/controller custody, cycles/RPC funding and finality policy, and
 testnet/mainnet/device acceptance. No live attestation or production readiness
 is claimed.
 
+## Phase 5 plan
+
+Phase 5's working plan is [phase 5 plan](phase-5-plan.md). It sequences
+governance records first, durable workflows/outbox second, and supervised
+agents third. The owner decisions keep governance roles as records before
+grants, limit the first governance surface to organization/location-scoped
+circles, roles, assignments, authority domains, tensions and proposals, and
+restrict agents to deterministic local draft/submit tasks behind human gates.
+The plan starts stable IDs at 32, separates authorization, storage, timer
+recovery, outbox and agent execution into small PRs, and keeps Baal writes,
+live notifications, model providers, production deployment and autonomous
+agent action out of scope.
+
 ## Test coverage
 
 | Layer | Status |
