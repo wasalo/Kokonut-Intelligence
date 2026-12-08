@@ -104,6 +104,15 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "list_my_metric_values": "update",
         "verify_metric_value": "update",
         "get_public_metric_value": "query",
+        "request_metric_attestation": "update",
+        "get_my_attestation_intent": "update",
+        "list_my_attestation_intents": "update",
+        "configure_attestation_chain": "update",
+        "get_attestation_chain_config": "query",
+        "verify_attestation_chain": "update",
+        "get_attestation_signer": "update",
+        "sign_attestation_intent": "update",
+        "get_my_attestation_signature": "update",
     }
 
 

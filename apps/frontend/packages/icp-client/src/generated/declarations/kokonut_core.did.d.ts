@@ -49,7 +49,8 @@ export interface AttestationChainConfigInput {
   'evm_rpc_canister' : Principal,
   'resolver_address' : string,
 }
-export type AttestationIntentStatus = { 'Approved' : null };
+export type AttestationIntentStatus = { 'Approved' : null } |
+  { 'Signed' : null };
 export interface AttestationSignerView {
   'public_key' : Uint8Array,
   'derivation_path' : Array<Uint8Array>,
@@ -58,6 +59,13 @@ export interface AttestationSignerView {
   'address' : string,
   'key_name' : string,
   'pending_intent_id' : [] | [string],
+}
+export interface AttestationSigningRequest {
+  'max_priority_fee_per_gas_wei' : bigint,
+  'gas_limit' : bigint,
+  'organization_id' : string,
+  'max_fee_per_gas_wei' : bigint,
+  'intent_id' : string,
 }
 export interface AuditEntry {
   'action' : string,
@@ -467,10 +475,33 @@ export type ResultPublicObservation = { 'Ok' : PublicObservation } |
   { 'Err' : CoreError };
 export type ResultRecoveryPolicy = { 'Ok' : RecoveryPolicy } |
   { 'Err' : CoreError };
+export type ResultSignedAttestationTransaction = {
+    'Ok' : SignedAttestationTransaction
+  } |
+  { 'Err' : CoreError };
 export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
   { 'Err' : CoreError };
+export interface SignedAttestationTransaction {
+  'destination' : string,
+  'signature' : string,
+  'transaction_hash' : string,
+  'recovery_id' : number,
+  'raw_transaction' : Uint8Array,
+  'signed_at_ns' : bigint,
+  'max_priority_fee_per_gas_wei' : bigint,
+  'signer_address' : string,
+  'chain_id' : bigint,
+  'data_digest' : string,
+  'nonce' : bigint,
+  'value_wei' : bigint,
+  'gas_limit' : bigint,
+  'organization_id' : string,
+  'signing_hash' : string,
+  'max_fee_per_gas_wei' : bigint,
+  'intent_id' : string,
+}
 export interface SourceRecordRef { 'id' : string, 'kind' : string }
 export interface StorageState {
   'current_record_version' : number,
@@ -548,6 +579,10 @@ export interface _SERVICE {
   'get_my_attestation_intent' : ActorMethod<
     [string, string],
     ResultMetricAttestationIntent
+  >,
+  'get_my_attestation_signature' : ActorMethod<
+    [string, string],
+    ResultSignedAttestationTransaction
   >,
   'get_my_encrypted_observation_payload' : ActorMethod<
     [string, string],
@@ -647,6 +682,10 @@ export interface _SERVICE {
   'rework_observation' : ActorMethod<
     [string, string, string, string, string],
     ResultObservation
+  >,
+  'sign_attestation_intent' : ActorMethod<
+    [AttestationSigningRequest],
+    ResultSignedAttestationTransaction
   >,
   'storage_state' : ActorMethod<[], StorageState>,
   'submit_observation' : ActorMethod<

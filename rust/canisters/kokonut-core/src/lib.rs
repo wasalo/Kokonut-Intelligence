@@ -5,8 +5,9 @@ use candid::{CandidType, Principal};
 use evm_rpc_types::{ConsensusStrategy, MultiRpcResult, RpcApi, RpcConfig, RpcServices};
 use ic_cdk::call::Call;
 use ic_cdk::management_canister::{
-    cost_vetkd_derive_key, ecdsa_public_key, vetkd_derive_key, vetkd_public_key, EcdsaCurve,
-    EcdsaKeyId, EcdsaPublicKeyArgs, VetKDCurve, VetKDDeriveKeyArgs, VetKDKeyId, VetKDPublicKeyArgs,
+    cost_vetkd_derive_key, ecdsa_public_key, sign_with_ecdsa, vetkd_derive_key, vetkd_public_key,
+    EcdsaCurve, EcdsaKeyId, EcdsaPublicKeyArgs, SignWithEcdsaArgs, VetKDCurve, VetKDDeriveKeyArgs,
+    VetKDKeyId, VetKDPublicKeyArgs,
 };
 use ic_cdk::{api, query, update};
 use ic_stable_structures::{
@@ -14,11 +15,12 @@ use ic_stable_structures::{
     storable::Bound,
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
+use k256::ecdsa::{RecoveryId, Signature as EcdsaSignature, VerifyingKey};
 use k256::elliptic_curve::sec1::ToSec1Point;
 use kokonut_attestation::{
     decode_hex_bytes, encode_hex_bytes, keccak256, metric_schema_uid, AttestationContext,
-    AttestationError, EligibleMetricClaim, EvmAddress, MetricClaimInput, PreparedMetricAttestation,
-    SchemaUid, METRIC_SCHEMA_TEXT,
+    AttestationError, Eip1559Transaction, EligibleMetricClaim, EvmAddress, MetricClaimInput,
+    PreparedMetricAttestation, SchemaUid, METRIC_SCHEMA_TEXT,
 };
 use kokonut_identity::observation::{
     encrypted_observation_request_digest, observation_digest, observation_key,
@@ -141,6 +143,8 @@ mod memory_id {
     pub const ATTESTATION_CHAIN_CONFIG: u8 = 28;
     // Threshold-ECDSA signer identity and one-in-flight-transaction marker.
     pub const ATTESTATION_SIGNER_STATE: u8 = 29;
+    // Exact signed transactions, keyed by organization and intent id.
+    pub const ATTESTATION_SIGNED_TRANSACTIONS: u8 = 30;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -332,6 +336,7 @@ pub struct MetricAttestationRequest {
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum AttestationIntentStatus {
     Approved,
+    Signed,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -446,6 +451,36 @@ impl AttestationSignerState {
             updated_at_ns: self.updated_at_ns,
         }
     }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AttestationSigningRequest {
+    pub organization_id: String,
+    pub intent_id: String,
+    pub gas_limit: u64,
+    pub max_fee_per_gas_wei: u64,
+    pub max_priority_fee_per_gas_wei: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SignedAttestationTransaction {
+    pub organization_id: String,
+    pub intent_id: String,
+    pub chain_id: u64,
+    pub signer_address: String,
+    pub destination: String,
+    pub nonce: u64,
+    pub gas_limit: u64,
+    pub max_fee_per_gas_wei: u64,
+    pub max_priority_fee_per_gas_wei: u64,
+    pub value_wei: u64,
+    pub data_digest: String,
+    pub signing_hash: String,
+    pub signature: String,
+    pub recovery_id: u8,
+    pub transaction_hash: String,
+    pub raw_transaction: Vec<u8>,
+    pub signed_at_ns: u64,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -604,6 +639,9 @@ thread_local! {
     );
     static ATTESTATION_SIGNER_STATE: RefCell<StableCell<StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SIGNER_STATE)), StableBytes(Vec::new())))
+    );
+    static ATTESTATION_SIGNED_TRANSACTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SIGNED_TRANSACTIONS))))
     );
 }
 
@@ -3842,6 +3880,60 @@ fn store_attestation_signer_state(state: &AttestationSignerState) -> ApiResult<(
     Ok(())
 }
 
+fn load_signed_attestation_transaction(
+    organization_id: &str,
+    intent_id: &str,
+) -> ApiResult<Option<SignedAttestationTransaction>> {
+    let bytes = ATTESTATION_SIGNED_TRANSACTIONS.with(|transactions| {
+        transactions
+            .borrow()
+            .get(&attestation_intent_key(organization_id, intent_id))
+    });
+    bytes
+        .as_ref()
+        .map(|bytes| decode::<SignedAttestationTransaction>(&bytes.0))
+        .transpose()
+}
+
+fn parse_nonce(value: &str) -> ApiResult<u64> {
+    let value = value
+        .strip_prefix("0x")
+        .ok_or_else(|| CoreError::InvalidInput("nonce response was not hex".to_owned()))?;
+    if value.is_empty() || value.len() > 16 {
+        return Err(CoreError::InvalidInput(
+            "nonce response was not a bounded uint64".to_owned(),
+        ));
+    }
+    u64::from_str_radix(value, 16)
+        .map_err(|_| CoreError::InvalidInput("nonce response was not hex".to_owned()))
+}
+
+fn transaction_count_request(address: &str) -> JsonValue {
+    json_rpc_request("eth_getTransactionCount", json!([address, "pending"]))
+}
+
+fn find_recovery_id(
+    signing_hash: &[u8; 32],
+    signature: &[u8; 64],
+    expected_public_key: &[u8],
+) -> ApiResult<u8> {
+    let signature = EcdsaSignature::from_slice(signature).map_err(|_| {
+        CoreError::InvalidInput("threshold ECDSA returned an invalid signature".to_owned())
+    })?;
+    for recovery_id in 0_u8..=1 {
+        let recovery_id = RecoveryId::from_byte(recovery_id)
+            .ok_or_else(|| CoreError::InvalidInput("invalid ECDSA recovery id".to_owned()))?;
+        if let Ok(key) = VerifyingKey::recover_from_prehash(signing_hash, &signature, recovery_id) {
+            if key.to_sec1_point(true).as_bytes() == expected_public_key {
+                return Ok(recovery_id.to_byte());
+            }
+        }
+    }
+    Err(CoreError::InvalidInput(
+        "threshold signature did not match the signer public key".to_owned(),
+    ))
+}
+
 fn attestation_derivation_path(chain_id: u64) -> Vec<Vec<u8>> {
     vec![
         b"kokonut-attestation-v1".to_vec(),
@@ -5031,6 +5123,179 @@ async fn get_attestation_signer() -> ApiResult<AttestationSignerView> {
     };
     store_attestation_signer_state(&state)?;
     Ok(state.view())
+}
+
+/// Sign the exact EIP-1559 transaction for an approved intent. This method
+/// does not broadcast. It requires a verified chain config, derives the
+/// canister-controlled signer, reads the pending nonce, signs the transaction
+/// hash through the management canister and persists the exact signed bytes
+/// before returning.
+#[update]
+async fn sign_attestation_intent(
+    request: AttestationSigningRequest,
+) -> ApiResult<SignedAttestationTransaction> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    if let Some(existing) =
+        load_signed_attestation_transaction(&request.organization_id, &request.intent_id)?
+    {
+        return Ok(existing);
+    }
+    let intent = load_attestation_intent(&request.organization_id, &request.intent_id)?;
+    if intent.status != AttestationIntentStatus::Approved {
+        return Err(CoreError::InvalidInput(
+            "attestation intent is not awaiting signature".to_owned(),
+        ));
+    }
+    let config = load_attestation_chain_config()?;
+    if !config.verified {
+        return Err(CoreError::InvalidInput(
+            "attestation chain is not verified".to_owned(),
+        ));
+    }
+    if intent.chain_id != config.chain_id
+        || intent.eas_address != config.eas_address
+        || intent.resolver_address != config.resolver_address
+        || intent.schema_uid != config.schema_uid
+    {
+        return Err(CoreError::InvalidInput(
+            "attestation intent does not match the verified chain configuration".to_owned(),
+        ));
+    }
+    let signer = get_attestation_signer().await?;
+    if let Some(pending) = signer.pending_intent_id.as_deref() {
+        if pending != intent.id {
+            return Err(CoreError::InvalidInput(
+                "another attestation transaction is awaiting submission".to_owned(),
+            ));
+        }
+    }
+
+    let destination = EvmAddress::from_hex(&config.eas_address).map_err(attestation_error)?;
+    // Validate the controller-supplied gas/fee fields before spending an RPC
+    // call or touching signer state.
+    Eip1559Transaction::new(
+        config.chain_id,
+        0,
+        request.max_priority_fee_per_gas_wei,
+        request.max_fee_per_gas_wei,
+        request.gas_limit,
+        destination,
+        0,
+        Vec::new(),
+    )
+    .map_err(attestation_error)?;
+    let nonce_result =
+        call_evm_rpc_json(&config, transaction_count_request(&signer.address)).await?;
+    let nonce = parse_nonce(&nonce_result)?;
+    let transaction = Eip1559Transaction::new(
+        config.chain_id,
+        nonce,
+        request.max_priority_fee_per_gas_wei,
+        request.max_fee_per_gas_wei,
+        request.gas_limit,
+        destination,
+        0,
+        intent.eas_data.clone(),
+    )
+    .map_err(attestation_error)?;
+    let signing_hash = transaction.signing_hash();
+    let key_id = EcdsaKeyId {
+        curve: EcdsaCurve::Secp256k1,
+        name: signer.key_name.clone(),
+    };
+    let signature = sign_with_ecdsa(&SignWithEcdsaArgs {
+        message_hash: signing_hash.to_vec(),
+        derivation_path: signer.derivation_path.clone(),
+        key_id,
+    })
+    .await
+    .map_err(|_| CoreError::InvalidInput("threshold ECDSA signing failed".to_owned()))?
+    .signature;
+    if signature.len() != 64 {
+        return Err(CoreError::InvalidInput(
+            "threshold ECDSA returned an invalid signature length".to_owned(),
+        ));
+    }
+    let mut signature_bytes = [0_u8; 64];
+    signature_bytes.copy_from_slice(&signature);
+    let recovery_id = find_recovery_id(&signing_hash, &signature_bytes, &signer.public_key)?;
+    let raw_transaction = transaction
+        .signed_payload(&signature_bytes, recovery_id)
+        .map_err(attestation_error)?;
+    let transaction_hash = transaction.transaction_hash(&raw_transaction);
+    let now = api::time();
+    let record = SignedAttestationTransaction {
+        organization_id: intent.organization_id.clone(),
+        intent_id: intent.id.clone(),
+        chain_id: config.chain_id,
+        signer_address: signer.address.clone(),
+        destination: config.eas_address.clone(),
+        nonce,
+        gas_limit: request.gas_limit,
+        max_fee_per_gas_wei: request.max_fee_per_gas_wei,
+        max_priority_fee_per_gas_wei: request.max_priority_fee_per_gas_wei,
+        value_wei: 0,
+        data_digest: sha256_hex(&intent.eas_data),
+        signing_hash: encode_hex_bytes(&signing_hash),
+        signature: encode_hex_bytes(&signature_bytes),
+        recovery_id,
+        transaction_hash: encode_hex_bytes(&transaction_hash),
+        raw_transaction,
+        signed_at_ns: now,
+    };
+
+    let mut signed_intent = intent.clone();
+    signed_intent.status = AttestationIntentStatus::Signed;
+    let mut signer_state = load_attestation_signer_state()?.ok_or(CoreError::StorageError)?;
+    signer_state.pending_intent_id = Some(intent.id.clone());
+    signer_state.updated_at_ns = now;
+
+    // Encode every record before the first write. An Err response must not
+    // leave a signature without its intent/signer state or vice versa.
+    let signed_bytes = encode_record(&record)?;
+    let intent_bytes = encode_record(&signed_intent)?;
+    let signer_bytes = encode_record(&signer_state)?;
+    let intent_key = attestation_intent_key(&intent.organization_id, &intent.id);
+    ATTESTATION_SIGNED_TRANSACTIONS.with(|transactions| {
+        transactions
+            .borrow_mut()
+            .insert(intent_key.clone(), StableBytes(signed_bytes));
+    });
+    ATTESTATION_INTENTS.with(|intents| {
+        intents
+            .borrow_mut()
+            .insert(intent_key, StableBytes(intent_bytes));
+    });
+    ATTESTATION_SIGNER_STATE.with(|state| {
+        state.borrow_mut().set(StableBytes(signer_bytes));
+    });
+    record_audit(
+        caller,
+        "attestation_intent_signed",
+        AuditSubject::attestation_intent(attestation_intent_key(
+            &intent.organization_id,
+            &intent.id,
+        )),
+        now,
+    )?;
+    Ok(record)
+}
+
+#[update]
+fn get_my_attestation_signature(
+    organization_id: String,
+    intent_id: String,
+) -> ApiResult<SignedAttestationTransaction> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    load_signed_attestation_transaction(&organization_id, &intent_id)?.ok_or(CoreError::NotFound)
 }
 
 #[cfg(test)]
