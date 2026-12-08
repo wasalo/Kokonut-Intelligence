@@ -27,6 +27,19 @@ pub enum Capability {
     /// Authorizing an already verified public claim for an external attestation.
     /// Kept separate from review: the reviewer of a claim cannot be its publisher.
     PublishAttestation,
+    /// Reading governance records in the caller's organization.
+    ///
+    /// Governance records are a separate domain from registry records: this
+    /// capability is what later PRs bind circles, roles, tensions, proposals and
+    /// decisions to authorization.
+    ReadGovernance,
+    /// Creating, editing, submitting or implementing governance records.
+    ManageGovernance,
+    /// Triaging, approving, rejecting and recording independent governance
+    /// decisions. Separation of duties (proposer vs approver, assignee vs
+    /// approver) is enforced by the governance transitions, not by this table
+    /// alone.
+    ReviewGovernance,
 }
 
 /// Deny by default. A role grants exactly what is listed here, and a role added
@@ -43,6 +56,9 @@ pub fn capabilities_for(role: MembershipRole) -> &'static [Capability] {
             Capability::ManageMembers,
             Capability::ReviewEvidence,
             Capability::PublishAttestation,
+            Capability::ReadGovernance,
+            Capability::ManageGovernance,
+            Capability::ReviewGovernance,
         ],
         // Registry writes, administration and external publication stay with the
         // owner. A member may read the organization and registry, and may review
@@ -54,6 +70,8 @@ pub fn capabilities_for(role: MembershipRole) -> &'static [Capability] {
             Capability::ReadMembership,
             Capability::ReadRegistry,
             Capability::ReviewEvidence,
+            Capability::ReadGovernance,
+            Capability::ReviewGovernance,
         ],
     }
 }
@@ -156,6 +174,48 @@ pub fn may_publish_attestation(
         organization,
         membership,
         Capability::PublishAttestation,
+    )
+}
+
+/// Reading governance records in the caller's organization.
+///
+/// Governance records are organization-scoped; a foreign or cross-tenant
+/// membership grants nothing. Anonymous callers are denied.
+pub fn may_read_governance(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(caller, organization, membership, Capability::ReadGovernance)
+}
+
+/// Managing governance records: creating, editing, submitting and implementing
+/// them. Owner-only in this phase.
+pub fn may_manage_governance(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(
+        caller,
+        organization,
+        membership,
+        Capability::ManageGovernance,
+    )
+}
+
+/// Reviewing governance: triaging, approving, rejecting and recording independent
+/// decisions. Owner and member in this phase.
+pub fn may_review_governance(
+    caller: Principal,
+    organization: &Organization,
+    membership: Option<&Membership>,
+) -> bool {
+    may_access_organization(
+        caller,
+        organization,
+        membership,
+        Capability::ReviewGovernance,
     )
 }
 
@@ -303,6 +363,9 @@ mod tests {
                 Capability::ManageMembers,
                 Capability::ReviewEvidence,
                 Capability::PublishAttestation,
+                Capability::ReadGovernance,
+                Capability::ManageGovernance,
+                Capability::ReviewGovernance,
             ]
         );
     }
@@ -356,6 +419,8 @@ mod tests {
                 Capability::ReadMembership,
                 Capability::ReadRegistry,
                 Capability::ReviewEvidence,
+                Capability::ReadGovernance,
+                Capability::ReviewGovernance,
             ]
         );
     }
@@ -470,6 +535,85 @@ mod tests {
             Principal::anonymous(),
             &organization(),
             Some(&borrowed)
+        ));
+    }
+
+    #[test]
+    fn owner_may_read_manage_and_review_governance() {
+        let membership = owner_membership_of(ORG_ID, member());
+
+        assert!(may_read_governance(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(may_manage_governance(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(may_review_governance(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(may_read_governance(owner(), &organization(), None));
+    }
+
+    #[test]
+    fn member_may_read_and_review_governance_but_cannot_manage_it() {
+        // ManageGovernance is owner-only in this phase; Read and Review are the
+        // member governance grants. The separation of duties itself is enforced
+        // by the governance transitions, not by the capability table alone.
+        let membership = Membership {
+            organization_id: ORG_ID.to_owned(),
+            principal: member(),
+            role: MembershipRole::Member,
+            created_at_ns: 1_700_000_000_000_000_000,
+        };
+
+        assert!(may_read_governance(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(may_review_governance(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+        assert!(!may_manage_governance(
+            member(),
+            &organization(),
+            Some(&membership)
+        ));
+    }
+
+    #[test]
+    fn governance_capabilities_are_scoped_to_the_organization() {
+        // The same member principal, granted governance capabilities in another
+        // organization, must not carry them across the tenant boundary.
+        let foreign = Membership {
+            organization_id: OTHER_ORG_ID.to_owned(),
+            principal: member(),
+            role: MembershipRole::Member,
+            created_at_ns: 1_700_000_000_000_000_000,
+        };
+
+        assert!(!may_read_governance(
+            member(),
+            &organization(),
+            Some(&foreign)
+        ));
+        assert!(!may_manage_governance(
+            member(),
+            &organization(),
+            Some(&foreign)
+        ));
+        assert!(!may_review_governance(
+            member(),
+            &organization(),
+            Some(&foreign)
         ));
     }
 
