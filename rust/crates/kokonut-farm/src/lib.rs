@@ -356,9 +356,18 @@ impl FarmActivity {
                 return Err(FarmError::SelfReview);
             }
         }
-        self.step(FarmActivityStatus::Verified, &reviewer, reason, now_ns)?;
+        let checked_reason = match reason {
+            Some(value) => Some(checked(value, "reason", MAX_TEXT_BYTES)?),
+            None => None,
+        };
+        self.step(
+            FarmActivityStatus::Verified,
+            &reviewer,
+            checked_reason.as_deref(),
+            now_ns,
+        )?;
         self.reviewed_by = Some(reviewer);
-        self.review_reason = reason.map(str::to_owned);
+        self.review_reason = checked_reason;
         Ok(())
     }
 
@@ -821,6 +830,20 @@ mod tests {
             reserved: Quantity::new(2).unwrap(),
         };
         assert!(matches!(bad.checked(), Err(FarmError::OverReserved)));
+    }
+
+    #[test]
+    fn invalid_review_reason_is_rejected_without_state_change() {
+        let mut a = activity();
+        a.submit(&human("creator"), None, NOW + 1).unwrap();
+        let before = a.clone();
+        assert!(a.verify(&human("reviewer"), Some(""), NOW + 2).is_err());
+        assert_eq!(a, before);
+        let oversized = "x".repeat(MAX_TEXT_BYTES + 1);
+        assert!(a
+            .verify(&human("reviewer"), Some(&oversized), NOW + 2)
+            .is_err());
+        assert_eq!(a, before);
     }
 
     #[test]
