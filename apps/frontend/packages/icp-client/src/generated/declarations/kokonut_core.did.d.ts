@@ -279,6 +279,51 @@ export type AuthorityLevel = { 'Observe' : null } |
   { 'Execute' : null } |
   { 'Decide' : null } |
   { 'Recommend' : null };
+export interface Batch {
+  'location_id' : string,
+  'name' : string,
+  'unit' : QuantityUnit,
+  'crop_cycle_id' : [] | [string],
+  'created_by' : Principal,
+  'source_version' : [] | [number],
+  'created_at_ns' : bigint,
+  'plot_id' : [] | [string],
+  'quantity' : bigint,
+  'organization_id' : string,
+  'source_record' : [] | [string],
+  'harvest_key' : [] | [string],
+  'batch_key' : string,
+  'harvest_date' : string,
+}
+export interface BatchInput {
+  'location_id' : string,
+  'name' : string,
+  'unit' : QuantityUnit,
+  'crop_cycle_id' : [] | [string],
+  'source_version' : [] | [number],
+  'plot_id' : [] | [string],
+  'quantity' : bigint,
+  'organization_id' : string,
+  'source_record' : [] | [string],
+  'harvest_key' : [] | [string],
+  'batch_key' : string,
+  'harvest_date' : string,
+}
+export interface BatchPage {
+  'next_after_batch_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<Batch>,
+}
+export interface Certificate {
+  'evidence_refs' : Array<string>,
+  'issuing_body' : string,
+  'name' : string,
+  'created_by' : Principal,
+  'issued_date' : string,
+  'certificate_number' : [] | [string],
+  'expiry_date' : [] | [string],
+  'certificate_key' : string,
+}
 export interface Circle {
   'circle_key' : string,
   'status' : GovernanceCircleStatus,
@@ -300,6 +345,17 @@ export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+export interface Custody {
+  'to' : Principal,
+  'evidence_refs' : Array<string>,
+  'from' : Principal,
+  'unit' : QuantityUnit,
+  'custody_key' : string,
+  'quantity' : bigint,
+  'to_location' : string,
+  'reason' : string,
+  'from_location' : [] | [string],
+}
 export type DelegationStatus = { 'Active' : null } |
   { 'Revoked' : null };
 /**
@@ -1043,6 +1099,13 @@ export type ProposalType = { 'Technical' : null } |
   { 'Other' : null } |
   { 'Structure' : null } |
   { 'Resource' : null };
+export interface ProvenanceLink {
+  'evidence_refs' : Array<string>,
+  'relationship' : string,
+  'provenance_key' : string,
+  'linked_batch_key' : string,
+  'reason' : [] | [string],
+}
 /**
  * Allowlisted public projection. It deliberately has no input, source
  * records, creator, reviewer, consent or private metadata fields.
@@ -1071,6 +1134,14 @@ export interface PublicObservation {
   'evidence_digest' : string,
   'organization_id' : string,
   'public_summary' : string,
+}
+export interface Quality {
+  'evidence_refs' : Array<string>,
+  'quality_key' : string,
+  'inspection_point' : string,
+  'grade' : [] | [string],
+  'passed' : boolean,
+  'reason' : [] | [string],
 }
 export type QuantityUnit = { 'Bag' : null } |
   { 'Liter' : null } |
@@ -1121,6 +1192,10 @@ export type ResultAttestationSubmission = { 'Ok' : AttestationSubmission } |
 export type ResultAuditPage = { 'Ok' : AuditPage } |
   { 'Err' : CoreError };
 export type ResultAuthorityDomain = { 'Ok' : AuthorityDomain } |
+  { 'Err' : CoreError };
+export type ResultBatch = { 'Ok' : Batch } |
+  { 'Err' : CoreError };
+export type ResultBatchPage = { 'Ok' : BatchPage } |
   { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
   { 'Err' : CoreError };
@@ -1230,6 +1305,10 @@ export type ResultSignedAttestationTransaction = {
   { 'Err' : CoreError };
 export type ResultTension = { 'Ok' : Tension } |
   { 'Err' : CoreError };
+export type ResultTraceabilityEvent = { 'Ok' : TraceabilityEvent } |
+  { 'Err' : CoreError };
+export type ResultTraceabilityEventPage = { 'Ok' : TraceabilityEventPage } |
+  { 'Err' : CoreError };
 export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
@@ -1271,6 +1350,15 @@ export interface SchemaRef {
   'name' : string,
   'version' : number,
   'digest' : string,
+}
+export interface Shipment {
+  'evidence_refs' : Array<string>,
+  'destination' : string,
+  'shipped_at_ns' : bigint,
+  'unit' : QuantityUnit,
+  'received_at_ns' : [] | [bigint],
+  'quantity' : bigint,
+  'shipment_key' : string,
 }
 export interface SignedAttestationTransaction {
   'destination' : string,
@@ -1336,6 +1424,31 @@ export type TensionType = { 'Technical' : null } |
   { 'Other' : null } |
   { 'Interpersonal' : null } |
   { 'Resource' : null };
+export type TraceabilityDetail = { 'Quality' : Quality } |
+  { 'Custody' : Custody } |
+  { 'Shipment' : Shipment } |
+  { 'Provenance' : ProvenanceLink } |
+  { 'Certificate' : Certificate };
+export interface TraceabilityEvent {
+  'event_key' : string,
+  'evidence_refs' : Array<string>,
+  'actor' : Principal,
+  'occurred_at_ns' : bigint,
+  'kind' : TraceabilityEventType,
+  'detail' : TraceabilityDetail,
+  'batch_key' : string,
+  'reason' : [] | [string],
+}
+export interface TraceabilityEventPage {
+  'next_after_event_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<TraceabilityEvent>,
+}
+export type TraceabilityEventType = { 'Quality' : null } |
+  { 'Custody' : null } |
+  { 'Shipment' : null } |
+  { 'Provenance' : null } |
+  { 'Certificate' : null };
 export interface VetKeyConfig {
   'production_mode' : boolean,
   'max_cycles_per_window' : bigint,
@@ -1390,6 +1503,19 @@ export interface _SERVICE {
   'add_member' : ActorMethod<
     [string, Principal, MembershipRole, string],
     ResultMembership
+  >,
+  'add_provenance_link' : ActorMethod<
+    [
+      string,
+      string,
+      string,
+      string,
+      string,
+      [] | [string],
+      Array<string>,
+      string,
+    ],
+    ResultTraceabilityEvent
   >,
   'adjust_inventory' : ActorMethod<
     [
@@ -1446,6 +1572,7 @@ export interface _SERVICE {
     [string, string, string, string, string],
     ResultAgentTask
   >,
+  'create_batch' : ActorMethod<[BatchInput, string], ResultBatch>,
   'create_encrypted_observation' : ActorMethod<
     [EncryptedObservationInput, string],
     ResultObservation
@@ -1525,6 +1652,7 @@ export interface _SERVICE {
     ResultAttestationChainConfig
   >,
   'get_attestation_signer' : ActorMethod<[], ResultAttestationSignerView>,
+  'get_batch' : ActorMethod<[string, string], ResultBatch>,
   'get_farm_activity' : ActorMethod<[string, string], ResultFarmActivity>,
   'get_governance_assignment' : ActorMethod<[string, string], ResultAssignment>,
   'get_governance_authority_domain' : ActorMethod<
@@ -1598,6 +1726,10 @@ export interface _SERVICE {
   'list_agents' : ActorMethod<
     [[] | [string], [] | [number]],
     ResultAgentRegistrationPage
+  >,
+  'list_batches' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultBatchPage
   >,
   'list_farm_activity' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -1692,6 +1824,10 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultObservationPage
   >,
+  'list_traceability_events' : ActorMethod<
+    [string, [] | [string], [] | [string], [] | [number]],
+    ResultTraceabilityEventPage
+  >,
   'list_workflow_outbox' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultWorkflowOutboxPage
@@ -1736,6 +1872,21 @@ export interface _SERVICE {
     [string, string, bigint, string, Array<string>, string],
     ResultInventoryItem
   >,
+  'record_certificate' : ActorMethod<
+    [
+      string,
+      string,
+      string,
+      string,
+      string,
+      [] | [string],
+      string,
+      [] | [string],
+      Array<string>,
+      string,
+    ],
+    ResultTraceabilityEvent
+  >,
   'record_governance_review' : ActorMethod<
     [GovernanceReviewInput, string],
     ResultProposalReview
@@ -1744,6 +1895,33 @@ export interface _SERVICE {
   'record_inventory_loss' : ActorMethod<
     [string, string, bigint, string, Array<string>, string],
     ResultInventoryItem
+  >,
+  'record_quality' : ActorMethod<
+    [
+      string,
+      string,
+      string,
+      boolean,
+      [] | [string],
+      [] | [string],
+      Array<string>,
+      string,
+    ],
+    ResultTraceabilityEvent
+  >,
+  'record_shipment' : ActorMethod<
+    [
+      string,
+      string,
+      string,
+      string,
+      bigint,
+      bigint,
+      [] | [bigint],
+      Array<string>,
+      string,
+    ],
+    ResultTraceabilityEvent
   >,
   'recover_organization_owner' : ActorMethod<
     [string, Principal, string],
@@ -1869,6 +2047,10 @@ export interface _SERVICE {
   'supersede_governance_proposal' : ActorMethod<
     [string, string, string, string],
     ResultProposal
+  >,
+  'transfer_custody' : ActorMethod<
+    [string, string, Principal, string, bigint, string, Array<string>, string],
+    ResultTraceabilityEvent
   >,
   'triage_governance_tension' : ActorMethod<
     [string, string, string, string],

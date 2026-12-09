@@ -191,6 +191,9 @@ mod memory_id {
     pub const INVENTORY_EVENTS: u8 = 49;
     // Phase 6 harvest + independent verification + provenance.
     pub const HARVEST: u8 = 50;
+    // Phase 6 traceability + append-only provenance.
+    pub const TRACEABILITY_BATCHES: u8 = 51;
+    pub const TRACEABILITY_EVENTS: u8 = 52;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -793,6 +796,12 @@ thread_local! {
     );
     static HARVEST: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::HARVEST))))
+    );
+    static TRACEABILITY_BATCHES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRACEABILITY_BATCHES))))
+    );
+    static TRACEABILITY_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRACEABILITY_EVENTS))))
     );
 }
 
@@ -13174,6 +13183,768 @@ fn list_harvest(
     Ok(HarvestPage {
         entries,
         next_after_harvest_key,
+        scanned,
+    })
+}
+
+// Phase 6 PR4 traceability: Batch, Custody, Quality, Certificate, Shipment,
+// provenance links. Append-only; bounded; organization-scoped; replay;
+// independent verification where applicable; no external attestation.
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Batch {
+    pub organization_id: String,
+    pub batch_key: String,
+    pub name: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub harvest_key: Option<String>,
+    pub quantity: u64,
+    pub unit: QuantityUnit,
+    pub harvest_date: String,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BatchInput {
+    pub organization_id: String,
+    pub batch_key: String,
+    pub name: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub harvest_key: Option<String>,
+    pub quantity: u64,
+    pub unit: QuantityUnit,
+    pub harvest_date: String,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BatchPage {
+    pub entries: Vec<Batch>,
+    pub next_after_batch_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Custody {
+    pub custody_key: String,
+    pub from: Principal,
+    pub to: Principal,
+    pub from_location: Option<String>,
+    pub to_location: String,
+    pub quantity: u64,
+    pub unit: QuantityUnit,
+    pub reason: String,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Quality {
+    pub quality_key: String,
+    pub inspection_point: String,
+    pub passed: bool,
+    pub grade: Option<String>,
+    pub reason: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Certificate {
+    pub certificate_key: String,
+    pub name: String,
+    pub issuing_body: String,
+    pub certificate_number: Option<String>,
+    pub issued_date: String,
+    pub expiry_date: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub created_by: Principal,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Shipment {
+    pub shipment_key: String,
+    pub destination: String,
+    pub quantity: u64,
+    pub unit: QuantityUnit,
+    pub shipped_at_ns: u64,
+    pub received_at_ns: Option<u64>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProvenanceLink {
+    pub provenance_key: String,
+    pub linked_batch_key: String,
+    pub relationship: String,
+    pub reason: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum TraceabilityDetail {
+    Custody(Custody),
+    Quality(Quality),
+    Certificate(Certificate),
+    Shipment(Shipment),
+    Provenance(ProvenanceLink),
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum TraceabilityEventType {
+    Custody,
+    Quality,
+    Certificate,
+    Shipment,
+    Provenance,
+}
+impl TraceabilityEventType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Custody => "custody",
+            Self::Quality => "quality",
+            Self::Certificate => "certificate",
+            Self::Shipment => "shipment",
+            Self::Provenance => "provenance",
+        }
+    }
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TraceabilityEvent {
+    pub event_key: String,
+    pub batch_key: String,
+    pub kind: TraceabilityEventType,
+    pub actor: Principal,
+    pub reason: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub occurred_at_ns: u64,
+    pub detail: TraceabilityDetail,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TraceabilityEventPage {
+    pub entries: Vec<TraceabilityEvent>,
+    pub next_after_event_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct TraceabilityEventReceipt {
+    request_json: String,
+    result: TraceabilityEvent,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct BatchCreateReceipt {
+    input: BatchInput,
+    result: Batch,
+}
+
+fn batch_storage_key(organization_id: &str, batch_key: &str) -> String {
+    format!("traceabilitybatch:{organization_id}:{batch_key}")
+}
+fn traceability_event_storage_key(organization_id: &str, event_key: &str) -> String {
+    format!("traceabilityevent:{organization_id}:{event_key}")
+}
+fn traceability_subject(organization_id: &str, batch_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/traceability/{batch_key}"))
+}
+fn checked_harvest_key(
+    organization_id: &str,
+    harvest_key: Option<String>,
+) -> ApiResult<Option<String>> {
+    let harvest_key = checked_inventory_optional(harvest_key, "harvest_key")?;
+    if let Some(harvest_key) = &harvest_key {
+        let key = harvest_storage_key(organization_id, harvest_key);
+        if !HARVEST.with(|harvest| harvest.borrow().contains_key(&key)) {
+            return Err(CoreError::NotFound);
+        }
+    }
+    Ok(harvest_key)
+}
+fn checked_certificate_date(value: &str, field: &str, required: bool) -> ApiResult<Option<String>> {
+    if value.trim().is_empty() {
+        if required {
+            Err(CoreError::InvalidInput(format!(
+                "{field} must not be empty"
+            )))
+        } else {
+            Ok(None)
+        }
+    } else {
+        let value = checked_inventory_id(value, field)?;
+        if value.len() != 10 {
+            return Err(CoreError::InvalidInput(format!(
+                "{field} must be YYYY-MM-DD"
+            )));
+        }
+        Ok(Some(value))
+    }
+}
+
+fn load_batch(organization_id: &str, batch_key: &str) -> ApiResult<Batch> {
+    let key = batch_storage_key(organization_id, batch_key);
+    let stored = TRACEABILITY_BATCHES
+        .with(|batches| batches.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn append_traceability_event(organization_id: &str, event: TraceabilityEvent) -> ApiResult<()> {
+    let key = traceability_event_storage_key(organization_id, &event.event_key);
+    if TRACEABILITY_EVENTS.with(|events| events.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let bytes = encode_record(&event)?;
+    TRACEABILITY_EVENTS.with(|events| {
+        events.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(())
+}
+fn traceability_replay(
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    request_json: &str,
+) -> ApiResult<Option<TraceabilityEvent>> {
+    let key = receipt_key(operation, caller, idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&key)) {
+        let receipt: TraceabilityEventReceipt = decode(&bytes.0)?;
+        if receipt.request_json != request_json {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(Some(receipt.result));
+    }
+    Ok(None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn commit_traceability_event(
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    request_json: String,
+    organization_id: &str,
+    batch_key: &str,
+    kind: TraceabilityEventType,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    detail: TraceabilityDetail,
+    event_suffix: &str,
+) -> ApiResult<TraceabilityEvent> {
+    let now = api::time();
+    let event_key = format!(
+        "{batch_key}:{}:{event_suffix}:{idempotency_key}",
+        kind.as_str()
+    );
+    let event = TraceabilityEvent {
+        event_key,
+        batch_key: batch_key.to_owned(),
+        kind,
+        actor: caller,
+        reason,
+        evidence_refs,
+        occurred_at_ns: now,
+        detail,
+    };
+    append_traceability_event(organization_id, event.clone())?;
+    let key = receipt_key(operation, caller, idempotency_key);
+    let receipt = TraceabilityEventReceipt {
+        request_json,
+        result: event.clone(),
+    };
+    let bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    record_audit(
+        caller,
+        &format!("traceability_{}", kind.as_str()),
+        traceability_subject(organization_id, batch_key),
+        now,
+    )?;
+    Ok(event)
+}
+
+#[update]
+fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let receipt_key = receipt_key("traceability_batch_create", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: BatchCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let batch_key = checked_inventory_id(&input.batch_key, "batch_key")?;
+    let name = checked_inventory_text(&input.name, "name", kokonut_farm::MAX_ID_BYTES)?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let plot_id = checked_inventory_optional(input.plot_id.clone(), "plot_id")?;
+    let crop_cycle_id = checked_inventory_optional(input.crop_cycle_id.clone(), "crop_cycle_id")?;
+    let harvest_key = checked_harvest_key(&organization_id, input.harvest_key.clone())?;
+    let (source_record, source_version) =
+        checked_inventory_source(input.source_record.clone(), input.source_version)?;
+    let harvest_date = checked_inventory_id(&input.harvest_date, "harvest_date")?;
+    if harvest_date.len() != 10 {
+        return Err(CoreError::InvalidInput(
+            "harvest_date must be YYYY-MM-DD".to_owned(),
+        ));
+    }
+    checked_amount(input.quantity, "quantity")?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
+    let key = batch_storage_key(&organization_id, &batch_key);
+    if TRACEABILITY_BATCHES.with(|batches| batches.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = Batch {
+        organization_id: organization_id.clone(),
+        batch_key,
+        name,
+        location_id,
+        plot_id,
+        crop_cycle_id,
+        harvest_key,
+        quantity: input.quantity,
+        unit: input.unit,
+        harvest_date,
+        source_record,
+        source_version,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&BatchCreateReceipt {
+        input,
+        result: result.clone(),
+    })?;
+    let bytes = encode_record(&result)?;
+    TRACEABILITY_BATCHES.with(|batches| {
+        batches.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "traceability_batch_created",
+        traceability_subject(&organization_id, &result.batch_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_batch(organization_id: String, batch_key: String) -> ApiResult<Batch> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    load_batch(&organization_id, &batch_key)
+}
+#[query]
+fn list_batches(
+    organization_id: String,
+    after_batch_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<BatchPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("traceabilitybatch:{organization_id}:");
+    let start = match after_batch_key.as_deref() {
+        Some(after) => RangeBound::Excluded(batch_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = TRACEABILITY_BATCHES.with(|batches| {
+        let batches = batches.borrow();
+        batches
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Batch>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_batch_key = if has_more {
+        entries.last().map(|entry| entry.batch_key.clone())
+    } else {
+        None
+    };
+    Ok(BatchPage {
+        entries,
+        next_after_batch_key,
+        scanned,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn transfer_custody(
+    organization_id: String,
+    batch_key: String,
+    to: Principal,
+    to_location: String,
+    quantity: u64,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let to_location = checked_inventory_id(&to_location, "to_location")?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    checked_amount(quantity, "quantity")?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"to":to.to_text(),"to_location":to_location,"quantity":quantity,"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_custody",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let batch = load_batch(&organization_id, &batch_key)?;
+    if quantity > batch.quantity {
+        return Err(CoreError::InvalidInput(
+            "custody quantity cannot exceed batch quantity".to_owned(),
+        ));
+    }
+    if to == Principal::anonymous() {
+        return Err(CoreError::InvalidInput("to cannot be anonymous".to_owned()));
+    }
+    let detail = Custody {
+        custody_key: format!("{batch_key}:{idempotency_key}"),
+        from: caller,
+        to,
+        from_location: Some(batch.location_id.clone()),
+        to_location,
+        quantity,
+        unit: batch.unit,
+        reason: checked_reason.clone(),
+        evidence_refs: evidence_refs.clone(),
+    };
+    commit_traceability_event(
+        "traceability_custody",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Custody,
+        Some(checked_reason),
+        evidence_refs,
+        TraceabilityDetail::Custody(detail),
+        "transfer",
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn record_quality(
+    organization_id: String,
+    batch_key: String,
+    inspection_point: String,
+    passed: bool,
+    grade: Option<String>,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let inspection_point = checked_inventory_id(&inspection_point, "inspection_point")?;
+    let grade = checked_inventory_optional(grade, "grade")?;
+    let checked_reason = checked_inventory_reason(reason.clone())?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"inspection_point":inspection_point,"passed":passed,"grade":grade,"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_quality",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let _ = load_batch(&organization_id, &batch_key)?;
+    let quality_key = format!("{batch_key}:{idempotency_key}");
+    let detail = Quality {
+        quality_key,
+        inspection_point,
+        passed,
+        grade,
+        reason: checked_reason.clone(),
+        evidence_refs: evidence_refs.clone(),
+    };
+    commit_traceability_event(
+        "traceability_quality",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Quality,
+        checked_reason,
+        evidence_refs,
+        TraceabilityDetail::Quality(detail),
+        "inspection",
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn record_certificate(
+    organization_id: String,
+    batch_key: String,
+    certificate_key: String,
+    name: String,
+    issuing_body: String,
+    certificate_number: Option<String>,
+    issued_date: String,
+    expiry_date: Option<String>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let certificate_key = checked_inventory_id(&certificate_key, "certificate_key")?;
+    let name = checked_inventory_id(&name, "name")?;
+    let issuing_body = checked_inventory_id(&issuing_body, "issuing_body")?;
+    let certificate_number = checked_inventory_optional(certificate_number, "certificate_number")?;
+    let issued = checked_certificate_date(&issued_date, "issued_date", true)?
+        .ok_or(CoreError::InvalidInput("issued_date required".to_owned()))?;
+    let expiry_date = match expiry_date {
+        Some(date) => checked_certificate_date(&date, "expiry_date", false)?,
+        None => None,
+    };
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"certificate_key":certificate_key,"name":name,"issuing_body":issuing_body,"certificate_number":certificate_number,"issued_date":issued_date,"expiry_date":expiry_date,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_certificate",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let _ = load_batch(&organization_id, &batch_key)?;
+    let detail = Certificate {
+        certificate_key,
+        name,
+        issuing_body,
+        certificate_number,
+        issued_date: issued,
+        expiry_date,
+        evidence_refs: evidence_refs.clone(),
+        created_by: caller,
+    };
+    commit_traceability_event(
+        "traceability_certificate",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Certificate,
+        Some("certificate recorded".to_owned()),
+        evidence_refs,
+        TraceabilityDetail::Certificate(detail),
+        "certificate",
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn record_shipment(
+    organization_id: String,
+    batch_key: String,
+    shipment_key: String,
+    destination: String,
+    quantity: u64,
+    shipped_at_ns: u64,
+    received_at_ns: Option<u64>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let shipment_key = checked_inventory_id(&shipment_key, "shipment_key")?;
+    let destination = checked_inventory_id(&destination, "destination")?;
+    checked_amount(quantity, "quantity")?;
+    if let Some(received_at_ns) = received_at_ns {
+        if received_at_ns < shipped_at_ns {
+            return Err(CoreError::InvalidInput(
+                "received_at cannot precede shipped_at".to_owned(),
+            ));
+        }
+    }
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"shipment_key":shipment_key,"destination":destination,"quantity":quantity,"shipped_at_ns":shipped_at_ns,"received_at_ns":received_at_ns,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_shipment",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let batch = load_batch(&organization_id, &batch_key)?;
+    if quantity > batch.quantity {
+        return Err(CoreError::InvalidInput(
+            "shipment quantity cannot exceed batch quantity".to_owned(),
+        ));
+    }
+    let detail = Shipment {
+        shipment_key,
+        destination,
+        quantity,
+        unit: batch.unit,
+        shipped_at_ns,
+        received_at_ns,
+        evidence_refs: evidence_refs.clone(),
+    };
+    commit_traceability_event(
+        "traceability_shipment",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Shipment,
+        Some("shipment".to_owned()),
+        evidence_refs,
+        TraceabilityDetail::Shipment(detail),
+        "shipment",
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn add_provenance_link(
+    organization_id: String,
+    batch_key: String,
+    provenance_key: String,
+    linked_batch_key: String,
+    relationship: String,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let provenance_key = checked_inventory_id(&provenance_key, "provenance_key")?;
+    let linked_batch_key = checked_inventory_id(&linked_batch_key, "linked_batch_key")?;
+    let relationship = checked_inventory_id(&relationship, "relationship")?;
+    let checked_reason = checked_inventory_reason(reason.clone())?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"provenance_key":provenance_key,"linked_batch_key":linked_batch_key,"relationship":relationship,"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_provenance",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let _ = load_batch(&organization_id, &batch_key)?;
+    let _ = load_batch(&organization_id, &linked_batch_key)?;
+    let detail = ProvenanceLink {
+        provenance_key,
+        linked_batch_key,
+        relationship,
+        reason: checked_reason.clone(),
+        evidence_refs: evidence_refs.clone(),
+    };
+    commit_traceability_event(
+        "traceability_provenance",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Provenance,
+        checked_reason,
+        evidence_refs,
+        TraceabilityDetail::Provenance(detail),
+        "provenance",
+    )
+}
+
+#[query]
+fn list_traceability_events(
+    organization_id: String,
+    batch_key: Option<String>,
+    after_event_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<TraceabilityEventPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = match &batch_key {
+        Some(batch_key) => format!("traceabilityevent:{organization_id}:{batch_key}:"),
+        None => format!("traceabilityevent:{organization_id}:"),
+    };
+    let start = match after_event_key.as_deref() {
+        Some(after) => {
+            RangeBound::Excluded(traceability_event_storage_key(&organization_id, after))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = TRACEABILITY_EVENTS.with(|events| {
+        let events = events.borrow();
+        events
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<TraceabilityEvent>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_event_key = if has_more {
+        entries.last().map(|entry| entry.event_key.clone())
+    } else {
+        None
+    };
+    Ok(TraceabilityEventPage {
+        entries,
+        next_after_event_key,
         scanned,
     })
 }
