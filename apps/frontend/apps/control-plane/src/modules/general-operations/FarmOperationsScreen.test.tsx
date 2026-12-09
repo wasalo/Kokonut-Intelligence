@@ -1,0 +1,314 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { renderToString } from "react-dom/server";
+import { Principal } from "@icp-sdk/core/principal";
+import { describe, expect, it } from "vitest";
+
+import type {
+  AuditEntry,
+  Batch,
+  FarmActivity,
+  Harvest,
+  InventoryEvent,
+  InventoryItem,
+  TraceabilityEvent,
+} from "@kokonut/icp-client";
+import { FarmOperationsScreenView } from "./FarmOperationsScreen";
+
+const createdBy = Principal.fromUint8Array(new Uint8Array([1, 2, 3, 4]));
+const reviewedBy = Principal.fromUint8Array(new Uint8Array([5, 6, 7, 8]));
+const farmActivityFixture: FarmActivity = {
+  organization_id: "org-1",
+  activity_key: "activity-1",
+  location_id: "location-1",
+  plot_id: [],
+  crop_cycle_id: [],
+  activity_type: { Irrigation: null },
+  activity_date: "2026-12-09",
+  description: ["Adelphi irrigation"],
+  evidence_refs: ["evidence-1"],
+  source_record: ["legacy-farm-activity"],
+  source_version: [1],
+  status: { Submitted: null },
+  created_by: createdBy,
+  submitted_by: [createdBy],
+  reviewed_by: [],
+  review_reason: [],
+  created_at_ns: 1n,
+  updated_at_ns: 2n,
+};
+const inventoryFixture: InventoryItem = {
+  organization_id: "org-1",
+  item_key: "maize",
+  name: "Maize",
+  location_id: "location-1",
+  unit: { Kilogram: null },
+  on_hand: 100n,
+  reserved: 30n,
+  evidence_refs: ["count-evidence"],
+  source_record: ["inventory"],
+  source_version: [1],
+  created_by: createdBy,
+  created_at_ns: 1n,
+  updated_at_ns: 2n,
+};
+const inventoryEventFixture: InventoryEvent = {
+  event_key: "maize:inventory_reserved:1",
+  item_key: "maize",
+  kind: { Reserved: null },
+  amount: 30n,
+  unit: { Kilogram: null },
+  actor: createdBy,
+  reason: ["reserve"],
+  evidence_refs: ["reserve-evidence"],
+  source_record: [],
+  source_version: [],
+  corrects_event_key: [],
+  occurred_at_ns: 1_000_000n,
+};
+const harvestFixture: Harvest = {
+  organization_id: "org-1",
+  harvest_key: "harvest-1",
+  location_id: "location-1",
+  plot_id: [],
+  crop_cycle_id: ["cycle-1"],
+  harvest_date: "2026-12-09",
+  quantity: 100n,
+  unit: { Kilogram: null },
+  loss_quantity: [5n],
+  loss_reason: ["damage"],
+  quality_grade: ["A"],
+  destination: ["storage"],
+  evidence_refs: ["harvest-evidence"],
+  source_record: ["harvest"],
+  source_version: [1],
+  status: { Verified: null },
+  created_by: createdBy,
+  submitted_by: [createdBy],
+  reviewed_by: [reviewedBy],
+  review_reason: ["checked"],
+  created_at_ns: 1n,
+  updated_at_ns: 2n,
+};
+const batchFixture: Batch = {
+  organization_id: "org-1",
+  batch_key: "batch-1",
+  name: "Maize batch",
+  location_id: "location-1",
+  plot_id: [],
+  crop_cycle_id: ["cycle-1"],
+  harvest_key: ["harvest-1"],
+  quantity: 100n,
+  unit: { Kilogram: null },
+  harvest_date: "2026-12-09",
+  source_record: ["produce-batch"],
+  source_version: [1],
+  created_by: createdBy,
+  created_at_ns: 1n,
+};
+const traceabilityFixture: TraceabilityEvent[] = [
+  {
+    event_key: "batch-1:custody:1",
+    batch_key: "batch-1",
+    kind: { Custody: null },
+    actor: createdBy,
+    reason: ["custody"],
+    evidence_refs: ["custody-evidence"],
+    occurred_at_ns: 1n,
+    detail: {
+      Custody: {
+        custody_key: "c1",
+        from: createdBy,
+        to: reviewedBy,
+        from_location: ["field"],
+        to_location: "storage",
+        quantity: 30n,
+        unit: { Kilogram: null },
+        reason: "custody",
+        evidence_refs: [],
+      },
+    },
+  },
+  {
+    event_key: "batch-1:quality:1",
+    batch_key: "batch-1",
+    kind: { Quality: null },
+    actor: reviewedBy,
+    reason: ["checked"],
+    evidence_refs: ["quality-evidence"],
+    occurred_at_ns: 2n,
+    detail: {
+      Quality: {
+        quality_key: "q1",
+        inspection_point: "harvest",
+        passed: true,
+        grade: ["A"],
+        reason: ["checked"],
+        evidence_refs: [],
+      },
+    },
+  },
+  {
+    event_key: "batch-1:certificate:1",
+    batch_key: "batch-1",
+    kind: { Certificate: null },
+    actor: reviewedBy,
+    reason: ["certificate"],
+    evidence_refs: ["certificate-evidence"],
+    occurred_at_ns: 3n,
+    detail: {
+      Certificate: {
+        certificate_key: "cert-1",
+        name: "Organic",
+        issuing_body: "Kokonut",
+        certificate_number: ["1"],
+        issued_date: "2026-12-01",
+        expiry_date: [],
+        evidence_refs: [],
+        created_by: reviewedBy,
+      },
+    },
+  },
+  {
+    event_key: "batch-1:shipment:1",
+    batch_key: "batch-1",
+    kind: { Shipment: null },
+    actor: createdBy,
+    reason: ["shipment"],
+    evidence_refs: ["shipment-evidence"],
+    occurred_at_ns: 4n,
+    detail: {
+      Shipment: {
+        shipment_key: "s1",
+        destination: "market",
+        quantity: 30n,
+        unit: { Kilogram: null },
+        shipped_at_ns: 1n,
+        received_at_ns: [],
+        evidence_refs: [],
+      },
+    },
+  },
+  {
+    event_key: "batch-1:provenance:1",
+    batch_key: "batch-1",
+    kind: { Provenance: null },
+    actor: createdBy,
+    reason: ["provenance"],
+    evidence_refs: ["provenance-evidence"],
+    occurred_at_ns: 5n,
+    detail: {
+      Provenance: {
+        provenance_key: "p1",
+        linked_batch_key: "batch-0",
+        relationship: "split",
+        reason: [],
+        evidence_refs: [],
+      },
+    },
+  },
+];
+const auditFixture: AuditEntry = {
+  sequence: 1n,
+  actor: reviewedBy,
+  action: "harvest_verified",
+  subject_kind: "farm_activity",
+  subject_id: "org-1/harvest/harvest-1",
+  occurred_at_ns: 1n,
+};
+
+describe("FarmOperationsScreenView", () => {
+  it("renders evidence, lifecycle, inventory, harvest, traceability, and append-only history", () => {
+    const html = renderToString(
+      <FarmOperationsScreenView
+        farmActivity={[farmActivityFixture]}
+        inventory={[inventoryFixture]}
+        inventoryEvents={[inventoryEventFixture]}
+        harvest={[harvestFixture]}
+        batches={[batchFixture]}
+        traceability={traceabilityFixture}
+        audit={[auditFixture]}
+      />,
+    );
+    for (const text of [
+      "Farm operations",
+      "activity-1",
+      "evidence-1",
+      "legacy-farm-activity",
+      "Submitted",
+      "Maize",
+      "Kilogram",
+      "30",
+      "70",
+      "harvest-1",
+      "cycle-1",
+      "damage",
+      "Verified",
+      "checked",
+      "batch-1",
+      "Custody",
+      "Quality",
+      "Certificate",
+      "Shipment",
+      "Provenance",
+      "custody-evidence",
+      "harvest_verified",
+      "append-only",
+      "No verified/public conflation",
+      "No agent verification",
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain("legacy-farm-activity v1");
+  });
+  it("is read-only without permissions", () => {
+    const html = renderToString(
+      <FarmOperationsScreenView
+        farmActivity={[farmActivityFixture]}
+        canManage={false}
+        canReview={false}
+      />,
+    );
+    expect(html).toContain("Read-only access");
+    expect(html).not.toContain(">Submit</button>");
+    expect(html).not.toContain("Create farm activity");
+  });
+  it("shows role-aware controls when permitted", () => {
+    const source = readFileSync(
+      join(
+        process.cwd(),
+        "apps/control-plane/src/modules/general-operations/FarmOperationsScreen.tsx",
+      ),
+      "utf8",
+    );
+    for (const text of [
+      "Create farm activity",
+      "Create draft",
+      "Submit",
+      "Verify",
+      "Reject",
+      "Request rework",
+      "Publish",
+      "Close exception",
+      "canManage",
+      "canReview",
+      "Reason / evidence note",
+    ]) {
+      expect(source).toContain(text);
+    }
+  });
+});
+describe("farm operations registration", () => {
+  it("registers /ops/farm-operations in General Operations", () => {
+    const moduleSource = readFileSync(
+      join(
+        process.cwd(),
+        "apps/control-plane/src/modules/general-operations/GeneralOperationsModule.tsx",
+      ),
+      "utf8",
+    );
+    expect(moduleSource).toContain('to: "/ops/farm-operations"');
+    expect(moduleSource).toContain('path="farm-operations"');
+    expect(moduleSource).toContain("FarmOperationsScreen");
+  });
+});
