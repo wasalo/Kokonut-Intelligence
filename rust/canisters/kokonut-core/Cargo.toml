@@ -20,6 +20,7 @@ evm_rpc_types.workspace = true
 ic-cdk.workspace = true
 ic-stable-structures.workspace = true
 k256.workspace = true
+kokonut-agent = { path = "../../crates/kokonut-agent" }
 kokonut-attestation = { path = "../../crates/kokonut-attestation" }
 kokonut-governance = { path = "../../crates/kokonut-governance" }
 kokonut-identity = { path = "../../crates/kokonut-identity" }

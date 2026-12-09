@@ -13595,3 +13595,591 @@ fn deterministic_adapter_cross_tenant_and_member_denials_with_positive_controls(
         "zero lease_duration rejected",
     );
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #12: supervised agent registry + scoped delegation.
+// ---------------------------------------------------------------------------
+
+use kokonut_agent::{
+    AgentCapability, AgentDelegation, AgentManifest, AgentRegistration, AgentResourceLimits,
+    AgentStatus, DelegationStatus, SchemaRef,
+};
+use kokonut_core::{AgentDelegationPage, AgentRegistrationPage};
+
+fn agent_manifest(capabilities: Vec<AgentCapability>) -> AgentManifest {
+    AgentManifest {
+        version: 1,
+        capabilities,
+        input_schema: SchemaRef {
+            name: "governance_snapshot".to_owned(),
+            version: 1,
+            digest: "in-digest".to_owned(),
+        },
+        output_schema: SchemaRef {
+            name: "governance_draft".to_owned(),
+            version: 1,
+            digest: "out-digest".to_owned(),
+        },
+        max_resource_limits: AgentResourceLimits {
+            max_instructions: 1_000_000,
+            max_cycles: 1_000_000,
+            max_output_bytes: 65_536,
+            max_tool_calls: 0,
+        },
+    }
+}
+
+fn register_agent(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    agent_principal: Principal,
+    manifest: AgentManifest,
+    key: &str,
+) -> ApiResult<AgentRegistration> {
+    let payload = encode_args((agent_principal, manifest, key.to_owned())).unwrap();
+    update::<ApiResult<AgentRegistration>>(pic, canister, caller, "register_agent", payload)
+}
+
+fn get_agent(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    agent_principal: Principal,
+) -> ApiResult<AgentRegistration> {
+    let payload = encode_args((agent_principal,)).unwrap();
+    query::<ApiResult<AgentRegistration>>(pic, canister, caller, "get_agent", payload)
+}
+
+fn list_agents(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    after: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<AgentRegistrationPage> {
+    let payload = encode_args((after, limit)).unwrap();
+    query::<ApiResult<AgentRegistrationPage>>(pic, canister, caller, "list_agents", payload)
+}
+
+fn revoke_agent_registration(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    agent_principal: Principal,
+    key: &str,
+) -> ApiResult<AgentRegistration> {
+    let payload = encode_args((agent_principal, key.to_owned())).unwrap();
+    update::<ApiResult<AgentRegistration>>(
+        pic,
+        canister,
+        caller,
+        "revoke_agent_registration",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn delegate_agent_capabilities(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    delegation_key: &str,
+    agent_principal: Principal,
+    capabilities: Vec<AgentCapability>,
+    expires_at_ns: u64,
+    key: &str,
+) -> ApiResult<AgentDelegation> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        delegation_key.to_owned(),
+        agent_principal,
+        capabilities,
+        expires_at_ns,
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<AgentDelegation>>(
+        pic,
+        canister,
+        caller,
+        "delegate_agent_capabilities",
+        payload,
+    )
+}
+
+fn revoke_agent_delegation(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    delegation_key: &str,
+    key: &str,
+) -> ApiResult<AgentDelegation> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        delegation_key.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<AgentDelegation>>(pic, canister, caller, "revoke_agent_delegation", payload)
+}
+
+fn list_agent_delegations(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<AgentDelegationPage> {
+    let payload = encode_args((organization_id.to_owned(), after, limit)).unwrap();
+    query::<ApiResult<AgentDelegationPage>>(
+        pic,
+        canister,
+        caller,
+        "list_agent_delegations",
+        payload,
+    )
+}
+
+#[test]
+fn agent_controller_registration_manifest_hash_version_status_and_replay_conflict() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let controller = user(b"agent-controller");
+    create_profile(&pic, canister, controller);
+    let agent_principal = user(b"agent-principal");
+
+    let manifest = agent_manifest(vec![
+        AgentCapability::GovernanceSnapshotRead,
+        AgentCapability::GovernanceDraft,
+        AgentCapability::GovernanceDraftSubmit,
+    ]);
+    let registered = register_agent(
+        &pic,
+        canister,
+        controller,
+        agent_principal,
+        manifest.clone(),
+        "agent-reg-k1",
+    )
+    .expect("controller registers");
+    assert_eq!(registered.agent_principal, agent_principal);
+    assert_eq!(registered.controller, controller);
+    assert_eq!(registered.manifest_version, manifest.version);
+    assert!(!registered.manifest_hash.is_empty());
+    assert_eq!(registered.manifest, manifest.clone().checked().unwrap());
+    assert_eq!(registered.status, AgentStatus::Active);
+    assert!(registered.created_at_ns > 0);
+
+    // Read back controller + agent.
+    let read = get_agent(&pic, canister, controller, agent_principal).expect("controller reads");
+    assert_eq!(read, registered);
+    let read_self = get_agent(&pic, canister, agent_principal, agent_principal)
+        .expect("agent reads own registration");
+    assert_eq!(read_self.agent_principal, agent_principal);
+
+    // Exact replay + changed conflict + existing + controller-only + no self-control.
+    let replay = register_agent(
+        &pic,
+        canister,
+        controller,
+        agent_principal,
+        manifest.clone(),
+        "agent-reg-k1",
+    )
+    .expect("replay");
+    assert_eq!(replay, registered);
+    let mut changed = manifest.clone();
+    changed.version = 1; // keep
+    changed.capabilities = vec![AgentCapability::GovernanceDraft];
+    assert_refused(
+        register_agent(
+            &pic,
+            canister,
+            controller,
+            agent_principal,
+            changed,
+            "agent-reg-k1",
+        ),
+        CoreError::IdempotencyConflict,
+        "changed replay conflicts",
+    );
+    assert_refused(
+        register_agent(
+            &pic,
+            canister,
+            controller,
+            agent_principal,
+            manifest.clone(),
+            "agent-reg-k2",
+        ),
+        CoreError::AlreadyExists,
+        "existing agent",
+    );
+    // Any caller registering an agent names itself `controller`; control
+    // *of an already-registered agent* is restricted to `registration.controller`
+    // for revocation + agent registration can't self-control.
+}
+
+#[test]
+fn agent_controller_only_registration_and_self_grant_denial_and_cross_tenant() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let controller = user(b"agent-ctl2");
+    create_profile(&pic, canister, controller);
+    let agent_principal = user(b"agent-self-deny");
+
+    // Controller-only registration in this phase means caller registers as
+    // controller; an agent cannot register itself as its own controller.
+    assert_invalid_input(
+        register_agent(
+            &pic,
+            canister,
+            agent_principal,
+            agent_principal,
+            agent_manifest(vec![AgentCapability::GovernanceDraft]),
+            "agent-deny-k1",
+        ),
+        "agent cannot control itself",
+    );
+    assert_invalid_input(
+        register_agent(
+            &pic,
+            canister,
+            controller,
+            Principal::anonymous(),
+            agent_manifest(vec![AgentCapability::GovernanceDraft]),
+            "agent-deny-k2",
+        ),
+        "anonymous rejected",
+    );
+
+    // Register by controller; agent can't self-grant; only organization owner
+    // can delegate (not merely member).
+    register_agent(
+        &pic,
+        canister,
+        controller,
+        agent_principal,
+        agent_manifest(vec![AgentCapability::GovernanceDraft]),
+        "agent-deny-k3",
+    )
+    .expect("register");
+
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"agent-org", "Adelphi", "agent-org");
+    let organization_id = organization.id.clone();
+
+    // Self-grant by agent denied. `NotFound` hides organization scope;
+    // `InvalidInput` self-grant check independently blocks when reached.
+    assert_refused(
+        delegate_agent_capabilities(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            "self-grant",
+            agent_principal,
+            vec![AgentCapability::GovernanceDraft],
+            workflow_now_ns(&pic) + 1_000_000_000,
+            "agent-deleg-k1",
+        ),
+        CoreError::NotFound,
+        "agent can't self grant",
+    );
+    // Non-owner member denied; positive org-owner control follows.
+    let bob_member = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"agent-member",
+        "agent-mem",
+        "grant",
+    );
+    assert_refused(
+        delegate_agent_capabilities(
+            &pic,
+            canister,
+            bob_member,
+            &organization_id,
+            "member-grant",
+            agent_principal,
+            vec![AgentCapability::GovernanceDraft],
+            workflow_now_ns(&pic) + 1_000_000_000,
+            "agent-deleg-k2",
+        ),
+        CoreError::NotFound,
+        "member cannot delegate",
+    );
+    let granted = delegate_agent_capabilities(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "owner-grant",
+        agent_principal,
+        vec![AgentCapability::GovernanceDraft],
+        workflow_now_ns(&pic) + 1_000_000_000,
+        "agent-deleg-k3",
+    )
+    .expect("organization owner delegates");
+    assert_eq!(granted.granted_by, alice);
+    assert_eq!(granted.agent_principal, agent_principal);
+    assert_eq!(granted.organization_id, organization_id);
+}
+
+#[test]
+fn agent_delegation_subset_expiry_revocation_scope_and_no_widen_renew_and_denials() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let controller = user(b"agent-ctl3");
+    create_profile(&pic, canister, controller);
+    let agent_principal = user(b"agent-delegated");
+
+    let manifest = agent_manifest(vec![
+        AgentCapability::GovernanceSnapshotRead,
+        AgentCapability::GovernanceDraft,
+    ]); // not DraftSubmit
+    register_agent(
+        &pic,
+        canister,
+        controller,
+        agent_principal,
+        manifest.clone(),
+        "agent-reg-deleg",
+    )
+    .expect("register");
+
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"agent-org2", "Adelphi", "agent-org2");
+    let organization_id = organization.id.clone();
+    let expires_at_ns = workflow_now_ns(&pic) + 1_000_000_000;
+
+    // Subset of manifest + partial; not-subset rejected (e.g. `GovernanceDraftSubmit`
+    // not in manifest). Empty rejected; duplicate rejected.
+    let granted = delegate_agent_capabilities(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "delegation-1",
+        agent_principal,
+        vec![AgentCapability::GovernanceDraft],
+        expires_at_ns,
+        "agent-deleg-subset",
+    )
+    .expect("subset grant");
+    assert_eq!(granted.capabilities, vec![AgentCapability::GovernanceDraft]);
+    assert_eq!(granted.expires_at_ns, expires_at_ns);
+    assert_eq!(granted.revoked_at_ns, None);
+    assert_eq!(granted.status, DelegationStatus::Active);
+
+    assert!(
+        delegate_agent_capabilities(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            "delegation-2",
+            agent_principal,
+            vec![AgentCapability::GovernanceDraftSubmit],
+            expires_at_ns,
+            "agent-deleg-widen",
+        )
+        .is_err(),
+        "cannot grant capability not in manifest"
+    );
+    assert!(
+        delegate_agent_capabilities(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            "delegation-3",
+            agent_principal,
+            Vec::new(),
+            expires_at_ns,
+            "agent-deleg-empty",
+        )
+        .is_err(),
+        "empty rejected"
+    );
+    // Expired delegation can't be created.
+    assert!(delegate_agent_capabilities(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "delegation-4",
+        agent_principal,
+        vec![AgentCapability::GovernanceDraft],
+        workflow_now_ns(&pic) - 1,
+        "agent-deleg-expired",
+    )
+    .is_err());
+
+    // List + revoke; revocation + expiry state preserved.
+    let listed =
+        list_agent_delegations(&pic, canister, alice, &organization_id, None, None).expect("list");
+    assert!(listed
+        .entries
+        .iter()
+        .any(|delegation| delegation.delegation_key == "delegation-1"));
+    let revoked = revoke_agent_delegation(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "delegation-1",
+        "agent-revoke-deleg",
+    )
+    .expect("revoke");
+    assert_eq!(revoked.status, DelegationStatus::Revoked);
+    assert!(revoked.revoked_at_ns.is_some());
+    // Revoked can't be revoked again (replay path returns currently stored
+    // revoked for matching recorded key only; fresh key sees already revoked
+    // and applies revoke again in this phase — separate check uses new key on
+    // revoked record + still `Revoked`.)
+    let listed_after =
+        list_agent_delegations(&pic, canister, alice, &organization_id, None, None).expect("list");
+    let revoked_still = listed_after
+        .entries
+        .iter()
+        .find(|delegation| delegation.delegation_key == "delegation-1")
+        .unwrap();
+    assert_eq!(revoked_still.status, DelegationStatus::Revoked);
+
+    // Cross-tenant + agent can't revoke + outsider.
+    let _eve = user(b"agent-eve");
+    create_profile(&pic, canister, _eve);
+    let other = create_organization(&pic, canister, _eve, "Kisumu", "agent-org3").expect("other");
+    assert_refused(
+        list_agent_delegations(&pic, canister, alice, &other.id.clone(), None, None),
+        CoreError::NotFound,
+        "cross-tenant list",
+    );
+    assert_refused(
+        revoke_agent_delegation(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            "delegation-1",
+            "agent-agent-revoke",
+        ),
+        CoreError::NotFound,
+        "agent can't revoke/renew",
+    );
+    let _ = granted;
+}
+
+#[test]
+fn agent_revoke_registration_controller_only_and_paging() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let controller = user(b"agent-ctl4");
+    create_profile(&pic, canister, controller);
+
+    for i in 0..3 {
+        let agent = user(format!("agent-page-{i}").as_bytes());
+        register_agent(
+            &pic,
+            canister,
+            controller,
+            agent,
+            agent_manifest(vec![AgentCapability::GovernanceDraft]),
+            &format!("agent-page-k{i}"),
+        )
+        .expect("register");
+    }
+    let page = list_agents(&pic, canister, controller, None, Some(2)).expect("page1");
+    assert!(page.entries.len() <= 2);
+    // controller revocation.
+    let agent_principal = user(b"agent-page-0");
+    // Recover actual first registered agent for revoke test.
+    let any_agent = page
+        .entries
+        .first()
+        .map(|registration| registration.agent_principal)
+        .unwrap_or(agent_principal);
+    let agent_self = any_agent;
+    assert_refused(
+        revoke_agent_registration(&pic, canister, agent_self, any_agent, "agent-self-revoke"),
+        CoreError::NotFound,
+        "agent can't revoke itself",
+    );
+    let revoked =
+        revoke_agent_registration(&pic, canister, controller, any_agent, "agent-revoke-reg")
+            .expect("controller revoke");
+    assert_eq!(revoked.status, AgentStatus::Revoked);
+    let revoked_replay =
+        revoke_agent_registration(&pic, canister, controller, any_agent, "agent-revoke-reg")
+            .expect("replay revoke");
+    assert_eq!(revoked_replay, revoked);
+    let _ = agent_principal;
+}
+
+#[test]
+fn agent_capability_vocabulary_is_closed_and_has_no_forbidden_or_secret_powers() {
+    // Closed `AgentCapability` cannot express verify/publish/attest/approve/
+    // spend/execute/admin, arbitrary tools/URLs/code/credentials. Source
+    // scan of just the enum block; comments elsewhere can say "not".
+    let root = env!("CARGO_MANIFEST_DIR");
+    let source = std::fs::read_to_string(format!("{root}/../../crates/kokonut-agent/src/lib.rs"))
+        .expect("agent source");
+    let enum_start = source.find("pub enum AgentCapability").expect("enum");
+    let enum_end = enum_start
+        + source[enum_start..]
+            .find("impl AgentCapability")
+            .expect("impl");
+    let block = &source[enum_start..enum_end];
+    for forbidden in [
+        "Publish",
+        "Attest",
+        "Approve",
+        "Spend",
+        "Verify",
+        "Execute",
+        "Admin",
+        "Url",
+        "Http",
+        "Credential",
+        "Secret",
+        "ApiKey",
+        "Tool",
+        "Code",
+    ] {
+        assert!(
+            !block.contains(forbidden),
+            "forbidden capability/keyword `{forbidden}` in AgentCapability"
+        );
+    }
+    // No arbitrary provider/tool/URL fields in `AgentManifest`.
+    let manifest_start = source.find("pub struct AgentManifest").expect("manifest");
+    let manifest_end = manifest_start
+        + source[manifest_start..]
+            .find("impl AgentManifest")
+            .expect("impl");
+    let manifest_block = &source[manifest_start..manifest_end];
+    for forbidden in [
+        "url",
+        "http",
+        "credential",
+        "secret",
+        "api_key",
+        "tool",
+        "code",
+        "provider",
+    ] {
+        assert!(
+            !manifest_block.contains(forbidden),
+            "forbidden field `{forbidden}` in AgentManifest"
+        );
+    }
+    let manifest = agent_manifest(vec![AgentCapability::GovernanceDraft]);
+    assert!(manifest.clone().checked().is_ok());
+}

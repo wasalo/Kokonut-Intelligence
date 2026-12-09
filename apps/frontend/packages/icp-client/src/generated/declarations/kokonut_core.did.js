@@ -581,6 +581,30 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Organization,
     'Err' : CoreError,
   });
+  const AgentCapability = IDL.Variant({
+    'GovernanceSnapshotRead' : IDL.Null,
+    'GovernanceDraft' : IDL.Null,
+    'GovernanceDraftSubmit' : IDL.Null,
+  });
+  const DelegationStatus = IDL.Variant({
+    'Active' : IDL.Null,
+    'Revoked' : IDL.Null,
+  });
+  const AgentDelegation = IDL.Record({
+    'status' : DelegationStatus,
+    'capabilities' : IDL.Vec(AgentCapability),
+    'agent_principal' : IDL.Principal,
+    'delegation_key' : IDL.Text,
+    'created_at_ns' : IDL.Nat64,
+    'granted_by' : IDL.Principal,
+    'organization_id' : IDL.Text,
+    'revoked_at_ns' : IDL.Opt(IDL.Nat64),
+    'expires_at_ns' : IDL.Nat64,
+  });
+  const ResultAgentDelegation = IDL.Variant({
+    'Ok' : AgentDelegation,
+    'Err' : CoreError,
+  });
   const ResultBlob = IDL.Variant({
     'Ok' : IDL.Vec(IDL.Nat8),
     'Err' : CoreError,
@@ -643,6 +667,42 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultWorkflowAdapterDispatch = IDL.Variant({
     'Ok' : WorkflowAdapterDispatch,
+    'Err' : CoreError,
+  });
+  const AgentStatus = IDL.Variant({
+    'Active' : IDL.Null,
+    'Suspended' : IDL.Null,
+    'Revoked' : IDL.Null,
+  });
+  const AgentResourceLimits = IDL.Record({
+    'max_tool_calls' : IDL.Nat32,
+    'max_cycles' : IDL.Nat64,
+    'max_instructions' : IDL.Nat64,
+    'max_output_bytes' : IDL.Nat32,
+  });
+  const SchemaRef = IDL.Record({
+    'name' : IDL.Text,
+    'version' : IDL.Nat32,
+    'digest' : IDL.Text,
+  });
+  const AgentManifest = IDL.Record({
+    'capabilities' : IDL.Vec(AgentCapability),
+    'max_resource_limits' : AgentResourceLimits,
+    'input_schema' : SchemaRef,
+    'version' : IDL.Nat32,
+    'output_schema' : SchemaRef,
+  });
+  const AgentRegistration = IDL.Record({
+    'controller' : IDL.Principal,
+    'status' : AgentStatus,
+    'manifest_version' : IDL.Nat32,
+    'agent_principal' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'manifest_hash' : IDL.Text,
+    'manifest' : AgentManifest,
+  });
+  const ResultAgentRegistration = IDL.Variant({
+    'Ok' : AgentRegistration,
     'Err' : CoreError,
   });
   const AttestationSignerView = IDL.Record({
@@ -809,6 +869,24 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultVetKeyPolicy = IDL.Variant({
     'Ok' : VetKeyPolicyView,
+    'Err' : CoreError,
+  });
+  const AgentDelegationPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(AgentDelegation),
+    'next_after_delegation_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultAgentDelegationPage = IDL.Variant({
+    'Ok' : AgentDelegationPage,
+    'Err' : CoreError,
+  });
+  const AgentRegistrationPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(AgentRegistration),
+    'next_after_agent_principal' : IDL.Opt(IDL.Text),
+  });
+  const ResultAgentRegistrationPage = IDL.Variant({
+    'Ok' : AgentRegistrationPage,
     'Err' : CoreError,
   });
   const GovernanceAssignmentPage = IDL.Record({
@@ -1241,6 +1319,18 @@ export const idlFactory = ({ IDL }) => {
         [ResultOrganization],
         [],
       ),
+    'delegate_agent_capabilities' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Principal,
+          IDL.Vec(AgentCapability),
+          IDL.Nat64,
+          IDL.Text,
+        ],
+        [ResultAgentDelegation],
+        [],
+      ),
     'derive_observation_payload_key' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Vec(IDL.Nat8)],
         [ResultBlob],
@@ -1265,6 +1355,11 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Text, IDL.Text, IDL.Text, IDL.Nat64],
         [ResultWorkflowAdapterDispatch],
         [],
+      ),
+    'get_agent' : IDL.Func(
+        [IDL.Principal],
+        [ResultAgentRegistration],
+        ['query'],
       ),
     'get_attestation_chain_config' : IDL.Func(
         [],
@@ -1364,6 +1459,16 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
         [],
+      ),
+    'list_agent_delegations' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultAgentDelegationPage],
+        ['query'],
+      ),
+    'list_agents' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultAgentRegistrationPage],
+        ['query'],
       ),
     'list_governance_assignments' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
@@ -1520,6 +1625,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultOrganization],
         [],
       ),
+    'register_agent' : IDL.Func(
+        [IDL.Principal, AgentManifest, IDL.Text],
+        [ResultAgentRegistration],
+        [],
+      ),
     'register_metric_definition' : IDL.Func(
         [MetricDefinition],
         [ResultMetricDefinition],
@@ -1548,6 +1658,16 @@ export const idlFactory = ({ IDL }) => {
     'resolve_governance_objection' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposalObjection],
+        [],
+      ),
+    'revoke_agent_delegation' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text],
+        [ResultAgentDelegation],
+        [],
+      ),
+    'revoke_agent_registration' : IDL.Func(
+        [IDL.Principal, IDL.Text],
+        [ResultAgentRegistration],
         [],
       ),
     'revoke_membership' : IDL.Func(

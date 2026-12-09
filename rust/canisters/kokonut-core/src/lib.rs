@@ -176,6 +176,10 @@ mod memory_id {
     pub const WORKFLOW_SCHEDULES: u8 = 41;
     // Phase 5 durable workflow outbox event intents. Appended, never renumbered.
     pub const WORKFLOW_OUTBOX: u8 = 42;
+    // Phase 5 supervised agent registrations. Appended, never renumbered.
+    pub const AGENT_REGISTRATIONS: u8 = 43;
+    // Phase 5 organization-scoped agent delegations. Appended, never renumbered.
+    pub const AGENT_DELEGATIONS: u8 = 44;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -750,6 +754,14 @@ thread_local! {
     static WORKFLOW_OUTBOX: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::WORKFLOW_OUTBOX))))
     );
+    // Phase 5 supervised agent registrations. Appended stable memory ID.
+    static AGENT_REGISTRATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_REGISTRATIONS))))
+    );
+    // Phase 5 organization-scoped agent delegations. Appended stable memory ID.
+    static AGENT_DELEGATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_DELEGATIONS))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -1204,6 +1216,8 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::ProposalObjection => "proposal_objection",
         AuditSubjectKind::ProposalReview => "proposal_review",
         AuditSubjectKind::ProposalDecision => "proposal_decision",
+        AuditSubjectKind::Agent => "agent",
+        AuditSubjectKind::AgentDelegation => "agent_delegation",
     }
     .to_owned()
 }
@@ -1318,7 +1332,8 @@ fn event_concerns_organization(
         | AuditSubjectKind::Proposal
         | AuditSubjectKind::ProposalObjection
         | AuditSubjectKind::ProposalReview
-        | AuditSubjectKind::ProposalDecision => {
+        | AuditSubjectKind::ProposalDecision
+        | AuditSubjectKind::AgentDelegation => {
             event.subject.id.starts_with(&format!("{organization_id}/"))
         }
         _ => false,
@@ -5307,6 +5322,544 @@ fn dispatch_workflow_outbox_once(
         event_id,
         outbox_event: event,
         adapter_record,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #12: supervised agent registry, manifests + scoped delegation.
+//
+// Appended stable memory IDs 43 (registrations) + 44 (delegations). Agent
+// identity = cryptographic principal, not caller-supplied name. Controller-
+// only registration. Organization-owner delegation; capabilities subset of
+// closed manifest; `GovernanceSnapshotRead`, `GovernanceDraft`,
+// `GovernanceDraftSubmit`; no `Verify`, `Publish`, `Attest`, `Approve`,
+// `Spend`, arbitrary tools/URLs/code/credentials/model-provider keys;
+// bounded schemas + resource limits; `manifest_version` + `manifest_hash`;
+// `Active`,`Suspended`,`Revoked`; delegation `expires_at_ns`, revocation;
+// self-grant denied; agent can't widen/renew; org + agent + capability
+// re-check before every task/action (PR13); no automatic mapping from
+// governance roles / authority domains. No agent secrets in canister
+// memory.
+// ---------------------------------------------------------------------------
+
+fn agent_key(agent_principal: Principal) -> String {
+    format!("agentregistration:{}", agent_principal.to_text())
+}
+
+fn agent_delegation_key(organization_id: &str, delegation_key: &str) -> String {
+    format!("agentdelegation:{organization_id}:{delegation_key}")
+}
+
+fn agent_error(error: kokonut_agent::AgentError) -> CoreError {
+    match error {
+        kokonut_agent::AgentError::InvalidInput(message) => CoreError::InvalidInput(message),
+        kokonut_agent::AgentError::Unauthorized
+        | kokonut_agent::AgentError::SelfGrantDenied
+        | kokonut_agent::AgentError::NotSubsetOfManifest
+        | kokonut_agent::AgentError::CapabilityNotGranted
+        | kokonut_agent::AgentError::Inactive
+        | kokonut_agent::AgentError::Revoked
+        | kokonut_agent::AgentError::Expired => CoreError::InvalidInput(error.message()),
+        kokonut_agent::AgentError::NotFound | kokonut_agent::AgentError::SourceNotFound => {
+            CoreError::NotFound
+        }
+        kokonut_agent::AgentError::AlreadyExists => CoreError::AlreadyExists,
+        kokonut_agent::AgentError::IdempotencyConflict => CoreError::IdempotencyConflict,
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct AgentRegistrationReceipt {
+    agent_principal: Principal,
+    manifest_version: u32,
+    manifest_hash: String,
+    manifest: kokonut_agent::AgentManifest,
+    result_id: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct AgentRevokeReceipt {
+    agent_principal: Principal,
+    result_status: kokonut_agent::AgentStatus,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct AgentDelegationReceipt {
+    organization_id: String,
+    delegation_key: String,
+    agent_principal: Principal,
+    capabilities: Vec<kokonut_agent::AgentCapability>,
+    expires_at_ns: u64,
+    result_key: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct AgentRevokeDelegationReceipt {
+    organization_id: String,
+    delegation_key: String,
+    result_key: String,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct AgentRegistrationPage {
+    pub entries: Vec<kokonut_agent::AgentRegistration>,
+    pub next_after_agent_principal: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct AgentDelegationPage {
+    pub entries: Vec<kokonut_agent::AgentDelegation>,
+    pub next_after_delegation_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[update]
+fn register_agent(
+    agent_principal: Principal,
+    manifest: kokonut_agent::AgentManifest,
+    idempotency_key: String,
+) -> ApiResult<kokonut_agent::AgentRegistration> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    // Controller-only registration. Agent cannot register/control itself; no
+    // caller-supplied name; principal must not be anonymous; `caller` becomes
+    // `controller`.
+    if agent_principal == Principal::anonymous() || agent_principal == caller {
+        return Err(CoreError::InvalidInput(
+            "agent principal must be a real principal distinct from controller".to_owned(),
+        ));
+    }
+    let manifest = manifest.checked().map_err(agent_error)?;
+
+    let receipt_key = receipt_key("agent_registration", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: AgentRegistrationReceipt = decode(&bytes.0)?;
+        let checked_manifest = manifest.clone();
+        let _ = checked_manifest;
+        if receipt.agent_principal != agent_principal
+            || receipt.manifest_version != manifest.version
+            || receipt.manifest != manifest
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let stored = AGENT_REGISTRATIONS
+            .with(|registrations| registrations.borrow().get(&agent_key(agent_principal)))
+            .ok_or(CoreError::NotFound)?;
+        return decode(&stored.0);
+    }
+
+    let key = agent_key(agent_principal);
+    if AGENT_REGISTRATIONS.with(|registrations| registrations.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let serialized_manifest = serde_json::to_vec(&manifest).map_err(|_| CoreError::StorageError)?;
+    let manifest_hash = sha256_hex(&serialized_manifest);
+    let registration = kokonut_agent::AgentRegistration {
+        agent_principal,
+        controller: caller,
+        manifest_version: manifest.version,
+        manifest_hash: manifest_hash.clone(),
+        manifest: manifest.clone(),
+        status: kokonut_agent::AgentStatus::Active,
+        created_at_ns: api::time(),
+    }
+    .checked()
+    .map_err(agent_error)?;
+    let bytes = encode_record(&registration)?;
+    let receipt_bytes = encode_record(&AgentRegistrationReceipt {
+        agent_principal,
+        manifest_version: registration.manifest_version,
+        manifest_hash,
+        manifest,
+        result_id: key.clone(),
+    })?;
+
+    AGENT_REGISTRATIONS.with(|registrations| {
+        registrations.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "agent_registered",
+        AuditSubject::agent(agent_principal.to_text()),
+        registration.created_at_ns,
+    )?;
+    Ok(registration)
+}
+
+#[query]
+fn get_agent(agent_principal: Principal) -> ApiResult<kokonut_agent::AgentRegistration> {
+    let caller = authenticated_caller()?;
+    let stored = AGENT_REGISTRATIONS
+        .with(|registrations| registrations.borrow().get(&agent_key(agent_principal)))
+        .ok_or(CoreError::NotFound)?;
+    let registration: kokonut_agent::AgentRegistration = decode(&stored.0)?;
+    // Controller + registered agents + organization-independent registry reads
+    // are not public; repo gateway protected-by-default applies. We keep this
+    // query restricted to controller + agent itself + any organization member
+    // checking delegation separately. Denial reveals nothing extra.
+    if registration.controller != caller && registration.agent_principal != caller {
+        return Err(CoreError::NotFound);
+    }
+    Ok(registration)
+}
+
+#[query]
+fn list_agents(
+    after_agent_principal: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<AgentRegistrationPage> {
+    let caller = authenticated_caller()?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = "agentregistration:".to_owned();
+    let start = match after_agent_principal.as_deref() {
+        Some(after) => RangeBound::Excluded(format!("{prefix}{after}")),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    // Bounded scan + per-caller filter *before* `take(limit + 1)`; only
+    // registration controller sees its own agents in this phase.
+    let scan_budget = MAX_WORKFLOW_SWEEP * 4;
+    let mut matching: Vec<kokonut_agent::AgentRegistration> = Vec::new();
+    let raw_batch: Vec<(String, StableBytes)> = AGENT_REGISTRATIONS.with(|registrations| {
+        let registrations = registrations.borrow();
+        registrations
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(scan_budget)
+            .map(|entry| (entry.key().clone(), entry.value().clone()))
+            .collect()
+    });
+    let mut last_scanned_key: Option<String> = None;
+    for (key, bytes) in raw_batch {
+        let key_suffix = key.strip_prefix(&prefix).unwrap_or("").to_owned();
+        last_scanned_key = Some(key_suffix);
+        let registration: kokonut_agent::AgentRegistration = decode(&bytes.0)?;
+        if registration.controller == caller {
+            matching.push(registration);
+            if matching.len() > limit {
+                break;
+            }
+        }
+    }
+    let scanned = matching.len() as u32;
+    let has_more = matching.len() > limit;
+    let entries = matching.into_iter().take(limit).collect::<Vec<_>>();
+    let _ = last_scanned_key;
+    let next_after_agent_principal = if has_more {
+        entries
+            .last()
+            .map(|registration| registration.agent_principal.to_text())
+    } else {
+        None
+    };
+    Ok(AgentRegistrationPage {
+        entries,
+        next_after_agent_principal,
+        scanned,
+    })
+}
+
+#[update]
+fn revoke_agent_registration(
+    agent_principal: Principal,
+    idempotency_key: String,
+) -> ApiResult<kokonut_agent::AgentRegistration> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let key = agent_key(agent_principal);
+    let stored = AGENT_REGISTRATIONS
+        .with(|registrations| registrations.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let mut registration: kokonut_agent::AgentRegistration = decode(&stored.0)?;
+    if registration.controller != caller || caller == registration.agent_principal {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("agent_revoke_registration", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: AgentRevokeReceipt = decode(&bytes.0)?;
+        if receipt.agent_principal != agent_principal {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(registration);
+    }
+
+    registration.status = kokonut_agent::AgentStatus::Revoked;
+    let bytes = encode_record(&registration)?;
+    let receipt_bytes = encode_record(&AgentRevokeReceipt {
+        agent_principal,
+        result_status: registration.status,
+    })?;
+    AGENT_REGISTRATIONS.with(|registrations| {
+        registrations.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let now = api::time();
+    record_audit(
+        caller,
+        "agent_revoked",
+        AuditSubject::agent(agent_principal.to_text()),
+        now,
+    )?;
+    Ok(registration)
+}
+
+#[update]
+fn delegate_agent_capabilities(
+    organization_id: String,
+    delegation_key: String,
+    agent_principal: Principal,
+    capabilities: Vec<kokonut_agent::AgentCapability>,
+    expires_at_ns: u64,
+    idempotency_key: String,
+) -> ApiResult<kokonut_agent::AgentDelegation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    if organization.owner != caller {
+        return Err(CoreError::NotFound);
+    }
+    if caller == agent_principal {
+        return Err(CoreError::InvalidInput(
+            "an agent cannot grant, widen or renew its own capabilities".to_owned(),
+        ));
+    }
+    let delegation_key = checked_workflow_id(&delegation_key, "delegation_key")?;
+
+    let registration_stored = AGENT_REGISTRATIONS
+        .with(|registrations| registrations.borrow().get(&agent_key(agent_principal)))
+        .ok_or(CoreError::NotFound)?;
+    let registration: kokonut_agent::AgentRegistration = decode(&registration_stored.0)?;
+    if registration.controller == agent_principal {
+        return Err(CoreError::InvalidInput(
+            "agent cannot control itself".to_owned(),
+        ));
+    }
+
+    let receipt_key = receipt_key("agent_delegation", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: AgentDelegationReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.delegation_key != delegation_key
+            || receipt.agent_principal != agent_principal
+            || receipt.capabilities != capabilities
+            || receipt.expires_at_ns != expires_at_ns
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        let stored = AGENT_DELEGATIONS
+            .with(|delegations| delegations.borrow().get(&receipt.result_key))
+            .ok_or(CoreError::NotFound)?;
+        return decode(&stored.0);
+    }
+
+    let key = agent_delegation_key(&organization_id, &delegation_key);
+    if AGENT_DELEGATIONS.with(|delegations| delegations.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    let delegation = kokonut_agent::AgentDelegation {
+        delegation_key: delegation_key.clone(),
+        organization_id: organization_id.clone(),
+        agent_principal,
+        granted_by: caller,
+        capabilities: capabilities.clone(),
+        created_at_ns: now,
+        expires_at_ns,
+        revoked_at_ns: None,
+        status: kokonut_agent::DelegationStatus::Active,
+    }
+    .checked_against_manifest(&registration, now)
+    .map_err(agent_error)?;
+    let bytes = encode_record(&delegation)?;
+    let receipt_bytes = encode_record(&AgentDelegationReceipt {
+        organization_id: organization_id.clone(),
+        delegation_key: delegation_key.clone(),
+        agent_principal,
+        capabilities,
+        expires_at_ns,
+        result_key: key.clone(),
+    })?;
+
+    AGENT_DELEGATIONS.with(|delegations| {
+        delegations
+            .borrow_mut()
+            .insert(key.clone(), StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "agent_delegation_granted",
+        AuditSubject::agent_delegation(format!("{organization_id}/agent/{agent_principal}")),
+        now,
+    )?;
+    Ok(delegation)
+}
+
+#[update]
+fn revoke_agent_delegation(
+    organization_id: String,
+    delegation_key: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_agent::AgentDelegation> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    if organization.owner != caller || caller == Principal::anonymous() {
+        return Err(CoreError::NotFound);
+    }
+    let key = agent_delegation_key(&organization_id, &delegation_key);
+    let stored = AGENT_DELEGATIONS
+        .with(|delegations| delegations.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let mut delegation: kokonut_agent::AgentDelegation = decode(&stored.0)?;
+    // Agent can't revoke/renew; org owner revocation.
+    if caller == delegation.agent_principal {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("agent_revoke_delegation", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: AgentRevokeDelegationReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id || receipt.delegation_key != delegation_key {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(delegation);
+    }
+
+    let now = api::time();
+    delegation.status = kokonut_agent::DelegationStatus::Revoked;
+    delegation.revoked_at_ns = Some(now);
+    let bytes = encode_record(&delegation)?;
+    let receipt_bytes = encode_record(&AgentRevokeDelegationReceipt {
+        organization_id: organization_id.clone(),
+        delegation_key: delegation_key.clone(),
+        result_key: key.clone(),
+    })?;
+    AGENT_DELEGATIONS.with(|delegations| {
+        delegations.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "agent_delegation_revoked",
+        AuditSubject::agent_delegation(format!(
+            "{organization_id}/agent/{}",
+            delegation.agent_principal
+        )),
+        now,
+    )?;
+    Ok(delegation)
+}
+
+#[query]
+fn list_agent_delegations(
+    organization_id: String,
+    after_delegation_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<AgentDelegationPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    if organization.owner != caller {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("agentdelegation:{organization_id}:");
+    let start = match after_delegation_key.as_deref() {
+        Some(after) => RangeBound::Excluded(agent_delegation_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = AGENT_DELEGATIONS.with(|delegations| {
+        let delegations = delegations.borrow();
+        delegations
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<kokonut_agent::AgentDelegation>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_delegation_key = if has_more {
+        entries
+            .last()
+            .map(|delegation| delegation.delegation_key.clone())
+    } else {
+        None
+    };
+    Ok(AgentDelegationPage {
+        entries,
+        next_after_delegation_key,
+        scanned,
+    })
+}
+
+/// **Re-check expiry + revocation + subset + org + agent + capability before
+/// every task/action.** Pure check; PR13 calls. No automatic governance-role
+/// mapping. Returns `true` only if currently granted.
+pub fn agent_capability_is_granted(
+    organization_id: &str,
+    agent_principal: Principal,
+    capability: kokonut_agent::AgentCapability,
+) -> bool {
+    let registration_stored = match AGENT_REGISTRATIONS
+        .with(|registrations| registrations.borrow().get(&agent_key(agent_principal)))
+    {
+        Some(stored) => stored,
+        None => return false,
+    };
+    let Ok(registration) = decode::<kokonut_agent::AgentRegistration>(&registration_stored.0)
+    else {
+        return false;
+    };
+    let org_prefix = format!("agentdelegation:{organization_id}:");
+    let delegations: Vec<kokonut_agent::AgentDelegation> = AGENT_DELEGATIONS.with(|delegations| {
+        let delegations = delegations.borrow();
+        delegations
+            .range((
+                RangeBound::Included(org_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&org_prefix))
+            .take(MAX_WORKFLOW_SWEEP * 4)
+            .filter_map(|entry| decode::<kokonut_agent::AgentDelegation>(&entry.value().0).ok())
+            .collect()
+    });
+    let now = api::time();
+    delegations.iter().any(|delegation| {
+        kokonut_agent::authorize_capability(
+            &registration,
+            delegation,
+            organization_id,
+            agent_principal,
+            capability,
+            now,
+        )
+        .is_ok()
     })
 }
 

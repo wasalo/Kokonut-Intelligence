@@ -920,6 +920,59 @@ type WorkflowAdapterDispatch = record {
 };
 type ResultWorkflowAdapterDispatch = variant { Ok : WorkflowAdapterDispatch; Err : CoreError };
 
+type ResultAgentRegistration = variant { Ok : AgentRegistration; Err : CoreError };
+type AgentCapability = variant { GovernanceSnapshotRead; GovernanceDraft; GovernanceDraftSubmit };
+type SchemaRef = record { name : text; version : nat32; digest : text };
+type AgentResourceLimits = record {
+  max_instructions : nat64;
+  max_cycles : nat64;
+  max_output_bytes : nat32;
+  max_tool_calls : nat32;
+};
+type AgentManifest = record {
+  version : nat32;
+  capabilities : vec AgentCapability;
+  input_schema : SchemaRef;
+  output_schema : SchemaRef;
+  max_resource_limits : AgentResourceLimits;
+};
+type AgentStatus = variant { Active; Suspended; Revoked };
+type AgentRegistration = record {
+  agent_principal : principal;
+  controller : principal;
+  manifest_version : nat32;
+  manifest_hash : text;
+  manifest : AgentManifest;
+  status : AgentStatus;
+  created_at_ns : nat64;
+};
+type ResultAgentRegistrationPage = variant { Ok : AgentRegistrationPage; Err : CoreError };
+type AgentRegistrationPage = record {
+  entries : vec AgentRegistration;
+  next_after_agent_principal : opt text;
+  scanned : nat32;
+};
+
+type ResultAgentDelegation = variant { Ok : AgentDelegation; Err : CoreError };
+type DelegationStatus = variant { Active; Revoked };
+type AgentDelegation = record {
+  delegation_key : text;
+  organization_id : text;
+  agent_principal : principal;
+  granted_by : principal;
+  capabilities : vec AgentCapability;
+  created_at_ns : nat64;
+  expires_at_ns : nat64;
+  revoked_at_ns : opt nat64;
+  status : DelegationStatus;
+};
+type ResultAgentDelegationPage = variant { Ok : AgentDelegationPage; Err : CoreError };
+type AgentDelegationPage = record {
+  entries : vec AgentDelegation;
+  next_after_delegation_key : opt text;
+  scanned : nat32;
+};
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -1031,4 +1084,11 @@ service : {
   discard_workflow_outbox_event : (text, text, text, text) -> (ResultOutboxEvent);
   replay_workflow_outbox_event : (text, text, text, text) -> (ResultOutboxEvent);
   dispatch_workflow_outbox_once : (text, text, text, nat64) -> (ResultWorkflowAdapterDispatch);
+  register_agent : (principal, AgentManifest, text) -> (ResultAgentRegistration);
+  get_agent : (principal) -> (ResultAgentRegistration) query;
+  list_agents : (opt text, opt nat16) -> (ResultAgentRegistrationPage) query;
+  revoke_agent_registration : (principal, text) -> (ResultAgentRegistration);
+  delegate_agent_capabilities : (text, text, principal, vec AgentCapability, nat64, text) -> (ResultAgentDelegation);
+  revoke_agent_delegation : (text, text, text) -> (ResultAgentDelegation);
+  list_agent_delegations : (text, opt text, opt nat16) -> (ResultAgentDelegationPage) query;
 }
