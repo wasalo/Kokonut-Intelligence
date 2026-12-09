@@ -99,6 +99,10 @@ pub enum AuditSubjectKind {
     ProposalReview,
     /// An append-only decision-history record for a governance proposal.
     ProposalDecision,
+    /// A registered supervised agent. Appended after governance proposal records.
+    Agent,
+    /// An organization-scoped agent delegation.
+    AgentDelegation,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -219,6 +223,20 @@ impl AuditSubject {
     pub fn proposal_decision(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::ProposalDecision,
+            id: id.into(),
+        }
+    }
+
+    pub fn agent(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::Agent,
+            id: id.into(),
+        }
+    }
+
+    pub fn agent_delegation(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::AgentDelegation,
             id: id.into(),
         }
     }

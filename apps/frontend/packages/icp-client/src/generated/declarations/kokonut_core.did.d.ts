@@ -35,6 +35,55 @@ export interface AdapterRecord {
   'source_record' : string,
   'idempotency_key' : string,
 }
+export type AgentCapability = { 'GovernanceSnapshotRead' : null } |
+  { 'GovernanceDraft' : null } |
+  { 'GovernanceDraftSubmit' : null };
+export interface AgentDelegation {
+  'status' : DelegationStatus,
+  'capabilities' : Array<AgentCapability>,
+  'agent_principal' : Principal,
+  'delegation_key' : string,
+  'created_at_ns' : bigint,
+  'granted_by' : Principal,
+  'organization_id' : string,
+  'revoked_at_ns' : [] | [bigint],
+  'expires_at_ns' : bigint,
+}
+export interface AgentDelegationPage {
+  'scanned' : number,
+  'entries' : Array<AgentDelegation>,
+  'next_after_delegation_key' : [] | [string],
+}
+export interface AgentManifest {
+  'capabilities' : Array<AgentCapability>,
+  'max_resource_limits' : AgentResourceLimits,
+  'input_schema' : SchemaRef,
+  'version' : number,
+  'output_schema' : SchemaRef,
+}
+export interface AgentRegistration {
+  'controller' : Principal,
+  'status' : AgentStatus,
+  'manifest_version' : number,
+  'agent_principal' : Principal,
+  'created_at_ns' : bigint,
+  'manifest_hash' : string,
+  'manifest' : AgentManifest,
+}
+export interface AgentRegistrationPage {
+  'scanned' : number,
+  'entries' : Array<AgentRegistration>,
+  'next_after_agent_principal' : [] | [string],
+}
+export interface AgentResourceLimits {
+  'max_tool_calls' : number,
+  'max_cycles' : bigint,
+  'max_instructions' : bigint,
+  'max_output_bytes' : number,
+}
+export type AgentStatus = { 'Active' : null } |
+  { 'Suspended' : null } |
+  { 'Revoked' : null };
 export interface Assignment {
   'status' : AssignmentStatus,
   'principal' : Principal,
@@ -191,6 +240,8 @@ export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+export type DelegationStatus = { 'Active' : null } |
+  { 'Revoked' : null };
 /**
  * Client-side encrypted evidence. The canister stores ciphertext only. The
  * observable source on Observation is a ciphertext-digest marker; the
@@ -802,6 +853,14 @@ export interface RecoveryPolicy {
 export type RecusalStatus = { 'Recused' : null } |
   { 'Declared' : null } |
   { 'Clear' : null };
+export type ResultAgentDelegation = { 'Ok' : AgentDelegation } |
+  { 'Err' : CoreError };
+export type ResultAgentDelegationPage = { 'Ok' : AgentDelegationPage } |
+  { 'Err' : CoreError };
+export type ResultAgentRegistration = { 'Ok' : AgentRegistration } |
+  { 'Err' : CoreError };
+export type ResultAgentRegistrationPage = { 'Ok' : AgentRegistrationPage } |
+  { 'Err' : CoreError };
 export type ResultAssignment = { 'Ok' : Assignment } |
   { 'Err' : CoreError };
 export type ResultAttestationChainConfig = { 'Ok' : AttestationChainConfig } |
@@ -944,6 +1003,11 @@ export interface Role {
   'created_by' : Principal,
   'created_at_ns' : bigint,
   'purpose' : string,
+}
+export interface SchemaRef {
+  'name' : string,
+  'version' : number,
+  'digest' : string,
 }
 export interface SignedAttestationTransaction {
   'destination' : string,
@@ -1126,6 +1190,10 @@ export interface _SERVICE {
     ResultObservation
   >,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
+  'delegate_agent_capabilities' : ActorMethod<
+    [string, string, Principal, Array<AgentCapability>, bigint, string],
+    ResultAgentDelegation
+  >,
   'derive_observation_payload_key' : ActorMethod<
     [string, string, Uint8Array],
     ResultBlob
@@ -1146,6 +1214,7 @@ export interface _SERVICE {
     [string, string, string, bigint],
     ResultWorkflowAdapterDispatch
   >,
+  'get_agent' : ActorMethod<[Principal], ResultAgentRegistration>,
   'get_attestation_chain_config' : ActorMethod<
     [],
     ResultAttestationChainConfig
@@ -1205,6 +1274,14 @@ export interface _SERVICE {
   'implement_governance_proposal' : ActorMethod<
     [string, string, string, string, string, string],
     ResultProposal
+  >,
+  'list_agent_delegations' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultAgentDelegationPage
+  >,
+  'list_agents' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultAgentRegistrationPage
   >,
   'list_governance_assignments' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -1327,6 +1404,10 @@ export interface _SERVICE {
     [string, Principal, string],
     ResultOrganization
   >,
+  'register_agent' : ActorMethod<
+    [Principal, AgentManifest, string],
+    ResultAgentRegistration
+  >,
   'register_metric_definition' : ActorMethod<
     [MetricDefinition],
     ResultMetricDefinition
@@ -1350,6 +1431,14 @@ export interface _SERVICE {
   'resolve_governance_objection' : ActorMethod<
     [string, string, string, string, string, string],
     ResultProposalObjection
+  >,
+  'revoke_agent_delegation' : ActorMethod<
+    [string, string, string],
+    ResultAgentDelegation
+  >,
+  'revoke_agent_registration' : ActorMethod<
+    [Principal, string],
+    ResultAgentRegistration
   >,
   'revoke_membership' : ActorMethod<
     [string, Principal, string],
