@@ -236,6 +236,15 @@ live notifications, model providers, production deployment and autonomous
 agent action out of scope. PR15 execution + storage evidence:
 [phase-5-budgets](phase-5-budgets.md).
 
+## Phase 6 plan
+
+Phase 6 planning: [phase-6-plan](phase-6-plan.md). Phase 5 PR0–PR15 merged;
+target per ICP-native PRD *Phase 6 — Domain expansion and consolidation*.
+Proposed first concrete integration `kokonut-adelphi` farm operations +
+inventory + harvest + traceability with domain-by-domain parity + legacy
+retirement + measured budgets + owner-authorized production rollout.
+Nothing claimed as production.
+
 ## Test coverage
 
 | Layer | Status |
