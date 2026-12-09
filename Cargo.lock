@@ -1692,6 +1692,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-farm"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "serde",
+]
+
+[[package]]
 name = "kokonut-geo-eval"
 version = "0.1.0"
 dependencies = [
