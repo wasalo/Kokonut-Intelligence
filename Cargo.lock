@@ -1787,6 +1787,7 @@ dependencies = [
  "kokonut-metric",
  "kokonut-policy",
  "kokonut-storage",
+ "kokonut-true-cost",
  "kokonut-workflow",
  "pocket-ic",
  "serde",

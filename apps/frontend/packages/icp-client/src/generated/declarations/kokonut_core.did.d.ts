@@ -345,6 +345,13 @@ export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+export type CostCategory = { 'Pollution' : null } |
+  { 'Health' : null } |
+  { 'Social' : null } |
+  { 'Knowledge' : null } |
+  { 'Other' : null } |
+  { 'Intergenerational' : null } |
+  { 'Environmental' : null };
 export interface Custody {
   'to' : Principal,
   'evidence_refs' : Array<string>,
@@ -748,6 +755,15 @@ export interface Lease {
   'owner' : string,
   'expires_at_ns' : bigint,
 }
+export type LedgerEntryKind = { 'HiddenCost' : null } |
+  { 'SocialCapital' : null } |
+  { 'NaturalCapital' : null } |
+  { 'MarketRevenue' : null } |
+  { 'MarketCost' : null };
+export type LedgerEntryStatus = { 'Draft' : null } |
+  { 'Rejected' : null } |
+  { 'Published' : null } |
+  { 'Verified' : null };
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -1310,6 +1326,12 @@ export type ResultTraceabilityEvent = { 'Ok' : TraceabilityEvent } |
   { 'Err' : CoreError };
 export type ResultTraceabilityEventPage = { 'Ok' : TraceabilityEventPage } |
   { 'Err' : CoreError };
+export type ResultTrueCostEntry = { 'Ok' : TrueCostEntry } |
+  { 'Err' : CoreError };
+export type ResultTrueCostEntryPage = { 'Ok' : TrueCostEntryPage } |
+  { 'Err' : CoreError };
+export type ResultTrueCostStatement = { 'Ok' : TrueCostStatement } |
+  { 'Err' : CoreError };
 export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
@@ -1450,6 +1472,66 @@ export type TraceabilityEventType = { 'Quality' : null } |
   { 'Shipment' : null } |
   { 'Provenance' : null } |
   { 'Certificate' : null };
+export interface TrueCostEntry {
+  'location_id' : string,
+  'status' : LedgerEntryStatus,
+  'evidence_refs' : Array<string>,
+  'entry_key' : string,
+  'kind' : LedgerEntryKind,
+  'reviewed_by' : [] | [Principal],
+  'description' : [] | [string],
+  'updated_at_ns' : bigint,
+  'created_by' : Principal,
+  'source_version' : [] | [number],
+  'cost_category' : [] | [CostCategory],
+  'created_at_ns' : bigint,
+  'review_reason' : [] | [string],
+  'period_start_ns' : bigint,
+  'organization_id' : string,
+  'amount' : bigint,
+  'period_end_ns' : bigint,
+  'source_record' : [] | [string],
+  'submitted_by' : [] | [Principal],
+  'valuation_method' : ValuationMethod,
+}
+export interface TrueCostEntryInput {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'entry_key' : string,
+  'kind' : LedgerEntryKind,
+  'description' : [] | [string],
+  'source_version' : [] | [number],
+  'cost_category' : [] | [CostCategory],
+  'period_start_ns' : bigint,
+  'organization_id' : string,
+  'amount' : bigint,
+  'period_end_ns' : bigint,
+  'source_record' : [] | [string],
+  'valuation_method' : ValuationMethod,
+}
+export interface TrueCostEntryPage {
+  'next_after_entry_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<TrueCostEntry>,
+}
+export interface TrueCostStatement {
+  'true_profit' : UsdCents,
+  'market_revenue' : UsdCents,
+  'market_cost' : UsdCents,
+  'natural_capital' : UsdCents,
+  'market_profit' : UsdCents,
+  'social_capital' : UsdCents,
+  'hidden_costs' : UsdCents,
+}
+export type UsdCents = [bigint];
+export type ValuationMethod = { 'IntegratedValuation' : null } |
+  { 'SocialCostOfCarbon' : null } |
+  { 'WillingnessToPay' : null } |
+  { 'MarketPrice' : null } |
+  { 'DamageCost' : null } |
+  { 'BenefitTransfer' : null } |
+  { 'Other' : null } |
+  { 'ReplacementCost' : null };
 export interface VetKeyConfig {
   'production_mode' : boolean,
   'max_cycles_per_window' : bigint,
@@ -1707,6 +1789,10 @@ export interface _SERVICE {
     ResultEncryptedObservationPayload
   >,
   'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
+  'get_true_cost_statement' : ActorMethod<
+    [string, [] | [string], [] | [bigint], [] | [bigint]],
+    ResultTrueCostStatement
+  >,
   'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
   'implement_governance_proposal' : ActorMethod<
     [string, string, string, string, string, string],
@@ -1829,6 +1915,10 @@ export interface _SERVICE {
     [string, [] | [string], [] | [string], [] | [number]],
     ResultTraceabilityEventPage
   >,
+  'list_true_cost_entries' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultTrueCostEntryPage
+  >,
   'list_workflow_outbox' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultWorkflowOutboxPage
@@ -1856,6 +1946,10 @@ export interface _SERVICE {
   'publish_farm_activity' : ActorMethod<
     [string, string, [] | [string], string],
     ResultFarmActivity
+  >,
+  'publish_true_cost_entry' : ActorMethod<
+    [string, string, string, string],
+    ResultTrueCostEntry
   >,
   'raise_governance_objection' : ActorMethod<
     [GovernanceObjectionInput, string],
@@ -1924,6 +2018,10 @@ export interface _SERVICE {
     ],
     ResultTraceabilityEvent
   >,
+  'record_true_cost_entry' : ActorMethod<
+    [TrueCostEntryInput, string],
+    ResultTrueCostEntry
+  >,
   'recover_organization_owner' : ActorMethod<
     [string, Principal, string],
     ResultOrganization
@@ -1959,6 +2057,10 @@ export interface _SERVICE {
   'reject_observation' : ActorMethod<
     [string, string, string, string],
     ResultObservation
+  >,
+  'reject_true_cost_entry' : ActorMethod<
+    [string, string, string, string],
+    ResultTrueCostEntry
   >,
   'release_inventory' : ActorMethod<
     [string, string, bigint, [] | [string], Array<string>, string],
@@ -2007,6 +2109,10 @@ export interface _SERVICE {
   'rework_observation' : ActorMethod<
     [string, string, string, string, string],
     ResultObservation
+  >,
+  'rework_true_cost_entry' : ActorMethod<
+    [string, string, string, string],
+    ResultTrueCostEntry
   >,
   'schedule_workflow_run' : ActorMethod<
     [string, GovernanceWorkflowScheduleInput, string],
@@ -2077,6 +2183,10 @@ export interface _SERVICE {
   'verify_observation' : ActorMethod<
     [string, string, string, string],
     ResultObservation
+  >,
+  'verify_true_cost_entry' : ActorMethod<
+    [string, string, string, string],
+    ResultTrueCostEntry
   >,
   'whoami' : ActorMethod<[], Principal>,
   'withdraw_governance_objection' : ActorMethod<

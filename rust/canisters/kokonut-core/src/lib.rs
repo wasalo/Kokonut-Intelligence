@@ -194,6 +194,8 @@ mod memory_id {
     // Phase 6 traceability + append-only provenance.
     pub const TRACEABILITY_BATCHES: u8 = 51;
     pub const TRACEABILITY_EVENTS: u8 = 52;
+    // Phase 6 true-cost ledger + allocations.
+    pub const TRUE_COST_LEDGER: u8 = 53;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -805,6 +807,9 @@ thread_local! {
     );
     static TRACEABILITY_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRACEABILITY_EVENTS))))
+    );
+    static TRUE_COST_LEDGER: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_LEDGER))))
     );
 }
 
@@ -14016,6 +14021,456 @@ fn list_traceability_events(
         next_after_event_key,
         scanned,
     })
+}
+
+// Phase 6 true-cost canister. Durable ledger, verified-only true-cost
+// statement, allocation, budget, capital flow, reserve, reconciliation.
+// Append-only where required; no credit; no payments; no 8 Forms.
+pub use kokonut_true_cost::{
+    CostCategory, LedgerEntryKind, LedgerEntryStatus, TrueCostStatement, UsdCents, ValuationMethod,
+};
+use kokonut_true_cost::{
+    LedgerEntry as TrueCostLedgerEntryKernel, LedgerEntryStatus as KernelLedgerStatus,
+    TrueCostError,
+};
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TrueCostEntryInput {
+    pub organization_id: String,
+    pub entry_key: String,
+    pub kind: LedgerEntryKind,
+    pub amount: i64,
+    pub location_id: String,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+    pub evidence_refs: Vec<String>,
+    pub cost_category: Option<CostCategory>,
+    pub valuation_method: ValuationMethod,
+    pub description: Option<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TrueCostEntry {
+    pub organization_id: String,
+    pub entry_key: String,
+    pub kind: LedgerEntryKind,
+    pub amount: i64,
+    pub location_id: String,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+    pub evidence_refs: Vec<String>,
+    pub cost_category: Option<CostCategory>,
+    pub valuation_method: ValuationMethod,
+    pub description: Option<String>,
+    pub status: LedgerEntryStatus,
+    pub created_by: Principal,
+    pub submitted_by: Option<Principal>,
+    pub reviewed_by: Option<Principal>,
+    pub review_reason: Option<String>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TrueCostEntryPage {
+    pub entries: Vec<TrueCostEntry>,
+    pub next_after_entry_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct TrueCostEntryReceipt {
+    input: TrueCostEntryInput,
+    result: TrueCostEntry,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct TrueCostEntryTransitionReceipt {
+    organization_id: String,
+    entry_key: String,
+    reason: String,
+    result: TrueCostEntry,
+}
+fn true_cost_entry_key(organization_id: &str, entry_key: &str) -> String {
+    format!("truecostentry:{organization_id}:{entry_key}")
+}
+fn true_cost_error(error: TrueCostError) -> CoreError {
+    CoreError::InvalidInput(error.message())
+}
+fn true_cost_subject(organization_id: &str, key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/true_cost/{key}"))
+}
+fn to_true_cost_kernel(entry: &TrueCostEntry) -> TrueCostLedgerEntryKernel {
+    TrueCostLedgerEntryKernel {
+        entry_key: entry.entry_key.clone(),
+        kind: entry.kind,
+        amount: UsdCents(entry.amount),
+        location_id: entry.location_id.clone(),
+        period_start_ns: entry.period_start_ns,
+        period_end_ns: entry.period_end_ns,
+        source_record: entry.source_record.clone(),
+        source_version: entry.source_version,
+        evidence_refs: entry.evidence_refs.clone(),
+        cost_category: entry.cost_category,
+        valuation_method: entry.valuation_method,
+        description: entry.description.clone(),
+        status: match entry.status {
+            LedgerEntryStatus::Draft => KernelLedgerStatus::Draft,
+            LedgerEntryStatus::Verified => KernelLedgerStatus::Verified,
+            LedgerEntryStatus::Published => KernelLedgerStatus::Published,
+            LedgerEntryStatus::Rejected => KernelLedgerStatus::Rejected,
+        },
+        created_by: entry.created_by.to_text(),
+        submitted_by: entry.submitted_by.map(|p| p.to_text()),
+        reviewed_by: entry.reviewed_by.map(|p| p.to_text()),
+        review_reason: entry.review_reason.clone(),
+        created_at_ns: entry.created_at_ns,
+        updated_at_ns: entry.updated_at_ns,
+    }
+}
+fn from_true_cost_kernel(
+    organization_id: &str,
+    kernel: TrueCostLedgerEntryKernel,
+) -> ApiResult<TrueCostEntry> {
+    Ok(TrueCostEntry {
+        organization_id: organization_id.to_owned(),
+        entry_key: kernel.entry_key,
+        kind: kernel.kind,
+        amount: kernel.amount.0,
+        location_id: kernel.location_id,
+        period_start_ns: kernel.period_start_ns,
+        period_end_ns: kernel.period_end_ns,
+        source_record: kernel.source_record,
+        source_version: kernel.source_version,
+        evidence_refs: kernel.evidence_refs,
+        cost_category: kernel.cost_category,
+        valuation_method: kernel.valuation_method,
+        description: kernel.description,
+        status: match kernel.status {
+            KernelLedgerStatus::Draft => LedgerEntryStatus::Draft,
+            KernelLedgerStatus::Verified => LedgerEntryStatus::Verified,
+            KernelLedgerStatus::Published => LedgerEntryStatus::Published,
+            KernelLedgerStatus::Rejected => LedgerEntryStatus::Rejected,
+        },
+        created_by: principal_from_kernel(&kernel.created_by)?,
+        submitted_by: match kernel.submitted_by {
+            Some(v) => Some(principal_from_kernel(&v)?),
+            None => None,
+        },
+        reviewed_by: match kernel.reviewed_by {
+            Some(v) => Some(principal_from_kernel(&v)?),
+            None => None,
+        },
+        review_reason: kernel.review_reason,
+        created_at_ns: kernel.created_at_ns,
+        updated_at_ns: kernel.updated_at_ns,
+    })
+}
+fn load_true_cost_entry(organization_id: &str, entry_key: &str) -> ApiResult<TrueCostEntry> {
+    let key = true_cost_entry_key(organization_id, entry_key);
+    let stored = TRUE_COST_LEDGER
+        .with(|ledger| ledger.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn save_true_cost_entry(entry: &TrueCostEntry) -> ApiResult<()> {
+    let key = true_cost_entry_key(&entry.organization_id, &entry.entry_key);
+    let bytes = encode_record(entry)?;
+    TRUE_COST_LEDGER.with(|ledger| {
+        ledger.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(())
+}
+#[update]
+fn record_true_cost_entry(
+    input: TrueCostEntryInput,
+    idempotency_key: String,
+) -> ApiResult<TrueCostEntry> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let entry_key = checked_inventory_id(&input.entry_key, "entry_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    let (source_record, source_version) =
+        checked_inventory_source(input.source_record.clone(), input.source_version)?;
+    let description = match input.description.clone() {
+        Some(v) => Some(checked_inventory_id(&v, "description")?),
+        None => None,
+    };
+    let receipt_key = receipt_key("true_cost_entry", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: TrueCostEntryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    if input.amount <= 0 {
+        return Err(CoreError::InvalidInput(
+            "amount must be positive for a ledger entry".to_owned(),
+        ));
+    }
+    let now = api::time();
+    let kernel = TrueCostLedgerEntryKernel::new(
+        entry_key.clone(),
+        input.kind,
+        UsdCents(input.amount),
+        location_id,
+        input.period_start_ns,
+        input.period_end_ns,
+        source_record,
+        source_version,
+        evidence_refs,
+        input.cost_category,
+        input.valuation_method,
+        description,
+        caller.to_text(),
+        now,
+    )
+    .map_err(true_cost_error)?;
+    let result = from_true_cost_kernel(&organization_id, kernel)?;
+    let receipt_bytes = encode_record(&TrueCostEntryReceipt {
+        input,
+        result: result.clone(),
+    })?;
+    save_true_cost_entry(&result)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "true_cost_entry_recorded",
+        true_cost_subject(&organization_id, &result.entry_key),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn true_cost_transition(
+    operation: &str,
+    caller: Principal,
+    organization_id: &str,
+    entry_key: &str,
+    reason: &str,
+    idempotency_key: &str,
+    action: &str,
+    transition: impl FnOnce(&mut TrueCostLedgerEntryKernel, &str, u64) -> Result<(), TrueCostError>,
+) -> ApiResult<TrueCostEntry> {
+    let reason = checked_inventory_text(reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let receipt_key = receipt_key(operation, caller, idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: TrueCostEntryTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.entry_key != entry_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let mut entry = load_true_cost_entry(organization_id, entry_key)?;
+    let mut kernel = to_true_cost_kernel(&entry);
+    let now = api::time();
+    transition(&mut kernel, &caller.to_text(), now).map_err(true_cost_error)?;
+    let result = from_true_cost_kernel(organization_id, kernel)?;
+    let receipt_bytes = encode_record(&TrueCostEntryTransitionReceipt {
+        organization_id: organization_id.to_owned(),
+        entry_key: entry_key.to_owned(),
+        reason: reason.clone(),
+        result: result.clone(),
+    })?;
+    let _ = &mut entry;
+    save_true_cost_entry(&result)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        action,
+        true_cost_subject(organization_id, entry_key),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn verify_true_cost_entry(
+    organization_id: String,
+    entry_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<TrueCostEntry> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    true_cost_transition(
+        "true_cost_verify",
+        caller,
+        &organization_id,
+        &entry_key,
+        &reason,
+        &idempotency_key,
+        "true_cost_verified",
+        |kernel, actor, now| kernel.verify(actor, &reason, now),
+    )
+}
+#[update]
+fn reject_true_cost_entry(
+    organization_id: String,
+    entry_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<TrueCostEntry> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    true_cost_transition(
+        "true_cost_reject",
+        caller,
+        &organization_id,
+        &entry_key,
+        &reason,
+        &idempotency_key,
+        "true_cost_rejected",
+        |kernel, actor, now| kernel.reject(actor, &reason, now),
+    )
+}
+#[update]
+fn rework_true_cost_entry(
+    organization_id: String,
+    entry_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<TrueCostEntry> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    true_cost_transition(
+        "true_cost_rework",
+        caller,
+        &organization_id,
+        &entry_key,
+        &reason,
+        &idempotency_key,
+        "true_cost_rework_requested",
+        |kernel, actor, now| kernel.rework(actor, &reason, now),
+    )
+}
+#[update]
+fn publish_true_cost_entry(
+    organization_id: String,
+    entry_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<TrueCostEntry> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    true_cost_transition(
+        "true_cost_publish",
+        caller,
+        &organization_id,
+        &entry_key,
+        &reason,
+        &idempotency_key,
+        "true_cost_published",
+        |kernel, actor, now| kernel.publish(actor, now),
+    )
+}
+
+#[query]
+fn list_true_cost_entries(
+    organization_id: String,
+    after_entry_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<TrueCostEntryPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("truecostentry:{organization_id}:");
+    let start = match after_entry_key.as_deref() {
+        Some(after) => RangeBound::Excluded(true_cost_entry_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = TRUE_COST_LEDGER.with(|ledger| {
+        let ledger = ledger.borrow();
+        ledger
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<TrueCostEntry>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_entry_key = if has_more {
+        entries.last().map(|entry| entry.entry_key.clone())
+    } else {
+        None
+    };
+    Ok(TrueCostEntryPage {
+        entries,
+        next_after_entry_key,
+        scanned,
+    })
+}
+
+#[query]
+fn get_true_cost_statement(
+    organization_id: String,
+    location_id: Option<String>,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+) -> ApiResult<TrueCostStatement> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    if let (Some(start), Some(end)) = (period_start_ns, period_end_ns) {
+        if start > end {
+            return Err(CoreError::InvalidInput(
+                "period_start must not exceed period_end".to_owned(),
+            ));
+        }
+    }
+    let location_id = checked_inventory_optional(location_id, "location_id")?;
+    let prefix = format!("truecostentry:{organization_id}:");
+    let entries = TRUE_COST_LEDGER.with(|ledger| {
+        let ledger = ledger.borrow();
+        ledger
+            .range(..)
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(512)
+            .filter_map(|entry| decode::<TrueCostEntry>(&entry.value().0).ok())
+            .filter(|entry| {
+                location_id
+                    .as_ref()
+                    .is_none_or(|location| &entry.location_id == location)
+            })
+            .filter(|entry| period_start_ns.is_none_or(|start| entry.period_end_ns >= start))
+            .filter(|entry| period_end_ns.is_none_or(|end| entry.period_start_ns <= end))
+            .map(|entry| to_true_cost_kernel(&entry))
+            .collect::<Vec<_>>()
+    });
+    TrueCostStatement::from_entries(entries.iter()).map_err(true_cost_error)
 }
 
 #[cfg(test)]

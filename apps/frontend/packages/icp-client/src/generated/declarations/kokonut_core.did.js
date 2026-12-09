@@ -1140,6 +1140,20 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : PublicObservation,
     'Err' : CoreError,
   });
+  const UsdCents = IDL.Tuple(IDL.Int64);
+  const TrueCostStatement = IDL.Record({
+    'true_profit' : UsdCents,
+    'market_revenue' : UsdCents,
+    'market_cost' : UsdCents,
+    'natural_capital' : UsdCents,
+    'market_profit' : UsdCents,
+    'social_capital' : UsdCents,
+    'hidden_costs' : UsdCents,
+  });
+  const ResultTrueCostStatement = IDL.Variant({
+    'Ok' : TrueCostStatement,
+    'Err' : CoreError,
+  });
   const VetKeyUsage = IDL.Record({
     'cycles_reserved' : IDL.Nat64,
     'window_started_at_ns' : IDL.Nat64,
@@ -1521,6 +1535,69 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : TraceabilityEventPage,
     'Err' : CoreError,
   });
+  const LedgerEntryStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Published' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const LedgerEntryKind = IDL.Variant({
+    'HiddenCost' : IDL.Null,
+    'SocialCapital' : IDL.Null,
+    'NaturalCapital' : IDL.Null,
+    'MarketRevenue' : IDL.Null,
+    'MarketCost' : IDL.Null,
+  });
+  const CostCategory = IDL.Variant({
+    'Pollution' : IDL.Null,
+    'Health' : IDL.Null,
+    'Social' : IDL.Null,
+    'Knowledge' : IDL.Null,
+    'Other' : IDL.Null,
+    'Intergenerational' : IDL.Null,
+    'Environmental' : IDL.Null,
+  });
+  const ValuationMethod = IDL.Variant({
+    'IntegratedValuation' : IDL.Null,
+    'SocialCostOfCarbon' : IDL.Null,
+    'WillingnessToPay' : IDL.Null,
+    'MarketPrice' : IDL.Null,
+    'DamageCost' : IDL.Null,
+    'BenefitTransfer' : IDL.Null,
+    'Other' : IDL.Null,
+    'ReplacementCost' : IDL.Null,
+  });
+  const TrueCostEntry = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : LedgerEntryStatus,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'entry_key' : IDL.Text,
+    'kind' : LedgerEntryKind,
+    'reviewed_by' : IDL.Opt(IDL.Principal),
+    'description' : IDL.Opt(IDL.Text),
+    'updated_at_ns' : IDL.Nat64,
+    'created_by' : IDL.Principal,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'cost_category' : IDL.Opt(CostCategory),
+    'created_at_ns' : IDL.Nat64,
+    'review_reason' : IDL.Opt(IDL.Text),
+    'period_start_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'amount' : IDL.Int64,
+    'period_end_ns' : IDL.Nat64,
+    'source_record' : IDL.Opt(IDL.Text),
+    'submitted_by' : IDL.Opt(IDL.Principal),
+    'valuation_method' : ValuationMethod,
+  });
+  const TrueCostEntryPage = IDL.Record({
+    'next_after_entry_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(TrueCostEntry),
+  });
+  const ResultTrueCostEntryPage = IDL.Variant({
+    'Ok' : TrueCostEntryPage,
+    'Err' : CoreError,
+  });
   const WorkflowOutboxPage = IDL.Record({
     'next_after_event_id' : IDL.Opt(IDL.Text),
     'scanned' : IDL.Nat32,
@@ -1549,6 +1626,10 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultWorkflowSchedulePage = IDL.Variant({
     'Ok' : WorkflowSchedulePage,
+    'Err' : CoreError,
+  });
+  const ResultTrueCostEntry = IDL.Variant({
+    'Ok' : TrueCostEntry,
     'Err' : CoreError,
   });
   const GovernanceObjectionInput = IDL.Record({
@@ -1592,6 +1673,21 @@ export const idlFactory = ({ IDL }) => {
     'source_record' : IDL.Opt(IDL.Text),
     'harvest_key' : IDL.Text,
     'harvest_date' : IDL.Text,
+  });
+  const TrueCostEntryInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'entry_key' : IDL.Text,
+    'kind' : LedgerEntryKind,
+    'description' : IDL.Opt(IDL.Text),
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'cost_category' : IDL.Opt(CostCategory),
+    'period_start_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'amount' : IDL.Int64,
+    'period_end_ns' : IDL.Nat64,
+    'source_record' : IDL.Opt(IDL.Text),
+    'valuation_method' : ValuationMethod,
   });
   const ResultMetricDefinition = IDL.Variant({
     'Ok' : MetricDefinition,
@@ -1961,6 +2057,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'get_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
+    'get_true_cost_statement' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat64)],
+        [ResultTrueCostStatement],
+        ['query'],
+      ),
     'get_vetkey_policy' : IDL.Func([], [ResultVetKeyPolicy], ['query']),
     'implement_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
@@ -2117,6 +2218,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultTraceabilityEventPage],
         ['query'],
       ),
+    'list_true_cost_entries' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultTrueCostEntryPage],
+        ['query'],
+      ),
     'list_workflow_outbox' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultWorkflowOutboxPage],
@@ -2150,6 +2256,11 @@ export const idlFactory = ({ IDL }) => {
     'publish_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
         [ResultFarmActivity],
+        [],
+      ),
+    'publish_true_cost_entry' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultTrueCostEntry],
         [],
       ),
     'raise_governance_objection' : IDL.Func(
@@ -2228,6 +2339,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultTraceabilityEvent],
         [],
       ),
+    'record_true_cost_entry' : IDL.Func(
+        [TrueCostEntryInput, IDL.Text],
+        [ResultTrueCostEntry],
+        [],
+      ),
     'recover_organization_owner' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultOrganization],
@@ -2271,6 +2387,11 @@ export const idlFactory = ({ IDL }) => {
     'reject_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'reject_true_cost_entry' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultTrueCostEntry],
         [],
       ),
     'release_inventory' : IDL.Func(
@@ -2352,6 +2473,11 @@ export const idlFactory = ({ IDL }) => {
     'rework_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'rework_true_cost_entry' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultTrueCostEntry],
         [],
       ),
     'schedule_workflow_run' : IDL.Func(
@@ -2452,6 +2578,11 @@ export const idlFactory = ({ IDL }) => {
     'verify_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'verify_true_cost_entry' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultTrueCostEntry],
         [],
       ),
     'whoami' : IDL.Func([], [IDL.Principal], ['query']),
