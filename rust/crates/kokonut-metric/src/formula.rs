@@ -7,6 +7,15 @@ use crate::model::{
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
     FormulaSpec {
+        metric_key: "soil_carbon_delta",
+        version: 1,
+        formula: FormulaId::SoilCarbonDelta,
+        display_name: "Soil Carbon Delta",
+        unit: MetricUnit::TonnesPerHectare,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
         metric_key: "loss_rate_pct",
         version: 1,
         formula: FormulaId::LossRatePct,
@@ -67,6 +76,7 @@ pub fn compute(
     let value = match &input.payload {
         MetricInputPayload::LossRate(loss) => Some(compute_loss_rate(loss)?),
         MetricInputPayload::FirstTimeThroughYield(fty) => compute_first_time_through(fty)?,
+        MetricInputPayload::SoilCarbonDelta(soil) => Some(compute_soil_carbon_delta(soil)?),
     };
 
     let metric_value = MetricValue {
@@ -83,6 +93,15 @@ pub fn compute(
         input,
         value: metric_value,
     })
+}
+
+fn compute_soil_carbon_delta(
+    input: &crate::model::SoilCarbonDeltaInput,
+) -> Result<i64, MetricError> {
+    input
+        .after_scaled
+        .checked_sub(input.baseline_scaled)
+        .ok_or(MetricError::Overflow)
 }
 
 fn compute_loss_rate(input: &LossRateInput) -> Result<i64, MetricError> {
@@ -168,9 +187,10 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 2);
+        assert_eq!(FORMULA_SPECS.len(), 3);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
+        assert!(formula_spec("soil_carbon_delta", 1).is_some());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
     }
@@ -336,5 +356,78 @@ mod tests {
             changed.input_digest(spec).unwrap(),
             second.input_digest(spec).unwrap()
         );
+    }
+
+    #[test]
+    fn soil_carbon_delta_matches_legacy_formula_and_checked_scaled_parity() {
+        use crate::model::{MetricInputPayload, SoilCarbonDeltaInput, SourceRecordRef};
+
+        let make_input = |baseline_scaled, after_scaled| MetricInput {
+            payload: MetricInputPayload::SoilCarbonDelta(SoilCarbonDeltaInput {
+                baseline_scaled,
+                after_scaled,
+            }),
+            source_records: vec![
+                SourceRecordRef {
+                    kind: "soil_carbon_measurement".to_owned(),
+                    id: "baseline-1".to_owned(),
+                },
+                SourceRecordRef {
+                    kind: "soil_carbon_measurement".to_owned(),
+                    id: "after-1".to_owned(),
+                },
+            ],
+        };
+        let spec = formula_spec("soil_carbon_delta", 1).unwrap();
+        assert_eq!(spec.formula, FormulaId::SoilCarbonDelta);
+        assert_eq!(spec.unit, MetricUnit::TonnesPerHectare);
+        assert_eq!(spec.scale, 4);
+        // Legacy `after.carbon_tonnes_per_ha - baseline.carbon_tonnes_per_ha`;
+        // repository NUMERIC(10,4); integer minor units scaled by 10^4.
+        let run = compute("soil_carbon_delta", 1, make_input(10_000, 11_250), 99).unwrap();
+        let value = run.value;
+        assert_eq!(value.value, Some(1_250));
+        assert_eq!(value.unit, MetricUnit::TonnesPerHectare);
+        assert_eq!(value.scale, 4);
+        assert_eq!(value.source_records.len(), 2);
+        assert!(value.value.is_some()); // not published/verified here; canister `Draft`, no `verified`.
+        let negative = compute("soil_carbon_delta", 1, make_input(12_500, 10_000), 100).unwrap();
+        assert_eq!(negative.value.value, Some(-2_500));
+        let unchanged = compute("soil_carbon_delta", 1, make_input(5_000, 5_000), 101).unwrap();
+        assert_eq!(unchanged.value.value, Some(0));
+        // Same conditions + source order stable digest; changed source changes digest; period/consent handled canister.
+        let first = make_input(1, 2);
+        let digest = first.input_digest(spec).unwrap();
+        assert_eq!(digest, first.clone().input_digest(spec).unwrap());
+        let mut changed = first.clone();
+        changed.source_records[0].id = "baseline-2".into();
+        assert_ne!(digest, changed.input_digest(spec).unwrap());
+    }
+
+    #[test]
+    fn soil_carbon_delta_rejects_overflow_invalid_and_mismatch() {
+        use crate::model::{MetricInputPayload, SoilCarbonDeltaInput};
+        let soil = |baseline_scaled, after_scaled| MetricInput {
+            payload: MetricInputPayload::SoilCarbonDelta(SoilCarbonDeltaInput {
+                baseline_scaled,
+                after_scaled,
+            }),
+            source_records: vec![],
+        };
+        assert_eq!(
+            compute("soil_carbon_delta", 1, soil(i64::MIN, 1), 1),
+            Err(MetricError::Overflow)
+        );
+        assert_eq!(
+            compute("soil_carbon_delta", 1, soil(0, i64::MAX), 1)
+                .unwrap()
+                .value
+                .value,
+            Some(i64::MAX)
+        );
+        let mismatch = compute("loss_rate_pct", 1, soil(0, 1), 1);
+        assert!(matches!(mismatch, Err(MetricError::FormulaMismatch { .. })));
+        let unknown = compute("soil_carbon_delta", 99, soil(0, 1), 1);
+        assert!(matches!(unknown, Err(MetricError::UnknownFormula { .. })));
     }
 }

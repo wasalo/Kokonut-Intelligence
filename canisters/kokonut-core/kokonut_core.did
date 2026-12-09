@@ -454,7 +454,7 @@ type MetricInput = record {
   source_records : vec SourceRecordRef;
 };
 
-type MetricValueStatus = variant { Draft; Verified };
+type MetricValueStatus = variant { Draft; Verified; Rejected };
 
 type MetricComputationRequest = record {
   organization_id : text;
@@ -1246,6 +1246,7 @@ service : {
   get_my_metric_value : (text, text) -> (ResultMetricValue);
   list_my_metric_values : (text, opt text, opt nat16) -> (ResultMetricValuePage);
   verify_metric_value : (text, text, text, text) -> (ResultMetricValue);
+  reject_metric_value : (text, text, text, text) -> (ResultMetricValue);
   get_public_metric_value : (text, text) -> (ResultPublicMetricValue) query;
   configure_attestation_chain : (AttestationChainConfigInput) -> (ResultAttestationChainConfig);
   get_attestation_signer : () -> (ResultAttestationSignerView);

@@ -1862,6 +1862,7 @@ export enum MetricUnit {
 }
 export enum MetricValueStatus {
     Draft = "Draft",
+    Rejected = "Rejected",
     Verified = "Verified"
 }
 export enum ObjectionStatus {
@@ -2121,6 +2122,7 @@ export interface kokonut_coreInterface {
     reject_farm_activity(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultFarmActivity>;
     reject_governance_proposal(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultProposal>;
     reject_harvest(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultHarvest>;
+    reject_metric_value(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultMetricValue>;
     reject_observation(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultObservation>;
     release_inventory(arg0: string, arg1: string, arg2: bigint, arg3: string | null, arg4: Array<string>, arg5: string): Promise<ResultInventoryItem>;
     replay_workflow_outbox_event(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultOutboxEvent>;
@@ -2663,6 +2665,10 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.reject_harvest(arg0, arg1, arg2, arg3);
         return from_candid_ResultHarvest_n218(result);
     }
+    async reject_metric_value(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultMetricValue> {
+        const result = await this.actor.reject_metric_value(arg0, arg1, arg2, arg3);
+        return from_candid_ResultMetricValue_n80(result);
+    }
     async reject_observation(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultObservation> {
         const result = await this.actor.reject_observation(arg0, arg1, arg2, arg3);
         return from_candid_ResultObservation_n104(result);
@@ -3023,7 +3029,7 @@ function from_candid_MetricValuePage_n382(value: _MetricValuePage): MetricValueP
     return from_candid_record_n383(value);
 }
 function from_candid_MetricValueStatus_n84(value: _MetricValueStatus): MetricValueStatus {
-    return "Draft" in value ? MetricValueStatus.Draft : "Verified" in value ? MetricValueStatus.Verified : value;
+    return "Draft" in value ? MetricValueStatus.Draft : "Rejected" in value ? MetricValueStatus.Rejected : "Verified" in value ? MetricValueStatus.Verified : value;
 }
 function from_candid_MetricValue_n82(value: _MetricValue): MetricValue {
     return from_candid_record_n83(value);
