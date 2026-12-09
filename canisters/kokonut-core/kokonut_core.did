@@ -126,6 +126,54 @@ type Farm = record {
   created_at_ns : nat64;
 };
 
+// Phase 6 durable farm operations. Organization-scoped; evidence + provenance;
+// governed lifecycle; independent human verification; no external effects.
+type FarmActivityType = variant {
+  Planting; Weeding; Irrigation; Pruning; Spraying; Harvesting; Transport;
+  Storage; Maintenance; Input; Loss; Sales; Expense; Labor; Other
+};
+type FarmActivityStatus = variant { Draft; Submitted; Verified; Published; Rejected };
+type FarmActivityInput = record {
+  organization_id : text;
+  activity_key : text;
+  location_id : text;
+  plot_id : opt text;
+  crop_cycle_id : opt text;
+  activity_type : FarmActivityType;
+  activity_date : text;
+  description : opt text;
+  evidence_refs : vec text;
+  source_record : opt text;
+  source_version : opt nat32;
+};
+type FarmActivity = record {
+  organization_id : text;
+  activity_key : text;
+  location_id : text;
+  plot_id : opt text;
+  crop_cycle_id : opt text;
+  activity_type : FarmActivityType;
+  activity_date : text;
+  description : opt text;
+  evidence_refs : vec text;
+  source_record : opt text;
+  source_version : opt nat32;
+  status : FarmActivityStatus;
+  created_by : principal;
+  submitted_by : opt principal;
+  reviewed_by : opt principal;
+  review_reason : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type ResultFarmActivity = variant { Ok : FarmActivity; Err : CoreError };
+type FarmActivityPage = record {
+  entries : vec FarmActivity;
+  next_after_activity_key : opt text;
+  scanned : nat32;
+};
+type ResultFarmActivityPage = variant { Ok : FarmActivityPage; Err : CoreError };
+
 type ResultAuditPage = variant { Ok : AuditPage; Err : CoreError };
 
 type AuditEntry = record {
@@ -1033,6 +1081,15 @@ service : {
   add_member : (text, principal, MembershipRole, text) -> (ResultMembership);
   list_organization_members : (text, opt principal, opt nat16) -> (ResultMembershipPage);
   revoke_membership : (text, principal, text) -> (ResultMembership);
+  create_farm_activity : (FarmActivityInput, text) -> (ResultFarmActivity);
+  submit_farm_activity : (text, text, opt text, text) -> (ResultFarmActivity);
+  verify_farm_activity : (text, text, opt text, text) -> (ResultFarmActivity);
+  reject_farm_activity : (text, text, text, text) -> (ResultFarmActivity);
+  request_farm_activity_rework : (text, text, text, text) -> (ResultFarmActivity);
+  publish_farm_activity : (text, text, opt text, text) -> (ResultFarmActivity);
+  close_farm_activity_exception : (text, text, text, text) -> (ResultFarmActivity);
+  get_farm_activity : (text, text) -> (ResultFarmActivity) query;
+  list_farm_activity : (text, opt text, opt nat16) -> (ResultFarmActivityPage) query;
   create_my_location : (LocationInput, text) -> (ResultLocation);
   get_my_location : (text, text) -> (ResultLocation);
   create_my_farm : (FarmInput, text) -> (ResultFarm);

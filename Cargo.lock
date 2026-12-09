@@ -1773,6 +1773,7 @@ dependencies = [
  "k256",
  "kokonut-agent",
  "kokonut-attestation",
+ "kokonut-farm",
  "kokonut-governance",
  "kokonut-identity",
  "kokonut-metric",
