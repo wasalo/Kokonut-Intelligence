@@ -566,6 +566,56 @@ export interface GovernanceWorkflowScheduleInput {
   'run_id' : string,
   'definition_id' : string,
 }
+export interface Harvest {
+  'location_id' : string,
+  'status' : HarvestStatus,
+  'evidence_refs' : Array<string>,
+  'destination' : [] | [string],
+  'loss_quantity' : [] | [bigint],
+  'unit' : QuantityUnit,
+  'crop_cycle_id' : [] | [string],
+  'reviewed_by' : [] | [Principal],
+  'updated_at_ns' : bigint,
+  'created_by' : Principal,
+  'source_version' : [] | [number],
+  'quality_grade' : [] | [string],
+  'created_at_ns' : bigint,
+  'review_reason' : [] | [string],
+  'plot_id' : [] | [string],
+  'loss_reason' : [] | [string],
+  'quantity' : bigint,
+  'organization_id' : string,
+  'source_record' : [] | [string],
+  'harvest_key' : string,
+  'submitted_by' : [] | [Principal],
+  'harvest_date' : string,
+}
+export interface HarvestInput {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'destination' : [] | [string],
+  'loss_quantity' : [] | [bigint],
+  'unit' : QuantityUnit,
+  'crop_cycle_id' : [] | [string],
+  'source_version' : [] | [number],
+  'quality_grade' : [] | [string],
+  'plot_id' : [] | [string],
+  'loss_reason' : [] | [string],
+  'quantity' : bigint,
+  'organization_id' : string,
+  'source_record' : [] | [string],
+  'harvest_key' : string,
+  'harvest_date' : string,
+}
+export interface HarvestPage {
+  'scanned' : number,
+  'entries' : Array<Harvest>,
+  'next_after_harvest_key' : [] | [string],
+}
+export type HarvestStatus = { 'Draft' : null } |
+  { 'Rejected' : null } |
+  { 'Submitted' : null } |
+  { 'Verified' : null };
 export type HumanDisposition = { 'HumanIntervention' : null } |
   { 'PendingReview' : null } |
   { 'Rejected' : null } |
@@ -573,6 +623,70 @@ export type HumanDisposition = { 'HumanIntervention' : null } |
   { 'ApprovedReplay' : null } |
   { 'NotRequired' : null } |
   { 'Discarded' : null };
+export type InventoryAdjustmentDirection = { 'Decrease' : null } |
+  { 'Increase' : null };
+export interface InventoryEvent {
+  'event_key' : string,
+  'evidence_refs' : Array<string>,
+  'actor' : Principal,
+  'occurred_at_ns' : bigint,
+  'kind' : InventoryEventType,
+  'unit' : QuantityUnit,
+  'source_version' : [] | [number],
+  'item_key' : string,
+  'corrects_event_key' : [] | [string],
+  'amount' : bigint,
+  'source_record' : [] | [string],
+  'reason' : [] | [string],
+}
+export interface InventoryEventPage {
+  'next_after_event_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<InventoryEvent>,
+}
+export type InventoryEventType = { 'ConsumedAvailable' : null } |
+  { 'ConsumedReserved' : null } |
+  { 'AdjustedIncrease' : null } |
+  { 'Reserved' : null } |
+  { 'Loss' : null } |
+  { 'Released' : null } |
+  { 'ReconciliationDecrease' : null } |
+  { 'AdjustedDecrease' : null } |
+  { 'ReconciliationNoChange' : null } |
+  { 'Replenished' : null } |
+  { 'Created' : null } |
+  { 'ReconciliationIncrease' : null };
+export interface InventoryItem {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'name' : string,
+  'unit' : QuantityUnit,
+  'reserved' : bigint,
+  'updated_at_ns' : bigint,
+  'created_by' : Principal,
+  'source_version' : [] | [number],
+  'created_at_ns' : bigint,
+  'item_key' : string,
+  'organization_id' : string,
+  'source_record' : [] | [string],
+  'on_hand' : bigint,
+}
+export interface InventoryItemInput {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'initial_on_hand' : bigint,
+  'name' : string,
+  'unit' : QuantityUnit,
+  'source_version' : [] | [number],
+  'item_key' : string,
+  'organization_id' : string,
+  'source_record' : [] | [string],
+}
+export interface InventoryItemPage {
+  'next_after_item_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<InventoryItem>,
+}
 export interface Lease {
   'token' : string,
   'owner' : string,
@@ -958,6 +1072,13 @@ export interface PublicObservation {
   'organization_id' : string,
   'public_summary' : string,
 }
+export type QuantityUnit = { 'Bag' : null } |
+  { 'Liter' : null } |
+  { 'Kilogram' : null } |
+  { 'Gram' : null } |
+  { 'Unit' : null } |
+  { 'Bunch' : null } |
+  { 'Tonne' : null };
 export type ReconciliationResult = { 'RequiresHuman' : null } |
   { 'Confirmed' : null } |
   { 'NotFound' : null } |
@@ -1038,6 +1159,16 @@ export type ResultGovernanceReviewPage = { 'Ok' : GovernanceReviewPage } |
 export type ResultGovernanceRolePage = { 'Ok' : GovernanceRolePage } |
   { 'Err' : CoreError };
 export type ResultGovernanceTensionPage = { 'Ok' : GovernanceTensionPage } |
+  { 'Err' : CoreError };
+export type ResultHarvest = { 'Ok' : Harvest } |
+  { 'Err' : CoreError };
+export type ResultHarvestPage = { 'Ok' : HarvestPage } |
+  { 'Err' : CoreError };
+export type ResultInventoryEventPage = { 'Ok' : InventoryEventPage } |
+  { 'Err' : CoreError };
+export type ResultInventoryItem = { 'Ok' : InventoryItem } |
+  { 'Err' : CoreError };
+export type ResultInventoryItemPage = { 'Ok' : InventoryItemPage } |
   { 'Err' : CoreError };
 export type ResultLocation = { 'Ok' : Location } |
   { 'Err' : CoreError };
@@ -1260,6 +1391,19 @@ export interface _SERVICE {
     [string, Principal, MembershipRole, string],
     ResultMembership
   >,
+  'adjust_inventory' : ActorMethod<
+    [
+      string,
+      string,
+      InventoryAdjustmentDirection,
+      bigint,
+      string,
+      Array<string>,
+      [] | [string],
+      string,
+    ],
+    ResultInventoryItem
+  >,
   'approve_governance_proposal' : ActorMethod<
     [string, string, string, Array<string>, string],
     ResultProposal
@@ -1290,6 +1434,14 @@ export interface _SERVICE {
     ResultRecoveryPolicy
   >,
   'configure_vetkey_policy' : ActorMethod<[VetKeyConfig], ResultVetKeyConfig>,
+  'consume_available_inventory' : ActorMethod<
+    [string, string, bigint, [] | [string], Array<string>, string],
+    ResultInventoryItem
+  >,
+  'consume_inventory' : ActorMethod<
+    [string, string, bigint, [] | [string], Array<string>, string],
+    ResultInventoryItem
+  >,
   'create_agent_task' : ActorMethod<
     [string, string, string, string, string],
     ResultAgentTask
@@ -1325,6 +1477,10 @@ export interface _SERVICE {
   'create_governance_tension' : ActorMethod<
     [GovernanceTensionInput, string],
     ResultTension
+  >,
+  'create_inventory_item' : ActorMethod<
+    [InventoryItemInput, string],
+    ResultInventoryItem
   >,
   'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
   'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
@@ -1379,6 +1535,8 @@ export interface _SERVICE {
   'get_governance_proposal' : ActorMethod<[string, string], ResultProposal>,
   'get_governance_role' : ActorMethod<[string, string, string], ResultRole>,
   'get_governance_tension' : ActorMethod<[string, string], ResultTension>,
+  'get_harvest' : ActorMethod<[string, string], ResultHarvest>,
+  'get_inventory_item' : ActorMethod<[string, string], ResultInventoryItem>,
   'get_my_attestation_intent' : ActorMethod<
     [string, string],
     ResultMetricAttestationIntent
@@ -1481,6 +1639,18 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultGovernanceTensionPage
   >,
+  'list_harvest' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultHarvestPage
+  >,
+  'list_inventory_events' : ActorMethod<
+    [string, [] | [string], [] | [string], [] | [number]],
+    ResultInventoryEventPage
+  >,
+  'list_inventory_items' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultInventoryItemPage
+  >,
   'list_metric_definitions' : ActorMethod<[], ResultMetricDefinitionList>,
   'list_my_attestation_intents' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -1562,9 +1732,18 @@ export interface _SERVICE {
     [string, string],
     ResultAttestationSubmission
   >,
+  'reconcile_inventory' : ActorMethod<
+    [string, string, bigint, string, Array<string>, string],
+    ResultInventoryItem
+  >,
   'record_governance_review' : ActorMethod<
     [GovernanceReviewInput, string],
     ResultProposalReview
+  >,
+  'record_harvest' : ActorMethod<[HarvestInput, string], ResultHarvest>,
+  'record_inventory_loss' : ActorMethod<
+    [string, string, bigint, string, Array<string>, string],
+    ResultInventoryItem
   >,
   'recover_organization_owner' : ActorMethod<
     [string, Principal, string],
@@ -1590,13 +1769,25 @@ export interface _SERVICE {
     [string, string, string, string],
     ResultProposal
   >,
+  'reject_harvest' : ActorMethod<
+    [string, string, string, string],
+    ResultHarvest
+  >,
   'reject_observation' : ActorMethod<
     [string, string, string, string],
     ResultObservation
   >,
+  'release_inventory' : ActorMethod<
+    [string, string, bigint, [] | [string], Array<string>, string],
+    ResultInventoryItem
+  >,
   'replay_workflow_outbox_event' : ActorMethod<
     [string, string, string, string],
     ResultOutboxEvent
+  >,
+  'replenish_inventory' : ActorMethod<
+    [string, string, bigint, [] | [string], Array<string>, string],
+    ResultInventoryItem
   >,
   'request_farm_activity_rework' : ActorMethod<
     [string, string, string, string],
@@ -1605,6 +1796,10 @@ export interface _SERVICE {
   'request_metric_attestation' : ActorMethod<
     [MetricAttestationRequest, string],
     ResultMetricAttestationIntent
+  >,
+  'reserve_inventory' : ActorMethod<
+    [string, string, bigint, [] | [string], Array<string>, string],
+    ResultInventoryItem
   >,
   'resolve_governance_objection' : ActorMethod<
     [string, string, string, string, string, string],
@@ -1663,6 +1858,10 @@ export interface _SERVICE {
     [string, string, string, string],
     ResultTension
   >,
+  'submit_harvest' : ActorMethod<
+    [string, string, [] | [string], string],
+    ResultHarvest
+  >,
   'submit_observation' : ActorMethod<
     [string, string, string],
     ResultObservation
@@ -1679,6 +1878,10 @@ export interface _SERVICE {
   'verify_farm_activity' : ActorMethod<
     [string, string, [] | [string], string],
     ResultFarmActivity
+  >,
+  'verify_harvest' : ActorMethod<
+    [string, string, [] | [string], string],
+    ResultHarvest
   >,
   'verify_metric_value' : ActorMethod<
     [string, string, string, string],

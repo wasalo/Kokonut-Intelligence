@@ -186,6 +186,11 @@ mod memory_id {
     pub const AGENT_ACTIONS: u8 = 46;
     // Phase 6 durable farm operations. Appended, never renumbered.
     pub const FARM_ACTIVITY: u8 = 47;
+    // Phase 6 inventory + append-only inventory event ledger.
+    pub const INVENTORY_ITEMS: u8 = 48;
+    pub const INVENTORY_EVENTS: u8 = 49;
+    // Phase 6 harvest + independent verification + provenance.
+    pub const HARVEST: u8 = 50;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -779,6 +784,15 @@ thread_local! {
     // Phase 6 durable farm activity. Appended stable memory ID 47.
     static FARM_ACTIVITY: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::FARM_ACTIVITY))))
+    );
+    static INVENTORY_ITEMS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::INVENTORY_ITEMS))))
+    );
+    static INVENTORY_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::INVENTORY_EVENTS))))
+    );
+    static HARVEST: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::HARVEST))))
     );
 }
 
@@ -11120,8 +11134,10 @@ fn get_my_attestation_submission(
 // replay; audit; evidence; governed lifecycle. No external effects.
 // ---------------------------------------------------------------------------
 
-use kokonut_farm::{FarmActivity as FarmActivityKernel, FarmError};
-pub use kokonut_farm::{FarmActivityStatus, FarmActivityType};
+use kokonut_farm::{
+    FarmActivity as FarmActivityKernel, FarmError, Harvest as HarvestKernel, Quantity,
+};
+pub use kokonut_farm::{FarmActivityStatus, FarmActivityType, QuantityUnit};
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct FarmActivityInput {
@@ -11803,6 +11819,1361 @@ fn list_farm_activity(
     Ok(FarmActivityPage {
         entries,
         next_after_activity_key,
+        scanned,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Phase 6 PR3 inventory + harvest. Durable, organization-scoped, bounded,
+// append-only. No conversion; no negative; no over-reserve; no external action;
+// independent verification; replay + conflict; reversible compensating entries.
+// ---------------------------------------------------------------------------
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct InventoryItemInput {
+    pub organization_id: String,
+    pub item_key: String,
+    pub name: String,
+    pub location_id: String,
+    pub unit: QuantityUnit,
+    pub initial_on_hand: u64,
+    pub evidence_refs: Vec<String>,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct InventoryItem {
+    pub organization_id: String,
+    pub item_key: String,
+    pub name: String,
+    pub location_id: String,
+    pub unit: QuantityUnit,
+    pub on_hand: u64,
+    pub reserved: u64,
+    pub evidence_refs: Vec<String>,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum InventoryEventType {
+    Created,
+    Reserved,
+    Released,
+    ConsumedReserved,
+    ConsumedAvailable,
+    Replenished,
+    Loss,
+    ReconciliationIncrease,
+    ReconciliationDecrease,
+    ReconciliationNoChange,
+    AdjustedIncrease,
+    AdjustedDecrease,
+}
+
+impl InventoryEventType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Created => "inventory_created",
+            Self::Reserved => "inventory_reserved",
+            Self::Released => "inventory_released",
+            Self::ConsumedReserved => "inventory_consumed_reserved",
+            Self::ConsumedAvailable => "inventory_consumed_available",
+            Self::Replenished => "inventory_replenished",
+            Self::Loss => "inventory_loss",
+            Self::ReconciliationIncrease => "inventory_reconciliation_increase",
+            Self::ReconciliationDecrease => "inventory_reconciliation_decrease",
+            Self::ReconciliationNoChange => "inventory_reconciliation_no_change",
+            Self::AdjustedIncrease => "inventory_adjusted_increase",
+            Self::AdjustedDecrease => "inventory_adjusted_decrease",
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct InventoryEvent {
+    pub event_key: String,
+    pub item_key: String,
+    pub kind: InventoryEventType,
+    pub amount: u64,
+    pub unit: QuantityUnit,
+    pub actor: Principal,
+    pub reason: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+    pub corrects_event_key: Option<String>,
+    pub occurred_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct InventoryItemPage {
+    pub entries: Vec<InventoryItem>,
+    pub next_after_item_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct InventoryEventPage {
+    pub entries: Vec<InventoryEvent>,
+    pub next_after_event_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum InventoryAdjustmentDirection {
+    Increase,
+    Decrease,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct InventoryCreateReceipt {
+    input: InventoryItemInput,
+    result: InventoryItem,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct InventoryMutationReceipt {
+    request_json: String,
+    result: InventoryItem,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum HarvestStatus {
+    Draft,
+    Submitted,
+    Verified,
+    Rejected,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct HarvestInput {
+    pub organization_id: String,
+    pub harvest_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub harvest_date: String,
+    pub quantity: u64,
+    pub unit: QuantityUnit,
+    pub loss_quantity: Option<u64>,
+    pub loss_reason: Option<String>,
+    pub quality_grade: Option<String>,
+    pub destination: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Harvest {
+    pub organization_id: String,
+    pub harvest_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub harvest_date: String,
+    pub quantity: u64,
+    pub unit: QuantityUnit,
+    pub loss_quantity: Option<u64>,
+    pub loss_reason: Option<String>,
+    pub quality_grade: Option<String>,
+    pub destination: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+    pub status: HarvestStatus,
+    pub created_by: Principal,
+    pub submitted_by: Option<Principal>,
+    pub reviewed_by: Option<Principal>,
+    pub review_reason: Option<String>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct HarvestPage {
+    pub entries: Vec<Harvest>,
+    pub next_after_harvest_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct HarvestCreateReceipt {
+    input: HarvestInput,
+    result: Harvest,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct HarvestTransitionReceipt {
+    organization_id: String,
+    harvest_key: String,
+    reason: Option<String>,
+    result: Harvest,
+}
+
+fn checked_inventory_id(value: &str, field: &str) -> ApiResult<String> {
+    let value = value.trim();
+    if value.is_empty() || value.len() > kokonut_farm::MAX_ID_BYTES {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must contain 1–{} UTF-8 bytes",
+            kokonut_farm::MAX_ID_BYTES
+        )));
+    }
+    Ok(value.to_owned())
+}
+
+fn checked_inventory_text(value: &str, field: &str, max: usize) -> ApiResult<String> {
+    let value = value.trim();
+    if value.is_empty() || value.len() > max {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must contain 1–{max} UTF-8 bytes"
+        )));
+    }
+    Ok(value.to_owned())
+}
+
+fn checked_inventory_optional(value: Option<String>, field: &str) -> ApiResult<Option<String>> {
+    match value {
+        Some(value) => Ok(Some(checked_inventory_id(&value, field)?)),
+        None => Ok(None),
+    }
+}
+
+fn checked_inventory_reason(reason: Option<String>) -> ApiResult<Option<String>> {
+    match reason {
+        Some(reason) => Ok(Some(checked_inventory_text(
+            &reason,
+            "reason",
+            kokonut_farm::MAX_TEXT_BYTES,
+        )?)),
+        None => Ok(None),
+    }
+}
+
+fn checked_inventory_evidence(references: Vec<String>) -> ApiResult<Vec<String>> {
+    if references.len() > kokonut_farm::MAX_EVIDENCE_REFS {
+        return Err(CoreError::InvalidInput("too many evidence refs".to_owned()));
+    }
+    references
+        .into_iter()
+        .map(|value| checked_inventory_id(&value, "evidence_ref"))
+        .collect()
+}
+
+fn checked_inventory_source(
+    source: Option<String>,
+    version: Option<u32>,
+) -> ApiResult<(Option<String>, Option<u32>)> {
+    let source = checked_inventory_optional(source, "source_record")?;
+    if version == Some(0) {
+        return Err(CoreError::InvalidInput(
+            "source_version must be at least 1".to_owned(),
+        ));
+    }
+    Ok((source, version))
+}
+
+fn checked_amount(amount: u64, field: &str) -> ApiResult<u64> {
+    if amount == 0 {
+        Err(CoreError::InvalidInput(format!(
+            "{field} must be at least 1"
+        )))
+    } else {
+        Ok(amount)
+    }
+}
+
+fn inventory_key(organization_id: &str, item_key: &str) -> String {
+    format!("inventoryitem:{organization_id}:{item_key}")
+}
+fn inventory_event_storage_key(organization_id: &str, event_key: &str) -> String {
+    format!("inventoryevent:{organization_id}:{event_key}")
+}
+fn inventory_event_key(item_key: &str, kind: InventoryEventType, idempotency_key: &str) -> String {
+    format!(
+        "{item_key}:{kind_str}:{idempotency_key}",
+        kind_str = kind.as_str()
+    )
+}
+fn inventory_audit_subject(organization_id: &str, item_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/inventory/{item_key}"))
+}
+fn harvest_storage_key(organization_id: &str, harvest_key: &str) -> String {
+    format!("harvest:{organization_id}:{harvest_key}")
+}
+fn harvest_audit_subject(organization_id: &str, harvest_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/harvest/{harvest_key}"))
+}
+
+fn load_inventory_item(organization_id: &str, item_key: &str) -> ApiResult<InventoryItem> {
+    let key = inventory_key(organization_id, item_key);
+    let stored = INVENTORY_ITEMS
+        .with(|items| items.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn save_inventory_item(record: &InventoryItem) -> ApiResult<()> {
+    let key = inventory_key(&record.organization_id, &record.item_key);
+    let bytes = encode_record(record)?;
+    INVENTORY_ITEMS.with(|items| {
+        items.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(())
+}
+
+fn append_inventory_event(organization_id: &str, event: InventoryEvent) -> ApiResult<()> {
+    let key = inventory_event_storage_key(organization_id, &event.event_key);
+    if INVENTORY_EVENTS.with(|events| events.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let bytes = encode_record(&event)?;
+    INVENTORY_EVENTS.with(|events| {
+        events.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(())
+}
+
+fn farm_manage_access(organization_id: &str, caller: Principal) -> ApiResult<()> {
+    let organization = load_organization(organization_id)?;
+    let membership = load_membership(organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    Ok(())
+}
+fn farm_review_access(organization_id: &str, caller: Principal) -> ApiResult<()> {
+    let organization = load_organization(organization_id)?;
+    let membership = load_membership(organization_id, caller)?;
+    if !may_review_evidence(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    Ok(())
+}
+fn farm_read_access(organization_id: &str, caller: Principal) -> ApiResult<()> {
+    let organization = load_organization(organization_id)?;
+    let membership = load_membership(organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    Ok(())
+}
+
+fn check_farm_location(
+    organization_id: &str,
+    location_id: &str,
+    plot_id: Option<&str>,
+) -> ApiResult<()> {
+    let location_storage_key = location_key(organization_id, location_id);
+    let location = LOCATIONS
+        .with(|locations| locations.borrow().get(&location_storage_key))
+        .ok_or(CoreError::NotFound)?;
+    let location: registry::Location = decode(&location.0)?;
+    if location.organization_id != organization_id {
+        return Err(CoreError::NotFound);
+    }
+    if let Some(plot_id) = plot_id {
+        let farm_storage_key = farm_key(organization_id, plot_id);
+        let farm = FARMS
+            .with(|farms| farms.borrow().get(&farm_storage_key))
+            .ok_or(CoreError::NotFound)?;
+        let farm: registry::Farm = decode(&farm.0)?;
+        if farm.organization_id != organization_id || farm.location_id != location_id {
+            return Err(CoreError::NotFound);
+        }
+    }
+    Ok(())
+}
+
+fn pure_inventory(record: &InventoryItem) -> kokonut_farm::InventoryItem {
+    kokonut_farm::InventoryItem {
+        item_key: record.item_key.clone(),
+        name: record.name.clone(),
+        location_id: record.location_id.clone(),
+        unit: record.unit,
+        on_hand: Quantity {
+            minor_units: record.on_hand,
+        },
+        reserved: Quantity {
+            minor_units: record.reserved,
+        },
+    }
+}
+fn sync_inventory(record: &mut InventoryItem, pure: kokonut_farm::InventoryItem, now_ns: u64) {
+    record.on_hand = pure.on_hand.minor_units;
+    record.reserved = pure.reserved.minor_units;
+    record.updated_at_ns = now_ns;
+}
+
+fn inventory_request_json<T: Serialize>(request: &T) -> ApiResult<String> {
+    serde_json::to_string(request).map_err(|_| CoreError::StorageError)
+}
+fn inventory_replay(
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    request_json: &str,
+) -> ApiResult<Option<InventoryItem>> {
+    let key = receipt_key(operation, caller, idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&key)) {
+        let receipt: InventoryMutationReceipt = decode(&bytes.0)?;
+        if receipt.request_json != request_json {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(Some(receipt.result));
+    }
+    Ok(None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn commit_inventory_mutation(
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    request_json: String,
+    result: InventoryItem,
+    event: InventoryEvent,
+    occurred_at_ns: u64,
+) -> ApiResult<InventoryItem> {
+    save_inventory_item(&result)?;
+    let key = receipt_key(operation, caller, idempotency_key);
+    let receipt = InventoryMutationReceipt {
+        request_json,
+        result: result.clone(),
+    };
+    let receipt_bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(key, StableBytes(receipt_bytes));
+    });
+    let action = event.kind.as_str();
+    let subject = inventory_audit_subject(&result.organization_id, &result.item_key);
+    append_inventory_event(&result.organization_id, event)?;
+    record_audit(caller, action, subject, occurred_at_ns)?;
+    Ok(result)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn inventory_event(
+    organization_item_key: &str,
+    kind: InventoryEventType,
+    amount: u64,
+    unit: QuantityUnit,
+    caller: Principal,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    source_record: Option<String>,
+    source_version: Option<u32>,
+    corrects_event_key: Option<String>,
+    occurred_at_ns: u64,
+    event_key_idempotency_key: &str,
+) -> InventoryEvent {
+    let event_key = inventory_event_key(organization_item_key, kind, event_key_idempotency_key);
+    InventoryEvent {
+        event_key,
+        item_key: organization_item_key.to_owned(),
+        kind,
+        amount,
+        unit,
+        actor: caller,
+        reason,
+        evidence_refs,
+        source_record,
+        source_version,
+        corrects_event_key,
+        occurred_at_ns,
+    }
+}
+
+#[update]
+fn create_inventory_item(
+    input: InventoryItemInput,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+
+    let receipt_key = receipt_key("inventory_create", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: InventoryCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let item_key = checked_inventory_id(&input.item_key, "item_key")?;
+    let name = checked_inventory_text(&input.name, "name", kokonut_farm::MAX_ID_BYTES)?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    let (source_record, source_version) =
+        checked_inventory_source(input.source_record.clone(), input.source_version)?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+
+    let pure = kokonut_farm::InventoryItem {
+        item_key: item_key.clone(),
+        name: name.clone(),
+        location_id: location_id.clone(),
+        unit: input.unit,
+        on_hand: Quantity::new(input.initial_on_hand).map_err(farm_input_error)?,
+        reserved: Quantity::new(0).map_err(farm_input_error)?,
+    }
+    .checked()
+    .map_err(farm_input_error)?;
+
+    let storage_key = inventory_key(&organization_id, &item_key);
+    if INVENTORY_ITEMS.with(|items| items.borrow().contains_key(&storage_key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let created_at_ns = api::time();
+    let result = InventoryItem {
+        organization_id: organization_id.clone(),
+        item_key: item_key.clone(),
+        name,
+        location_id,
+        unit: pure.unit,
+        on_hand: pure.on_hand.minor_units,
+        reserved: pure.reserved.minor_units,
+        evidence_refs: evidence_refs.clone(),
+        source_record: source_record.clone(),
+        source_version,
+        created_by: caller,
+        created_at_ns,
+        updated_at_ns: created_at_ns,
+    };
+    let event = inventory_event(
+        &item_key,
+        InventoryEventType::Created,
+        input.initial_on_hand,
+        input.unit,
+        caller,
+        None,
+        evidence_refs,
+        source_record,
+        source_version,
+        None,
+        created_at_ns,
+        &idempotency_key,
+    );
+    let receipt_bytes = encode_record(&InventoryCreateReceipt {
+        input,
+        result: result.clone(),
+    })?;
+    save_inventory_item(&result)?;
+    append_inventory_event(&organization_id, event.clone())?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        event.kind.as_str(),
+        inventory_audit_subject(&organization_id, &item_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_inventory_quantity(
+    operation: &str,
+    caller: Principal,
+    organization_id: String,
+    item_key: String,
+    amount: u64,
+    kind: InventoryEventType,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    corrects_event_key: Option<String>,
+    idempotency_key: String,
+    mutation: impl FnOnce(&mut kokonut_farm::InventoryItem, Quantity) -> Result<(), FarmError>,
+) -> ApiResult<InventoryItem> {
+    let item_key = checked_inventory_id(&item_key, "item_key")?;
+    let amount = checked_amount(amount, "amount")?;
+    let checked_reason = checked_inventory_reason(reason.clone())?;
+    let checked_evidence = checked_inventory_evidence(evidence_refs.clone())?;
+    let checked_corrects =
+        checked_inventory_optional(corrects_event_key.clone(), "corrects_event_key")?;
+    let request_json = inventory_request_json(&serde_json::json!({
+        "organization_id": organization_id, "item_key": item_key, "amount": amount,
+        "kind": kind.as_str(), "reason": reason, "evidence_refs": evidence_refs, "corrects_event_key": corrects_event_key,
+    }))?;
+    if let Some(replay) = inventory_replay(operation, caller, &idempotency_key, &request_json)? {
+        return Ok(replay);
+    }
+
+    let mut record = load_inventory_item(&organization_id, &item_key)?;
+    let mut pure = pure_inventory(&record);
+    let quantity = Quantity::new(amount).map_err(farm_input_error)?;
+    mutation(&mut pure, quantity).map_err(farm_input_error)?;
+    let now = api::time();
+    sync_inventory(&mut record, pure, now);
+    let event = inventory_event(
+        &item_key,
+        kind,
+        amount,
+        record.unit,
+        caller,
+        checked_reason,
+        checked_evidence,
+        None,
+        None,
+        checked_corrects,
+        now,
+        &idempotency_key,
+    );
+    commit_inventory_mutation(
+        operation,
+        caller,
+        &idempotency_key,
+        request_json,
+        record,
+        event,
+        now,
+    )
+}
+
+fn inventory_access(
+    caller: Principal,
+    organization_id: &str,
+    idempotency_key: &str,
+) -> ApiResult<()> {
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(idempotency_key)?;
+    farm_manage_access(organization_id, caller)
+}
+
+fn inventory_review_access(
+    caller: Principal,
+    organization_id: &str,
+    idempotency_key: &str,
+) -> ApiResult<()> {
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(idempotency_key)?;
+    farm_review_access(organization_id, caller)
+}
+
+#[update]
+fn reserve_inventory(
+    organization_id: String,
+    item_key: String,
+    amount: u64,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    inventory_access(caller, &organization_id, &idempotency_key)?;
+    apply_inventory_quantity(
+        "inventory_reserve",
+        caller,
+        organization_id,
+        item_key,
+        amount,
+        InventoryEventType::Reserved,
+        reason,
+        evidence_refs,
+        None,
+        idempotency_key,
+        |item, quantity| item.reserve(quantity),
+    )
+}
+#[update]
+fn release_inventory(
+    organization_id: String,
+    item_key: String,
+    amount: u64,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    inventory_access(caller, &organization_id, &idempotency_key)?;
+    apply_inventory_quantity(
+        "inventory_release",
+        caller,
+        organization_id,
+        item_key,
+        amount,
+        InventoryEventType::Released,
+        reason,
+        evidence_refs,
+        None,
+        idempotency_key,
+        |item, quantity| item.release(quantity),
+    )
+}
+#[update]
+fn consume_inventory(
+    organization_id: String,
+    item_key: String,
+    amount: u64,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    inventory_access(caller, &organization_id, &idempotency_key)?;
+    apply_inventory_quantity(
+        "inventory_consume",
+        caller,
+        organization_id,
+        item_key,
+        amount,
+        InventoryEventType::ConsumedReserved,
+        reason,
+        evidence_refs,
+        None,
+        idempotency_key,
+        |item, quantity| item.consume_reserved(quantity),
+    )
+}
+#[update]
+fn consume_available_inventory(
+    organization_id: String,
+    item_key: String,
+    amount: u64,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    inventory_access(caller, &organization_id, &idempotency_key)?;
+    apply_inventory_quantity(
+        "inventory_consume_available",
+        caller,
+        organization_id,
+        item_key,
+        amount,
+        InventoryEventType::ConsumedAvailable,
+        reason,
+        evidence_refs,
+        None,
+        idempotency_key,
+        |item, quantity| item.consume_available(quantity),
+    )
+}
+#[update]
+fn replenish_inventory(
+    organization_id: String,
+    item_key: String,
+    amount: u64,
+    reason: Option<String>,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    inventory_access(caller, &organization_id, &idempotency_key)?;
+    apply_inventory_quantity(
+        "inventory_replenish",
+        caller,
+        organization_id,
+        item_key,
+        amount,
+        InventoryEventType::Replenished,
+        reason,
+        evidence_refs,
+        None,
+        idempotency_key,
+        |item, quantity| item.replenish(quantity),
+    )
+}
+#[update]
+fn record_inventory_loss(
+    organization_id: String,
+    item_key: String,
+    amount: u64,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    inventory_access(caller, &organization_id, &idempotency_key)?;
+    apply_inventory_quantity(
+        "inventory_loss",
+        caller,
+        organization_id,
+        item_key,
+        amount,
+        InventoryEventType::Loss,
+        Some(reason),
+        evidence_refs,
+        None,
+        idempotency_key,
+        |item, quantity| item.consume_available(quantity),
+    )
+}
+
+#[update]
+fn reconcile_inventory(
+    organization_id: String,
+    item_key: String,
+    counted_on_hand: u64,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    inventory_review_access(caller, &organization_id, &idempotency_key)?;
+    let item_key = checked_inventory_id(&item_key, "item_key")?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let checked_evidence = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(&serde_json::json!({
+        "organization_id": organization_id, "item_key": item_key, "counted_on_hand": counted_on_hand,
+        "reason": reason, "evidence_refs": evidence_refs,
+    }))?;
+    if let Some(replay) = inventory_replay(
+        "inventory_reconcile",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+
+    let mut record = load_inventory_item(&organization_id, &item_key)?;
+    if counted_on_hand < record.reserved {
+        return Err(CoreError::InvalidInput(
+            "counted_on_hand cannot be below reserved".to_owned(),
+        ));
+    }
+    let before = record.on_hand;
+    let (kind, amount) = if counted_on_hand > before {
+        (
+            InventoryEventType::ReconciliationIncrease,
+            counted_on_hand - before,
+        )
+    } else if counted_on_hand < before {
+        (
+            InventoryEventType::ReconciliationDecrease,
+            before - counted_on_hand,
+        )
+    } else {
+        (InventoryEventType::ReconciliationNoChange, 0)
+    };
+    let now = api::time();
+    record.on_hand = counted_on_hand;
+    record.updated_at_ns = now;
+    let event = inventory_event(
+        &item_key,
+        kind,
+        amount,
+        record.unit,
+        caller,
+        Some(checked_reason),
+        checked_evidence,
+        None,
+        None,
+        None,
+        now,
+        &idempotency_key,
+    );
+    commit_inventory_mutation(
+        "inventory_reconcile",
+        caller,
+        &idempotency_key,
+        request_json,
+        record,
+        event,
+        now,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn adjust_inventory(
+    organization_id: String,
+    item_key: String,
+    direction: InventoryAdjustmentDirection,
+    amount: u64,
+    reason: String,
+    evidence_refs: Vec<String>,
+    corrects_event_key: Option<String>,
+    idempotency_key: String,
+) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    inventory_access(caller, &organization_id, &idempotency_key)?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let evidence = evidence_refs;
+    match direction {
+        InventoryAdjustmentDirection::Increase => apply_inventory_quantity(
+            "inventory_adjust",
+            caller,
+            organization_id,
+            item_key,
+            amount,
+            InventoryEventType::AdjustedIncrease,
+            Some(checked_reason),
+            evidence,
+            corrects_event_key,
+            idempotency_key,
+            |item, quantity| item.replenish(quantity),
+        ),
+        InventoryAdjustmentDirection::Decrease => apply_inventory_quantity(
+            "inventory_adjust",
+            caller,
+            organization_id,
+            item_key,
+            amount,
+            InventoryEventType::AdjustedDecrease,
+            Some(checked_reason),
+            evidence,
+            corrects_event_key,
+            idempotency_key,
+            |item, quantity| item.consume_available(quantity),
+        ),
+    }
+}
+
+#[query]
+fn get_inventory_item(organization_id: String, item_key: String) -> ApiResult<InventoryItem> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    load_inventory_item(&organization_id, &item_key)
+}
+
+#[query]
+fn list_inventory_items(
+    organization_id: String,
+    after_item_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<InventoryItemPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("inventoryitem:{organization_id}:");
+    let start = match after_item_key.as_deref() {
+        Some(after) => RangeBound::Excluded(inventory_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = INVENTORY_ITEMS.with(|items| {
+        let items = items.borrow();
+        items
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<InventoryItem>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_item_key = if has_more {
+        entries.last().map(|entry| entry.item_key.clone())
+    } else {
+        None
+    };
+    Ok(InventoryItemPage {
+        entries,
+        next_after_item_key,
+        scanned,
+    })
+}
+
+#[query]
+fn list_inventory_events(
+    organization_id: String,
+    item_key: Option<String>,
+    after_event_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<InventoryEventPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = match &item_key {
+        Some(item_key) => format!("inventoryevent:{organization_id}:{item_key}:"),
+        None => format!("inventoryevent:{organization_id}:"),
+    };
+    let start = match after_event_key.as_deref() {
+        Some(after) => RangeBound::Excluded(inventory_event_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = INVENTORY_EVENTS.with(|events| {
+        let events = events.borrow();
+        events
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<InventoryEvent>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_event_key = if has_more {
+        entries.last().map(|entry| entry.event_key.clone())
+    } else {
+        None
+    };
+    Ok(InventoryEventPage {
+        entries,
+        next_after_event_key,
+        scanned,
+    })
+}
+
+// ----------------------------- Harvest -------------------------------------
+
+fn load_harvest(organization_id: &str, harvest_key: &str) -> ApiResult<Harvest> {
+    let key = harvest_storage_key(organization_id, harvest_key);
+    let stored = HARVEST
+        .with(|harvest| harvest.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn save_harvest(record: &Harvest) -> ApiResult<()> {
+    let key = harvest_storage_key(&record.organization_id, &record.harvest_key);
+    let bytes = encode_record(record)?;
+    HARVEST.with(|harvest| {
+        harvest.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(())
+}
+
+#[update]
+fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Harvest> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let receipt_key = receipt_key("harvest_create", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: HarvestCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let harvest_key = checked_inventory_id(&input.harvest_key, "harvest_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let plot_id = checked_inventory_optional(input.plot_id.clone(), "plot_id")?;
+    let crop_cycle_id = checked_inventory_optional(input.crop_cycle_id.clone(), "crop_cycle_id")?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    let (source_record, source_version) =
+        checked_inventory_source(input.source_record.clone(), input.source_version)?;
+    let loss_reason = checked_inventory_reason(input.loss_reason.clone())?;
+    let quality_grade = checked_inventory_optional(input.quality_grade.clone(), "quality_grade")?;
+    let destination = checked_inventory_optional(input.destination.clone(), "destination")?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
+
+    let pure = HarvestKernel {
+        harvest_key: harvest_key.clone(),
+        location_id: location_id.clone(),
+        crop_cycle_id: crop_cycle_id.clone(),
+        plot_id: plot_id.clone(),
+        harvest_date: input.harvest_date.clone(),
+        quantity: Quantity::new(input.quantity).map_err(farm_input_error)?,
+        unit: input.unit,
+        loss_quantity: match input.loss_quantity {
+            Some(amount) => Some(Quantity::new(amount).map_err(farm_input_error)?),
+            None => None,
+        },
+        loss_reason: loss_reason.clone(),
+        quality_grade: quality_grade.clone(),
+        destination: destination.clone(),
+        evidence_refs: evidence_refs.clone(),
+        source_record: source_record.clone(),
+        source_version,
+    }
+    .checked()
+    .map_err(farm_input_error)?;
+
+    let storage_key = harvest_storage_key(&organization_id, &harvest_key);
+    if HARVEST.with(|harvest| harvest.borrow().contains_key(&storage_key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = Harvest {
+        organization_id: organization_id.clone(),
+        harvest_key: harvest_key.clone(),
+        location_id,
+        plot_id,
+        crop_cycle_id,
+        harvest_date: pure.harvest_date,
+        quantity: pure.quantity.minor_units,
+        unit: pure.unit,
+        loss_quantity: pure.loss_quantity.map(|quantity| quantity.minor_units),
+        loss_reason: pure.loss_reason,
+        quality_grade: pure.quality_grade,
+        destination: pure.destination,
+        evidence_refs: pure.evidence_refs,
+        source_record: pure.source_record,
+        source_version: pure.source_version,
+        status: HarvestStatus::Draft,
+        created_by: caller,
+        submitted_by: None,
+        reviewed_by: None,
+        review_reason: None,
+        created_at_ns,
+        updated_at_ns: created_at_ns,
+    };
+    let receipt_bytes = encode_record(&HarvestCreateReceipt {
+        input,
+        result: result.clone(),
+    })?;
+    save_harvest(&result)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "harvest_created",
+        harvest_audit_subject(&organization_id, &harvest_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn submit_harvest(
+    organization_id: String,
+    harvest_key: String,
+    reason: Option<String>,
+    idempotency_key: String,
+) -> ApiResult<Harvest> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let checked_reason = checked_inventory_reason(reason.clone())?;
+    let receipt_key = receipt_key("harvest_submit", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: HarvestTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.harvest_key != harvest_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let mut record = load_harvest(&organization_id, &harvest_key)?;
+    if record.status != HarvestStatus::Draft {
+        return Err(CoreError::InvalidInput(
+            "harvest submit requires Draft".to_owned(),
+        ));
+    }
+    let now = api::time();
+    record.status = HarvestStatus::Submitted;
+    record.submitted_by = Some(caller);
+    record.updated_at_ns = now;
+    save_harvest(&record)?;
+    let _ = checked_reason;
+    let receipt = HarvestTransitionReceipt {
+        organization_id: organization_id.clone(),
+        harvest_key: harvest_key.clone(),
+        reason,
+        result: record.clone(),
+    };
+    let bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(bytes));
+    });
+    record_audit(
+        caller,
+        "harvest_submitted",
+        harvest_audit_subject(&organization_id, &harvest_key),
+        now,
+    )?;
+    Ok(record)
+}
+
+#[update]
+fn verify_harvest(
+    organization_id: String,
+    harvest_key: String,
+    reason: Option<String>,
+    idempotency_key: String,
+) -> ApiResult<Harvest> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    let checked_reason = checked_inventory_reason(reason.clone())?;
+    let receipt_key = receipt_key("harvest_verify", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: HarvestTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.harvest_key != harvest_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let mut record = load_harvest(&organization_id, &harvest_key)?;
+    if record.status != HarvestStatus::Submitted {
+        return Err(CoreError::InvalidInput(
+            "harvest verify requires Submitted".to_owned(),
+        ));
+    }
+    if record.created_by == caller || record.submitted_by == Some(caller) {
+        return Err(CoreError::InvalidInput(
+            "creator cannot verify or approve own record".to_owned(),
+        ));
+    }
+    let now = api::time();
+    record.status = HarvestStatus::Verified;
+    record.reviewed_by = Some(caller);
+    record.review_reason = checked_reason;
+    record.updated_at_ns = now;
+    save_harvest(&record)?;
+    let receipt = HarvestTransitionReceipt {
+        organization_id: organization_id.clone(),
+        harvest_key: harvest_key.clone(),
+        reason,
+        result: record.clone(),
+    };
+    let bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(bytes));
+    });
+    record_audit(
+        caller,
+        "harvest_verified",
+        harvest_audit_subject(&organization_id, &harvest_key),
+        now,
+    )?;
+    Ok(record)
+}
+
+#[update]
+fn reject_harvest(
+    organization_id: String,
+    harvest_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Harvest> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let receipt_key = receipt_key("harvest_reject", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: HarvestTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.harvest_key != harvest_key
+            || receipt.reason.as_deref() != Some(reason.as_str())
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let mut record = load_harvest(&organization_id, &harvest_key)?;
+    if record.status != HarvestStatus::Submitted && record.status != HarvestStatus::Verified {
+        return Err(CoreError::InvalidInput(
+            "harvest reject requires Submitted or Verified".to_owned(),
+        ));
+    }
+    if record.created_by == caller || record.submitted_by == Some(caller) {
+        return Err(CoreError::InvalidInput(
+            "creator cannot reject own record independently".to_owned(),
+        ));
+    }
+    let now = api::time();
+    record.status = HarvestStatus::Rejected;
+    record.reviewed_by = Some(caller);
+    record.review_reason = Some(checked_reason);
+    record.updated_at_ns = now;
+    save_harvest(&record)?;
+    let receipt = HarvestTransitionReceipt {
+        organization_id: organization_id.clone(),
+        harvest_key: harvest_key.clone(),
+        reason: Some(reason.clone()),
+        result: record.clone(),
+    };
+    let bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(bytes));
+    });
+    record_audit(
+        caller,
+        "harvest_rejected",
+        harvest_audit_subject(&organization_id, &harvest_key),
+        now,
+    )?;
+    Ok(record)
+}
+
+#[query]
+fn get_harvest(organization_id: String, harvest_key: String) -> ApiResult<Harvest> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    load_harvest(&organization_id, &harvest_key)
+}
+
+#[query]
+fn list_harvest(
+    organization_id: String,
+    after_harvest_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<HarvestPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("harvest:{organization_id}:");
+    let start = match after_harvest_key.as_deref() {
+        Some(after) => RangeBound::Excluded(harvest_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = HARVEST.with(|harvest| {
+        let harvest = harvest.borrow();
+        harvest
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Harvest>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_harvest_key = if has_more {
+        entries.last().map(|entry| entry.harvest_key.clone())
+    } else {
+        None
+    };
+    Ok(HarvestPage {
+        entries,
+        next_after_harvest_key,
         scanned,
     })
 }

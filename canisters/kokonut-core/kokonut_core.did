@@ -174,6 +174,69 @@ type FarmActivityPage = record {
 };
 type ResultFarmActivityPage = variant { Ok : FarmActivityPage; Err : CoreError };
 
+type QuantityUnit = variant { Kilogram; Tonne; Bag; Bunch; Liter; Gram; Unit };
+type InventoryItemInput = record {
+  organization_id : text;
+  item_key : text;
+  name : text;
+  location_id : text;
+  unit : QuantityUnit;
+  initial_on_hand : nat64;
+  evidence_refs : vec text;
+  source_record : opt text;
+  source_version : opt nat32;
+};
+type InventoryItem = record {
+  organization_id : text;
+  item_key : text;
+  name : text;
+  location_id : text;
+  unit : QuantityUnit;
+  on_hand : nat64;
+  reserved : nat64;
+  evidence_refs : vec text;
+  source_record : opt text;
+  source_version : opt nat32;
+  created_by : principal;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type ResultInventoryItem = variant { Ok : InventoryItem; Err : CoreError };
+type InventoryItemPage = record { entries : vec InventoryItem; next_after_item_key : opt text; scanned : nat32 };
+type ResultInventoryItemPage = variant { Ok : InventoryItemPage; Err : CoreError };
+type InventoryEventType = variant {
+  Created; Reserved; Released; ConsumedReserved; ConsumedAvailable; Replenished;
+  Loss; ReconciliationIncrease; ReconciliationDecrease; ReconciliationNoChange;
+  AdjustedIncrease; AdjustedDecrease
+};
+type InventoryEvent = record {
+  event_key : text; item_key : text; kind : InventoryEventType; amount : nat64; unit : QuantityUnit;
+  actor : principal; reason : opt text; evidence_refs : vec text; source_record : opt text;
+  source_version : opt nat32; corrects_event_key : opt text; occurred_at_ns : nat64;
+};
+type InventoryEventPage = record { entries : vec InventoryEvent; next_after_event_key : opt text; scanned : nat32 };
+type ResultInventoryEventPage = variant { Ok : InventoryEventPage; Err : CoreError };
+type InventoryAdjustmentDirection = variant { Increase; Decrease };
+type HarvestStatus = variant { Draft; Submitted; Verified; Rejected };
+type HarvestInput = record {
+  organization_id : text; harvest_key : text; location_id : text; plot_id : opt text; crop_cycle_id : opt text;
+  harvest_date : text; quantity : nat64; unit : QuantityUnit; loss_quantity : opt nat64;
+  loss_reason : opt text; quality_grade : opt text; destination : opt text; evidence_refs : vec text;
+  source_record : opt text; source_version : opt nat32;
+};
+type Harvest = record {
+  organization_id : text; harvest_key : text; location_id : text; plot_id : opt text; crop_cycle_id : opt text;
+  harvest_date : text; quantity : nat64; unit : QuantityUnit; loss_quantity : opt nat64;
+  loss_reason : opt text; quality_grade : opt text; destination : opt text; evidence_refs : vec text;
+  source_record : opt text; source_version : opt nat32; status : HarvestStatus; created_by : principal;
+  submitted_by : opt principal; reviewed_by : opt principal; review_reason : opt text; created_at_ns : nat64; updated_at_ns : nat64;
+};
+type ResultHarvest = variant { Ok : Harvest; Err : CoreError };
+type HarvestPage = record { entries : vec Harvest; next_after_harvest_key : opt text; scanned : nat32 };
+type ResultHarvestPage = variant { Ok : HarvestPage; Err : CoreError };
+
+
+
 type ResultAuditPage = variant { Ok : AuditPage; Err : CoreError };
 
 type AuditEntry = record {
@@ -1081,6 +1144,24 @@ service : {
   add_member : (text, principal, MembershipRole, text) -> (ResultMembership);
   list_organization_members : (text, opt principal, opt nat16) -> (ResultMembershipPage);
   revoke_membership : (text, principal, text) -> (ResultMembership);
+  create_inventory_item : (InventoryItemInput, text) -> (ResultInventoryItem);
+  reserve_inventory : (text, text, nat64, opt text, vec text, text) -> (ResultInventoryItem);
+  release_inventory : (text, text, nat64, opt text, vec text, text) -> (ResultInventoryItem);
+  consume_inventory : (text, text, nat64, opt text, vec text, text) -> (ResultInventoryItem);
+  consume_available_inventory : (text, text, nat64, opt text, vec text, text) -> (ResultInventoryItem);
+  replenish_inventory : (text, text, nat64, opt text, vec text, text) -> (ResultInventoryItem);
+  record_inventory_loss : (text, text, nat64, text, vec text, text) -> (ResultInventoryItem);
+  reconcile_inventory : (text, text, nat64, text, vec text, text) -> (ResultInventoryItem);
+  adjust_inventory : (text, text, InventoryAdjustmentDirection, nat64, text, vec text, opt text, text) -> (ResultInventoryItem);
+  get_inventory_item : (text, text) -> (ResultInventoryItem) query;
+  list_inventory_items : (text, opt text, opt nat16) -> (ResultInventoryItemPage) query;
+  list_inventory_events : (text, opt text, opt text, opt nat16) -> (ResultInventoryEventPage) query;
+  record_harvest : (HarvestInput, text) -> (ResultHarvest);
+  submit_harvest : (text, text, opt text, text) -> (ResultHarvest);
+  verify_harvest : (text, text, opt text, text) -> (ResultHarvest);
+  reject_harvest : (text, text, text, text) -> (ResultHarvest);
+  get_harvest : (text, text) -> (ResultHarvest) query;
+  list_harvest : (text, opt text, opt nat16) -> (ResultHarvestPage) query;
   create_farm_activity : (FarmActivityInput, text) -> (ResultFarmActivity);
   submit_farm_activity : (text, text, opt text, text) -> (ResultFarmActivity);
   verify_farm_activity : (text, text, opt text, text) -> (ResultFarmActivity);
