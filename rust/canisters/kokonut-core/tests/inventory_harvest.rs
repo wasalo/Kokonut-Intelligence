@@ -1,0 +1,1025 @@
+//! Phase 6 PR3 PocketIC acceptance. Disposable, no external effects/production.
+
+use std::path::PathBuf;
+
+use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_core::registry::{Location, LocationInput};
+use kokonut_core::{
+    CoreError, Harvest, HarvestInput, HarvestPage, HarvestStatus, InventoryAdjustmentDirection,
+    InventoryEvent, InventoryEventPage, InventoryEventType, InventoryItem, InventoryItemInput,
+    InventoryItemPage, Membership, MembershipRole, Organization, Profile, QuantityUnit,
+};
+use pocket_ic::{PocketIc, PocketIcBuilder};
+use serde::de::DeserializeOwned;
+
+type ApiResult<T> = Result<T, CoreError>;
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .unwrap()
+        .to_path_buf()
+}
+fn wasm() -> Vec<u8> {
+    let path = match std::env::var("KOKONUT_CORE_WASM") {
+        Ok(path) => PathBuf::from(path),
+        Err(_) => repo_root().join("target/wasm32-unknown-unknown/release/kokonut_core.wasm"),
+    };
+    std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+}
+fn new_pic() -> PocketIc {
+    let mut builder = PocketIcBuilder::new().with_application_subnet();
+    let server = repo_root().join("target/pocket-ic-bin/pocket-ic");
+    if let Ok(path) = std::env::var("POCKET_IC_BIN") {
+        builder = builder.with_server_binary(PathBuf::from(path));
+    } else if server.exists() {
+        builder = builder.with_server_binary(server);
+    }
+    builder.build()
+}
+fn user(tag: &[u8]) -> Principal {
+    Principal::self_authenticating(tag)
+}
+fn update<T: CandidType + DeserializeOwned>(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    method: &str,
+    args: Vec<u8>,
+) -> T {
+    let response = pic
+        .update_call(canister, caller, method, args)
+        .unwrap_or_else(|e| panic!("{method} rejected: {e:?}"));
+    decode_one(&response).unwrap_or_else(|e| panic!("{method} decode: {e}"))
+}
+fn query<T: CandidType + DeserializeOwned>(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    method: &str,
+    args: Vec<u8>,
+) -> T {
+    let response = pic
+        .query_call(canister, caller, method, args)
+        .unwrap_or_else(|e| panic!("{method} rejected: {e:?}"));
+    decode_one(&response).unwrap_or_else(|e| panic!("{method} decode: {e}"))
+}
+fn key(tag: &str) -> String {
+    format!("inventory-harvest-{tag}")
+}
+fn create_org(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    name: &str,
+    idem: &str,
+) -> Organization {
+    update::<ApiResult<Profile>>(
+        pic,
+        canister,
+        caller,
+        "create_my_profile",
+        encode_args(()).unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<Organization>>(
+        pic,
+        canister,
+        caller,
+        "create_organization",
+        encode_args((name.to_owned(), key(idem))).unwrap(),
+    )
+    .unwrap()
+}
+fn create_location(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+) -> Location {
+    let input = LocationInput {
+        organization_id: organization_id.to_owned(),
+        name: "Kokonut Adelphi".into(),
+        slug: format!("kokonut-adelphi-{organization_id}"),
+        country: "Kenya".into(),
+        region: "Western".into(),
+        sub_region: None,
+        timezone: "Africa/Nairobi".into(),
+        latitude: 0.0,
+        longitude: 0.0,
+    };
+    update::<ApiResult<Location>>(
+        pic,
+        canister,
+        caller,
+        "create_my_location",
+        encode_args((input, key("location"))).unwrap(),
+    )
+    .unwrap()
+}
+fn inventory_input(organization_id: &str, location_id: &str, item_key: &str) -> InventoryItemInput {
+    InventoryItemInput {
+        organization_id: organization_id.to_owned(),
+        item_key: item_key.to_owned(),
+        name: "Maize".into(),
+        location_id: location_id.to_owned(),
+        unit: QuantityUnit::Kilogram,
+        initial_on_hand: 100,
+        evidence_refs: vec!["inventory-evidence-1".into()],
+        source_record: Some("legacy-inventory".into()),
+        source_version: Some(1),
+    }
+}
+fn harvest_input(organization_id: &str, location_id: &str, harvest_key: &str) -> HarvestInput {
+    HarvestInput {
+        organization_id: organization_id.to_owned(),
+        harvest_key: harvest_key.to_owned(),
+        location_id: location_id.to_owned(),
+        plot_id: None,
+        crop_cycle_id: Some("cycle-1".into()),
+        harvest_date: "2026-12-09".into(),
+        quantity: 100,
+        unit: QuantityUnit::Kilogram,
+        loss_quantity: Some(5),
+        loss_reason: Some("damage".into()),
+        quality_grade: Some("A".into()),
+        destination: Some("storage".into()),
+        evidence_refs: vec!["harvest-evidence-1".into()],
+        source_record: Some("legacy-harvest".into()),
+        source_version: Some(1),
+    }
+}
+fn inventory(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    item_key: &str,
+) -> InventoryItem {
+    query::<ApiResult<InventoryItem>>(
+        pic,
+        canister,
+        caller,
+        "get_inventory_item",
+        encode_args((organization_id.to_owned(), item_key.to_owned())).unwrap(),
+    )
+    .unwrap()
+}
+fn events(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    item_key: Option<String>,
+) -> Vec<InventoryEvent> {
+    let mut result = Vec::new();
+    let mut after = None;
+    loop {
+        let page = query::<ApiResult<InventoryEventPage>>(
+            pic,
+            canister,
+            caller,
+            "list_inventory_events",
+            encode_args((
+                organization_id.to_owned(),
+                item_key.clone(),
+                after,
+                Some(100u16),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let next = page.next_after_event_key;
+        result.extend(page.entries);
+        match next {
+            Some(value) => after = Some(value),
+            None => break,
+        }
+    }
+    result
+}
+
+#[test]
+fn inventory_harvest_append_only_replay_reconciliation_loss_reservation_verification_paging_isolation_upgrade(
+) {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"inv-owner");
+    let member = user(b"inv-member");
+    let foreign = user(b"inv-foreign");
+    let org = create_org(&pic, canister, owner, "Kokonut Adelphi", "org-a");
+    let organization_id = org.id.clone();
+    let location = create_location(&pic, canister, owner, &organization_id);
+    let _other = create_org(&pic, canister, foreign, "Foreign", "org-b");
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let create_input = inventory_input(&organization_id, &location.id, "maize");
+    let create_idem = key("create-maize");
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            member,
+            "create_inventory_item",
+            encode_args((create_input.clone(), key("member-create"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        query::<ApiResult<InventoryItemPage>>(
+            &pic,
+            canister,
+            foreign,
+            "list_inventory_items",
+            encode_args((organization_id.clone(), None::<String>, None::<u16>)).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let created = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "create_inventory_item",
+        encode_args((create_input.clone(), create_idem.clone())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.on_hand, 100);
+    assert_eq!(created.reserved, 0);
+    assert_eq!(created.unit, QuantityUnit::Kilogram);
+    assert_eq!(created.evidence_refs, vec!["inventory-evidence-1"]);
+    assert_eq!(created.source_record.as_deref(), Some("legacy-inventory"));
+    assert_eq!(created.source_version, Some(1));
+    assert_eq!(created.location_id, location.id);
+    assert_eq!(created.created_by, owner);
+    assert!(created.reserved <= created.on_hand);
+    let replay = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "create_inventory_item",
+        encode_args((create_input.clone(), create_idem.clone())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, created);
+    let mut changed = create_input.clone();
+    changed.initial_on_hand = 101;
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            owner,
+            "create_inventory_item",
+            encode_args((changed, create_idem.clone())).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            owner,
+            "create_inventory_item",
+            encode_args((create_input.clone(), key("create-maize-dup"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::AlreadyExists
+    );
+    let mut bad_location = create_input.clone();
+    bad_location.item_key = "bad".into();
+    bad_location.location_id = "nope".into();
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            owner,
+            "create_inventory_item",
+            encode_args((bad_location, key("bad-location"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    let reserve_idem = key("reserve-30");
+    let reserve_args = (
+        organization_id.clone(),
+        "maize".to_owned(),
+        30u64,
+        Some("reserved for planting".to_owned()),
+        vec!["reserve-evidence".to_owned()],
+        reserve_idem.clone(),
+    );
+    let reserved = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "reserve_inventory",
+        encode_args(reserve_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!((reserved.on_hand, reserved.reserved), (100, 30));
+    assert_eq!(reserved.on_hand - reserved.reserved, 70);
+    let reserve_replay = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "reserve_inventory",
+        encode_args(reserve_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(reserve_replay, reserved);
+    let mut changed_reserve = reserve_args.clone();
+    changed_reserve.3 = Some("changed".into());
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            owner,
+            "reserve_inventory",
+            encode_args(changed_reserve).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let before_failed = inventory(&pic, canister, owner, &organization_id, "maize");
+    assert!(update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "reserve_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            71u64,
+            None::<String>,
+            Vec::<String>::new(),
+            key("over-reserve")
+        ))
+        .unwrap()
+    )
+    .is_err());
+    assert!(update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "reserve_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            0u64,
+            None::<String>,
+            Vec::<String>::new(),
+            key("zero")
+        ))
+        .unwrap()
+    )
+    .is_err());
+    assert_eq!(
+        inventory(&pic, canister, owner, &organization_id, "maize"),
+        before_failed
+    );
+
+    let released = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "release_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            10u64,
+            Some("release".to_owned()),
+            Vec::<String>::new(),
+            key("release-10"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!((released.on_hand, released.reserved), (100, 20));
+    let consumed = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "consume_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            20u64,
+            Some("used".to_owned()),
+            vec!["consume-evidence".to_owned()],
+            key("consume-reserved-20"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!((consumed.on_hand, consumed.reserved), (80, 0));
+    let consumed_available = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "consume_available_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            30u64,
+            Some("used".to_owned()),
+            Vec::<String>::new(),
+            key("consume-available-30"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        (consumed_available.on_hand, consumed_available.reserved),
+        (50, 0)
+    );
+    let lost = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "record_inventory_loss",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            10u64,
+            "damage".to_owned(),
+            vec!["loss-evidence".to_owned()],
+            key("loss-10"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(lost.on_hand, 40);
+    let replenished = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "replenish_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            20u64,
+            Some("harvest".to_owned()),
+            Vec::<String>::new(),
+            key("replenish-20"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replenished.on_hand, 60);
+
+    let reconciled = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "reconcile_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            55u64,
+            "physical count".to_owned(),
+            vec!["count-evidence".to_owned()],
+            key("reconcile-55"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(reconciled.on_hand, 55);
+    let adjust_key = key("adjust-increase");
+    let adjusted_increase = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "adjust_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            InventoryAdjustmentDirection::Increase,
+            5u64,
+            "correct shortage".to_owned(),
+            vec!["adjust-evidence".to_owned()],
+            None::<String>,
+            adjust_key.clone(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(adjusted_increase.on_hand, 60);
+    let original_event_key = format!("maize:inventory_adjusted_increase:{adjust_key}");
+    let adjusted_decrease = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "adjust_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            InventoryAdjustmentDirection::Decrease,
+            5u64,
+            "reverse prior adjustment".to_owned(),
+            vec!["reverse-evidence".to_owned()],
+            Some(original_event_key.clone()),
+            key("adjust-reverse"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(adjusted_decrease.on_hand, 55);
+    let adjusted_replay = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "adjust_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            InventoryAdjustmentDirection::Increase,
+            5u64,
+            "correct shortage".to_owned(),
+            vec!["adjust-evidence".to_owned()],
+            None::<String>,
+            adjust_key.clone(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(adjusted_replay, adjusted_increase);
+    let direction_conflict = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "adjust_inventory",
+        encode_args((
+            organization_id.clone(),
+            "maize".to_owned(),
+            InventoryAdjustmentDirection::Decrease,
+            5u64,
+            "correct shortage".to_owned(),
+            vec!["adjust-evidence".to_owned()],
+            None::<String>,
+            adjust_key.clone(),
+        ))
+        .unwrap(),
+    )
+    .unwrap_err();
+    assert_eq!(direction_conflict, CoreError::IdempotencyConflict);
+    let history = events(
+        &pic,
+        canister,
+        owner,
+        &organization_id,
+        Some("maize".into()),
+    );
+    let original = history
+        .iter()
+        .find(|event| event.event_key == original_event_key)
+        .unwrap();
+    assert_eq!(original.kind, InventoryEventType::AdjustedIncrease);
+    assert!(history
+        .iter()
+        .any(|event| event.kind == InventoryEventType::AdjustedDecrease
+            && event.corrects_event_key.as_deref() == Some(original_event_key.as_str())));
+    assert!(history
+        .iter()
+        .any(|event| event.kind == InventoryEventType::Loss
+            && event.reason.as_deref() == Some("damage")));
+    assert!(history
+        .iter()
+        .any(|event| event.kind == InventoryEventType::ReconciliationDecrease));
+    let mut keys = history
+        .iter()
+        .map(|event| event.event_key.clone())
+        .collect::<Vec<_>>();
+    let mut unique = keys.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(keys.len(), unique.len());
+    keys.sort();
+    assert!(!keys.is_empty());
+    let conservation = inventory(&pic, canister, owner, &organization_id, "maize");
+    assert!(conservation.reserved <= conservation.on_hand);
+    assert_eq!(conservation.on_hand, 55);
+    assert_eq!(conservation.reserved, 0);
+
+    // Bounded cursor paging for items + append-only events + no cross-tenant.
+    update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "create_inventory_item",
+        encode_args((
+            inventory_input(&organization_id, &location.id, "maize-2"),
+            key("maize-2"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut items = Vec::new();
+    let mut after = None;
+    loop {
+        let page = query::<ApiResult<InventoryItemPage>>(
+            &pic,
+            canister,
+            owner,
+            "list_inventory_items",
+            encode_args((organization_id.clone(), after, Some(1u16))).unwrap(),
+        )
+        .unwrap();
+        assert!(page.entries.len() <= 1);
+        items.extend(page.entries.into_iter().map(|entry| entry.item_key));
+        match page.next_after_item_key {
+            Some(next) => after = Some(next),
+            None => break,
+        }
+    }
+    let mut unique = items.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), items.len());
+    assert!(items.contains(&"maize".to_owned()));
+    assert!(items.contains(&"maize-2".to_owned()));
+    let event_page = query::<ApiResult<InventoryEventPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_inventory_events",
+        encode_args((
+            organization_id.clone(),
+            Some("maize".to_owned()),
+            None::<String>,
+            Some(1u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(event_page.entries.len() <= 1);
+    assert!(event_page.next_after_event_key.is_some());
+    assert!(query::<ApiResult<InventoryEventPage>>(
+        &pic,
+        canister,
+        foreign,
+        "list_inventory_events",
+        encode_args((
+            organization_id.clone(),
+            None::<String>,
+            None::<String>,
+            None::<u16>
+        ))
+        .unwrap()
+    )
+    .is_err());
+}
+
+#[test]
+fn harvest_provenance_lifecycle_independent_verification_replay_rejection_paging_isolation_upgrade()
+{
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"harvest-owner");
+    let member = user(b"harvest-member");
+    let foreign = user(b"harvest-foreign");
+    let org = create_org(&pic, canister, owner, "Kokonut Adelphi", "harvest-org");
+    let organization_id = org.id.clone();
+    let location = create_location(&pic, canister, owner, &organization_id);
+    let _other = create_org(&pic, canister, foreign, "Foreign", "harvest-org-b");
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("harvest-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let input = harvest_input(&organization_id, &location.id, "harvest-1");
+    let create_idem = key("harvest-create");
+    let created = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((input.clone(), create_idem.clone())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.status, HarvestStatus::Draft);
+    assert_eq!(created.quantity, 100);
+    assert_eq!(created.unit, QuantityUnit::Kilogram);
+    assert_eq!(created.loss_quantity, Some(5));
+    assert_eq!(created.loss_reason.as_deref(), Some("damage"));
+    assert_eq!(created.quality_grade.as_deref(), Some("A"));
+    assert_eq!(created.destination.as_deref(), Some("storage"));
+    assert_eq!(created.evidence_refs, vec!["harvest-evidence-1"]);
+    assert_eq!(created.source_record.as_deref(), Some("legacy-harvest"));
+    assert_eq!(created.source_version, Some(1));
+    assert_eq!(created.crop_cycle_id.as_deref(), Some("cycle-1"));
+    assert_eq!(created.created_by, owner);
+    let replay = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((input.clone(), create_idem.clone())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, created);
+    let mut changed = input.clone();
+    changed.quantity = 101;
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "record_harvest",
+            encode_args((changed, create_idem.clone())).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let mut invalid = input.clone();
+    invalid.harvest_key = "invalid".into();
+    invalid.source_version = Some(0);
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "record_harvest",
+            encode_args((invalid, key("harvest-invalid"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("source_version must be at least 1".to_owned())
+    );
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "verify_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                None::<String>,
+                key("verify-early")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("harvest verify requires Submitted".to_owned())
+    );
+    let submitted = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "submit_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-1".to_owned(),
+            Some("ready".to_owned()),
+            key("harvest-submit"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(submitted.status, HarvestStatus::Submitted);
+    let submit_replay = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "submit_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-1".to_owned(),
+            Some("ready".to_owned()),
+            key("harvest-submit"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(submit_replay, submitted);
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "submit_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                Some("changed".to_owned()),
+                key("harvest-submit")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "verify_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-1".to_owned(),
+            None::<String>,
+            key("verify-self-created")
+        ))
+        .unwrap()
+    )
+    .is_err());
+    let verified = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        member,
+        "verify_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-1".to_owned(),
+            Some("checked".to_owned()),
+            key("harvest-verify"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(verified.status, HarvestStatus::Verified);
+    assert_eq!(verified.reviewed_by, Some(member));
+    assert_eq!(verified.review_reason.as_deref(), Some("checked"));
+    let verify_replay = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        member,
+        "verify_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-1".to_owned(),
+            Some("checked".to_owned()),
+            key("harvest-verify"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(verify_replay, verified);
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            member,
+            "verify_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                Some("changed".to_owned()),
+                key("harvest-verify")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let rejected_input = harvest_input(&organization_id, &location.id, "harvest-rejected");
+    update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((rejected_input, key("harvest-rejected-create"))).unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "submit_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-rejected".to_owned(),
+            None::<String>,
+            key("harvest-rejected-submit"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let rejected = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        member,
+        "reject_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-rejected".to_owned(),
+            "not accurate".to_owned(),
+            key("harvest-rejected-reject"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(rejected.status, HarvestStatus::Rejected);
+    let reject_replay = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        member,
+        "reject_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-rejected".to_owned(),
+            "not accurate".to_owned(),
+            key("harvest-rejected-reject"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(reject_replay, rejected);
+    let mut harvests = Vec::new();
+    let mut after = None;
+    loop {
+        let page = query::<ApiResult<HarvestPage>>(
+            &pic,
+            canister,
+            owner,
+            "list_harvest",
+            encode_args((organization_id.clone(), after, Some(1u16))).unwrap(),
+        )
+        .unwrap();
+        assert!(page.entries.len() <= 1);
+        harvests.extend(page.entries.into_iter().map(|entry| entry.harvest_key));
+        match page.next_after_harvest_key {
+            Some(next) => after = Some(next),
+            None => break,
+        }
+    }
+    let mut unique = harvests.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), harvests.len());
+    assert!(harvests.contains(&"harvest-1".to_owned()));
+    assert!(query::<ApiResult<HarvestPage>>(
+        &pic,
+        canister,
+        foreign,
+        "list_harvest",
+        encode_args((organization_id.clone(), None::<String>, None::<u16>)).unwrap()
+    )
+    .is_err());
+    let _ = foreign;
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"harvest-upgrade-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    let persisted = query::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "get_harvest",
+        encode_args((organization_id.clone(), "harvest-1".to_owned())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(persisted, verified);
+    let replay_after_upgrade = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((input, create_idem)).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay_after_upgrade, created);
+    let verify_replay_after_upgrade = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        member,
+        "verify_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-1".to_owned(),
+            Some("checked".to_owned()),
+            key("harvest-verify"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(verify_replay_after_upgrade, verified);
+}

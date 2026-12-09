@@ -110,6 +110,38 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Membership,
     'Err' : CoreError,
   });
+  const InventoryAdjustmentDirection = IDL.Variant({
+    'Decrease' : IDL.Null,
+    'Increase' : IDL.Null,
+  });
+  const QuantityUnit = IDL.Variant({
+    'Bag' : IDL.Null,
+    'Liter' : IDL.Null,
+    'Kilogram' : IDL.Null,
+    'Gram' : IDL.Null,
+    'Unit' : IDL.Null,
+    'Bunch' : IDL.Null,
+    'Tonne' : IDL.Null,
+  });
+  const InventoryItem = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'name' : IDL.Text,
+    'unit' : QuantityUnit,
+    'reserved' : IDL.Nat64,
+    'updated_at_ns' : IDL.Nat64,
+    'created_by' : IDL.Principal,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'created_at_ns' : IDL.Nat64,
+    'item_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+    'on_hand' : IDL.Nat64,
+  });
+  const ResultInventoryItem = IDL.Variant({
+    'Ok' : InventoryItem,
+    'Err' : CoreError,
+  });
   const ProposalStatus = IDL.Variant({
     'Superseded' : IDL.Null,
     'Approved' : IDL.Null,
@@ -606,6 +638,17 @@ export const idlFactory = ({ IDL }) => {
     'owner_role_key' : IDL.Opt(IDL.Text),
   });
   const ResultTension = IDL.Variant({ 'Ok' : Tension, 'Err' : CoreError });
+  const InventoryItemInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'initial_on_hand' : IDL.Nat64,
+    'name' : IDL.Text,
+    'unit' : QuantityUnit,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'item_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+  });
   const FarmInput = IDL.Record({
     'location_id' : IDL.Text,
     'name' : IDL.Text,
@@ -820,6 +863,37 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : AttestationSignerView,
     'Err' : CoreError,
   });
+  const HarvestStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const Harvest = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : HarvestStatus,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'destination' : IDL.Opt(IDL.Text),
+    'loss_quantity' : IDL.Opt(IDL.Nat64),
+    'unit' : QuantityUnit,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'reviewed_by' : IDL.Opt(IDL.Principal),
+    'updated_at_ns' : IDL.Nat64,
+    'created_by' : IDL.Principal,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'quality_grade' : IDL.Opt(IDL.Text),
+    'created_at_ns' : IDL.Nat64,
+    'review_reason' : IDL.Opt(IDL.Text),
+    'plot_id' : IDL.Opt(IDL.Text),
+    'loss_reason' : IDL.Opt(IDL.Text),
+    'quantity' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+    'harvest_key' : IDL.Text,
+    'submitted_by' : IDL.Opt(IDL.Principal),
+    'harvest_date' : IDL.Text,
+  });
+  const ResultHarvest = IDL.Variant({ 'Ok' : Harvest, 'Err' : CoreError });
   const AttestationIntentStatus = IDL.Variant({
     'Failed' : IDL.Null,
     'Confirmed' : IDL.Null,
@@ -1181,6 +1255,61 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : GovernanceTensionPage,
     'Err' : CoreError,
   });
+  const HarvestPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Harvest),
+    'next_after_harvest_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultHarvestPage = IDL.Variant({
+    'Ok' : HarvestPage,
+    'Err' : CoreError,
+  });
+  const InventoryEventType = IDL.Variant({
+    'ConsumedAvailable' : IDL.Null,
+    'ConsumedReserved' : IDL.Null,
+    'AdjustedIncrease' : IDL.Null,
+    'Reserved' : IDL.Null,
+    'Loss' : IDL.Null,
+    'Released' : IDL.Null,
+    'ReconciliationDecrease' : IDL.Null,
+    'AdjustedDecrease' : IDL.Null,
+    'ReconciliationNoChange' : IDL.Null,
+    'Replenished' : IDL.Null,
+    'Created' : IDL.Null,
+    'ReconciliationIncrease' : IDL.Null,
+  });
+  const InventoryEvent = IDL.Record({
+    'event_key' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'actor' : IDL.Principal,
+    'occurred_at_ns' : IDL.Nat64,
+    'kind' : InventoryEventType,
+    'unit' : QuantityUnit,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'item_key' : IDL.Text,
+    'corrects_event_key' : IDL.Opt(IDL.Text),
+    'amount' : IDL.Nat64,
+    'source_record' : IDL.Opt(IDL.Text),
+    'reason' : IDL.Opt(IDL.Text),
+  });
+  const InventoryEventPage = IDL.Record({
+    'next_after_event_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(InventoryEvent),
+  });
+  const ResultInventoryEventPage = IDL.Variant({
+    'Ok' : InventoryEventPage,
+    'Err' : CoreError,
+  });
+  const InventoryItemPage = IDL.Record({
+    'next_after_item_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(InventoryItem),
+  });
+  const ResultInventoryItemPage = IDL.Variant({
+    'Ok' : InventoryItemPage,
+    'Err' : CoreError,
+  });
   const FormulaId = IDL.Variant({
     'LossRatePct' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
@@ -1327,6 +1456,23 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : ProposalReview,
     'Err' : CoreError,
   });
+  const HarvestInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'destination' : IDL.Opt(IDL.Text),
+    'loss_quantity' : IDL.Opt(IDL.Nat64),
+    'unit' : QuantityUnit,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'quality_grade' : IDL.Opt(IDL.Text),
+    'plot_id' : IDL.Opt(IDL.Text),
+    'loss_reason' : IDL.Opt(IDL.Text),
+    'quantity' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+    'harvest_key' : IDL.Text,
+    'harvest_date' : IDL.Text,
+  });
   const ResultMetricDefinition = IDL.Variant({
     'Ok' : MetricDefinition,
     'Err' : CoreError,
@@ -1377,6 +1523,20 @@ export const idlFactory = ({ IDL }) => {
         [ResultMembership],
         [],
       ),
+    'adjust_inventory' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          InventoryAdjustmentDirection,
+          IDL.Nat64,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultInventoryItem],
+        [],
+      ),
     'approve_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
         [ResultProposal],
@@ -1416,6 +1576,30 @@ export const idlFactory = ({ IDL }) => {
     'configure_vetkey_policy' : IDL.Func(
         [VetKeyConfig],
         [ResultVetKeyConfig],
+        [],
+      ),
+    'consume_available_inventory' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Nat64,
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultInventoryItem],
+        [],
+      ),
+    'consume_inventory' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Nat64,
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultInventoryItem],
         [],
       ),
     'create_agent_task' : IDL.Func(
@@ -1461,6 +1645,11 @@ export const idlFactory = ({ IDL }) => {
     'create_governance_tension' : IDL.Func(
         [GovernanceTensionInput, IDL.Text],
         [ResultTension],
+        [],
+      ),
+    'create_inventory_item' : IDL.Func(
+        [InventoryItemInput, IDL.Text],
+        [ResultInventoryItem],
         [],
       ),
     'create_my_farm' : IDL.Func([FarmInput, IDL.Text], [ResultFarm], []),
@@ -1571,6 +1760,12 @@ export const idlFactory = ({ IDL }) => {
     'get_governance_tension' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultTension],
+        ['query'],
+      ),
+    'get_harvest' : IDL.Func([IDL.Text, IDL.Text], [ResultHarvest], ['query']),
+    'get_inventory_item' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultInventoryItem],
         ['query'],
       ),
     'get_my_attestation_intent' : IDL.Func(
@@ -1706,6 +1901,21 @@ export const idlFactory = ({ IDL }) => {
         [ResultGovernanceTensionPage],
         ['query'],
       ),
+    'list_harvest' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultHarvestPage],
+        ['query'],
+      ),
+    'list_inventory_events' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultInventoryEventPage],
+        ['query'],
+      ),
+    'list_inventory_items' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultInventoryItemPage],
+        ['query'],
+      ),
     'list_metric_definitions' : IDL.Func(
         [],
         [ResultMetricDefinitionList],
@@ -1811,9 +2021,20 @@ export const idlFactory = ({ IDL }) => {
         [ResultAttestationSubmission],
         [],
       ),
+    'reconcile_inventory' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Nat64, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
+        [ResultInventoryItem],
+        [],
+      ),
     'record_governance_review' : IDL.Func(
         [GovernanceReviewInput, IDL.Text],
         [ResultProposalReview],
+        [],
+      ),
+    'record_harvest' : IDL.Func([HarvestInput, IDL.Text], [ResultHarvest], []),
+    'record_inventory_loss' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Nat64, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
+        [ResultInventoryItem],
         [],
       ),
     'recover_organization_owner' : IDL.Func(
@@ -1846,14 +2067,43 @@ export const idlFactory = ({ IDL }) => {
         [ResultProposal],
         [],
       ),
+    'reject_harvest' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultHarvest],
+        [],
+      ),
     'reject_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
         [],
       ),
+    'release_inventory' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Nat64,
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultInventoryItem],
+        [],
+      ),
     'replay_workflow_outbox_event' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultOutboxEvent],
+        [],
+      ),
+    'replenish_inventory' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Nat64,
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultInventoryItem],
         [],
       ),
     'request_farm_activity_rework' : IDL.Func(
@@ -1864,6 +2114,18 @@ export const idlFactory = ({ IDL }) => {
     'request_metric_attestation' : IDL.Func(
         [MetricAttestationRequest, IDL.Text],
         [ResultMetricAttestationIntent],
+        [],
+      ),
+    'reserve_inventory' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Nat64,
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultInventoryItem],
         [],
       ),
     'resolve_governance_objection' : IDL.Func(
@@ -1937,6 +2199,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultTension],
         [],
       ),
+    'submit_harvest' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
+        [ResultHarvest],
+        [],
+      ),
     'submit_observation' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultObservation],
@@ -1960,6 +2227,11 @@ export const idlFactory = ({ IDL }) => {
     'verify_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
         [ResultFarmActivity],
+        [],
+      ),
+    'verify_harvest' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
+        [ResultHarvest],
         [],
       ),
     'verify_metric_value' : IDL.Func(
