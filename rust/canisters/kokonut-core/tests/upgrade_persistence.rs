@@ -13296,3 +13296,302 @@ fn dispatcher_cross_tenant_validation_and_consumer_idempotency() {
     );
     let _ = _bob;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #11: deterministic workflow adapters.
+// ---------------------------------------------------------------------------
+
+use kokonut_core::WorkflowAdapterDispatch;
+use kokonut_workflow::adapter::{
+    AdapterDeliveryState, AdapterKind, HumanDisposition, ReconciliationResult,
+};
+
+fn dispatch_workflow_outbox_once(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    lease_owner: &str,
+    lease_token: &str,
+    lease_duration_ns: u64,
+) -> ApiResult<WorkflowAdapterDispatch> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        lease_owner.to_owned(),
+        lease_token.to_owned(),
+        lease_duration_ns,
+    ))
+    .unwrap();
+    update::<ApiResult<WorkflowAdapterDispatch>>(
+        pic,
+        canister,
+        caller,
+        "dispatch_workflow_outbox_once",
+        payload,
+    )
+}
+
+#[test]
+fn deterministic_adapter_dispatches_one_event_confirmed_local_test_double_no_external_effects() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-adapt-a", "Adelphi", "gov-adapt-org");
+    let organization_id = organization.id.clone();
+
+    let event_id = emit_one_workflow_event(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "adapter-1",
+        "adapter",
+    );
+
+    let dispatched = dispatch_workflow_outbox_once(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "dispatcher",
+        "token-1",
+        1_000_000_000,
+    )
+    .expect("dispatch one");
+    assert_eq!(dispatched.event_id, event_id);
+
+    let record = &dispatched.adapter_record;
+    assert_eq!(record.adapter_kind, AdapterKind::GovernanceNotification);
+    assert_eq!(record.event_id, event_id);
+    assert_eq!(record.tenant_scope, organization_id);
+    assert!(!record.idempotency_key.is_empty());
+    assert_eq!(record.schema_version, 1);
+    assert!(!record.source_record.is_empty());
+    assert_eq!(record.source_version, 1);
+    assert_eq!(record.requested_action, "workflow_run");
+    assert!(!record.payload_digest.is_empty());
+    let external_reference = record.external_reference.as_deref().unwrap();
+    assert!(external_reference.starts_with("local-test://"));
+    assert!(!external_reference.contains("http://"));
+    assert!(!external_reference.contains("https://"));
+    assert!(record.confirmation_digest.is_some());
+    assert_eq!(record.delivery_state, AdapterDeliveryState::Confirmed);
+    assert_eq!(record.failure_reason, None);
+    assert_eq!(
+        record.reconciliation_result,
+        ReconciliationResult::Confirmed
+    );
+    assert_eq!(record.human_disposition, HumanDisposition::NotRequired);
+    assert_eq!(dispatched.outbox_event.status, OutboxStatus::Delivered);
+
+    // Canister `list_workflow_outbox` shows `Delivered`; replay can't re-dispatch.
+    let outbox =
+        list_workflow_outbox(&pic, canister, caller, &organization_id, None, None).expect("outbox");
+    let event = outbox
+        .entries
+        .iter()
+        .find(|event| event.event_id == event_id)
+        .expect("event");
+    assert_eq!(event.status, OutboxStatus::Delivered);
+    let replay_dispatch = dispatch_workflow_outbox_once(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "dispatcher",
+        "token-2",
+        1_000_000_000,
+    );
+    // Nothing else eligible in this org; returns NotFound (can't dispatch
+    // `Delivered`; can't create second business effect).
+    match replay_dispatch {
+        Err(CoreError::NotFound) => {}
+        Ok(other) => panic!("must not re-dispatch delivered event; got {other:?}"),
+        Err(error) => panic!("unexpected error {error:?}"),
+    }
+
+    // Audit.
+    let audit = organization_audit(&pic, canister, caller, &organization_id, None, Some(50))
+        .expect("audit");
+    assert!(audit
+        .entries
+        .iter()
+        .any(|event| event.action == "workflow_adapter_dispatched"));
+}
+
+#[test]
+fn deterministic_adapter_dispatches_approved_proposal_intent_atomically_and_no_live_provider() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-adapt2-a", "Adelphi", "gov-adapt2-org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-adapt2-bob",
+        "gov-adapt2-mem",
+        "grant",
+    );
+
+    let proposal_key = "adapter-proposal";
+    let mut p_input = gov_proposal_input(&organization_id, proposal_key);
+    p_input.required_reviews = Vec::new();
+    create_governance_proposal(&pic, canister, alice, p_input, "adapt2-p-create")
+        .expect("create proposal");
+    submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        "submit",
+        "adapt2-p-submit",
+    )
+    .expect("submit");
+    start_governance_proposal_review(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "review",
+        "adapt2-p-start",
+    )
+    .expect("start");
+    approve_governance_proposal(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "approve",
+        vec!["evidence-1".to_owned()],
+        "adapt2-p-approve",
+    )
+    .expect("approve");
+
+    // Approved proposal wrote event intent atomically in PR9; PR11 dispatcher
+    // dispatches it through a deterministic local adapter; no live effect.
+    let dispatched = dispatch_workflow_outbox_once(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "dispatcher",
+        "token-1",
+        1_000_000_000,
+    )
+    .expect("dispatch");
+    let event_id = format!("governance_proposal_approved_{proposal_key}");
+    assert_eq!(dispatched.event_id, event_id);
+    assert_eq!(dispatched.adapter_record.requested_action, "approved");
+    assert_eq!(
+        dispatched.adapter_record.source_record,
+        "governance_proposal"
+    );
+    assert!(!dispatched.adapter_record.payload_digest.is_empty());
+    assert!(dispatched
+        .adapter_record
+        .external_reference
+        .as_deref()
+        .unwrap()
+        .starts_with("local-test://"));
+    assert_eq!(
+        dispatched.adapter_record.delivery_state,
+        AdapterDeliveryState::Confirmed
+    );
+}
+
+#[test]
+fn deterministic_adapter_cross_tenant_and_member_denials_with_positive_controls() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization) =
+        owner_with_organization(&pic, canister, b"gov-adapt3-a", "Adelphi", "gov-adapt3-org");
+    let organization_id = organization.id.clone();
+
+    let _event_id = emit_one_workflow_event(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "adapter-deny",
+        "adapter-deny",
+    );
+
+    let bob_member = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"gov-adapt3-bob",
+        "gov-adapt3-mem",
+        "grant",
+    );
+    assert_refused(
+        dispatch_workflow_outbox_once(
+            &pic,
+            canister,
+            bob_member,
+            &organization_id,
+            "w",
+            "t",
+            1_000_000_000,
+        ),
+        CoreError::NotFound,
+        "member cannot dispatch (ManageGovernance)",
+    );
+    // Member cannot dispatch but owner positive control would; event still claimable.
+    let dispatched = dispatch_workflow_outbox_once(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "w",
+        "t",
+        1_000_000_000,
+    )
+    .expect("owner dispatch");
+    assert_eq!(
+        dispatched.adapter_record.delivery_state,
+        AdapterDeliveryState::Confirmed
+    );
+
+    // Cross-tenant + validation.
+    let _eve = user(b"gov-adapt3-eve");
+    create_profile(&pic, canister, _eve);
+    let _other =
+        create_organization(&pic, canister, _eve, "Kisumu", "gov-adapt3-org2").expect("other org");
+    assert_refused(
+        dispatch_workflow_outbox_once(
+            &pic,
+            canister,
+            _eve,
+            &organization_id,
+            "w",
+            "t",
+            1_000_000_000,
+        ),
+        CoreError::NotFound,
+        "cross-tenant denied",
+    );
+    assert_invalid_input(
+        dispatch_workflow_outbox_once(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            "",
+            "t",
+            1_000_000_000,
+        ),
+        "empty lease_owner rejected",
+    );
+    assert_invalid_input(
+        dispatch_workflow_outbox_once(&pic, canister, alice, &organization_id, "w", "t", 0),
+        "zero lease_duration rejected",
+    );
+}

@@ -7,6 +7,8 @@
 //! key. A crashed or replayed dispatcher cannot create a second business
 //! effect on its own; external effects are reconciled, never assumed.
 
+pub mod adapter;
+
 /// Maximum byte length for bounded identifiers, owners, keys, reasons and
 /// payload digests. Collections themselves are bounded by callers; nothing
 /// here is arbitrary-length.

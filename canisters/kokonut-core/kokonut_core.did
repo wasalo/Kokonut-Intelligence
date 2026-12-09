@@ -892,6 +892,34 @@ type WorkflowOutboxPage = record {
   scanned : nat32;
 };
 
+type AdapterKind = variant { GovernanceNotification; GovernanceExternalAction };
+type AdapterDeliveryState = variant { Confirmed; RetryableFailure; PermanentFailure; Poisoned; RequiresHuman; Unknown };
+type ReconciliationResult = variant { NotRequired; Confirmed; NotFound; Conflict; Unknown; RequiresHuman; Rejected };
+type HumanDisposition = variant { NotRequired; PendingReview; Required; ApprovedReplay; Rejected; Discarded; HumanIntervention };
+type AdapterRecord = record {
+  adapter_kind : AdapterKind;
+  event_id : text;
+  tenant_scope : text;
+  idempotency_key : text;
+  schema_version : nat16;
+  source_record : text;
+  source_version : nat32;
+  requested_action : text;
+  payload_digest : text;
+  external_reference : opt text;
+  confirmation_digest : opt text;
+  delivery_state : AdapterDeliveryState;
+  failure_reason : opt text;
+  reconciliation_result : ReconciliationResult;
+  human_disposition : HumanDisposition;
+};
+type WorkflowAdapterDispatch = record {
+  event_id : text;
+  outbox_event : OutboxEvent;
+  adapter_record : AdapterRecord;
+};
+type ResultWorkflowAdapterDispatch = variant { Ok : WorkflowAdapterDispatch; Err : CoreError };
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -1002,4 +1030,5 @@ service : {
   reclaim_workflow_outbox_lease : (text, text, text) -> (ResultOutboxEvent);
   discard_workflow_outbox_event : (text, text, text, text) -> (ResultOutboxEvent);
   replay_workflow_outbox_event : (text, text, text, text) -> (ResultOutboxEvent);
+  dispatch_workflow_outbox_once : (text, text, text, nat64) -> (ResultWorkflowAdapterDispatch);
 }

@@ -5166,6 +5166,150 @@ fn replay_workflow_outbox_event(
     Ok(result)
 }
 
+// ---------------------------------------------------------------------------
+// Phase 5 PR #11: deterministic workflow adapters.
+//
+// Dispatches one eligible `WORKFLOW_OUTBOX` event through a closed,
+// deterministic, local test-double adapter. No live provider; no email,
+// webhook, chat, HTTP, chain call; no arbitrary HTTP/canister call/JSON-RPC;
+// no external credentials. `AdapterRecord` returns source + version, action,
+// payload digest, external reference (local-test://...), delivery/confirmation
+// /failure, reconciliation + human disposition. Failure paths route PR10
+// `mark_failed` (retry), `mark_poisoned`, `mark_requires_human`; `Confirmed`
+// routes `mark_delivered`. Consumer remains idempotent; external effects are
+// reconciled, not assumed. Ambiguous/irreversible `Unknown`, permanent
+// failure, reconciliation conflicts + requires-human route to
+// `mark_requires_human`, not auto-retry.
+// ---------------------------------------------------------------------------
+
+#[derive(CandidType, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WorkflowAdapterDispatch {
+    pub event_id: String,
+    pub outbox_event: kokonut_workflow::OutboxEvent,
+    pub adapter_record: kokonut_workflow::adapter::AdapterRecord,
+}
+
+#[update]
+fn dispatch_workflow_outbox_once(
+    organization_id: String,
+    lease_owner: String,
+    lease_token: String,
+    lease_duration_ns: u64,
+) -> ApiResult<WorkflowAdapterDispatch> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
+    let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
+    if lease_duration_ns == 0 {
+        return Err(CoreError::InvalidInput(
+            "lease_duration_ns must be at least 1".to_owned(),
+        ));
+    }
+
+    let prefix = format!("workflowoutbox:{organization_id}:");
+    let now = api::time();
+
+    let candidates: Vec<(String, kokonut_workflow::OutboxEvent)> = WORKFLOW_OUTBOX.with(|outbox| {
+        let outbox = outbox.borrow();
+        outbox
+            .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(MAX_WORKFLOW_SWEEP * 4)
+            .filter_map(|entry| {
+                decode::<kokonut_workflow::OutboxEvent>(&entry.value().0)
+                    .ok()
+                    .map(|event| (entry.key().clone(), event))
+            })
+            .collect()
+    });
+
+    let mut claimed_event: Option<(String, kokonut_workflow::OutboxEvent)> = None;
+    for (key, mut event) in candidates {
+        match event.claim(&lease_owner, &lease_token, now, lease_duration_ns) {
+            Ok(()) => {
+                workflow_outbox_save(key.clone(), &event)?;
+                claimed_event = Some((key, event));
+                break;
+            }
+            Err(kokonut_workflow::WorkflowError::MaxAttemptsExceeded)
+            | Err(kokonut_workflow::WorkflowError::Poisoned) => {
+                let _ = workflow_outbox_save(key, &event);
+                continue;
+            }
+            Err(_) => continue,
+        }
+    }
+
+    let (key, mut event) = claimed_event.ok_or(CoreError::NotFound)?;
+    let event_id = event.event_id.clone();
+
+    // Source record + version + action + payload digest come from the event;
+    // payload is a closed `GovernanceNotification`. No arbitrary provider
+    // input. PR9's approved proposal intents match `governance_proposal_*`.
+    let proposal_key = event
+        .event_id
+        .strip_prefix("governance_proposal_approved_")
+        .unwrap_or(event.event_id.as_str())
+        .to_owned();
+    let notification_kind = if event.event_id.starts_with("governance_proposal_approved_") {
+        "approved".to_owned()
+    } else {
+        "workflow_run".to_owned()
+    };
+    let request = kokonut_workflow::adapter::governance_notification_request_from_outbox(
+        &event,
+        proposal_key,
+        notification_kind,
+        None,
+    )
+    .map_err(workflow_error_to_core)?;
+    let response =
+        kokonut_workflow::adapter::dispatch_deterministic_governance_notification(&request)
+            .map_err(workflow_error_to_core)?;
+    let adapter_record = response.record;
+
+    let delivery_state = adapter_record.delivery_state;
+    let failure_reason = adapter_record
+        .failure_reason
+        .clone()
+        .unwrap_or_else(|| "adapter did not confirm".to_owned());
+    match delivery_state {
+        kokonut_workflow::adapter::AdapterDeliveryState::Confirmed => event
+            .mark_delivered(&lease_owner, &lease_token, api::time())
+            .map_err(workflow_error_to_core)?,
+        kokonut_workflow::adapter::AdapterDeliveryState::RetryableFailure => event
+            .mark_failed(&lease_owner, &lease_token, &failure_reason, api::time())
+            .map_err(workflow_error_to_core)?,
+        kokonut_workflow::adapter::AdapterDeliveryState::Poisoned => event
+            .mark_poisoned(&lease_owner, &lease_token, &failure_reason, api::time())
+            .map_err(workflow_error_to_core)?,
+        kokonut_workflow::adapter::AdapterDeliveryState::PermanentFailure
+        | kokonut_workflow::adapter::AdapterDeliveryState::RequiresHuman
+        | kokonut_workflow::adapter::AdapterDeliveryState::Unknown => event
+            .mark_requires_human(&lease_owner, &lease_token, &failure_reason, api::time())
+            .map_err(workflow_error_to_core)?,
+    }
+
+    workflow_outbox_save(key, &event)?;
+    let now = api::time();
+    record_audit(
+        caller,
+        "workflow_adapter_dispatched",
+        AuditSubject::proposal(format!("{organization_id}/workflow/{event_id}")),
+        now,
+    )?;
+
+    Ok(WorkflowAdapterDispatch {
+        event_id,
+        outbox_event: event,
+        adapter_record,
+    })
+}
+
 /// Re-registers durable state after a module replacement and resumes migration.
 ///
 /// Stable structures re-attach to their memory regions on their own; this hook
