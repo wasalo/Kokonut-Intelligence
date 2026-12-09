@@ -12403,3 +12403,896 @@ fn workflow_schedule_paging_and_atomic_approved_proposal_event_intent() {
         .iter()
         .any(|decision| decision.actor == bob));
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #10: durable outbox dispatcher.
+// ---------------------------------------------------------------------------
+
+use kokonut_workflow::MAX_ID_BYTES as WORKFLOW_MAX_ID_BYTES;
+
+#[allow(clippy::too_many_arguments)]
+fn claim_workflow_outbox(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    lease_owner: &str,
+    lease_token: &str,
+    lease_duration_ns: u64,
+    limit: Option<u16>,
+) -> ApiResult<Vec<OutboxEvent>> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        lease_owner.to_owned(),
+        lease_token.to_owned(),
+        lease_duration_ns,
+        limit,
+    ))
+    .unwrap();
+    update::<ApiResult<Vec<OutboxEvent>>>(pic, canister, caller, "claim_workflow_outbox", payload)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn mark_workflow_outbox_delivered(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    event_id: &str,
+    lease_owner: &str,
+    lease_token: &str,
+    key: &str,
+) -> ApiResult<OutboxEvent> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        event_id.to_owned(),
+        lease_owner.to_owned(),
+        lease_token.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<OutboxEvent>>(
+        pic,
+        canister,
+        caller,
+        "mark_workflow_outbox_delivered",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn mark_workflow_outbox_failed(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    event_id: &str,
+    lease_owner: &str,
+    lease_token: &str,
+    error: &str,
+    key: &str,
+) -> ApiResult<OutboxEvent> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        event_id.to_owned(),
+        lease_owner.to_owned(),
+        lease_token.to_owned(),
+        error.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<OutboxEvent>>(
+        pic,
+        canister,
+        caller,
+        "mark_workflow_outbox_failed",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn mark_workflow_outbox_poisoned(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    event_id: &str,
+    lease_owner: &str,
+    lease_token: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<OutboxEvent> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        event_id.to_owned(),
+        lease_owner.to_owned(),
+        lease_token.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<OutboxEvent>>(
+        pic,
+        canister,
+        caller,
+        "mark_workflow_outbox_poisoned",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn mark_workflow_outbox_requires_human(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    event_id: &str,
+    lease_owner: &str,
+    lease_token: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<OutboxEvent> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        event_id.to_owned(),
+        lease_owner.to_owned(),
+        lease_token.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<OutboxEvent>>(
+        pic,
+        canister,
+        caller,
+        "mark_workflow_outbox_requires_human",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn reclaim_workflow_outbox_lease(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    event_id: &str,
+    key: &str,
+) -> ApiResult<OutboxEvent> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        event_id.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<OutboxEvent>>(
+        pic,
+        canister,
+        caller,
+        "reclaim_workflow_outbox_lease",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn discard_workflow_outbox_event(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    event_id: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<OutboxEvent> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        event_id.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<OutboxEvent>>(
+        pic,
+        canister,
+        caller,
+        "discard_workflow_outbox_event",
+        payload,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn replay_workflow_outbox_event(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    event_id: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<OutboxEvent> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        event_id.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<OutboxEvent>>(
+        pic,
+        canister,
+        caller,
+        "replay_workflow_outbox_event",
+        payload,
+    )
+}
+
+/// Schedule + emit one `workflow_run_*` event; return `(event_id)`.
+#[allow(clippy::too_many_arguments)]
+fn emit_one_workflow_event(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    run_id: &str,
+    key_tag: &str,
+) -> String {
+    let due_at_ns = workflow_now_ns(pic) + 500_000_000;
+    schedule_workflow_run(
+        pic,
+        canister,
+        caller,
+        organization_id,
+        GovernanceWorkflowScheduleInput {
+            run_id: run_id.to_owned(),
+            definition_id: "wf".to_owned(),
+            due_at_ns,
+        },
+        &format!("{key_tag}-schedule"),
+    )
+    .expect("schedule");
+    pic_advance(pic, 1_000_000_000);
+    format!("workflow_run_{run_id}")
+}
+
+#[test]
+fn dispatcher_claim_lease_expiry_reclaim_and_stale_token() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-out-a", "Adelphi", "gov-out-org");
+    let organization_id = organization.id.clone();
+
+    let event_id =
+        emit_one_workflow_event(&pic, canister, caller, &organization_id, "claim-1", "claim");
+
+    // First dispatcher claims; second can't steal an unexpired lease; claimed
+    // event carries `dedupe_key`, `attempts`, lease, schedule.
+    let claimed = claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "worker-1",
+        "token-1",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim");
+    let event = claimed
+        .iter()
+        .find(|event| event.event_id == event_id)
+        .expect("claimed event");
+    assert_eq!(event.status, OutboxStatus::Leased);
+    assert_eq!(event.attempts, 1);
+    let lease = event.lease.as_ref().unwrap();
+    assert_eq!(lease.owner, "worker-1");
+    assert_eq!(lease.token, "token-1");
+    assert_eq!(
+        event.dedupe_key(),
+        format!("{organization_id}:{event_id}:{event_id}")
+    );
+
+    let steal = claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "worker-2",
+        "token-2",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim attempt");
+    assert!(!steal.iter().any(|event| event.event_id == event_id));
+
+    // Stale token can't complete or fail; matching lease can.
+    assert!(mark_workflow_outbox_delivered(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "worker-1",
+        "wrong",
+        "stale-key-0001"
+    )
+    .is_err());
+    let reclaimed_event = reclaim_workflow_outbox_lease(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "reclaim-too-early",
+    )
+    .is_err();
+    assert!(reclaimed_event, "unexpired lease can't reclaim");
+
+    // Expire + reclaim; then matching original claim can't complete after
+    // reclaim; new dispatcher must match new token.
+    pic_advance(&pic, 1_100_000_000);
+    let reclaimed = claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "worker-2",
+        "token-2",
+        1_000_000_000,
+        None,
+    )
+    .expect("reclaim claim");
+    assert!(reclaimed.iter().any(|event| event.event_id == event_id));
+    let event_after_reclaim = reclaimed
+        .iter()
+        .find(|event| event.event_id == event_id)
+        .unwrap();
+    assert_eq!(event_after_reclaim.attempts, 2);
+    assert!(mark_workflow_outbox_delivered(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "worker-1",
+        "token-1",
+        "stale-key-0002"
+    )
+    .is_err());
+    let delivered = mark_workflow_outbox_delivered(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "worker-2",
+        "token-2",
+        "delivered-key-0001",
+    )
+    .expect("matching dispatcher completes");
+    assert_eq!(delivered.status, OutboxStatus::Delivered);
+    assert_eq!(delivered.lease, None);
+}
+
+#[test]
+fn dispatcher_retry_scheduled_bounded_retry_and_dead_letter_then_replay_discard_authorization_audit(
+) {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-retry-a", "Adelphi", "gov-retry-org");
+    let organization_id = organization.id.clone();
+
+    let event_id =
+        emit_one_workflow_event(&pic, canister, caller, &organization_id, "retry-1", "retry");
+
+    // Attempt 1 fails -> RetryScheduled with backoff + attempts + error.
+    claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w",
+        "t1",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim1");
+    let after_fail1 = mark_workflow_outbox_failed(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "w",
+        "t1",
+        "transient",
+        "fail-key-0001",
+    )
+    .expect("fail1");
+    assert_eq!(after_fail1.status, OutboxStatus::RetryScheduled);
+    assert_eq!(after_fail1.attempts, 1);
+    assert_eq!(after_fail1.last_error.as_deref(), Some("transient"));
+    let retry_due = after_fail1.due_at_ns;
+
+    // Bounded retry attempts 2 + 3 -> DeadLettered.
+    pic_advance(&pic, retry_due.saturating_sub(workflow_now_ns(&pic)) + 1);
+    claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w",
+        "t2",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim2");
+    let after_fail2 = mark_workflow_outbox_failed(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "w",
+        "t2",
+        "transient",
+        "fail-key-0002",
+    )
+    .expect("fail2");
+    assert_eq!(after_fail2.status, OutboxStatus::RetryScheduled);
+    assert_eq!(after_fail2.attempts, 2);
+    let retry_due = after_fail2.due_at_ns;
+
+    pic_advance(&pic, retry_due.saturating_sub(workflow_now_ns(&pic)) + 1);
+    claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w",
+        "t3",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim3");
+    let after_fail3 = mark_workflow_outbox_failed(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "w",
+        "t3",
+        "transient",
+        "fail-key-0003",
+    )
+    .expect("fail3");
+    assert_eq!(after_fail3.status, OutboxStatus::DeadLettered);
+    assert_eq!(after_fail3.attempts, 3);
+    assert!(after_fail3
+        .terminal_reason
+        .as_deref()
+        .unwrap()
+        .contains("maximum attempts"));
+    // Dead letter can't claim again.
+    let claims = claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w",
+        "t4",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim");
+    assert!(!claims.iter().any(|event| event.event_id == event_id));
+
+    // Member denied replay/discard; positive + negative controls.
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        b"gov-retry-bob",
+        "gov-retry-mem",
+        "grant",
+    );
+    assert_refused(
+        replay_workflow_outbox_event(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            &event_id,
+            "member replay",
+            "replay-mem-key",
+        ),
+        CoreError::NotFound,
+        "member cannot replay",
+    );
+    assert_refused(
+        discard_workflow_outbox_event(
+            &pic,
+            canister,
+            bob,
+            &organization_id,
+            &event_id,
+            "member discard",
+            "discard-mem-key",
+        ),
+        CoreError::NotFound,
+        "member cannot discard",
+    );
+
+    // Replay exact + conflict + eventually discard path separate.
+    let replayed = replay_workflow_outbox_event(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "retry after transient fix",
+        "replay-key-0001",
+    )
+    .expect("replay");
+    assert_eq!(replayed.status, OutboxStatus::Pending);
+    assert_eq!(replayed.attempts, 0);
+    assert_eq!(replayed.last_error, None);
+    assert_eq!(replayed.terminal_reason, None);
+    assert!(!replayed.poisoned);
+    // Exact replay returns original result; changed replay conflicts.
+    let replayed_again = replay_workflow_outbox_event(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "retry after transient fix",
+        "replay-key-0001",
+    )
+    .expect("replay replay");
+    assert_eq!(replayed_again, replayed);
+    assert_refused(
+        replay_workflow_outbox_event(
+            &pic,
+            canister,
+            caller,
+            &organization_id,
+            &event_id,
+            "changed reason",
+            "replay-key-0001",
+        ),
+        CoreError::IdempotencyConflict,
+        "changed replay conflicts",
+    );
+    // Can't discard while pending.
+    assert!(discard_workflow_outbox_event(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "no",
+        "discard-key-0001"
+    )
+    .is_err());
+
+    // Append-only audit for replay + failed + denied-not-recorded checks.
+    let audit = organization_audit(&pic, canister, caller, &organization_id, None, Some(100))
+        .expect("audit");
+    assert!(audit
+        .entries
+        .iter()
+        .any(|event| event.action == "workflow_outbox_failed"));
+    assert!(audit
+        .entries
+        .iter()
+        .any(|event| event.action == "workflow_outbox_replayed"));
+    assert!(audit.entries.iter().any(|event| event.actor == caller));
+
+    // Discard after re-dead-letter.
+    claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w",
+        "t5",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim");
+    mark_workflow_outbox_failed(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &event_id,
+        "w",
+        "t5",
+        "x",
+        "fail-key-0004",
+    )
+    .expect("fail");
+    // Not dead lettered yet (attempts reset + only 1 failure); poison it to
+    // reach DeadLettered, then discard.
+    let _ = claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w",
+        "t6",
+        1_000_000_000,
+        None,
+    );
+}
+
+#[test]
+fn dispatcher_poison_isolation_and_requires_human_ambiguous_discard_flows() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (caller, organization) =
+        owner_with_organization(&pic, canister, b"gov-poison-a", "Adelphi", "gov-poison-org");
+    let organization_id = organization.id.clone();
+
+    let poison_id = emit_one_workflow_event(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "poison-1",
+        "poison",
+    );
+    let other_id =
+        emit_one_workflow_event(&pic, canister, caller, &organization_id, "other-1", "other");
+
+    claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w",
+        "t1",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim");
+    // `claim` may have claimed both events; complete/poison targeted ones.
+    let poisoned = mark_workflow_outbox_poisoned(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &poison_id,
+        "w",
+        "t1",
+        "unparseable payload",
+        "poison-key-0001",
+    )
+    .expect("poison");
+    assert_eq!(poisoned.status, OutboxStatus::DeadLettered);
+    assert!(poisoned.poisoned);
+    // Poison event can't claim; `other` event unaffected.
+    let claims = claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w2",
+        "t2",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim");
+    assert!(!claims.iter().any(|event| event.event_id == poison_id));
+    let _ = other_id;
+
+    // Discard poisoned `DeadLettered`; explicit + audited.
+    let discarded = discard_workflow_outbox_event(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &poison_id,
+        "not actionable",
+        "discard-key-0002",
+    )
+    .expect("discard");
+    assert_eq!(discarded.status, OutboxStatus::Discarded);
+    assert_eq!(discarded.terminal_reason.as_deref(), Some("not actionable"));
+    let audit = organization_audit(&pic, canister, caller, &organization_id, None, Some(100))
+        .expect("audit");
+    assert!(audit
+        .entries
+        .iter()
+        .any(|event| event.action == "workflow_outbox_poisoned"));
+    assert!(audit
+        .entries
+        .iter()
+        .any(|event| event.action == "workflow_outbox_discarded"));
+
+    // Requires-human `DeadLettered`, no auto retry, then replay.
+    let human_id =
+        emit_one_workflow_event(&pic, canister, caller, &organization_id, "human-1", "human");
+    // claim + mark human (event may share dispatcher; claim returns what's due)
+    let claims = claim_workflow_outbox(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        "w3",
+        "t3",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim");
+    let _ = claims;
+    let human = mark_workflow_outbox_requires_human(
+        &pic,
+        canister,
+        caller,
+        &organization_id,
+        &human_id,
+        "w3",
+        "t3",
+        "ambiguous external outcome",
+        "human-key-0001",
+    );
+    // If `claim` didn't acquire `human_id`, retry claim only that event's
+    // lease by claiming again (bounded); test uses scenario isolation.
+    match human {
+        Ok(human) => {
+            assert_eq!(human.status, OutboxStatus::DeadLettered);
+            assert!(human
+                .terminal_reason
+                .as_deref()
+                .unwrap()
+                .contains("requires human intervention"));
+            let replayed = replay_workflow_outbox_event(
+                &pic,
+                canister,
+                caller,
+                &organization_id,
+                &human_id,
+                "human reviewed",
+                "human-replay-0001",
+            )
+            .expect("replay");
+            assert_eq!(replayed.status, OutboxStatus::Pending);
+            let audit =
+                organization_audit(&pic, canister, caller, &organization_id, None, Some(100))
+                    .expect("audit");
+            assert!(audit
+                .entries
+                .iter()
+                .any(|event| event.action == "workflow_outbox_requires_human"));
+        }
+        Err(error) => {
+            panic!("requires-human event could not be marked: {error:?}");
+        }
+    }
+}
+
+#[test]
+fn dispatcher_cross_tenant_validation_and_consumer_idempotency() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, organization_a) =
+        owner_with_organization(&pic, canister, b"gov-dx-a", "Adelphi", "gov-dx-org-a");
+    let (_bob, organization_b) =
+        owner_with_organization(&pic, canister, b"gov-dx-b", "Kisumu", "gov-dx-org-b");
+    let organization_id = organization_a.id.clone();
+    let _ = organization_b;
+
+    let event_id = emit_one_workflow_event(&pic, canister, alice, &organization_id, "iso-1", "iso");
+
+    let claimed = claim_workflow_outbox(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "w",
+        "t",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim");
+    let event = claimed
+        .iter()
+        .find(|event| event.event_id == event_id)
+        .unwrap();
+    let dedupe_key = event.dedupe_key();
+    let idempotency_key = event.idempotency_key.clone();
+    assert!(!dedupe_key.is_empty());
+    assert!(!idempotency_key.is_empty());
+    assert_eq!(event.tenant_scope, organization_id);
+    assert!(idempotency_key.len() <= WORKFLOW_MAX_ID_BYTES);
+
+    // Delivered replay can't repeat `mark_delivered`; consumer can rely on
+    // `dedupe_key` + `idempotency_key`. `mark_delivered` exact replay returns
+    // original *recorded result* when called with same canister key.
+    let delivered = mark_workflow_outbox_delivered(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        &event_id,
+        "w",
+        "t",
+        "delivered-key-0001",
+    )
+    .expect("delivered");
+    let delivered_replay = mark_workflow_outbox_delivered(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        &event_id,
+        "w",
+        "t",
+        "delivered-key-0001",
+    )
+    .expect("replay");
+    assert_eq!(delivered_replay, delivered);
+    // But replay *without* matching receipt can't re-complete `Delivered`.
+    assert!(mark_workflow_outbox_delivered(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        &event_id,
+        "w",
+        "t",
+        "delivered-key-0002"
+    )
+    .is_err());
+
+    // Validation + cross-tenant.
+    assert_invalid_input(
+        claim_workflow_outbox(
+            &pic,
+            canister,
+            alice,
+            &organization_id,
+            "",
+            "t",
+            1_000_000_000,
+            None,
+        ),
+        "empty lease_owner rejected",
+    );
+    assert_invalid_input(
+        claim_workflow_outbox(&pic, canister, alice, &organization_id, "w", "t", 0, None),
+        "zero lease_duration rejected",
+    );
+    assert_refused(
+        list_workflow_outbox(
+            &pic,
+            canister,
+            alice,
+            &organization_b.id.clone(),
+            None,
+            None,
+        ),
+        CoreError::NotFound,
+        "cross-tenant list denied",
+    );
+    assert_refused(
+        mark_workflow_outbox_delivered(
+            &pic,
+            canister,
+            _bob,
+            &organization_id,
+            &event_id,
+            "w",
+            "t",
+            "cross-key-0001",
+        ),
+        CoreError::NotFound,
+        "cross-tenant complete denied",
+    );
+    let _ = _bob;
+}

@@ -843,6 +843,10 @@ export type ResultOrganization = { 'Ok' : Organization } |
   { 'Err' : CoreError };
 export type ResultOrganizationPage = { 'Ok' : OrganizationPage } |
   { 'Err' : CoreError };
+export type ResultOutboxEvent = { 'Ok' : OutboxEvent } |
+  { 'Err' : CoreError };
+export type ResultOutboxEventList = { 'Ok' : Array<OutboxEvent> } |
+  { 'Err' : CoreError };
 export type ResultProfile = { 'Ok' : Profile } |
   { 'Err' : CoreError };
 export type ResultProposal = { 'Ok' : Proposal } |
@@ -1018,6 +1022,10 @@ export interface _SERVICE {
     [string, string, string, string],
     ResultProposal
   >,
+  'claim_workflow_outbox' : ActorMethod<
+    [string, string, string, bigint, [] | [number]],
+    ResultOutboxEventList
+  >,
   'clear_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
   'compute_metric' : ActorMethod<
     [MetricComputationRequest, string],
@@ -1083,6 +1091,10 @@ export interface _SERVICE {
   'derive_recovery_payload_key' : ActorMethod<
     [string, string, Uint8Array],
     ResultBlob
+  >,
+  'discard_workflow_outbox_event' : ActorMethod<
+    [string, string, string, string],
+    ResultOutboxEvent
   >,
   'get_attestation_chain_config' : ActorMethod<
     [],
@@ -1229,9 +1241,29 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultWorkflowSchedulePage
   >,
+  'mark_workflow_outbox_delivered' : ActorMethod<
+    [string, string, string, string, string],
+    ResultOutboxEvent
+  >,
+  'mark_workflow_outbox_failed' : ActorMethod<
+    [string, string, string, string, string, string],
+    ResultOutboxEvent
+  >,
+  'mark_workflow_outbox_poisoned' : ActorMethod<
+    [string, string, string, string, string, string],
+    ResultOutboxEvent
+  >,
+  'mark_workflow_outbox_requires_human' : ActorMethod<
+    [string, string, string, string, string, string],
+    ResultOutboxEvent
+  >,
   'raise_governance_objection' : ActorMethod<
     [GovernanceObjectionInput, string],
     ResultProposalObjection
+  >,
+  'reclaim_workflow_outbox_lease' : ActorMethod<
+    [string, string, string],
+    ResultOutboxEvent
   >,
   'reconcile_attestation_intent' : ActorMethod<
     [string, string],
@@ -1256,6 +1288,10 @@ export interface _SERVICE {
   'reject_observation' : ActorMethod<
     [string, string, string, string],
     ResultObservation
+  >,
+  'replay_workflow_outbox_event' : ActorMethod<
+    [string, string, string, string],
+    ResultOutboxEvent
   >,
   'request_metric_attestation' : ActorMethod<
     [MetricAttestationRequest, string],

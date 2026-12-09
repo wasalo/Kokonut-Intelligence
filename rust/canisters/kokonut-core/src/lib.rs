@@ -4606,6 +4606,566 @@ pub fn append_governance_workflow_event(
     )
 }
 
+// ---------------------------------------------------------------------------
+// Phase 5 PR #10: durable outbox dispatcher.
+//
+// Leased claims; durable attempts + outcomes; bounded retry; dead letter;
+// poison isolation; reclaim; explicitly authorized replay + discard (+
+// audit); consumer idempotency. Built on `kokonut_workflow::OutboxEvent`
+// pure transitions + appended PR9 `WORKFLOW_OUTBOX`. Claims are atomic;
+// replayed / retried / reclaimed events cannot create a second business
+// effect *on their own*; consumers de-duplicate by tenant-scoped event ID +
+// idempotency key; external effects are reconciled, never assumed. No
+// external provider; no arbitrary action; no production claims.
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct WorkflowOutboxTransitionReceipt {
+    organization_id: String,
+    event_id: String,
+    action: String,
+    request_digest: String,
+    result: kokonut_workflow::OutboxEvent,
+}
+
+fn workflow_outbox_find(
+    organization_id: &str,
+    event_id: &str,
+) -> ApiResult<(String, kokonut_workflow::OutboxEvent)> {
+    let key = workflow_outbox_key(organization_id, event_id);
+    let stored = WORKFLOW_OUTBOX
+        .with(|outbox| outbox.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let event: kokonut_workflow::OutboxEvent = decode(&stored.0)?;
+    Ok((key, event))
+}
+
+fn workflow_outbox_save(key: String, event: &kokonut_workflow::OutboxEvent) -> ApiResult<()> {
+    let bytes = encode_record(event)?;
+    WORKFLOW_OUTBOX.with(|outbox| {
+        outbox.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(())
+}
+
+fn workflow_receipt_check(
+    caller: Principal,
+    action: &str,
+    organization_id: &str,
+    event_id: &str,
+    request_digest: &str,
+    idempotency_key: &str,
+) -> ApiResult<Option<kokonut_workflow::OutboxEvent>> {
+    let receipt_key = receipt_key(action, caller, idempotency_key);
+    let stored = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key));
+    let Some(bytes) = stored else {
+        return Ok(None);
+    };
+    let receipt: WorkflowOutboxTransitionReceipt = decode(&bytes.0)?;
+    if receipt.organization_id != organization_id
+        || receipt.event_id != event_id
+        || receipt.action != action
+        || receipt.request_digest != request_digest
+    {
+        return Err(CoreError::IdempotencyConflict);
+    }
+    Ok(Some(receipt.result))
+}
+
+fn workflow_receipt_store(
+    caller: Principal,
+    action: &str,
+    organization_id: &str,
+    event_id: &str,
+    request_digest: &str,
+    idempotency_key: &str,
+    result: &kokonut_workflow::OutboxEvent,
+) -> ApiResult<()> {
+    let receipt_key = receipt_key(action, caller, idempotency_key);
+    let bytes = encode_record(&WorkflowOutboxTransitionReceipt {
+        organization_id: organization_id.to_owned(),
+        event_id: event_id.to_owned(),
+        action: action.to_owned(),
+        request_digest: request_digest.to_owned(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(bytes));
+    });
+    Ok(())
+}
+
+/// `Claim` eligible due events (`Pending`, `RetryScheduled`, expired
+/// `Leased`, excluding terminal + poisoned + max attempts) with durable
+/// leases. Bounded `limit`. `lease_owner`, `lease_token`, `lease_duration`;
+/// `LeaseExpired` reclaim; stale tokens can't complete. Atomic per event.
+/// Returns claimed events. Consumer reads `event.dedupe_key()`.
+#[update]
+fn claim_workflow_outbox(
+    organization_id: String,
+    lease_owner: String,
+    lease_token: String,
+    lease_duration_ns: u64,
+    limit: Option<u16>,
+) -> ApiResult<Vec<kokonut_workflow::OutboxEvent>> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
+    let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
+    if lease_duration_ns == 0 {
+        return Err(CoreError::InvalidInput(
+            "lease_duration_ns must be at least 1".to_owned(),
+        ));
+    }
+    let limit = resolve_page_limit(limit)?.min(MAX_WORKFLOW_SWEEP);
+
+    let prefix = format!("workflowoutbox:{organization_id}:");
+    let now = api::time();
+
+    // Bounded scan; `claim` re-checks eligibility + reclaim + max attempts.
+    let candidates: Vec<(String, kokonut_workflow::OutboxEvent)> = WORKFLOW_OUTBOX.with(|outbox| {
+        let outbox = outbox.borrow();
+        outbox
+            .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(MAX_WORKFLOW_SWEEP * 4)
+            .filter_map(|entry| {
+                decode::<kokonut_workflow::OutboxEvent>(&entry.value().0)
+                    .ok()
+                    .map(|event| (entry.key().clone(), event))
+            })
+            .collect()
+    });
+
+    let mut claimed: Vec<kokonut_workflow::OutboxEvent> = Vec::new();
+    for (key, mut event) in candidates {
+        if claimed.len() >= limit {
+            break;
+        }
+        match event.claim(&lease_owner, &lease_token, now, lease_duration_ns) {
+            Ok(()) => {
+                let event_snapshot = event.clone();
+                workflow_outbox_save(key, &event)?;
+                claimed.push(event_snapshot);
+            }
+            Err(kokonut_workflow::WorkflowError::MaxAttemptsExceeded)
+            | Err(kokonut_workflow::WorkflowError::Poisoned) => {
+                // `claim` may have moved expired max-attempt events to
+                // `DeadLettered`; persist that + continue isolation.
+                let event_snapshot = event.clone();
+                workflow_outbox_save(key, &event)?;
+                let _ = event_snapshot;
+                continue;
+            }
+            Err(_) => continue,
+        }
+    }
+    Ok(claimed)
+}
+
+/// `Leased -> Delivered`, terminal; matching `lease_owner` + `lease_token`.
+/// Idempotent replay returns original result; changed replay conflicts.
+/// `external` delivery/confirmation itself is reconciled by adapter (PR11);
+/// canister never *assumes* external success — `mark_delivered` requires the
+/// dispatcher report it.
+#[update]
+fn mark_workflow_outbox_delivered(
+    organization_id: String,
+    event_id: String,
+    lease_owner: String,
+    lease_token: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_workflow::OutboxEvent> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let event_id = checked_workflow_id(&event_id, "event_id")?;
+    let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
+    let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
+
+    let action = "workflow_outbox_delivered";
+    let request_digest = sha256_hex(format!("{lease_owner}/{lease_token}").as_bytes());
+    if let Some(result) = workflow_receipt_check(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+    )? {
+        return Ok(result);
+    }
+
+    let (key, mut event) = workflow_outbox_find(&organization_id, &event_id)?;
+    let now = api::time();
+    event
+        .mark_delivered(&lease_owner, &lease_token, now)
+        .map_err(workflow_error_to_core)?;
+    let result = event.clone();
+    workflow_outbox_save(key, &event)?;
+    workflow_receipt_store(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+        &result,
+    )?;
+    record_audit(
+        caller,
+        action,
+        AuditSubject::proposal(format!("{organization_id}/workflow/{event_id}")),
+        now,
+    )?;
+    Ok(result)
+}
+
+/// `Leased -> RetryScheduled`, or `Leased -> DeadLettered` when attempts
+/// are exceeded; bounded `error`; bounded backoff; matching lease.
+#[update]
+fn mark_workflow_outbox_failed(
+    organization_id: String,
+    event_id: String,
+    lease_owner: String,
+    lease_token: String,
+    error: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_workflow::OutboxEvent> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let event_id = checked_workflow_id(&event_id, "event_id")?;
+    let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
+    let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
+    if error.len() > kokonut_workflow::MAX_REASON_BYTES {
+        return Err(CoreError::InvalidInput("error is too long".to_owned()));
+    }
+
+    let action = "workflow_outbox_failed";
+    let request_digest = sha256_hex(format!("{lease_owner}/{lease_token}/{error}").as_bytes());
+    if let Some(result) = workflow_receipt_check(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+    )? {
+        return Ok(result);
+    }
+
+    let (key, mut event) = workflow_outbox_find(&organization_id, &event_id)?;
+    let now = api::time();
+    event
+        .mark_failed(&lease_owner, &lease_token, &error, now)
+        .map_err(workflow_error_to_core)?;
+    let result = event.clone();
+    workflow_outbox_save(key, &event)?;
+    workflow_receipt_store(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+        &result,
+    )?;
+    record_audit(
+        caller,
+        action,
+        AuditSubject::proposal(format!("{organization_id}/workflow/{event_id}")),
+        now,
+    )?;
+    Ok(result)
+}
+
+/// `Leased -> DeadLettered`, `poisoned`; poison-event isolation; cannot
+/// block other events; no automatic retry; explicit replay/discard.
+#[update]
+fn mark_workflow_outbox_poisoned(
+    organization_id: String,
+    event_id: String,
+    lease_owner: String,
+    lease_token: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_workflow::OutboxEvent> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let event_id = checked_workflow_id(&event_id, "event_id")?;
+    let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
+    let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
+    let reason = checked_workflow_id(&reason, "reason")?;
+
+    let action = "workflow_outbox_poisoned";
+    let request_digest = sha256_hex(format!("{lease_owner}/{lease_token}/{reason}").as_bytes());
+    if let Some(result) = workflow_receipt_check(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+    )? {
+        return Ok(result);
+    }
+
+    let (key, mut event) = workflow_outbox_find(&organization_id, &event_id)?;
+    let now = api::time();
+    event
+        .mark_poisoned(&lease_owner, &lease_token, &reason, now)
+        .map_err(workflow_error_to_core)?;
+    let result = event.clone();
+    workflow_outbox_save(key, &event)?;
+    workflow_receipt_store(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+        &result,
+    )?;
+    record_audit(
+        caller,
+        action,
+        AuditSubject::proposal(format!("{organization_id}/workflow/{event_id}")),
+        now,
+    )?;
+    Ok(result)
+}
+
+/// `Leased -> DeadLettered`, terminal; **ambiguous or irreversible outcomes
+/// require human intervention**; no automatic retry; explicit replay/discard.
+#[update]
+fn mark_workflow_outbox_requires_human(
+    organization_id: String,
+    event_id: String,
+    lease_owner: String,
+    lease_token: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_workflow::OutboxEvent> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let event_id = checked_workflow_id(&event_id, "event_id")?;
+    let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
+    let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
+    let reason = checked_workflow_id(&reason, "reason")?;
+
+    let action = "workflow_outbox_requires_human";
+    let request_digest = sha256_hex(format!("{lease_owner}/{lease_token}/{reason}").as_bytes());
+    if let Some(result) = workflow_receipt_check(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+    )? {
+        return Ok(result);
+    }
+
+    let (key, mut event) = workflow_outbox_find(&organization_id, &event_id)?;
+    let now = api::time();
+    event
+        .mark_requires_human(&lease_owner, &lease_token, &reason, now)
+        .map_err(workflow_error_to_core)?;
+    let result = event.clone();
+    workflow_outbox_save(key, &event)?;
+    workflow_receipt_store(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+        &result,
+    )?;
+    record_audit(
+        caller,
+        action,
+        AuditSubject::proposal(format!("{organization_id}/workflow/{event_id}")),
+        now,
+    )?;
+    Ok(result)
+}
+
+/// `Reclaim` expired `Leased -> RetryScheduled`, or `DeadLettered` if
+/// attempts are exceeded. Terminal untouched. `LeaseHeld`. Bounded.
+#[update]
+fn reclaim_workflow_outbox_lease(
+    organization_id: String,
+    event_id: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_workflow::OutboxEvent> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let event_id = checked_workflow_id(&event_id, "event_id")?;
+
+    let (key, mut event) = workflow_outbox_find(&organization_id, &event_id)?;
+    let now = api::time();
+    let reclaimed = event
+        .reclaim_expired_lease(now)
+        .map_err(workflow_error_to_core)?;
+    let result = event.clone();
+    if reclaimed {
+        workflow_outbox_save(key, &event)?;
+        record_audit(
+            caller,
+            "workflow_outbox_reclaimed",
+            AuditSubject::proposal(format!("{organization_id}/workflow/{event_id}")),
+            now,
+        )?;
+    }
+    Ok(result)
+}
+
+/// `DeadLettered -> Discarded`, terminal; explicitly authorized + audited.
+#[update]
+fn discard_workflow_outbox_event(
+    organization_id: String,
+    event_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_workflow::OutboxEvent> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let event_id = checked_workflow_id(&event_id, "event_id")?;
+    let reason = checked_workflow_id(&reason, "reason")?;
+
+    let action = "workflow_outbox_discarded";
+    let request_digest = sha256_hex(reason.as_bytes());
+    if let Some(result) = workflow_receipt_check(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+    )? {
+        return Ok(result);
+    }
+
+    let (key, mut event) = workflow_outbox_find(&organization_id, &event_id)?;
+    let now = api::time();
+    event
+        .discard(&reason, now)
+        .map_err(workflow_error_to_core)?;
+    let result = event.clone();
+    workflow_outbox_save(key, &event)?;
+    workflow_receipt_store(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+        &result,
+    )?;
+    record_audit(
+        caller,
+        action,
+        AuditSubject::proposal(format!("{organization_id}/workflow/{event_id}")),
+        now,
+    )?;
+    Ok(result)
+}
+
+/// `DeadLettered`/`Discarded -> Pending`, reset attempts + terminal +
+/// poisoned + last-error + lease; `due_at=now`. **Separate, explicitly
+/// authorized** `may_manage_governance` replay; audited; `reason`; not a
+/// silent retry. Replayed events remain consumer-idempotent.
+#[update]
+fn replay_workflow_outbox_event(
+    organization_id: String,
+    event_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_workflow::OutboxEvent> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let event_id = checked_workflow_id(&event_id, "event_id")?;
+    let reason = checked_workflow_id(&reason, "reason")?;
+
+    let action = "workflow_outbox_replayed";
+    let request_digest = sha256_hex(reason.as_bytes());
+    if let Some(result) = workflow_receipt_check(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+    )? {
+        return Ok(result);
+    }
+
+    let (key, mut event) = workflow_outbox_find(&organization_id, &event_id)?;
+    let now = api::time();
+    event.replay(now).map_err(workflow_error_to_core)?;
+    let result = event.clone();
+    workflow_outbox_save(key, &event)?;
+    workflow_receipt_store(
+        caller,
+        action,
+        &organization_id,
+        &event_id,
+        &request_digest,
+        &idempotency_key,
+        &result,
+    )?;
+    record_audit(
+        caller,
+        action,
+        AuditSubject::proposal(format!("{organization_id}/workflow/{event_id}")),
+        now,
+    )?;
+    // Re-arm in case schedules/outbox recovery needs it; no external effect.
+    rearm_workflow_timer();
+    Ok(result)
+}
+
 /// Re-registers durable state after a module replacement and resumes migration.
 ///
 /// Stable structures re-attach to their memory regions on their own; this hook
