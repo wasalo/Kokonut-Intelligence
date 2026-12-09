@@ -630,11 +630,12 @@ export function FarmOperationsScreen() {
     event: { preventDefault(): void },
     kind:
       "submit" | "verify" | "reject" | "rework" | "publish" | "close_exception",
-    activityKey: string,
+    targetActivityKey: string,
   ) {
     event.preventDefault();
-    if (!actor || organizationId === "" || activityKey.trim() === "") return;
-    const key = activityKey.trim();
+    if (!actor || organizationId === "" || targetActivityKey.trim() === "")
+      return;
+    const key = targetActivityKey.trim();
     const reason = reviewReason.trim();
     const idem = newIdempotencyKey();
     if (kind === "submit")
