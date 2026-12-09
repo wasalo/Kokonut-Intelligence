@@ -236,6 +236,15 @@ live notifications, model providers, production deployment and autonomous
 agent action out of scope. PR15 execution + storage evidence:
 [phase-5-budgets](phase-5-budgets.md).
 
+## Metric formula manifest
+
+Repository-wide [metric formula manifest](metric-formula-manifest.md) +
+[machine-readable JSON](metric-formula-manifest.json). Seeded canonical +
+extended `metric_definition` formulas, legacy calculators, ad hoc helpers,
+implemented ICP formulas, evidence/unit/source/version + verification fields,
+unknowns, and per-formula migration gates. Source inventory only; no formula
+invented.
+
 ## Phase 6 plan
 
 Phase 6 planning: [phase-6-plan](phase-6-plan.md). Phase 5 PR0–PR15 merged;
