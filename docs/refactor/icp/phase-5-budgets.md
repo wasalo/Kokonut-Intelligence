@@ -6,10 +6,15 @@
   time; **not** a claim about production, mainnet, or any later merged head).
 - **Run ID (local disposable):** `ses_dc1bdc9bfffeAC7kWMFAk8OTLP`, local
   PocketIC run `phase5_budget_probe`, output `/tmp/phase5-budget-final.log`;
-  no GitHub Actions run ID claimed; **CI on the exact PR head is recorded
-  separately when opened**, per repo evidence-ledger rules. Re-measured twice
-  (`/tmp/phase5-budget.log` + `/tmp/phase5-budget-final.log`); numbers
-  reproducible + identical on rebuild.
+  re-measured twice (`/tmp/phase5-budget.log` + `/tmp/phase5-budget-final.log`);
+  numbers reproducible + identical on rebuild.
+- **CI (GitHub Actions) on exact source head `6e8ac8ba585508a3937182c856c185b97b0a773c`:**
+  - `CI` run `48233262672` — `success` (preflight, source-checks, aggregate)
+  - `ICP foundation` run `48233262201` — `success` (source-build, manifest-build, `icp`, contract + wasm checks)
+  - `Security` run `48233262274` — `success`.
+  A ledger-only commit adds no code change; run IDs are not repointed at a
+  different code commit; measurements were taken at `6e8ac8ba...`.
+- **PR** `#173`.
 - **Artifact:** `kokonut_core.wasm`, built
   `cargo build -p kokonut_core --target wasm32-unknown-unknown --release
   --locked --features budget-instrumentation --target-dir
@@ -19,19 +24,19 @@
 - **Repo wasm checks separately** run on `ci-icp-pocket-ic.sh` +
   `check_icp_contract.py` on the normal (non-`budget-instrumentation`)
   release artifact. Contract check **124** (PR15 adds no canister method or
-  Candid type); no contract regen needed. 
+  Candid type); no contract regen needed.
 - **Harness:** `scripts/ci-icp-pocket-ic.sh`; PocketIC `new_pocket_ic`;
-  `fetch_canister_logs`; `cycle_balance`; `set_test_controller`; 
+  `fetch_canister_logs`; `cycle_balance`; `set_test_controller`;
   `pic.upgrade_canister(..., Some(controller))` for >1 MiB chunked wasm;
-  `pic.advance_time`; disposable test canister; no production. 
+  `pic.advance_time`; disposable test canister; no production.
 - **Instrumentation:** `budget-instrumentation`; `phase5_budget`;
-  `api::instruction_counter`; `ic_cdk::stable::stable_size`; 
+  `api::instruction_counter`; `ic_cdk::stable::stable_size`;
   stable page size 64 KiB. `instructions` = per-call instructions;
   `stable_pages_*` = canister stable-memory pages before/after;
   `stable_pages_delta` = pages added in call; `cycles_*` = PocketIC cycle
   balance `before`/`after` + `cycles_spent`. **No numeric budget threshold
   is invented; these are measurements, not limits; no regression bound
-  approved.** 
+  approved.**
 
 ## Command
 
@@ -80,15 +85,15 @@ phase5_budget label=agent_task_cycles cycles_before=99975616497546 cycles_after=
 
 - **Disposable/test acceptance only.** No production-readiness, mainnet,
   live-chain, cycle-cost SLA, instruction SLA, stable-size SLA, or approved
-  numeric budget claimed. 
+  numeric budget claimed.
 - `stable_pages_delta` on scenario-specific measurements can include
   `ic-stable-structures` bucket/page allocation on first writes; measure
   steady-state against a pre-populated upgrade snapshot before setting any
-  limit. No production capacity claim. 
+  limit. No production capacity claim.
 - `governance_transition_approved`, `governance_list`, `timer_recovery`,
-  `outbox_replay`, `agent_task` match PR15 required evidence. 
+  `outbox_replay`, `agent_task` match PR15 required evidence.
 - `agent_task_cycles`, `agent_task` `instructions`, `stable_pages` match
-  **agent task instruction + cycle + stable-page** requirements. 
+  **agent task instruction + cycle + stable-page** requirements.
 - `MAX_WORKFLOW_SWEEP`, `MAX`, `resolve_page_limit`, `checked`, `bounded`
-  remain hard correctness bounds, not invented perf budgets. 
-- **No external effects.** 
+  remain hard correctness bounds, not invented perf budgets.
+- **No external effects.**
