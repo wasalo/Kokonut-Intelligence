@@ -86,7 +86,10 @@ to that file, and `tests/test_icp_frontend_recipe.py` pins them.
   the local replica's root-key policy; mainnet and custom-domain origin behavior
   remain unverified. PocketIC acceptance does not depend on the CLI:
   `scripts/ci-icp-pocket-ic.sh` downloads the pinned PocketIC server, builds the
-  wasm and runs the canister tests without the ICP CLI.
+  wasm and runs the canister tests without the ICP CLI. The script validates
+  and tests the manifest-equivalent `ic-wasm shrink` artifact, matching
+  `canisters/kokonut-core/canister.yaml` `shrink: true`; it does not lower the
+  4096 KiB budget or rely on the unshrunk Cargo output.
 
 ## Progress
 
