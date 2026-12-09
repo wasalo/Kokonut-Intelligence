@@ -376,6 +376,11 @@ impl FarmActivity {
         if reviewer == self.created_by {
             return Err(FarmError::SelfReview);
         }
+        if let Some(submitted_by) = &self.submitted_by {
+            if submitted_by == &reviewer {
+                return Err(FarmError::SelfReview);
+            }
+        }
         let reason = checked(reason, "reason", MAX_TEXT_BYTES)?;
         self.step(
             FarmActivityStatus::Rejected,

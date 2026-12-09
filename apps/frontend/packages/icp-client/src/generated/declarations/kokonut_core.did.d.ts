@@ -333,6 +333,68 @@ export interface Farm {
   'created_at_ns' : bigint,
   'organization_id' : string,
 }
+export interface FarmActivity {
+  'location_id' : string,
+  'status' : FarmActivityStatus,
+  'activity_type' : FarmActivityType,
+  'evidence_refs' : Array<string>,
+  'activity_key' : string,
+  'crop_cycle_id' : [] | [string],
+  'reviewed_by' : [] | [Principal],
+  'description' : [] | [string],
+  'updated_at_ns' : bigint,
+  'created_by' : Principal,
+  'source_version' : [] | [number],
+  'created_at_ns' : bigint,
+  'review_reason' : [] | [string],
+  'plot_id' : [] | [string],
+  'organization_id' : string,
+  'source_record' : [] | [string],
+  'submitted_by' : [] | [Principal],
+  'activity_date' : string,
+}
+export interface FarmActivityInput {
+  'location_id' : string,
+  'activity_type' : FarmActivityType,
+  'evidence_refs' : Array<string>,
+  'activity_key' : string,
+  'crop_cycle_id' : [] | [string],
+  'description' : [] | [string],
+  'source_version' : [] | [number],
+  'plot_id' : [] | [string],
+  'organization_id' : string,
+  'source_record' : [] | [string],
+  'activity_date' : string,
+}
+export interface FarmActivityPage {
+  'scanned' : number,
+  'next_after_activity_key' : [] | [string],
+  'entries' : Array<FarmActivity>,
+}
+export type FarmActivityStatus = { 'Draft' : null } |
+  { 'Rejected' : null } |
+  { 'Submitted' : null } |
+  { 'Published' : null } |
+  { 'Verified' : null };
+/**
+ * Phase 6 durable farm operations. Organization-scoped; evidence + provenance;
+ * governed lifecycle; independent human verification; no external effects.
+ */
+export type FarmActivityType = { 'Labor' : null } |
+  { 'Sales' : null } |
+  { 'Storage' : null } |
+  { 'Loss' : null } |
+  { 'Pruning' : null } |
+  { 'Input' : null } |
+  { 'Spraying' : null } |
+  { 'Maintenance' : null } |
+  { 'Harvesting' : null } |
+  { 'Irrigation' : null } |
+  { 'Other' : null } |
+  { 'Planting' : null } |
+  { 'Weeding' : null } |
+  { 'Transport' : null } |
+  { 'Expense' : null };
 export interface FarmInput {
   'location_id' : string,
   'name' : string,
@@ -949,6 +1011,10 @@ export type ResultEncryptedObservationPayload = {
   { 'Err' : CoreError };
 export type ResultFarm = { 'Ok' : Farm } |
   { 'Err' : CoreError };
+export type ResultFarmActivity = { 'Ok' : FarmActivity } |
+  { 'Err' : CoreError };
+export type ResultFarmActivityPage = { 'Ok' : FarmActivityPage } |
+  { 'Err' : CoreError };
 export type ResultFarmPage = { 'Ok' : FarmPage } |
   { 'Err' : CoreError };
 export type ResultGovernanceAssignmentPage = {
@@ -1207,6 +1273,10 @@ export interface _SERVICE {
     ResultOutboxEventList
   >,
   'clear_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
+  'close_farm_activity_exception' : ActorMethod<
+    [string, string, string, string],
+    ResultFarmActivity
+  >,
   'compute_metric' : ActorMethod<
     [MetricComputationRequest, string],
     ResultMetricValue
@@ -1227,6 +1297,10 @@ export interface _SERVICE {
   'create_encrypted_observation' : ActorMethod<
     [EncryptedObservationInput, string],
     ResultObservation
+  >,
+  'create_farm_activity' : ActorMethod<
+    [FarmActivityInput, string],
+    ResultFarmActivity
   >,
   'create_governance_assignment' : ActorMethod<
     [GovernanceAssignmentInput, string],
@@ -1295,6 +1369,7 @@ export interface _SERVICE {
     ResultAttestationChainConfig
   >,
   'get_attestation_signer' : ActorMethod<[], ResultAttestationSignerView>,
+  'get_farm_activity' : ActorMethod<[string, string], ResultFarmActivity>,
   'get_governance_assignment' : ActorMethod<[string, string], ResultAssignment>,
   'get_governance_authority_domain' : ActorMethod<
     [string, string],
@@ -1365,6 +1440,10 @@ export interface _SERVICE {
   'list_agents' : ActorMethod<
     [[] | [string], [] | [number]],
     ResultAgentRegistrationPage
+  >,
+  'list_farm_activity' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultFarmActivityPage
   >,
   'list_governance_assignments' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -1467,6 +1546,10 @@ export interface _SERVICE {
     [string, string, string, string, string, string],
     ResultOutboxEvent
   >,
+  'publish_farm_activity' : ActorMethod<
+    [string, string, [] | [string], string],
+    ResultFarmActivity
+  >,
   'raise_governance_objection' : ActorMethod<
     [GovernanceObjectionInput, string],
     ResultProposalObjection
@@ -1499,6 +1582,10 @@ export interface _SERVICE {
     [string, string, string, string],
     ResultAgentTask
   >,
+  'reject_farm_activity' : ActorMethod<
+    [string, string, string, string],
+    ResultFarmActivity
+  >,
   'reject_governance_proposal' : ActorMethod<
     [string, string, string, string],
     ResultProposal
@@ -1510,6 +1597,10 @@ export interface _SERVICE {
   'replay_workflow_outbox_event' : ActorMethod<
     [string, string, string, string],
     ResultOutboxEvent
+  >,
+  'request_farm_activity_rework' : ActorMethod<
+    [string, string, string, string],
+    ResultFarmActivity
   >,
   'request_metric_attestation' : ActorMethod<
     [MetricAttestationRequest, string],
@@ -1560,6 +1651,10 @@ export interface _SERVICE {
     [string, string],
     ResultAttestationSubmission
   >,
+  'submit_farm_activity' : ActorMethod<
+    [string, string, [] | [string], string],
+    ResultFarmActivity
+  >,
   'submit_governance_proposal' : ActorMethod<
     [string, string, string, string],
     ResultProposal
@@ -1581,6 +1676,10 @@ export interface _SERVICE {
     ResultTension
   >,
   'verify_attestation_chain' : ActorMethod<[], ResultAttestationChainConfig>,
+  'verify_farm_activity' : ActorMethod<
+    [string, string, [] | [string], string],
+    ResultFarmActivity
+  >,
   'verify_metric_value' : ActorMethod<
     [string, string, string, string],
     ResultMetricValue

@@ -22,6 +22,7 @@ ic-stable-structures.workspace = true
 k256.workspace = true
 kokonut-agent = { path = "../../crates/kokonut-agent" }
 kokonut-attestation = { path = "../../crates/kokonut-attestation" }
+kokonut-farm = { path = "../../crates/kokonut-farm" }
 kokonut-governance = { path = "../../crates/kokonut-governance" }
 kokonut-identity = { path = "../../crates/kokonut-identity" }
 kokonut-metric = { path = "../../crates/kokonut-metric" }

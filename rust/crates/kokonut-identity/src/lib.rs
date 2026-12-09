@@ -107,6 +107,8 @@ pub enum AuditSubjectKind {
     AgentTask,
     /// An append-only supervised agent action.
     AgentAction,
+    /// Phase 6 farm operation records. Appended after existing variants.
+    FarmActivity,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -255,6 +257,13 @@ impl AuditSubject {
     pub fn agent_action(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::AgentAction,
+            id: id.into(),
+        }
+    }
+
+    pub fn farm_activity(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::FarmActivity,
             id: id.into(),
         }
     }

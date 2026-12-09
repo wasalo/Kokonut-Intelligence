@@ -184,6 +184,8 @@ mod memory_id {
     pub const AGENT_TASKS: u8 = 45;
     // Phase 5 append-only agent action history. Appended, never renumbered.
     pub const AGENT_ACTIONS: u8 = 46;
+    // Phase 6 durable farm operations. Appended, never renumbered.
+    pub const FARM_ACTIVITY: u8 = 47;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -774,6 +776,10 @@ thread_local! {
     static AGENT_ACTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_ACTIONS))))
     );
+    // Phase 6 durable farm activity. Appended stable memory ID 47.
+    static FARM_ACTIVITY: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::FARM_ACTIVITY))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -1232,6 +1238,7 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::AgentDelegation => "agent_delegation",
         AuditSubjectKind::AgentTask => "agent_task",
         AuditSubjectKind::AgentAction => "agent_action",
+        AuditSubjectKind::FarmActivity => "farm_activity",
     }
     .to_owned()
 }
@@ -1370,7 +1377,8 @@ fn event_concerns_organization(
         | AuditSubjectKind::ProposalDecision
         | AuditSubjectKind::AgentDelegation
         | AuditSubjectKind::AgentTask
-        | AuditSubjectKind::AgentAction => {
+        | AuditSubjectKind::AgentAction
+        | AuditSubjectKind::FarmActivity => {
             event.subject.id.starts_with(&format!("{organization_id}/"))
         }
         _ => false,
@@ -11107,6 +11115,698 @@ fn get_my_attestation_submission(
     load_attestation_submission(&organization_id, &intent_id)?.ok_or(CoreError::NotFound)
 }
 
+// ---------------------------------------------------------------------------
+// Phase 6 farm operations. Durable organization-scoped activity; authorization;
+// replay; audit; evidence; governed lifecycle. No external effects.
+// ---------------------------------------------------------------------------
+
+use kokonut_farm::{FarmActivity as FarmActivityKernel, FarmError};
+pub use kokonut_farm::{FarmActivityStatus, FarmActivityType};
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FarmActivityInput {
+    pub organization_id: String,
+    pub activity_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub activity_type: FarmActivityType,
+    pub activity_date: String,
+    pub description: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FarmActivity {
+    pub organization_id: String,
+    pub activity_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub activity_type: FarmActivityType,
+    pub activity_date: String,
+    pub description: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+    pub status: FarmActivityStatus,
+    pub created_by: Principal,
+    pub submitted_by: Option<Principal>,
+    pub reviewed_by: Option<Principal>,
+    pub review_reason: Option<String>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FarmActivityPage {
+    pub entries: Vec<FarmActivity>,
+    pub next_after_activity_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct FarmActivityCreateReceipt {
+    input: FarmActivityInput,
+    result: FarmActivity,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct FarmActivityTransitionReceipt {
+    organization_id: String,
+    activity_key: String,
+    reason: Option<String>,
+    result: FarmActivity,
+}
+
+fn farm_activity_key(organization_id: &str, activity_key: &str) -> String {
+    format!("farmactivity:{organization_id}:{activity_key}")
+}
+
+fn farm_activity_subject(organization_id: &str, activity_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/{activity_key}"))
+}
+
+fn farm_input_error(error: FarmError) -> CoreError {
+    CoreError::InvalidInput(error.message())
+}
+
+fn principal_from_kernel(value: &str) -> ApiResult<Principal> {
+    Principal::from_text(value).map_err(|_| CoreError::StorageError)
+}
+
+fn to_farm_kernel(record: &FarmActivity) -> FarmActivityKernel {
+    FarmActivityKernel {
+        activity_key: record.activity_key.clone(),
+        location_id: record.location_id.clone(),
+        plot_id: record.plot_id.clone(),
+        crop_cycle_id: record.crop_cycle_id.clone(),
+        activity_type: record.activity_type,
+        activity_date: record.activity_date.clone(),
+        description: record.description.clone(),
+        evidence_refs: record.evidence_refs.clone(),
+        source_record: record.source_record.clone(),
+        source_version: record.source_version,
+        status: record.status,
+        created_by: record.created_by.to_text(),
+        submitted_by: record.submitted_by.map(|principal| principal.to_text()),
+        reviewed_by: record.reviewed_by.map(|principal| principal.to_text()),
+        review_reason: record.review_reason.clone(),
+        created_at_ns: record.created_at_ns,
+        updated_at_ns: record.updated_at_ns,
+    }
+}
+
+fn from_farm_kernel(organization_id: &str, kernel: FarmActivityKernel) -> ApiResult<FarmActivity> {
+    Ok(FarmActivity {
+        organization_id: organization_id.to_owned(),
+        activity_key: kernel.activity_key,
+        location_id: kernel.location_id,
+        plot_id: kernel.plot_id,
+        crop_cycle_id: kernel.crop_cycle_id,
+        activity_type: kernel.activity_type,
+        activity_date: kernel.activity_date,
+        description: kernel.description,
+        evidence_refs: kernel.evidence_refs,
+        source_record: kernel.source_record,
+        source_version: kernel.source_version,
+        status: kernel.status,
+        created_by: principal_from_kernel(&kernel.created_by)?,
+        submitted_by: match kernel.submitted_by {
+            Some(value) => Some(principal_from_kernel(&value)?),
+            None => None,
+        },
+        reviewed_by: match kernel.reviewed_by {
+            Some(value) => Some(principal_from_kernel(&value)?),
+            None => None,
+        },
+        review_reason: kernel.review_reason,
+        created_at_ns: kernel.created_at_ns,
+        updated_at_ns: kernel.updated_at_ns,
+    })
+}
+
+fn load_farm_activity(organization_id: &str, activity_key: &str) -> ApiResult<FarmActivity> {
+    let key = farm_activity_key(organization_id, activity_key);
+    let stored = FARM_ACTIVITY
+        .with(|activity| activity.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+fn save_farm_activity(record: &FarmActivity) -> ApiResult<()> {
+    let key = farm_activity_key(&record.organization_id, &record.activity_key);
+    let bytes = encode_record(record)?;
+    FARM_ACTIVITY.with(|activity| {
+        activity.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(())
+}
+
+fn reject_registered_agent(caller: Principal) -> ApiResult<()> {
+    if AGENT_REGISTRATIONS.with(|agents| agents.borrow().contains_key(&agent_key(caller))) {
+        return Err(CoreError::NotFound);
+    }
+    Ok(())
+}
+
+fn record_farm_audit(
+    caller: Principal,
+    action: &str,
+    organization_id: &str,
+    activity_key: &str,
+    occurred_at_ns: u64,
+) -> ApiResult<()> {
+    record_audit(
+        caller,
+        action,
+        farm_activity_subject(organization_id, activity_key),
+        occurred_at_ns,
+    )
+}
+
+fn store_farm_transition_receipt(
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    receipt: FarmActivityTransitionReceipt,
+) -> ApiResult<()> {
+    let key = receipt_key(operation, caller, idempotency_key);
+    let bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    Ok(())
+}
+
+#[update]
+fn create_farm_activity(
+    input: FarmActivityInput,
+    idempotency_key: String,
+) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+
+    let organization_id = input.organization_id.clone();
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("farm_activity_create", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmActivityCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = farm_activity_key(&organization_id, &input.activity_key);
+    // Reject collisions before validation returns a less precise error. The
+    // actual replay was checked above; an existing record with a fresh key is
+    // `AlreadyExists`, not an idempotent replay.
+    if FARM_ACTIVITY.with(|activity| activity.borrow().contains_key(&key)) {
+        // Validate replay shape? No. Fresh `AlreadyExists`; changed idempotency
+        // payloads were checked only when a receipt exists. No hidden overwrite.
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let created_at_ns = api::time();
+    let kernel = FarmActivityKernel::new(
+        input.activity_key.clone(),
+        input.location_id.clone(),
+        input.plot_id.clone(),
+        input.crop_cycle_id.clone(),
+        input.activity_type,
+        input.activity_date.clone(),
+        input.description.clone(),
+        input.evidence_refs.clone(),
+        input.source_record.clone(),
+        input.source_version,
+        caller.to_text(),
+        created_at_ns,
+    )
+    .map_err(farm_input_error)?;
+
+    // `kernel` trims/checks ids; verify scope against canonical records after
+    // pure validation. `NotFound`, not `Unauthorized`, hides foreign scope.
+    let location_storage_key = location_key(&organization_id, &kernel.location_id);
+    let location = LOCATIONS
+        .with(|locations| locations.borrow().get(&location_storage_key))
+        .ok_or(CoreError::NotFound)?;
+    let location: registry::Location = decode(&location.0)?;
+    if location.organization_id != organization_id {
+        return Err(CoreError::NotFound);
+    }
+
+    if let Some(plot_id) = &kernel.plot_id {
+        let farm_storage_key = farm_key(&organization_id, plot_id);
+        let farm = FARMS
+            .with(|farms| farms.borrow().get(&farm_storage_key))
+            .ok_or(CoreError::NotFound)?;
+        let farm: registry::Farm = decode(&farm.0)?;
+        if farm.organization_id != organization_id || farm.location_id != kernel.location_id {
+            return Err(CoreError::NotFound);
+        }
+    }
+
+    let result = from_farm_kernel(&organization_id, kernel)?;
+    // Recompute key with validated `activity_key`, in case leading/trailing
+    // whitespace was trimmed. Check collision on canonical key too.
+    let canonical_key = farm_activity_key(&organization_id, &result.activity_key);
+    if canonical_key != key
+        && FARM_ACTIVITY.with(|activity| activity.borrow().contains_key(&canonical_key))
+    {
+        return Err(CoreError::AlreadyExists);
+    }
+    let receipt_bytes = encode_record(&FarmActivityCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    save_farm_activity(&result)?;
+    // `save_farm_activity` keys on validated `result.activity_key`. If caller
+    // supplied whitespace, remove no other record; initial key check was a
+    // conservative collision check. Nothing else has run.
+    let _ = canonical_key;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_farm_audit(
+        caller,
+        "farm_activity_created",
+        &organization_id,
+        &result.activity_key,
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn submit_farm_activity(
+    organization_id: String,
+    activity_key: String,
+    reason: Option<String>,
+    idempotency_key: String,
+) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_manage_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("farm_activity_submit", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.activity_key != activity_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
+    let now = api::time();
+    kernel
+        .submit(&caller.to_text(), reason.as_deref(), now)
+        .map_err(farm_input_error)?;
+    let result = from_farm_kernel(&organization_id, kernel)?;
+    save_farm_activity(&result)?;
+    store_farm_transition_receipt(
+        "farm_activity_submit",
+        caller,
+        &idempotency_key,
+        FarmActivityTransitionReceipt {
+            organization_id: organization_id.clone(),
+            activity_key: activity_key.clone(),
+            reason: reason.clone(),
+            result: result.clone(),
+        },
+    )?;
+    record_farm_audit(
+        caller,
+        kokonut_farm::FarmEventType::Submitted.as_str(),
+        &organization_id,
+        &result.activity_key,
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn verify_farm_activity(
+    organization_id: String,
+    activity_key: String,
+    reason: Option<String>,
+    idempotency_key: String,
+) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_evidence(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("farm_activity_verify", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.activity_key != activity_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
+    let now = api::time();
+    kernel
+        .verify(&caller.to_text(), reason.as_deref(), now)
+        .map_err(farm_input_error)?;
+    let result = from_farm_kernel(&organization_id, kernel)?;
+    save_farm_activity(&result)?;
+    store_farm_transition_receipt(
+        "farm_activity_verify",
+        caller,
+        &idempotency_key,
+        FarmActivityTransitionReceipt {
+            organization_id: organization_id.clone(),
+            activity_key: activity_key.clone(),
+            reason: reason.clone(),
+            result: result.clone(),
+        },
+    )?;
+    record_farm_audit(
+        caller,
+        kokonut_farm::FarmEventType::Verified.as_str(),
+        &organization_id,
+        &result.activity_key,
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn reject_farm_activity(
+    organization_id: String,
+    activity_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_evidence(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("farm_activity_reject", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.activity_key != activity_key
+            || receipt.reason.as_deref() != Some(reason.as_str())
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
+    let now = api::time();
+    kernel
+        .reject(&caller.to_text(), &reason, now)
+        .map_err(farm_input_error)?;
+    let result = from_farm_kernel(&organization_id, kernel)?;
+    save_farm_activity(&result)?;
+    store_farm_transition_receipt(
+        "farm_activity_reject",
+        caller,
+        &idempotency_key,
+        FarmActivityTransitionReceipt {
+            organization_id: organization_id.clone(),
+            activity_key: activity_key.clone(),
+            reason: Some(reason.clone()),
+            result: result.clone(),
+        },
+    )?;
+    record_farm_audit(
+        caller,
+        kokonut_farm::FarmEventType::Rejected.as_str(),
+        &organization_id,
+        &result.activity_key,
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn request_farm_activity_rework(
+    organization_id: String,
+    activity_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_evidence(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("farm_activity_rework", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.activity_key != activity_key
+            || receipt.reason.as_deref() != Some(reason.as_str())
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
+    let now = api::time();
+    kernel
+        .request_rework(&caller.to_text(), &reason, now)
+        .map_err(farm_input_error)?;
+    let result = from_farm_kernel(&organization_id, kernel)?;
+    save_farm_activity(&result)?;
+    store_farm_transition_receipt(
+        "farm_activity_rework",
+        caller,
+        &idempotency_key,
+        FarmActivityTransitionReceipt {
+            organization_id: organization_id.clone(),
+            activity_key: activity_key.clone(),
+            reason: Some(reason.clone()),
+            result: result.clone(),
+        },
+    )?;
+    record_farm_audit(
+        caller,
+        kokonut_farm::FarmEventType::ReworkRequested.as_str(),
+        &organization_id,
+        &result.activity_key,
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn publish_farm_activity(
+    organization_id: String,
+    activity_key: String,
+    reason: Option<String>,
+    idempotency_key: String,
+) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    // Publication is a separate human review operation but intentionally no
+    // public projection is emitted; `Verified` is required by the pure kernel.
+    if !may_review_evidence(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("farm_activity_publish", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.activity_key != activity_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
+    let now = api::time();
+    kernel
+        .publish(&caller.to_text(), reason.as_deref(), now)
+        .map_err(farm_input_error)?;
+    let result = from_farm_kernel(&organization_id, kernel)?;
+    save_farm_activity(&result)?;
+    store_farm_transition_receipt(
+        "farm_activity_publish",
+        caller,
+        &idempotency_key,
+        FarmActivityTransitionReceipt {
+            organization_id: organization_id.clone(),
+            activity_key: activity_key.clone(),
+            reason: reason.clone(),
+            result: result.clone(),
+        },
+    )?;
+    record_farm_audit(
+        caller,
+        kokonut_farm::FarmEventType::Published.as_str(),
+        &organization_id,
+        &result.activity_key,
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn close_farm_activity_exception(
+    organization_id: String,
+    activity_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_evidence(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("farm_activity_close_exception", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.activity_key != activity_key
+            || receipt.reason.as_deref() != Some(reason.as_str())
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
+    let now = api::time();
+    kernel
+        .close_exception(&caller.to_text(), &reason, now)
+        .map_err(farm_input_error)?;
+    // `close_exception` appends event only; `Rejected` remains `Rejected`.
+    // Re-save unchanged record? No. Audit append is the atomic event intent.
+    let result = from_farm_kernel(&organization_id, kernel)?;
+    store_farm_transition_receipt(
+        "farm_activity_close_exception",
+        caller,
+        &idempotency_key,
+        FarmActivityTransitionReceipt {
+            organization_id: organization_id.clone(),
+            activity_key: activity_key.clone(),
+            reason: Some(reason.clone()),
+            result: result.clone(),
+        },
+    )?;
+    record_farm_audit(
+        caller,
+        kokonut_farm::FarmEventType::ExceptionClosed.as_str(),
+        &organization_id,
+        &result.activity_key,
+        now,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_farm_activity(organization_id: String, activity_key: String) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    load_farm_activity(&organization_id, &activity_key)
+}
+
+#[query]
+fn list_farm_activity(
+    organization_id: String,
+    after_activity_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<FarmActivityPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_registry(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("farmactivity:{organization_id}:");
+    let start = match after_activity_key.as_deref() {
+        Some(after) => RangeBound::Excluded(farm_activity_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = FARM_ACTIVITY.with(|activity| {
+        let activity = activity.borrow();
+        activity
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<FarmActivity>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_activity_key = if has_more {
+        entries.last().map(|entry| entry.activity_key.clone())
+    } else {
+        None
+    };
+    Ok(FarmActivityPage {
+        entries,
+        next_after_activity_key,
+        scanned,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -11455,5 +12155,22 @@ mod tests {
             load_encrypted_payload("org-1", "obs-1"),
             Err(CoreError::InvalidInput(message)) if message == "encrypted payload digest mismatch"
         ));
+    }
+
+    #[test]
+    fn registered_agents_are_rejected_from_farm_operations() {
+        let agent = Principal::self_authenticating(b"farm-agent");
+        let human = Principal::self_authenticating(b"farm-human");
+        let key = agent_key(agent);
+        AGENT_REGISTRATIONS.with(|agents| {
+            agents
+                .borrow_mut()
+                .insert(key.clone(), StableBytes(Vec::new()));
+        });
+        assert_eq!(reject_registered_agent(agent), Err(CoreError::NotFound));
+        assert_eq!(reject_registered_agent(human), Ok(()));
+        AGENT_REGISTRATIONS.with(|agents| {
+            agents.borrow_mut().remove(&key);
+        });
     }
 }

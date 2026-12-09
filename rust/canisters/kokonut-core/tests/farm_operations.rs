@@ -1,0 +1,763 @@
+//! Phase 6 PR2 PocketIC acceptance: durable farm operations, authorization,
+//! independent review, lifecycle, evidence/provenance, replay, paging,
+//! cross-tenant isolation, and upgrade persistence. Disposable test acceptance,
+//! not production.
+
+use std::path::PathBuf;
+
+use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_core::registry::{Location, LocationInput};
+use kokonut_core::{
+    CoreError, FarmActivity, FarmActivityInput, FarmActivityPage, FarmActivityStatus,
+    FarmActivityType, MembershipRole, Organization,
+};
+use pocket_ic::{PocketIc, PocketIcBuilder};
+use serde::de::DeserializeOwned;
+
+type ApiResult<T> = Result<T, CoreError>;
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .expect("repository root")
+        .to_path_buf()
+}
+
+fn wasm() -> Vec<u8> {
+    let path = match std::env::var("KOKONUT_CORE_WASM") {
+        Ok(path) => PathBuf::from(path),
+        Err(_) => repo_root().join("target/wasm32-unknown-unknown/release/kokonut_core.wasm"),
+    };
+    std::fs::read(&path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
+}
+
+fn new_pic() -> PocketIc {
+    let mut builder = PocketIcBuilder::new().with_application_subnet();
+    let server = repo_root().join("target/pocket-ic-bin/pocket-ic");
+    if let Ok(path) = std::env::var("POCKET_IC_BIN") {
+        builder = builder.with_server_binary(PathBuf::from(path));
+    } else if server.exists() {
+        builder = builder.with_server_binary(server);
+    }
+    builder.build()
+}
+
+fn user(tag: &[u8]) -> Principal {
+    Principal::self_authenticating(tag)
+}
+
+fn update<T: CandidType + DeserializeOwned>(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    method: &str,
+    args: Vec<u8>,
+) -> T {
+    let response = pic
+        .update_call(canister, caller, method, args)
+        .unwrap_or_else(|e| panic!("{method} rejected: {e:?}"));
+    decode_one(&response).unwrap_or_else(|e| panic!("{method} decode: {e}"))
+}
+
+fn query<T: CandidType + DeserializeOwned>(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    method: &str,
+    args: Vec<u8>,
+) -> T {
+    let response = pic
+        .query_call(canister, caller, method, args)
+        .unwrap_or_else(|e| panic!("{method} rejected: {e:?}"));
+    decode_one(&response).unwrap_or_else(|e| panic!("{method} decode: {e}"))
+}
+
+fn create_org(pic: &PocketIc, canister: Principal, caller: Principal, key: &str) -> Organization {
+    let name = if key == "org-a" {
+        "Kokonut Adelphi"
+    } else {
+        "Foreign Farm"
+    };
+    update::<ApiResult<kokonut_core::Profile>>(
+        pic,
+        canister,
+        caller,
+        "create_my_profile",
+        encode_args(()).unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<Organization>>(
+        pic,
+        canister,
+        caller,
+        "create_organization",
+        encode_args((name.to_owned(), format!("create-org-{key}"))).unwrap(),
+    )
+    .unwrap()
+}
+
+fn create_location(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+) -> Location {
+    let input = LocationInput {
+        organization_id: organization_id.to_owned(),
+        name: "Kokonut Adelphi".into(),
+        slug: format!("adelphi-{organization_id}"),
+        country: "Kenya".into(),
+        region: "Western".into(),
+        sub_region: None,
+        timezone: "Africa/Nairobi".into(),
+        latitude: 0.0,
+        longitude: 0.0,
+    };
+    // Canonical pilot location name; Kisumu as region doesn't restore Kisumu
+    // farm/source-of-truth. Region string is just test location metadata.
+    let mut input = input;
+    input.name = "Kokonut Adelphi".into();
+    input.slug = format!("kokonut-adelphi-{organization_id}");
+    update::<ApiResult<Location>>(
+        pic,
+        canister,
+        caller,
+        "create_my_location",
+        encode_args((input, format!("location-{organization_id}"))).unwrap(),
+    )
+    .unwrap()
+}
+
+fn input(organization_id: &str, location_id: &str, activity_key: &str) -> FarmActivityInput {
+    FarmActivityInput {
+        organization_id: organization_id.to_owned(),
+        activity_key: activity_key.to_owned(),
+        location_id: location_id.to_owned(),
+        plot_id: None,
+        crop_cycle_id: None,
+        activity_type: FarmActivityType::Irrigation,
+        activity_date: "2026-12-09".into(),
+        description: Some("Adelphi irrigation.".into()),
+        evidence_refs: vec!["evidence-1".into()],
+        source_record: Some("legacy-farm-activity".into()),
+        source_version: Some(1),
+    }
+}
+
+fn list(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    after: Option<String>,
+    limit: Option<u16>,
+) -> FarmActivityPage {
+    query::<ApiResult<FarmActivityPage>>(
+        pic,
+        canister,
+        caller,
+        "list_farm_activity",
+        encode_args((organization_id.to_owned(), after, limit)).unwrap(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+
+    let owner = user(b"farm-owner");
+    let member = user(b"farm-member");
+    let foreign = user(b"foreign");
+    let org = create_org(&pic, canister, owner, "org-a");
+    let organization_id = org.id.clone();
+    let other_org = create_org(&pic, canister, foreign, "org-b");
+    let location = create_location(&pic, canister, owner, &organization_id);
+
+    update::<ApiResult<kokonut_core::Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            format!("membership-{organization_id}-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+
+    // Unauthorized + cross-tenant denied; `NotFound`, not `Unauthorized`, hides
+    // whether the record exists. Positive controls follow.
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            member,
+            "create_farm_activity",
+            encode_args((
+                input(&organization_id, &location.id, "member-create"),
+                format!("member-create-{organization_id}")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        query::<ApiResult<FarmActivityPage>>(
+            &pic,
+            canister,
+            foreign,
+            "list_farm_activity",
+            encode_args((organization_id.clone(), None::<String>, None::<u16>)).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    let create_input = input(&organization_id, &location.id, "activity-1");
+    let created = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((create_input.clone(), format!("create-{organization_id}-1"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.status, FarmActivityStatus::Draft);
+    assert_eq!(created.evidence_refs, vec!["evidence-1"]);
+    assert_eq!(
+        created.source_record.as_deref(),
+        Some("legacy-farm-activity")
+    );
+    assert_eq!(created.source_version, Some(1));
+    assert_eq!(created.created_by, owner);
+
+    // Exact replay returns original snapshot; changed replay conflicts; fresh
+    // duplicate + foreign scope cannot overwrite.
+    let replay = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((create_input.clone(), format!("create-{organization_id}-1"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, created);
+    let mut changed = create_input.clone();
+    changed.description = Some("changed".into());
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "create_farm_activity",
+            encode_args((changed, format!("create-{organization_id}-1"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "create_farm_activity",
+            encode_args((
+                create_input.clone(),
+                format!("create-{organization_id}-dup")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::AlreadyExists
+    );
+    let mut foreign_input = input(&organization_id, &location.id, "foreign-create");
+    foreign_input.location_id = location.id.clone();
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            foreign,
+            "create_farm_activity",
+            encode_args((foreign_input, format!("foreign-create-{organization_id}"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let _ = other_org;
+
+    // Scope checks reject location + optional plot ids outside org/location.
+    let mut bad_location = input(&organization_id, &location.id, "bad-location");
+    bad_location.location_id = "location-nope".into();
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "create_farm_activity",
+            encode_args((bad_location, format!("bad-location-{organization_id}"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let mut bad_plot = input(&organization_id, &location.id, "bad-plot");
+    bad_plot.plot_id = Some("farm-nope".into());
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "create_farm_activity",
+            encode_args((bad_plot, format!("bad-plot-{organization_id}"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    // Invalid transitions + creator/verifier separation. `owner` created
+    // `activity-1`, so owner can't verify; `member` can + can't re-review.
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "verify_farm_activity",
+            encode_args((
+                organization_id.clone(),
+                "activity-1".to_owned(),
+                None::<String>,
+                format!("verify-self-{organization_id}")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("creator cannot verify or approve own record".to_owned())
+    );
+    let submitted = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "submit_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-1".to_owned(),
+            Some("ready".to_owned()),
+            format!("submit-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(submitted.status, FarmActivityStatus::Submitted);
+    assert_eq!(submitted.submitted_by, Some(owner));
+    let submit_replay = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "submit_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-1".to_owned(),
+            Some("ready".to_owned()),
+            format!("submit-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(submit_replay, submitted);
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "submit_farm_activity",
+            encode_args((
+                organization_id.clone(),
+                "activity-1".to_owned(),
+                Some("changed".to_owned()),
+                format!("submit-{organization_id}-1")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    // Owner verify attempt above happened in `Draft`, not `Submitted`, so it
+    // proves transition rejection + separation independently; member next.
+
+    let verified = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "verify_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-1".to_owned(),
+            Some("checked".to_owned()),
+            format!("verify-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(verified.status, FarmActivityStatus::Verified);
+    assert_eq!(verified.reviewed_by, Some(member));
+    assert_eq!(verified.review_reason.as_deref(), Some("checked"));
+    let verify_replay = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "verify_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-1".to_owned(),
+            Some("checked".to_owned()),
+            format!("verify-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(verify_replay, verified);
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            member,
+            "verify_farm_activity",
+            encode_args((
+                organization_id.clone(),
+                "activity-1".to_owned(),
+                Some("changed".to_owned()),
+                format!("verify-{organization_id}-1")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let published = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "publish_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-1".to_owned(),
+            Some("publish".to_owned()),
+            format!("publish-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(published.status, FarmActivityStatus::Published);
+    let publish_replay = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "publish_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-1".to_owned(),
+            Some("publish".to_owned()),
+            format!("publish-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(publish_replay, published);
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            member,
+            "publish_farm_activity",
+            encode_args((
+                organization_id.clone(),
+                "activity-1".to_owned(),
+                Some("changed".to_owned()),
+                format!("publish-{organization_id}-1")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+
+    // Rejected + rework + exception paths. Rejected cannot reject rework into
+    // arbitrary status; `request_rework` returns `Draft`, `close_exception`
+    // leaves `Rejected`, records event only.
+    let rejected_input = input(&organization_id, &location.id, "activity-rejected");
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((rejected_input, format!("create-{organization_id}-rejected"))).unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "submit_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-rejected".to_owned(),
+            None::<String>,
+            format!("submit-{organization_id}-rejected"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let rejected = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "reject_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-rejected".to_owned(),
+            "not accurate".to_owned(),
+            format!("reject-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(rejected.status, FarmActivityStatus::Rejected);
+    assert_eq!(rejected.review_reason.as_deref(), Some("not accurate"));
+    let rejected2_input = input(&organization_id, &location.id, "activity-exception");
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((
+            rejected2_input,
+            format!("create-{organization_id}-exception"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "submit_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-exception".to_owned(),
+            None::<String>,
+            format!("submit-{organization_id}-exception"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "reject_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-exception".to_owned(),
+            "no".to_owned(),
+            format!("reject-{organization_id}-exception"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let exception_closed = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "close_farm_activity_exception",
+        encode_args((
+            organization_id.clone(),
+            "activity-exception".to_owned(),
+            "closed".to_owned(),
+            format!("close-{organization_id}-exception"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(exception_closed.status, FarmActivityStatus::Rejected);
+    let reworked = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "request_farm_activity_rework",
+        encode_args((
+            organization_id.clone(),
+            "activity-rejected".to_owned(),
+            "fix".to_owned(),
+            format!("rework-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(reworked.status, FarmActivityStatus::Draft);
+    assert_eq!(reworked.review_reason.as_deref(), Some("fix"));
+    assert_eq!(reworked.submitted_by, None);
+    let rework_input = input(&organization_id, &location.id, "activity-3");
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((rework_input, format!("create-{organization_id}-3"))).unwrap(),
+    )
+    .unwrap();
+
+    // Add records for bounded cursor paging + tenant isolation. Exactly one
+    // per remaining key; no duplicates; `next_after_activity_key` resumes.
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((
+            input(&organization_id, &location.id, "activity-2"),
+            format!("create-{organization_id}-2"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((
+            input(&organization_id, &location.id, "activity-4"),
+            format!("create-{organization_id}-4"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut collected = Vec::new();
+    let mut after = None;
+    let mut pages = 0;
+    loop {
+        let page = list(
+            &pic,
+            canister,
+            owner,
+            &organization_id,
+            after.clone(),
+            Some(1),
+        );
+        pages += 1;
+        assert!(page.entries.len() <= 1);
+        collected.extend(page.entries.into_iter().map(|entry| entry.activity_key));
+        match page.next_after_activity_key {
+            Some(next) => after = Some(next),
+            None => break,
+        }
+        assert!(pages < 50);
+    }
+    let mut unique = collected.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), collected.len());
+    assert!(collected.contains(&"activity-1".to_owned()));
+    assert!(collected.contains(&"activity-4".to_owned()));
+    assert!(collected.iter().all(|key| !key.is_empty()));
+    // Upgrade durability + replay recovery on exact appended stable records;
+    // no renumber; no duplicate effects; `post_upgrade`; generated schema same.
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"farm-upgrade-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .expect("set test controller");
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .expect("upgrade canister");
+
+    let persisted = query::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "get_farm_activity",
+        encode_args((organization_id.clone(), "activity-1".to_owned())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(persisted, published);
+    let after_upgrade = list(&pic, canister, owner, &organization_id, None, Some(100));
+    assert!(after_upgrade
+        .entries
+        .iter()
+        .any(|entry| entry.activity_key == "activity-1"));
+    let replay_after_upgrade = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((create_input.clone(), format!("create-{organization_id}-1"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay_after_upgrade, created);
+    let transition_replay_after_upgrade = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "publish_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-1".to_owned(),
+            Some("publish".to_owned()),
+            format!("publish-{organization_id}-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(transition_replay_after_upgrade, published);
+
+    let mut audit_entries = Vec::new();
+    let mut audit_after = None;
+    loop {
+        let audit_page = update::<ApiResult<kokonut_core::AuditPage>>(
+            &pic,
+            canister,
+            owner,
+            "list_organization_audit",
+            encode_args((organization_id.clone(), audit_after, Some(100u16))).unwrap(),
+        )
+        .unwrap();
+        let next_after_sequence = audit_page.next_after_sequence;
+        audit_entries.extend(audit_page.entries);
+        match next_after_sequence {
+            Some(sequence) => audit_after = Some(sequence),
+            None => break,
+        }
+    }
+    let subject_id = format!("{organization_id}/activity-1");
+    let mut actions = audit_entries
+        .iter()
+        .filter(|entry| entry.subject_kind == "farm_activity" && entry.subject_id == subject_id)
+        .map(|entry| entry.action.clone())
+        .collect::<Vec<_>>();
+    actions.sort();
+    assert_eq!(
+        actions,
+        vec![
+            "farm_activity_created".to_owned(),
+            "published".to_owned(),
+            "submitted".to_owned(),
+            "verified".to_owned(),
+        ],
+        "exact replay + upgrade must not duplicate append-only events"
+    );
+
+    let invalid_limit = query::<ApiResult<FarmActivityPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_farm_activity",
+        encode_args((organization_id.clone(), None::<String>, Some(0u16))).unwrap(),
+    )
+    .unwrap_err();
+    assert!(matches!(invalid_limit, CoreError::InvalidInput(_)));
+}

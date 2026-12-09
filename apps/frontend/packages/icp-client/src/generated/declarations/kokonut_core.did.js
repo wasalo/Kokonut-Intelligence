@@ -205,6 +205,54 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : RecoveryPolicy,
     'Err' : CoreError,
   });
+  const FarmActivityStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Published' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const FarmActivityType = IDL.Variant({
+    'Labor' : IDL.Null,
+    'Sales' : IDL.Null,
+    'Storage' : IDL.Null,
+    'Loss' : IDL.Null,
+    'Pruning' : IDL.Null,
+    'Input' : IDL.Null,
+    'Spraying' : IDL.Null,
+    'Maintenance' : IDL.Null,
+    'Harvesting' : IDL.Null,
+    'Irrigation' : IDL.Null,
+    'Other' : IDL.Null,
+    'Planting' : IDL.Null,
+    'Weeding' : IDL.Null,
+    'Transport' : IDL.Null,
+    'Expense' : IDL.Null,
+  });
+  const FarmActivity = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : FarmActivityStatus,
+    'activity_type' : FarmActivityType,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'activity_key' : IDL.Text,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'reviewed_by' : IDL.Opt(IDL.Principal),
+    'description' : IDL.Opt(IDL.Text),
+    'updated_at_ns' : IDL.Nat64,
+    'created_by' : IDL.Principal,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'created_at_ns' : IDL.Nat64,
+    'review_reason' : IDL.Opt(IDL.Text),
+    'plot_id' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+    'submitted_by' : IDL.Opt(IDL.Principal),
+    'activity_date' : IDL.Text,
+  });
+  const ResultFarmActivity = IDL.Variant({
+    'Ok' : FarmActivity,
+    'Err' : CoreError,
+  });
   const SourceRecordRef = IDL.Record({ 'id' : IDL.Text, 'kind' : IDL.Text });
   const FirstTimeThroughYieldInput = IDL.Record({
     'published' : IDL.Nat64,
@@ -358,6 +406,19 @@ export const idlFactory = ({ IDL }) => {
   const ResultObservation = IDL.Variant({
     'Ok' : Observation,
     'Err' : CoreError,
+  });
+  const FarmActivityInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'activity_type' : FarmActivityType,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'activity_key' : IDL.Text,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'description' : IDL.Opt(IDL.Text),
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'plot_id' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+    'activity_date' : IDL.Text,
   });
   const GovernanceAssignmentInput = IDL.Record({
     'circle_key' : IDL.Text,
@@ -965,6 +1026,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : AgentRegistrationPage,
     'Err' : CoreError,
   });
+  const FarmActivityPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'next_after_activity_key' : IDL.Opt(IDL.Text),
+    'entries' : IDL.Vec(FarmActivity),
+  });
+  const ResultFarmActivityPage = IDL.Variant({
+    'Ok' : FarmActivityPage,
+    'Err' : CoreError,
+  });
   const GovernanceAssignmentPage = IDL.Record({
     'next_after_assignment_key' : IDL.Opt(IDL.Text),
     'scanned' : IDL.Nat32,
@@ -1323,6 +1393,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'clear_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
+    'close_farm_activity_exception' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultFarmActivity],
+        [],
+      ),
     'compute_metric' : IDL.Func(
         [MetricComputationRequest, IDL.Text],
         [ResultMetricValue],
@@ -1351,6 +1426,11 @@ export const idlFactory = ({ IDL }) => {
     'create_encrypted_observation' : IDL.Func(
         [EncryptedObservationInput, IDL.Text],
         [ResultObservation],
+        [],
+      ),
+    'create_farm_activity' : IDL.Func(
+        [FarmActivityInput, IDL.Text],
+        [ResultFarmActivity],
         [],
       ),
     'create_governance_assignment' : IDL.Func(
@@ -1458,6 +1538,11 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'get_attestation_signer' : IDL.Func([], [ResultAttestationSignerView], []),
+    'get_farm_activity' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultFarmActivity],
+        ['query'],
+      ),
     'get_governance_assignment' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultAssignment],
@@ -1569,6 +1654,11 @@ export const idlFactory = ({ IDL }) => {
     'list_agents' : IDL.Func(
         [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultAgentRegistrationPage],
+        ['query'],
+      ),
+    'list_farm_activity' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultFarmActivityPage],
         ['query'],
       ),
     'list_governance_assignments' : IDL.Func(
@@ -1701,6 +1791,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultOutboxEvent],
         [],
       ),
+    'publish_farm_activity' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
+        [ResultFarmActivity],
+        [],
+      ),
     'raise_governance_objection' : IDL.Func(
         [GovernanceObjectionInput, IDL.Text],
         [ResultProposalObjection],
@@ -1741,6 +1836,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultAgentTask],
         [],
       ),
+    'reject_farm_activity' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultFarmActivity],
+        [],
+      ),
     'reject_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
@@ -1754,6 +1854,11 @@ export const idlFactory = ({ IDL }) => {
     'replay_workflow_outbox_event' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultOutboxEvent],
+        [],
+      ),
+    'request_farm_activity_rework' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultFarmActivity],
         [],
       ),
     'request_metric_attestation' : IDL.Func(
@@ -1817,6 +1922,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultAttestationSubmission],
         [],
       ),
+    'submit_farm_activity' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
+        [ResultFarmActivity],
+        [],
+      ),
     'submit_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
@@ -1845,6 +1955,11 @@ export const idlFactory = ({ IDL }) => {
     'verify_attestation_chain' : IDL.Func(
         [],
         [ResultAttestationChainConfig],
+        [],
+      ),
+    'verify_farm_activity' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
+        [ResultFarmActivity],
         [],
       ),
     'verify_metric_value' : IDL.Func(
