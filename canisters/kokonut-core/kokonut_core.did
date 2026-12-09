@@ -235,6 +235,31 @@ type ResultHarvest = variant { Ok : Harvest; Err : CoreError };
 type HarvestPage = record { entries : vec Harvest; next_after_harvest_key : opt text; scanned : nat32 };
 type ResultHarvestPage = variant { Ok : HarvestPage; Err : CoreError };
 
+type Batch = record {
+  organization_id : text; batch_key : text; name : text; location_id : text; plot_id : opt text; crop_cycle_id : opt text;
+  harvest_key : opt text; quantity : nat64; unit : QuantityUnit; harvest_date : text; source_record : opt text;
+  source_version : opt nat32; created_by : principal; created_at_ns : nat64;
+};
+type BatchInput = record {
+  organization_id : text; batch_key : text; name : text; location_id : text; plot_id : opt text; crop_cycle_id : opt text;
+  harvest_key : opt text; quantity : nat64; unit : QuantityUnit; harvest_date : text; source_record : opt text; source_version : opt nat32;
+};
+type ResultBatch = variant { Ok : Batch; Err : CoreError };
+type BatchPage = record { entries : vec Batch; next_after_batch_key : opt text; scanned : nat32 };
+type ResultBatchPage = variant { Ok : BatchPage; Err : CoreError };
+type Custody = record { custody_key : text; from : principal; to : principal; from_location : opt text; to_location : text; quantity : nat64; unit : QuantityUnit; reason : text; evidence_refs : vec text };
+type Quality = record { quality_key : text; inspection_point : text; passed : bool; grade : opt text; reason : opt text; evidence_refs : vec text };
+type Certificate = record { certificate_key : text; name : text; issuing_body : text; certificate_number : opt text; issued_date : text; expiry_date : opt text; evidence_refs : vec text; created_by : principal };
+type Shipment = record { shipment_key : text; destination : text; quantity : nat64; unit : QuantityUnit; shipped_at_ns : nat64; received_at_ns : opt nat64; evidence_refs : vec text };
+type ProvenanceLink = record { provenance_key : text; linked_batch_key : text; relationship : text; reason : opt text; evidence_refs : vec text };
+type TraceabilityDetail = variant { Custody : Custody; Quality : Quality; Certificate : Certificate; Shipment : Shipment; Provenance : ProvenanceLink };
+type TraceabilityEventType = variant { Custody; Quality; Certificate; Shipment; Provenance };
+type TraceabilityEvent = record { event_key : text; batch_key : text; kind : TraceabilityEventType; actor : principal; reason : opt text; evidence_refs : vec text; occurred_at_ns : nat64; detail : TraceabilityDetail };
+type ResultTraceabilityEvent = variant { Ok : TraceabilityEvent; Err : CoreError };
+type TraceabilityEventPage = record { entries : vec TraceabilityEvent; next_after_event_key : opt text; scanned : nat32 };
+type ResultTraceabilityEventPage = variant { Ok : TraceabilityEventPage; Err : CoreError };
+
+
 
 
 type ResultAuditPage = variant { Ok : AuditPage; Err : CoreError };
@@ -1156,6 +1181,15 @@ service : {
   get_inventory_item : (text, text) -> (ResultInventoryItem) query;
   list_inventory_items : (text, opt text, opt nat16) -> (ResultInventoryItemPage) query;
   list_inventory_events : (text, opt text, opt text, opt nat16) -> (ResultInventoryEventPage) query;
+  create_batch : (BatchInput, text) -> (ResultBatch);
+  transfer_custody : (text, text, principal, text, nat64, text, vec text, text) -> (ResultTraceabilityEvent);
+  record_quality : (text, text, text, bool, opt text, opt text, vec text, text) -> (ResultTraceabilityEvent);
+  record_certificate : (text, text, text, text, text, opt text, text, opt text, vec text, text) -> (ResultTraceabilityEvent);
+  record_shipment : (text, text, text, text, nat64, nat64, opt nat64, vec text, text) -> (ResultTraceabilityEvent);
+  add_provenance_link : (text, text, text, text, text, opt text, vec text, text) -> (ResultTraceabilityEvent);
+  get_batch : (text, text) -> (ResultBatch) query;
+  list_batches : (text, opt text, opt nat16) -> (ResultBatchPage) query;
+  list_traceability_events : (text, opt text, opt text, opt nat16) -> (ResultTraceabilityEventPage) query;
   record_harvest : (HarvestInput, text) -> (ResultHarvest);
   submit_harvest : (text, text, opt text, text) -> (ResultHarvest);
   verify_harvest : (text, text, opt text, text) -> (ResultHarvest);

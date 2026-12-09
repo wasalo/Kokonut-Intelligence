@@ -110,9 +110,20 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Membership,
     'Err' : CoreError,
   });
-  const InventoryAdjustmentDirection = IDL.Variant({
-    'Decrease' : IDL.Null,
-    'Increase' : IDL.Null,
+  const TraceabilityEventType = IDL.Variant({
+    'Quality' : IDL.Null,
+    'Custody' : IDL.Null,
+    'Shipment' : IDL.Null,
+    'Provenance' : IDL.Null,
+    'Certificate' : IDL.Null,
+  });
+  const Quality = IDL.Record({
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'quality_key' : IDL.Text,
+    'inspection_point' : IDL.Text,
+    'grade' : IDL.Opt(IDL.Text),
+    'passed' : IDL.Bool,
+    'reason' : IDL.Opt(IDL.Text),
   });
   const QuantityUnit = IDL.Variant({
     'Bag' : IDL.Null,
@@ -122,6 +133,68 @@ export const idlFactory = ({ IDL }) => {
     'Unit' : IDL.Null,
     'Bunch' : IDL.Null,
     'Tonne' : IDL.Null,
+  });
+  const Custody = IDL.Record({
+    'to' : IDL.Principal,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'from' : IDL.Principal,
+    'unit' : QuantityUnit,
+    'custody_key' : IDL.Text,
+    'quantity' : IDL.Nat64,
+    'to_location' : IDL.Text,
+    'reason' : IDL.Text,
+    'from_location' : IDL.Opt(IDL.Text),
+  });
+  const Shipment = IDL.Record({
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'destination' : IDL.Text,
+    'shipped_at_ns' : IDL.Nat64,
+    'unit' : QuantityUnit,
+    'received_at_ns' : IDL.Opt(IDL.Nat64),
+    'quantity' : IDL.Nat64,
+    'shipment_key' : IDL.Text,
+  });
+  const ProvenanceLink = IDL.Record({
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'relationship' : IDL.Text,
+    'provenance_key' : IDL.Text,
+    'linked_batch_key' : IDL.Text,
+    'reason' : IDL.Opt(IDL.Text),
+  });
+  const Certificate = IDL.Record({
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'issuing_body' : IDL.Text,
+    'name' : IDL.Text,
+    'created_by' : IDL.Principal,
+    'issued_date' : IDL.Text,
+    'certificate_number' : IDL.Opt(IDL.Text),
+    'expiry_date' : IDL.Opt(IDL.Text),
+    'certificate_key' : IDL.Text,
+  });
+  const TraceabilityDetail = IDL.Variant({
+    'Quality' : Quality,
+    'Custody' : Custody,
+    'Shipment' : Shipment,
+    'Provenance' : ProvenanceLink,
+    'Certificate' : Certificate,
+  });
+  const TraceabilityEvent = IDL.Record({
+    'event_key' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'actor' : IDL.Principal,
+    'occurred_at_ns' : IDL.Nat64,
+    'kind' : TraceabilityEventType,
+    'detail' : TraceabilityDetail,
+    'batch_key' : IDL.Text,
+    'reason' : IDL.Opt(IDL.Text),
+  });
+  const ResultTraceabilityEvent = IDL.Variant({
+    'Ok' : TraceabilityEvent,
+    'Err' : CoreError,
+  });
+  const InventoryAdjustmentDirection = IDL.Variant({
+    'Decrease' : IDL.Null,
+    'Increase' : IDL.Null,
   });
   const InventoryItem = IDL.Record({
     'location_id' : IDL.Text,
@@ -398,6 +471,37 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : VetKeyConfig,
     'Err' : CoreError,
   });
+  const BatchInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'name' : IDL.Text,
+    'unit' : QuantityUnit,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'plot_id' : IDL.Opt(IDL.Text),
+    'quantity' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+    'harvest_key' : IDL.Opt(IDL.Text),
+    'batch_key' : IDL.Text,
+    'harvest_date' : IDL.Text,
+  });
+  const Batch = IDL.Record({
+    'location_id' : IDL.Text,
+    'name' : IDL.Text,
+    'unit' : QuantityUnit,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'created_by' : IDL.Principal,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'created_at_ns' : IDL.Nat64,
+    'plot_id' : IDL.Opt(IDL.Text),
+    'quantity' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+    'harvest_key' : IDL.Opt(IDL.Text),
+    'batch_key' : IDL.Text,
+    'harvest_date' : IDL.Text,
+  });
+  const ResultBatch = IDL.Variant({ 'Ok' : Batch, 'Err' : CoreError });
   const EncryptedObservationInput = IDL.Record({
     'location_id' : IDL.Text,
     'ciphertext' : IDL.Vec(IDL.Nat8),
@@ -1100,6 +1204,12 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : AgentRegistrationPage,
     'Err' : CoreError,
   });
+  const BatchPage = IDL.Record({
+    'next_after_batch_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Batch),
+  });
+  const ResultBatchPage = IDL.Variant({ 'Ok' : BatchPage, 'Err' : CoreError });
   const FarmActivityPage = IDL.Record({
     'scanned' : IDL.Nat32,
     'next_after_activity_key' : IDL.Opt(IDL.Text),
@@ -1401,6 +1511,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : MembershipPage,
     'Err' : CoreError,
   });
+  const TraceabilityEventPage = IDL.Record({
+    'next_after_event_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(TraceabilityEvent),
+  });
+  const ResultTraceabilityEventPage = IDL.Variant({
+    'Ok' : TraceabilityEventPage,
+    'Err' : CoreError,
+  });
   const WorkflowOutboxPage = IDL.Record({
     'next_after_event_id' : IDL.Opt(IDL.Text),
     'scanned' : IDL.Nat32,
@@ -1523,6 +1642,20 @@ export const idlFactory = ({ IDL }) => {
         [ResultMembership],
         [],
       ),
+    'add_provenance_link' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
+        [],
+      ),
     'adjust_inventory' : IDL.Func(
         [
           IDL.Text,
@@ -1607,6 +1740,7 @@ export const idlFactory = ({ IDL }) => {
         [ResultAgentTask],
         [],
       ),
+    'create_batch' : IDL.Func([BatchInput, IDL.Text], [ResultBatch], []),
     'create_encrypted_observation' : IDL.Func(
         [EncryptedObservationInput, IDL.Text],
         [ResultObservation],
@@ -1727,6 +1861,7 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'get_attestation_signer' : IDL.Func([], [ResultAttestationSignerView], []),
+    'get_batch' : IDL.Func([IDL.Text, IDL.Text], [ResultBatch], ['query']),
     'get_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultFarmActivity],
@@ -1851,6 +1986,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultAgentRegistrationPage],
         ['query'],
       ),
+    'list_batches' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultBatchPage],
+        ['query'],
+      ),
     'list_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultFarmActivityPage],
@@ -1971,6 +2111,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultObservationPage],
         [],
       ),
+    'list_traceability_events' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultTraceabilityEventPage],
+        ['query'],
+      ),
     'list_workflow_outbox' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultWorkflowOutboxPage],
@@ -2026,6 +2171,22 @@ export const idlFactory = ({ IDL }) => {
         [ResultInventoryItem],
         [],
       ),
+    'record_certificate' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Opt(IDL.Text),
+          IDL.Text,
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
+        [],
+      ),
     'record_governance_review' : IDL.Func(
         [GovernanceReviewInput, IDL.Text],
         [ResultProposalReview],
@@ -2035,6 +2196,35 @@ export const idlFactory = ({ IDL }) => {
     'record_inventory_loss' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Nat64, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
         [ResultInventoryItem],
+        [],
+      ),
+    'record_quality' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Bool,
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
+        [],
+      ),
+    'record_shipment' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Nat64,
+          IDL.Nat64,
+          IDL.Opt(IDL.Nat64),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
         [],
       ),
     'recover_organization_owner' : IDL.Func(
@@ -2212,6 +2402,20 @@ export const idlFactory = ({ IDL }) => {
     'supersede_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
+        [],
+      ),
+    'transfer_custody' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Principal,
+          IDL.Text,
+          IDL.Nat64,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
         [],
       ),
     'triage_governance_tension' : IDL.Func(
