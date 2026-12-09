@@ -1700,6 +1700,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-forms"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "kokonut-true-cost",
+ "serde",
+]
+
+[[package]]
 name = "kokonut-geo-eval"
 version = "0.1.0"
 dependencies = [
