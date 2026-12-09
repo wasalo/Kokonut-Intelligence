@@ -15,7 +15,8 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 # rust/canisters/kokonut-core/Cargo.toml.
 POCKET_IC_VERSION="${POCKET_IC_VERSION:-16.1.0}"
 POCKET_IC_BIN="${POCKET_IC_BIN:-$PROJECT_DIR/target/pocket-ic-bin/pocket-ic}"
-KOKONUT_CORE_WASM="${KOKONUT_CORE_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_core.wasm}"
+KOKONUT_CORE_WASM_RAW="${KOKONUT_CORE_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_core.wasm}"
+KOKONUT_CORE_WASM_SHRINK="${KOKONUT_CORE_WASM_SHRINK:-${KOKONUT_CORE_WASM_RAW%.wasm}_shrunk.wasm}"
 CARGO="${CARGO:-cargo}"
 
 die() {
@@ -73,10 +74,17 @@ ensure_pocket_ic() {
 
 ensure_wasm() {
     log "building kokonut_core for wasm32-unknown-unknown (release)"
+    command -v ic-wasm >/dev/null 2>&1 ||
+        die "ic-wasm is required to validate the manifest's shrink:true artifact"
     "$CARGO" build --release --target wasm32-unknown-unknown --locked -p kokonut_core
-    [ -f "$KOKONUT_CORE_WASM" ] ||
-        die "expected wasm not found at $KOKONUT_CORE_WASM"
-    log "wasm ready at $KOKONUT_CORE_WASM"
+    [ -f "$KOKONUT_CORE_WASM_RAW" ] ||
+        die "expected wasm not found at $KOKONUT_CORE_WASM_RAW"
+    ic-wasm "$KOKONUT_CORE_WASM_RAW" -o "$KOKONUT_CORE_WASM_SHRINK" shrink
+    [ -f "$KOKONUT_CORE_WASM_SHRINK" ] ||
+        die "expected shrunk wasm not found at $KOKONUT_CORE_WASM_SHRINK"
+    KOKONUT_CORE_WASM="$KOKONUT_CORE_WASM_SHRINK"
+    export KOKONUT_CORE_WASM
+    log "wasm ready at $KOKONUT_CORE_WASM (manifest-equivalent shrink:true artifact)"
 }
 
 ensure_pocket_ic
