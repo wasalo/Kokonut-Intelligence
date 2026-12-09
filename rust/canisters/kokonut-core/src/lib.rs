@@ -180,6 +180,10 @@ mod memory_id {
     pub const AGENT_REGISTRATIONS: u8 = 43;
     // Phase 5 organization-scoped agent delegations. Appended, never renumbered.
     pub const AGENT_DELEGATIONS: u8 = 44;
+    // Phase 5 supervised agent tasks. Appended, never renumbered.
+    pub const AGENT_TASKS: u8 = 45;
+    // Phase 5 append-only agent action history. Appended, never renumbered.
+    pub const AGENT_ACTIONS: u8 = 46;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -762,6 +766,14 @@ thread_local! {
     static AGENT_DELEGATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_DELEGATIONS))))
     );
+    // Phase 5 supervised agent tasks. Appended stable memory ID.
+    static AGENT_TASKS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_TASKS))))
+    );
+    // Phase 5 append-only agent action history. Appended stable memory ID.
+    static AGENT_ACTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_ACTIONS))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -1218,6 +1230,8 @@ fn subject_kind_label(kind: kokonut_identity::AuditSubjectKind) -> String {
         AuditSubjectKind::ProposalDecision => "proposal_decision",
         AuditSubjectKind::Agent => "agent",
         AuditSubjectKind::AgentDelegation => "agent_delegation",
+        AuditSubjectKind::AgentTask => "agent_task",
+        AuditSubjectKind::AgentAction => "agent_action",
     }
     .to_owned()
 }
@@ -1333,7 +1347,9 @@ fn event_concerns_organization(
         | AuditSubjectKind::ProposalObjection
         | AuditSubjectKind::ProposalReview
         | AuditSubjectKind::ProposalDecision
-        | AuditSubjectKind::AgentDelegation => {
+        | AuditSubjectKind::AgentDelegation
+        | AuditSubjectKind::AgentTask
+        | AuditSubjectKind::AgentAction => {
             event.subject.id.starts_with(&format!("{organization_id}/"))
         }
         _ => false,
@@ -5860,6 +5876,660 @@ pub fn agent_capability_is_granted(
             now,
         )
         .is_ok()
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #13: supervised agent tasks, actions + human gates.
+//
+// Deterministic local draft generator. `AgentTask` outputs `Draft`/`Submitted`
+// only; no governance mutation, verification, publication, attestation,
+// approval, spend, chain call, external model/provider, arbitrary tool.
+// Requires active `AgentRegistration` + organization-scoped `AgentDelegation`
+// `GovernanceSnapshotRead` + `GovernanceDraft` for create, `GovernanceDraftSubmit`
+// for submit; expiry + revocation + subset + org + agent re-checked. Input is
+// authorized bounded `GovernanceSnapshot` + bounded `task_definition`.
+// `input_digest`, `output_digest`, `provenance`, `task_id`, `agent_identity`,
+// `originating_workflow`. `Draft -> Submitted`, human `ReviewGovernance`
+// accept/reject separate; human `actor`, `reason`, `timestamp`; agent cannot
+// accept/reject own output; no high-risk action. Append-only `AgentAction`
+// history. Idempotent attempts + replay + conflict. Appended stable memory
+// IDs 45 `AGENT_TASKS`, 46 `AGENT_ACTIONS`.
+// ---------------------------------------------------------------------------
+
+fn agent_task_key(organization_id: &str, task_id: &str) -> String {
+    format!("agenttask:{organization_id}:{task_id}")
+}
+
+fn agent_action_key(organization_id: &str, task_id: &str, sequence: u64) -> String {
+    format!("agentaction:{organization_id}:{task_id}:{sequence:012}")
+}
+
+fn agent_action_prefix(organization_id: &str, task_id: &str) -> String {
+    format!("agentaction:{organization_id}:{task_id}:")
+}
+
+fn truncate_utf8(value: &str, max_bytes: usize) -> String {
+    if value.len() <= max_bytes {
+        return value.to_owned();
+    }
+    let mut end = max_bytes;
+    while end > 0 && !value.is_char_boundary(end) {
+        end -= 1;
+    }
+    value[..end].to_owned()
+}
+
+fn build_agent_governance_snapshot(organization_id: &str) -> (Vec<String>, String, u32) {
+    let mut source_records: Vec<String> = Vec::new();
+    let collect = |prefix: &str, source_records: &mut Vec<String>| {
+        let org_prefix = prefix.to_owned();
+        let keys: Vec<String> = match prefix {
+            "govcircle" => GOVERNANCE_CIRCLES.with(|map| {
+                let map = map.borrow();
+                map.range((
+                    RangeBound::Included(format!("{org_prefix}:{organization_id}:")),
+                    RangeBound::Unbounded,
+                ))
+                .take_while(|entry| {
+                    entry
+                        .key()
+                        .starts_with(&format!("{org_prefix}:{organization_id}:"))
+                })
+                .take(MAX_WORKFLOW_SWEEP)
+                .map(|entry| entry.key().clone())
+                .collect()
+            }),
+            "govrole" => GOVERNANCE_ROLES.with(|map| {
+                let map = map.borrow();
+                map.range((
+                    RangeBound::Included(format!("{org_prefix}:{organization_id}:")),
+                    RangeBound::Unbounded,
+                ))
+                .take_while(|entry| {
+                    entry
+                        .key()
+                        .starts_with(&format!("{org_prefix}:{organization_id}:"))
+                })
+                .take(MAX_WORKFLOW_SWEEP)
+                .map(|entry| entry.key().clone())
+                .collect()
+            }),
+            "govassign" => GOVERNANCE_ASSIGNMENTS.with(|map| {
+                let map = map.borrow();
+                map.range((
+                    RangeBound::Included(format!("{org_prefix}:{organization_id}:")),
+                    RangeBound::Unbounded,
+                ))
+                .take_while(|entry| {
+                    entry
+                        .key()
+                        .starts_with(&format!("{org_prefix}:{organization_id}:"))
+                })
+                .take(MAX_WORKFLOW_SWEEP)
+                .map(|entry| entry.key().clone())
+                .collect()
+            }),
+            "govtension" => GOVERNANCE_TENSIONS.with(|map| {
+                let map = map.borrow();
+                map.range((
+                    RangeBound::Included(format!("{org_prefix}:{organization_id}:")),
+                    RangeBound::Unbounded,
+                ))
+                .take_while(|entry| {
+                    entry
+                        .key()
+                        .starts_with(&format!("{org_prefix}:{organization_id}:"))
+                })
+                .take(MAX_WORKFLOW_SWEEP)
+                .map(|entry| entry.key().clone())
+                .collect()
+            }),
+            "govproposal" => GOVERNANCE_PROPOSALS.with(|map| {
+                let map = map.borrow();
+                map.range((
+                    RangeBound::Included(format!("{org_prefix}:{organization_id}:")),
+                    RangeBound::Unbounded,
+                ))
+                .take_while(|entry| {
+                    entry
+                        .key()
+                        .starts_with(&format!("{org_prefix}:{organization_id}:"))
+                })
+                .take(MAX_WORKFLOW_SWEEP)
+                .map(|entry| entry.key().clone())
+                .collect()
+            }),
+            _ => Vec::new(),
+        };
+        for key in keys {
+            if source_records.len() >= MAX_WORKFLOW_SWEEP {
+                break;
+            }
+            source_records.push(truncate_utf8(&key, kokonut_agent::MAX_ID_BYTES));
+        }
+    };
+
+    collect("govcircle", &mut source_records);
+    collect("govrole", &mut source_records);
+    collect("govassign", &mut source_records);
+    collect("govtension", &mut source_records);
+    collect("govproposal", &mut source_records);
+    source_records.truncate(MAX_WORKFLOW_SWEEP);
+    let snapshot_digest = sha256_hex(source_records.join("\n").as_bytes());
+    (source_records, snapshot_digest, 1)
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct AgentTaskCreateReceipt {
+    organization_id: String,
+    task_id: String,
+    task_definition: String,
+    originating_workflow: String,
+    result: kokonut_agent::AgentTask,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct AgentTaskTransitionReceipt {
+    organization_id: String,
+    task_id: String,
+    reason: String,
+    action: String,
+    result: kokonut_agent::AgentTask,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn append_agent_action(
+    organization_id: &str,
+    task_id: &str,
+    actor: Principal,
+    kind: kokonut_agent::AgentActionType,
+    reason: Option<String>,
+    input_digest: Option<String>,
+    output_digest: Option<String>,
+    occurred_at_ns: u64,
+) -> ApiResult<()> {
+    let prefix = agent_action_prefix(organization_id, task_id);
+    let sequence = AGENT_ACTIONS.with(|actions| {
+        let actions = actions.borrow();
+        actions
+            .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .count() as u64
+    });
+    let action_key = format!("{sequence:012}");
+    let record = kokonut_agent::AgentAction {
+        action_key,
+        task_id: task_id.to_owned(),
+        actor,
+        kind,
+        reason,
+        input_digest,
+        output_digest,
+        occurred_at_ns,
+    };
+    let bytes = encode_record(&record)?;
+    AGENT_ACTIONS.with(|actions| {
+        actions.borrow_mut().insert(
+            agent_action_key(organization_id, task_id, sequence),
+            StableBytes(bytes),
+        );
+    });
+    record_audit(
+        actor,
+        kind.as_str(),
+        AuditSubject::agent_delegation(format!(
+            "{organization_id}/agent_task/{task_id}/{sequence}"
+        )),
+        occurred_at_ns,
+    )?;
+    Ok(())
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct AgentTaskPage {
+    pub entries: Vec<kokonut_agent::AgentTask>,
+    pub next_after_task_id: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Deserialize, Debug, Eq, PartialEq)]
+pub struct AgentActionPage {
+    pub entries: Vec<kokonut_agent::AgentAction>,
+    pub next_after_action_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[update]
+fn create_agent_task(
+    organization_id: String,
+    task_id: String,
+    task_definition: String,
+    originating_workflow: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization = load_organization(&organization_id)?; // org scope check
+    let _ = organization;
+
+    let task_id = kokonut_agent::checked_task_id(&task_id).map_err(agent_error)?;
+    let task_definition =
+        kokonut_agent::checked_task_definition(&task_definition).map_err(agent_error)?;
+    let originating_workflow = checked_workflow_id(&originating_workflow, "originating_workflow")?;
+
+    if !agent_capability_is_granted(
+        &organization_id,
+        caller,
+        kokonut_agent::AgentCapability::GovernanceSnapshotRead,
+    ) || !agent_capability_is_granted(
+        &organization_id,
+        caller,
+        kokonut_agent::AgentCapability::GovernanceDraft,
+    ) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("agent_task_create", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: AgentTaskCreateReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.task_id != task_id
+            || receipt.task_definition != task_definition
+            || receipt.originating_workflow != originating_workflow
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = agent_task_key(&organization_id, &task_id);
+    if AGENT_TASKS.with(|tasks| tasks.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+
+    let now = api::time();
+    let (source_records, snapshot_digest, source_version) =
+        build_agent_governance_snapshot(&organization_id);
+    let input_digest = sha256_hex(
+        format!(
+            "{organization_id}/{task_id}/{task_definition}/{caller}/{snapshot_digest}/{originating_workflow}"
+        )
+        .as_bytes(),
+    );
+
+    let output_title = truncate_utf8(&format!("Draft for {task_id}"), kokonut_agent::MAX_ID_BYTES);
+    let output_body = truncate_utf8(
+        &format!(
+            "Deterministic local draft\n\nTask definition:\n{task_definition}\n\nAuthorized bounded governance snapshot:\n{}\n\nSnapshot digest: {snapshot_digest}\nInput digest: {input_digest}\n\nNo external model or live external effect.",
+            source_records.join("\n")
+        ),
+        kokonut_workflow::MAX_REASON_BYTES,
+    );
+    let output_digest = sha256_hex(format!("{output_title}\n{output_body}").as_bytes());
+    let output = kokonut_agent::AgentDraftOutput {
+        title: output_title,
+        body: output_body,
+    };
+    let provenance = kokonut_agent::AgentProvenance {
+        task_id: task_id.clone(),
+        agent_identity: caller,
+        originating_workflow: originating_workflow.clone(),
+        source_records,
+        source_version,
+        snapshot_digest,
+        created_at_ns: now,
+    };
+    let task = kokonut_agent::AgentTask {
+        task_id: task_id.clone(),
+        organization_id: organization_id.clone(),
+        agent_identity: caller,
+        task_definition: task_definition.clone(),
+        originating_workflow: originating_workflow.clone(),
+        status: kokonut_agent::AgentTaskStatus::Draft,
+        input_digest,
+        output_digest,
+        output,
+        provenance,
+        created_at_ns: now,
+        updated_at_ns: now,
+        human_review: None,
+    };
+    let bytes = encode_record(&task)?;
+    let receipt_bytes = encode_record(&AgentTaskCreateReceipt {
+        organization_id: organization_id.clone(),
+        task_id: task_id.clone(),
+        task_definition,
+        originating_workflow,
+        result: task.clone(),
+    })?;
+    AGENT_TASKS.with(|tasks| {
+        tasks.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+
+    let input_digest = task.input_digest.clone();
+    let output_digest = task.output_digest.clone();
+    append_agent_action(
+        &organization_id,
+        &task_id,
+        caller,
+        kokonut_agent::AgentActionType::TaskCreated,
+        None,
+        Some(input_digest.clone()),
+        Some(output_digest.clone()),
+        now,
+    )?;
+    append_agent_action(
+        &organization_id,
+        &task_id,
+        caller,
+        kokonut_agent::AgentActionType::DraftGenerated,
+        None,
+        Some(input_digest),
+        Some(output_digest),
+        now,
+    )?;
+    record_audit(
+        caller,
+        "agent_task_created",
+        AuditSubject::agent_delegation(format!("{organization_id}/agent_task/{task_id}")),
+        now,
+    )?;
+    Ok(task)
+}
+
+#[query]
+fn get_agent_task(organization_id: String, task_id: String) -> ApiResult<kokonut_agent::AgentTask> {
+    let caller = authenticated_caller()?;
+    let key = agent_task_key(&organization_id, &task_id);
+    let stored = AGENT_TASKS
+        .with(|tasks| tasks.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let task: kokonut_agent::AgentTask = decode(&stored.0)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    let human_can_read = may_read_governance(caller, &organization, membership.as_ref());
+    if task.agent_identity != caller && !human_can_read {
+        return Err(CoreError::NotFound);
+    }
+    Ok(task)
+}
+
+#[query]
+fn list_agent_tasks(
+    organization_id: String,
+    after_task_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<AgentTaskPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("agenttask:{organization_id}:");
+    let start = match after_task_id.as_deref() {
+        Some(after) => RangeBound::Excluded(agent_task_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = AGENT_TASKS.with(|tasks| {
+        let tasks = tasks.borrow();
+        tasks
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<kokonut_agent::AgentTask>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_task_id = if has_more {
+        entries.last().map(|task| task.task_id.clone())
+    } else {
+        None
+    };
+    Ok(AgentTaskPage {
+        entries,
+        next_after_task_id,
+        scanned,
+    })
+}
+
+#[update]
+fn submit_agent_task(
+    organization_id: String,
+    task_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let task_id = checked_workflow_id(&task_id, "task_id")?;
+    let reason = kokonut_agent::checked_reason(&reason).map_err(agent_error)?;
+
+    if !agent_capability_is_granted(
+        &organization_id,
+        caller,
+        kokonut_agent::AgentCapability::GovernanceDraftSubmit,
+    ) {
+        return Err(CoreError::NotFound);
+    }
+
+    let receipt_key = receipt_key("agent_task_submit", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: AgentTaskTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.task_id != task_id
+            || receipt.reason != reason
+            || receipt.action != "submit"
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = agent_task_key(&organization_id, &task_id);
+    let stored = AGENT_TASKS
+        .with(|tasks| tasks.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let mut task: kokonut_agent::AgentTask = decode(&stored.0)?;
+    let now = api::time();
+    kokonut_agent::submit_draft(&mut task, caller, now, &reason).map_err(agent_error)?;
+    let result = task.clone();
+    let bytes = encode_record(&task)?;
+    AGENT_TASKS.with(|tasks| {
+        tasks.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    let receipt_bytes = encode_record(&AgentTaskTransitionReceipt {
+        organization_id: organization_id.clone(),
+        task_id: task_id.clone(),
+        reason,
+        action: "submit".to_owned(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    append_agent_action(
+        &organization_id,
+        &task_id,
+        caller,
+        kokonut_agent::AgentActionType::Submitted,
+        None,
+        Some(task.input_digest.clone()),
+        Some(task.output_digest.clone()),
+        now,
+    )?;
+    Ok(result)
+}
+
+fn human_review_agent_task(
+    organization_id: String,
+    task_id: String,
+    reason: String,
+    idempotency_key: String,
+    accepted: bool,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let task_id = checked_workflow_id(&task_id, "task_id")?;
+    let reason = kokonut_agent::checked_reason(&reason).map_err(agent_error)?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+
+    let action_name = if accepted { "accept" } else { "reject" };
+    let receipt_action = if accepted {
+        "agent_task_accept"
+    } else {
+        "agent_task_reject"
+    };
+    let receipt_key = receipt_key(receipt_action, caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: AgentTaskTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.task_id != task_id
+            || receipt.reason != reason
+            || receipt.action != action_name
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let key = agent_task_key(&organization_id, &task_id);
+    let stored = AGENT_TASKS
+        .with(|tasks| tasks.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    let mut task: kokonut_agent::AgentTask = decode(&stored.0)?;
+    if caller == task.agent_identity {
+        return Err(CoreError::InvalidInput(
+            "an agent cannot accept or reject its own output".to_owned(),
+        ));
+    }
+    let now = api::time();
+    if accepted {
+        kokonut_agent::human_accept(&mut task, caller, now, &reason).map_err(agent_error)?;
+    } else {
+        kokonut_agent::human_reject(&mut task, caller, now, &reason).map_err(agent_error)?;
+    }
+    let result = task.clone();
+    let bytes = encode_record(&task)?;
+    AGENT_TASKS.with(|tasks| {
+        tasks.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    let receipt_bytes = encode_record(&AgentTaskTransitionReceipt {
+        organization_id: organization_id.clone(),
+        task_id: task_id.clone(),
+        reason,
+        action: action_name.to_owned(),
+        result: result.clone(),
+    })?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let action_reason = task
+        .human_review
+        .as_ref()
+        .map(|review| review.reason.clone());
+    append_agent_action(
+        &organization_id,
+        &task_id,
+        caller,
+        if accepted {
+            kokonut_agent::AgentActionType::HumanAccepted
+        } else {
+            kokonut_agent::AgentActionType::HumanRejected
+        },
+        action_reason,
+        Some(task.input_digest.clone()),
+        Some(task.output_digest.clone()),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn accept_agent_task(
+    organization_id: String,
+    task_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    human_review_agent_task(organization_id, task_id, reason, idempotency_key, true)
+}
+
+#[update]
+fn reject_agent_task(
+    organization_id: String,
+    task_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    human_review_agent_task(organization_id, task_id, reason, idempotency_key, false)
+}
+
+#[query]
+fn list_agent_actions(
+    organization_id: String,
+    task_id: String,
+    after_action_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<AgentActionPage> {
+    let caller = authenticated_caller()?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_read_governance(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let limit = resolve_page_limit(limit)?;
+    let prefix = agent_action_prefix(&organization_id, &task_id);
+    let start = match after_action_key.as_deref() {
+        Some(after) => RangeBound::Excluded(format!("{prefix}{after}")),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = AGENT_ACTIONS.with(|actions| {
+        let actions = actions.borrow();
+        actions
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<kokonut_agent::AgentAction>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_action_key = if has_more {
+        entries.last().map(|action| action.action_key.clone())
+    } else {
+        None
+    };
+    Ok(AgentActionPage {
+        entries,
+        next_after_action_key,
+        scanned,
     })
 }
 

@@ -35,6 +35,26 @@ export interface AdapterRecord {
   'source_record' : string,
   'idempotency_key' : string,
 }
+export interface AgentAction {
+  'actor' : Principal,
+  'task_id' : string,
+  'occurred_at_ns' : bigint,
+  'kind' : AgentActionType,
+  'output_digest' : [] | [string],
+  'action_key' : string,
+  'input_digest' : [] | [string],
+  'reason' : [] | [string],
+}
+export interface AgentActionPage {
+  'next_after_action_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<AgentAction>,
+}
+export type AgentActionType = { 'DraftGenerated' : null } |
+  { 'HumanRejected' : null } |
+  { 'HumanAccepted' : null } |
+  { 'TaskCreated' : null } |
+  { 'Submitted' : null };
 export type AgentCapability = { 'GovernanceSnapshotRead' : null } |
   { 'GovernanceDraft' : null } |
   { 'GovernanceDraftSubmit' : null };
@@ -54,12 +74,28 @@ export interface AgentDelegationPage {
   'entries' : Array<AgentDelegation>,
   'next_after_delegation_key' : [] | [string],
 }
+export interface AgentDraftOutput { 'title' : string, 'body' : string }
+export interface AgentHumanReview {
+  'actor' : Principal,
+  'timestamp_ns' : bigint,
+  'accepted' : boolean,
+  'reason' : string,
+}
 export interface AgentManifest {
   'capabilities' : Array<AgentCapability>,
   'max_resource_limits' : AgentResourceLimits,
   'input_schema' : SchemaRef,
   'version' : number,
   'output_schema' : SchemaRef,
+}
+export interface AgentProvenance {
+  'originating_workflow' : string,
+  'task_id' : string,
+  'source_records' : Array<string>,
+  'agent_identity' : Principal,
+  'snapshot_digest' : string,
+  'source_version' : number,
+  'created_at_ns' : bigint,
 }
 export interface AgentRegistration {
   'controller' : Principal,
@@ -84,6 +120,30 @@ export interface AgentResourceLimits {
 export type AgentStatus = { 'Active' : null } |
   { 'Suspended' : null } |
   { 'Revoked' : null };
+export interface AgentTask {
+  'provenance' : AgentProvenance,
+  'originating_workflow' : string,
+  'status' : AgentTaskStatus,
+  'output' : AgentDraftOutput,
+  'task_id' : string,
+  'agent_identity' : Principal,
+  'output_digest' : string,
+  'updated_at_ns' : bigint,
+  'human_review' : [] | [AgentHumanReview],
+  'created_at_ns' : bigint,
+  'organization_id' : string,
+  'task_definition' : string,
+  'input_digest' : string,
+}
+export interface AgentTaskPage {
+  'scanned' : number,
+  'entries' : Array<AgentTask>,
+  'next_after_task_id' : [] | [string],
+}
+export type AgentTaskStatus = { 'Draft' : null } |
+  { 'Rejected' : null } |
+  { 'Accepted' : null } |
+  { 'Submitted' : null };
 export interface Assignment {
   'status' : AssignmentStatus,
   'principal' : Principal,
@@ -853,6 +913,8 @@ export interface RecoveryPolicy {
 export type RecusalStatus = { 'Recused' : null } |
   { 'Declared' : null } |
   { 'Clear' : null };
+export type ResultAgentActionPage = { 'Ok' : AgentActionPage } |
+  { 'Err' : CoreError };
 export type ResultAgentDelegation = { 'Ok' : AgentDelegation } |
   { 'Err' : CoreError };
 export type ResultAgentDelegationPage = { 'Ok' : AgentDelegationPage } |
@@ -860,6 +922,10 @@ export type ResultAgentDelegationPage = { 'Ok' : AgentDelegationPage } |
 export type ResultAgentRegistration = { 'Ok' : AgentRegistration } |
   { 'Err' : CoreError };
 export type ResultAgentRegistrationPage = { 'Ok' : AgentRegistrationPage } |
+  { 'Err' : CoreError };
+export type ResultAgentTask = { 'Ok' : AgentTask } |
+  { 'Err' : CoreError };
+export type ResultAgentTaskPage = { 'Ok' : AgentTaskPage } |
   { 'Err' : CoreError };
 export type ResultAssignment = { 'Ok' : Assignment } |
   { 'Err' : CoreError };
@@ -1116,6 +1182,10 @@ export interface WorkflowSchedulePage {
   'next_after_run_id' : [] | [string],
 }
 export interface _SERVICE {
+  'accept_agent_task' : ActorMethod<
+    [string, string, string, string],
+    ResultAgentTask
+  >,
   'activate_governance_assignment' : ActorMethod<
     [string, string, string, string],
     ResultAssignment
@@ -1150,6 +1220,10 @@ export interface _SERVICE {
     ResultRecoveryPolicy
   >,
   'configure_vetkey_policy' : ActorMethod<[VetKeyConfig], ResultVetKeyConfig>,
+  'create_agent_task' : ActorMethod<
+    [string, string, string, string, string],
+    ResultAgentTask
+  >,
   'create_encrypted_observation' : ActorMethod<
     [EncryptedObservationInput, string],
     ResultObservation
@@ -1215,6 +1289,7 @@ export interface _SERVICE {
     ResultWorkflowAdapterDispatch
   >,
   'get_agent' : ActorMethod<[Principal], ResultAgentRegistration>,
+  'get_agent_task' : ActorMethod<[string, string], ResultAgentTask>,
   'get_attestation_chain_config' : ActorMethod<
     [],
     ResultAttestationChainConfig
@@ -1275,9 +1350,17 @@ export interface _SERVICE {
     [string, string, string, string, string, string],
     ResultProposal
   >,
+  'list_agent_actions' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultAgentActionPage
+  >,
   'list_agent_delegations' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultAgentDelegationPage
+  >,
+  'list_agent_tasks' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultAgentTaskPage
   >,
   'list_agents' : ActorMethod<
     [[] | [string], [] | [number]],
@@ -1412,6 +1495,10 @@ export interface _SERVICE {
     [MetricDefinition],
     ResultMetricDefinition
   >,
+  'reject_agent_task' : ActorMethod<
+    [string, string, string, string],
+    ResultAgentTask
+  >,
   'reject_governance_proposal' : ActorMethod<
     [string, string, string, string],
     ResultProposal
@@ -1465,6 +1552,10 @@ export interface _SERVICE {
     ResultProposal
   >,
   'storage_state' : ActorMethod<[], StorageState>,
+  'submit_agent_task' : ActorMethod<
+    [string, string, string, string],
+    ResultAgentTask
+  >,
   'submit_attestation_intent' : ActorMethod<
     [string, string],
     ResultAttestationSubmission

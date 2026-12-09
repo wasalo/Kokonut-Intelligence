@@ -103,6 +103,10 @@ pub enum AuditSubjectKind {
     Agent,
     /// An organization-scoped agent delegation.
     AgentDelegation,
+    /// A supervised agent task. Appended after agent registration + delegation.
+    AgentTask,
+    /// An append-only supervised agent action.
+    AgentAction,
 }
 
 /// Record version 2 replaced the free-form `subject_id` string with this typed
@@ -237,6 +241,20 @@ impl AuditSubject {
     pub fn agent_delegation(id: impl Into<String>) -> Self {
         Self {
             kind: AuditSubjectKind::AgentDelegation,
+            id: id.into(),
+        }
+    }
+
+    pub fn agent_task(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::AgentTask,
+            id: id.into(),
+        }
+    }
+
+    pub fn agent_action(id: impl Into<String>) -> Self {
+        Self {
+            kind: AuditSubjectKind::AgentAction,
             id: id.into(),
         }
     }

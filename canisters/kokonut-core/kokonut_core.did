@@ -973,6 +973,56 @@ type AgentDelegationPage = record {
   scanned : nat32;
 };
 
+type ResultAgentTask = variant { Ok : AgentTask; Err : CoreError };
+type AgentTaskStatus = variant { Draft; Submitted; Accepted; Rejected };
+type AgentDraftOutput = record { title : text; body : text };
+type AgentProvenance = record {
+  task_id : text;
+  agent_identity : principal;
+  originating_workflow : text;
+  source_records : vec text;
+  source_version : nat32;
+  snapshot_digest : text;
+  created_at_ns : nat64;
+};
+type AgentHumanReview = record {
+  accepted : bool;
+  actor : principal;
+  reason : text;
+  timestamp_ns : nat64;
+};
+type AgentTask = record {
+  task_id : text;
+  organization_id : text;
+  agent_identity : principal;
+  task_definition : text;
+  originating_workflow : text;
+  status : AgentTaskStatus;
+  input_digest : text;
+  output_digest : text;
+  output : AgentDraftOutput;
+  provenance : AgentProvenance;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+  human_review : opt AgentHumanReview;
+};
+type ResultAgentTaskPage = variant { Ok : AgentTaskPage; Err : CoreError };
+type AgentTaskPage = record { entries : vec AgentTask; next_after_task_id : opt text; scanned : nat32 };
+
+type AgentActionType = variant { TaskCreated; DraftGenerated; Submitted; HumanAccepted; HumanRejected };
+type AgentAction = record {
+  action_key : text;
+  task_id : text;
+  actor : principal;
+  kind : AgentActionType;
+  reason : opt text;
+  input_digest : opt text;
+  output_digest : opt text;
+  occurred_at_ns : nat64;
+};
+type ResultAgentActionPage = variant { Ok : AgentActionPage; Err : CoreError };
+type AgentActionPage = record { entries : vec AgentAction; next_after_action_key : opt text; scanned : nat32 };
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -1091,4 +1141,11 @@ service : {
   delegate_agent_capabilities : (text, text, principal, vec AgentCapability, nat64, text) -> (ResultAgentDelegation);
   revoke_agent_delegation : (text, text, text) -> (ResultAgentDelegation);
   list_agent_delegations : (text, opt text, opt nat16) -> (ResultAgentDelegationPage) query;
+  create_agent_task : (text, text, text, text, text) -> (ResultAgentTask);
+  get_agent_task : (text, text) -> (ResultAgentTask) query;
+  list_agent_tasks : (text, opt text, opt nat16) -> (ResultAgentTaskPage) query;
+  submit_agent_task : (text, text, text, text) -> (ResultAgentTask);
+  accept_agent_task : (text, text, text, text) -> (ResultAgentTask);
+  reject_agent_task : (text, text, text, text) -> (ResultAgentTask);
+  list_agent_actions : (text, text, opt text, opt nat16) -> (ResultAgentActionPage) query;
 }

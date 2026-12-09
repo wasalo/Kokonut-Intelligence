@@ -9,6 +9,56 @@
 import { IDL } from '@icp-sdk/core/candid';
 
 export const idlFactory = ({ IDL }) => {
+  const AgentProvenance = IDL.Record({
+    'originating_workflow' : IDL.Text,
+    'task_id' : IDL.Text,
+    'source_records' : IDL.Vec(IDL.Text),
+    'agent_identity' : IDL.Principal,
+    'snapshot_digest' : IDL.Text,
+    'source_version' : IDL.Nat32,
+    'created_at_ns' : IDL.Nat64,
+  });
+  const AgentTaskStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Accepted' : IDL.Null,
+    'Submitted' : IDL.Null,
+  });
+  const AgentDraftOutput = IDL.Record({
+    'title' : IDL.Text,
+    'body' : IDL.Text,
+  });
+  const AgentHumanReview = IDL.Record({
+    'actor' : IDL.Principal,
+    'timestamp_ns' : IDL.Nat64,
+    'accepted' : IDL.Bool,
+    'reason' : IDL.Text,
+  });
+  const AgentTask = IDL.Record({
+    'provenance' : AgentProvenance,
+    'originating_workflow' : IDL.Text,
+    'status' : AgentTaskStatus,
+    'output' : AgentDraftOutput,
+    'task_id' : IDL.Text,
+    'agent_identity' : IDL.Principal,
+    'output_digest' : IDL.Text,
+    'updated_at_ns' : IDL.Nat64,
+    'human_review' : IDL.Opt(AgentHumanReview),
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'task_definition' : IDL.Text,
+    'input_digest' : IDL.Text,
+  });
+  const CoreError = IDL.Variant({
+    'UnsupportedRecordVersion' : IDL.Nat16,
+    'InvalidInput' : IDL.Text,
+    'NotFound' : IDL.Null,
+    'AlreadyExists' : IDL.Null,
+    'IdempotencyConflict' : IDL.Null,
+    'StorageError' : IDL.Null,
+    'AnonymousCaller' : IDL.Null,
+  });
+  const ResultAgentTask = IDL.Variant({ 'Ok' : AgentTask, 'Err' : CoreError });
   const AssignmentStatus = IDL.Variant({
     'Ended' : IDL.Null,
     'Active' : IDL.Null,
@@ -41,15 +91,6 @@ export const idlFactory = ({ IDL }) => {
     'recusal_status' : RecusalStatus,
     'created_at_ns' : IDL.Nat64,
     'assigned_by' : IDL.Principal,
-  });
-  const CoreError = IDL.Variant({
-    'UnsupportedRecordVersion' : IDL.Nat16,
-    'InvalidInput' : IDL.Text,
-    'NotFound' : IDL.Null,
-    'AlreadyExists' : IDL.Null,
-    'IdempotencyConflict' : IDL.Null,
-    'StorageError' : IDL.Null,
-    'AnonymousCaller' : IDL.Null,
   });
   const ResultAssignment = IDL.Variant({
     'Ok' : Assignment,
@@ -871,6 +912,32 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : VetKeyPolicyView,
     'Err' : CoreError,
   });
+  const AgentActionType = IDL.Variant({
+    'DraftGenerated' : IDL.Null,
+    'HumanRejected' : IDL.Null,
+    'HumanAccepted' : IDL.Null,
+    'TaskCreated' : IDL.Null,
+    'Submitted' : IDL.Null,
+  });
+  const AgentAction = IDL.Record({
+    'actor' : IDL.Principal,
+    'task_id' : IDL.Text,
+    'occurred_at_ns' : IDL.Nat64,
+    'kind' : AgentActionType,
+    'output_digest' : IDL.Opt(IDL.Text),
+    'action_key' : IDL.Text,
+    'input_digest' : IDL.Opt(IDL.Text),
+    'reason' : IDL.Opt(IDL.Text),
+  });
+  const AgentActionPage = IDL.Record({
+    'next_after_action_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(AgentAction),
+  });
+  const ResultAgentActionPage = IDL.Variant({
+    'Ok' : AgentActionPage,
+    'Err' : CoreError,
+  });
   const AgentDelegationPage = IDL.Record({
     'scanned' : IDL.Nat32,
     'entries' : IDL.Vec(AgentDelegation),
@@ -878,6 +945,15 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultAgentDelegationPage = IDL.Variant({
     'Ok' : AgentDelegationPage,
+    'Err' : CoreError,
+  });
+  const AgentTaskPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(AgentTask),
+    'next_after_task_id' : IDL.Opt(IDL.Text),
+  });
+  const ResultAgentTaskPage = IDL.Variant({
+    'Ok' : AgentTaskPage,
     'Err' : CoreError,
   });
   const AgentRegistrationPage = IDL.Record({
@@ -1216,6 +1292,11 @@ export const idlFactory = ({ IDL }) => {
   });
   
   return IDL.Service({
+    'accept_agent_task' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultAgentTask],
+        [],
+      ),
     'activate_governance_assignment' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultAssignment],
@@ -1260,6 +1341,11 @@ export const idlFactory = ({ IDL }) => {
     'configure_vetkey_policy' : IDL.Func(
         [VetKeyConfig],
         [ResultVetKeyConfig],
+        [],
+      ),
+    'create_agent_task' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultAgentTask],
         [],
       ),
     'create_encrypted_observation' : IDL.Func(
@@ -1361,6 +1447,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultAgentRegistration],
         ['query'],
       ),
+    'get_agent_task' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultAgentTask],
+        ['query'],
+      ),
     'get_attestation_chain_config' : IDL.Func(
         [],
         [ResultAttestationChainConfig],
@@ -1460,9 +1551,19 @@ export const idlFactory = ({ IDL }) => {
         [ResultProposal],
         [],
       ),
+    'list_agent_actions' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultAgentActionPage],
+        ['query'],
+      ),
     'list_agent_delegations' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultAgentDelegationPage],
+        ['query'],
+      ),
+    'list_agent_tasks' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultAgentTaskPage],
         ['query'],
       ),
     'list_agents' : IDL.Func(
@@ -1635,6 +1736,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultMetricDefinition],
         [],
       ),
+    'reject_agent_task' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultAgentTask],
+        [],
+      ),
     'reject_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
@@ -1701,6 +1807,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),
+    'submit_agent_task' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultAgentTask],
+        [],
+      ),
     'submit_attestation_intent' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultAttestationSubmission],
