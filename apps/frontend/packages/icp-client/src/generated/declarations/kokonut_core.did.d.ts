@@ -10,6 +10,31 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export type AdapterDeliveryState = { 'PermanentFailure' : null } |
+  { 'RequiresHuman' : null } |
+  { 'Poisoned' : null } |
+  { 'Confirmed' : null } |
+  { 'Unknown' : null } |
+  { 'RetryableFailure' : null };
+export type AdapterKind = { 'GovernanceNotification' : null } |
+  { 'GovernanceExternalAction' : null };
+export interface AdapterRecord {
+  'tenant_scope' : string,
+  'failure_reason' : [] | [string],
+  'reconciliation_result' : ReconciliationResult,
+  'adapter_kind' : AdapterKind,
+  'external_reference' : [] | [string],
+  'requested_action' : string,
+  'confirmation_digest' : [] | [string],
+  'source_version' : number,
+  'schema_version' : number,
+  'human_disposition' : HumanDisposition,
+  'delivery_state' : AdapterDeliveryState,
+  'event_id' : string,
+  'payload_digest' : string,
+  'source_record' : string,
+  'idempotency_key' : string,
+}
 export interface Assignment {
   'status' : AssignmentStatus,
   'principal' : Principal,
@@ -368,6 +393,13 @@ export interface GovernanceWorkflowScheduleInput {
   'run_id' : string,
   'definition_id' : string,
 }
+export type HumanDisposition = { 'HumanIntervention' : null } |
+  { 'PendingReview' : null } |
+  { 'Rejected' : null } |
+  { 'Required' : null } |
+  { 'ApprovedReplay' : null } |
+  { 'NotRequired' : null } |
+  { 'Discarded' : null };
 export interface Lease {
   'token' : string,
   'owner' : string,
@@ -753,6 +785,13 @@ export interface PublicObservation {
   'organization_id' : string,
   'public_summary' : string,
 }
+export type ReconciliationResult = { 'RequiresHuman' : null } |
+  { 'Confirmed' : null } |
+  { 'NotFound' : null } |
+  { 'Rejected' : null } |
+  { 'Unknown' : null } |
+  { 'NotRequired' : null } |
+  { 'Conflict' : null };
 export interface RecoveryPolicy {
   'configured_by' : Principal,
   'recovery_principal' : Principal,
@@ -873,6 +912,8 @@ export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
   { 'Err' : CoreError };
+export type ResultWorkflowAdapterDispatch = { 'Ok' : WorkflowAdapterDispatch } |
+  { 'Err' : CoreError };
 export type ResultWorkflowOutboxPage = { 'Ok' : WorkflowOutboxPage } |
   { 'Err' : CoreError };
 export type ResultWorkflowRun = { 'Ok' : WorkflowRun } |
@@ -982,6 +1023,11 @@ export interface VetKeyPolicyView {
 export interface VetKeyUsage {
   'cycles_reserved' : bigint,
   'window_started_at_ns' : bigint,
+}
+export interface WorkflowAdapterDispatch {
+  'outbox_event' : OutboxEvent,
+  'adapter_record' : AdapterRecord,
+  'event_id' : string,
 }
 export interface WorkflowOutboxPage {
   'next_after_event_id' : [] | [string],
@@ -1095,6 +1141,10 @@ export interface _SERVICE {
   'discard_workflow_outbox_event' : ActorMethod<
     [string, string, string, string],
     ResultOutboxEvent
+  >,
+  'dispatch_workflow_outbox_once' : ActorMethod<
+    [string, string, string, bigint],
+    ResultWorkflowAdapterDispatch
   >,
   'get_attestation_chain_config' : ActorMethod<
     [],

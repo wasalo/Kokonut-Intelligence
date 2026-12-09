@@ -589,6 +589,62 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : OutboxEvent,
     'Err' : CoreError,
   });
+  const ReconciliationResult = IDL.Variant({
+    'RequiresHuman' : IDL.Null,
+    'Confirmed' : IDL.Null,
+    'NotFound' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Unknown' : IDL.Null,
+    'NotRequired' : IDL.Null,
+    'Conflict' : IDL.Null,
+  });
+  const AdapterKind = IDL.Variant({
+    'GovernanceNotification' : IDL.Null,
+    'GovernanceExternalAction' : IDL.Null,
+  });
+  const HumanDisposition = IDL.Variant({
+    'HumanIntervention' : IDL.Null,
+    'PendingReview' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Required' : IDL.Null,
+    'ApprovedReplay' : IDL.Null,
+    'NotRequired' : IDL.Null,
+    'Discarded' : IDL.Null,
+  });
+  const AdapterDeliveryState = IDL.Variant({
+    'PermanentFailure' : IDL.Null,
+    'RequiresHuman' : IDL.Null,
+    'Poisoned' : IDL.Null,
+    'Confirmed' : IDL.Null,
+    'Unknown' : IDL.Null,
+    'RetryableFailure' : IDL.Null,
+  });
+  const AdapterRecord = IDL.Record({
+    'tenant_scope' : IDL.Text,
+    'failure_reason' : IDL.Opt(IDL.Text),
+    'reconciliation_result' : ReconciliationResult,
+    'adapter_kind' : AdapterKind,
+    'external_reference' : IDL.Opt(IDL.Text),
+    'requested_action' : IDL.Text,
+    'confirmation_digest' : IDL.Opt(IDL.Text),
+    'source_version' : IDL.Nat32,
+    'schema_version' : IDL.Nat16,
+    'human_disposition' : HumanDisposition,
+    'delivery_state' : AdapterDeliveryState,
+    'event_id' : IDL.Text,
+    'payload_digest' : IDL.Text,
+    'source_record' : IDL.Text,
+    'idempotency_key' : IDL.Text,
+  });
+  const WorkflowAdapterDispatch = IDL.Record({
+    'outbox_event' : OutboxEvent,
+    'adapter_record' : AdapterRecord,
+    'event_id' : IDL.Text,
+  });
+  const ResultWorkflowAdapterDispatch = IDL.Variant({
+    'Ok' : WorkflowAdapterDispatch,
+    'Err' : CoreError,
+  });
   const AttestationSignerView = IDL.Record({
     'public_key' : IDL.Vec(IDL.Nat8),
     'derivation_path' : IDL.Vec(IDL.Vec(IDL.Nat8)),
@@ -1203,6 +1259,11 @@ export const idlFactory = ({ IDL }) => {
     'discard_workflow_outbox_event' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultOutboxEvent],
+        [],
+      ),
+    'dispatch_workflow_outbox_once' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Nat64],
+        [ResultWorkflowAdapterDispatch],
         [],
       ),
     'get_attestation_chain_config' : IDL.Func(
