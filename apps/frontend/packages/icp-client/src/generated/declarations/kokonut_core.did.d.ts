@@ -916,6 +916,7 @@ export interface MetricValuePage {
   'entries' : Array<MetricValue>,
 }
 export type MetricValueStatus = { 'Draft' : null } |
+  { 'Rejected' : null } |
   { 'Verified' : null };
 export type ObjectionStatus = { 'Open' : null } |
   { 'Withdrawn' : null } |
@@ -1950,6 +1951,10 @@ export interface _SERVICE {
   'reject_harvest' : ActorMethod<
     [string, string, string, string],
     ResultHarvest
+  >,
+  'reject_metric_value' : ActorMethod<
+    [string, string, string, string],
+    ResultMetricValue
   >,
   'reject_observation' : ActorMethod<
     [string, string, string, string],

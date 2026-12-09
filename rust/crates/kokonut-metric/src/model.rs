@@ -16,12 +16,15 @@ pub const MAX_SOURCE_ID_BYTES: usize = 128;
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricUnit {
     Percent,
+    /// Stock or stock-change per hectare; repository legacy unit `tonnes_per_ha`.
+    TonnesPerHectare,
 }
 
 impl MetricUnit {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Percent => "percent",
+            Self::TonnesPerHectare => "tonnes_per_ha",
         }
     }
 }
@@ -30,6 +33,9 @@ impl MetricUnit {
 pub enum FormulaId {
     LossRatePct,
     FirstTimeThroughYieldPct,
+    /// Repository `soil_carbon_delta`, v1:
+    /// `after_measurement.carbon_tonnes_per_ha - baseline.carbon_tonnes_per_ha`.
+    SoilCarbonDelta,
 }
 
 impl FormulaId {
@@ -37,6 +43,7 @@ impl FormulaId {
         match self {
             Self::LossRatePct => "loss_rate_pct",
             Self::FirstTimeThroughYieldPct => "first_time_through_yield_pct",
+            Self::SoilCarbonDelta => "soil_carbon_delta",
         }
     }
 }
@@ -123,6 +130,16 @@ pub struct LossRateInput {
     pub net_harvest: u64,
 }
 
+/// Inputs are integer `i64` in `10^scale` minor units (scale=4 for
+/// `soil_carbon_delta` in legacy `carbon_tonnes_per_ha NUMERIC(10,4)`).
+/// `after_scaled - baseline_scaled`, checked; no floating point; no implicit
+/// conversion; no invented numeric policy.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SoilCarbonDeltaInput {
+    pub baseline_scaled: i64,
+    pub after_scaled: i64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct FirstTimeThroughYieldInput {
     pub published: u64,
@@ -133,6 +150,7 @@ pub struct FirstTimeThroughYieldInput {
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
     FirstTimeThroughYield(FirstTimeThroughYieldInput),
+    SoilCarbonDelta(SoilCarbonDeltaInput),
 }
 
 impl MetricInputPayload {
@@ -140,6 +158,7 @@ impl MetricInputPayload {
         match self {
             Self::LossRate(_) => FormulaId::LossRatePct,
             Self::FirstTimeThroughYield(_) => FormulaId::FirstTimeThroughYieldPct,
+            Self::SoilCarbonDelta(_) => FormulaId::SoilCarbonDelta,
         }
     }
 }
@@ -179,6 +198,7 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::SoilCarbonDelta(_) => {}
         }
         Ok(())
     }
@@ -216,6 +236,16 @@ impl MetricInput {
                 input.insert(
                     "published_without_rejection",
                     Value::String(value.published_without_rejection.to_string()),
+                );
+            }
+            MetricInputPayload::SoilCarbonDelta(value) => {
+                input.insert(
+                    "baseline_scaled",
+                    Value::String(value.baseline_scaled.to_string()),
+                );
+                input.insert(
+                    "after_scaled",
+                    Value::String(value.after_scaled.to_string()),
                 );
             }
         }

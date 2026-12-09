@@ -388,6 +388,7 @@ export const idlFactory = ({ IDL }) => {
   });
   const MetricValueStatus = IDL.Variant({
     'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
     'Verified' : IDL.Null,
   });
   const MetricUnit = IDL.Variant({ 'Percent' : IDL.Null });
@@ -2260,6 +2261,11 @@ export const idlFactory = ({ IDL }) => {
     'reject_harvest' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultHarvest],
+        [],
+      ),
+    'reject_metric_value' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultMetricValue],
         [],
       ),
     'reject_observation' : IDL.Func(

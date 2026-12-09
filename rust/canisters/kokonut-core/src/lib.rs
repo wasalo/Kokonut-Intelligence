@@ -311,6 +311,9 @@ pub struct VetKeyPolicyView {
 pub enum MetricValueStatus {
     Draft,
     Verified,
+    /// Append-only rejection; no hidden renumber/rewrite; rework requires a
+    /// fresh `compute_metric`, not reopening this value.
+    Rejected,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -10204,6 +10207,72 @@ fn verify_metric_value(
         "metric_budget verify instructions={}",
         ic_cdk::api::performance_counter(0).saturating_sub(budget_instructions)
     );
+    Ok(metric_value)
+}
+
+#[update]
+fn reject_metric_value(
+    organization_id: String,
+    value_id: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<MetricValue> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let reason = validate_review_reason(&reason)
+        .map_err(|error| CoreError::InvalidInput(error.message()))?;
+    let organization = load_organization(&organization_id)?;
+    let membership = load_membership(&organization_id, caller)?;
+    if !may_review_evidence(caller, &organization, membership.as_ref()) {
+        return Err(CoreError::NotFound);
+    }
+    let mut metric_value = load_metric_value(&organization_id, &value_id)?;
+    if metric_value.computed_by == caller {
+        return Err(CoreError::InvalidInput(
+            "the computer cannot reject its own metric value".to_owned(),
+        ));
+    }
+    let receipt_key = receipt_key("metric_reject", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: MetricReviewReceipt = decode(&bytes.0)?;
+        if receipt.value_id != value_id || receipt.reason != reason {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(metric_value);
+    }
+    if metric_value.status != MetricValueStatus::Draft {
+        return Err(CoreError::InvalidInput(
+            "metric value is no longer Draft".to_owned(),
+        ));
+    }
+    let now = api::time();
+    metric_value.status = MetricValueStatus::Rejected;
+    metric_value.reviewed_by = Some(caller);
+    metric_value.reviewed_at_ns = Some(now);
+    metric_value.review_reason = Some(reason.clone());
+    let value_bytes = encode_record(&metric_value)?;
+    let receipt_bytes = encode_record(&MetricReviewReceipt {
+        value_id: value_id.clone(),
+        reason,
+    })?;
+    METRIC_VALUES.with(|values| {
+        values.borrow_mut().insert(
+            metric_value_key(&organization_id, &value_id),
+            StableBytes(value_bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "metric_rejected",
+        AuditSubject::metric_value(metric_value_key(&organization_id, &value_id)),
+        now,
+    )?;
     Ok(metric_value)
 }
 

@@ -15095,3 +15095,195 @@ fn phase5_budget_probe() {
         "no phase5 budget logs; build wasm with `--features budget-instrumentation`"
     );
 }
+
+#[test]
+fn soil_carbon_delta_metric_draft_verify_reject_replay_period_evidence_and_independent_review() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"soil-carbon-metric",
+        "Kokonut Adelphi",
+        "soil-carbon-metric",
+    );
+    let member = user(b"soil-carbon-reviewer");
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization.id.clone(),
+            member,
+            MembershipRole::Member,
+            format!("soil-reviewer-{}", organization.id),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let controller = set_test_controller(&pic, canister, b"soil-carbon-controller");
+    register_metric_definition(
+        &pic,
+        canister,
+        controller,
+        MetricDefinition {
+            metric_key: "soil_carbon_delta".to_owned(),
+            version: 1,
+            formula: FormulaId::SoilCarbonDelta,
+            display_name: "Soil Carbon Delta".to_owned(),
+            unit: MetricUnit::TonnesPerHectare,
+            scale: 4,
+            active: true,
+        },
+    )
+    .unwrap();
+
+    let request = MetricComputationRequest {
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        metric_key: "soil_carbon_delta".to_owned(),
+        formula_version: 1,
+        period_start_ns: Some(1),
+        period_end_ns: Some(2),
+        input: MetricInput {
+            payload: MetricInputPayload::SoilCarbonDelta(
+                kokonut_metric::model::SoilCarbonDeltaInput {
+                    baseline_scaled: 10_000,
+                    after_scaled: 11_250,
+                },
+            ),
+            source_records: vec![
+                SourceRecordRef {
+                    kind: "soil_carbon_measurement".to_owned(),
+                    id: "baseline-1".to_owned(),
+                },
+                SourceRecordRef {
+                    kind: "soil_carbon_measurement".to_owned(),
+                    id: "after-1".to_owned(),
+                },
+            ],
+        },
+        public_consent: true,
+        public_summary: Some("Soil carbon changed.".to_owned()),
+    };
+    let idem = format!("soil-carbon-{}", organization.id);
+    let value = compute_metric(&pic, canister, owner, request.clone(), &idem).unwrap();
+    assert_eq!(value.metric_key, "soil_carbon_delta");
+    assert_eq!(value.value, Some(1_250));
+    assert_eq!(value.scale, 4);
+    assert_eq!(value.unit, MetricUnit::TonnesPerHectare);
+    assert_eq!(value.status, MetricValueStatus::Draft);
+    assert_eq!(value.reviewed_by, None);
+    assert_eq!(value.period_start_ns, Some(1));
+    assert_eq!(value.period_end_ns, Some(2));
+    assert!(value.public_consent);
+    assert!(!value.input_digest.is_empty());
+    let replay = compute_metric(&pic, canister, owner, request.clone(), &idem).unwrap();
+    assert_eq!(replay, value);
+    let mut changed = request.clone();
+    changed.public_summary = Some("changed".to_owned());
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &idem).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<MetricValue>>(
+            &pic,
+            canister,
+            owner,
+            "verify_metric_value",
+            encode_args((
+                organization.id.clone(),
+                value.id.clone(),
+                "self".to_owned(),
+                format!("self-verify-{}", organization.id)
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verify_key = format!("verify-{}", organization.id);
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &value.id,
+        "independently checked",
+        &verify_key,
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let verify_replay = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &value.id,
+        "independently checked",
+        &verify_key,
+    )
+    .unwrap();
+    assert_eq!(verify_replay.status, MetricValueStatus::Verified);
+    let rejected_value = compute_metric(
+        &pic,
+        canister,
+        owner,
+        request,
+        &format!("soil-rejected-{}", organization.id),
+    )
+    .unwrap();
+    let reject_key = format!("reject-{}", organization.id);
+    let reject_args = (
+        organization.id.clone(),
+        rejected_value.id.clone(),
+        "not independently supported".to_owned(),
+        reject_key.clone(),
+    );
+    let rejected = update::<ApiResult<MetricValue>>(
+        &pic,
+        canister,
+        member,
+        "reject_metric_value",
+        encode_args(reject_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(rejected.status, MetricValueStatus::Rejected);
+    assert_eq!(rejected.reviewed_by, Some(member));
+    assert_eq!(
+        rejected.review_reason.as_deref(),
+        Some("not independently supported")
+    );
+    let rejected_replay = update::<ApiResult<MetricValue>>(
+        &pic,
+        canister,
+        member,
+        "reject_metric_value",
+        encode_args(reject_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(rejected_replay.status, MetricValueStatus::Rejected);
+    let mut changed_reject = reject_args.clone();
+    changed_reject.2 = "changed".to_owned();
+    assert_eq!(
+        update::<ApiResult<MetricValue>>(
+            &pic,
+            canister,
+            member,
+            "reject_metric_value",
+            encode_args(changed_reject).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let _ = query::<ApiResult<kokonut_core::PublicMetricValue>>(
+        &pic,
+        canister,
+        member,
+        "get_public_metric_value",
+        encode_args((organization.id.clone(), rejected_value.id.clone())).unwrap(),
+    )
+    .unwrap_err();
+}
