@@ -1754,6 +1754,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-true-cost"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "serde",
+]
+
+[[package]]
 name = "kokonut-workflow"
 version = "0.1.0"
 dependencies = [
