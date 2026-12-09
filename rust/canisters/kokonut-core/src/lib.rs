@@ -1322,6 +1322,27 @@ where
     })
 }
 
+#[cfg(feature = "budget-instrumentation")]
+fn phase5_budget(label: &str, instructions_before: u64, stable_pages_before: u64) {
+    let instructions_after = api::instruction_counter();
+    let stable_pages_after = ic_cdk::stable::stable_size();
+    log(format!(
+        "phase5_budget label={label} instructions={} stable_pages_before={stable_pages_before} stable_pages_after={stable_pages_after} stable_pages_delta={}",
+        instructions_after.saturating_sub(instructions_before),
+        stable_pages_after.saturating_sub(stable_pages_before),
+    ));
+}
+
+#[cfg(feature = "budget-instrumentation")]
+fn phase5_instructions_before() -> u64 {
+    api::instruction_counter()
+}
+
+#[cfg(feature = "budget-instrumentation")]
+fn phase5_stable_pages_before() -> u64 {
+    ic_cdk::stable::stable_size()
+}
+
 fn event_concerns_organization(
     event: &kokonut_identity::AuditEvent,
     organization_id: &str,
@@ -3182,6 +3203,10 @@ fn list_governance_proposals(
     after_proposal_key: Option<String>,
     limit: Option<u16>,
 ) -> ApiResult<GovernanceProposalPage> {
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_instr_before = phase5_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_stable_before = phase5_stable_pages_before();
     let caller = authenticated_caller()?;
     let organization = load_organization(&organization_id)?;
     let membership = load_membership(&organization_id, caller)?;
@@ -3215,6 +3240,12 @@ fn list_governance_proposals(
     } else {
         None
     };
+    #[cfg(feature = "budget-instrumentation")]
+    phase5_budget(
+        "governance_list",
+        __phase5_instr_before,
+        __phase5_stable_before,
+    );
     Ok(GovernanceProposalPage {
         entries,
         next_after_proposal_key,
@@ -3360,6 +3391,10 @@ fn approve_governance_proposal(
     evidence: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<Proposal> {
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_instr_before = phase5_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_stable_before = phase5_stable_pages_before();
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
     let organization = load_organization(&organization_id)?;
@@ -3431,6 +3466,12 @@ fn approve_governance_proposal(
         evidence,
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase5_budget(
+        "governance_transition_approved",
+        __phase5_instr_before,
+        __phase5_stable_before,
+    );
     Ok(result)
 }
 
@@ -4609,8 +4650,18 @@ pub fn rearm_workflow_timer() {
 /// `post_upgrade`: reconstruct timers + bounded missed-work sweep from
 /// persisted schedules; nothing depends on timer registration surviving.
 pub fn recover_workflow_timers() {
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_instr_before = phase5_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_stable_before = phase5_stable_pages_before();
     process_due_workflow_schedules();
     rearm_workflow_timer();
+    #[cfg(feature = "budget-instrumentation")]
+    phase5_budget(
+        "timer_recovery",
+        __phase5_instr_before,
+        __phase5_stable_before,
+    );
 }
 
 /// Atomically append a governance notification / external-action intent.
@@ -5149,6 +5200,10 @@ fn replay_workflow_outbox_event(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_instr_before = phase5_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_stable_before = phase5_stable_pages_before();
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
     let organization = load_organization(&organization_id)?;
@@ -5194,6 +5249,12 @@ fn replay_workflow_outbox_event(
     )?;
     // Re-arm in case schedules/outbox recovery needs it; no external effect.
     rearm_workflow_timer();
+    #[cfg(feature = "budget-instrumentation")]
+    phase5_budget(
+        "outbox_replay",
+        __phase5_instr_before,
+        __phase5_stable_before,
+    );
     Ok(result)
 }
 
@@ -6078,9 +6139,7 @@ fn append_agent_action(
     record_audit(
         actor,
         kind.as_str(),
-        AuditSubject::agent_delegation(format!(
-            "{organization_id}/agent_task/{task_id}/{sequence}"
-        )),
+        AuditSubject::agent_action(format!("{organization_id}/agent_task/{task_id}/{sequence}")),
         occurred_at_ns,
     )?;
     Ok(())
@@ -6108,6 +6167,10 @@ fn create_agent_task(
     originating_workflow: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_agent::AgentTask> {
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_instr_before = phase5_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let __phase5_stable_before = phase5_stable_pages_before();
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
     let organization = load_organization(&organization_id)?; // org scope check
@@ -6237,9 +6300,11 @@ fn create_agent_task(
     record_audit(
         caller,
         "agent_task_created",
-        AuditSubject::agent_delegation(format!("{organization_id}/agent_task/{task_id}")),
+        AuditSubject::agent_task(format!("{organization_id}/agent_task/{task_id}")),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase5_budget("agent_task", __phase5_instr_before, __phase5_stable_before);
     Ok(task)
 }
 

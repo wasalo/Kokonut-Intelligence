@@ -233,7 +233,8 @@ restrict agents to deterministic local draft/submit tasks behind human gates.
 The plan starts stable IDs at 32, separates authorization, storage, timer
 recovery, outbox and agent execution into small PRs, and keeps Baal writes,
 live notifications, model providers, production deployment and autonomous
-agent action out of scope.
+agent action out of scope. PR15 execution + storage evidence:
+[phase-5-budgets](phase-5-budgets.md).
 
 ## Test coverage
 
