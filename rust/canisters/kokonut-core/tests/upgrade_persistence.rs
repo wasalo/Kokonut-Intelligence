@@ -14183,3 +14183,723 @@ fn agent_capability_vocabulary_is_closed_and_has_no_forbidden_or_secret_powers()
     let manifest = agent_manifest(vec![AgentCapability::GovernanceDraft]);
     assert!(manifest.clone().checked().is_ok());
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #13: supervised agent tasks, actions + human gates.
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::too_many_arguments)]
+fn create_agent_task(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    task_id: &str,
+    task_definition: &str,
+    originating_workflow: &str,
+    key: &str,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        task_id.to_owned(),
+        task_definition.to_owned(),
+        originating_workflow.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<kokonut_agent::AgentTask>>(
+        pic,
+        canister,
+        caller,
+        "create_agent_task",
+        payload,
+    )
+}
+
+fn submit_agent_task(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    task_id: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        task_id.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<kokonut_agent::AgentTask>>(
+        pic,
+        canister,
+        caller,
+        "submit_agent_task",
+        payload,
+    )
+}
+
+fn accept_agent_task(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    task_id: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        task_id.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<kokonut_agent::AgentTask>>(
+        pic,
+        canister,
+        caller,
+        "accept_agent_task",
+        payload,
+    )
+}
+
+fn reject_agent_task(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    task_id: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<kokonut_agent::AgentTask> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        task_id.to_owned(),
+        reason.to_owned(),
+        key.to_owned(),
+    ))
+    .unwrap();
+    update::<ApiResult<kokonut_agent::AgentTask>>(
+        pic,
+        canister,
+        caller,
+        "reject_agent_task",
+        payload,
+    )
+}
+
+fn list_agent_actions(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    organization_id: &str,
+    task_id: &str,
+) -> ApiResult<kokonut_core::AgentActionPage> {
+    let payload = encode_args((
+        organization_id.to_owned(),
+        task_id.to_owned(),
+        None::<String>,
+        None::<u16>,
+    ))
+    .unwrap();
+    query::<ApiResult<kokonut_core::AgentActionPage>>(
+        pic,
+        canister,
+        caller,
+        "list_agent_actions",
+        payload,
+    )
+}
+
+fn setup_agent_task_org(
+    pic: &PocketIc,
+    canister: Principal,
+    tag: &[u8],
+    key_tag: &str,
+) -> (Principal, Organization, Principal, String) {
+    let alice = user(tag);
+    create_profile(pic, canister, alice);
+    let organization =
+        create_organization(pic, canister, alice, "Adelphi", &format!("{key_tag}-org"))
+            .expect("org");
+    let organization_id = organization.id.clone();
+
+    let agent_principal = user(format!("{key_tag}-agent").as_bytes());
+    let controller = alice;
+    register_agent(
+        pic,
+        canister,
+        controller,
+        agent_principal,
+        agent_manifest(vec![
+            AgentCapability::GovernanceSnapshotRead,
+            AgentCapability::GovernanceDraft,
+            AgentCapability::GovernanceDraftSubmit,
+        ]),
+        &format!("{key_tag}-agent-reg"),
+    )
+    .expect("register agent");
+
+    let expires_at_ns = workflow_now_ns(pic) + 600_000_000_000;
+    delegate_agent_capabilities(
+        pic,
+        canister,
+        alice,
+        &organization_id,
+        &format!("{key_tag}-delegation"),
+        agent_principal,
+        vec![
+            AgentCapability::GovernanceSnapshotRead,
+            AgentCapability::GovernanceDraft,
+            AgentCapability::GovernanceDraftSubmit,
+        ],
+        expires_at_ns,
+        &format!("{key_tag}-agent-deleg"),
+    )
+    .expect("delegate");
+    (alice, organization, agent_principal, organization_id)
+}
+
+#[test]
+fn agent_task_deterministic_draft_provenance_digests_status_transitions_and_append_only_actions() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, _organization, agent_principal, organization_id) =
+        setup_agent_task_org(&pic, canister, b"agent-task-a", "agent-task");
+
+    // Add a governance circle for authorized snapshot content.
+    create_governance_circle(
+        &pic,
+        canister,
+        alice,
+        gov_circle_input(&organization_id, "agri-circle"),
+        "agent-task-circle",
+    )
+    .expect("circle");
+
+    let task_id = "task-0001";
+    let created = create_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "Draft a concise clarifying proposal for circle purpose.",
+        "governance_tension_review",
+        "agent-task-create-k1",
+    )
+    .expect("create agent task");
+    assert_eq!(created.task_id, task_id);
+    assert_eq!(created.organization_id, organization_id);
+    assert_eq!(created.agent_identity, agent_principal);
+    assert_eq!(created.originating_workflow, "governance_tension_review");
+    assert_eq!(created.status, kokonut_agent::AgentTaskStatus::Draft);
+    assert!(!created.input_digest.is_empty());
+    assert!(!created.output_digest.is_empty());
+    assert!(created.output.title.contains("Draft for"));
+    assert!(created.output.body.contains("Deterministic local draft"));
+    assert!(created
+        .output
+        .body
+        .contains("No external model or live external effect."));
+    assert!(created.output.body.len() <= kokonut_workflow::MAX_REASON_BYTES);
+    assert_eq!(created.provenance.task_id, task_id);
+    assert_eq!(created.provenance.agent_identity, agent_principal);
+    assert_eq!(
+        created.provenance.originating_workflow,
+        "governance_tension_review"
+    );
+    assert!(!created.provenance.source_records.is_empty());
+    assert!(created
+        .provenance
+        .source_records
+        .iter()
+        .any(|record| record.contains("agri-circle")));
+    assert!(!created.provenance.snapshot_digest.is_empty());
+    assert_eq!(created.provenance.source_version, 1);
+    assert_eq!(created.human_review, None);
+    assert_eq!(created.created_at_ns, created.updated_at_ns);
+
+    // Replay + changed conflict + existing.
+    let replay = create_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "Draft a concise clarifying proposal for circle purpose.",
+        "governance_tension_review",
+        "agent-task-create-k1",
+    )
+    .expect("replay");
+    assert_eq!(replay, created);
+    let changed = create_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "changed",
+        "governance_tension_review",
+        "agent-task-create-k1",
+    );
+    assert_refused(
+        changed,
+        CoreError::IdempotencyConflict,
+        "changed replay conflicts",
+    );
+    assert_refused(
+        create_agent_task(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            task_id,
+            "Draft a concise clarifying proposal for circle purpose.",
+            "governance_tension_review",
+            "agent-task-create-k2",
+        ),
+        CoreError::AlreadyExists,
+        "existing task",
+    );
+
+    // Agent submits; human reviews. Human cannot reject after accept; accept
+    // requires reason + timestamp + actor + human + `ReviewGovernance`.
+    let submitted = submit_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "ready for human review",
+        "agent-task-submit-k1",
+    )
+    .expect("submit");
+    assert_eq!(submitted.status, kokonut_agent::AgentTaskStatus::Submitted);
+    assert_eq!(submitted.input_digest, created.input_digest);
+    assert_eq!(submitted.output_digest, created.output_digest);
+    let submitted_replay = submit_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "ready for human review",
+        "agent-task-submit-k1",
+    )
+    .expect("submit replay");
+    assert_eq!(submitted_replay, submitted);
+
+    // Agent can't accept/reject; member can read but human `ReviewGovernance`
+    // member can accept. Positive control member + negative agent.
+    let bob_member = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"agent-task-bob",
+        "agent-task-mem",
+        "grant",
+    );
+    assert_refused(
+        accept_agent_task(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            task_id,
+            "agent self approve",
+            "agent-task-accept-agent",
+        ),
+        CoreError::NotFound,
+        "agent can't accept",
+    );
+    let accepted = accept_agent_task(
+        &pic,
+        canister,
+        bob_member,
+        &organization_id,
+        task_id,
+        "draft is accurate + safe",
+        "agent-task-accept-k1",
+    )
+    .expect("human accepts");
+    assert_eq!(accepted.status, kokonut_agent::AgentTaskStatus::Accepted);
+    let review = accepted.human_review.as_ref().expect("human review");
+    assert!(review.accepted);
+    assert_eq!(review.actor, bob_member);
+    assert_eq!(review.reason, "draft is accurate + safe");
+    assert!(review.timestamp_ns > 0);
+
+    // Append-only actions incl. created + generated + submitted + accepted,
+    // `actor`,`reason`,`timestamp`, digests.
+    let actions =
+        list_agent_actions(&pic, canister, alice, &organization_id, task_id).expect("actions");
+    let kinds: Vec<String> = actions
+        .entries
+        .iter()
+        .map(|action| action.kind)
+        .map(|kind| match kind {
+            kokonut_agent::AgentActionType::TaskCreated => "task_created".to_owned(),
+            kokonut_agent::AgentActionType::DraftGenerated => "draft_generated".to_owned(),
+            kokonut_agent::AgentActionType::Submitted => "submitted".to_owned(),
+            kokonut_agent::AgentActionType::HumanAccepted => "human_accepted".to_owned(),
+            kokonut_agent::AgentActionType::HumanRejected => "human_rejected".to_owned(),
+        })
+        .collect();
+    assert!(kinds.contains(&"task_created".to_owned()));
+    assert!(kinds.contains(&"draft_generated".to_owned()));
+    assert!(kinds.contains(&"submitted".to_owned()));
+    assert!(kinds.contains(&"human_accepted".to_owned()));
+    let human_action = actions
+        .entries
+        .iter()
+        .find(|action| action.kind == kokonut_agent::AgentActionType::HumanAccepted)
+        .expect("human action");
+    assert_eq!(human_action.actor, bob_member);
+    assert_eq!(
+        human_action.reason.as_deref(),
+        Some("draft is accurate + safe")
+    );
+    assert!(human_action.occurred_at_ns > 0);
+    assert!(human_action.input_digest.is_some());
+    assert!(human_action.output_digest.is_some());
+}
+
+#[test]
+fn agent_task_human_reject_accept_denials_high_risk_and_scope() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (alice, _organization, agent_principal, organization_id) =
+        setup_agent_task_org(&pic, canister, b"agent-deny-a", "agent-deny");
+
+    // `rejected` human outcome separate test.
+    let task_id = "reject-task";
+    create_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "Draft something",
+        "wf",
+        "agent-deny-create",
+    )
+    .expect("create");
+    submit_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "ready",
+        "agent-deny-submit",
+    )
+    .expect("submit");
+
+    let rejected = reject_agent_task(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        task_id,
+        "not accurate",
+        "agent-deny-reject",
+    )
+    .expect("human rejects");
+    assert_eq!(rejected.status, kokonut_agent::AgentTaskStatus::Rejected);
+    let review = rejected.human_review.unwrap();
+    assert!(!review.accepted);
+    assert_eq!(review.actor, alice);
+    assert_eq!(review.reason, "not accurate");
+
+    // Fresh task for denials.
+    let task_id = "deny-task";
+    create_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "Draft something",
+        "wf",
+        "agent-deny-create2",
+    )
+    .expect("create");
+    submit_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        task_id,
+        "ready",
+        "agent-deny-submit2",
+    )
+    .expect("submit");
+
+    // No out-of-scope powers. Agent can't call governance approval, review,
+    // objection, implement, attestation, membership, workflow replay,
+    // payment/chain etc. We test representative high-risk canister calls.
+    let mut p_input = gov_proposal_input(&organization_id, "agent-high-risk-proposal");
+    p_input.required_reviews = Vec::new();
+    assert_refused(
+        create_governance_proposal(
+            &pic,
+            canister,
+            agent_principal,
+            p_input.clone(),
+            "agent-high-risk-create",
+        ),
+        CoreError::NotFound,
+        "agent can't create governance",
+    );
+    assert_refused(
+        create_governance_proposal(
+            &pic,
+            canister,
+            agent_principal,
+            p_input.clone(),
+            "agent-high-risk-create2",
+        ),
+        CoreError::NotFound,
+        "agent can't create governance 2",
+    );
+    // Agent can't `approve_governance_proposal`.
+    assert_refused(
+        approve_governance_proposal(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            "agent-high-risk-proposal",
+            "approve",
+            Vec::new(),
+            "agent-high-risk-approve",
+        ),
+        CoreError::NotFound,
+        "agent can't approve",
+    );
+    assert_refused(
+        record_governance_review(
+            &pic,
+            canister,
+            agent_principal,
+            gov_review_input(
+                &organization_id,
+                "agent-high-risk-proposal",
+                "agent-review",
+                ReviewType::Harm,
+            ),
+            "agent-high-risk-review",
+        ),
+        CoreError::NotFound,
+        "agent can't review",
+    );
+    assert_refused(
+        claim_workflow_outbox(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            "w",
+            "t",
+            1_000_000_000,
+            None,
+        ),
+        CoreError::NotFound,
+        "agent can't claim outbox",
+    );
+    assert_refused(
+        replay_workflow_outbox_event(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            "e",
+            "replay",
+            "agent-replay-key",
+        ),
+        CoreError::NotFound,
+        "agent can't replay",
+    );
+    assert_refused(
+        add_member(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            agent_principal,
+            MembershipRole::Member,
+            "agent-add-member-key",
+        ),
+        CoreError::NotFound,
+        "agent can't elevate membership",
+    );
+
+    // Cross-tenant + scope + inactive/revoked + expired delegation.
+    let _eve = user(b"agent-deny-eve");
+    create_profile(&pic, canister, _eve);
+    let _other =
+        create_organization(&pic, canister, _eve, "Kisumu", "agent-deny-org2").expect("other");
+    assert_refused(
+        create_agent_task(
+            &pic,
+            canister,
+            agent_principal,
+            &_other.id.clone(),
+            "x",
+            "x",
+            "x",
+            "agent-cross-tenant",
+        ),
+        CoreError::NotFound,
+        "cross-tenant denied",
+    );
+
+    // Revoke delegation -> canister capability check fails before next action.
+    revoke_agent_delegation(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "agent-deny-delegation",
+        "agent-revoke-deleg",
+    )
+    .expect("revoke");
+    let _ = create_agent_task; // silence in case
+    let new_task_attempt = create_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        "after-revoke",
+        "x",
+        "x",
+        "agent-after-revoke",
+    );
+    assert_refused(
+        new_task_attempt,
+        CoreError::NotFound,
+        "revocation checked before task",
+    );
+
+    // Re-register new agent for expiry check.
+    let agent2 = user(b"agent-deny-agent2");
+    register_agent(
+        &pic,
+        canister,
+        alice,
+        agent2,
+        agent_manifest(vec![
+            AgentCapability::GovernanceSnapshotRead,
+            AgentCapability::GovernanceDraft,
+            AgentCapability::GovernanceDraftSubmit,
+        ]),
+        "agent2-reg",
+    )
+    .expect("register2");
+    delegate_agent_capabilities(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        "agent2-delegation",
+        agent2,
+        vec![
+            AgentCapability::GovernanceSnapshotRead,
+            AgentCapability::GovernanceDraft,
+        ],
+        workflow_now_ns(&pic) + 1_000_000_000,
+        "agent2-deleg",
+    )
+    .expect("delegate2");
+    pic_advance(&pic, 1_100_000_000);
+    assert_refused(
+        create_agent_task(
+            &pic,
+            canister,
+            agent2,
+            &organization_id,
+            "expired-task",
+            "x",
+            "x",
+            "agent-expired",
+        ),
+        CoreError::NotFound,
+        "expiry checked before task",
+    );
+}
+
+#[test]
+fn agent_task_validation_limits_and_agent_output_cannot_mutate_governance() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (_alice, _organization, agent_principal, organization_id) =
+        setup_agent_task_org(&pic, canister, b"agent-val-a", "agent-val");
+
+    assert_invalid_input(
+        create_agent_task(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            "",
+            "x",
+            "wf",
+            "agent-val-k1",
+        ),
+        "empty task id",
+    );
+    assert_invalid_input(
+        create_agent_task(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            "t1",
+            "",
+            "wf",
+            "agent-val-k2",
+        ),
+        "empty task definition",
+    );
+    let too_long = "x".repeat(4_097);
+    assert_invalid_input(
+        create_agent_task(
+            &pic,
+            canister,
+            agent_principal,
+            &organization_id,
+            "t1",
+            &too_long,
+            "wf",
+            "agent-val-k3",
+        ),
+        "task definition bound",
+    );
+
+    // Output can't mutate governance records; `accept_agent_task` records
+    // review only. Snapshot unaffected.
+    let before_circles =
+        list_governance_circles(&pic, canister, _alice, &organization_id, None, None)
+            .expect("circles before");
+    let created = create_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &organization_id,
+        "no-mutate",
+        "Summarize; do not change.",
+        "wf",
+        "agent-val-k4",
+    )
+    .expect("create");
+    let _ = created;
+    let after_circles =
+        list_governance_circles(&pic, canister, _alice, &organization_id, None, None)
+            .expect("circles after");
+    assert_eq!(before_circles.entries, after_circles.entries);
+}

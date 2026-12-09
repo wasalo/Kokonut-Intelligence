@@ -655,3 +655,206 @@ mod tests {
         ));
     }
 }
+
+// ---------------------------------------------------------------------------
+// PR13: deterministic local agent tasks, actions + human gates.
+// ---------------------------------------------------------------------------
+
+/// Closed task outputs. `GovernanceDraft`, `Submitted` outputs only; no
+/// verification, publication, attestation, approval, payment, chain action,
+/// arbitrary tool result, external model output-as-authority. Bounded.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub enum AgentTaskStatus {
+    Draft,
+    Submitted,
+    Accepted,
+    Rejected,
+}
+
+impl AgentTaskStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Submitted => "submitted",
+            Self::Accepted => "accepted",
+            Self::Rejected => "rejected",
+        }
+    }
+}
+
+/// Bounded output of the deterministic local draft generator.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub struct AgentDraftOutput {
+    pub title: String,
+    pub body: String,
+}
+
+/// Bounded provenance. `input_digest`, `output_digest`, `source_records`,
+/// `snapshot_digest`, `task_id`, `agent_identity`, `originating_workflow`,
+/// `created_at_ns`, `source_version`.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub struct AgentProvenance {
+    pub task_id: String,
+    pub agent_identity: Principal,
+    pub originating_workflow: String,
+    pub source_records: Vec<String>,
+    pub source_version: u32,
+    pub snapshot_digest: String,
+    pub created_at_ns: u64,
+}
+
+/// A supervised agent task. `task_id`, `organization_id`, `agent_identity`
+/// (`agent_principal`), `task_definition`, `originating_workflow`, `status`,
+/// `input_digest`, `output_digest`, `output`, `provenance`, `created_at_ns`,
+/// `updated_at_ns`, human review.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub struct AgentTask {
+    pub task_id: String,
+    pub organization_id: String,
+    pub agent_identity: Principal,
+    pub task_definition: String,
+    pub originating_workflow: String,
+    pub status: AgentTaskStatus,
+    pub input_digest: String,
+    pub output_digest: String,
+    pub output: AgentDraftOutput,
+    pub provenance: AgentProvenance,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+    pub human_review: Option<AgentHumanReview>,
+}
+
+/// Human `ReviewGovernance` accept/reject; `actor`, `reason`, `timestamp`.
+/// Separate `ReviewGovernance`; human != agent; not `ManageGovernance`
+/// verification/publication.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub struct AgentHumanReview {
+    pub accepted: bool,
+    pub actor: Principal,
+    pub reason: String,
+    pub timestamp_ns: u64,
+}
+
+/// Closed append-only action kinds.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub enum AgentActionType {
+    TaskCreated,
+    DraftGenerated,
+    Submitted,
+    HumanAccepted,
+    HumanRejected,
+}
+
+impl AgentActionType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::TaskCreated => "task_created",
+            Self::DraftGenerated => "draft_generated",
+            Self::Submitted => "submitted",
+            Self::HumanAccepted => "human_accepted",
+            Self::HumanRejected => "human_rejected",
+        }
+    }
+}
+
+/// Append-only per-task action history. `action_key`, `task_id`, `actor`,
+/// `kind`, `reason`, `input_digest`, `output_digest`, `occurred_at_ns`.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub struct AgentAction {
+    pub action_key: String,
+    pub task_id: String,
+    pub actor: Principal,
+    pub kind: AgentActionType,
+    pub reason: Option<String>,
+    pub input_digest: Option<String>,
+    pub output_digest: Option<String>,
+    pub occurred_at_ns: u64,
+}
+
+/// Validate + return.
+pub fn checked_agent_task_text(value: &str, field: &str, max: usize) -> Result<String, AgentError> {
+    checked(value, field, max)
+}
+
+pub fn checked_task_id(value: &str) -> Result<String, AgentError> {
+    checked(value, "task_id", MAX_ID_BYTES)
+}
+
+pub fn checked_task_definition(value: &str) -> Result<String, AgentError> {
+    checked(value, "task_definition", 4_096)
+}
+
+pub fn checked_reason(value: &str) -> Result<String, AgentError> {
+    checked(value, "reason", 4_096)
+}
+
+/// Pure `Draft -> Submitted`, `Draft -> Rejected`? Agent may submit; only
+/// human rejection uses `reject`. Agents can't approve.
+pub fn submit_draft(
+    task: &mut AgentTask,
+    actor: Principal,
+    now_ns: u64,
+    reason: &str,
+) -> Result<(), AgentError> {
+    let _reason = checked_reason(reason)?;
+    if actor != task.agent_identity {
+        return Err(AgentError::Unauthorized);
+    }
+    if task.status != AgentTaskStatus::Draft {
+        return Err(AgentError::InvalidInput(
+            "only a draft can be submitted".to_owned(),
+        ));
+    }
+    task.status = AgentTaskStatus::Submitted;
+    task.updated_at_ns = now_ns;
+    Ok(())
+}
+
+pub fn human_accept(
+    task: &mut AgentTask,
+    human: Principal,
+    now_ns: u64,
+    reason: &str,
+) -> Result<(), AgentError> {
+    human_review(task, human, now_ns, reason, true)
+}
+
+pub fn human_reject(
+    task: &mut AgentTask,
+    human: Principal,
+    now_ns: u64,
+    reason: &str,
+) -> Result<(), AgentError> {
+    human_review(task, human, now_ns, reason, false)
+}
+
+fn human_review(
+    task: &mut AgentTask,
+    human: Principal,
+    now_ns: u64,
+    reason: &str,
+    accepted: bool,
+) -> Result<(), AgentError> {
+    let reason = checked_reason(reason)?;
+    if human == Principal::anonymous() || human == task.agent_identity {
+        return Err(AgentError::SelfGrantDenied);
+    }
+    if task.status != AgentTaskStatus::Submitted {
+        return Err(AgentError::InvalidInput(
+            "only a submitted task can receive human review".to_owned(),
+        ));
+    }
+    task.status = if accepted {
+        AgentTaskStatus::Accepted
+    } else {
+        AgentTaskStatus::Rejected
+    };
+    task.updated_at_ns = now_ns;
+    task.human_review = Some(AgentHumanReview {
+        accepted,
+        actor: human,
+        reason,
+        timestamp_ns: now_ns,
+    });
+    Ok(())
+}
