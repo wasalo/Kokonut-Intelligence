@@ -495,6 +495,28 @@ impl OutboxEvent {
         Ok(())
     }
 
+    /// `Leased -> DeadLettered`, terminal; **ambiguous or irreversible
+    /// outcomes require human intervention**: no automatic retry; explicit
+    /// `replay` or `discard` required. Bounded `reason`. Lease matching.
+    pub fn mark_requires_human(
+        &mut self,
+        owner: &str,
+        token: &str,
+        reason: &str,
+        now_ns: u64,
+    ) -> Result<(), WorkflowError> {
+        self.check_lease(owner, token)?;
+        let reason = checked_non_empty_bounded(reason, "reason", MAX_REASON_BYTES)?;
+        let from = self.status;
+        if from != OutboxStatus::Leased {
+            return Err(Self::invalid(from, OutboxStatus::DeadLettered.as_str()));
+        }
+        self.lease = None;
+        self.last_error = Some(reason.clone());
+        self.set_dead_lettered(&format!("requires human intervention; {reason}"), now_ns);
+        Ok(())
+    }
+
     /// `Leased` with expired lease -> `RetryScheduled`, or `DeadLettered`
     /// when max attempts are exceeded. `Leased` unexpired returns `LeaseHeld`.
     /// Terminal states are untouched.
@@ -832,6 +854,31 @@ mod tests {
             event.mark_failed("worker-1", "token-1", "x", after_expiry + 1),
             Err(WorkflowError::LeaseMismatch)
         );
+    }
+
+    #[test]
+    fn mark_requires_human_dead_letters_without_automatic_retry() {
+        let mut event = mk_event(3, NOW);
+        event.claim("w", "t", NOW, 1_000_000_000).unwrap();
+        event
+            .mark_requires_human("w", "t", "ambiguous external outcome", NOW + 1)
+            .unwrap();
+        assert_eq!(event.status, OutboxStatus::DeadLettered);
+        assert!(!event.poisoned);
+        assert!(event
+            .terminal_reason
+            .as_deref()
+            .unwrap()
+            .contains("requires human intervention"));
+        assert!(event
+            .last_error
+            .as_deref()
+            .unwrap()
+            .contains("ambiguous external outcome"));
+        // No automatic retry; cannot claim; explicit replay possible.
+        assert!(event.claim("w", "t2", NOW + 2, 1_000).is_err());
+        event.replay(NOW + 3).unwrap();
+        assert_eq!(event.status, OutboxStatus::Pending);
     }
 
     #[test]

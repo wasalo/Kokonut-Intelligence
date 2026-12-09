@@ -883,6 +883,8 @@ type WorkflowSchedulePage = record {
   next_after_run_id : opt text;
   scanned : nat32;
 };
+type ResultOutboxEvent = variant { Ok : OutboxEvent; Err : CoreError };
+type ResultOutboxEventList = variant { Ok : vec OutboxEvent; Err : CoreError };
 type ResultWorkflowOutboxPage = variant { Ok : WorkflowOutboxPage; Err : CoreError };
 type WorkflowOutboxPage = record {
   entries : vec OutboxEvent;
@@ -992,4 +994,12 @@ service : {
   schedule_workflow_run : (text, GovernanceWorkflowScheduleInput, text) -> (ResultWorkflowRun);
   list_workflow_schedules : (text, opt text, opt nat16) -> (ResultWorkflowSchedulePage) query;
   list_workflow_outbox : (text, opt text, opt nat16) -> (ResultWorkflowOutboxPage) query;
+  claim_workflow_outbox : (text, text, text, nat64, opt nat16) -> (ResultOutboxEventList);
+  mark_workflow_outbox_delivered : (text, text, text, text, text) -> (ResultOutboxEvent);
+  mark_workflow_outbox_failed : (text, text, text, text, text, text) -> (ResultOutboxEvent);
+  mark_workflow_outbox_poisoned : (text, text, text, text, text, text) -> (ResultOutboxEvent);
+  mark_workflow_outbox_requires_human : (text, text, text, text, text, text) -> (ResultOutboxEvent);
+  reclaim_workflow_outbox_lease : (text, text, text) -> (ResultOutboxEvent);
+  discard_workflow_outbox_event : (text, text, text, text) -> (ResultOutboxEvent);
+  replay_workflow_outbox_event : (text, text, text, text) -> (ResultOutboxEvent);
 }
