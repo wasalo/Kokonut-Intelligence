@@ -174,6 +174,15 @@ export type {
   VetKeyPolicyView,
   VetKeyUsage,
   _SERVICE,
+  CostCategory,
+  LedgerEntryKind,
+  LedgerEntryStatus,
+  TrueCostEntry,
+  TrueCostEntryInput,
+  TrueCostEntryPage,
+  TrueCostStatement,
+  UsdCents,
+  ValuationMethod,
 } from "./generated/declarations/kokonut_core.did";
 
 export function createKokonutCoreActor(

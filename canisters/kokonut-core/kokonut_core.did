@@ -259,6 +259,32 @@ type ResultTraceabilityEvent = variant { Ok : TraceabilityEvent; Err : CoreError
 type TraceabilityEventPage = record { entries : vec TraceabilityEvent; next_after_event_key : opt text; scanned : nat32 };
 type ResultTraceabilityEventPage = variant { Ok : TraceabilityEventPage; Err : CoreError };
 
+type UsdCents = record { 0 : int64 };
+type LedgerEntryKind = variant { MarketCost; MarketRevenue; HiddenCost; NaturalCapital; SocialCapital };
+type LedgerEntryStatus = variant { Draft; Verified; Published; Rejected };
+type CostCategory = variant { Pollution; Health; Social; Environmental; Knowledge; Intergenerational; Other };
+type ValuationMethod = variant { MarketPrice; ReplacementCost; DamageCost; WillingnessToPay; SocialCostOfCarbon; BenefitTransfer; IntegratedValuation; Other };
+type TrueCostEntryInput = record {
+  organization_id : text; entry_key : text; kind : LedgerEntryKind; amount : int64; location_id : text;
+  period_start_ns : nat64; period_end_ns : nat64; source_record : opt text; source_version : opt nat32;
+  evidence_refs : vec text; cost_category : opt CostCategory; valuation_method : ValuationMethod; description : opt text;
+};
+type TrueCostEntry = record {
+  organization_id : text; entry_key : text; kind : LedgerEntryKind; amount : int64; location_id : text;
+  period_start_ns : nat64; period_end_ns : nat64; source_record : opt text; source_version : opt nat32;
+  evidence_refs : vec text; cost_category : opt CostCategory; valuation_method : ValuationMethod; description : opt text;
+  status : LedgerEntryStatus; created_by : principal; submitted_by : opt principal; reviewed_by : opt principal;
+  review_reason : opt text; created_at_ns : nat64; updated_at_ns : nat64;
+};
+type ResultTrueCostEntry = variant { Ok : TrueCostEntry; Err : CoreError };
+type TrueCostEntryPage = record { entries : vec TrueCostEntry; next_after_entry_key : opt text; scanned : nat32 };
+type ResultTrueCostEntryPage = variant { Ok : TrueCostEntryPage; Err : CoreError };
+type TrueCostStatement = record {
+  market_cost : UsdCents; market_revenue : UsdCents; market_profit : UsdCents; hidden_costs : UsdCents;
+  natural_capital : UsdCents; social_capital : UsdCents; true_profit : UsdCents;
+};
+type ResultTrueCostStatement = variant { Ok : TrueCostStatement; Err : CoreError };
+
 
 
 
@@ -1181,6 +1207,13 @@ service : {
   get_inventory_item : (text, text) -> (ResultInventoryItem) query;
   list_inventory_items : (text, opt text, opt nat16) -> (ResultInventoryItemPage) query;
   list_inventory_events : (text, opt text, opt text, opt nat16) -> (ResultInventoryEventPage) query;
+  record_true_cost_entry : (TrueCostEntryInput, text) -> (ResultTrueCostEntry);
+  verify_true_cost_entry : (text, text, text, text) -> (ResultTrueCostEntry);
+  reject_true_cost_entry : (text, text, text, text) -> (ResultTrueCostEntry);
+  rework_true_cost_entry : (text, text, text, text) -> (ResultTrueCostEntry);
+  publish_true_cost_entry : (text, text, text, text) -> (ResultTrueCostEntry);
+  list_true_cost_entries : (text, opt text, opt nat16) -> (ResultTrueCostEntryPage) query;
+  get_true_cost_statement : (text, opt text, opt nat64, opt nat64) -> (ResultTrueCostStatement) query;
   create_batch : (BatchInput, text) -> (ResultBatch);
   transfer_custody : (text, text, principal, text, nat64, text, vec text, text) -> (ResultTraceabilityEvent);
   record_quality : (text, text, text, bool, opt text, opt text, vec text, text) -> (ResultTraceabilityEvent);

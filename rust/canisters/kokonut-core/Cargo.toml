@@ -27,6 +27,7 @@ kokonut-governance = { path = "../../crates/kokonut-governance" }
 kokonut-identity = { path = "../../crates/kokonut-identity" }
 kokonut-metric = { path = "../../crates/kokonut-metric" }
 kokonut-policy = { path = "../../crates/kokonut-policy" }
+kokonut-true-cost = { path = "../../crates/kokonut-true-cost" }
 kokonut-storage = { path = "../../crates/kokonut-storage" }
 kokonut-workflow = { path = "../../crates/kokonut-workflow" }
 serde.workspace = true

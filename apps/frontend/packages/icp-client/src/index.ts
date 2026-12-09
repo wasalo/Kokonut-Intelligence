@@ -168,6 +168,15 @@ export {
   type VetKeyConfig,
   type VetKeyPolicyView,
   type VetKeyUsage,
+  type CostCategory,
+  type LedgerEntryKind,
+  type LedgerEntryStatus,
+  type TrueCostEntry,
+  type TrueCostEntryInput,
+  type TrueCostEntryPage,
+  type TrueCostStatement,
+  type UsdCents,
+  type ValuationMethod,
 } from "./core";
 export {
   IcpConfigError,
