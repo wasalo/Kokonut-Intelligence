@@ -14903,3 +14903,195 @@ fn agent_task_validation_limits_and_agent_output_cannot_mutate_governance() {
             .expect("circles after");
     assert_eq!(before_circles.entries, after_circles.entries);
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5 PR #15: execution + storage budget evidence.
+// ---------------------------------------------------------------------------
+
+#[test]
+#[ignore = "run with a kokonut_core.wasm built `--features budget-instrumentation`; evidence probe"]
+fn phase5_budget_probe() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let controller = set_test_controller(&pic, canister, b"phase5-budget-controller");
+
+    // --- Governance transition + list --------------------------------------
+    let alice = user(b"phase5-budget-alice");
+    create_profile(&pic, canister, alice);
+    let organization =
+        create_organization(&pic, canister, alice, "Adelphi", "phase5-budget-org").expect("org");
+    let organization_id = organization.id.clone();
+    let bob = add_member_bob(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        b"phase5-budget-bob",
+        "phase5-budget-mem",
+        "grant",
+    );
+
+    let proposal_key = "budget-proposal";
+    let mut p_input = gov_proposal_input(&organization_id, proposal_key);
+    p_input.required_reviews = Vec::new();
+    create_governance_proposal(&pic, canister, alice, p_input, "phase5-create-proposal")
+        .expect("create proposal");
+    submit_governance_proposal(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        proposal_key,
+        "submit",
+        "phase5-submit",
+    )
+    .expect("submit");
+    start_governance_proposal_review(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "review",
+        "phase5-start",
+    )
+    .expect("start");
+    approve_governance_proposal(
+        &pic,
+        canister,
+        bob,
+        &organization_id,
+        proposal_key,
+        "approve",
+        vec!["evidence-1".to_owned()],
+        "phase5-approve",
+    )
+    .expect("approve");
+    let _ = list_governance_proposals(&pic, canister, alice, &organization_id, None, None)
+        .expect("list");
+
+    // --- Timer recovery -----------------------------------------------------
+    schedule_workflow_run(
+        &pic,
+        canister,
+        alice,
+        &organization_id,
+        GovernanceWorkflowScheduleInput {
+            run_id: "budget-recover".to_owned(),
+            definition_id: "wf".to_owned(),
+            due_at_ns: workflow_now_ns(&pic) + 1_000_000_000,
+        },
+        "phase5-schedule",
+    )
+    .expect("schedule");
+    pic.advance_time(std::time::Duration::from_secs(2));
+    pic.upgrade_canister(canister, core_wasm(), unit_args(), Some(controller))
+        .expect("canister upgrade must succeed"); // `post_upgrade` recover_workflow_timers
+
+    // --- Outbox replay ------------------------------------------------------
+    let pic_replay = new_pocket_ic();
+    let canister_replay = install_core(&pic_replay, core_wasm());
+    let (replay_owner, replay_organization) = owner_with_organization(
+        &pic_replay,
+        canister_replay,
+        b"phase5-replay",
+        "Adelphi",
+        "phase5-replay-org",
+    );
+    let replay_organization_id = replay_organization.id.clone();
+    let event_id = emit_one_workflow_event(
+        &pic_replay,
+        canister_replay,
+        replay_owner,
+        &replay_organization_id,
+        "budget-replay",
+        "phase5-replay",
+    );
+    let claimed = claim_workflow_outbox(
+        &pic_replay,
+        canister_replay,
+        replay_owner,
+        &replay_organization_id,
+        "w",
+        "t1",
+        1_000_000_000,
+        None,
+    )
+    .expect("claim");
+    let _ = claimed;
+    mark_workflow_outbox_poisoned(
+        &pic_replay,
+        canister_replay,
+        replay_owner,
+        &replay_organization_id,
+        &event_id,
+        "w",
+        "t1",
+        "poison",
+        "phase5-poison",
+    )
+    .expect("poison");
+    replay_workflow_outbox_event(
+        &pic_replay,
+        canister_replay,
+        replay_owner,
+        &replay_organization_id,
+        &event_id,
+        "budget replay",
+        "phase5-replay-key",
+    )
+    .expect("replay");
+    // Replay logs on the separate `pic_replay`; `replay_controller` set before
+    // the `replay` call, or reset here for log access.
+    let replay_controller =
+        set_test_controller(&pic_replay, canister_replay, b"phase5-replay-controller");
+
+    // --- Supervised agent task ---------------------------------------------
+    let (_agent_alice, _agent_organization, agent_principal, agent_organization_id) =
+        setup_agent_task_org(&pic, canister, b"phase5-agent", "phase5-agent");
+    let cycles_before = pic.cycle_balance(canister);
+    let agent_task_result = create_agent_task(
+        &pic,
+        canister,
+        agent_principal,
+        &agent_organization_id,
+        "budget-task",
+        "Draft a bounded governance clarification.",
+        "phase5_budget",
+        "phase5-agent-task",
+    );
+    let cycles_after = pic.cycle_balance(canister);
+    agent_task_result.expect("agent task");
+    let agent_cycles_delta = cycles_before.saturating_sub(cycles_after);
+    println!(
+        "phase5_budget label=agent_task_cycles cycles_before={cycles_before} cycles_after={cycles_after} cycles_spent={agent_cycles_delta}"
+    );
+
+    // --- Print canister logs -----------------------------------------------
+    let logs = pic
+        .fetch_canister_logs(canister, controller)
+        .expect("controller fetches canister logs");
+    let mut printed = 0;
+    for record in logs {
+        let content = String::from_utf8_lossy(&record.content);
+        if content.contains("phase5_budget") {
+            println!("{content}");
+            printed += 1;
+        }
+    }
+    // Replay logs on the separate `pic_replay`.
+    let replay_logs = pic_replay
+        .fetch_canister_logs(canister_replay, replay_controller)
+        .expect("replay logs");
+    for record in replay_logs {
+        let content = String::from_utf8_lossy(&record.content);
+        if content.contains("phase5_budget") {
+            println!("{content}");
+            printed += 1;
+        }
+    }
+    assert!(
+        printed > 0,
+        "no phase5 budget logs; build wasm with `--features budget-instrumentation`"
+    );
+}
