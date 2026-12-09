@@ -104,6 +104,11 @@ jobs:
       - name: Audit locked dependencies for known vulnerabilities
         run: cargo +${{ steps.toolchain.outputs.channel }} audit
 
+      - name: Install ic-wasm for the manifest-equivalent shrunk artifact
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: ic-wasm
+
       - name: Run unit and PocketIC canister tests
         env:
           RUSTUP_TOOLCHAIN: ${{ steps.toolchain.outputs.channel }}
