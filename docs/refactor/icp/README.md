@@ -260,6 +260,12 @@ implemented ICP formulas, evidence/unit/source/version + verification fields,
 unknowns, and per-formula migration gates. Source inventory only; no formula
 invented.
 
+## Domain retirement and production rollout
+
+Owner-gated [domain retirement + production-rollout package](domain-retirement.md).
+**No production deployment, mainnet, live import, legacy retirement, owner
+sign-off, or production acceptance is claimed.**
+
 ## Phase 6 plan
 
 Phase 6 planning: [phase-6-plan](phase-6-plan.md). Phase 5 PR0–PR15 merged;
