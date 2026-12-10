@@ -266,6 +266,13 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Edge ingestion
+
+[Edge ingestion protocol](edge-ingestion.md): authenticated device payloads,
+stable event IDs, idempotent receipts, bounded payloads, narrow protocol.
+**No persistent MQTT/WebSocket, arbitrary device command, network listener,
+production.**
+
 ## Field client protocol
 
 [Field client protocol](field-client-protocol.md): device identity, consent,

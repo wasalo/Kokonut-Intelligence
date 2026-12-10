@@ -1700,6 +1700,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-edge"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "kokonut-field",
+ "serde",
+]
+
+[[package]]
 name = "kokonut-evidence"
 version = "0.1.0"
 dependencies = [
