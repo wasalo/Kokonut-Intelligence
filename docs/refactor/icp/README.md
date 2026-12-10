@@ -266,6 +266,13 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Controller custody and recovery
+
+[Controller custody and recovery](controller-recovery.md): threshold
+controller policies, break-glass requests, ownership-transfer records,
+expiry, revocation, independent approvals. **No key custody, live transfer,
+execution, production.**
+
 ## Cycle and resource operations
 
 [Cycle and resource operations](cycle-operations.md): `kokonut-ops` budgets,

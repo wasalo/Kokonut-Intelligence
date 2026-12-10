@@ -3,6 +3,9 @@
 //! Thresholds and limits are **inputs**, not invented defaults. No network,
 //! no auto top-up, no cycles ledger, no canister control, no production.
 
+pub mod recovery;
+pub use recovery::*;
+
 use candid::CandidType;
 use serde::{Deserialize, Serialize};
 
