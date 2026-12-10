@@ -1,0 +1,601 @@
+//! Governed analytics projections, report snapshots + export manifests.
+//!
+//! Source PRD: `kokonut_analytics` read-optimized analytical projections and
+//! certified public summaries; PostgreSQL/Kernel candidate remains legacy
+//! migration source, not ICP truth. Public projections allowlisted; private
+//! source evidence remains subject to consent and access policy. No arbitrary
+//! SQL, no private source inference, no external provider, no production.
+//! Rebuild + reconciliation + idempotency. No agent verify/publish/attest.
+
+use candid::CandidType;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub enum ProjectionVisibility {
+    Private,
+    Partner,
+    Public,
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub enum ProjectionStatus {
+    Draft,
+    Verified,
+    Published,
+    Rejected,
+}
+impl ProjectionStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Verified => "verified",
+            Self::Published => "published",
+            Self::Rejected => "rejected",
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub enum ProjectionKind {
+    FarmSummary,
+    MetricSummary,
+    ImpactSummary,
+    GovernanceSummary,
+    PartnerReport,
+    PrivateReport,
+    ExportManifest,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct Projection {
+    pub projection_key: String,
+    pub organization_id: String,
+    pub location_id: Option<String>,
+    pub kind: ProjectionKind,
+    pub visibility: ProjectionVisibility,
+    pub source_digest: String,
+    pub payload_digest: String,
+    pub public_summary: Option<String>,
+    pub public_consent: bool,
+    pub status: ProjectionStatus,
+    pub created_by: String,
+    pub reviewed_by: Option<String>,
+    pub review_reason: Option<String>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+impl Projection {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        projection_key: String,
+        organization_id: String,
+        location_id: Option<String>,
+        kind: ProjectionKind,
+        visibility: ProjectionVisibility,
+        source_digest: String,
+        payload_digest: String,
+        public_summary: Option<String>,
+        public_consent: bool,
+        created_by: String,
+        now_ns: u64,
+    ) -> Result<Self, AnalyticsError> {
+        let projection_key = id(&projection_key, "projection_key")?;
+        let organization_id = id(&organization_id, "organization_id")?;
+        let location_id = match location_id {
+            Some(v) => Some(id(&v, "location_id")?),
+            None => None,
+        };
+        let source_digest = digest(&source_digest, "source_digest")?;
+        let payload_digest = digest(&payload_digest, "payload_digest")?;
+        let public_summary = match public_summary {
+            Some(v) => Some(text(&v, "public_summary", 4096)?),
+            None => None,
+        };
+        let created_by = id(&created_by, "created_by")?;
+        if public_consent && visibility != ProjectionVisibility::Public {
+            return Err(AnalyticsError::InvalidInput(
+                "public consent only applies to public visibility".to_owned(),
+            ));
+        }
+        Ok(Self {
+            projection_key,
+            organization_id,
+            location_id,
+            kind,
+            visibility,
+            source_digest,
+            payload_digest,
+            public_summary,
+            public_consent,
+            status: ProjectionStatus::Draft,
+            created_by,
+            reviewed_by: None,
+            review_reason: None,
+            created_at_ns: now_ns,
+            updated_at_ns: now_ns,
+        })
+    }
+    pub fn verify(
+        &mut self,
+        reviewer: &str,
+        reason: &str,
+        now_ns: u64,
+    ) -> Result<(), AnalyticsError> {
+        let reviewer = id(reviewer, "reviewer")?;
+        if reviewer == self.created_by {
+            return Err(AnalyticsError::SelfReview);
+        }
+        let reason = text(reason, "reason", 4096)?;
+        if self.status != ProjectionStatus::Draft {
+            return Err(AnalyticsError::InvalidTransition {
+                from: self.status.as_str(),
+                to: "verified",
+            });
+        }
+        self.status = ProjectionStatus::Verified;
+        self.reviewed_by = Some(reviewer);
+        self.review_reason = Some(reason);
+        self.updated_at_ns = now_ns;
+        Ok(())
+    }
+    pub fn publish(
+        &mut self,
+        publisher: &str,
+        reason: &str,
+        now_ns: u64,
+    ) -> Result<(), AnalyticsError> {
+        let publisher = id(publisher, "publisher")?;
+        if publisher == self.created_by {
+            return Err(AnalyticsError::SelfReview);
+        }
+        let reason = text(reason, "reason", 4096)?;
+        if self.status != ProjectionStatus::Verified {
+            return Err(AnalyticsError::InvalidTransition {
+                from: self.status.as_str(),
+                to: "published",
+            });
+        }
+        if self.visibility == ProjectionVisibility::Public
+            && (!self.public_consent
+                || self
+                    .public_summary
+                    .as_deref()
+                    .map(str::trim)
+                    .is_none_or(str::is_empty))
+        {
+            return Err(AnalyticsError::InvalidInput(
+                "public projection requires explicit consent + non-empty public summary".to_owned(),
+            ));
+        }
+        self.status = ProjectionStatus::Published;
+        self.reviewed_by = Some(publisher);
+        self.review_reason = Some(reason);
+        self.updated_at_ns = now_ns;
+        Ok(())
+    }
+    pub fn reject(
+        &mut self,
+        reviewer: &str,
+        reason: &str,
+        now_ns: u64,
+    ) -> Result<(), AnalyticsError> {
+        let reviewer = id(reviewer, "reviewer")?;
+        if reviewer == self.created_by {
+            return Err(AnalyticsError::SelfReview);
+        }
+        let reason = text(reason, "reason", 4096)?;
+        if self.status != ProjectionStatus::Draft && self.status != ProjectionStatus::Verified {
+            return Err(AnalyticsError::InvalidTransition {
+                from: self.status.as_str(),
+                to: "rejected",
+            });
+        }
+        self.status = ProjectionStatus::Rejected;
+        self.reviewed_by = Some(reviewer);
+        self.review_reason = Some(reason);
+        self.updated_at_ns = now_ns;
+        Ok(())
+    }
+    pub fn public_projection(&self) -> Option<PublicProjection> {
+        if self.status != ProjectionStatus::Published
+            || self.visibility != ProjectionVisibility::Public
+            || !self.public_consent
+        {
+            return None;
+        }
+        let summary = self.public_summary.as_ref()?;
+        if summary.trim().is_empty() {
+            return None;
+        }
+        Some(PublicProjection {
+            projection_key: self.projection_key.clone(),
+            organization_id: self.organization_id.clone(),
+            location_id: self.location_id.clone(),
+            kind: self.kind,
+            source_digest: self.source_digest.clone(),
+            payload_digest: self.payload_digest.clone(),
+            public_summary: summary.clone(),
+            published_at_ns: self.updated_at_ns,
+        })
+    }
+    pub fn is_public_safe(&self) -> bool {
+        self.public_projection().is_some()
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct PublicProjection {
+    pub projection_key: String,
+    pub organization_id: String,
+    pub location_id: Option<String>,
+    pub kind: ProjectionKind,
+    pub source_digest: String,
+    pub payload_digest: String,
+    pub public_summary: String,
+    pub published_at_ns: u64,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct ReportSnapshot {
+    pub snapshot_key: String,
+    pub projection_key: String,
+    pub source_digest: String,
+    pub payload_digest: String,
+    pub report_digest: String,
+    pub created_at_ns: u64,
+}
+impl ReportSnapshot {
+    pub fn checked(mut self) -> Result<Self, AnalyticsError> {
+        self.snapshot_key = id(&self.snapshot_key, "snapshot_key")?;
+        self.projection_key = id(&self.projection_key, "projection_key")?;
+        self.source_digest = digest(&self.source_digest, "source_digest")?;
+        self.payload_digest = digest(&self.payload_digest, "payload_digest")?;
+        self.report_digest = digest(&self.report_digest, "report_digest")?;
+        Ok(self)
+    }
+    pub fn matches(&self, projection: &Projection) -> bool {
+        self.projection_key == projection.projection_key
+            && self.source_digest == projection.source_digest
+            && self.payload_digest == projection.payload_digest
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub enum ExportFormat {
+    Json,
+    Csv,
+    Pdf,
+    Zip,
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub enum ExportStatus {
+    Pending,
+    Ready,
+    Failed,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct ExportManifest {
+    pub manifest_key: String,
+    pub projection_key: String,
+    pub format: ExportFormat,
+    pub content_digest: String,
+    pub record_count: u64,
+    pub status: ExportStatus,
+    pub created_by: String,
+    pub created_at_ns: u64,
+}
+impl ExportManifest {
+    pub fn checked(mut self) -> Result<Self, AnalyticsError> {
+        self.manifest_key = id(&self.manifest_key, "manifest_key")?;
+        self.projection_key = id(&self.projection_key, "projection_key")?;
+        self.content_digest = digest(&self.content_digest, "content_digest")?;
+        if self.record_count == 0 {
+            return Err(AnalyticsError::InvalidInput(
+                "export record_count must be at least 1".to_owned(),
+            ));
+        }
+        self.created_by = id(&self.created_by, "created_by")?;
+        Ok(self)
+    }
+    pub fn verify_against(&self, projection: &Projection) -> Result<(), AnalyticsError> {
+        if self.projection_key != projection.projection_key {
+            return Err(AnalyticsError::InvalidInput(
+                "export projection mismatch".to_owned(),
+            ));
+        }
+        if self.status != ExportStatus::Ready {
+            return Err(AnalyticsError::InvalidInput(
+                "export must be Ready".to_owned(),
+            ));
+        }
+        if self.content_digest != projection.payload_digest {
+            return Err(AnalyticsError::InvalidInput(
+                "export digest mismatch".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct ProjectionPage {
+    pub entries: Vec<Projection>,
+    pub next_after_projection_key: Option<String>,
+    pub scanned: u32,
+}
+pub fn page(
+    entries: Vec<Projection>,
+    after_projection_key: Option<&str>,
+    limit: usize,
+) -> Result<ProjectionPage, AnalyticsError> {
+    if limit == 0 || limit > 100 {
+        return Err(AnalyticsError::InvalidInput(
+            "limit must be 1..=100".to_owned(),
+        ));
+    }
+    let mut sorted = entries;
+    sorted.sort_by(|a, b| a.projection_key.cmp(&b.projection_key));
+    let filtered = sorted
+        .into_iter()
+        .filter(|entry| {
+            after_projection_key.is_none_or(|after| entry.projection_key.as_str() > after)
+        })
+        .take(limit + 1)
+        .collect::<Vec<_>>();
+    let scanned = filtered.len() as u32;
+    let has_more = filtered.len() > limit;
+    let entries = filtered.into_iter().take(limit).collect::<Vec<_>>();
+    let next_after_projection_key = if has_more {
+        entries.last().map(|entry| entry.projection_key.clone())
+    } else {
+        None
+    };
+    Ok(ProjectionPage {
+        entries,
+        next_after_projection_key,
+        scanned,
+    })
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct ReconciliationReport {
+    pub source_count: u64,
+    pub projection_count: u64,
+    pub missing: Vec<String>,
+    pub stale: Vec<String>,
+}
+/// `source` is the expected source-digest set, keyed by projection key.
+/// `rebuilt` are current projections. No arbitrary SQL; missing + stale are
+/// reported, not hidden. Digest equality detects drift.
+pub fn reconcile(source: &[(String, String)], rebuilt: &[Projection]) -> ReconciliationReport {
+    let source_count = source.len() as u64;
+    let projection_count = rebuilt.len() as u64;
+    let mut missing = Vec::new();
+    let mut stale = Vec::new();
+    for (key, digest) in source {
+        match rebuilt
+            .iter()
+            .find(|projection| &projection.projection_key == key)
+        {
+            None => missing.push(key.clone()),
+            Some(projection) => {
+                if &projection.source_digest != digest {
+                    stale.push(key.clone())
+                }
+            }
+        }
+    }
+    missing.sort();
+    stale.sort();
+    ReconciliationReport {
+        source_count,
+        projection_count,
+        missing,
+        stale,
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum AnalyticsError {
+    InvalidInput(String),
+    InvalidTransition {
+        from: &'static str,
+        to: &'static str,
+    },
+    SelfReview,
+}
+impl AnalyticsError {
+    pub fn message(&self) -> String {
+        match self {
+            Self::InvalidInput(m) => m.clone(),
+            Self::InvalidTransition { from, to } => {
+                format!("analytics transition {from}->{to} is not allowed")
+            }
+            Self::SelfReview => "creator cannot verify or publish own projection".to_owned(),
+        }
+    }
+}
+fn id(value: &str, field: &str) -> Result<String, AnalyticsError> {
+    let v = value.trim();
+    if v.is_empty() || v.len() > 120 {
+        return Err(AnalyticsError::InvalidInput(format!(
+            "{field} must contain 1–120 UTF-8 bytes"
+        )));
+    }
+    Ok(v.to_owned())
+}
+fn text(value: &str, field: &str, max: usize) -> Result<String, AnalyticsError> {
+    let v = value.trim();
+    if v.is_empty() || v.len() > max {
+        return Err(AnalyticsError::InvalidInput(format!(
+            "{field} must contain 1–{max} UTF-8 bytes"
+        )));
+    }
+    Ok(v.to_owned())
+}
+fn digest(value: &str, field: &str) -> Result<String, AnalyticsError> {
+    let v = value.trim();
+    if v.len() != 64 || !v.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(AnalyticsError::InvalidInput(format!(
+            "{field} must be 64 hex characters"
+        )));
+    }
+    Ok(v.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const NOW: u64 = 1_700_000_000_000_000_000;
+    const HASH: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const HASH2: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    fn projection(
+        visibility: ProjectionVisibility,
+        consent: bool,
+        summary: Option<&str>,
+    ) -> Projection {
+        Projection::new(
+            "projection-1".into(),
+            "org-1".into(),
+            Some("location-1".into()),
+            ProjectionKind::ImpactSummary,
+            visibility,
+            HASH.into(),
+            HASH2.into(),
+            summary.map(str::to_owned),
+            consent,
+            "creator".into(),
+            NOW,
+        )
+        .unwrap()
+    }
+    #[test]
+    fn public_requires_verified_consent_summary_and_publication() {
+        let mut private = projection(ProjectionVisibility::Private, false, None);
+        private.verify("reviewer", "verified", NOW + 1).unwrap();
+        private.publish("publisher", "published", NOW + 2).unwrap();
+        assert!(private.public_projection().is_none());
+        let mut no_consent = projection(ProjectionVisibility::Public, false, Some("summary"));
+        no_consent.verify("reviewer", "verified", NOW + 1).unwrap();
+        assert!(no_consent
+            .publish("publisher", "published", NOW + 2)
+            .is_err());
+        let mut no_summary = projection(ProjectionVisibility::Public, true, None);
+        no_summary.verify("reviewer", "verified", NOW + 1).unwrap();
+        assert!(no_summary
+            .publish("publisher", "published", NOW + 2)
+            .is_err());
+        let mut public = projection(ProjectionVisibility::Public, true, Some("Public summary."));
+        assert!(public.public_projection().is_none());
+        public.verify("reviewer", "verified", NOW + 1).unwrap();
+        assert!(public.public_projection().is_none());
+        public.publish("publisher", "published", NOW + 2).unwrap();
+        let public = public.public_projection().unwrap();
+        assert_eq!(public.projection_key, "projection-1");
+        assert_eq!(public.public_summary, "Public summary.");
+        assert!(!public.source_digest.is_empty());
+        assert!(!public.payload_digest.is_empty());
+    }
+    #[test]
+    fn independent_review_and_invalid_transition() {
+        let mut p = projection(ProjectionVisibility::Private, false, None);
+        assert!(matches!(
+            p.verify("creator", "self", NOW + 1),
+            Err(AnalyticsError::SelfReview)
+        ));
+        assert!(matches!(
+            p.publish("creator", "self", NOW + 1),
+            Err(AnalyticsError::SelfReview)
+        ));
+        let before = p.clone();
+        assert!(p.publish("publisher", "early", NOW + 1).is_err());
+        assert_eq!(p, before);
+        p.verify("reviewer", "ok", NOW + 1).unwrap();
+        let before = p.clone();
+        assert!(p.verify("reviewer", "again", NOW + 2).is_err());
+        assert_eq!(p, before);
+        p.reject("reviewer", "no", NOW + 2).unwrap();
+        assert_eq!(p.status, ProjectionStatus::Rejected);
+    }
+    #[test]
+    fn snapshots_exports_and_reconciliation_detect_missing_stale_and_mismatches() {
+        let mut p = projection(ProjectionVisibility::Private, false, None);
+        p.verify("reviewer", "ok", NOW + 1).unwrap();
+        let snapshot = ReportSnapshot {
+            snapshot_key: "snap-1".into(),
+            projection_key: p.projection_key.clone(),
+            source_digest: p.source_digest.clone(),
+            payload_digest: p.payload_digest.clone(),
+            report_digest: HASH.into(),
+            created_at_ns: NOW,
+        }
+        .checked()
+        .unwrap();
+        assert!(snapshot.matches(&p));
+        let mut wrong = snapshot.clone();
+        wrong.payload_digest = HASH.into();
+        assert!(!wrong.matches(&p));
+        let export = ExportManifest {
+            manifest_key: "export-1".into(),
+            projection_key: p.projection_key.clone(),
+            format: ExportFormat::Json,
+            content_digest: p.payload_digest.clone(),
+            record_count: 10,
+            status: ExportStatus::Ready,
+            created_by: "creator".into(),
+            created_at_ns: NOW,
+        }
+        .checked()
+        .unwrap();
+        export.verify_against(&p).unwrap();
+        let report = reconcile(
+            &[(p.projection_key.clone(), p.source_digest.clone())],
+            std::slice::from_ref(&p),
+        );
+        assert!(report.missing.is_empty());
+        assert!(report.stale.is_empty());
+        let mut stale = projection(ProjectionVisibility::Private, false, None);
+        stale.source_digest = HASH2.into();
+        let report = reconcile(
+            &[(p.projection_key.clone(), p.source_digest.clone())],
+            std::slice::from_ref(&stale),
+        );
+        assert_eq!(report.stale, vec![p.projection_key.clone()]);
+        let report = reconcile(&[], std::slice::from_ref(&p));
+        assert!(report.missing.is_empty());
+    }
+    #[test]
+    fn paging_bounded_sorted_no_duplicates() {
+        let a = projection(ProjectionVisibility::Private, false, None);
+        let mut b = projection(ProjectionVisibility::Private, false, None);
+        b.projection_key = "projection-0".into();
+        let page_result = page(vec![a.clone(), b.clone()], None, 1).unwrap();
+        assert_eq!(page_result.entries.len(), 1);
+        assert_eq!(page_result.entries[0].projection_key, "projection-0");
+        assert_eq!(
+            page_result.next_after_projection_key.as_deref(),
+            Some("projection-0")
+        );
+        let next = page(vec![a.clone(), b.clone()], Some("projection-0"), 1).unwrap();
+        assert_eq!(next.entries.len(), 1);
+        assert_eq!(next.entries[0].projection_key, "projection-1");
+        assert_eq!(next.next_after_projection_key, None);
+        assert!(page(vec![a, b], None, 0).is_err());
+    }
+    #[test]
+    fn raw_private_payload_is_not_in_public_projection_and_invalid_digest_rejected() {
+        let private = projection(ProjectionVisibility::Private, false, Some("private secret"));
+        assert!(private.public_projection().is_none());
+        let bad = Projection::new(
+            "p".into(),
+            "org".into(),
+            None,
+            ProjectionKind::PrivateReport,
+            ProjectionVisibility::Private,
+            "short".into(),
+            HASH.into(),
+            None,
+            false,
+            "creator".into(),
+            NOW,
+        );
+        assert!(bad.is_err());
+    }
+}
