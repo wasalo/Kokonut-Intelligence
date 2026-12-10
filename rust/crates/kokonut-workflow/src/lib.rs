@@ -9,6 +9,7 @@
 
 pub mod adapter;
 pub mod provider;
+pub mod provider_sandbox;
 
 /// Maximum byte length for bounded identifiers, owners, keys, reasons and
 /// payload digests. Collections themselves are bounded by callers; nothing
