@@ -266,6 +266,13 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Chain operations
+
+[Chain operations](chain-operations.md): read-first chain configs, allowlisted
+reads, receipts, finality, reorg detection, attestation status, owner-gated
+write plans. **No RPC, signer, network, transaction submission, private key,
+live writes, production.**
+
 ## Provider sandbox adapters
 
 [Provider sandbox adapters](provider-sandbox.md): typed request descriptors,
