@@ -5,6 +5,7 @@ members = [
   "rust/crates/kokonut-agent",
   "rust/crates/kokonut-analytics",
   "rust/crates/kokonut-attestation",
+  "rust/crates/kokonut-evidence",
   "rust/crates/kokonut-farm",
   "rust/crates/kokonut-forms",
   "rust/crates/kokonut-geo",
