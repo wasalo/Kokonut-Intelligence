@@ -113,6 +113,8 @@ design. Evaluate vetKeys for controlled key delivery before private pilot data
 is stored.
 **Evaluation:** The prototype and its evidence are recorded in
 [vetKeys feasibility and encrypted-evidence evaluation](vetkeys-evaluation.md).
+Phase 7 threat model + independent cryptographic review brief:
+[vetKeys + encrypted-evidence threat model](phase-7-vetkeys-threat-model.md).
 It uses per-payload vetKeys, transport-encrypted delivery, client-side
 AES-256-GCM, associated-data binding and authorized key-release methods. A
 controller-only policy can select `key_1` for production mode and bound cycle

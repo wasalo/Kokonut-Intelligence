@@ -266,6 +266,13 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Phase 7 vetKeys threat model
+
+[Phase 7 vetKeys + encrypted-evidence threat model](phase-7-vetkeys-threat-model.md):
+assets, adversaries, trust boundaries, key lifecycle, control matrix, and
+independent cryptographic review brief. **Not production key policy or
+permission to ingest private data.**
+
 ## Phase 7 plan
 
 **Proposed** [Phase 7 plan](phase-7-plan.md) — Production pilot acceptance and
