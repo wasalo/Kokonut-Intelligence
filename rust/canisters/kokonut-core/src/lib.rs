@@ -1413,6 +1413,26 @@ fn phase6_instructions_before() -> u64 {
 fn phase6_stable_pages_before() -> u64 {
     ic_cdk::stable::stable_size()
 }
+#[cfg(feature = "budget-instrumentation")]
+fn phase7_budget(label: &str, instructions_before: u64, stable_pages_before: u64) {
+    let instructions_after = api::instruction_counter();
+    let stable_pages_after = ic_cdk::stable::stable_size();
+    log(format!(
+        "phase7_budget label={label} instructions={} stable_pages_before={stable_pages_before} stable_pages_after={stable_pages_after} stable_pages_delta={}",
+        instructions_after.saturating_sub(instructions_before),
+        stable_pages_after.saturating_sub(stable_pages_before),
+    ));
+}
+
+#[cfg(feature = "budget-instrumentation")]
+fn phase7_instructions_before() -> u64 {
+    api::instruction_counter()
+}
+
+#[cfg(feature = "budget-instrumentation")]
+fn phase7_stable_pages_before() -> u64 {
+    ic_cdk::stable::stable_size()
+}
 
 fn event_concerns_organization(
     event: &kokonut_identity::AuditEvent,
@@ -15158,6 +15178,11 @@ fn create_geo_polygon(
     input: GeoPolygonInput,
     idempotency_key: String,
 ) -> ApiResult<GeoPolygonRecord> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase7_instructions_before = phase7_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase7_stable_pages_before = phase7_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
@@ -15206,6 +15231,13 @@ fn create_geo_polygon(
         AuditSubject::farm_activity(format!("{organization_id}/geo/{polygon_key}")),
         created_at_ns,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase7_budget(
+        "geo_polygon_create",
+        phase7_instructions_before,
+        phase7_stable_pages_before,
+    );
+
     Ok(result)
 }
 
@@ -15271,18 +15303,30 @@ fn geo_polygon_contains(
     x: i64,
     y: i64,
 ) -> ApiResult<GeoContainment> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase7_instructions_before = phase7_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase7_stable_pages_before = phase7_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     farm_read_access(&organization_id, caller)?;
     let record = get_geo_polygon(organization_id, polygon_key)?;
     let point = GeoPoint { x, y };
-    Ok(GeoContainment {
+    let containment = GeoContainment {
         polygon_key: record.polygon_key,
         x,
         y,
         contains: record.polygon.contains(point),
         covers: record.polygon.covers(point),
-    })
+    };
+    #[cfg(feature = "budget-instrumentation")]
+    phase7_budget(
+        "geo_polygon_contains",
+        phase7_instructions_before,
+        phase7_stable_pages_before,
+    );
+    Ok(containment)
 }
 #[query]
 fn geo_polygon_covers(
@@ -15291,15 +15335,50 @@ fn geo_polygon_covers(
     x: i64,
     y: i64,
 ) -> ApiResult<GeoContainment> {
-    geo_polygon_contains(organization_id, polygon_key, x, y)
-}
-#[query]
-fn get_geo_polygon_area(organization_id: String, polygon_key: String) -> ApiResult<String> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase7_instructions_before = phase7_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase7_stable_pages_before = phase7_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     farm_read_access(&organization_id, caller)?;
     let record = get_geo_polygon(organization_id, polygon_key)?;
-    Ok(record.area_scaled)
+    let point = GeoPoint { x, y };
+    let containment = GeoContainment {
+        polygon_key: record.polygon_key,
+        x,
+        y,
+        contains: record.polygon.contains(point),
+        covers: record.polygon.covers(point),
+    };
+    #[cfg(feature = "budget-instrumentation")]
+    phase7_budget(
+        "geo_polygon_covers",
+        phase7_instructions_before,
+        phase7_stable_pages_before,
+    );
+    Ok(containment)
+}
+#[query]
+fn get_geo_polygon_area(organization_id: String, polygon_key: String) -> ApiResult<String> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase7_instructions_before = phase7_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase7_stable_pages_before = phase7_stable_pages_before();
+
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let record = get_geo_polygon(organization_id, polygon_key)?;
+    let area = record.area_scaled;
+    #[cfg(feature = "budget-instrumentation")]
+    phase7_budget(
+        "geo_polygon_area",
+        phase7_instructions_before,
+        phase7_stable_pages_before,
+    );
+    Ok(area)
 }
 
 #[cfg(test)]

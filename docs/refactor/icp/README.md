@@ -239,6 +239,12 @@ live notifications, model providers, production deployment and autonomous
 agent action out of scope. PR15 execution + storage evidence:
 [phase-5-budgets](phase-5-budgets.md).
 
+## Phase 7 budgets
+
+Disposable PocketIC [phase-7-budgets](phase-7-budgets.md): geospatial
+polygon create/contains/covers/area instructions + stable pages + cycles.
+**Not production.**
+
 ## Phase 6 budgets
 
 Disposable PocketIC [phase-6-budgets](phase-6-budgets.md): instruction +
