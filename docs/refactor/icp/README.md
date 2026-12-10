@@ -239,6 +239,12 @@ live notifications, model providers, production deployment and autonomous
 agent action out of scope. PR15 execution + storage evidence:
 [phase-5-budgets](phase-5-budgets.md).
 
+## Geospatial compute
+
+Candidate [geospatial compute](geospatial-compute.md) (`kokonut-geo`): deterministic
+microdegree integer geometry + PostGIS containment/covers fixtures. No
+canister wiring, no production.
+
 ## Metric formula manifest
 
 Repository-wide [metric formula manifest](metric-formula-manifest.md) +
