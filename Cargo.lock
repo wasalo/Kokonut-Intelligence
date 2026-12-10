@@ -1717,6 +1717,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-geo"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kokonut-geo-eval"
 version = "0.1.0"
 dependencies = [
