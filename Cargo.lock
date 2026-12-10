@@ -1717,6 +1717,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-field"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "serde",
+]
+
+[[package]]
 name = "kokonut-forms"
 version = "0.1.0"
 dependencies = [

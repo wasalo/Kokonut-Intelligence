@@ -266,6 +266,12 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Field client protocol
+
+[Field client protocol](field-client-protocol.md): device identity, consent,
+offline captures, deterministic dedupe + sync receipts, conflicts, revocation.
+**No network, binary media, persistent MQTT/WebSocket, production.**
+
 ## Evidence blob storage
 
 [Evidence blob storage adapter](evidence-blob-storage.md): content-addressed
