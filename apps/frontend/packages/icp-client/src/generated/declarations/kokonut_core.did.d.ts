@@ -534,6 +534,36 @@ export interface FirstTimeThroughYieldInput {
 }
 export type FormulaId = { 'LossRatePct' : null } |
   { 'FirstTimeThroughYieldPct' : null };
+export interface GeoContainment {
+  'x' : bigint,
+  'y' : bigint,
+  'contains' : boolean,
+  'polygon_key' : string,
+  'covers' : boolean,
+}
+export interface GeoPoint { 'x' : bigint, 'y' : bigint }
+export interface GeoPolygon {
+  'holes' : Array<Array<GeoPoint>>,
+  'outer' : Array<GeoPoint>,
+}
+export interface GeoPolygonInput {
+  'polygon' : GeoPolygon,
+  'polygon_key' : string,
+  'organization_id' : string,
+}
+export interface GeoPolygonPage {
+  'next_after_polygon_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<GeoPolygonRecord>,
+}
+export interface GeoPolygonRecord {
+  'area_scaled' : string,
+  'polygon' : GeoPolygon,
+  'created_by' : Principal,
+  'polygon_key' : string,
+  'created_at_ns' : bigint,
+  'organization_id' : string,
+}
 export interface GovernanceAssignmentInput {
   'circle_key' : string,
   'principal' : Principal,
@@ -1321,6 +1351,14 @@ export type ResultFarmActivityPage = { 'Ok' : FarmActivityPage } |
   { 'Err' : CoreError };
 export type ResultFarmPage = { 'Ok' : FarmPage } |
   { 'Err' : CoreError };
+export type ResultGeoArea = { 'Ok' : string } |
+  { 'Err' : CoreError };
+export type ResultGeoContainment = { 'Ok' : GeoContainment } |
+  { 'Err' : CoreError };
+export type ResultGeoPolygon = { 'Ok' : GeoPolygonRecord } |
+  { 'Err' : CoreError };
+export type ResultGeoPolygonPage = { 'Ok' : GeoPolygonPage } |
+  { 'Err' : CoreError };
 export type ResultGovernanceAssignmentPage = {
     'Ok' : GovernanceAssignmentPage
   } |
@@ -1763,6 +1801,10 @@ export interface _SERVICE {
     [FarmActivityInput, string],
     ResultFarmActivity
   >,
+  'create_geo_polygon' : ActorMethod<
+    [GeoPolygonInput, string],
+    ResultGeoPolygon
+  >,
   'create_governance_assignment' : ActorMethod<
     [GovernanceAssignmentInput, string],
     ResultAssignment
@@ -1827,6 +1869,14 @@ export interface _SERVICE {
     [string, string, string, bigint],
     ResultWorkflowAdapterDispatch
   >,
+  'geo_polygon_contains' : ActorMethod<
+    [string, string, bigint, bigint],
+    ResultGeoContainment
+  >,
+  'geo_polygon_covers' : ActorMethod<
+    [string, string, bigint, bigint],
+    ResultGeoContainment
+  >,
   'get_agent' : ActorMethod<[Principal], ResultAgentRegistration>,
   'get_agent_task' : ActorMethod<[string, string], ResultAgentTask>,
   'get_attestation_chain_config' : ActorMethod<
@@ -1836,6 +1886,8 @@ export interface _SERVICE {
   'get_attestation_signer' : ActorMethod<[], ResultAttestationSignerView>,
   'get_batch' : ActorMethod<[string, string], ResultBatch>,
   'get_farm_activity' : ActorMethod<[string, string], ResultFarmActivity>,
+  'get_geo_polygon' : ActorMethod<[string, string], ResultGeoPolygon>,
+  'get_geo_polygon_area' : ActorMethod<[string, string], ResultGeoArea>,
   'get_governance_assignment' : ActorMethod<[string, string], ResultAssignment>,
   'get_governance_authority_domain' : ActorMethod<
     [string, string],
@@ -1920,6 +1972,10 @@ export interface _SERVICE {
   'list_farm_activity' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultFarmActivityPage
+  >,
+  'list_geo_polygons' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultGeoPolygonPage
   >,
   'list_governance_assignments' : ActorMethod<
     [string, [] | [string], [] | [number]],

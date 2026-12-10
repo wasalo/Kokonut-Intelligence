@@ -198,6 +198,8 @@ mod memory_id {
     pub const TRUE_COST_LEDGER: u8 = 53;
     pub const TRUE_COST_ALLOCATIONS: u8 = 54;
     pub const TRUE_COST_CONTROLS: u8 = 55;
+    // Phase 7 geospatial polygons. Appended, never renumbered.
+    pub const GEO_POLYGONS: u8 = 56;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -818,6 +820,9 @@ thread_local! {
     );
     static TRUE_COST_CONTROLS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_CONTROLS))))
+    );
+    static GEO_POLYGONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GEO_POLYGONS))))
     );
 }
 
@@ -15098,6 +15103,203 @@ fn get_true_cost_statement(
             .collect::<Vec<_>>()
     });
     TrueCostStatement::from_entries(entries.iter()).map_err(true_cost_error)
+}
+
+// Phase 7 geospatial canister: deterministic fixed-point polygon storage.
+pub use kokonut_geo::{GeoBounds, GeoPoint, GeoPolygon};
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GeoPolygonInput {
+    pub organization_id: String,
+    pub polygon_key: String,
+    pub polygon: GeoPolygon,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GeoPolygonRecord {
+    pub organization_id: String,
+    pub polygon_key: String,
+    pub polygon: GeoPolygon,
+    pub area_scaled: String,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GeoPolygonPage {
+    pub entries: Vec<GeoPolygonRecord>,
+    pub next_after_polygon_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GeoContainment {
+    pub polygon_key: String,
+    pub x: i64,
+    pub y: i64,
+    pub contains: bool,
+    pub covers: bool,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct GeoPolygonReceipt {
+    input: GeoPolygonInput,
+    result: GeoPolygonRecord,
+}
+
+fn geo_polygon_key(organization_id: &str, polygon_key: &str) -> String {
+    format!("geopolygon:{organization_id}:{polygon_key}")
+}
+fn geo_error(error: kokonut_geo::GeoError) -> CoreError {
+    CoreError::InvalidInput(error.message())
+}
+fn geo_area_string(polygon: &GeoPolygon) -> String {
+    polygon.area_scaled().to_string()
+}
+
+#[update]
+fn create_geo_polygon(
+    input: GeoPolygonInput,
+    idempotency_key: String,
+) -> ApiResult<GeoPolygonRecord> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let polygon_key = checked_inventory_id(&input.polygon_key, "polygon_key")?;
+    farm_manage_access(&organization_id, caller)?;
+    let receipt_key = receipt_key("geo_polygon_create", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: GeoPolygonReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let polygon = GeoPolygon::new(input.polygon.outer.clone(), input.polygon.holes.clone())
+        .map_err(geo_error)?;
+    let key = geo_polygon_key(&organization_id, &polygon_key);
+    if GEO_POLYGONS.with(|polygons| polygons.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = GeoPolygonRecord {
+        organization_id: organization_id.clone(),
+        polygon_key: polygon_key.clone(),
+        polygon,
+        area_scaled: geo_area_string(&input.polygon),
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&GeoPolygonReceipt {
+        input,
+        result: result.clone(),
+    })?;
+    let bytes = encode_record(&result)?;
+    GEO_POLYGONS.with(|polygons| {
+        polygons.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "geo_polygon_created",
+        AuditSubject::farm_activity(format!("{organization_id}/geo/{polygon_key}")),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_geo_polygon(organization_id: String, polygon_key: String) -> ApiResult<GeoPolygonRecord> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let key = geo_polygon_key(&organization_id, &polygon_key);
+    let stored = GEO_POLYGONS
+        .with(|polygons| polygons.borrow().get(&key))
+        .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_geo_polygons(
+    organization_id: String,
+    after_polygon_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<GeoPolygonPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("geopolygon:{organization_id}:");
+    let start = match after_polygon_key.as_deref() {
+        Some(after) => RangeBound::Excluded(geo_polygon_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = GEO_POLYGONS.with(|polygons| {
+        let polygons = polygons.borrow();
+        polygons
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<GeoPolygonRecord>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_polygon_key = if has_more {
+        entries.last().map(|entry| entry.polygon_key.clone())
+    } else {
+        None
+    };
+    Ok(GeoPolygonPage {
+        entries,
+        next_after_polygon_key,
+        scanned,
+    })
+}
+
+#[query]
+fn geo_polygon_contains(
+    organization_id: String,
+    polygon_key: String,
+    x: i64,
+    y: i64,
+) -> ApiResult<GeoContainment> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let record = get_geo_polygon(organization_id, polygon_key)?;
+    let point = GeoPoint { x, y };
+    Ok(GeoContainment {
+        polygon_key: record.polygon_key,
+        x,
+        y,
+        contains: record.polygon.contains(point),
+        covers: record.polygon.covers(point),
+    })
+}
+#[query]
+fn geo_polygon_covers(
+    organization_id: String,
+    polygon_key: String,
+    x: i64,
+    y: i64,
+) -> ApiResult<GeoContainment> {
+    geo_polygon_contains(organization_id, polygon_key, x, y)
+}
+#[query]
+fn get_geo_polygon_area(organization_id: String, polygon_key: String) -> ApiResult<String> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let record = get_geo_polygon(organization_id, polygon_key)?;
+    Ok(record.area_scaled)
 }
 
 #[cfg(test)]

@@ -572,6 +572,28 @@ export const idlFactory = ({ IDL }) => {
     'source_record' : IDL.Opt(IDL.Text),
     'activity_date' : IDL.Text,
   });
+  const GeoPoint = IDL.Record({ 'x' : IDL.Int64, 'y' : IDL.Int64 });
+  const GeoPolygon = IDL.Record({
+    'holes' : IDL.Vec(IDL.Vec(GeoPoint)),
+    'outer' : IDL.Vec(GeoPoint),
+  });
+  const GeoPolygonInput = IDL.Record({
+    'polygon' : GeoPolygon,
+    'polygon_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+  });
+  const GeoPolygonRecord = IDL.Record({
+    'area_scaled' : IDL.Text,
+    'polygon' : GeoPolygon,
+    'created_by' : IDL.Principal,
+    'polygon_key' : IDL.Text,
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+  });
+  const ResultGeoPolygon = IDL.Variant({
+    'Ok' : GeoPolygonRecord,
+    'Err' : CoreError,
+  });
   const GovernanceAssignmentInput = IDL.Record({
     'circle_key' : IDL.Text,
     'principal' : IDL.Principal,
@@ -934,6 +956,17 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : WorkflowAdapterDispatch,
     'Err' : CoreError,
   });
+  const GeoContainment = IDL.Record({
+    'x' : IDL.Int64,
+    'y' : IDL.Int64,
+    'contains' : IDL.Bool,
+    'polygon_key' : IDL.Text,
+    'covers' : IDL.Bool,
+  });
+  const ResultGeoContainment = IDL.Variant({
+    'Ok' : GeoContainment,
+    'Err' : CoreError,
+  });
   const AgentStatus = IDL.Variant({
     'Active' : IDL.Null,
     'Suspended' : IDL.Null,
@@ -983,6 +1016,7 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : AttestationSignerView,
     'Err' : CoreError,
   });
+  const ResultGeoArea = IDL.Variant({ 'Ok' : IDL.Text, 'Err' : CoreError });
   const HarvestStatus = IDL.Variant({
     'Draft' : IDL.Null,
     'Rejected' : IDL.Null,
@@ -1246,6 +1280,15 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultFarmActivityPage = IDL.Variant({
     'Ok' : FarmActivityPage,
+    'Err' : CoreError,
+  });
+  const GeoPolygonPage = IDL.Record({
+    'next_after_polygon_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(GeoPolygonRecord),
+  });
+  const ResultGeoPolygonPage = IDL.Variant({
+    'Ok' : GeoPolygonPage,
     'Err' : CoreError,
   });
   const GovernanceAssignmentPage = IDL.Record({
@@ -1954,6 +1997,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultFarmActivity],
         [],
       ),
+    'create_geo_polygon' : IDL.Func(
+        [GeoPolygonInput, IDL.Text],
+        [ResultGeoPolygon],
+        [],
+      ),
     'create_governance_assignment' : IDL.Func(
         [GovernanceAssignmentInput, IDL.Text],
         [ResultAssignment],
@@ -2048,6 +2096,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultWorkflowAdapterDispatch],
         [],
       ),
+    'geo_polygon_contains' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Int64, IDL.Int64],
+        [ResultGeoContainment],
+        ['query'],
+      ),
+    'geo_polygon_covers' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Int64, IDL.Int64],
+        [ResultGeoContainment],
+        ['query'],
+      ),
     'get_agent' : IDL.Func(
         [IDL.Principal],
         [ResultAgentRegistration],
@@ -2068,6 +2126,16 @@ export const idlFactory = ({ IDL }) => {
     'get_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultFarmActivity],
+        ['query'],
+      ),
+    'get_geo_polygon' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultGeoPolygon],
+        ['query'],
+      ),
+    'get_geo_polygon_area' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultGeoArea],
         ['query'],
       ),
     'get_governance_assignment' : IDL.Func(
@@ -2202,6 +2270,11 @@ export const idlFactory = ({ IDL }) => {
     'list_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultFarmActivityPage],
+        ['query'],
+      ),
+    'list_geo_polygons' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultGeoPolygonPage],
         ['query'],
       ),
     'list_governance_assignments' : IDL.Func(

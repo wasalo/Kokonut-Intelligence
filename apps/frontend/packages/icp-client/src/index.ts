@@ -188,6 +188,12 @@ export {
   type Reserve,
   type ReserveInput,
   type ReserveStatus,
+  type GeoContainment,
+  type GeoPoint,
+  type GeoPolygon,
+  type GeoPolygonInput,
+  type GeoPolygonPage,
+  type GeoPolygonRecord,
 } from "./core";
 export {
   IcpConfigError,

@@ -302,6 +302,18 @@ type ReconciliationInput = record { organization_id : text; reconciliation_key :
 type Reconciliation = record { reconciliation_key : text; expected : UsdCents; actual : UsdCents; reason : text; reviewed_by : text };
 type ResultReconciliation = variant { Ok : Reconciliation; Err : CoreError };
 
+type GeoPoint = record { x : int64; y : int64 };
+type GeoPolygon = record { outer : vec GeoPoint; holes : vec vec GeoPoint };
+type GeoPolygonInput = record { organization_id : text; polygon_key : text; polygon : GeoPolygon };
+type GeoPolygonRecord = record { organization_id : text; polygon_key : text; polygon : GeoPolygon; area_scaled : text; created_by : principal; created_at_ns : nat64 };
+type ResultGeoPolygon = variant { Ok : GeoPolygonRecord; Err : CoreError };
+type GeoPolygonPage = record { entries : vec GeoPolygonRecord; next_after_polygon_key : opt text; scanned : nat32 };
+type ResultGeoPolygonPage = variant { Ok : GeoPolygonPage; Err : CoreError };
+type GeoContainment = record { polygon_key : text; x : int64; y : int64; contains : bool; covers : bool };
+type ResultGeoContainment = variant { Ok : GeoContainment; Err : CoreError };
+type ResultGeoArea = variant { Ok : text; Err : CoreError };
+
+
 
 
 
@@ -1225,6 +1237,12 @@ service : {
   get_inventory_item : (text, text) -> (ResultInventoryItem) query;
   list_inventory_items : (text, opt text, opt nat16) -> (ResultInventoryItemPage) query;
   list_inventory_events : (text, opt text, opt text, opt nat16) -> (ResultInventoryEventPage) query;
+  create_geo_polygon : (GeoPolygonInput, text) -> (ResultGeoPolygon);
+  get_geo_polygon : (text, text) -> (ResultGeoPolygon) query;
+  list_geo_polygons : (text, opt text, opt nat16) -> (ResultGeoPolygonPage) query;
+  geo_polygon_contains : (text, text, int64, int64) -> (ResultGeoContainment) query;
+  geo_polygon_covers : (text, text, int64, int64) -> (ResultGeoContainment) query;
+  get_geo_polygon_area : (text, text) -> (ResultGeoArea) query;
   record_true_cost_entry : (TrueCostEntryInput, text) -> (ResultTrueCostEntry);
   verify_true_cost_entry : (text, text, text, text) -> (ResultTrueCostEntry);
   reject_true_cost_entry : (text, text, text, text) -> (ResultTrueCostEntry);
