@@ -245,6 +245,15 @@ Disposable PocketIC [phase-7-budgets](phase-7-budgets.md): geospatial
 polygon create/contains/covers/area instructions + stable pages + cycles.
 **Not production.**
 
+## Phase 7 canary + recovery rehearsal
+
+[phase-7-canary-recovery](phase-7-canary-recovery.md): owner-gated canary +
+incident/rollback runbook + disposable PocketIC snapshot restore. Controller-only
+snapshot create/list/load, discarded-branch rollback, owner-audit rollback,
+replay/conflict, no duplicate effects, upgrade, and counter/slug/receipt/
+audit-sequence reconciliation. **No production canary, restore, controller
+transfer, RPO/RTO target, or acceptance.**
+
 ## Phase 6 budgets
 
 Disposable PocketIC [phase-6-budgets](phase-6-budgets.md): instruction +
