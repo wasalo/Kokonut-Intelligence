@@ -285,6 +285,24 @@ type TrueCostStatement = record {
 };
 type ResultTrueCostStatement = variant { Ok : TrueCostStatement; Err : CoreError };
 
+type CostAllocationInput = record { organization_id : text; allocation_key : text; source_entry_key : text; target_entry_key : text; amount : int64; reason : text; evidence_refs : vec text };
+type CostAllocation = record { allocation_key : text; source_entry_key : text; target_entry_key : text; amount : UsdCents; reason : text; evidence_refs : vec text; allocated_by : text };
+type ResultCostAllocation = variant { Ok : CostAllocation; Err : CoreError };
+type BudgetInput = record { organization_id : text; budget_key : text; period_start_ns : nat64; period_end_ns : nat64; planned : int64; actual : int64; reason : text };
+type Budget = record { budget_key : text; period_start_ns : nat64; period_end_ns : nat64; planned : UsdCents; actual : UsdCents; reason : text; approved_by : text };
+type ResultBudget = variant { Ok : Budget; Err : CoreError };
+type CapitalFlowInput = record { organization_id : text; flow_key : text; from : text; to : text; amount : int64; reason : text; evidence_refs : vec text };
+type CapitalFlow = record { flow_key : text; from : text; to : text; amount : UsdCents; reason : text; evidence_refs : vec text; approved_by : text };
+type ResultCapitalFlow = variant { Ok : CapitalFlow; Err : CoreError };
+type ReserveInput = record { organization_id : text; reserve_key : text; amount : int64; reason : text };
+type ReserveStatus = variant { Proposed; Approved; Rejected };
+type Reserve = record { reserve_key : text; amount : UsdCents; status : ReserveStatus; reason : text; proposed_by : text; approved_by : opt text };
+type ResultReserve = variant { Ok : Reserve; Err : CoreError };
+type ReconciliationInput = record { organization_id : text; reconciliation_key : text; expected : int64; actual : int64; reason : text };
+type Reconciliation = record { reconciliation_key : text; expected : UsdCents; actual : UsdCents; reason : text; reviewed_by : text };
+type ResultReconciliation = variant { Ok : Reconciliation; Err : CoreError };
+
+
 
 
 
@@ -1214,6 +1232,14 @@ service : {
   publish_true_cost_entry : (text, text, text, text) -> (ResultTrueCostEntry);
   list_true_cost_entries : (text, opt text, opt nat16) -> (ResultTrueCostEntryPage) query;
   get_true_cost_statement : (text, opt text, opt nat64, opt nat64) -> (ResultTrueCostStatement) query;
+  record_cost_allocation : (CostAllocationInput, text) -> (ResultCostAllocation);
+  record_capital_flow : (CapitalFlowInput, text) -> (ResultCapitalFlow);
+  record_true_cost_budget : (BudgetInput, text) -> (ResultBudget);
+  propose_true_cost_reserve : (ReserveInput, text) -> (ResultReserve);
+  approve_true_cost_reserve : (text, text, text, text) -> (ResultReserve);
+  reject_true_cost_reserve : (text, text, text, text) -> (ResultReserve);
+  reconcile_true_cost : (ReconciliationInput, text) -> (ResultReconciliation);
+
   create_batch : (BatchInput, text) -> (ResultBatch);
   transfer_custody : (text, text, principal, text, nat64, text, vec text, text) -> (ResultTraceabilityEvent);
   record_quality : (text, text, text, bool, opt text, opt text, vec text, text) -> (ResultTraceabilityEvent);

@@ -259,6 +259,21 @@ export const idlFactory = ({ IDL }) => {
     'proposed_by' : IDL.Principal,
   });
   const ResultProposal = IDL.Variant({ 'Ok' : Proposal, 'Err' : CoreError });
+  const ReserveStatus = IDL.Variant({
+    'Approved' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Proposed' : IDL.Null,
+  });
+  const UsdCents = IDL.Tuple(IDL.Int64);
+  const Reserve = IDL.Record({
+    'status' : ReserveStatus,
+    'approved_by' : IDL.Opt(IDL.Text),
+    'reserve_key' : IDL.Text,
+    'amount' : UsdCents,
+    'proposed_by' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const ResultReserve = IDL.Variant({ 'Ok' : Reserve, 'Err' : CoreError });
   const OutboxStatus = IDL.Variant({
     'Delivered' : IDL.Null,
     'DeadLettered' : IDL.Null,
@@ -1140,7 +1155,6 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : PublicObservation,
     'Err' : CoreError,
   });
-  const UsdCents = IDL.Tuple(IDL.Int64);
   const TrueCostStatement = IDL.Record({
     'true_profit' : UsdCents,
     'market_revenue' : UsdCents,
@@ -1628,6 +1642,12 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : WorkflowSchedulePage,
     'Err' : CoreError,
   });
+  const ReserveInput = IDL.Record({
+    'reserve_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'amount' : IDL.Int64,
+    'reason' : IDL.Text,
+  });
   const ResultTrueCostEntry = IDL.Variant({
     'Ok' : TrueCostEntry,
     'Err' : CoreError,
@@ -1642,6 +1662,68 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultProposalObjection = IDL.Variant({
     'Ok' : ProposalObjection,
+    'Err' : CoreError,
+  });
+  const ReconciliationInput = IDL.Record({
+    'actual' : IDL.Int64,
+    'reconciliation_key' : IDL.Text,
+    'expected' : IDL.Int64,
+    'organization_id' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const Reconciliation = IDL.Record({
+    'actual' : UsdCents,
+    'reconciliation_key' : IDL.Text,
+    'expected' : UsdCents,
+    'reviewed_by' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const ResultReconciliation = IDL.Variant({
+    'Ok' : Reconciliation,
+    'Err' : CoreError,
+  });
+  const CapitalFlowInput = IDL.Record({
+    'to' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'from' : IDL.Text,
+    'flow_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'amount' : IDL.Int64,
+    'reason' : IDL.Text,
+  });
+  const CapitalFlow = IDL.Record({
+    'to' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'from' : IDL.Text,
+    'approved_by' : IDL.Text,
+    'flow_key' : IDL.Text,
+    'amount' : UsdCents,
+    'reason' : IDL.Text,
+  });
+  const ResultCapitalFlow = IDL.Variant({
+    'Ok' : CapitalFlow,
+    'Err' : CoreError,
+  });
+  const CostAllocationInput = IDL.Record({
+    'allocation_key' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'target_entry_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'amount' : IDL.Int64,
+    'source_entry_key' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const CostAllocation = IDL.Record({
+    'allocation_key' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'target_entry_key' : IDL.Text,
+    'allocated_by' : IDL.Text,
+    'amount' : UsdCents,
+    'source_entry_key' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const ResultCostAllocation = IDL.Variant({
+    'Ok' : CostAllocation,
     'Err' : CoreError,
   });
   const GovernanceReviewInput = IDL.Record({
@@ -1674,6 +1756,25 @@ export const idlFactory = ({ IDL }) => {
     'harvest_key' : IDL.Text,
     'harvest_date' : IDL.Text,
   });
+  const BudgetInput = IDL.Record({
+    'actual' : IDL.Int64,
+    'planned' : IDL.Int64,
+    'budget_key' : IDL.Text,
+    'period_start_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'period_end_ns' : IDL.Nat64,
+    'reason' : IDL.Text,
+  });
+  const Budget = IDL.Record({
+    'actual' : UsdCents,
+    'approved_by' : IDL.Text,
+    'planned' : UsdCents,
+    'budget_key' : IDL.Text,
+    'period_start_ns' : IDL.Nat64,
+    'period_end_ns' : IDL.Nat64,
+    'reason' : IDL.Text,
+  });
+  const ResultBudget = IDL.Variant({ 'Ok' : Budget, 'Err' : CoreError });
   const TrueCostEntryInput = IDL.Record({
     'location_id' : IDL.Text,
     'evidence_refs' : IDL.Vec(IDL.Text),
@@ -1770,6 +1871,11 @@ export const idlFactory = ({ IDL }) => {
     'approve_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
         [ResultProposal],
+        [],
+      ),
+    'approve_true_cost_reserve' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultReserve],
         [],
       ),
     'cancel_governance_proposal' : IDL.Func(
@@ -2253,6 +2359,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultOutboxEvent],
         [],
       ),
+    'propose_true_cost_reserve' : IDL.Func(
+        [ReserveInput, IDL.Text],
+        [ResultReserve],
+        [],
+      ),
     'publish_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
         [ResultFarmActivity],
@@ -2283,6 +2394,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultInventoryItem],
         [],
       ),
+    'reconcile_true_cost' : IDL.Func(
+        [ReconciliationInput, IDL.Text],
+        [ResultReconciliation],
+        [],
+      ),
+    'record_capital_flow' : IDL.Func(
+        [CapitalFlowInput, IDL.Text],
+        [ResultCapitalFlow],
+        [],
+      ),
     'record_certificate' : IDL.Func(
         [
           IDL.Text,
@@ -2297,6 +2418,11 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
         ],
         [ResultTraceabilityEvent],
+        [],
+      ),
+    'record_cost_allocation' : IDL.Func(
+        [CostAllocationInput, IDL.Text],
+        [ResultCostAllocation],
         [],
       ),
     'record_governance_review' : IDL.Func(
@@ -2337,6 +2463,11 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
         ],
         [ResultTraceabilityEvent],
+        [],
+      ),
+    'record_true_cost_budget' : IDL.Func(
+        [BudgetInput, IDL.Text],
+        [ResultBudget],
         [],
       ),
     'record_true_cost_entry' : IDL.Func(
@@ -2392,6 +2523,11 @@ export const idlFactory = ({ IDL }) => {
     'reject_true_cost_entry' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultTrueCostEntry],
+        [],
+      ),
+    'reject_true_cost_reserve' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [ResultReserve],
         [],
       ),
     'release_inventory' : IDL.Func(

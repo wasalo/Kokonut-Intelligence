@@ -314,6 +314,42 @@ export interface BatchPage {
   'scanned' : number,
   'entries' : Array<Batch>,
 }
+export interface Budget {
+  'actual' : UsdCents,
+  'approved_by' : string,
+  'planned' : UsdCents,
+  'budget_key' : string,
+  'period_start_ns' : bigint,
+  'period_end_ns' : bigint,
+  'reason' : string,
+}
+export interface BudgetInput {
+  'actual' : bigint,
+  'planned' : bigint,
+  'budget_key' : string,
+  'period_start_ns' : bigint,
+  'organization_id' : string,
+  'period_end_ns' : bigint,
+  'reason' : string,
+}
+export interface CapitalFlow {
+  'to' : string,
+  'evidence_refs' : Array<string>,
+  'from' : string,
+  'approved_by' : string,
+  'flow_key' : string,
+  'amount' : UsdCents,
+  'reason' : string,
+}
+export interface CapitalFlowInput {
+  'to' : string,
+  'evidence_refs' : Array<string>,
+  'from' : string,
+  'flow_key' : string,
+  'organization_id' : string,
+  'amount' : bigint,
+  'reason' : string,
+}
 export interface Certificate {
   'evidence_refs' : Array<string>,
   'issuing_body' : string,
@@ -345,6 +381,24 @@ export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+export interface CostAllocation {
+  'allocation_key' : string,
+  'evidence_refs' : Array<string>,
+  'target_entry_key' : string,
+  'allocated_by' : string,
+  'amount' : UsdCents,
+  'source_entry_key' : string,
+  'reason' : string,
+}
+export interface CostAllocationInput {
+  'allocation_key' : string,
+  'evidence_refs' : Array<string>,
+  'target_entry_key' : string,
+  'organization_id' : string,
+  'amount' : bigint,
+  'source_entry_key' : string,
+  'reason' : string,
+}
 export type CostCategory = { 'Pollution' : null } |
   { 'Health' : null } |
   { 'Social' : null } |
@@ -1167,6 +1221,20 @@ export type QuantityUnit = { 'Bag' : null } |
   { 'Unit' : null } |
   { 'Bunch' : null } |
   { 'Tonne' : null };
+export interface Reconciliation {
+  'actual' : UsdCents,
+  'reconciliation_key' : string,
+  'expected' : UsdCents,
+  'reviewed_by' : string,
+  'reason' : string,
+}
+export interface ReconciliationInput {
+  'actual' : bigint,
+  'reconciliation_key' : string,
+  'expected' : bigint,
+  'organization_id' : string,
+  'reason' : string,
+}
 export type ReconciliationResult = { 'RequiresHuman' : null } |
   { 'Confirmed' : null } |
   { 'NotFound' : null } |
@@ -1184,6 +1252,23 @@ export interface RecoveryPolicy {
 export type RecusalStatus = { 'Recused' : null } |
   { 'Declared' : null } |
   { 'Clear' : null };
+export interface Reserve {
+  'status' : ReserveStatus,
+  'approved_by' : [] | [string],
+  'reserve_key' : string,
+  'amount' : UsdCents,
+  'proposed_by' : string,
+  'reason' : string,
+}
+export interface ReserveInput {
+  'reserve_key' : string,
+  'organization_id' : string,
+  'amount' : bigint,
+  'reason' : string,
+}
+export type ReserveStatus = { 'Approved' : null } |
+  { 'Rejected' : null } |
+  { 'Proposed' : null };
 export type ResultAgentActionPage = { 'Ok' : AgentActionPage } |
   { 'Err' : CoreError };
 export type ResultAgentDelegation = { 'Ok' : AgentDelegation } |
@@ -1216,7 +1301,13 @@ export type ResultBatchPage = { 'Ok' : BatchPage } |
   { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
   { 'Err' : CoreError };
+export type ResultBudget = { 'Ok' : Budget } |
+  { 'Err' : CoreError };
+export type ResultCapitalFlow = { 'Ok' : CapitalFlow } |
+  { 'Err' : CoreError };
 export type ResultCircle = { 'Ok' : Circle } |
+  { 'Err' : CoreError };
+export type ResultCostAllocation = { 'Ok' : CostAllocation } |
   { 'Err' : CoreError };
 export type ResultEncryptedObservationPayload = {
     'Ok' : EncryptedObservationPayload
@@ -1312,7 +1403,11 @@ export type ResultPublicMetricValue = { 'Ok' : PublicMetricValue } |
   { 'Err' : CoreError };
 export type ResultPublicObservation = { 'Ok' : PublicObservation } |
   { 'Err' : CoreError };
+export type ResultReconciliation = { 'Ok' : Reconciliation } |
+  { 'Err' : CoreError };
 export type ResultRecoveryPolicy = { 'Ok' : RecoveryPolicy } |
+  { 'Err' : CoreError };
+export type ResultReserve = { 'Ok' : Reserve } |
   { 'Err' : CoreError };
 export type ResultRole = { 'Ok' : Role } |
   { 'Err' : CoreError };
@@ -1616,6 +1711,10 @@ export interface _SERVICE {
   'approve_governance_proposal' : ActorMethod<
     [string, string, string, Array<string>, string],
     ResultProposal
+  >,
+  'approve_true_cost_reserve' : ActorMethod<
+    [string, string, string, string],
+    ResultReserve
   >,
   'cancel_governance_proposal' : ActorMethod<
     [string, string, string, string],
@@ -1943,6 +2042,10 @@ export interface _SERVICE {
     [string, string, string, string, string, string],
     ResultOutboxEvent
   >,
+  'propose_true_cost_reserve' : ActorMethod<
+    [ReserveInput, string],
+    ResultReserve
+  >,
   'publish_farm_activity' : ActorMethod<
     [string, string, [] | [string], string],
     ResultFarmActivity
@@ -1967,6 +2070,14 @@ export interface _SERVICE {
     [string, string, bigint, string, Array<string>, string],
     ResultInventoryItem
   >,
+  'reconcile_true_cost' : ActorMethod<
+    [ReconciliationInput, string],
+    ResultReconciliation
+  >,
+  'record_capital_flow' : ActorMethod<
+    [CapitalFlowInput, string],
+    ResultCapitalFlow
+  >,
   'record_certificate' : ActorMethod<
     [
       string,
@@ -1981,6 +2092,10 @@ export interface _SERVICE {
       string,
     ],
     ResultTraceabilityEvent
+  >,
+  'record_cost_allocation' : ActorMethod<
+    [CostAllocationInput, string],
+    ResultCostAllocation
   >,
   'record_governance_review' : ActorMethod<
     [GovernanceReviewInput, string],
@@ -2018,6 +2133,7 @@ export interface _SERVICE {
     ],
     ResultTraceabilityEvent
   >,
+  'record_true_cost_budget' : ActorMethod<[BudgetInput, string], ResultBudget>,
   'record_true_cost_entry' : ActorMethod<
     [TrueCostEntryInput, string],
     ResultTrueCostEntry
@@ -2061,6 +2177,10 @@ export interface _SERVICE {
   'reject_true_cost_entry' : ActorMethod<
     [string, string, string, string],
     ResultTrueCostEntry
+  >,
+  'reject_true_cost_reserve' : ActorMethod<
+    [string, string, string, string],
+    ResultReserve
   >,
   'release_inventory' : ActorMethod<
     [string, string, bigint, [] | [string], Array<string>, string],
