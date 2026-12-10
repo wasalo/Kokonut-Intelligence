@@ -266,6 +266,13 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Candidate import execution
+
+[Candidate import execution](candidate-import.md): `kokonut-import` dry-run +
+in-memory atomic apply + independent approval + tombstoned rollback +
+reconciliation. **No live source, credentials, SQL, authority switch,
+permanent dual-write, production.**
+
 ## Chain operations
 
 [Chain operations](chain-operations.md): read-first chain configs, allowlisted

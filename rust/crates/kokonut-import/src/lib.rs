@@ -439,6 +439,7 @@ pub enum ImportError {
         to: &'static str,
     },
     SelfApproval,
+    NotFound,
 }
 impl ImportError {
     pub fn message(&self) -> String {
@@ -448,6 +449,7 @@ impl ImportError {
                 format!("import transition {from}->{to} is not allowed")
             }
             Self::SelfApproval => "requester cannot approve or reject own import".to_owned(),
+            Self::NotFound => "import execution not found".to_owned(),
         }
     }
 }
@@ -690,5 +692,289 @@ mod tests {
             .any(|result| result.status == ImportRecordStatus::Rejected
                 && result.reason.as_deref() == Some("missing mapping")));
         assert!(plan.source.private);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Approved import execution. In-memory adapter only; no live source, no
+// authority switch. Atomic apply, idempotent replay, tombstoned rollback.
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct AppliedImportRecord {
+    pub result: ImportRecordResult,
+    pub payload_digest: String,
+    pub applied_at_ns: u64,
+    pub source_record: String,
+    pub source_version: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct ImportTombstone {
+    pub record_key: String,
+    pub target_kind: String,
+    pub target_id: String,
+    pub reason: String,
+    pub rolled_back_by: String,
+    pub rolled_back_at_ns: u64,
+}
+impl ImportTombstone {
+    pub fn checked(mut self) -> Result<Self, ImportError> {
+        self.record_key = id(&self.record_key, "record_key")?;
+        self.target_kind = id(&self.target_kind, "target_kind")?;
+        self.target_id = id(&self.target_id, "target_id")?;
+        self.reason = text(&self.reason, "reason")?;
+        self.rolled_back_by = id(&self.rolled_back_by, "rolled_back_by")?;
+        Ok(self)
+    }
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
+pub struct ImportStore {
+    pub records: std::collections::BTreeMap<String, AppliedImportRecord>,
+    pub tombstones: Vec<ImportTombstone>,
+    pub executions: std::collections::BTreeMap<String, ImportReconciliation>,
+}
+impl ImportStore {
+    pub fn new() -> Self {
+        Self {
+            records: std::collections::BTreeMap::new(),
+            tombstones: Vec::new(),
+            executions: std::collections::BTreeMap::new(),
+        }
+    }
+    pub fn target_key(target_kind: &str, target_id: &str) -> String {
+        format!("{target_kind}:{target_id}")
+    }
+    pub fn apply(
+        &mut self,
+        dry_run: &ImportDryRun,
+        approval: &ImportApproval,
+        now_ns: u64,
+    ) -> Result<ImportReconciliation, ImportError> {
+        let plan_key = dry_run.plan_key.clone();
+        if self.executions.contains_key(&plan_key) {
+            return Err(ImportError::InvalidInput(
+                "import plan already executed or rolled back".to_owned(),
+            ));
+        }
+        if !dry_run.can_apply(approval) {
+            return Err(ImportError::InvalidInput(
+                "import not approved or dry-run has rejects/conflicts".to_owned(),
+            ));
+        }
+        let mut to_apply = Vec::new();
+        for result in &dry_run.results {
+            if result.status != ImportRecordStatus::Pending {
+                return Err(ImportError::InvalidInput(
+                    "dry-run contains non-pending result".to_owned(),
+                ));
+            }
+            let target_id = result.target_id.clone().ok_or_else(|| {
+                ImportError::InvalidInput("dry-run result missing target".to_owned())
+            })?;
+            let target_key = Self::target_key(&result.target_kind, &target_id);
+            if self.records.contains_key(&target_key) {
+                return Err(ImportError::InvalidInput(
+                    "target conflict at apply time".to_owned(),
+                ));
+            }
+            to_apply.push((target_key, result.clone(), target_id));
+        }
+        let reconciliation =
+            ImportReconciliation::apply(dry_run.clone(), approval.clone(), now_ns)?;
+        for (target_key, result, target_id) in to_apply {
+            let applied = AppliedImportRecord {
+                result: result.clone(),
+                payload_digest: result.payload_digest,
+                applied_at_ns: now_ns,
+                source_record: format!("{}:{}", result.source_kind, result.source_id),
+                source_version: 1,
+            };
+            self.records.insert(target_key, applied);
+            let _ = target_id;
+        }
+        self.executions.insert(plan_key, reconciliation.clone());
+        Ok(reconciliation)
+    }
+    pub fn rollback(
+        &mut self,
+        plan_key: &str,
+        reviewer: &str,
+        reason: &str,
+        now_ns: u64,
+    ) -> Result<ImportReconciliation, ImportError> {
+        let reviewer = id(reviewer, "reviewer")?;
+        let reason = text(reason, "reason")?;
+        let existing = self
+            .executions
+            .get(plan_key)
+            .cloned()
+            .ok_or(ImportError::NotFound)?;
+        if existing.approval.approved_by.as_deref() != Some(reviewer.as_str()) {
+            return Err(ImportError::InvalidInput(
+                "rollback requires original independent approver".to_owned(),
+            ));
+        }
+        if existing.rolled_back > 0 {
+            return Err(ImportError::InvalidInput(
+                "import already rolled back".to_owned(),
+            ));
+        }
+        let mut applied_removed = 0u64;
+        for result in &existing.dry_run.results {
+            if result.status != ImportRecordStatus::Pending {
+                continue;
+            }
+            let Some(target_id) = &result.target_id else {
+                continue;
+            };
+            let target_key = Self::target_key(&result.target_kind, target_id);
+            if self.records.remove(&target_key).is_some() {
+                self.tombstones.push(
+                    ImportTombstone {
+                        record_key: result.record_key.clone(),
+                        target_kind: result.target_kind.clone(),
+                        target_id: target_id.to_owned(),
+                        reason: reason.clone(),
+                        rolled_back_by: reviewer.clone(),
+                        rolled_back_at_ns: now_ns,
+                    }
+                    .checked()?,
+                );
+                applied_removed += 1;
+            }
+        }
+        if applied_removed == 0 {
+            return Err(ImportError::InvalidInput("nothing to rollback".to_owned()));
+        }
+        let mut reconciliation = existing.clone().rollback(&reviewer, &reason, now_ns)?;
+        reconciliation.rolled_back = applied_removed;
+        reconciliation.applied = 0;
+        self.executions
+            .insert(plan_key.to_owned(), reconciliation.clone());
+        Ok(reconciliation)
+    }
+}
+impl Default for ImportStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod execution_tests {
+    use super::*;
+
+    const NOW: u64 = 1_700_000_000_000_000_000;
+    const HASH: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const HASH2: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    fn plan() -> ImportPlan {
+        let source = ImportSource {
+            source_id: "legacy-pg".into(),
+            source_version: 1,
+            checksum: HASH.into(),
+            tenant_scope: "org-1".into(),
+            row_count: 100,
+            private: true,
+        };
+        let mapping = |key: &str, source_id: &str, target_id: &str| ImportMapping {
+            mapping_key: key.into(),
+            source_kind: "farm_activity".into(),
+            source_id: source_id.into(),
+            target_kind: "farm_activity".into(),
+            target_id: target_id.into(),
+        };
+        let record = |key: &str, source_id: &str| ImportRecord {
+            record_key: key.into(),
+            source_kind: "farm_activity".into(),
+            source_id: source_id.into(),
+            target_kind: "farm_activity".into(),
+            payload_digest: HASH2.into(),
+            source_version: 1,
+        };
+        ImportPlan::new(
+            "plan-1".into(),
+            source,
+            vec![
+                mapping("m1", "legacy-1", "activity-1"),
+                mapping("m2", "legacy-2", "activity-2"),
+            ],
+            vec![record("r1", "legacy-1"), record("r2", "legacy-2")],
+            "requester".into(),
+            NOW,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn approved_execution_is_atomic_idempotent_and_tombstoned_rollback() {
+        let plan = plan();
+        let dry = ImportDryRun::execute(&plan, &[]).unwrap();
+        let mut approval = plan.approval.clone();
+        approval.approve("reviewer", "approved", NOW + 1).unwrap();
+        let mut store = ImportStore::new();
+        let executed = store.apply(&dry, &approval, NOW + 2).unwrap();
+        assert!(executed.reconciles());
+        assert_eq!(executed.applied, 2);
+        assert_eq!(store.records.len(), 2);
+        assert_eq!(store.executions.len(), 1);
+        assert!(store.apply(&dry, &approval, NOW + 3).is_err());
+        let rolled = store
+            .rollback("plan-1", "reviewer", "rollback", NOW + 3)
+            .unwrap();
+        assert_eq!(rolled.rolled_back, 2);
+        assert_eq!(store.records.len(), 0);
+        assert_eq!(store.tombstones.len(), 2);
+        assert!(rolled.reconciles());
+        assert!(store
+            .rollback("plan-1", "reviewer", "again", NOW + 4)
+            .is_err());
+    }
+
+    #[test]
+    fn apply_preflight_rejects_conflict_without_partial_writes_and_requires_approval() {
+        let plan = plan();
+        let dry = ImportDryRun::execute(&plan, &[]).unwrap();
+        let mut approval = plan.approval.clone();
+        let mut store = ImportStore::new();
+        assert!(store.apply(&dry, &approval, NOW + 2).is_err());
+        assert!(store.records.is_empty());
+        approval.approve("reviewer", "approved", NOW + 1).unwrap();
+        store.records.insert(
+            ImportStore::target_key("farm_activity", "activity-1"),
+            AppliedImportRecord {
+                result: dry.results[0].clone(),
+                payload_digest: HASH2.into(),
+                applied_at_ns: NOW,
+                source_record: "farm_activity:legacy-1".into(),
+                source_version: 1,
+            },
+        );
+        assert!(store.apply(&dry, &approval, NOW + 2).is_err());
+        assert_eq!(store.records.len(), 1);
+        assert!(store.tombstones.is_empty());
+        assert!(store.executions.is_empty());
+    }
+
+    #[test]
+    fn rollback_requires_original_approver_and_preserves_tombstones() {
+        let plan = plan();
+        let dry = ImportDryRun::execute(&plan, &[]).unwrap();
+        let mut approval = plan.approval.clone();
+        approval.approve("reviewer", "approved", NOW + 1).unwrap();
+        let mut store = ImportStore::new();
+        store.apply(&dry, &approval, NOW + 2).unwrap();
+        assert!(matches!(
+            store.rollback("plan-1", "requester", "no", NOW + 3),
+            Err(ImportError::InvalidInput(_))
+        ));
+        assert_eq!(store.records.len(), 2);
+        let rolled = store
+            .rollback("plan-1", "reviewer", "approved rollback", NOW + 3)
+            .unwrap();
+        assert_eq!(rolled.rolled_back, 2);
+        assert_eq!(store.tombstones[0].rolled_back_by, "reviewer");
+        assert_eq!(store.tombstones[0].target_kind, "farm_activity");
+        assert!(!store.tombstones[0].target_id.is_empty());
     }
 }
