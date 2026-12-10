@@ -177,6 +177,17 @@ export {
   type TrueCostStatement,
   type UsdCents,
   type ValuationMethod,
+  type Budget,
+  type BudgetInput,
+  type CapitalFlow,
+  type CapitalFlowInput,
+  type CostAllocation,
+  type CostAllocationInput,
+  type Reconciliation,
+  type ReconciliationInput,
+  type Reserve,
+  type ReserveInput,
+  type ReserveStatus,
 } from "./core";
 export {
   IcpConfigError,

@@ -183,6 +183,17 @@ export type {
   TrueCostStatement,
   UsdCents,
   ValuationMethod,
+  Budget,
+  BudgetInput,
+  CapitalFlow,
+  CapitalFlowInput,
+  CostAllocation,
+  CostAllocationInput,
+  Reconciliation,
+  ReconciliationInput,
+  Reserve,
+  ReserveInput,
+  ReserveStatus,
 } from "./generated/declarations/kokonut_core.did";
 
 export function createKokonutCoreActor(

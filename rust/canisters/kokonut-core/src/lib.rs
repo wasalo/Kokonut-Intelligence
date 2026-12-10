@@ -194,8 +194,10 @@ mod memory_id {
     // Phase 6 traceability + append-only provenance.
     pub const TRACEABILITY_BATCHES: u8 = 51;
     pub const TRACEABILITY_EVENTS: u8 = 52;
-    // Phase 6 true-cost ledger + allocations.
+    // Phase 6 true-cost ledger + allocations + controls.
     pub const TRUE_COST_LEDGER: u8 = 53;
+    pub const TRUE_COST_ALLOCATIONS: u8 = 54;
+    pub const TRUE_COST_CONTROLS: u8 = 55;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -810,6 +812,12 @@ thread_local! {
     );
     static TRUE_COST_LEDGER: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_LEDGER))))
+    );
+    static TRUE_COST_ALLOCATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_ALLOCATIONS))))
+    );
+    static TRUE_COST_CONTROLS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_CONTROLS))))
     );
 }
 
@@ -14027,7 +14035,8 @@ fn list_traceability_events(
 // statement, allocation, budget, capital flow, reserve, reconciliation.
 // Append-only where required; no credit; no payments; no 8 Forms.
 pub use kokonut_true_cost::{
-    CostCategory, LedgerEntryKind, LedgerEntryStatus, TrueCostStatement, UsdCents, ValuationMethod,
+    Budget, CapitalFlow, CostAllocation, CostCategory, LedgerEntryKind, LedgerEntryStatus,
+    Reconciliation, Reserve, ReserveStatus, TrueCostStatement, UsdCents, ValuationMethod,
 };
 use kokonut_true_cost::{
     LedgerEntry as TrueCostLedgerEntryKernel, LedgerEntryStatus as KernelLedgerStatus,
@@ -14091,8 +14100,64 @@ struct TrueCostEntryTransitionReceipt {
     reason: String,
     result: TrueCostEntry,
 }
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct TrueCostControlReceipt {
+    request_json: String,
+    result: JsonValue,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CostAllocationInput {
+    pub organization_id: String,
+    pub allocation_key: String,
+    pub source_entry_key: String,
+    pub target_entry_key: String,
+    pub amount: i64,
+    pub reason: String,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BudgetInput {
+    pub organization_id: String,
+    pub budget_key: String,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub planned: i64,
+    pub actual: i64,
+    pub reason: String,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalFlowInput {
+    pub organization_id: String,
+    pub flow_key: String,
+    pub from: String,
+    pub to: String,
+    pub amount: i64,
+    pub reason: String,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ReserveInput {
+    pub organization_id: String,
+    pub reserve_key: String,
+    pub amount: i64,
+    pub reason: String,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ReconciliationInput {
+    pub organization_id: String,
+    pub reconciliation_key: String,
+    pub expected: i64,
+    pub actual: i64,
+    pub reason: String,
+}
 fn true_cost_entry_key(organization_id: &str, entry_key: &str) -> String {
     format!("truecostentry:{organization_id}:{entry_key}")
+}
+fn true_cost_allocation_key(organization_id: &str, key: &str) -> String {
+    format!("truecostallocation:{organization_id}:{key}")
+}
+fn true_cost_control_key(prefix: &str, organization_id: &str, key: &str) -> String {
+    format!("truecost{prefix}:{organization_id}:{key}")
 }
 fn true_cost_error(error: TrueCostError) -> CoreError {
     CoreError::InvalidInput(error.message())
@@ -14432,6 +14497,452 @@ fn list_true_cost_entries(
         next_after_entry_key,
         scanned,
     })
+}
+
+fn true_cost_control_replay<T: DeserializeOwned>(
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    request_json: &str,
+) -> ApiResult<Option<T>> {
+    let key = receipt_key(operation, caller, idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&key)) {
+        let receipt: TrueCostControlReceipt = decode(&bytes.0)?;
+        if receipt.request_json != request_json {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return serde_json::from_value(receipt.result)
+            .map(Some)
+            .map_err(|_| CoreError::StorageError);
+    }
+    Ok(None)
+}
+#[allow(clippy::too_many_arguments)]
+fn save_true_cost_control<T: Serialize + Clone>(
+    prefix: &str,
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    organization_id: &str,
+    key_id: &str,
+    request_json: String,
+    result: &T,
+) -> ApiResult<T> {
+    let storage_key = true_cost_control_key(prefix, organization_id, key_id);
+    let bytes = encode_record(result)?;
+    TRUE_COST_CONTROLS.with(|controls| {
+        controls
+            .borrow_mut()
+            .insert(storage_key, StableBytes(bytes));
+    });
+    let receipt = TrueCostControlReceipt {
+        request_json,
+        result: serde_json::to_value(result).map_err(|_| CoreError::StorageError)?,
+    };
+    let receipt_key = receipt_key(operation, caller, idempotency_key);
+    let receipt_bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    Ok(result.clone())
+}
+
+#[update]
+fn record_cost_allocation(
+    input: CostAllocationInput,
+    idempotency_key: String,
+) -> ApiResult<CostAllocation> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let allocation_key = checked_inventory_id(&input.allocation_key, "allocation_key")?;
+    let source_entry_key = checked_inventory_id(&input.source_entry_key, "source_entry_key")?;
+    let target_entry_key = checked_inventory_id(&input.target_entry_key, "target_entry_key")?;
+    let reason =
+        checked_inventory_text(&input.reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"allocation_key":allocation_key,"source_entry_key":source_entry_key,"target_entry_key":target_entry_key,"amount":input.amount,"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = true_cost_control_replay::<CostAllocation>(
+        "true_cost_allocation",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    farm_manage_access(&organization_id, caller)?;
+    if input.amount <= 0 {
+        return Err(CoreError::InvalidInput(
+            "allocation amount must be positive".to_owned(),
+        ));
+    }
+    let source_entry = load_true_cost_entry(&organization_id, &source_entry_key)?;
+    let target_entry = load_true_cost_entry(&organization_id, &target_entry_key)?;
+    let _ = target_entry;
+    let source_kernel = to_true_cost_kernel(&source_entry);
+    let allocation = CostAllocation {
+        allocation_key: allocation_key.clone(),
+        source_entry_key: source_entry_key.clone(),
+        target_entry_key,
+        amount: UsdCents(input.amount),
+        reason,
+        evidence_refs,
+        allocated_by: caller.to_text(),
+    }
+    .checked()
+    .map_err(true_cost_error)?;
+    let prefix = format!("truecostallocation:{organization_id}:");
+    let existing: Vec<StableBytes> = TRUE_COST_ALLOCATIONS.with(|allocations| {
+        let allocations = allocations.borrow();
+        allocations
+            .range(..)
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let mut existing_allocations = Vec::new();
+    for bytes in existing {
+        let existing_allocation: CostAllocation = decode(&bytes.0)?;
+        if existing_allocation.source_entry_key == source_entry_key {
+            existing_allocations.push(existing_allocation);
+        }
+    }
+    let refs = existing_allocations.iter().collect::<Vec<_>>();
+    allocation
+        .validate_against(&source_kernel, refs)
+        .map_err(true_cost_error)?;
+    let storage_key = true_cost_allocation_key(&organization_id, &allocation_key);
+    let bytes = encode_record(&allocation)?;
+    TRUE_COST_ALLOCATIONS.with(|allocations| {
+        allocations
+            .borrow_mut()
+            .insert(storage_key, StableBytes(bytes));
+    });
+    let receipt = TrueCostControlReceipt {
+        request_json,
+        result: serde_json::to_value(&allocation).map_err(|_| CoreError::StorageError)?,
+    };
+    let receipt_key = receipt_key("true_cost_allocation", caller, &idempotency_key);
+    let receipt_bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "true_cost_allocation_recorded",
+        true_cost_subject(&organization_id, &allocation_key),
+        api::time(),
+    )?;
+    Ok(allocation)
+}
+
+#[update]
+fn record_capital_flow(input: CapitalFlowInput, idempotency_key: String) -> ApiResult<CapitalFlow> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let flow_key = checked_inventory_id(&input.flow_key, "flow_key")?;
+    let from = checked_inventory_id(&input.from, "from")?;
+    let to = checked_inventory_id(&input.to, "to")?;
+    let reason =
+        checked_inventory_text(&input.reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"flow_key":flow_key,"from":from,"to":to,"amount":input.amount,"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = true_cost_control_replay::<CapitalFlow>(
+        "true_cost_capital_flow",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    farm_review_access(&organization_id, caller)?;
+    let flow = CapitalFlow {
+        flow_key: flow_key.clone(),
+        from,
+        to,
+        amount: UsdCents(input.amount),
+        reason,
+        evidence_refs,
+        approved_by: caller.to_text(),
+    }
+    .checked()
+    .map_err(true_cost_error)?;
+    let result = save_true_cost_control(
+        "flow",
+        "true_cost_capital_flow",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &flow_key,
+        request_json,
+        &flow,
+    )?;
+    record_audit(
+        caller,
+        "true_cost_capital_flow_recorded",
+        true_cost_subject(&organization_id, &flow_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn record_true_cost_budget(input: BudgetInput, idempotency_key: String) -> ApiResult<Budget> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let budget_key = checked_inventory_id(&input.budget_key, "budget_key")?;
+    let reason =
+        checked_inventory_text(&input.reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"budget_key":budget_key,"period_start_ns":input.period_start_ns,"period_end_ns":input.period_end_ns,"planned":input.planned,"actual":input.actual,"reason":reason}),
+    )?;
+    if let Some(replay) = true_cost_control_replay::<Budget>(
+        "true_cost_budget",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    farm_review_access(&organization_id, caller)?;
+    let budget = Budget {
+        budget_key: budget_key.clone(),
+        period_start_ns: input.period_start_ns,
+        period_end_ns: input.period_end_ns,
+        planned: UsdCents(input.planned),
+        actual: UsdCents(input.actual),
+        reason,
+        approved_by: caller.to_text(),
+    }
+    .checked()
+    .map_err(true_cost_error)?;
+    let result = save_true_cost_control(
+        "budget",
+        "true_cost_budget",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &budget_key,
+        request_json,
+        &budget,
+    )?;
+    record_audit(
+        caller,
+        "true_cost_budget_recorded",
+        true_cost_subject(&organization_id, &budget_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn propose_true_cost_reserve(input: ReserveInput, idempotency_key: String) -> ApiResult<Reserve> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let reserve_key = checked_inventory_id(&input.reserve_key, "reserve_key")?;
+    let reason =
+        checked_inventory_text(&input.reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"reserve_key":reserve_key,"amount":input.amount,"reason":reason}),
+    )?;
+    if let Some(replay) = true_cost_control_replay::<Reserve>(
+        "true_cost_reserve_propose",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    farm_manage_access(&organization_id, caller)?;
+    let reserve = Reserve::new(
+        reserve_key.clone(),
+        UsdCents(input.amount),
+        reason,
+        caller.to_text(),
+    )
+    .map_err(true_cost_error)?;
+    let result = save_true_cost_control(
+        "reserve",
+        "true_cost_reserve_propose",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &reserve_key,
+        request_json,
+        &reserve,
+    )?;
+    record_audit(
+        caller,
+        "true_cost_reserve_proposed",
+        true_cost_subject(&organization_id, &reserve_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+#[update]
+fn approve_true_cost_reserve(
+    organization_id: String,
+    reserve_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Reserve> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let reserve_key = checked_inventory_id(&reserve_key, "reserve_key")?;
+    let reason = checked_inventory_text(&reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"reserve_key":reserve_key,"reason":reason}),
+    )?;
+    if let Some(replay) = true_cost_control_replay::<Reserve>(
+        "true_cost_reserve_approve",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    farm_review_access(&organization_id, caller)?;
+    let storage_key = true_cost_control_key("reserve", &organization_id, &reserve_key);
+    let stored = TRUE_COST_CONTROLS
+        .with(|controls| controls.borrow().get(&storage_key))
+        .ok_or(CoreError::NotFound)?;
+    let mut reserve: Reserve = decode(&stored.0)?;
+    reserve
+        .approve(&caller.to_text())
+        .map_err(true_cost_error)?;
+    let result = save_true_cost_control(
+        "reserve",
+        "true_cost_reserve_approve",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &reserve_key,
+        request_json,
+        &reserve,
+    )?;
+    record_audit(
+        caller,
+        "true_cost_reserve_approved",
+        true_cost_subject(&organization_id, &reserve_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+#[update]
+fn reject_true_cost_reserve(
+    organization_id: String,
+    reserve_key: String,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<Reserve> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let reserve_key = checked_inventory_id(&reserve_key, "reserve_key")?;
+    let reason = checked_inventory_text(&reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"reserve_key":reserve_key,"reason":reason}),
+    )?;
+    if let Some(replay) = true_cost_control_replay::<Reserve>(
+        "true_cost_reserve_reject",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    farm_review_access(&organization_id, caller)?;
+    let storage_key = true_cost_control_key("reserve", &organization_id, &reserve_key);
+    let stored = TRUE_COST_CONTROLS
+        .with(|controls| controls.borrow().get(&storage_key))
+        .ok_or(CoreError::NotFound)?;
+    let mut reserve: Reserve = decode(&stored.0)?;
+    reserve.reject(&caller.to_text()).map_err(true_cost_error)?;
+    let result = save_true_cost_control(
+        "reserve",
+        "true_cost_reserve_reject",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &reserve_key,
+        request_json,
+        &reserve,
+    )?;
+    record_audit(
+        caller,
+        "true_cost_reserve_rejected",
+        true_cost_subject(&organization_id, &reserve_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn reconcile_true_cost(
+    input: ReconciliationInput,
+    idempotency_key: String,
+) -> ApiResult<Reconciliation> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let reconciliation_key = checked_inventory_id(&input.reconciliation_key, "reconciliation_key")?;
+    let reason =
+        checked_inventory_text(&input.reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"reconciliation_key":reconciliation_key,"expected":input.expected,"actual":input.actual,"reason":reason}),
+    )?;
+    if let Some(replay) = true_cost_control_replay::<Reconciliation>(
+        "true_cost_reconciliation",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    farm_review_access(&organization_id, caller)?;
+    let reconciliation = Reconciliation {
+        reconciliation_key: reconciliation_key.clone(),
+        expected: UsdCents(input.expected),
+        actual: UsdCents(input.actual),
+        reason,
+        reviewed_by: caller.to_text(),
+    }
+    .checked()
+    .map_err(true_cost_error)?;
+    let result = save_true_cost_control(
+        "reconciliation",
+        "true_cost_reconciliation",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &reconciliation_key,
+        request_json,
+        &reconciliation,
+    )?;
+    record_audit(
+        caller,
+        "true_cost_reconciled",
+        true_cost_subject(&organization_id, &reconciliation_key),
+        api::time(),
+    )?;
+    Ok(result)
 }
 
 #[query]
