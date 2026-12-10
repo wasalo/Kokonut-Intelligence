@@ -1388,6 +1388,26 @@ fn phase5_instructions_before() -> u64 {
 fn phase5_stable_pages_before() -> u64 {
     ic_cdk::stable::stable_size()
 }
+#[cfg(feature = "budget-instrumentation")]
+fn phase6_budget(label: &str, instructions_before: u64, stable_pages_before: u64) {
+    let instructions_after = api::instruction_counter();
+    let stable_pages_after = ic_cdk::stable::stable_size();
+    log(format!(
+        "phase6_budget label={label} instructions={} stable_pages_before={stable_pages_before} stable_pages_after={stable_pages_after} stable_pages_delta={}",
+        instructions_after.saturating_sub(instructions_before),
+        stable_pages_after.saturating_sub(stable_pages_before),
+    ));
+}
+
+#[cfg(feature = "budget-instrumentation")]
+fn phase6_instructions_before() -> u64 {
+    api::instruction_counter()
+}
+
+#[cfg(feature = "budget-instrumentation")]
+fn phase6_stable_pages_before() -> u64 {
+    ic_cdk::stable::stable_size()
+}
 
 fn event_concerns_organization(
     event: &kokonut_identity::AuditEvent,
@@ -10230,6 +10250,11 @@ fn reject_metric_value(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<MetricValue> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_instructions_before = phase6_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_stable_pages_before = phase6_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
@@ -10286,6 +10311,13 @@ fn reject_metric_value(
         AuditSubject::metric_value(metric_value_key(&organization_id, &value_id)),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase6_budget(
+        "metric_reject",
+        phase6_instructions_before,
+        phase6_stable_pages_before,
+    );
+
     Ok(metric_value)
 }
 
@@ -11413,6 +11445,11 @@ fn create_farm_activity(
     input: FarmActivityInput,
     idempotency_key: String,
 ) -> ApiResult<FarmActivity> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_instructions_before = phase6_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_stable_pages_before = phase6_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
@@ -11512,6 +11549,13 @@ fn create_farm_activity(
         &result.activity_key,
         created_at_ns,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase6_budget(
+        "farm_activity_create",
+        phase6_instructions_before,
+        phase6_stable_pages_before,
+    );
+
     Ok(result)
 }
 
@@ -12386,6 +12430,11 @@ fn create_inventory_item(
     input: InventoryItemInput,
     idempotency_key: String,
 ) -> ApiResult<InventoryItem> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_instructions_before = phase6_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_stable_pages_before = phase6_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
@@ -12472,6 +12521,13 @@ fn create_inventory_item(
         inventory_audit_subject(&organization_id, &item_key),
         created_at_ns,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase6_budget(
+        "inventory_create",
+        phase6_instructions_before,
+        phase6_stable_pages_before,
+    );
+
     Ok(result)
 }
 
@@ -12944,6 +13000,11 @@ fn save_harvest(record: &Harvest) -> ApiResult<()> {
 
 #[update]
 fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Harvest> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_instructions_before = phase6_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_stable_pages_before = phase6_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
@@ -13037,6 +13098,13 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
         harvest_audit_subject(&organization_id, &harvest_key),
         created_at_ns,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase6_budget(
+        "harvest_record",
+        phase6_instructions_before,
+        phase6_stable_pages_before,
+    );
+
     Ok(result)
 }
 
@@ -13506,6 +13574,11 @@ fn commit_traceability_event(
     detail: TraceabilityDetail,
     event_suffix: &str,
 ) -> ApiResult<TraceabilityEvent> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_instructions_before = phase6_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_stable_pages_before = phase6_stable_pages_before();
+
     let now = api::time();
     let event_key = format!(
         "{batch_key}:{}:{event_suffix}:{idempotency_key}",
@@ -13537,6 +13610,13 @@ fn commit_traceability_event(
         traceability_subject(organization_id, batch_key),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase6_budget(
+        &format!("traceability_{}", kind.as_str()),
+        phase6_instructions_before,
+        phase6_stable_pages_before,
+    );
+
     Ok(event)
 }
 
@@ -14251,6 +14331,11 @@ fn record_true_cost_entry(
     input: TrueCostEntryInput,
     idempotency_key: String,
 ) -> ApiResult<TrueCostEntry> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_instructions_before = phase6_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_stable_pages_before = phase6_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
@@ -14314,6 +14399,13 @@ fn record_true_cost_entry(
         true_cost_subject(&organization_id, &result.entry_key),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase6_budget(
+        "true_cost_entry",
+        phase6_instructions_before,
+        phase6_stable_pages_before,
+    );
+
     Ok(result)
 }
 
@@ -14328,6 +14420,11 @@ fn true_cost_transition(
     action: &str,
     transition: impl FnOnce(&mut TrueCostLedgerEntryKernel, &str, u64) -> Result<(), TrueCostError>,
 ) -> ApiResult<TrueCostEntry> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_instructions_before = phase6_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_stable_pages_before = phase6_stable_pages_before();
+
     let reason = checked_inventory_text(reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
     let receipt_key = receipt_key(operation, caller, idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -14364,6 +14461,13 @@ fn true_cost_transition(
         true_cost_subject(organization_id, entry_key),
         now,
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase6_budget(
+        "true_cost_verify",
+        phase6_instructions_before,
+        phase6_stable_pages_before,
+    );
+
     Ok(result)
 }
 
@@ -14554,6 +14658,11 @@ fn record_cost_allocation(
     input: CostAllocationInput,
     idempotency_key: String,
 ) -> ApiResult<CostAllocation> {
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_instructions_before = phase6_instructions_before();
+    #[cfg(feature = "budget-instrumentation")]
+    let phase6_stable_pages_before = phase6_stable_pages_before();
+
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
@@ -14640,6 +14749,13 @@ fn record_cost_allocation(
         true_cost_subject(&organization_id, &allocation_key),
         api::time(),
     )?;
+    #[cfg(feature = "budget-instrumentation")]
+    phase6_budget(
+        "true_cost_allocation",
+        phase6_instructions_before,
+        phase6_stable_pages_before,
+    );
+
     Ok(allocation)
 }
 

@@ -239,6 +239,12 @@ live notifications, model providers, production deployment and autonomous
 agent action out of scope. PR15 execution + storage evidence:
 [phase-5-budgets](phase-5-budgets.md).
 
+## Phase 6 budgets
+
+Disposable PocketIC [phase-6-budgets](phase-6-budgets.md): instruction +
+stable-page + cycle measurements for farm activity, inventory, harvest,
+traceability, true-cost, allocation, metric rejection. **Not production.**
+
 ## Geospatial compute
 
 Candidate [geospatial compute](geospatial-compute.md) (`kokonut-geo`): deterministic
