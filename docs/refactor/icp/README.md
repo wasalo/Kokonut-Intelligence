@@ -266,6 +266,13 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Evidence blob storage
+
+[Evidence blob storage adapter](evidence-blob-storage.md): content-addressed
+manifests + encrypted metadata + retention/legal holds + provider allowlists.
+**No live provider, credentials, binary media, automatic pruning, private
+pilot data, production.**
+
 ## Phase 7 vetKeys threat model
 
 [Phase 7 vetKeys + encrypted-evidence threat model](phase-7-vetkeys-threat-model.md):
