@@ -1850,6 +1850,7 @@ dependencies = [
  "kokonut-agent",
  "kokonut-attestation",
  "kokonut-farm",
+ "kokonut-geo",
  "kokonut-governance",
  "kokonut-identity",
  "kokonut-metric",

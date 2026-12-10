@@ -194,6 +194,12 @@ export type {
   Reserve,
   ReserveInput,
   ReserveStatus,
+  GeoContainment,
+  GeoPoint,
+  GeoPolygon,
+  GeoPolygonInput,
+  GeoPolygonPage,
+  GeoPolygonRecord,
 } from "./generated/declarations/kokonut_core.did";
 
 export function createKokonutCoreActor(
