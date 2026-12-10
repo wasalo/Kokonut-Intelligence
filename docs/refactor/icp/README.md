@@ -266,6 +266,12 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Cycle and resource operations
+
+[Cycle and resource operations](cycle-operations.md): `kokonut-ops` budgets,
+alerts, workload samples, owner-gated top-up requests. **Thresholds are
+inputs; no automatic top-up, production thresholds, or SLA.**
+
 ## Canister boundary measurements
 
 [Canister boundary measurements](canister-boundary-measurements.md): current
