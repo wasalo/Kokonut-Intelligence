@@ -1680,6 +1680,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-analytics"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "serde",
+]
+
+[[package]]
 name = "kokonut-attestation"
 version = "0.1.0"
 dependencies = [
