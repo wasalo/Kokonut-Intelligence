@@ -10,6 +10,7 @@
 pub mod actor;
 pub mod error;
 pub mod model;
+pub mod strategy;
 
 pub use actor::{ActorContext, ActorKind};
 pub use error::GovernanceError;
@@ -20,3 +21,4 @@ pub use model::{
     ProposalReview, ProposalStatus, ProposalType, RecusalStatus, ReviewStatus, ReviewType, Role,
     RoleStatus, ScopeType, Tension, TensionLink, TensionLinkKind, TensionStatus, TensionType,
 };
+pub use strategy::*;
