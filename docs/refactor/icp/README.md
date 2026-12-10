@@ -266,6 +266,12 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Provider sandbox adapters
+
+[Provider sandbox adapters](provider-sandbox.md): typed request descriptors,
+deterministic transport double, response verification, retry/human decisions.
+**No live provider, network, arbitrary URL/headers/credentials, production.**
+
 ## Controller custody and recovery
 
 [Controller custody and recovery](controller-recovery.md): threshold
