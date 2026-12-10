@@ -1754,6 +1754,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut-import"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "serde",
+]
+
+[[package]]
 name = "kokonut-metric"
 version = "0.1.0"
 dependencies = [
