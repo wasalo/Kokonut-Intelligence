@@ -266,6 +266,13 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Phase 7 plan
+
+**Proposed** [Phase 7 plan](phase-7-plan.md) — Production pilot acceptance and
+ecosystem integration. The ICP-native PRD defines Phases 0–6 only; Phase 7 is
+an owner decision. No production, mainnet, legacy retirement, owner sign-off,
+or production acceptance is claimed.
+
 ## Phase 6 plan
 
 Phase 6 planning: [phase-6-plan](phase-6-plan.md). Phase 5 PR0–PR15 merged;
