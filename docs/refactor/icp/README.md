@@ -266,6 +266,13 @@ Owner-gated [domain retirement + production-rollout package](domain-retirement.m
 **No production deployment, mainnet, live import, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+## Canister boundary measurements
+
+[Canister boundary measurements](canister-boundary-measurements.md): current
+raw/shrunk Wasm, stable ID map, source surface, and recommended **no-split**
+modular monolith with evidence/chain/analytics extraction triggers. **No
+new canister, no production.**
+
 ## Edge ingestion
 
 [Edge ingestion protocol](edge-ingestion.md): authenticated device payloads,

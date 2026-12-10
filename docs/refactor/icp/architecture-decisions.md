@@ -98,7 +98,11 @@ across canisters immediately; use a frontend or edge service as a transaction
 coordinator.
 **Reason and consequences:** The initial owner-membership transition needs one
 atomic boundary. Future splits require explicit intent, idempotency,
-reconciliation, and compensation design.
+reconciliation, and compensation design. Phase 7 PR5 measured the current
+boundaries in
+[canister boundary measurements](canister-boundary-measurements.md):
+**keep the modular monolith**; prepare evidence/chain/analytics extraction
+only when measured need + owner acceptance justify it.
 
 ## ADR-ICP-005 — Private data, encryption, and vetKeys
 
