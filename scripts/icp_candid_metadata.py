@@ -21,16 +21,67 @@ SOURCE = ROOT / "canisters/kokonut-core/kokonut_core.did"
 METADATA = ROOT / "canisters/kokonut-core/kokonut_core.meta.did"
 
 
+def _compact_candid_line(line: str) -> str:
+    """Compact one Candid line outside quoted strings."""
+    punctuation = set("{}()=:[],;")
+    out: list[str] = []
+    pending_space = False
+    in_string = False
+    escape = False
+    index = 0
+    while index < len(line):
+        char = line[index]
+        if in_string:
+            out.append(char)
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == '"':
+                in_string = False
+            index += 1
+            continue
+        if char == '"':
+            if pending_space and out and out[-1] not in punctuation:
+                out.append(" ")
+            pending_space = False
+            out.append(char)
+            in_string = True
+            index += 1
+            continue
+        if char == "/" and index + 1 < len(line) and line[index + 1] == "/":
+            break
+        if char.isspace():
+            pending_space = True
+            index += 1
+            continue
+        if char in punctuation:
+            pending_space = False
+            out.append(char)
+            index += 1
+            continue
+        if pending_space and out and out[-1] not in punctuation:
+            out.append(" ")
+        pending_space = False
+        out.append(char)
+        index += 1
+    return "".join(out)
+
+
 def render_metadata(source: str) -> str:
-    """Strip comments and indentation/blank lines while preserving Candid."""
-    return (
-        "\n".join(
-            line.strip()
-            for line in source.splitlines()
-            if line.strip() and not line.lstrip().startswith("//")
-        )
-        + "\n"
-    )
+    """Strip comments and compact whitespace without changing Candid tokens.
+
+    Whitespace is only required between word tokens such as `vec text`. It is
+    optional around punctuation, so it is removed there. Source line boundaries
+    are preserved for reviewability; quoted field names and string escapes are
+    copied verbatim.
+    """
+    lines = [
+        _compact_candid_line(line.strip())
+        for line in source.splitlines()
+        if line.strip() and not line.lstrip().startswith("//")
+    ]
+    return "\n".join(line for line in lines if line) + "\n"
 
 
 def main() -> int:
