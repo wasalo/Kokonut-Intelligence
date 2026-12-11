@@ -1862,6 +1862,7 @@ dependencies = [
  "kokonut-governance",
  "kokonut-identity",
  "kokonut-metric",
+ "kokonut-ops",
  "kokonut-policy",
  "kokonut-storage",
  "kokonut-true-cost",

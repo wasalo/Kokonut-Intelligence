@@ -1,11 +1,14 @@
 # Canister boundary measurements (Phase 7 PR5)
 
-**Status:** measurement + proposal for ADR-ICP-004. **No split, no new
-canister, no production, no owner acceptance, no threshold invented.**
+**Status:** historical PR5 measurement + proposal for ADR-ICP-004. **No
+split, no new canister, no production, no owner acceptance, no threshold
+invented.** Later integrations changed artifact sizes and stable IDs; current
+budget evidence is in [cycle-operations.md](cycle-operations.md).
 
 ## Measurements
 
-Captured on the current `develop` tree after Phase 7 PR4:
+Captured on the `develop` tree after Phase 7 PR4. These values are the
+historical basis for the no-split decision, not the current artifact state:
 
 | Measurement | Value |
 |---|---:|

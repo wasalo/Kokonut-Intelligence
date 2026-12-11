@@ -1685,6 +1685,28 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : WorkflowSchedulePage,
     'Err' : CoreError,
   });
+  const ResourceKind = IDL.Variant({
+    'StorageBytes' : IDL.Null,
+    'Instructions' : IDL.Null,
+    'Cycles' : IDL.Null,
+    'StablePages' : IDL.Null,
+  });
+  const ResourceBudget = IDL.Record({
+    'resource' : ResourceKind,
+    'source_version' : IDL.Nat32,
+    'limit' : IDL.Nat64,
+    'budget_id' : IDL.Text,
+    'warning_basis_points' : IDL.Nat32,
+    'source_record' : IDL.Text,
+  });
+  const ResultResourceBudget = IDL.Variant({
+    'Ok' : ResourceBudget,
+    'Err' : CoreError,
+  });
+  const ResultResourceBudgetList = IDL.Variant({
+    'Ok' : IDL.Vec(ResourceBudget),
+    'Err' : CoreError,
+  });
   const ReserveInput = IDL.Record({
     'reserve_key' : IDL.Text,
     'organization_id' : IDL.Text,
@@ -2431,6 +2453,16 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultOutboxEvent],
         [],
+      ),
+    'ops_configure_resource_budget' : IDL.Func(
+        [ResourceBudget, IDL.Text],
+        [ResultResourceBudget],
+        [],
+      ),
+    'ops_list_resource_budgets' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultResourceBudgetList],
+        ['query'],
       ),
     'propose_true_cost_reserve' : IDL.Func(
         [ReserveInput, IDL.Text],

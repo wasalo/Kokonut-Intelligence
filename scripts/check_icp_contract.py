@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 DEFAULT_DID = ROOT / "canisters/kokonut-core/kokonut_core.did"
+DEFAULT_META = ROOT / "canisters/kokonut-core/kokonut_core.meta.did"
 DEFAULT_RUST = ROOT / "rust/canisters/kokonut-core/src/lib.rs"
 
 # Generated Candid hooks and canister lifecycle functions are not service methods.
@@ -136,6 +137,27 @@ def check_wasm(path: Path, max_kib: int) -> list[str]:
     return problems
 
 
+def check_metadata_artifact(did_path: Path) -> list[str]:
+    """Keep the compact metadata embedded by the manifest in sync with source."""
+    if did_path.resolve() != DEFAULT_DID.resolve():
+        return []
+    if not DEFAULT_META.is_file():
+        return [f"{DEFAULT_META.name}: missing generated Candid metadata"]
+    try:
+        from .icp_candid_metadata import render_metadata
+    except ImportError:  # direct script execution
+        from icp_candid_metadata import render_metadata
+
+    expected = render_metadata(did_path.read_text(encoding="utf-8"))
+    actual = DEFAULT_META.read_text(encoding="utf-8")
+    if actual != expected:
+        return [
+            f"{DEFAULT_META.name}: stale generated Candid metadata; "
+            "run python3 scripts/icp_candid_metadata.py"
+        ]
+    return []
+
+
 def check(
     did_path: Path = DEFAULT_DID,
     rust_path: Path = DEFAULT_RUST,
@@ -146,6 +168,7 @@ def check(
     declared = parse_did_methods(did_path.read_text(encoding="utf-8"))
     source = parse_rust_methods(rust_path.read_text(encoding="utf-8"))
     problems = compare_methods(source, declared)
+    problems.extend(check_metadata_artifact(did_path))
     if wasm_path is not None:
         problems.extend(check_wasm(wasm_path, max_wasm_kib))
     return problems

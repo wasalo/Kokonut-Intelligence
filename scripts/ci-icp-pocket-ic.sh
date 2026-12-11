@@ -17,6 +17,8 @@ POCKET_IC_VERSION="${POCKET_IC_VERSION:-16.1.0}"
 POCKET_IC_BIN="${POCKET_IC_BIN:-$PROJECT_DIR/target/pocket-ic-bin/pocket-ic}"
 KOKONUT_CORE_WASM_RAW="${KOKONUT_CORE_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_core.wasm}"
 KOKONUT_CORE_WASM_SHRINK="${KOKONUT_CORE_WASM_SHRINK:-${KOKONUT_CORE_WASM_RAW%.wasm}_shrunk.wasm}"
+KOKONUT_CORE_WASM_MANIFEST="${KOKONUT_CORE_WASM_MANIFEST:-${KOKONUT_CORE_WASM_RAW%.wasm}_manifest.wasm}"
+KOKONUT_CORE_CANDID_METADATA="$PROJECT_DIR/canisters/kokonut-core/kokonut_core.meta.did"
 CARGO="${CARGO:-cargo}"
 
 die() {
@@ -82,9 +84,33 @@ ensure_wasm() {
     ic-wasm "$KOKONUT_CORE_WASM_RAW" -o "$KOKONUT_CORE_WASM_SHRINK" shrink
     [ -f "$KOKONUT_CORE_WASM_SHRINK" ] ||
         die "expected shrunk wasm not found at $KOKONUT_CORE_WASM_SHRINK"
-    KOKONUT_CORE_WASM="$KOKONUT_CORE_WASM_SHRINK"
+
+    # `@dfinity/rust@v3.4.0` embeds cargo:version, template:type and the
+    # public candid:service metadata after shrinking. Reproduce that artifact
+    # locally so the size gate cannot pass a Wasm the manifest would reject.
+    local metadata_stage1 metadata_stage2
+    metadata_stage1="${KOKONUT_CORE_WASM_MANIFEST%.wasm}.meta1.wasm"
+    metadata_stage2="${KOKONUT_CORE_WASM_MANIFEST%.wasm}.meta2.wasm"
+    ic-wasm "$KOKONUT_CORE_WASM_SHRINK" -o "$metadata_stage1" \
+        metadata cargo:version --data "$("$CARGO" --version)" --visibility private
+    ic-wasm "$metadata_stage1" -o "$metadata_stage2" \
+        metadata template:type --data "rust" --visibility private
+    ic-wasm "$metadata_stage2" -o "$KOKONUT_CORE_WASM_MANIFEST" \
+        metadata candid:service --file "$KOKONUT_CORE_CANDID_METADATA" --visibility public
+    rm -f "$metadata_stage1" "$metadata_stage2"
+    [ -f "$KOKONUT_CORE_WASM_MANIFEST" ] ||
+        die "expected manifest-equivalent wasm not found at $KOKONUT_CORE_WASM_MANIFEST"
+    local hidden_endpoints
+    hidden_endpoints="$(mktemp)"
+    printf '%s\n' canister_global_timer canister_post_upgrade >"$hidden_endpoints"
+    ic-wasm "$KOKONUT_CORE_WASM_MANIFEST" check-endpoints \
+        --candid "$PROJECT_DIR/canisters/kokonut-core/kokonut_core.did" \
+        --hidden "$hidden_endpoints" ||
+        die "the manifest artifact does not match the readable Candid source"
+    rm -f "$hidden_endpoints"
+    KOKONUT_CORE_WASM="$KOKONUT_CORE_WASM_MANIFEST"
     export KOKONUT_CORE_WASM
-    log "wasm ready at $KOKONUT_CORE_WASM (manifest-equivalent shrink:true artifact)"
+    log "wasm ready at $KOKONUT_CORE_WASM (manifest-equivalent shrink:true + metadata artifact)"
 }
 
 ensure_pocket_ic

@@ -1,8 +1,9 @@
 # Cycle and resource operations (Phase 7 PR6)
 
-**Status:** pure `kokonut-ops` + tests. **No automatic top-up, cycles
-transfer, controller action, production thresholds, production acceptance,
-or live monitoring.** Canister/controller + monitoring adapter separate.
+**Status:** resource-budget slice integrated into `kokonut_core` + PocketIC
+tests; top-up policy/request records remain pure `kokonut-ops` and are **not**
+integrated. **No automatic top-up, cycles transfer, controller action,
+production thresholds, production acceptance, or live monitoring.**
 
 ## Model
 
@@ -19,6 +20,60 @@ or live monitoring.** Canister/controller + monitoring adapter separate.
 - `TopUpRequest` `Requested → Approved/Rejected`; requester cannot approve
   or reject own; idempotency key. **No execution, transfer, or canister
   control.** Approval is only a record.
+
+## Resource-budget canister integration
+
+`kokonut-ops` resource budgets now have a narrow canister surface. Top-up
+policies/requests stay out of this increment: a combined budget + top-up
+prototype measured **4161.0 KiB** with the old shrink-only check, already over
+the unchanged **4096 KiB** budget before Candid metadata. Top-up therefore
+needs a smaller design or an owner-approved boundary change, not a silent
+budget increase.
+
+- Stable ID **57** `RESOURCE_BUDGETS`; **183 service methods**.
+- `ops_configure_resource_budget(budget, idempotency_key)` creates one
+  immutable budget. Exact replay returns the original; changed input with the
+  same key is `IdempotencyConflict`; the same id with another key is
+  `AlreadyExists`.
+- `ops_list_resource_budgets(after_budget_id, limit)` is the bounded
+  controller-only read. The cursor is the last returned `budget_id`; pass it
+  as `after_budget_id` for the next page. The response is a vector rather than
+  a page record so the fixed Wasm budget is preserved.
+- Every method requires a non-anonymous canister controller and rejects a
+  registered agent. A non-controller receives `NotFound`, including for reads.
+- Configure writes an append-only audit event with subject kind `Other` and id
+  `ops/resource-budget/{budget_id}`; replay adds no audit event.
+  `list_my_audit` also returns ops events to a current, non-agent controller,
+  so a successor controller can read a predecessor's configuration history
+  after rotation. Non-controllers still see only their own actor/profile
+  history; `list_organization_audit` continues to exclude `Other`.
+- Budget values are **inputs** from `ResourceBudget::checked`; no defaults or
+  production limits are invented. A budget cannot be overwritten. A new
+  `budget_id` is required for a new configuration.
+- `ResourceBudget::evaluate` and `ResourceAlert` remain pure `kokonut-ops`
+  functionality and are **not exposed by this canister increment**. No alert
+  delivery, metrics collection, or production threshold is claimed.
+- **No top-up policy, top-up request, approval, execution, cycles transfer,
+  controller mutation, network call, alert delivery, or live monitoring.**
+
+### Artifact evidence
+
+- Raw Wasm **4381.4 KiB**; shrink-only **4042.0 KiB**; manifest `icp build`
+  artifact with cargo/template/Candid metadata **4094.0 KiB < 4096 KiB**;
+  headroom **2.0 KiB**, budget unchanged.
+- `canisters/kokonut-core/kokonut_core.did` remains the readable source of
+  truth. `canisters/kokonut-core/kokonut_core.meta.did` is the generated
+  comment-free, whitespace-compacted metadata artifact referenced by
+  `canister.yaml`; `scripts/icp_candid_metadata.py --check` and
+  `scripts/check_icp_contract.py` fail if it drifts.
+- `scripts/ci-icp-pocket-ic.sh` embeds the same cargo/template/Candid metadata
+  as the manifest recipe, so its size check is manifest-equivalent. It also
+  runs `ic-wasm check-endpoints` against the readable `.did`, proving the
+  compact metadata and generated bindings describe the same service.
+- `cargo test -p kokonut_core --test ops_budgets` (through
+  `scripts/ci-icp-pocket-ic.sh resource_budgets -- --nocapture`): controller
+  denial, exact replay, changed-input conflict, duplicate id, vector paging,
+  audit, controller rotation, upgrade persistence, and replay after upgrade.
 
 ## Phase 6 evidence used as a sample source, not a budget
 

@@ -4,4 +4,8 @@ recipe:
   configuration:
     package: kokonut_core
     shrink: true
-    candid: kokonut_core.did
+    # Readable source: kokonut_core.did. The manifest embeds the generated
+    # comment-free metadata artifact so Candid comments do not consume the
+    # fixed 4096 KiB budget. Regenerate with:
+    #   python3 scripts/icp_candid_metadata.py
+    candid: kokonut_core.meta.did
