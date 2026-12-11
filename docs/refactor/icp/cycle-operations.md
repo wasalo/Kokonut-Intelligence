@@ -59,17 +59,17 @@ budget increase.
 ### Artifact evidence
 
 - Raw Wasm **4381.4 KiB**; shrink-only **4042.0 KiB**; manifest `icp build`
-  artifact with cargo/template/Candid metadata **4094.0 KiB < 4096 KiB**;
-  headroom **2.0 KiB**, budget unchanged.
+  artifact with cargo/template/Candid metadata **4089.0 KiB < 4096 KiB**;
+  headroom **7.0 KiB**, budget unchanged.
 - `canisters/kokonut-core/kokonut_core.did` remains the readable source of
   truth. `canisters/kokonut-core/kokonut_core.meta.did` is the generated
-  comment-free, whitespace-compacted metadata artifact referenced by
-  `canister.yaml`; `scripts/icp_candid_metadata.py --check` and
+  comment-free, punctuation/whitespace-compacted metadata artifact referenced
+  by `canister.yaml`; `scripts/icp_candid_metadata.py --check` and
   `scripts/check_icp_contract.py` fail if it drifts.
 - `scripts/ci-icp-pocket-ic.sh` embeds the same cargo/template/Candid metadata
-  as the manifest recipe, so its size check is manifest-equivalent. It also
-  runs `ic-wasm check-endpoints` against the readable `.did`, proving the
-  compact metadata and generated bindings describe the same service.
+  as the manifest recipe, so its size check is manifest-equivalent. It runs
+  `ic-wasm check-endpoints` against both the readable `.did` and the compact
+  metadata, proving they describe the same service as the generated bindings.
 - `cargo test -p kokonut_core --test ops_budgets` (through
   `scripts/ci-icp-pocket-ic.sh resource_budgets -- --nocapture`): controller
   denial, exact replay, changed-input conflict, duplicate id, vector paging,

@@ -100,13 +100,17 @@ ensure_wasm() {
     rm -f "$metadata_stage1" "$metadata_stage2"
     [ -f "$KOKONUT_CORE_WASM_MANIFEST" ] ||
         die "expected manifest-equivalent wasm not found at $KOKONUT_CORE_WASM_MANIFEST"
-    local hidden_endpoints
+    local hidden_endpoints candid_file
     hidden_endpoints="$(mktemp)"
     printf '%s\n' canister_global_timer canister_post_upgrade >"$hidden_endpoints"
-    ic-wasm "$KOKONUT_CORE_WASM_MANIFEST" check-endpoints \
-        --candid "$PROJECT_DIR/canisters/kokonut-core/kokonut_core.did" \
-        --hidden "$hidden_endpoints" ||
-        die "the manifest artifact does not match the readable Candid source"
+    for candid_file in \
+        "$PROJECT_DIR/canisters/kokonut-core/kokonut_core.did" \
+        "$KOKONUT_CORE_CANDID_METADATA"; do
+        ic-wasm "$KOKONUT_CORE_WASM_MANIFEST" check-endpoints \
+            --candid "$candid_file" \
+            --hidden "$hidden_endpoints" ||
+            die "the manifest artifact does not match $candid_file"
+    done
     rm -f "$hidden_endpoints"
     KOKONUT_CORE_WASM="$KOKONUT_CORE_WASM_MANIFEST"
     export KOKONUT_CORE_WASM

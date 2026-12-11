@@ -25,6 +25,7 @@ from scripts.check_icp_contract import (
     parse_did_methods,
     parse_rust_methods,
 )
+from scripts.icp_candid_metadata import render_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/check_icp_contract.py"
@@ -43,6 +44,24 @@ type CoreError = variant { NotFound };
 
 service : {
 """
+
+
+def test_metadata_minification_preserves_candid_tokens_and_quoted_names() -> None:
+    source = """
+// comment
+type Example = record {
+  "principal" : principal;
+  values : vec text;
+  maybe : opt nat64;
+};
+"""
+    assert render_metadata(source) == (
+        'type Example=record{\n'
+        '"principal":principal;\n'
+        'values:vec text;\n'
+        'maybe:opt nat64;\n'
+        '};\n'
+    )
 
 
 def test_the_repository_contract_is_consistent() -> None:
