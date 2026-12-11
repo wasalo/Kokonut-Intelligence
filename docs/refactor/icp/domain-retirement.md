@@ -77,6 +77,10 @@ A domain is not retired until **all** rows have evidence at an exact commit:
   must be recorded without printing secrets.
 - `scripts/ci-icp-pocket-ic.sh` + upgrade persistence + replay + `post_upgrade`
   recovery test evidence is local disposable evidence, not production backup.
+- Phase 7 adds a real PocketIC snapshot/restore rehearsal and an owner-gated
+  canary/incident runbook in
+  [phase-7-canary-recovery.md](phase-7-canary-recovery.md). It remains local
+  disposable evidence, not production backup or owner acceptance.
 
 ### Recovery rehearsal requirements (owner-run)
 
