@@ -1215,6 +1215,37 @@ type AgentAction = record {
 type ResultAgentActionPage = variant { Ok : AgentActionPage; Err : CoreError };
 type AgentActionPage = record { entries : vec AgentAction; next_after_action_key : opt text; scanned : nat32 };
 
+// Phase 7 operations: controller-only resource budgets.
+// No execution, cycles transfer, controller mutation, network, or monitoring.
+type ResourceKind = variant { Cycles; StablePages; Instructions; StorageBytes };
+type ResourceBudget = record {
+  budget_id : text;
+  resource : ResourceKind;
+  warning_basis_points : nat32;
+  limit : nat64;
+  source_record : text;
+  source_version : nat32;
+};
+type AlertLevel = variant { Ok; Warning; Critical };
+type ResourceAlert = record {
+  budget_id : text;
+  resource : ResourceKind;
+  level : AlertLevel;
+  usage : nat64;
+  limit : nat64;
+  warning_threshold : nat64;
+  source_record : text;
+  source_version : nat32;
+};
+type ResourceBudgetPage = record {
+  entries : vec ResourceBudget;
+  next_after_budget_id : opt text;
+  scanned : nat32;
+};
+type ResultResourceBudget = variant { Ok : ResourceBudget; Err : CoreError };
+type ResultResourceBudgetPage = variant { Ok : ResourceBudgetPage; Err : CoreError };
+type ResultResourceAlert = variant { Ok : ResourceAlert; Err : CoreError };
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -1398,4 +1429,8 @@ service : {
   accept_agent_task : (text, text, text, text) -> (ResultAgentTask);
   reject_agent_task : (text, text, text, text) -> (ResultAgentTask);
   list_agent_actions : (text, text, opt text, opt nat16) -> (ResultAgentActionPage) query;
+  ops_configure_resource_budget : (ResourceBudget, text) -> (ResultResourceBudget);
+  ops_get_resource_budget : (text) -> (ResultResourceBudget) query;
+  ops_list_resource_budgets : (opt text, opt nat16) -> (ResultResourceBudgetPage) query;
+  ops_evaluate_resource_budget : (text, nat64) -> (ResultResourceAlert) query;
 }

@@ -50,6 +50,8 @@ pub use kokonut_metric::{
     FirstTimeThroughYieldInput, FormulaId, LossRateInput, MetricDefinition, MetricInput,
     MetricInputPayload, MetricUnit, SourceRecordRef,
 };
+use kokonut_ops::OpsError;
+pub use kokonut_ops::{AlertLevel, ResourceAlert, ResourceBudget, ResourceKind};
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to
 // reach into `kokonut_identity` for a type this contract exposes.
@@ -200,6 +202,8 @@ mod memory_id {
     pub const TRUE_COST_CONTROLS: u8 = 55;
     // Phase 7 geospatial polygons. Appended, never renumbered.
     pub const GEO_POLYGONS: u8 = 56;
+    // Phase 7 operations: resource budgets. Appended, never renumbered.
+    pub const RESOURCE_BUDGETS: u8 = 57;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -823,6 +827,9 @@ thread_local! {
     );
     static GEO_POLYGONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GEO_POLYGONS))))
+    );
+    static RESOURCE_BUDGETS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::RESOURCE_BUDGETS))))
     );
 }
 
@@ -15379,6 +15386,184 @@ fn get_geo_polygon_area(organization_id: String, polygon_key: String) -> ApiResu
         phase7_stable_pages_before,
     );
     Ok(area)
+}
+
+// Phase 7 operations: controller-only resource budgets.
+//
+// This module stores resource-budget configuration and alert evaluation only.
+// It has no cycles transfer, controller mutation, network, or monitoring path.
+const OPS_BUDGET_PREFIX: &str = "ops:budget:";
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ResourceBudgetPage {
+    pub entries: Vec<ResourceBudget>,
+    pub next_after_budget_id: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ResourceBudgetReceipt {
+    input: ResourceBudget,
+    result: ResourceBudget,
+}
+
+fn ops_controller() -> ApiResult<Principal> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    reject_registered_agent(caller)?;
+    Ok(caller)
+}
+
+fn ops_error(error: OpsError) -> CoreError {
+    CoreError::InvalidInput(error.message())
+}
+
+fn ops_budget_key(budget_id: &str) -> String {
+    format!("{OPS_BUDGET_PREFIX}{budget_id}")
+}
+
+fn record_ops_audit(
+    caller: Principal,
+    action: &str,
+    subject_kind: &str,
+    subject_id: &str,
+    occurred_at_ns: u64,
+) -> ApiResult<()> {
+    record_audit(
+        caller,
+        action,
+        AuditSubject {
+            kind: kokonut_identity::AuditSubjectKind::Other,
+            id: format!("ops/{subject_kind}/{subject_id}"),
+        },
+        occurred_at_ns,
+    )
+}
+
+fn ops_page<T, F>(
+    map: &StableBTreeMap<String, StableBytes, Memory>,
+    prefix: &str,
+    after_id: Option<&str>,
+    limit: usize,
+    id_of: F,
+) -> ApiResult<(Vec<T>, Option<String>, u32)>
+where
+    T: DeserializeOwned,
+    F: Fn(&T) -> String,
+{
+    let start = match after_id {
+        Some(id) => RangeBound::Excluded(format!("{prefix}{id}")),
+        None => RangeBound::Included(prefix.to_owned()),
+    };
+    let batch: Vec<StableBytes> = map
+        .range((start, RangeBound::Unbounded))
+        .take_while(|entry| entry.key().starts_with(prefix))
+        .take(limit + 1)
+        .map(|entry| entry.value().clone())
+        .collect();
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<T>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next = if has_more {
+        entries.last().map(id_of)
+    } else {
+        None
+    };
+    Ok((entries, next, scanned))
+}
+
+#[update]
+fn ops_configure_resource_budget(
+    budget: ResourceBudget,
+    idempotency_key: String,
+) -> ApiResult<ResourceBudget> {
+    let caller = ops_controller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let budget = budget.checked().map_err(ops_error)?;
+    let receipt_key = receipt_key("ops_resource_budget_configure", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ResourceBudgetReceipt = decode(&bytes.0)?;
+        if receipt.input != budget {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let key = ops_budget_key(&budget.budget_id);
+    if RESOURCE_BUDGETS.with(|budgets| budgets.borrow().contains_key(&key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let now = api::time();
+    let receipt = ResourceBudgetReceipt {
+        input: budget.clone(),
+        result: budget.clone(),
+    };
+    let bytes = encode_record(&budget)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    RESOURCE_BUDGETS.with(|budgets| {
+        budgets.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_ops_audit(
+        caller,
+        "ops_resource_budget_configured",
+        "resource-budget",
+        &budget.budget_id,
+        now,
+    )?;
+    Ok(budget)
+}
+
+#[query]
+fn ops_get_resource_budget(budget_id: String) -> ApiResult<ResourceBudget> {
+    let _ = ops_controller()?;
+    let budget_id = checked_inventory_id(&budget_id, "budget_id")?;
+    let bytes = RESOURCE_BUDGETS
+        .with(|budgets| budgets.borrow().get(&ops_budget_key(&budget_id)))
+        .ok_or(CoreError::NotFound)?;
+    decode(&bytes.0)
+}
+
+#[query]
+fn ops_list_resource_budgets(
+    after_budget_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<ResourceBudgetPage> {
+    let _ = ops_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let after_budget_id = after_budget_id
+        .map(|id| checked_inventory_id(&id, "after_budget_id"))
+        .transpose()?;
+    let (entries, next_after_budget_id, scanned) = RESOURCE_BUDGETS.with(|budgets| {
+        ops_page(
+            &budgets.borrow(),
+            OPS_BUDGET_PREFIX,
+            after_budget_id.as_deref(),
+            limit,
+            |budget: &ResourceBudget| budget.budget_id.clone(),
+        )
+    })?;
+    Ok(ResourceBudgetPage {
+        entries,
+        next_after_budget_id,
+        scanned,
+    })
+}
+
+#[query]
+fn ops_evaluate_resource_budget(budget_id: String, usage: u64) -> ApiResult<ResourceAlert> {
+    let _ = ops_controller()?;
+    let budget = ops_get_resource_budget(budget_id)?;
+    Ok(budget.evaluate(usage))
 }
 
 #[cfg(test)]

@@ -1,8 +1,9 @@
 # Cycle and resource operations (Phase 7 PR6)
 
-**Status:** pure `kokonut-ops` + tests. **No automatic top-up, cycles
-transfer, controller action, production thresholds, production acceptance,
-or live monitoring.** Canister/controller + monitoring adapter separate.
+**Status:** resource-budget slice integrated into `kokonut_core` + PocketIC
+tests; top-up policy/request records remain pure `kokonut-ops` and are **not**
+integrated. **No automatic top-up, cycles transfer, controller action,
+production thresholds, production acceptance, or live monitoring.**
 
 ## Model
 
@@ -19,6 +20,42 @@ or live monitoring.** Canister/controller + monitoring adapter separate.
 - `TopUpRequest` `Requested → Approved/Rejected`; requester cannot approve
   or reject own; idempotency key. **No execution, transfer, or canister
   control.** Approval is only a record.
+
+## Resource-budget canister integration
+
+`kokonut-ops` resource budgets now have a narrow canister surface. Top-up
+policies/requests stay out of this increment: the combined ops surface would
+exceed the unchanged **4096 KiB** artifact budget, so they are not silently
+forced into the modular monolith.
+
+- Stable ID **57** `RESOURCE_BUDGETS`; **185 service methods**.
+- `ops_configure_resource_budget(budget, idempotency_key)` creates one
+  immutable budget. Exact replay returns the original; changed input with the
+  same key is `IdempotencyConflict`; the same id with another key is
+  `AlreadyExists`.
+- `ops_get_resource_budget(budget_id)` and
+  `ops_list_resource_budgets(after_budget_id, limit)` are bounded
+  controller-only reads. `ops_evaluate_resource_budget(budget_id, usage)`
+  evaluates the caller-supplied usage against the stored inputs; it does not
+  collect metrics, deliver alerts, or infer a threshold.
+- Every method requires a non-anonymous canister controller and rejects a
+  registered agent. A non-controller receives `NotFound`, including for reads.
+- Configure writes a `resource-budget` audit subject through the existing
+  append-only audit path; replay adds no audit event.
+- Budget values are **inputs** from `ResourceBudget::checked`; no defaults or
+  production limits are invented. A budget cannot be overwritten. A new
+  `budget_id` is required for a new configuration.
+- **No top-up policy, top-up request, approval, execution, cycles transfer,
+  controller mutation, network call, alert delivery, or live monitoring.**
+
+### Artifact evidence
+
+- Raw Wasm **4396.3 KiB**; manifest-equivalent `ic-wasm shrink`
+  **4055.7 KiB < 4096 KiB**; headroom **40.3 KiB**, budget unchanged.
+- `cargo test -p kokonut_core --test ops_budgets` (through
+  `scripts/ci-icp-pocket-ic.sh resource_budgets -- --nocapture`): controller
+  denial, exact replay, changed-input conflict, duplicate id, alert levels,
+  pagination, upgrade persistence, and replay after upgrade.
 
 ## Phase 6 evidence used as a sample source, not a budget
 

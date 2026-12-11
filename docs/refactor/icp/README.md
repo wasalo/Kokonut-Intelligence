@@ -310,9 +310,10 @@ execution, production.**
 
 ## Cycle and resource operations
 
-[Cycle and resource operations](cycle-operations.md): `kokonut-ops` budgets,
-alerts, workload samples, owner-gated top-up requests. **Thresholds are
-inputs; no automatic top-up, production thresholds, or SLA.**
+[Cycle and resource operations](cycle-operations.md): controller-only
+`kokonut-ops` resource budgets + alert evaluation in `kokonut_core`; top-up
+policy/request records remain pure and unintegrated. **Thresholds are inputs;
+no automatic top-up, production thresholds, or SLA.**
 
 ## Canister boundary measurements
 

@@ -144,6 +144,9 @@ export type AgentTaskStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Accepted' : null } |
   { 'Submitted' : null };
+export type AlertLevel = { 'Ok' : null } |
+  { 'Critical' : null } |
+  { 'Warning' : null };
 export interface Assignment {
   'status' : AssignmentStatus,
   'principal' : Principal,
@@ -1299,6 +1302,37 @@ export interface ReserveInput {
 export type ReserveStatus = { 'Approved' : null } |
   { 'Rejected' : null } |
   { 'Proposed' : null };
+export interface ResourceAlert {
+  'resource' : ResourceKind,
+  'source_version' : number,
+  'level' : AlertLevel,
+  'limit' : bigint,
+  'warning_threshold' : bigint,
+  'usage' : bigint,
+  'budget_id' : string,
+  'source_record' : string,
+}
+export interface ResourceBudget {
+  'resource' : ResourceKind,
+  'source_version' : number,
+  'limit' : bigint,
+  'budget_id' : string,
+  'warning_basis_points' : number,
+  'source_record' : string,
+}
+export interface ResourceBudgetPage {
+  'scanned' : number,
+  'entries' : Array<ResourceBudget>,
+  'next_after_budget_id' : [] | [string],
+}
+/**
+ * Phase 7 operations: controller-only resource budgets.
+ * No execution, cycles transfer, controller mutation, network, or monitoring.
+ */
+export type ResourceKind = { 'StorageBytes' : null } |
+  { 'Instructions' : null } |
+  { 'Cycles' : null } |
+  { 'StablePages' : null };
 export type ResultAgentActionPage = { 'Ok' : AgentActionPage } |
   { 'Err' : CoreError };
 export type ResultAgentDelegation = { 'Ok' : AgentDelegation } |
@@ -1446,6 +1480,12 @@ export type ResultReconciliation = { 'Ok' : Reconciliation } |
 export type ResultRecoveryPolicy = { 'Ok' : RecoveryPolicy } |
   { 'Err' : CoreError };
 export type ResultReserve = { 'Ok' : Reserve } |
+  { 'Err' : CoreError };
+export type ResultResourceAlert = { 'Ok' : ResourceAlert } |
+  { 'Err' : CoreError };
+export type ResultResourceBudget = { 'Ok' : ResourceBudget } |
+  { 'Err' : CoreError };
+export type ResultResourceBudgetPage = { 'Ok' : ResourceBudgetPage } |
   { 'Err' : CoreError };
 export type ResultRole = { 'Ok' : Role } |
   { 'Err' : CoreError };
@@ -2097,6 +2137,19 @@ export interface _SERVICE {
   'mark_workflow_outbox_requires_human' : ActorMethod<
     [string, string, string, string, string, string],
     ResultOutboxEvent
+  >,
+  'ops_configure_resource_budget' : ActorMethod<
+    [ResourceBudget, string],
+    ResultResourceBudget
+  >,
+  'ops_evaluate_resource_budget' : ActorMethod<
+    [string, bigint],
+    ResultResourceAlert
+  >,
+  'ops_get_resource_budget' : ActorMethod<[string], ResultResourceBudget>,
+  'ops_list_resource_budgets' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultResourceBudgetPage
   >,
   'propose_true_cost_reserve' : ActorMethod<
     [ReserveInput, string],
