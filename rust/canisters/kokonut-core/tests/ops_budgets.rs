@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
-use kokonut_core::{AuditPage, CoreError, ResourceBudget, ResourceKind};
+use kokonut_core::{AlertLevel, AuditPage, CoreError, ResourceAlert, ResourceBudget, ResourceKind};
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
 
@@ -189,6 +189,30 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         Err(CoreError::NotFound)
     ));
 
+    let alert = |usage: u64| {
+        query::<ApiResult<ResourceAlert>>(
+            &pic,
+            canister,
+            controller,
+            "ops_evaluate_resource_budget",
+            encode_args(("budget-a".to_owned(), usage)).unwrap(),
+        )
+        .expect("controller evaluates budget")
+    };
+    assert_eq!(alert(799).level, AlertLevel::Ok);
+    assert_eq!(alert(800).level, AlertLevel::Warning);
+    assert_eq!(alert(1_000).level, AlertLevel::Critical);
+    assert!(matches!(
+        query::<ApiResult<ResourceAlert>>(
+            &pic,
+            canister,
+            outsider,
+            "ops_evaluate_resource_budget",
+            encode_args(("budget-a".to_owned(), 1u64)).unwrap(),
+        ),
+        Err(CoreError::NotFound)
+    ));
+
     let second = budget("budget-b", 5_000, 50);
     update::<ApiResult<ResourceBudget>>(
         &pic,
@@ -269,6 +293,7 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         &audit_after_first.entries[..],
         "upgrade must preserve the existing audit history"
     );
+    assert_eq!(alert(1_000).level, AlertLevel::Critical);
 
     // Ops audit is controller-wide, not actor-only: a successor controller can
     // read the predecessor's configuration history after rotation.

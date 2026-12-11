@@ -51,7 +51,7 @@ pub use kokonut_metric::{
     MetricInputPayload, MetricUnit, SourceRecordRef,
 };
 use kokonut_ops::OpsError;
-pub use kokonut_ops::{ResourceBudget, ResourceKind};
+pub use kokonut_ops::{AlertLevel, ResourceAlert, ResourceBudget, ResourceKind};
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to
 // reach into `kokonut_identity` for a type this contract exposes.
@@ -15477,6 +15477,17 @@ fn ops_configure_resource_budget(
         now,
     )?;
     Ok(budget)
+}
+
+#[query]
+fn ops_evaluate_resource_budget(budget_id: String, usage: u64) -> ApiResult<ResourceAlert> {
+    let _ = ops_controller()?;
+    let budget_id = checked_inventory_id(&budget_id, "budget_id")?;
+    let bytes = RESOURCE_BUDGETS
+        .with(|budgets| budgets.borrow().get(&ops_budget_key(&budget_id)))
+        .ok_or(CoreError::NotFound)?;
+    let budget: ResourceBudget = decode(&bytes.0)?;
+    Ok(budget.evaluate(usage))
 }
 
 #[query]

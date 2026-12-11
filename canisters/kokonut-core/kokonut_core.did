@@ -1226,6 +1226,18 @@ type ResourceBudget = record {
   source_record : text;
   source_version : nat32;
 };
+type AlertLevel = variant { Ok; Warning; Critical };
+type ResourceAlert = record {
+  budget_id : text;
+  resource : ResourceKind;
+  level : AlertLevel;
+  usage : nat64;
+  limit : nat64;
+  warning_threshold : nat64;
+  source_record : text;
+  source_version : nat32;
+};
+type ResultResourceAlert = variant { Ok : ResourceAlert; Err : CoreError };
 type ResultResourceBudget = variant { Ok : ResourceBudget; Err : CoreError };
 type ResultResourceBudgetList = variant { Ok : vec ResourceBudget; Err : CoreError };
 
@@ -1414,4 +1426,5 @@ service : {
   list_agent_actions : (text, text, opt text, opt nat16) -> (ResultAgentActionPage) query;
   ops_configure_resource_budget : (ResourceBudget, text) -> (ResultResourceBudget);
   ops_list_resource_budgets : (opt text, opt nat16) -> (ResultResourceBudgetList) query;
+  ops_evaluate_resource_budget : (text, nat64) -> (ResultResourceAlert) query;
 }
