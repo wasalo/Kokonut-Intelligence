@@ -1,0 +1,56 @@
+type CanisterError = variant {
+  AnonymousCaller;
+  InvalidInput : text;
+  NotFound;
+  AlreadyExists;
+  IdempotencyConflict;
+  StorageError;
+};
+type ResourceKind = variant { Cycles; StablePages; Instructions; StorageBytes };
+type ResourceBudget = record {
+  budget_id : text;
+  resource : ResourceKind;
+  warning_basis_points : nat32;
+  limit : nat64;
+  source_record : text;
+  source_version : nat32;
+};
+type AlertLevel = variant { Ok; Warning; Critical };
+type ResourceAlert = record {
+  budget_id : text;
+  resource : ResourceKind;
+  level : AlertLevel;
+  usage : nat64;
+  limit : nat64;
+  warning_threshold : nat64;
+  source_record : text;
+  source_version : nat32;
+};
+type ResultResourceBudget = variant { Ok : ResourceBudget; Err : CanisterError };
+type ResultResourceBudgetList = variant { Ok : vec ResourceBudget; Err : CanisterError };
+type ResultResourceAlert = variant { Ok : ResourceAlert; Err : CanisterError };
+type OpsAuditEntry = record {
+  sequence : nat64;
+  actor : principal;
+  action : text;
+  subject_id : text;
+  occurred_at_ns : nat64;
+};
+type OpsAuditPage = record {
+  entries : vec OpsAuditEntry;
+  next_after_sequence : opt nat64;
+  scanned : nat32;
+};
+type ResultOpsAuditPage = variant { Ok : OpsAuditPage; Err : CanisterError };
+type StorageState = record {
+  first_supported_version : nat16;
+  current_record_version : nat16;
+};
+
+service : {
+  ops_configure_resource_budget : (ResourceBudget, text) -> (ResultResourceBudget);
+  ops_list_resource_budgets : (opt text, opt nat16) -> (ResultResourceBudgetList) query;
+  ops_evaluate_resource_budget : (text, nat64) -> (ResultResourceAlert) query;
+  ops_list_audit : (opt nat64, opt nat16) -> (ResultOpsAuditPage) query;
+  storage_state : () -> (StorageState) query;
+}

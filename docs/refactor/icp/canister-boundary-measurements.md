@@ -76,6 +76,22 @@ migration semantics. No renumber/reuse.
 Line counts indicate module/dependency surface, not runtime cost. They do not
 justify a split by themselves.
 
+## Owner-approved boundary update (2026-12-11)
+
+- The Forms delegation prototype measured **4105.7 KiB** in core, over the
+  unchanged **4096 KiB** budget. The owner approved two domain canisters:
+  `kokonut_ops` for resource/top-up records and `kokonut_forms` for the Forms
+  domain.
+- Ops extraction: core manifest artifact **4052.2 KiB**; `kokonut_ops`
+  **573.8 KiB**. Core stable ID **57** remains reserved and is not reused.
+  There is no production ops state to migrate.
+- Forms will use core as the canonical identity/membership authority through
+  an explicit Forms-only delegation method. It will not create a second
+  membership authority.
+- This is a measured resource/ownership boundary, not a cosmetic split. Each
+  new canister keeps its own stable IDs, tests, artifact budget, upgrade
+  evidence, and owner-gated deployment.
+
 ## Decision options
 
 ### Option A — Keep modular monolith (current recommendation)

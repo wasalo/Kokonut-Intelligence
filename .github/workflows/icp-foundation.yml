@@ -178,10 +178,21 @@ jobs:
             echo "::error::the manifest did not record a built module for kokonut_frontend"
             exit 1
           }
+          test -s "$refs/kokonut_ops" || {
+            echo "::error::the manifest did not record a built module for kokonut_ops"
+            exit 1
+          }
           wasm=".icp/cache/artifacts/.modules/$(cat "$refs/kokonut_core").wasm"
           test -f "$wasm" || { echo "::error::missing $wasm"; exit 1; }
           ls -l "$wasm"
           python3 scripts/check_icp_contract.py --wasm "$wasm"
+          ops_wasm=".icp/cache/artifacts/.modules/$(cat "$refs/kokonut_ops").wasm"
+          test -f "$ops_wasm" || { echo "::error::missing $ops_wasm"; exit 1; }
+          ls -l "$ops_wasm"
+          python3 scripts/check_icp_contract.py \
+            --did canisters/kokonut-ops/kokonut_ops.did \
+            --rust rust/canisters/kokonut-ops/src/lib.rs \
+            --wasm "$ops_wasm"
 
   icp:
     name: icp

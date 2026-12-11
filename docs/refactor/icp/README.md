@@ -310,11 +310,11 @@ execution, production.**
 
 ## Cycle and resource operations
 
-[Cycle and resource operations](cycle-operations.md): controller-only
-`kokonut-ops` resource budget configuration + bounded reads + alert evaluation
-in `kokonut_core`; top-up policy/request records remain pure and
-unintegrated. **Thresholds are inputs; no automatic top-up, production
-thresholds, or SLA.**
+[Cycle and resource operations](cycle-operations.md): extracted
+controller-only `kokonut_ops` canister with resource budget configuration +
+bounded reads + alert evaluation + audit; top-up policy/request records remain
+pure and unintegrated. **Thresholds are inputs; no automatic top-up,
+production thresholds, or SLA.**
 
 ## Canister boundary measurements
 

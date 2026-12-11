@@ -1,12 +1,12 @@
-//! PocketIC coverage for the controller-only `kokonut-ops` budget surface.
-//!
-//! Budgets are configuration records only. These tests do not execute a
-//! top-up, move cycles, change controllers, or make a network call.
+//! PocketIC coverage for the extracted controller-only `kokonut-ops` canister.
 
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
-use kokonut_core::{AlertLevel, AuditPage, CoreError, ResourceAlert, ResourceBudget, ResourceKind};
+use kokonut_ops_canister::{
+    AlertLevel, CanisterError as CoreError, OpsAuditPage, ResourceAlert, ResourceBudget,
+    ResourceKind,
+};
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
 
@@ -21,15 +21,17 @@ fn repo_root() -> PathBuf {
 }
 
 fn wasm() -> Vec<u8> {
-    let path = match std::env::var("KOKONUT_CORE_WASM") {
+    let path = match std::env::var("KOKONUT_OPS_WASM") {
         Ok(path) => PathBuf::from(path),
-        Err(_) => repo_root().join("target/wasm32-unknown-unknown/release/kokonut_core.wasm"),
+        Err(_) => {
+            repo_root().join("target/wasm32-unknown-unknown/release/kokonut_ops_canister.wasm")
+        }
     };
     std::fs::read(&path).unwrap_or_else(|error| {
         panic!(
-            "cannot read the kokonut_core wasm at {}: {error}\n\
+            "cannot read the kokonut_ops_canister wasm at {}: {error}\n\
              Build it first with:\n  \
-             cargo build --release --target wasm32-unknown-unknown -p kokonut_core",
+             cargo build --release --target wasm32-unknown-unknown -p kokonut_ops_canister",
             path.display()
         )
     })
@@ -84,12 +86,12 @@ fn query<T: CandidType + DeserializeOwned>(
         .unwrap_or_else(|error| panic!("{method} returned undecodable data: {error}"))
 }
 
-fn audit(pic: &PocketIc, canister: Principal, caller: Principal) -> AuditPage {
-    update::<ApiResult<AuditPage>>(
+fn audit(pic: &PocketIc, canister: Principal, caller: Principal) -> OpsAuditPage {
+    update::<ApiResult<OpsAuditPage>>(
         pic,
         canister,
         caller,
-        "list_my_audit",
+        "ops_list_audit",
         encode_args((None::<u64>, None::<u16>)).unwrap(),
     )
     .expect("controller audit should be readable")

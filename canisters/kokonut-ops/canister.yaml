@@ -1,0 +1,7 @@
+name: kokonut_ops
+recipe:
+  type: "@dfinity/rust@v3.4.0"
+  configuration:
+    package: kokonut_ops_canister
+    shrink: true
+    candid: kokonut_ops.did

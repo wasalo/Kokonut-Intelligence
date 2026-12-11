@@ -1862,7 +1862,6 @@ dependencies = [
  "kokonut-governance",
  "kokonut-identity",
  "kokonut-metric",
- "kokonut-ops",
  "kokonut-policy",
  "kokonut-storage",
  "kokonut-true-cost",
@@ -1871,6 +1870,19 @@ dependencies = [
  "serde",
  "serde_json",
  "wat",
+]
+
+[[package]]
+name = "kokonut_ops_canister"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "ic-cdk",
+ "ic-stable-structures",
+ "kokonut-ops",
+ "kokonut-storage",
+ "pocket-ic",
+ "serde",
 ]
 
 [[package]]

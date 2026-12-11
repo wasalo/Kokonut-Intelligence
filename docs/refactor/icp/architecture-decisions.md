@@ -104,6 +104,16 @@ boundaries in
 **keep the modular monolith**; prepare evidence/chain/analytics extraction
 only when measured need + owner acceptance justify it.
 
+**Owner-approved boundary update (2026-12-11):** a Forms delegation prototype
+measured **4105.7 KiB**, exceeding the fixed **4096 KiB** core budget. The owner
+approved extracting the ops surface into `kokonut_ops` (core **4052.2 KiB**,
+ops **573.8 KiB**) and a `kokonut_forms` canister for the Forms domain. Core
+remains the canonical identity/membership authority; Forms will use an
+explicit Forms-only delegation method rather than a duplicate membership
+registry. Core stable ID **57** is reserved and must not be reused. Each
+canister keeps independent stable IDs, artifact budgets, upgrade evidence, and
+owner-gated deployment.
+
 ## ADR-ICP-005 — Private data, encryption, and vetKeys
 
 **Status:** Accepted for the initial data policy; vetKeys prototype,
