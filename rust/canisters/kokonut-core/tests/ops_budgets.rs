@@ -1,16 +1,12 @@
-//! PocketIC coverage for the controller-only `kokonut-ops` canister surface.
+//! PocketIC coverage for the controller-only `kokonut-ops` budget surface.
 //!
-//! Budgets and top-up requests are configuration/approval records only. These
-//! tests do not execute a top-up, move cycles, change controllers, or make a
-//! network call.
+//! Budgets are configuration records only. These tests do not execute a
+//! top-up, move cycles, change controllers, or make a network call.
 
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
-use kokonut_core::{
-    AlertLevel, AuditPage, CoreError, ResourceAlert, ResourceBudget, ResourceBudgetPage,
-    ResourceKind,
-};
+use kokonut_core::{AuditPage, CoreError, ResourceBudget, ResourceKind};
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
 
@@ -182,41 +178,16 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         ),
         Err(CoreError::NotFound)
     ));
-    assert_eq!(
-        query::<ApiResult<ResourceBudget>>(
-            &pic,
-            canister,
-            controller,
-            "ops_get_resource_budget",
-            encode_args(("budget-a".to_owned(),)).unwrap(),
-        )
-        .expect("controller reads budget"),
-        first
-    );
     assert!(matches!(
-        query::<ApiResult<ResourceBudget>>(
+        query::<ApiResult<Vec<ResourceBudget>>>(
             &pic,
             canister,
             outsider,
-            "ops_get_resource_budget",
-            encode_args(("budget-a".to_owned(),)).unwrap(),
+            "ops_list_resource_budgets",
+            encode_args((None::<String>, None::<u16>)).unwrap(),
         ),
         Err(CoreError::NotFound)
     ));
-
-    let alert = |usage: u64| {
-        query::<ApiResult<ResourceAlert>>(
-            &pic,
-            canister,
-            controller,
-            "ops_evaluate_resource_budget",
-            encode_args(("budget-a".to_owned(), usage)).unwrap(),
-        )
-        .expect("budget evaluation")
-    };
-    assert_eq!(alert(799).level, AlertLevel::Ok);
-    assert_eq!(alert(800).level, AlertLevel::Warning);
-    assert_eq!(alert(1_000).level, AlertLevel::Critical);
 
     let second = budget("budget-b", 5_000, 50);
     update::<ApiResult<ResourceBudget>>(
@@ -227,7 +198,7 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         encode_args((second.clone(), "budget-key-2".to_owned())).unwrap(),
     )
     .expect("second budget");
-    let first_page = query::<ApiResult<ResourceBudgetPage>>(
+    let first_page = query::<ApiResult<Vec<ResourceBudget>>>(
         &pic,
         canister,
         controller,
@@ -235,31 +206,33 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         encode_args((None::<String>, Some(1u16))).unwrap(),
     )
     .expect("first budget page");
-    assert_eq!(first_page.entries, vec![first.clone()]);
-    assert_eq!(first_page.next_after_budget_id.as_deref(), Some("budget-a"));
-    let second_page = query::<ApiResult<ResourceBudgetPage>>(
+    assert_eq!(first_page, vec![first.clone()]);
+    let next_after = first_page
+        .last()
+        .map(|budget| budget.budget_id.clone())
+        .expect("a full page supplies the next cursor");
+    let second_page = query::<ApiResult<Vec<ResourceBudget>>>(
         &pic,
         canister,
         controller,
         "ops_list_resource_budgets",
-        encode_args((Some("budget-a".to_owned()), Some(1u16))).unwrap(),
+        encode_args((Some(next_after), Some(1u16))).unwrap(),
     )
     .expect("second budget page");
-    assert_eq!(second_page.entries, vec![second.clone()]);
-    assert_eq!(second_page.next_after_budget_id, None);
+    assert_eq!(second_page, vec![second.clone()]);
 
     pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
         .expect("ops state must survive upgrade");
     assert_eq!(
-        query::<ApiResult<ResourceBudget>>(
+        query::<ApiResult<Vec<ResourceBudget>>>(
             &pic,
             canister,
             controller,
-            "ops_get_resource_budget",
-            encode_args(("budget-b".to_owned(),)).unwrap(),
+            "ops_list_resource_budgets",
+            encode_args((Some("budget-a".to_owned()), Some(1u16))).unwrap(),
         )
-        .expect("budget after upgrade"),
-        second
+        .expect("budget page after upgrade"),
+        vec![second.clone()]
     );
     assert_eq!(
         update::<ApiResult<ResourceBudget>>(
@@ -272,7 +245,7 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         .expect("budget replay after upgrade"),
         first
     );
-    let all = query::<ApiResult<ResourceBudgetPage>>(
+    let all = query::<ApiResult<Vec<ResourceBudget>>>(
         &pic,
         canister,
         controller,
@@ -280,7 +253,7 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         encode_args((None::<String>, None::<u16>)).unwrap(),
     )
     .expect("all budgets after upgrade");
-    assert_eq!(all.entries.len(), 2);
+    assert_eq!(all.len(), 2);
     let audit_after_upgrade = audit(&pic, canister, controller);
     assert_eq!(
         audit_after_upgrade
@@ -296,4 +269,25 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         &audit_after_first.entries[..],
         "upgrade must preserve the existing audit history"
     );
+
+    // Ops audit is controller-wide, not actor-only: a successor controller can
+    // read the predecessor's configuration history after rotation.
+    let successor = user(b"ops-budget-successor-controller");
+    pic.set_controllers(canister, Some(controller), vec![successor])
+        .expect("controller rotation should be testable");
+    let successor_audit = audit(&pic, canister, successor);
+    assert_eq!(
+        successor_audit
+            .entries
+            .iter()
+            .filter(|entry| entry.action == "ops_resource_budget_configured")
+            .count(),
+        2,
+        "a successor controller must read the predecessor ops audit"
+    );
+    assert!(successor_audit
+        .entries
+        .iter()
+        .filter(|entry| entry.action == "ops_resource_budget_configured")
+        .all(|entry| entry.subject_id.starts_with("ops/resource-budget/")));
 }

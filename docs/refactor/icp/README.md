@@ -311,16 +311,18 @@ execution, production.**
 ## Cycle and resource operations
 
 [Cycle and resource operations](cycle-operations.md): controller-only
-`kokonut-ops` resource budgets + alert evaluation in `kokonut_core`; top-up
-policy/request records remain pure and unintegrated. **Thresholds are inputs;
-no automatic top-up, production thresholds, or SLA.**
+`kokonut-ops` resource budget configuration + bounded reads in `kokonut_core`;
+alert evaluation and top-up policy/request records remain pure and
+unintegrated. **Thresholds are inputs; no automatic top-up, production
+thresholds, or SLA.**
 
 ## Canister boundary measurements
 
-[Canister boundary measurements](canister-boundary-measurements.md): current
-raw/shrunk Wasm, stable ID map, source surface, and recommended **no-split**
-modular monolith with evidence/chain/analytics extraction triggers. **No
-new canister, no production.**
+[Canister boundary measurements](canister-boundary-measurements.md): historical
+PR5 raw/shrunk Wasm, stable ID map, source surface, and recommended **no-split**
+modular monolith with evidence/chain/analytics extraction triggers. Current
+artifact budget evidence is in [cycle-operations.md](cycle-operations.md).
+**No new canister, no production.**
 
 ## Edge ingestion
 

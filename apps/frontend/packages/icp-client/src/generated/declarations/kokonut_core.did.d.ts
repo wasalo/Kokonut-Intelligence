@@ -144,9 +144,6 @@ export type AgentTaskStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Accepted' : null } |
   { 'Submitted' : null };
-export type AlertLevel = { 'Ok' : null } |
-  { 'Critical' : null } |
-  { 'Warning' : null };
 export interface Assignment {
   'status' : AssignmentStatus,
   'principal' : Principal,
@@ -1302,16 +1299,6 @@ export interface ReserveInput {
 export type ReserveStatus = { 'Approved' : null } |
   { 'Rejected' : null } |
   { 'Proposed' : null };
-export interface ResourceAlert {
-  'resource' : ResourceKind,
-  'source_version' : number,
-  'level' : AlertLevel,
-  'limit' : bigint,
-  'warning_threshold' : bigint,
-  'usage' : bigint,
-  'budget_id' : string,
-  'source_record' : string,
-}
 export interface ResourceBudget {
   'resource' : ResourceKind,
   'source_version' : number,
@@ -1319,11 +1306,6 @@ export interface ResourceBudget {
   'budget_id' : string,
   'warning_basis_points' : number,
   'source_record' : string,
-}
-export interface ResourceBudgetPage {
-  'scanned' : number,
-  'entries' : Array<ResourceBudget>,
-  'next_after_budget_id' : [] | [string],
 }
 /**
  * Phase 7 operations: controller-only resource budgets.
@@ -1481,11 +1463,9 @@ export type ResultRecoveryPolicy = { 'Ok' : RecoveryPolicy } |
   { 'Err' : CoreError };
 export type ResultReserve = { 'Ok' : Reserve } |
   { 'Err' : CoreError };
-export type ResultResourceAlert = { 'Ok' : ResourceAlert } |
-  { 'Err' : CoreError };
 export type ResultResourceBudget = { 'Ok' : ResourceBudget } |
   { 'Err' : CoreError };
-export type ResultResourceBudgetPage = { 'Ok' : ResourceBudgetPage } |
+export type ResultResourceBudgetList = { 'Ok' : Array<ResourceBudget> } |
   { 'Err' : CoreError };
 export type ResultRole = { 'Ok' : Role } |
   { 'Err' : CoreError };
@@ -2142,14 +2122,9 @@ export interface _SERVICE {
     [ResourceBudget, string],
     ResultResourceBudget
   >,
-  'ops_evaluate_resource_budget' : ActorMethod<
-    [string, bigint],
-    ResultResourceAlert
-  >,
-  'ops_get_resource_budget' : ActorMethod<[string], ResultResourceBudget>,
   'ops_list_resource_budgets' : ActorMethod<
     [[] | [string], [] | [number]],
-    ResultResourceBudgetPage
+    ResultResourceBudgetList
   >,
   'propose_true_cost_reserve' : ActorMethod<
     [ReserveInput, string],

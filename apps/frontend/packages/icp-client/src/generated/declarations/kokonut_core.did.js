@@ -1703,32 +1703,8 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : ResourceBudget,
     'Err' : CoreError,
   });
-  const AlertLevel = IDL.Variant({
-    'Ok' : IDL.Null,
-    'Critical' : IDL.Null,
-    'Warning' : IDL.Null,
-  });
-  const ResourceAlert = IDL.Record({
-    'resource' : ResourceKind,
-    'source_version' : IDL.Nat32,
-    'level' : AlertLevel,
-    'limit' : IDL.Nat64,
-    'warning_threshold' : IDL.Nat64,
-    'usage' : IDL.Nat64,
-    'budget_id' : IDL.Text,
-    'source_record' : IDL.Text,
-  });
-  const ResultResourceAlert = IDL.Variant({
-    'Ok' : ResourceAlert,
-    'Err' : CoreError,
-  });
-  const ResourceBudgetPage = IDL.Record({
-    'scanned' : IDL.Nat32,
-    'entries' : IDL.Vec(ResourceBudget),
-    'next_after_budget_id' : IDL.Opt(IDL.Text),
-  });
-  const ResultResourceBudgetPage = IDL.Variant({
-    'Ok' : ResourceBudgetPage,
+  const ResultResourceBudgetList = IDL.Variant({
+    'Ok' : IDL.Vec(ResourceBudget),
     'Err' : CoreError,
   });
   const ReserveInput = IDL.Record({
@@ -2483,19 +2459,9 @@ export const idlFactory = ({ IDL }) => {
         [ResultResourceBudget],
         [],
       ),
-    'ops_evaluate_resource_budget' : IDL.Func(
-        [IDL.Text, IDL.Nat64],
-        [ResultResourceAlert],
-        ['query'],
-      ),
-    'ops_get_resource_budget' : IDL.Func(
-        [IDL.Text],
-        [ResultResourceBudget],
-        ['query'],
-      ),
     'ops_list_resource_budgets' : IDL.Func(
         [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
-        [ResultResourceBudgetPage],
+        [ResultResourceBudgetList],
         ['query'],
       ),
     'propose_true_cost_reserve' : IDL.Func(

@@ -51,7 +51,7 @@ pub use kokonut_metric::{
     MetricInputPayload, MetricUnit, SourceRecordRef,
 };
 use kokonut_ops::OpsError;
-pub use kokonut_ops::{AlertLevel, ResourceAlert, ResourceBudget, ResourceKind};
+pub use kokonut_ops::{ResourceBudget, ResourceKind};
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to
 // reach into `kokonut_identity` for a type this contract exposes.
@@ -1537,9 +1537,18 @@ fn list_organization_audit(
 fn list_my_audit(after_sequence: Option<u64>, limit: Option<u16>) -> ApiResult<AuditPage> {
     let caller = authenticated_caller()?;
     let limit = resolve_page_limit(limit)?;
+    // Ops configuration has no organization scope. A current, non-agent
+    // controller may read the controller-wide ops audit trail, including
+    // entries written by a predecessor controller. Non-controllers still see
+    // only their own actor/profile history.
+    let controller_ops_audit = ic_cdk::api::is_controller(&caller)
+        && !AGENT_REGISTRATIONS.with(|agents| agents.borrow().contains_key(&agent_key(caller)));
 
     scan_audit(after_sequence, limit, |event| {
         event_concerns_principal(event, caller)
+            || (controller_ops_audit
+                && event.subject.kind == kokonut_identity::AuditSubjectKind::Other
+                && event.subject.id.starts_with("ops/"))
     })
 }
 
@@ -15394,19 +15403,6 @@ fn get_geo_polygon_area(organization_id: String, polygon_key: String) -> ApiResu
 // It has no cycles transfer, controller mutation, network, or monitoring path.
 const OPS_BUDGET_PREFIX: &str = "ops:budget:";
 
-#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-pub struct ResourceBudgetPage {
-    pub entries: Vec<ResourceBudget>,
-    pub next_after_budget_id: Option<String>,
-    pub scanned: u32,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-struct ResourceBudgetReceipt {
-    input: ResourceBudget,
-    result: ResourceBudget,
-}
-
 fn ops_controller() -> ApiResult<Principal> {
     let caller = authenticated_caller()?;
     if !ic_cdk::api::is_controller(&caller) {
@@ -15442,42 +15438,6 @@ fn record_ops_audit(
     )
 }
 
-fn ops_page<T, F>(
-    map: &StableBTreeMap<String, StableBytes, Memory>,
-    prefix: &str,
-    after_id: Option<&str>,
-    limit: usize,
-    id_of: F,
-) -> ApiResult<(Vec<T>, Option<String>, u32)>
-where
-    T: DeserializeOwned,
-    F: Fn(&T) -> String,
-{
-    let start = match after_id {
-        Some(id) => RangeBound::Excluded(format!("{prefix}{id}")),
-        None => RangeBound::Included(prefix.to_owned()),
-    };
-    let batch: Vec<StableBytes> = map
-        .range((start, RangeBound::Unbounded))
-        .take_while(|entry| entry.key().starts_with(prefix))
-        .take(limit + 1)
-        .map(|entry| entry.value().clone())
-        .collect();
-    let scanned = batch.len() as u32;
-    let has_more = batch.len() > limit;
-    let entries = batch
-        .into_iter()
-        .take(limit)
-        .map(|bytes| decode::<T>(&bytes.0))
-        .collect::<ApiResult<Vec<_>>>()?;
-    let next = if has_more {
-        entries.last().map(id_of)
-    } else {
-        None
-    };
-    Ok((entries, next, scanned))
-}
-
 #[update]
 fn ops_configure_resource_budget(
     budget: ResourceBudget,
@@ -15488,23 +15448,19 @@ fn ops_configure_resource_budget(
     let budget = budget.checked().map_err(ops_error)?;
     let receipt_key = receipt_key("ops_resource_budget_configure", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
-        let receipt: ResourceBudgetReceipt = decode(&bytes.0)?;
-        if receipt.input != budget {
+        let receipt: ResourceBudget = decode(&bytes.0)?;
+        if receipt != budget {
             return Err(CoreError::IdempotencyConflict);
         }
-        return Ok(receipt.result);
+        return Ok(receipt);
     }
     let key = ops_budget_key(&budget.budget_id);
     if RESOURCE_BUDGETS.with(|budgets| budgets.borrow().contains_key(&key)) {
         return Err(CoreError::AlreadyExists);
     }
     let now = api::time();
-    let receipt = ResourceBudgetReceipt {
-        input: budget.clone(),
-        result: budget.clone(),
-    };
     let bytes = encode_record(&budget)?;
-    let receipt_bytes = encode_record(&receipt)?;
+    let receipt_bytes = bytes.clone();
     RESOURCE_BUDGETS.with(|budgets| {
         budgets.borrow_mut().insert(key, StableBytes(bytes));
     });
@@ -15524,46 +15480,33 @@ fn ops_configure_resource_budget(
 }
 
 #[query]
-fn ops_get_resource_budget(budget_id: String) -> ApiResult<ResourceBudget> {
-    let _ = ops_controller()?;
-    let budget_id = checked_inventory_id(&budget_id, "budget_id")?;
-    let bytes = RESOURCE_BUDGETS
-        .with(|budgets| budgets.borrow().get(&ops_budget_key(&budget_id)))
-        .ok_or(CoreError::NotFound)?;
-    decode(&bytes.0)
-}
-
-#[query]
 fn ops_list_resource_budgets(
     after_budget_id: Option<String>,
     limit: Option<u16>,
-) -> ApiResult<ResourceBudgetPage> {
+) -> ApiResult<Vec<ResourceBudget>> {
     let _ = ops_controller()?;
     let limit = resolve_page_limit(limit)?;
     let after_budget_id = after_budget_id
         .map(|id| checked_inventory_id(&id, "after_budget_id"))
         .transpose()?;
-    let (entries, next_after_budget_id, scanned) = RESOURCE_BUDGETS.with(|budgets| {
-        ops_page(
-            &budgets.borrow(),
-            OPS_BUDGET_PREFIX,
-            after_budget_id.as_deref(),
-            limit,
-            |budget: &ResourceBudget| budget.budget_id.clone(),
-        )
-    })?;
-    Ok(ResourceBudgetPage {
-        entries,
-        next_after_budget_id,
-        scanned,
-    })
-}
-
-#[query]
-fn ops_evaluate_resource_budget(budget_id: String, usage: u64) -> ApiResult<ResourceAlert> {
-    let _ = ops_controller()?;
-    let budget = ops_get_resource_budget(budget_id)?;
-    Ok(budget.evaluate(usage))
+    let start = match after_budget_id.as_deref() {
+        Some(id) => RangeBound::Excluded(ops_budget_key(id)),
+        None => RangeBound::Included(OPS_BUDGET_PREFIX.to_owned()),
+    };
+    let batch: Vec<StableBytes> = RESOURCE_BUDGETS.with(|budgets| {
+        let budgets = budgets.borrow();
+        budgets
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(OPS_BUDGET_PREFIX))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<ResourceBudget>(&bytes.0))
+        .collect()
 }
 
 #[cfg(test)]
