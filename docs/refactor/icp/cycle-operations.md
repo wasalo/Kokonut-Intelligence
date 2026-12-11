@@ -62,7 +62,7 @@ small and independently upgradeable.
 - `kokonut_ops`: raw Wasm **621.2 KiB**; shrink-only **572.0 KiB**; manifest
   artifact **573.8 KiB < 4096 KiB**.
 - `kokonut_core` after extraction: manifest artifact **4052.2 KiB**,
-  **43.8 KiB headroom**, budget unchanged.
+  **33.6 KiB headroom**, budget unchanged.
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, and contract-checks both canisters; `icp build` validates both
   manifest artifacts.

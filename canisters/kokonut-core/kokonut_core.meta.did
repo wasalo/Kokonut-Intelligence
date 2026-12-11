@@ -1098,6 +1098,8 @@ occurred_at_ns:nat64;
 };
 type ResultAgentActionPage=variant{Ok:AgentActionPage;Err:CoreError};
 type AgentActionPage=record{entries:vec AgentAction;next_after_action_key:opt text;scanned:nat32};
+type ResultPrincipal=variant{Ok:principal;Err:CoreError};
+type ResultMembershipRole=variant{Ok:MembershipRole;Err:CoreError};
 service:{
 whoami:()->(principal)query;
 create_my_profile:()->(ResultProfile);
@@ -1280,4 +1282,6 @@ submit_agent_task:(text,text,text,text)->(ResultAgentTask);
 accept_agent_task:(text,text,text,text)->(ResultAgentTask);
 reject_agent_task:(text,text,text,text)->(ResultAgentTask);
 list_agent_actions:(text,text,opt text,opt nat16)->(ResultAgentActionPage)query;
+configure_forms_canister:(principal)->(ResultPrincipal);
+forms_authorize:(text,text,principal)->(ResultMembershipRole);
 }

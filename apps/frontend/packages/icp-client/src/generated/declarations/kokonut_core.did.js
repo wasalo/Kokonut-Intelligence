@@ -476,6 +476,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : AttestationChainConfig,
     'Err' : CoreError,
   });
+  const ResultPrincipal = IDL.Variant({
+    'Ok' : IDL.Principal,
+    'Err' : CoreError,
+  });
   const VetKeyConfig = IDL.Record({
     'production_mode' : IDL.Bool,
     'max_cycles_per_window' : IDL.Nat64,
@@ -954,6 +958,10 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultWorkflowAdapterDispatch = IDL.Variant({
     'Ok' : WorkflowAdapterDispatch,
+    'Err' : CoreError,
+  });
+  const ResultMembershipRole = IDL.Variant({
+    'Ok' : MembershipRole,
     'Err' : CoreError,
   });
   const GeoContainment = IDL.Record({
@@ -1947,6 +1955,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultAttestationChainConfig],
         [],
       ),
+    'configure_forms_canister' : IDL.Func(
+        [IDL.Principal],
+        [ResultPrincipal],
+        [],
+      ),
     'configure_recovery_policy' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultRecoveryPolicy],
@@ -2094,6 +2107,11 @@ export const idlFactory = ({ IDL }) => {
     'dispatch_workflow_outbox_once' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Nat64],
         [ResultWorkflowAdapterDispatch],
+        [],
+      ),
+    'forms_authorize' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Principal],
+        [ResultMembershipRole],
         [],
       ),
     'geo_polygon_contains' : IDL.Func(
