@@ -348,6 +348,7 @@ def test_an_icp_looking_prefix_does_not_match_a_sibling_path() -> None:
 
     assert is_candidate_neutral("rust/canisters/kokonut-core/src/lib.rs")
     assert is_candidate_neutral("scripts/icp_candid_metadata.py")
+    assert is_candidate_neutral("scripts/normalize-generated-bindings.py")
     assert not is_candidate_neutral("rust-toolchain.toml.bak")
     assert not is_candidate_neutral("services/gateway/rust/adapter.rs")
     assert not is_candidate_neutral("apps/frontend/packages/icp-client-notes.md")
@@ -788,6 +789,7 @@ def test_the_icp_gates_run_for_every_foundation_input() -> None:
         ["scripts/check_icp_contract.py"],
         ["scripts/ci-icp-pocket-ic.sh"],
         ["scripts/icp_candid_metadata.py"],
+        ["scripts/normalize-generated-bindings.py"],
     ]:
         assert should_run_icp_gates(inside), inside
 

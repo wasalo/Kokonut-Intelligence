@@ -2,8 +2,9 @@
 # Run the ICP canister acceptance tests against a real PocketIC server.
 #
 # PocketIC is not vendored: this script downloads the pinned server binary and
-# builds the kokonut_core Wasm into ignored paths under target/, then runs the
-# Rust test suite. CI calls it; developers can run it directly.
+# builds the kokonut_core + kokonut_ops Wasm artifacts into ignored paths under
+# target/, then runs the Rust test suite. CI calls it; developers can run it
+# directly.
 #
 # Requirements: cargo, curl, gzip. No ICP CLI, dfx or Docker is needed.
 set -euo pipefail
@@ -19,6 +20,10 @@ KOKONUT_CORE_WASM_RAW="${KOKONUT_CORE_WASM:-$PROJECT_DIR/target/wasm32-unknown-u
 KOKONUT_CORE_WASM_SHRINK="${KOKONUT_CORE_WASM_SHRINK:-${KOKONUT_CORE_WASM_RAW%.wasm}_shrunk.wasm}"
 KOKONUT_CORE_WASM_MANIFEST="${KOKONUT_CORE_WASM_MANIFEST:-${KOKONUT_CORE_WASM_RAW%.wasm}_manifest.wasm}"
 KOKONUT_CORE_CANDID_METADATA="$PROJECT_DIR/canisters/kokonut-core/kokonut_core.meta.did"
+KOKONUT_OPS_WASM_RAW="${KOKONUT_OPS_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_ops_canister.wasm}"
+KOKONUT_OPS_WASM_SHRINK="${KOKONUT_OPS_WASM_SHRINK:-${KOKONUT_OPS_WASM_RAW%.wasm}_shrunk.wasm}"
+KOKONUT_OPS_WASM_MANIFEST="${KOKONUT_OPS_WASM_MANIFEST:-${KOKONUT_OPS_WASM_RAW%.wasm}_manifest.wasm}"
+KOKONUT_OPS_CANDID="$PROJECT_DIR/canisters/kokonut-ops/kokonut_ops.did"
 CARGO="${CARGO:-cargo}"
 
 die() {
@@ -115,6 +120,30 @@ ensure_wasm() {
     KOKONUT_CORE_WASM="$KOKONUT_CORE_WASM_MANIFEST"
     export KOKONUT_CORE_WASM
     log "wasm ready at $KOKONUT_CORE_WASM (manifest-equivalent shrink:true + metadata artifact)"
+
+    log "building kokonut_ops for wasm32-unknown-unknown (release)"
+    "$CARGO" build --release --target wasm32-unknown-unknown --locked -p kokonut_ops_canister
+    [ -f "$KOKONUT_OPS_WASM_RAW" ] ||
+        die "expected wasm not found at $KOKONUT_OPS_WASM_RAW"
+    ic-wasm "$KOKONUT_OPS_WASM_RAW" -o "$KOKONUT_OPS_WASM_SHRINK" shrink
+    local ops_stage1 ops_stage2
+    ops_stage1="${KOKONUT_OPS_WASM_MANIFEST%.wasm}.meta1.wasm"
+    ops_stage2="${KOKONUT_OPS_WASM_MANIFEST%.wasm}.meta2.wasm"
+    ic-wasm "$KOKONUT_OPS_WASM_SHRINK" -o "$ops_stage1" \
+        metadata cargo:version --data "$("$CARGO" --version)" --visibility private
+    ic-wasm "$ops_stage1" -o "$ops_stage2" \
+        metadata template:type --data "rust" --visibility private
+    ic-wasm "$ops_stage2" -o "$KOKONUT_OPS_WASM_MANIFEST" \
+        metadata candid:service --file "$KOKONUT_OPS_CANDID" --visibility public
+    rm -f "$ops_stage1" "$ops_stage2"
+    [ -f "$KOKONUT_OPS_WASM_MANIFEST" ] ||
+        die "expected ops wasm not found at $KOKONUT_OPS_WASM_MANIFEST"
+    ic-wasm "$KOKONUT_OPS_WASM_MANIFEST" check-endpoints \
+        --candid "$KOKONUT_OPS_CANDID" ||
+        die "the ops manifest artifact does not match its Candid source"
+    KOKONUT_OPS_WASM="$KOKONUT_OPS_WASM_MANIFEST"
+    export KOKONUT_OPS_WASM
+    log "wasm ready at $KOKONUT_OPS_WASM (manifest-equivalent shrink:true + metadata artifact)"
 }
 
 ensure_pocket_ic
@@ -126,10 +155,15 @@ ensure_wasm
 if [ -x "$PROJECT_DIR/scripts/check_icp_contract.py" ] || [ -f "$PROJECT_DIR/scripts/check_icp_contract.py" ]; then
     log "validating the wasm artifact and contract chain"
     python3 "$PROJECT_DIR/scripts/check_icp_contract.py" --wasm "$KOKONUT_CORE_WASM"
+    python3 "$PROJECT_DIR/scripts/check_icp_contract.py" \
+        --did "$PROJECT_DIR/canisters/kokonut-ops/kokonut_ops.did" \
+        --rust "$PROJECT_DIR/rust/canisters/kokonut-ops/src/lib.rs" \
+        --wasm "$KOKONUT_OPS_WASM"
 fi
 
 export POCKET_IC_BIN
 export KOKONUT_CORE_WASM
+export KOKONUT_OPS_WASM
 
 log "running the Rust test suite (unit tests plus PocketIC acceptance tests)"
 "$CARGO" test --workspace --locked "$@"

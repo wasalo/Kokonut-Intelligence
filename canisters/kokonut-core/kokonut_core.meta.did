@@ -1098,29 +1098,6 @@ occurred_at_ns:nat64;
 };
 type ResultAgentActionPage=variant{Ok:AgentActionPage;Err:CoreError};
 type AgentActionPage=record{entries:vec AgentAction;next_after_action_key:opt text;scanned:nat32};
-type ResourceKind=variant{Cycles;StablePages;Instructions;StorageBytes};
-type ResourceBudget=record{
-budget_id:text;
-resource:ResourceKind;
-warning_basis_points:nat32;
-limit:nat64;
-source_record:text;
-source_version:nat32;
-};
-type AlertLevel=variant{Ok;Warning;Critical};
-type ResourceAlert=record{
-budget_id:text;
-resource:ResourceKind;
-level:AlertLevel;
-usage:nat64;
-limit:nat64;
-warning_threshold:nat64;
-source_record:text;
-source_version:nat32;
-};
-type ResultResourceAlert=variant{Ok:ResourceAlert;Err:CoreError};
-type ResultResourceBudget=variant{Ok:ResourceBudget;Err:CoreError};
-type ResultResourceBudgetList=variant{Ok:vec ResourceBudget;Err:CoreError};
 service:{
 whoami:()->(principal)query;
 create_my_profile:()->(ResultProfile);
@@ -1303,7 +1280,4 @@ submit_agent_task:(text,text,text,text)->(ResultAgentTask);
 accept_agent_task:(text,text,text,text)->(ResultAgentTask);
 reject_agent_task:(text,text,text,text)->(ResultAgentTask);
 list_agent_actions:(text,text,opt text,opt nat16)->(ResultAgentActionPage)query;
-ops_configure_resource_budget:(ResourceBudget,text)->(ResultResourceBudget);
-ops_list_resource_budgets:(opt text,opt nat16)->(ResultResourceBudgetList)query;
-ops_evaluate_resource_budget:(text,nat64)->(ResultResourceAlert)query;
 }

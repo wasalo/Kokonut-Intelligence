@@ -19,7 +19,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "deploy:control-plane": "npm run build:control-plane && wrangler deploy --config apps/control-plane/wrangler.jsonc",
     "deploy:control-plane:preview": "npm run build:control-plane && wrangler deploy --config apps/control-plane/wrangler.jsonc --env preview",
-    "generate:icp-bindings": "icp-bindgen --did-file ../../canisters/kokonut-core/kokonut_core.did --out-dir packages/icp-client/src/generated --force"
+    "generate:icp-bindings": "icp-bindgen --did-file ../../canisters/kokonut-core/kokonut_core.did --out-dir packages/icp-client/src/generated --force && icp-bindgen --did-file ../../canisters/kokonut-ops/kokonut_ops.did --out-dir packages/icp-client/src/generated --force && python3 ../../scripts/normalize-generated-bindings.py packages/icp-client/src/generated/kokonut_ops.ts packages/icp-client/src/generated/declarations/kokonut_ops.did.d.ts packages/icp-client/src/generated/declarations/kokonut_ops.did.js"
   },
   "devDependencies": {
     "@icp-sdk/bindgen": "0.4.1",

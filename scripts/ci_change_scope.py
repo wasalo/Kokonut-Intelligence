@@ -43,6 +43,7 @@ ICP_ONLY_PATHS = frozenset(
         ".github/workflows/icp-foundation.yml",
         "scripts/ci-icp-pocket-ic.sh",
         "scripts/icp_candid_metadata.py",
+        "scripts/normalize-generated-bindings.py",
     }
 )
 
@@ -121,6 +122,7 @@ ICP_INPUT_PATHS = frozenset(
         "scripts/check_icp_contract.py",
         "scripts/ci-icp-pocket-ic.sh",
         "scripts/icp_candid_metadata.py",
+        "scripts/normalize-generated-bindings.py",
         "scripts/ci_change_scope.py",
         "tests/test_icp_contract.py",
         "tests/test_icp_frontend_recipe.py",
