@@ -30,7 +30,7 @@ the unchanged **4096 KiB** budget before Candid metadata. Top-up therefore
 needs a smaller design or an owner-approved boundary change, not a silent
 budget increase.
 
-- Stable ID **57** `RESOURCE_BUDGETS`; **183 service methods**.
+- Stable ID **57** `RESOURCE_BUDGETS`; **184 service methods**.
 - `ops_configure_resource_budget(budget, idempotency_key)` creates one
   immutable budget. Exact replay returns the original; changed input with the
   same key is `IdempotencyConflict`; the same id with another key is
@@ -39,6 +39,10 @@ budget increase.
   controller-only read. The cursor is the last returned `budget_id`; pass it
   as `after_budget_id` for the next page. The response is a vector rather than
   a page record so the fixed Wasm budget is preserved.
+- `ops_evaluate_resource_budget(budget_id, usage)` evaluates caller-supplied
+  usage against the stored budget inputs and returns `Ok`, `Warning`, or
+  `Critical`. It does not collect metrics, deliver alerts, or infer a
+  threshold.
 - Every method requires a non-anonymous canister controller and rejects a
   registered agent. A non-controller receives `NotFound`, including for reads.
 - Configure writes an append-only audit event with subject kind `Other` and id
@@ -50,17 +54,17 @@ budget increase.
 - Budget values are **inputs** from `ResourceBudget::checked`; no defaults or
   production limits are invented. A budget cannot be overwritten. A new
   `budget_id` is required for a new configuration.
-- `ResourceBudget::evaluate` and `ResourceAlert` remain pure `kokonut-ops`
-  functionality and are **not exposed by this canister increment**. No alert
-  delivery, metrics collection, or production threshold is claimed.
+- Alert delivery, metrics collection, and production thresholds remain out of
+  scope. Top-up policy/request records remain pure `kokonut-ops` and are **not
+  integrated**.
 - **No top-up policy, top-up request, approval, execution, cycles transfer,
   controller mutation, network call, alert delivery, or live monitoring.**
 
 ### Artifact evidence
 
-- Raw Wasm **4381.4 KiB**; shrink-only **4042.0 KiB**; manifest `icp build`
-  artifact with cargo/template/Candid metadata **4089.0 KiB < 4096 KiB**;
-  headroom **7.0 KiB**, budget unchanged.
+- Raw Wasm **4388.2 KiB**; shrink-only **4048.1 KiB**; manifest `icp build`
+  artifact with cargo/template/Candid metadata **4095.4 KiB < 4096 KiB**;
+  headroom **0.6 KiB**, budget unchanged.
 - `canisters/kokonut-core/kokonut_core.did` remains the readable source of
   truth. `canisters/kokonut-core/kokonut_core.meta.did` is the generated
   comment-free, punctuation/whitespace-compacted metadata artifact referenced
@@ -73,7 +77,8 @@ budget increase.
 - `cargo test -p kokonut_core --test ops_budgets` (through
   `scripts/ci-icp-pocket-ic.sh resource_budgets -- --nocapture`): controller
   denial, exact replay, changed-input conflict, duplicate id, vector paging,
-  audit, controller rotation, upgrade persistence, and replay after upgrade.
+  alert levels, audit, controller rotation, upgrade persistence, and replay
+  after upgrade.
 
 ## Phase 6 evidence used as a sample source, not a budget
 

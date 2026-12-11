@@ -311,8 +311,8 @@ execution, production.**
 ## Cycle and resource operations
 
 [Cycle and resource operations](cycle-operations.md): controller-only
-`kokonut-ops` resource budget configuration + bounded reads in `kokonut_core`;
-alert evaluation and top-up policy/request records remain pure and
+`kokonut-ops` resource budget configuration + bounded reads + alert evaluation
+in `kokonut_core`; top-up policy/request records remain pure and
 unintegrated. **Thresholds are inputs; no automatic top-up, production
 thresholds, or SLA.**
 
