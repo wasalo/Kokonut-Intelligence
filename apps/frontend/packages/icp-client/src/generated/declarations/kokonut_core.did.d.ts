@@ -1401,6 +1401,8 @@ export type ResultMembership = { 'Ok' : Membership } |
   { 'Err' : CoreError };
 export type ResultMembershipPage = { 'Ok' : MembershipPage } |
   { 'Err' : CoreError };
+export type ResultMembershipRole = { 'Ok' : MembershipRole } |
+  { 'Err' : CoreError };
 export type ResultMetricAttestationIntent = { 'Ok' : MetricAttestationIntent } |
   { 'Err' : CoreError };
 export type ResultMetricAttestationIntentPage = {
@@ -1428,6 +1430,8 @@ export type ResultOrganizationPage = { 'Ok' : OrganizationPage } |
 export type ResultOutboxEvent = { 'Ok' : OutboxEvent } |
   { 'Err' : CoreError };
 export type ResultOutboxEventList = { 'Ok' : Array<OutboxEvent> } |
+  { 'Err' : CoreError };
+export type ResultPrincipal = { 'Ok' : Principal } |
   { 'Err' : CoreError };
 export type ResultProfile = { 'Ok' : Profile } |
   { 'Err' : CoreError };
@@ -1775,6 +1779,7 @@ export interface _SERVICE {
     [AttestationChainConfigInput],
     ResultAttestationChainConfig
   >,
+  'configure_forms_canister' : ActorMethod<[Principal], ResultPrincipal>,
   'configure_recovery_policy' : ActorMethod<
     [string, Principal, string],
     ResultRecoveryPolicy
@@ -1868,6 +1873,10 @@ export interface _SERVICE {
   'dispatch_workflow_outbox_once' : ActorMethod<
     [string, string, string, bigint],
     ResultWorkflowAdapterDispatch
+  >,
+  'forms_authorize' : ActorMethod<
+    [string, string, Principal],
+    ResultMembershipRole
   >,
   'geo_polygon_contains' : ActorMethod<
     [string, string, bigint, bigint],

@@ -204,6 +204,8 @@ mod memory_id {
     // The ID stays reserved and must never be reused by a core map.
     #[allow(dead_code)]
     pub const RESOURCE_BUDGETS: u8 = 57;
+    // Phase 7 Forms canister delegation. Appended, never renumbered.
+    pub const FORMS_CANISTER: u8 = 58;
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -824,6 +826,9 @@ thread_local! {
     );
     static TRUE_COST_CONTROLS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_CONTROLS))))
+    );
+    static FORMS_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::FORMS_CANISTER)), Principal::anonymous()))
     );
     static GEO_POLYGONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GEO_POLYGONS))))
@@ -15392,6 +15397,71 @@ fn get_geo_polygon_area(organization_id: String, polygon_key: String) -> ApiResu
         phase7_stable_pages_before,
     );
     Ok(area)
+}
+
+/// Controller-only configuration of the Forms canister allowed to request
+/// organization/location authorization from this identity canister.
+#[update]
+fn configure_forms_canister(forms_canister: Principal) -> ApiResult<Principal> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    reject_registered_agent(caller)?;
+    if forms_canister == Principal::anonymous() {
+        return Err(CoreError::InvalidInput(
+            "forms canister must not be anonymous".to_owned(),
+        ));
+    }
+    FORMS_CANISTER.with(|cell| cell.borrow_mut().set(forms_canister));
+    record_audit(
+        caller,
+        "forms_canister_configured",
+        AuditSubject {
+            kind: kokonut_identity::AuditSubjectKind::Other,
+            id: format!("ops/forms-canister/{forms_canister}"),
+        },
+        api::time(),
+    )?;
+    Ok(forms_canister)
+}
+
+/// Internal inter-canister authorization for the configured Forms canister.
+///
+/// This is an update because inter-canister queries are not supported. The
+/// Forms canister must treat the returned role as a point-in-time
+/// authorization and re-check after any asynchronous boundary. The caller of
+/// this method must be the configured Forms canister, not the end user.
+#[update]
+fn forms_authorize(
+    organization_id: String,
+    location_id: String,
+    principal: Principal,
+) -> ApiResult<MembershipRole> {
+    let caller = api::msg_caller();
+    let forms_canister = FORMS_CANISTER.with(|cell| *cell.borrow().get());
+    if caller != forms_canister || forms_canister == Principal::anonymous() {
+        return Err(CoreError::NotFound);
+    }
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let location_id = checked_inventory_id(&location_id, "location_id")?;
+    let organization = load_organization(&organization_id)?;
+    if !LOCATIONS.with(|locations| {
+        locations
+            .borrow()
+            .contains_key(&location_key(&organization_id, &location_id))
+    }) {
+        return Err(CoreError::NotFound);
+    }
+    if organization.owner == principal {
+        return Ok(MembershipRole::Owner);
+    }
+    let membership = load_membership(&organization_id, principal)?.ok_or(CoreError::NotFound)?;
+    if membership.organization_id == organization_id && membership.principal == principal {
+        Ok(membership.role)
+    } else {
+        Err(CoreError::NotFound)
+    }
 }
 
 #[cfg(test)]

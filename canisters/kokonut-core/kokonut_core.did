@@ -1218,6 +1218,9 @@ type AgentActionPage = record { entries : vec AgentAction; next_after_action_key
 // Phase 7 operations: controller-only resource budgets.
 // No execution, cycles transfer, controller mutation, network, or monitoring.
 
+type ResultPrincipal = variant { Ok : principal; Err : CoreError };
+type ResultMembershipRole = variant { Ok : MembershipRole; Err : CoreError };
+
 service : {
   whoami : () -> (principal) query;
   create_my_profile : () -> (ResultProfile);
@@ -1401,4 +1404,6 @@ service : {
   accept_agent_task : (text, text, text, text) -> (ResultAgentTask);
   reject_agent_task : (text, text, text, text) -> (ResultAgentTask);
   list_agent_actions : (text, text, opt text, opt nat16) -> (ResultAgentActionPage) query;
+  configure_forms_canister : (principal) -> (ResultPrincipal);
+  forms_authorize : (text, text, principal) -> (ResultMembershipRole);
 }

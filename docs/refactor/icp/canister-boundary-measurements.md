@@ -82,12 +82,14 @@ justify a split by themselves.
   unchanged **4096 KiB** budget. The owner approved two domain canisters:
   `kokonut_ops` for resource/top-up records and `kokonut_forms` for the Forms
   domain.
-- Ops extraction: core manifest artifact **4052.2 KiB**; `kokonut_ops`
+- Ops extraction: core manifest artifact **4062.4 KiB**; `kokonut_ops`
   **573.8 KiB**. Core stable ID **57** remains reserved and is not reused.
   There is no production ops state to migrate.
-- Forms will use core as the canonical identity/membership authority through
-  an explicit Forms-only delegation method. It will not create a second
-  membership authority.
+- Forms uses core as the canonical identity/membership authority through
+  `configure_forms_canister` + `forms_authorize` (core stable ID **58**). The
+  Forms canister is the only caller allowed to request a principal's role for a
+  validated organization/location; it must re-check after asynchronous
+  boundaries. No second membership authority is created.
 - This is a measured resource/ownership boundary, not a cosmetic split. Each
   new canister keeps its own stable IDs, tests, artifact budget, upgrade
   evidence, and owner-gated deployment.
