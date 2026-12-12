@@ -116,6 +116,12 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(CapitalValuationRecord),
     'Err' : FormsError,
   });
+  const CapitalValuationTransitionInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'valuation_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'reason' : IDL.Text,
+  });
   const StorageState = IDL.Record({
     'current_record_version' : IDL.Nat16,
     'first_supported_version' : IDL.Nat16,
@@ -153,7 +159,27 @@ export const idlFactory = ({ IDL }) => {
         [ResultCapitalValuationList],
         [],
       ),
+    'forms_publish_valuation' : IDL.Func(
+        [CapitalValuationTransitionInput, IDL.Text],
+        [ResultCapitalValuationRecord],
+        [],
+      ),
+    'forms_reject_valuation' : IDL.Func(
+        [CapitalValuationTransitionInput, IDL.Text],
+        [ResultCapitalValuationRecord],
+        [],
+      ),
+    'forms_rework_valuation' : IDL.Func(
+        [CapitalValuationTransitionInput, IDL.Text],
+        [ResultCapitalValuationRecord],
+        [],
+      ),
     'forms_storage_state' : IDL.Func([], [StorageState], ['query']),
+    'forms_verify_valuation' : IDL.Func(
+        [CapitalValuationTransitionInput, IDL.Text],
+        [ResultCapitalValuationRecord],
+        [],
+      ),
   });
 };
 

@@ -9,7 +9,8 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_forms_canister::{
     CapitalForm, CapitalFormDefinition, CapitalRecordStatus, CapitalValuationInput,
-    CapitalValuationRecord, FormsAuditPage, FormsError, UsdCents, ValuationMethod,
+    CapitalValuationRecord, CapitalValuationTransitionInput, FormsAuditPage, FormsError, UsdCents,
+    ValuationMethod,
 };
 use kokonut_identity::MembershipRole;
 use pocket_ic::{PocketIc, PocketIcBuilder};
@@ -311,6 +312,33 @@ fn forms_list(
     )
 }
 
+#[allow(clippy::too_many_arguments)]
+fn forms_transition(
+    pic: &PocketIc,
+    forms: Principal,
+    caller: Principal,
+    method: &str,
+    organization_id: &str,
+    location_id: &str,
+    valuation_key: &str,
+    reason: &str,
+    key: &str,
+) -> ApiResult<CapitalValuationRecord> {
+    let input = CapitalValuationTransitionInput {
+        organization_id: organization_id.to_owned(),
+        location_id: location_id.to_owned(),
+        valuation_key: valuation_key.to_owned(),
+        reason: reason.to_owned(),
+    };
+    update::<ApiResult<CapitalValuationRecord>>(
+        pic,
+        forms,
+        caller,
+        method,
+        encode_args((input, key.to_owned())).unwrap(),
+    )
+}
+
 fn forms_audit(pic: &PocketIc, forms: Principal, caller: Principal) -> FormsAuditPage {
     query::<ApiResult<FormsAuditPage>>(
         pic,
@@ -541,4 +569,231 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
         1,
         "successor controller reads the forms audit"
     );
+
+    // Lifecycle: owner creates, member reviews/publishes, owner cannot review
+    // their own record, and transitions are replay-safe and upgrade-safe.
+    assert!(matches!(
+        forms_transition(
+            &pic,
+            forms,
+            owner,
+            "forms_verify_valuation",
+            &organization.id,
+            &location.id,
+            "valuation-1",
+            "self review must fail",
+            "verify-self",
+        ),
+        Err(FormsError::InvalidInput(_))
+    ));
+    let second_input = valuation_input(&organization.id, &location.id, "valuation-2");
+    let second = forms_create(&pic, forms, owner, &second_input, "valuation-key-2")
+        .expect("second valuation");
+    assert_eq!(second.valuation.status, CapitalRecordStatus::Draft);
+    let verified = forms_transition(
+        &pic,
+        forms,
+        member,
+        "forms_verify_valuation",
+        &organization.id,
+        &location.id,
+        "valuation-2",
+        "independent review",
+        "verify-2",
+    )
+    .expect("member verifies owner valuation");
+    assert_eq!(verified.valuation.status, CapitalRecordStatus::Verified);
+    assert_eq!(verified.valuation.reviewed_by, Some(member.to_text()));
+    assert_eq!(
+        forms_transition(
+            &pic,
+            forms,
+            member,
+            "forms_verify_valuation",
+            &organization.id,
+            &location.id,
+            "valuation-2",
+            "independent review",
+            "verify-2",
+        )
+        .expect("verification replay"),
+        verified
+    );
+    assert!(matches!(
+        forms_transition(
+            &pic,
+            forms,
+            member,
+            "forms_verify_valuation",
+            &organization.id,
+            &location.id,
+            "valuation-2",
+            "changed reason",
+            "verify-2",
+        ),
+        Err(FormsError::IdempotencyConflict)
+    ));
+    let published = forms_transition(
+        &pic,
+        forms,
+        member,
+        "forms_publish_valuation",
+        &organization.id,
+        &location.id,
+        "valuation-2",
+        "publish reviewed valuation",
+        "publish-2",
+    )
+    .expect("member publishes verified valuation");
+    assert_eq!(published.valuation.status, CapitalRecordStatus::Published);
+    assert!(matches!(
+        forms_transition(
+            &pic,
+            forms,
+            owner,
+            "forms_reject_valuation",
+            &organization.id,
+            &location.id,
+            "valuation-2",
+            "published records are terminal",
+            "reject-published",
+        ),
+        Err(FormsError::InvalidInput(_))
+    ));
+
+    let third_input = valuation_input(&organization.id, &location.id, "valuation-3");
+    forms_create(&pic, forms, owner, &third_input, "valuation-key-3").expect("third valuation");
+    let rejected = forms_transition(
+        &pic,
+        forms,
+        member,
+        "forms_reject_valuation",
+        &organization.id,
+        &location.id,
+        "valuation-3",
+        "needs rework",
+        "reject-3",
+    )
+    .expect("member rejects");
+    assert_eq!(rejected.valuation.status, CapitalRecordStatus::Rejected);
+    let reworked = forms_transition(
+        &pic,
+        forms,
+        member,
+        "forms_rework_valuation",
+        &organization.id,
+        &location.id,
+        "valuation-3",
+        "reworked for review",
+        "rework-3",
+    )
+    .expect("member reworks");
+    assert_eq!(reworked.valuation.status, CapitalRecordStatus::Draft);
+    let reverified = forms_transition(
+        &pic,
+        forms,
+        member,
+        "forms_verify_valuation",
+        &organization.id,
+        &location.id,
+        "valuation-3",
+        "re-reviewed",
+        "verify-3",
+    )
+    .expect("member verifies reworked valuation");
+    assert_eq!(reverified.valuation.status, CapitalRecordStatus::Verified);
+    assert_eq!(
+        forms_transition(
+            &pic,
+            forms,
+            outsider,
+            "forms_publish_valuation",
+            &organization.id,
+            &location.id,
+            "valuation-3",
+            "outsider publish",
+            "publish-outsider",
+        )
+        .unwrap_err(),
+        FormsError::NotFound
+    );
+    let republished = forms_transition(
+        &pic,
+        forms,
+        member,
+        "forms_publish_valuation",
+        &organization.id,
+        &location.id,
+        "valuation-3",
+        "publish after rework",
+        "publish-3",
+    )
+    .expect("member publishes after rework");
+    assert_eq!(republished.valuation.status, CapitalRecordStatus::Published);
+
+    pic.upgrade_canister(
+        forms,
+        wasm_from("KOKONUT_FORMS_WASM", "kokonut_forms_canister.wasm"),
+        encode_args(()).unwrap(),
+        Some(successor),
+    )
+    .expect("forms upgrade after lifecycle");
+    assert_eq!(
+        forms_get(
+            &pic,
+            forms,
+            member,
+            &organization.id,
+            &location.id,
+            "valuation-2"
+        )
+        .expect("published valuation survives upgrade")
+        .valuation
+        .status,
+        CapitalRecordStatus::Published
+    );
+    assert_eq!(
+        forms_transition(
+            &pic,
+            forms,
+            member,
+            "forms_publish_valuation",
+            &organization.id,
+            &location.id,
+            "valuation-2",
+            "publish reviewed valuation",
+            "publish-2",
+        )
+        .expect("publish receipt survives upgrade"),
+        published
+    );
+    assert_eq!(
+        forms_get(
+            &pic,
+            forms,
+            member,
+            &organization.id,
+            &location.id,
+            "valuation-3"
+        )
+        .expect("reworked valuation survives upgrade")
+        .valuation
+        .status,
+        CapitalRecordStatus::Published
+    );
+    let lifecycle_audit = forms_audit(&pic, forms, successor);
+    for action in [
+        "forms_valuation_verified",
+        "forms_valuation_rejected",
+        "forms_valuation_reworked",
+        "forms_valuation_published",
+    ] {
+        assert!(
+            lifecycle_audit
+                .entries
+                .iter()
+                .any(|entry| entry.action == action),
+            "missing {action} audit"
+        );
+    }
 }

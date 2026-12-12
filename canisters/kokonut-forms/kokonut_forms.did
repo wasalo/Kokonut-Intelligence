@@ -72,6 +72,12 @@ type CapitalValuationRecord = record {
   organization_id : text;
   valuation : CapitalValuation;
 };
+type CapitalValuationTransitionInput = record {
+  organization_id : text;
+  location_id : text;
+  valuation_key : text;
+  reason : text;
+};
 type FormsAuditEntry = record {
   sequence : nat64;
   actor : principal;
@@ -106,6 +112,10 @@ service : {
   forms_create_valuation : (CapitalValuationInput, text) -> (ResultCapitalValuationRecord);
   forms_get_valuation : (text, text, text) -> (ResultCapitalValuationRecord);
   forms_list_valuations : (text, text, opt text, opt nat16) -> (ResultCapitalValuationList);
+  forms_verify_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
+  forms_reject_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
+  forms_rework_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
+  forms_publish_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
   forms_list_audit : (opt nat64, opt nat16) -> (ResultFormsAuditPage) query;
   forms_storage_state : () -> (StorageState) query;
 }

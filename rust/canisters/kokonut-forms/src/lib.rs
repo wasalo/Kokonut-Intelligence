@@ -79,6 +79,47 @@ pub struct CapitalValuationRecord {
     pub organization_id: String,
     pub valuation: CapitalValuation,
 }
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalValuationTransitionInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub valuation_key: String,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ValuationTransitionReceipt {
+    input: CapitalValuationTransitionInput,
+    result: CapitalValuationRecord,
+}
+
+#[derive(Clone, Copy)]
+enum ValuationTransition {
+    Verify,
+    Reject,
+    Rework,
+    Publish,
+}
+
+impl ValuationTransition {
+    fn operation(self) -> &'static str {
+        match self {
+            Self::Verify => "forms_verify_valuation",
+            Self::Reject => "forms_reject_valuation",
+            Self::Rework => "forms_rework_valuation",
+            Self::Publish => "forms_publish_valuation",
+        }
+    }
+
+    fn audit_action(self) -> &'static str {
+        match self {
+            Self::Verify => "forms_valuation_verified",
+            Self::Reject => "forms_valuation_rejected",
+            Self::Rework => "forms_valuation_reworked",
+            Self::Publish => "forms_valuation_published",
+        }
+    }
+}
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct FormsAuditEntry {
@@ -457,6 +498,114 @@ async fn forms_list_valuations(
         .take(limit)
         .map(|bytes| decode::<CapitalValuationRecord>(&bytes.0))
         .collect()
+}
+
+async fn transition_valuation(
+    caller: Principal,
+    input: CapitalValuationTransitionInput,
+    idempotency_key: String,
+    transition: ValuationTransition,
+) -> ApiResult<CapitalValuationRecord> {
+    validate_idempotency_key(&idempotency_key)?;
+    let input = CapitalValuationTransitionInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+        valuation_key: checked_id(&input.valuation_key, "valuation_key")?,
+        reason: input.reason,
+    };
+    let receipt_key = receipt_key(transition.operation(), caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ValuationTransitionReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(FormsError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ReviewEvidence,
+    )
+    .await?;
+    let key = valuation_storage_key(
+        &input.organization_id,
+        &input.location_id,
+        &input.valuation_key,
+    );
+    let bytes = VALUATIONS
+        .with(|valuations| valuations.borrow().get(&key))
+        .ok_or(FormsError::NotFound)?;
+    let mut record: CapitalValuationRecord = decode(&bytes.0)?;
+    let now = api::time();
+    let reviewer = caller.to_text();
+    let result = match transition {
+        ValuationTransition::Verify => record.valuation.verify(&reviewer, &input.reason, now),
+        ValuationTransition::Reject => record.valuation.reject(&reviewer, &input.reason, now),
+        ValuationTransition::Rework => record.valuation.rework(&reviewer, &input.reason, now),
+        ValuationTransition::Publish => record.valuation.publish(&reviewer, now),
+    };
+    result.map_err(|error| FormsError::InvalidInput(error.message()))?;
+    let receipt = ValuationTransitionReceipt {
+        input,
+        result: record.clone(),
+    };
+    let bytes = encode_record(&record)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    VALUATIONS.with(|valuations| {
+        valuations.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        transition.audit_action(),
+        &format!(
+            "valuation:{}:{}",
+            record.organization_id, record.valuation.valuation_key
+        ),
+        now,
+    )?;
+    Ok(record)
+}
+
+#[update]
+async fn forms_verify_valuation(
+    input: CapitalValuationTransitionInput,
+    idempotency_key: String,
+) -> ApiResult<CapitalValuationRecord> {
+    let caller = authenticated_caller()?;
+    transition_valuation(caller, input, idempotency_key, ValuationTransition::Verify).await
+}
+
+#[update]
+async fn forms_reject_valuation(
+    input: CapitalValuationTransitionInput,
+    idempotency_key: String,
+) -> ApiResult<CapitalValuationRecord> {
+    let caller = authenticated_caller()?;
+    transition_valuation(caller, input, idempotency_key, ValuationTransition::Reject).await
+}
+
+#[update]
+async fn forms_rework_valuation(
+    input: CapitalValuationTransitionInput,
+    idempotency_key: String,
+) -> ApiResult<CapitalValuationRecord> {
+    let caller = authenticated_caller()?;
+    transition_valuation(caller, input, idempotency_key, ValuationTransition::Rework).await
+}
+
+#[update]
+async fn forms_publish_valuation(
+    input: CapitalValuationTransitionInput,
+    idempotency_key: String,
+) -> ApiResult<CapitalValuationRecord> {
+    let caller = authenticated_caller()?;
+    transition_valuation(caller, input, idempotency_key, ValuationTransition::Publish).await
 }
 
 #[query]
