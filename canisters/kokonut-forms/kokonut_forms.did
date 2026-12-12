@@ -138,6 +138,33 @@ type ResultCapitalDiversionRecord = variant { Ok : CapitalDiversionRecord; Err :
 type ResultCapitalDiversionList = variant { Ok : vec CapitalDiversionRecord; Err : FormsError };
 type ResultCapitalCaptureRiskRecord = variant { Ok : CapitalCaptureRiskRecord; Err : FormsError };
 type ResultCapitalCaptureRiskList = variant { Ok : vec CapitalCaptureRiskRecord; Err : FormsError };
+type ValuationStatusCounts = record {
+  draft : nat32;
+  verified : nat32;
+  published : nat32;
+  rejected : nat32;
+};
+type FormValuationSummary = record {
+  form : CapitalForm;
+  key : text;
+  name : text;
+  sort_order : nat8;
+  total : nat32;
+  status : ValuationStatusCounts;
+};
+type CapitalValuationReportPage = record {
+  organization_id : text;
+  location_id : text;
+  entries : vec CapitalValuationRecord;
+  forms : vec FormValuationSummary;
+  status : ValuationStatusCounts;
+  next_after_valuation_key : opt text;
+  scanned : nat32;
+};
+type ResultCapitalValuationReportPage = variant {
+  Ok : CapitalValuationReportPage;
+  Err : FormsError;
+};
 type CapitalValuationTransitionInput = record {
   organization_id : text;
   location_id : text;
@@ -182,6 +209,7 @@ service : {
   forms_reject_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
   forms_rework_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
   forms_publish_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
+  forms_valuation_report : (text, text, opt text, opt nat16) -> (ResultCapitalValuationReportPage);
   forms_create_capacity_assessment : (CapitalCapacityAssessmentInput, text) -> (ResultCapitalCapacityRecord);
   forms_list_capacity_assessments : (text, text, opt text, opt nat16) -> (ResultCapitalCapacityList);
   forms_create_diversion_observation : (CapitalDiversionObservationInput, text) -> (ResultCapitalDiversionRecord);

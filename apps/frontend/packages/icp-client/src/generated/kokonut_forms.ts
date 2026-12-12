@@ -155,11 +155,28 @@ export interface CapitalValuationRecord {
     valuation: CapitalValuation;
     organization_id: string;
 }
+export interface CapitalValuationReportPage {
+    location_id: string;
+    forms: Array<FormValuationSummary>;
+    status: ValuationStatusCounts;
+    next_after_valuation_key?: string;
+    scanned: number;
+    entries: Array<CapitalValuationRecord>;
+    organization_id: string;
+}
 export interface CapitalValuationTransitionInput {
     location_id: string;
     valuation_key: string;
     organization_id: string;
     reason: string;
+}
+export interface FormValuationSummary {
+    key: string;
+    status: ValuationStatusCounts;
+    total: number;
+    form: CapitalForm;
+    name: string;
+    sort_order: number;
 }
 export interface FormsAuditEntry {
     action: string;
@@ -248,6 +265,13 @@ export type ResultCapitalValuationRecord = {
     __kind__: "Err";
     Err: FormsError;
 };
+export type ResultCapitalValuationReportPage = {
+    __kind__: "Ok";
+    Ok: CapitalValuationReportPage;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+};
 export type ResultFormsAuditPage = {
     __kind__: "Ok";
     Ok: FormsAuditPage;
@@ -267,6 +291,12 @@ export interface StorageState {
     first_supported_version: number;
 }
 export type UsdCents = [bigint];
+export interface ValuationStatusCounts {
+    verified: number;
+    published: number;
+    rejected: number;
+    draft: number;
+}
 export enum CapitalForm {
     Cultural = "Cultural",
     Social = "Social",
@@ -311,9 +341,10 @@ export interface kokonut_formsInterface {
     forms_reject_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
     forms_rework_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
     forms_storage_state(): Promise<StorageState>;
+    forms_valuation_report(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalValuationReportPage>;
     forms_verify_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
 }
-import type { CapitalCapacityAssessment as _CapitalCapacityAssessment, CapitalCapacityAssessmentInput as _CapitalCapacityAssessmentInput, CapitalCapacityRecord as _CapitalCapacityRecord, CapitalCaptureRisk as _CapitalCaptureRisk, CapitalCaptureRiskInput as _CapitalCaptureRiskInput, CapitalCaptureRiskRecord as _CapitalCaptureRiskRecord, CapitalDiversionObservation as _CapitalDiversionObservation, CapitalDiversionObservationInput as _CapitalDiversionObservationInput, CapitalDiversionRecord as _CapitalDiversionRecord, CapitalForm as _CapitalForm, CapitalRecordStatus as _CapitalRecordStatus, CapitalValuation as _CapitalValuation, CapitalValuationInput as _CapitalValuationInput, CapitalValuationRecord as _CapitalValuationRecord, FormsAuditEntry as _FormsAuditEntry, FormsAuditPage as _FormsAuditPage, FormsError as _FormsError, ResultCapitalCapacityList as _ResultCapitalCapacityList, ResultCapitalCapacityRecord as _ResultCapitalCapacityRecord, ResultCapitalCaptureRiskList as _ResultCapitalCaptureRiskList, ResultCapitalCaptureRiskRecord as _ResultCapitalCaptureRiskRecord, ResultCapitalDiversionList as _ResultCapitalDiversionList, ResultCapitalDiversionRecord as _ResultCapitalDiversionRecord, ResultCapitalValuationList as _ResultCapitalValuationList, ResultCapitalValuationRecord as _ResultCapitalValuationRecord, ResultFormsAuditPage as _ResultFormsAuditPage, ResultPrincipal as _ResultPrincipal, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod } from "./declarations/kokonut_forms.did";
+import type { CapitalCapacityAssessment as _CapitalCapacityAssessment, CapitalCapacityAssessmentInput as _CapitalCapacityAssessmentInput, CapitalCapacityRecord as _CapitalCapacityRecord, CapitalCaptureRisk as _CapitalCaptureRisk, CapitalCaptureRiskInput as _CapitalCaptureRiskInput, CapitalCaptureRiskRecord as _CapitalCaptureRiskRecord, CapitalDiversionObservation as _CapitalDiversionObservation, CapitalDiversionObservationInput as _CapitalDiversionObservationInput, CapitalDiversionRecord as _CapitalDiversionRecord, CapitalForm as _CapitalForm, CapitalRecordStatus as _CapitalRecordStatus, CapitalValuation as _CapitalValuation, CapitalValuationInput as _CapitalValuationInput, CapitalValuationRecord as _CapitalValuationRecord, CapitalValuationReportPage as _CapitalValuationReportPage, FormValuationSummary as _FormValuationSummary, FormsAuditEntry as _FormsAuditEntry, FormsAuditPage as _FormsAuditPage, FormsError as _FormsError, ResultCapitalCapacityList as _ResultCapitalCapacityList, ResultCapitalCapacityRecord as _ResultCapitalCapacityRecord, ResultCapitalCaptureRiskList as _ResultCapitalCaptureRiskList, ResultCapitalCaptureRiskRecord as _ResultCapitalCaptureRiskRecord, ResultCapitalDiversionList as _ResultCapitalDiversionList, ResultCapitalDiversionRecord as _ResultCapitalDiversionRecord, ResultCapitalValuationList as _ResultCapitalValuationList, ResultCapitalValuationRecord as _ResultCapitalValuationRecord, ResultCapitalValuationReportPage as _ResultCapitalValuationReportPage, ResultFormsAuditPage as _ResultFormsAuditPage, ResultPrincipal as _ResultPrincipal, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod, ValuationStatusCounts as _ValuationStatusCounts } from "./declarations/kokonut_forms.did";
 export class Kokonut_forms implements kokonut_formsInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async forms_configure_core_canister(arg0: Principal): Promise<ResultPrincipal> {
@@ -384,6 +415,10 @@ export class Kokonut_forms implements kokonut_formsInterface {
         const result = await this.actor.forms_storage_state();
         return result;
     }
+    async forms_valuation_report(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalValuationReportPage> {
+        const result = await this.actor.forms_valuation_report(arg0, arg1, to_candid_opt_n58(arg2), to_candid_opt_n52(arg3));
+        return from_candid_ResultCapitalValuationReportPage_n71(result);
+    }
     async forms_verify_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
         const result = await this.actor.forms_verify_valuation(arg0, arg1);
         return from_candid_ResultCapitalValuationRecord_n43(result);
@@ -416,8 +451,14 @@ function from_candid_CapitalRecordStatus_n49(value: _CapitalRecordStatus): Capit
 function from_candid_CapitalValuationRecord_n45(value: _CapitalValuationRecord): CapitalValuationRecord {
     return from_candid_record_n46(value);
 }
+function from_candid_CapitalValuationReportPage_n73(value: _CapitalValuationReportPage): CapitalValuationReportPage {
+    return from_candid_record_n74(value);
+}
 function from_candid_CapitalValuation_n47(value: _CapitalValuation): CapitalValuation {
     return from_candid_record_n48(value);
+}
+function from_candid_FormValuationSummary_n76(value: _FormValuationSummary): FormValuationSummary {
+    return from_candid_record_n77(value);
 }
 function from_candid_FormsAuditPage_n55(value: _FormsAuditPage): FormsAuditPage {
     return from_candid_record_n56(value);
@@ -448,6 +489,9 @@ function from_candid_ResultCapitalValuationList_n68(value: _ResultCapitalValuati
 }
 function from_candid_ResultCapitalValuationRecord_n43(value: _ResultCapitalValuationRecord): ResultCapitalValuationRecord {
     return from_candid_variant_n44(value);
+}
+function from_candid_ResultCapitalValuationReportPage_n71(value: _ResultCapitalValuationReportPage): ResultCapitalValuationReportPage {
+    return from_candid_variant_n72(value);
 }
 function from_candid_ResultFormsAuditPage_n53(value: _ResultFormsAuditPage): ResultFormsAuditPage {
     return from_candid_variant_n54(value);
@@ -701,6 +745,57 @@ function from_candid_record_n56(value: {
         entries: value.entries
     };
 }
+function from_candid_record_n74(value: {
+    location_id: string;
+    forms: Array<_FormValuationSummary>;
+    status: _ValuationStatusCounts;
+    next_after_valuation_key: [] | [string];
+    scanned: number;
+    entries: Array<_CapitalValuationRecord>;
+    organization_id: string;
+}): {
+    location_id: string;
+    forms: Array<FormValuationSummary>;
+    status: ValuationStatusCounts;
+    next_after_valuation_key?: string;
+    scanned: number;
+    entries: Array<CapitalValuationRecord>;
+    organization_id: string;
+} {
+    return {
+        location_id: value.location_id,
+        forms: from_candid_vec_n75(value.forms),
+        status: value.status,
+        next_after_valuation_key: record_opt_to_undefined(from_candid_opt_n19(value.next_after_valuation_key)),
+        scanned: value.scanned,
+        entries: from_candid_vec_n70(value.entries),
+        organization_id: value.organization_id
+    };
+}
+function from_candid_record_n77(value: {
+    key: string;
+    status: _ValuationStatusCounts;
+    total: number;
+    form: _CapitalForm;
+    name: string;
+    sort_order: number;
+}): {
+    key: string;
+    status: ValuationStatusCounts;
+    total: number;
+    form: CapitalForm;
+    name: string;
+    sort_order: number;
+} {
+    return {
+        key: value.key,
+        status: value.status,
+        total: value.total,
+        form: from_candid_CapitalForm_n16(value.form),
+        name: value.name,
+        sort_order: value.sort_order
+    };
+}
 function from_candid_variant_n11(value: {
     Ok: _CapitalCapacityRecord;
 } | {
@@ -942,6 +1037,25 @@ function from_candid_variant_n69(value: {
         Err: from_candid_FormsError_n3(value.Err)
     } : value;
 }
+function from_candid_variant_n72(value: {
+    Ok: _CapitalValuationReportPage;
+} | {
+    Err: _FormsError;
+}): {
+    __kind__: "Ok";
+    Ok: CapitalValuationReportPage;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_CapitalValuationReportPage_n73(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FormsError_n3(value.Err)
+    } : value;
+}
 function from_candid_vec_n61(value: Array<_CapitalCapacityRecord>): Array<CapitalCapacityRecord> {
     return value.map((x)=>from_candid_CapitalCapacityRecord_n12(x));
 }
@@ -953,6 +1067,9 @@ function from_candid_vec_n67(value: Array<_CapitalDiversionRecord>): Array<Capit
 }
 function from_candid_vec_n70(value: Array<_CapitalValuationRecord>): Array<CapitalValuationRecord> {
     return value.map((x)=>from_candid_CapitalValuationRecord_n45(x));
+}
+function from_candid_vec_n75(value: Array<_FormValuationSummary>): Array<FormValuationSummary> {
+    return value.map((x)=>from_candid_FormValuationSummary_n76(x));
 }
 function to_candid_CapitalCapacityAssessmentInput_n5(value: CapitalCapacityAssessmentInput): _CapitalCapacityAssessmentInput {
     return to_candid_record_n6(value);
