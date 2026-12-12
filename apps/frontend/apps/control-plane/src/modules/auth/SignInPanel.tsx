@@ -12,6 +12,7 @@ export function configurationFromEnvironment(): IcpSessionConfig {
   const env = import.meta.env as Record<string, string | undefined>;
   return {
     canisterId: env.VITE_KOKONUT_CORE_CANISTER_ID,
+    formsCanisterId: env.VITE_KOKONUT_FORMS_CANISTER_ID,
     // Without this the actor defaults to https://icp-api.io and a local canister answers
     // 404 after the passkey succeeds — measured, not hypothetical.
     host: env.VITE_KOKONUT_HOST,

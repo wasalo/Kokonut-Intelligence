@@ -22,6 +22,9 @@ import {
 // canister id is an absent canister id, not a default.
 export interface IcpSessionConfig {
   canisterId?: string;
+  // Optional Forms canister. It reuses the authenticated core agent rather
+  // than creating a second identity/session.
+  formsCanisterId?: string;
   // The replica the canister lives on. Required in practice for anything but mainnet: the
   // agent defaults to https://icp-api.io, where a local canister answers 404.
   host?: string;
