@@ -128,9 +128,68 @@ export type ResultResourceBudgetList = {
     __kind__: "Err";
     Err: CanisterError;
 };
+export type ResultTopUpPolicy = {
+    __kind__: "Ok";
+    Ok: TopUpPolicy;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
+export type ResultTopUpPolicyList = {
+    __kind__: "Ok";
+    Ok: Array<TopUpPolicy>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
+export type ResultTopUpRequest = {
+    __kind__: "Ok";
+    Ok: TopUpRequestRecord;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
+export type ResultTopUpRequestList = {
+    __kind__: "Ok";
+    Ok: Array<TopUpRequestRecord>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
 export interface StorageState {
     current_record_version: number;
     first_supported_version: number;
+}
+export interface TopUpPolicy {
+    min_amount: bigint;
+    cooldown_ns: bigint;
+    allowed_canisters: Array<string>;
+    max_amount: bigint;
+    policy_id: string;
+}
+export interface TopUpRequest {
+    request_id: string;
+    status: TopUpStatus;
+    decided_at_ns?: bigint;
+    approved_by?: string;
+    requested_by: string;
+    canister: string;
+    requested_at_ns: bigint;
+    amount: bigint;
+    idempotency_key: string;
+    reason: string;
+}
+export interface TopUpRequestInput {
+    request_id: string;
+    canister: string;
+    amount: bigint;
+    policy_id: string;
+    reason: string;
+}
+export interface TopUpRequestRecord {
+    request: TopUpRequest;
+    policy_id: string;
+    policy: TopUpPolicy;
 }
 export enum AlertLevel {
     Ok = "Ok",
@@ -143,71 +202,164 @@ export enum ResourceKind {
     Cycles = "Cycles",
     StablePages = "StablePages"
 }
+export enum TopUpStatus {
+    Approved = "Approved",
+    Rejected = "Rejected",
+    Requested = "Requested"
+}
 export interface kokonut_opsInterface {
+    ops_approve_top_up(arg0: string, arg1: string): Promise<ResultTopUpRequest>;
     ops_configure_resource_budget(arg0: ResourceBudget, arg1: string): Promise<ResultResourceBudget>;
+    ops_configure_top_up_policy(arg0: TopUpPolicy, arg1: string): Promise<ResultTopUpPolicy>;
     ops_evaluate_resource_budget(arg0: string, arg1: bigint): Promise<ResultResourceAlert>;
+    ops_get_top_up_policy(arg0: string): Promise<ResultTopUpPolicy>;
+    ops_get_top_up_request(arg0: string): Promise<ResultTopUpRequest>;
     ops_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultOpsAuditPage>;
     ops_list_resource_budgets(arg0: string | null, arg1: number | null): Promise<ResultResourceBudgetList>;
+    ops_list_top_up_policies(arg0: string | null, arg1: number | null): Promise<ResultTopUpPolicyList>;
+    ops_list_top_up_requests(arg0: string | null, arg1: number | null): Promise<ResultTopUpRequestList>;
+    ops_reject_top_up(arg0: string, arg1: string): Promise<ResultTopUpRequest>;
+    ops_request_top_up(arg0: TopUpRequestInput, arg1: string): Promise<ResultTopUpRequest>;
     storage_state(): Promise<StorageState>;
 }
-import type { AlertLevel as _AlertLevel, CanisterError as _CanisterError, OpsAuditEntry as _OpsAuditEntry, OpsAuditPage as _OpsAuditPage, ResourceAlert as _ResourceAlert, ResourceBudget as _ResourceBudget, ResourceKind as _ResourceKind, ResultOpsAuditPage as _ResultOpsAuditPage, ResultResourceAlert as _ResultResourceAlert, ResultResourceBudget as _ResultResourceBudget, ResultResourceBudgetList as _ResultResourceBudgetList } from "./declarations/kokonut_ops.did";
+import type { AlertLevel as _AlertLevel, CanisterError as _CanisterError, OpsAuditEntry as _OpsAuditEntry, OpsAuditPage as _OpsAuditPage, ResourceAlert as _ResourceAlert, ResourceBudget as _ResourceBudget, ResourceKind as _ResourceKind, ResultOpsAuditPage as _ResultOpsAuditPage, ResultResourceAlert as _ResultResourceAlert, ResultResourceBudget as _ResultResourceBudget, ResultResourceBudgetList as _ResultResourceBudgetList, ResultTopUpPolicy as _ResultTopUpPolicy, ResultTopUpPolicyList as _ResultTopUpPolicyList, ResultTopUpRequest as _ResultTopUpRequest, ResultTopUpRequestList as _ResultTopUpRequestList, TopUpPolicy as _TopUpPolicy, TopUpRequest as _TopUpRequest, TopUpRequestRecord as _TopUpRequestRecord, TopUpStatus as _TopUpStatus } from "./declarations/kokonut_ops.did";
 export class Kokonut_ops implements kokonut_opsInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
+    async ops_approve_top_up(arg0: string, arg1: string): Promise<ResultTopUpRequest> {
+        const result = await this.actor.ops_approve_top_up(arg0, arg1);
+        return from_candid_ResultTopUpRequest_n1(result);
+    }
     async ops_configure_resource_budget(arg0: ResourceBudget, arg1: string): Promise<ResultResourceBudget> {
-        const result = await this.actor.ops_configure_resource_budget(to_candid_ResourceBudget_n1(arg0), arg1);
-        return from_candid_ResultResourceBudget_n4(result);
+        const result = await this.actor.ops_configure_resource_budget(to_candid_ResourceBudget_n12(arg0), arg1);
+        return from_candid_ResultResourceBudget_n15(result);
+    }
+    async ops_configure_top_up_policy(arg0: TopUpPolicy, arg1: string): Promise<ResultTopUpPolicy> {
+        const result = await this.actor.ops_configure_top_up_policy(arg0, arg1);
+        return from_candid_ResultTopUpPolicy_n20(result);
     }
     async ops_evaluate_resource_budget(arg0: string, arg1: bigint): Promise<ResultResourceAlert> {
         const result = await this.actor.ops_evaluate_resource_budget(arg0, arg1);
-        return from_candid_ResultResourceAlert_n11(result);
+        return from_candid_ResultResourceAlert_n22(result);
+    }
+    async ops_get_top_up_policy(arg0: string): Promise<ResultTopUpPolicy> {
+        const result = await this.actor.ops_get_top_up_policy(arg0);
+        return from_candid_ResultTopUpPolicy_n20(result);
+    }
+    async ops_get_top_up_request(arg0: string): Promise<ResultTopUpRequest> {
+        const result = await this.actor.ops_get_top_up_request(arg0);
+        return from_candid_ResultTopUpRequest_n1(result);
     }
     async ops_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultOpsAuditPage> {
-        const result = await this.actor.ops_list_audit(to_candid_opt_n16(arg0), to_candid_opt_n17(arg1));
-        return from_candid_ResultOpsAuditPage_n18(result);
+        const result = await this.actor.ops_list_audit(to_candid_opt_n27(arg0), to_candid_opt_n28(arg1));
+        return from_candid_ResultOpsAuditPage_n29(result);
     }
     async ops_list_resource_budgets(arg0: string | null, arg1: number | null): Promise<ResultResourceBudgetList> {
-        const result = await this.actor.ops_list_resource_budgets(to_candid_opt_n23(arg0), to_candid_opt_n17(arg1));
-        return from_candid_ResultResourceBudgetList_n24(result);
+        const result = await this.actor.ops_list_resource_budgets(to_candid_opt_n33(arg0), to_candid_opt_n28(arg1));
+        return from_candid_ResultResourceBudgetList_n34(result);
+    }
+    async ops_list_top_up_policies(arg0: string | null, arg1: number | null): Promise<ResultTopUpPolicyList> {
+        const result = await this.actor.ops_list_top_up_policies(to_candid_opt_n33(arg0), to_candid_opt_n28(arg1));
+        return from_candid_ResultTopUpPolicyList_n37(result);
+    }
+    async ops_list_top_up_requests(arg0: string | null, arg1: number | null): Promise<ResultTopUpRequestList> {
+        const result = await this.actor.ops_list_top_up_requests(to_candid_opt_n33(arg0), to_candid_opt_n28(arg1));
+        return from_candid_ResultTopUpRequestList_n39(result);
+    }
+    async ops_reject_top_up(arg0: string, arg1: string): Promise<ResultTopUpRequest> {
+        const result = await this.actor.ops_reject_top_up(arg0, arg1);
+        return from_candid_ResultTopUpRequest_n1(result);
+    }
+    async ops_request_top_up(arg0: TopUpRequestInput, arg1: string): Promise<ResultTopUpRequest> {
+        const result = await this.actor.ops_request_top_up(arg0, arg1);
+        return from_candid_ResultTopUpRequest_n1(result);
     }
     async storage_state(): Promise<StorageState> {
         const result = await this.actor.storage_state();
         return result;
     }
 }
-function from_candid_AlertLevel_n15(value: _AlertLevel): AlertLevel {
+function from_candid_AlertLevel_n26(value: _AlertLevel): AlertLevel {
     return "Ok" in value ? AlertLevel.Ok : "Critical" in value ? AlertLevel.Critical : "Warning" in value ? AlertLevel.Warning : value;
 }
-function from_candid_CanisterError_n9(value: _CanisterError): CanisterError {
-    return from_candid_variant_n10(value);
+function from_candid_CanisterError_n10(value: _CanisterError): CanisterError {
+    return from_candid_variant_n11(value);
 }
-function from_candid_OpsAuditPage_n20(value: _OpsAuditPage): OpsAuditPage {
-    return from_candid_record_n21(value);
+function from_candid_OpsAuditPage_n31(value: _OpsAuditPage): OpsAuditPage {
+    return from_candid_record_n32(value);
 }
-function from_candid_ResourceAlert_n13(value: _ResourceAlert): ResourceAlert {
-    return from_candid_record_n14(value);
+function from_candid_ResourceAlert_n24(value: _ResourceAlert): ResourceAlert {
+    return from_candid_record_n25(value);
 }
-function from_candid_ResourceBudget_n6(value: _ResourceBudget): ResourceBudget {
-    return from_candid_record_n7(value);
+function from_candid_ResourceBudget_n17(value: _ResourceBudget): ResourceBudget {
+    return from_candid_record_n18(value);
 }
-function from_candid_ResourceKind_n8(value: _ResourceKind): ResourceKind {
+function from_candid_ResourceKind_n19(value: _ResourceKind): ResourceKind {
     return "StorageBytes" in value ? ResourceKind.StorageBytes : "Instructions" in value ? ResourceKind.Instructions : "Cycles" in value ? ResourceKind.Cycles : "StablePages" in value ? ResourceKind.StablePages : value;
 }
-function from_candid_ResultOpsAuditPage_n18(value: _ResultOpsAuditPage): ResultOpsAuditPage {
-    return from_candid_variant_n19(value);
+function from_candid_ResultOpsAuditPage_n29(value: _ResultOpsAuditPage): ResultOpsAuditPage {
+    return from_candid_variant_n30(value);
 }
-function from_candid_ResultResourceAlert_n11(value: _ResultResourceAlert): ResultResourceAlert {
-    return from_candid_variant_n12(value);
+function from_candid_ResultResourceAlert_n22(value: _ResultResourceAlert): ResultResourceAlert {
+    return from_candid_variant_n23(value);
 }
-function from_candid_ResultResourceBudgetList_n24(value: _ResultResourceBudgetList): ResultResourceBudgetList {
-    return from_candid_variant_n25(value);
+function from_candid_ResultResourceBudgetList_n34(value: _ResultResourceBudgetList): ResultResourceBudgetList {
+    return from_candid_variant_n35(value);
 }
-function from_candid_ResultResourceBudget_n4(value: _ResultResourceBudget): ResultResourceBudget {
-    return from_candid_variant_n5(value);
+function from_candid_ResultResourceBudget_n15(value: _ResultResourceBudget): ResultResourceBudget {
+    return from_candid_variant_n16(value);
 }
-function from_candid_opt_n22(value: [] | [bigint]): bigint | null {
+function from_candid_ResultTopUpPolicyList_n37(value: _ResultTopUpPolicyList): ResultTopUpPolicyList {
+    return from_candid_variant_n38(value);
+}
+function from_candid_ResultTopUpPolicy_n20(value: _ResultTopUpPolicy): ResultTopUpPolicy {
+    return from_candid_variant_n21(value);
+}
+function from_candid_ResultTopUpRequestList_n39(value: _ResultTopUpRequestList): ResultTopUpRequestList {
+    return from_candid_variant_n40(value);
+}
+function from_candid_ResultTopUpRequest_n1(value: _ResultTopUpRequest): ResultTopUpRequest {
+    return from_candid_variant_n2(value);
+}
+function from_candid_TopUpRequestRecord_n3(value: _TopUpRequestRecord): TopUpRequestRecord {
+    return from_candid_record_n4(value);
+}
+function from_candid_TopUpRequest_n5(value: _TopUpRequest): TopUpRequest {
+    return from_candid_record_n6(value);
+}
+function from_candid_TopUpStatus_n7(value: _TopUpStatus): TopUpStatus {
+    return "Approved" in value ? TopUpStatus.Approved : "Rejected" in value ? TopUpStatus.Rejected : "Requested" in value ? TopUpStatus.Requested : value;
+}
+function from_candid_opt_n8(value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_record_n14(value: {
+function from_candid_opt_n9(value: [] | [string]): string | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_record_n18(value: {
+    resource: _ResourceKind;
+    source_version: number;
+    limit: bigint;
+    budget_id: string;
+    warning_basis_points: number;
+    source_record: string;
+}): {
+    resource: ResourceKind;
+    source_version: number;
+    limit: bigint;
+    budget_id: string;
+    warning_basis_points: number;
+    source_record: string;
+} {
+    return {
+        resource: from_candid_ResourceKind_n19(value.resource),
+        source_version: value.source_version,
+        limit: value.limit,
+        budget_id: value.budget_id,
+        warning_basis_points: value.warning_basis_points,
+        source_record: value.source_record
+    };
+}
+function from_candid_record_n25(value: {
     resource: _ResourceKind;
     source_version: number;
     level: _AlertLevel;
@@ -227,9 +379,9 @@ function from_candid_record_n14(value: {
     source_record: string;
 } {
     return {
-        resource: from_candid_ResourceKind_n8(value.resource),
+        resource: from_candid_ResourceKind_n19(value.resource),
         source_version: value.source_version,
-        level: from_candid_AlertLevel_n15(value.level),
+        level: from_candid_AlertLevel_n26(value.level),
         limit: value.limit,
         warning_threshold: value.warning_threshold,
         usage: value.usage,
@@ -237,7 +389,7 @@ function from_candid_record_n14(value: {
         source_record: value.source_record
     };
 }
-function from_candid_record_n21(value: {
+function from_candid_record_n32(value: {
     next_after_sequence: [] | [bigint];
     scanned: number;
     entries: Array<_OpsAuditEntry>;
@@ -247,36 +399,63 @@ function from_candid_record_n21(value: {
     entries: Array<OpsAuditEntry>;
 } {
     return {
-        next_after_sequence: record_opt_to_undefined(from_candid_opt_n22(value.next_after_sequence)),
+        next_after_sequence: record_opt_to_undefined(from_candid_opt_n8(value.next_after_sequence)),
         scanned: value.scanned,
         entries: value.entries
     };
 }
-function from_candid_record_n7(value: {
-    resource: _ResourceKind;
-    source_version: number;
-    limit: bigint;
-    budget_id: string;
-    warning_basis_points: number;
-    source_record: string;
+function from_candid_record_n4(value: {
+    request: _TopUpRequest;
+    policy_id: string;
+    policy: _TopUpPolicy;
 }): {
-    resource: ResourceKind;
-    source_version: number;
-    limit: bigint;
-    budget_id: string;
-    warning_basis_points: number;
-    source_record: string;
+    request: TopUpRequest;
+    policy_id: string;
+    policy: TopUpPolicy;
 } {
     return {
-        resource: from_candid_ResourceKind_n8(value.resource),
-        source_version: value.source_version,
-        limit: value.limit,
-        budget_id: value.budget_id,
-        warning_basis_points: value.warning_basis_points,
-        source_record: value.source_record
+        request: from_candid_TopUpRequest_n5(value.request),
+        policy_id: value.policy_id,
+        policy: value.policy
     };
 }
-function from_candid_variant_n10(value: {
+function from_candid_record_n6(value: {
+    request_id: string;
+    status: _TopUpStatus;
+    decided_at_ns: [] | [bigint];
+    approved_by: [] | [string];
+    requested_by: string;
+    canister: string;
+    requested_at_ns: bigint;
+    amount: bigint;
+    idempotency_key: string;
+    reason: string;
+}): {
+    request_id: string;
+    status: TopUpStatus;
+    decided_at_ns?: bigint;
+    approved_by?: string;
+    requested_by: string;
+    canister: string;
+    requested_at_ns: bigint;
+    amount: bigint;
+    idempotency_key: string;
+    reason: string;
+} {
+    return {
+        request_id: value.request_id,
+        status: from_candid_TopUpStatus_n7(value.status),
+        decided_at_ns: record_opt_to_undefined(from_candid_opt_n8(value.decided_at_ns)),
+        approved_by: record_opt_to_undefined(from_candid_opt_n9(value.approved_by)),
+        requested_by: value.requested_by,
+        canister: value.canister,
+        requested_at_ns: value.requested_at_ns,
+        amount: value.amount,
+        idempotency_key: value.idempotency_key,
+        reason: value.reason
+    };
+}
+function from_candid_variant_n11(value: {
     InvalidInput: string;
 } | {
     NotFound: null;
@@ -327,64 +506,7 @@ function from_candid_variant_n10(value: {
         AnonymousCaller: value.AnonymousCaller
     } : value;
 }
-function from_candid_variant_n12(value: {
-    Ok: _ResourceAlert;
-} | {
-    Err: _CanisterError;
-}): {
-    __kind__: "Ok";
-    Ok: ResourceAlert;
-} | {
-    __kind__: "Err";
-    Err: CanisterError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_ResourceAlert_n13(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CanisterError_n9(value.Err)
-    } : value;
-}
-function from_candid_variant_n19(value: {
-    Ok: _OpsAuditPage;
-} | {
-    Err: _CanisterError;
-}): {
-    __kind__: "Ok";
-    Ok: OpsAuditPage;
-} | {
-    __kind__: "Err";
-    Err: CanisterError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_OpsAuditPage_n20(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CanisterError_n9(value.Err)
-    } : value;
-}
-function from_candid_variant_n25(value: {
-    Ok: Array<_ResourceBudget>;
-} | {
-    Err: _CanisterError;
-}): {
-    __kind__: "Ok";
-    Ok: Array<ResourceBudget>;
-} | {
-    __kind__: "Err";
-    Err: CanisterError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_vec_n26(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CanisterError_n9(value.Err)
-    } : value;
-}
-function from_candid_variant_n5(value: {
+function from_candid_variant_n16(value: {
     Ok: _ResourceBudget;
 } | {
     Err: _CanisterError;
@@ -397,19 +519,155 @@ function from_candid_variant_n5(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ResourceBudget_n6(value.Ok)
+        Ok: from_candid_ResourceBudget_n17(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n9(value.Err)
+        Err: from_candid_CanisterError_n10(value.Err)
     } : value;
 }
-function from_candid_vec_n26(value: Array<_ResourceBudget>): Array<ResourceBudget> {
-    return value.map((x)=>from_candid_ResourceBudget_n6(x));
+function from_candid_variant_n2(value: {
+    Ok: _TopUpRequestRecord;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: TopUpRequestRecord;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_TopUpRequestRecord_n3(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n10(value.Err)
+    } : value;
 }
-function to_candid_ResourceBudget_n1(value: ResourceBudget): _ResourceBudget {
-    return to_candid_record_n2(value);
+function from_candid_variant_n21(value: {
+    Ok: _TopUpPolicy;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: TopUpPolicy;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: value.Ok
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n10(value.Err)
+    } : value;
 }
-function to_candid_ResourceKind_n3(value: ResourceKind): _ResourceKind {
+function from_candid_variant_n23(value: {
+    Ok: _ResourceAlert;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: ResourceAlert;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_ResourceAlert_n24(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n10(value.Err)
+    } : value;
+}
+function from_candid_variant_n30(value: {
+    Ok: _OpsAuditPage;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: OpsAuditPage;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_OpsAuditPage_n31(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n10(value.Err)
+    } : value;
+}
+function from_candid_variant_n35(value: {
+    Ok: Array<_ResourceBudget>;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<ResourceBudget>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n36(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n10(value.Err)
+    } : value;
+}
+function from_candid_variant_n38(value: {
+    Ok: Array<_TopUpPolicy>;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<TopUpPolicy>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: value.Ok
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n10(value.Err)
+    } : value;
+}
+function from_candid_variant_n40(value: {
+    Ok: Array<_TopUpRequestRecord>;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<TopUpRequestRecord>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n41(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n10(value.Err)
+    } : value;
+}
+function from_candid_vec_n36(value: Array<_ResourceBudget>): Array<ResourceBudget> {
+    return value.map((x)=>from_candid_ResourceBudget_n17(x));
+}
+function from_candid_vec_n41(value: Array<_TopUpRequestRecord>): Array<TopUpRequestRecord> {
+    return value.map((x)=>from_candid_TopUpRequestRecord_n3(x));
+}
+function to_candid_ResourceBudget_n12(value: ResourceBudget): _ResourceBudget {
+    return to_candid_record_n13(value);
+}
+function to_candid_ResourceKind_n14(value: ResourceKind): _ResourceKind {
     return value == ResourceKind.StorageBytes ? {
         StorageBytes: null
     } : value == ResourceKind.Instructions ? {
@@ -420,16 +678,16 @@ function to_candid_ResourceKind_n3(value: ResourceKind): _ResourceKind {
         StablePages: null
     } : value;
 }
-function to_candid_opt_n16(value: bigint | null): [] | [bigint] {
+function to_candid_opt_n27(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n17(value: number | null): [] | [number] {
+function to_candid_opt_n28(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n23(value: string | null): [] | [string] {
+function to_candid_opt_n33(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_record_n2(value: {
+function to_candid_record_n13(value: {
     resource: ResourceKind;
     source_version: number;
     limit: bigint;
@@ -445,7 +703,7 @@ function to_candid_record_n2(value: {
     source_record: string;
 } {
     return {
-        resource: to_candid_ResourceKind_n3(value.resource),
+        resource: to_candid_ResourceKind_n14(value.resource),
         source_version: value.source_version,
         limit: value.limit,
         budget_id: value.budget_id,

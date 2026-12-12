@@ -9,6 +9,47 @@
 import { IDL } from '@icp-sdk/core/candid';
 
 export const idlFactory = ({ IDL }) => {
+  const TopUpStatus = IDL.Variant({
+    'Approved' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Requested' : IDL.Null,
+  });
+  const TopUpRequest = IDL.Record({
+    'request_id' : IDL.Text,
+    'status' : TopUpStatus,
+    'decided_at_ns' : IDL.Opt(IDL.Nat64),
+    'approved_by' : IDL.Opt(IDL.Text),
+    'requested_by' : IDL.Text,
+    'canister' : IDL.Text,
+    'requested_at_ns' : IDL.Nat64,
+    'amount' : IDL.Nat64,
+    'idempotency_key' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const TopUpPolicy = IDL.Record({
+    'min_amount' : IDL.Nat64,
+    'cooldown_ns' : IDL.Nat64,
+    'allowed_canisters' : IDL.Vec(IDL.Text),
+    'max_amount' : IDL.Nat64,
+    'policy_id' : IDL.Text,
+  });
+  const TopUpRequestRecord = IDL.Record({
+    'request' : TopUpRequest,
+    'policy_id' : IDL.Text,
+    'policy' : TopUpPolicy,
+  });
+  const CanisterError = IDL.Variant({
+    'InvalidInput' : IDL.Text,
+    'NotFound' : IDL.Null,
+    'AlreadyExists' : IDL.Null,
+    'IdempotencyConflict' : IDL.Null,
+    'StorageError' : IDL.Null,
+    'AnonymousCaller' : IDL.Null,
+  });
+  const ResultTopUpRequest = IDL.Variant({
+    'Ok' : TopUpRequestRecord,
+    'Err' : CanisterError,
+  });
   const ResourceKind = IDL.Variant({
     'StorageBytes' : IDL.Null,
     'Instructions' : IDL.Null,
@@ -23,16 +64,12 @@ export const idlFactory = ({ IDL }) => {
     'warning_basis_points' : IDL.Nat32,
     'source_record' : IDL.Text,
   });
-  const CanisterError = IDL.Variant({
-    'InvalidInput' : IDL.Text,
-    'NotFound' : IDL.Null,
-    'AlreadyExists' : IDL.Null,
-    'IdempotencyConflict' : IDL.Null,
-    'StorageError' : IDL.Null,
-    'AnonymousCaller' : IDL.Null,
-  });
   const ResultResourceBudget = IDL.Variant({
     'Ok' : ResourceBudget,
+    'Err' : CanisterError,
+  });
+  const ResultTopUpPolicy = IDL.Variant({
+    'Ok' : TopUpPolicy,
     'Err' : CanisterError,
   });
   const AlertLevel = IDL.Variant({
@@ -74,20 +111,55 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(ResourceBudget),
     'Err' : CanisterError,
   });
+  const ResultTopUpPolicyList = IDL.Variant({
+    'Ok' : IDL.Vec(TopUpPolicy),
+    'Err' : CanisterError,
+  });
+  const ResultTopUpRequestList = IDL.Variant({
+    'Ok' : IDL.Vec(TopUpRequestRecord),
+    'Err' : CanisterError,
+  });
+  const TopUpRequestInput = IDL.Record({
+    'request_id' : IDL.Text,
+    'canister' : IDL.Text,
+    'amount' : IDL.Nat64,
+    'policy_id' : IDL.Text,
+    'reason' : IDL.Text,
+  });
   const StorageState = IDL.Record({
     'current_record_version' : IDL.Nat16,
     'first_supported_version' : IDL.Nat16,
   });
 
   return IDL.Service({
+    'ops_approve_top_up' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultTopUpRequest],
+        [],
+      ),
     'ops_configure_resource_budget' : IDL.Func(
         [ResourceBudget, IDL.Text],
         [ResultResourceBudget],
         [],
       ),
+    'ops_configure_top_up_policy' : IDL.Func(
+        [TopUpPolicy, IDL.Text],
+        [ResultTopUpPolicy],
+        [],
+      ),
     'ops_evaluate_resource_budget' : IDL.Func(
         [IDL.Text, IDL.Nat64],
         [ResultResourceAlert],
+        ['query'],
+      ),
+    'ops_get_top_up_policy' : IDL.Func(
+        [IDL.Text],
+        [ResultTopUpPolicy],
+        ['query'],
+      ),
+    'ops_get_top_up_request' : IDL.Func(
+        [IDL.Text],
+        [ResultTopUpRequest],
         ['query'],
       ),
     'ops_list_audit' : IDL.Func(
@@ -99,6 +171,26 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultResourceBudgetList],
         ['query'],
+      ),
+    'ops_list_top_up_policies' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultTopUpPolicyList],
+        ['query'],
+      ),
+    'ops_list_top_up_requests' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultTopUpRequestList],
+        ['query'],
+      ),
+    'ops_reject_top_up' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultTopUpRequest],
+        [],
+      ),
+    'ops_request_top_up' : IDL.Func(
+        [TopUpRequestInput, IDL.Text],
+        [ResultTopUpRequest],
+        [],
       ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),
   });
