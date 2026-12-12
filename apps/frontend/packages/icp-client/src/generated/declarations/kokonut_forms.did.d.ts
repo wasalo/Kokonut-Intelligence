@@ -10,6 +10,66 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface CapitalCapacityAssessment {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'form' : CapitalForm,
+  'output_capacity_scaled' : bigint,
+  'assessment_key' : string,
+  'source_version' : [] | [number],
+  'stock_scaled' : bigint,
+  'period_start_ns' : bigint,
+  'mobilization_pct_scaled' : [] | [bigint],
+  'period_end_ns' : bigint,
+  'source_record' : [] | [string],
+}
+export interface CapitalCapacityAssessmentInput {
+  'assessment' : CapitalCapacityAssessment,
+  'organization_id' : string,
+}
+export interface CapitalCapacityRecord {
+  'assessment' : CapitalCapacityAssessment,
+  'organization_id' : string,
+}
+export interface CapitalCaptureRisk {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'form' : CapitalForm,
+  'risk_key' : string,
+  'description' : string,
+  'source_version' : [] | [number],
+  'level' : string,
+  'source_record' : [] | [string],
+}
+export interface CapitalCaptureRiskInput {
+  'risk' : CapitalCaptureRisk,
+  'organization_id' : string,
+}
+export interface CapitalCaptureRiskRecord {
+  'risk' : CapitalCaptureRisk,
+  'organization_id' : string,
+}
+export interface CapitalDiversionObservation {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'diversion_index_scaled' : [] | [bigint],
+  'form' : CapitalForm,
+  'observation_key' : string,
+  'source_version' : [] | [number],
+  'reinvestment' : UsdCents,
+  'period_start_ns' : bigint,
+  'consumption' : UsdCents,
+  'period_end_ns' : bigint,
+  'source_record' : [] | [string],
+}
+export interface CapitalDiversionObservationInput {
+  'observation' : CapitalDiversionObservation,
+  'organization_id' : string,
+}
+export interface CapitalDiversionRecord {
+  'observation' : CapitalDiversionObservation,
+  'organization_id' : string,
+}
 export type CapitalForm = { 'Cultural' : null } |
   { 'Social' : null } |
   { 'Financial' : null } |
@@ -90,6 +150,26 @@ export type FormsError = { 'InvalidInput' : string } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+export type ResultCapitalCapacityList = {
+    'Ok' : Array<CapitalCapacityRecord>
+  } |
+  { 'Err' : FormsError };
+export type ResultCapitalCapacityRecord = { 'Ok' : CapitalCapacityRecord } |
+  { 'Err' : FormsError };
+export type ResultCapitalCaptureRiskList = {
+    'Ok' : Array<CapitalCaptureRiskRecord>
+  } |
+  { 'Err' : FormsError };
+export type ResultCapitalCaptureRiskRecord = {
+    'Ok' : CapitalCaptureRiskRecord
+  } |
+  { 'Err' : FormsError };
+export type ResultCapitalDiversionList = {
+    'Ok' : Array<CapitalDiversionRecord>
+  } |
+  { 'Err' : FormsError };
+export type ResultCapitalDiversionRecord = { 'Ok' : CapitalDiversionRecord } |
+  { 'Err' : FormsError };
 export type ResultCapitalValuationList = {
     'Ok' : Array<CapitalValuationRecord>
   } |
@@ -116,6 +196,18 @@ export type ValuationMethod = { 'IntegratedValuation' : null } |
 export interface _SERVICE {
   'forms_configure_core_canister' : ActorMethod<[Principal], ResultPrincipal>,
   'forms_core_canister' : ActorMethod<[], ResultPrincipal>,
+  'forms_create_capacity_assessment' : ActorMethod<
+    [CapitalCapacityAssessmentInput, string],
+    ResultCapitalCapacityRecord
+  >,
+  'forms_create_capture_risk' : ActorMethod<
+    [CapitalCaptureRiskInput, string],
+    ResultCapitalCaptureRiskRecord
+  >,
+  'forms_create_diversion_observation' : ActorMethod<
+    [CapitalDiversionObservationInput, string],
+    ResultCapitalDiversionRecord
+  >,
   'forms_create_valuation' : ActorMethod<
     [CapitalValuationInput, string],
     ResultCapitalValuationRecord
@@ -128,7 +220,19 @@ export interface _SERVICE {
     [[] | [bigint], [] | [number]],
     ResultFormsAuditPage
   >,
+  'forms_list_capacity_assessments' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultCapitalCapacityList
+  >,
   'forms_list_capital_forms' : ActorMethod<[], Array<CapitalFormDefinition>>,
+  'forms_list_capture_risks' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultCapitalCaptureRiskList
+  >,
+  'forms_list_diversion_observations' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultCapitalDiversionList
+  >,
   'forms_list_valuations' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
     ResultCapitalValuationList

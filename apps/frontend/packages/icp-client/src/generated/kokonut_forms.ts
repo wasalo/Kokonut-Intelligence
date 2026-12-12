@@ -51,6 +51,66 @@ function candid_none<T>(): [] {
 function record_opt_to_undefined<T>(arg: T | null): T | undefined {
     return arg == null ? undefined : arg;
 }
+export interface CapitalCapacityAssessment {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: CapitalForm;
+    output_capacity_scaled: bigint;
+    assessment_key: string;
+    source_version?: number;
+    stock_scaled: bigint;
+    period_start_ns: bigint;
+    mobilization_pct_scaled?: bigint;
+    period_end_ns: bigint;
+    source_record?: string;
+}
+export interface CapitalCapacityAssessmentInput {
+    assessment: CapitalCapacityAssessment;
+    organization_id: string;
+}
+export interface CapitalCapacityRecord {
+    assessment: CapitalCapacityAssessment;
+    organization_id: string;
+}
+export interface CapitalCaptureRisk {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: CapitalForm;
+    risk_key: string;
+    description: string;
+    source_version?: number;
+    level: string;
+    source_record?: string;
+}
+export interface CapitalCaptureRiskInput {
+    risk: CapitalCaptureRisk;
+    organization_id: string;
+}
+export interface CapitalCaptureRiskRecord {
+    risk: CapitalCaptureRisk;
+    organization_id: string;
+}
+export interface CapitalDiversionObservation {
+    location_id: string;
+    evidence_refs: Array<string>;
+    diversion_index_scaled?: bigint;
+    form: CapitalForm;
+    observation_key: string;
+    source_version?: number;
+    reinvestment: UsdCents;
+    period_start_ns: bigint;
+    consumption: UsdCents;
+    period_end_ns: bigint;
+    source_record?: string;
+}
+export interface CapitalDiversionObservationInput {
+    observation: CapitalDiversionObservation;
+    organization_id: string;
+}
+export interface CapitalDiversionRecord {
+    observation: CapitalDiversionObservation;
+    organization_id: string;
+}
 export interface CapitalFormDefinition {
     key: string;
     name: string;
@@ -132,6 +192,48 @@ export type FormsError = {
     __kind__: "AnonymousCaller";
     AnonymousCaller: null;
 };
+export type ResultCapitalCapacityList = {
+    __kind__: "Ok";
+    Ok: Array<CapitalCapacityRecord>;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+};
+export type ResultCapitalCapacityRecord = {
+    __kind__: "Ok";
+    Ok: CapitalCapacityRecord;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+};
+export type ResultCapitalCaptureRiskList = {
+    __kind__: "Ok";
+    Ok: Array<CapitalCaptureRiskRecord>;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+};
+export type ResultCapitalCaptureRiskRecord = {
+    __kind__: "Ok";
+    Ok: CapitalCaptureRiskRecord;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+};
+export type ResultCapitalDiversionList = {
+    __kind__: "Ok";
+    Ok: Array<CapitalDiversionRecord>;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+};
+export type ResultCapitalDiversionRecord = {
+    __kind__: "Ok";
+    Ok: CapitalDiversionRecord;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+};
 export type ResultCapitalValuationList = {
     __kind__: "Ok";
     Ok: Array<CapitalValuationRecord>;
@@ -194,10 +296,16 @@ export enum ValuationMethod {
 export interface kokonut_formsInterface {
     forms_configure_core_canister(arg0: Principal): Promise<ResultPrincipal>;
     forms_core_canister(): Promise<ResultPrincipal>;
+    forms_create_capacity_assessment(arg0: CapitalCapacityAssessmentInput, arg1: string): Promise<ResultCapitalCapacityRecord>;
+    forms_create_capture_risk(arg0: CapitalCaptureRiskInput, arg1: string): Promise<ResultCapitalCaptureRiskRecord>;
+    forms_create_diversion_observation(arg0: CapitalDiversionObservationInput, arg1: string): Promise<ResultCapitalDiversionRecord>;
     forms_create_valuation(arg0: CapitalValuationInput, arg1: string): Promise<ResultCapitalValuationRecord>;
     forms_get_valuation(arg0: string, arg1: string, arg2: string): Promise<ResultCapitalValuationRecord>;
     forms_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultFormsAuditPage>;
+    forms_list_capacity_assessments(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalCapacityList>;
     forms_list_capital_forms(): Promise<Array<CapitalFormDefinition>>;
+    forms_list_capture_risks(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalCaptureRiskList>;
+    forms_list_diversion_observations(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalDiversionList>;
     forms_list_valuations(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalValuationList>;
     forms_publish_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
     forms_reject_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
@@ -205,7 +313,7 @@ export interface kokonut_formsInterface {
     forms_storage_state(): Promise<StorageState>;
     forms_verify_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
 }
-import type { CapitalForm as _CapitalForm, CapitalRecordStatus as _CapitalRecordStatus, CapitalValuation as _CapitalValuation, CapitalValuationInput as _CapitalValuationInput, CapitalValuationRecord as _CapitalValuationRecord, FormsAuditEntry as _FormsAuditEntry, FormsAuditPage as _FormsAuditPage, FormsError as _FormsError, ResultCapitalValuationList as _ResultCapitalValuationList, ResultCapitalValuationRecord as _ResultCapitalValuationRecord, ResultFormsAuditPage as _ResultFormsAuditPage, ResultPrincipal as _ResultPrincipal, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod } from "./declarations/kokonut_forms.did";
+import type { CapitalCapacityAssessment as _CapitalCapacityAssessment, CapitalCapacityAssessmentInput as _CapitalCapacityAssessmentInput, CapitalCapacityRecord as _CapitalCapacityRecord, CapitalCaptureRisk as _CapitalCaptureRisk, CapitalCaptureRiskInput as _CapitalCaptureRiskInput, CapitalCaptureRiskRecord as _CapitalCaptureRiskRecord, CapitalDiversionObservation as _CapitalDiversionObservation, CapitalDiversionObservationInput as _CapitalDiversionObservationInput, CapitalDiversionRecord as _CapitalDiversionRecord, CapitalForm as _CapitalForm, CapitalRecordStatus as _CapitalRecordStatus, CapitalValuation as _CapitalValuation, CapitalValuationInput as _CapitalValuationInput, CapitalValuationRecord as _CapitalValuationRecord, FormsAuditEntry as _FormsAuditEntry, FormsAuditPage as _FormsAuditPage, FormsError as _FormsError, ResultCapitalCapacityList as _ResultCapitalCapacityList, ResultCapitalCapacityRecord as _ResultCapitalCapacityRecord, ResultCapitalCaptureRiskList as _ResultCapitalCaptureRiskList, ResultCapitalCaptureRiskRecord as _ResultCapitalCaptureRiskRecord, ResultCapitalDiversionList as _ResultCapitalDiversionList, ResultCapitalDiversionRecord as _ResultCapitalDiversionRecord, ResultCapitalValuationList as _ResultCapitalValuationList, ResultCapitalValuationRecord as _ResultCapitalValuationRecord, ResultFormsAuditPage as _ResultFormsAuditPage, ResultPrincipal as _ResultPrincipal, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod } from "./declarations/kokonut_forms.did";
 export class Kokonut_forms implements kokonut_formsInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async forms_configure_core_canister(arg0: Principal): Promise<ResultPrincipal> {
@@ -216,37 +324,61 @@ export class Kokonut_forms implements kokonut_formsInterface {
         const result = await this.actor.forms_core_canister();
         return from_candid_ResultPrincipal_n1(result);
     }
+    async forms_create_capacity_assessment(arg0: CapitalCapacityAssessmentInput, arg1: string): Promise<ResultCapitalCapacityRecord> {
+        const result = await this.actor.forms_create_capacity_assessment(to_candid_CapitalCapacityAssessmentInput_n5(arg0), arg1);
+        return from_candid_ResultCapitalCapacityRecord_n10(result);
+    }
+    async forms_create_capture_risk(arg0: CapitalCaptureRiskInput, arg1: string): Promise<ResultCapitalCaptureRiskRecord> {
+        const result = await this.actor.forms_create_capture_risk(to_candid_CapitalCaptureRiskInput_n20(arg0), arg1);
+        return from_candid_ResultCapitalCaptureRiskRecord_n24(result);
+    }
+    async forms_create_diversion_observation(arg0: CapitalDiversionObservationInput, arg1: string): Promise<ResultCapitalDiversionRecord> {
+        const result = await this.actor.forms_create_diversion_observation(to_candid_CapitalDiversionObservationInput_n30(arg0), arg1);
+        return from_candid_ResultCapitalDiversionRecord_n34(result);
+    }
     async forms_create_valuation(arg0: CapitalValuationInput, arg1: string): Promise<ResultCapitalValuationRecord> {
-        const result = await this.actor.forms_create_valuation(to_candid_CapitalValuationInput_n5(arg0), arg1);
-        return from_candid_ResultCapitalValuationRecord_n9(result);
+        const result = await this.actor.forms_create_valuation(to_candid_CapitalValuationInput_n40(arg0), arg1);
+        return from_candid_ResultCapitalValuationRecord_n43(result);
     }
     async forms_get_valuation(arg0: string, arg1: string, arg2: string): Promise<ResultCapitalValuationRecord> {
         const result = await this.actor.forms_get_valuation(arg0, arg1, arg2);
-        return from_candid_ResultCapitalValuationRecord_n9(result);
+        return from_candid_ResultCapitalValuationRecord_n43(result);
     }
     async forms_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultFormsAuditPage> {
-        const result = await this.actor.forms_list_audit(to_candid_opt_n20(arg0), to_candid_opt_n21(arg1));
-        return from_candid_ResultFormsAuditPage_n22(result);
+        const result = await this.actor.forms_list_audit(to_candid_opt_n51(arg0), to_candid_opt_n52(arg1));
+        return from_candid_ResultFormsAuditPage_n53(result);
+    }
+    async forms_list_capacity_assessments(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalCapacityList> {
+        const result = await this.actor.forms_list_capacity_assessments(arg0, arg1, to_candid_opt_n58(arg2), to_candid_opt_n52(arg3));
+        return from_candid_ResultCapitalCapacityList_n59(result);
     }
     async forms_list_capital_forms(): Promise<Array<CapitalFormDefinition>> {
         const result = await this.actor.forms_list_capital_forms();
         return result;
     }
+    async forms_list_capture_risks(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalCaptureRiskList> {
+        const result = await this.actor.forms_list_capture_risks(arg0, arg1, to_candid_opt_n58(arg2), to_candid_opt_n52(arg3));
+        return from_candid_ResultCapitalCaptureRiskList_n62(result);
+    }
+    async forms_list_diversion_observations(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalDiversionList> {
+        const result = await this.actor.forms_list_diversion_observations(arg0, arg1, to_candid_opt_n58(arg2), to_candid_opt_n52(arg3));
+        return from_candid_ResultCapitalDiversionList_n65(result);
+    }
     async forms_list_valuations(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalValuationList> {
-        const result = await this.actor.forms_list_valuations(arg0, arg1, to_candid_opt_n27(arg2), to_candid_opt_n21(arg3));
-        return from_candid_ResultCapitalValuationList_n28(result);
+        const result = await this.actor.forms_list_valuations(arg0, arg1, to_candid_opt_n58(arg2), to_candid_opt_n52(arg3));
+        return from_candid_ResultCapitalValuationList_n68(result);
     }
     async forms_publish_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
         const result = await this.actor.forms_publish_valuation(arg0, arg1);
-        return from_candid_ResultCapitalValuationRecord_n9(result);
+        return from_candid_ResultCapitalValuationRecord_n43(result);
     }
     async forms_reject_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
         const result = await this.actor.forms_reject_valuation(arg0, arg1);
-        return from_candid_ResultCapitalValuationRecord_n9(result);
+        return from_candid_ResultCapitalValuationRecord_n43(result);
     }
     async forms_rework_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
         const result = await this.actor.forms_rework_valuation(arg0, arg1);
-        return from_candid_ResultCapitalValuationRecord_n9(result);
+        return from_candid_ResultCapitalValuationRecord_n43(result);
     }
     async forms_storage_state(): Promise<StorageState> {
         const result = await this.actor.forms_storage_state();
@@ -254,52 +386,235 @@ export class Kokonut_forms implements kokonut_formsInterface {
     }
     async forms_verify_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
         const result = await this.actor.forms_verify_valuation(arg0, arg1);
-        return from_candid_ResultCapitalValuationRecord_n9(result);
+        return from_candid_ResultCapitalValuationRecord_n43(result);
     }
+}
+function from_candid_CapitalCapacityAssessment_n14(value: _CapitalCapacityAssessment): CapitalCapacityAssessment {
+    return from_candid_record_n15(value);
+}
+function from_candid_CapitalCapacityRecord_n12(value: _CapitalCapacityRecord): CapitalCapacityRecord {
+    return from_candid_record_n13(value);
+}
+function from_candid_CapitalCaptureRiskRecord_n26(value: _CapitalCaptureRiskRecord): CapitalCaptureRiskRecord {
+    return from_candid_record_n27(value);
+}
+function from_candid_CapitalCaptureRisk_n28(value: _CapitalCaptureRisk): CapitalCaptureRisk {
+    return from_candid_record_n29(value);
+}
+function from_candid_CapitalDiversionObservation_n38(value: _CapitalDiversionObservation): CapitalDiversionObservation {
+    return from_candid_record_n39(value);
+}
+function from_candid_CapitalDiversionRecord_n36(value: _CapitalDiversionRecord): CapitalDiversionRecord {
+    return from_candid_record_n37(value);
 }
 function from_candid_CapitalForm_n16(value: _CapitalForm): CapitalForm {
     return "Cultural" in value ? CapitalForm.Cultural : "Social" in value ? CapitalForm.Social : "Financial" in value ? CapitalForm.Financial : "Natural" in value ? CapitalForm.Natural : "Human" in value ? CapitalForm.Human : "Spiritual" in value ? CapitalForm.Spiritual : "Intellectual" in value ? CapitalForm.Intellectual : "Manufactured" in value ? CapitalForm.Manufactured : value;
 }
-function from_candid_CapitalRecordStatus_n15(value: _CapitalRecordStatus): CapitalRecordStatus {
+function from_candid_CapitalRecordStatus_n49(value: _CapitalRecordStatus): CapitalRecordStatus {
     return "Draft" in value ? CapitalRecordStatus.Draft : "Rejected" in value ? CapitalRecordStatus.Rejected : "Published" in value ? CapitalRecordStatus.Published : "Verified" in value ? CapitalRecordStatus.Verified : value;
 }
-function from_candid_CapitalValuationRecord_n11(value: _CapitalValuationRecord): CapitalValuationRecord {
-    return from_candid_record_n12(value);
+function from_candid_CapitalValuationRecord_n45(value: _CapitalValuationRecord): CapitalValuationRecord {
+    return from_candid_record_n46(value);
 }
-function from_candid_CapitalValuation_n13(value: _CapitalValuation): CapitalValuation {
-    return from_candid_record_n14(value);
+function from_candid_CapitalValuation_n47(value: _CapitalValuation): CapitalValuation {
+    return from_candid_record_n48(value);
 }
-function from_candid_FormsAuditPage_n24(value: _FormsAuditPage): FormsAuditPage {
-    return from_candid_record_n25(value);
+function from_candid_FormsAuditPage_n55(value: _FormsAuditPage): FormsAuditPage {
+    return from_candid_record_n56(value);
 }
 function from_candid_FormsError_n3(value: _FormsError): FormsError {
     return from_candid_variant_n4(value);
 }
-function from_candid_ResultCapitalValuationList_n28(value: _ResultCapitalValuationList): ResultCapitalValuationList {
-    return from_candid_variant_n29(value);
+function from_candid_ResultCapitalCapacityList_n59(value: _ResultCapitalCapacityList): ResultCapitalCapacityList {
+    return from_candid_variant_n60(value);
 }
-function from_candid_ResultCapitalValuationRecord_n9(value: _ResultCapitalValuationRecord): ResultCapitalValuationRecord {
-    return from_candid_variant_n10(value);
+function from_candid_ResultCapitalCapacityRecord_n10(value: _ResultCapitalCapacityRecord): ResultCapitalCapacityRecord {
+    return from_candid_variant_n11(value);
 }
-function from_candid_ResultFormsAuditPage_n22(value: _ResultFormsAuditPage): ResultFormsAuditPage {
-    return from_candid_variant_n23(value);
+function from_candid_ResultCapitalCaptureRiskList_n62(value: _ResultCapitalCaptureRiskList): ResultCapitalCaptureRiskList {
+    return from_candid_variant_n63(value);
+}
+function from_candid_ResultCapitalCaptureRiskRecord_n24(value: _ResultCapitalCaptureRiskRecord): ResultCapitalCaptureRiskRecord {
+    return from_candid_variant_n25(value);
+}
+function from_candid_ResultCapitalDiversionList_n65(value: _ResultCapitalDiversionList): ResultCapitalDiversionList {
+    return from_candid_variant_n66(value);
+}
+function from_candid_ResultCapitalDiversionRecord_n34(value: _ResultCapitalDiversionRecord): ResultCapitalDiversionRecord {
+    return from_candid_variant_n35(value);
+}
+function from_candid_ResultCapitalValuationList_n68(value: _ResultCapitalValuationList): ResultCapitalValuationList {
+    return from_candid_variant_n69(value);
+}
+function from_candid_ResultCapitalValuationRecord_n43(value: _ResultCapitalValuationRecord): ResultCapitalValuationRecord {
+    return from_candid_variant_n44(value);
+}
+function from_candid_ResultFormsAuditPage_n53(value: _ResultFormsAuditPage): ResultFormsAuditPage {
+    return from_candid_variant_n54(value);
 }
 function from_candid_ResultPrincipal_n1(value: _ResultPrincipal): ResultPrincipal {
     return from_candid_variant_n2(value);
 }
-function from_candid_ValuationMethod_n19(value: _ValuationMethod): ValuationMethod {
+function from_candid_ValuationMethod_n50(value: _ValuationMethod): ValuationMethod {
     return "IntegratedValuation" in value ? ValuationMethod.IntegratedValuation : "SocialCostOfCarbon" in value ? ValuationMethod.SocialCostOfCarbon : "WillingnessToPay" in value ? ValuationMethod.WillingnessToPay : "MarketPrice" in value ? ValuationMethod.MarketPrice : "DamageCost" in value ? ValuationMethod.DamageCost : "BenefitTransfer" in value ? ValuationMethod.BenefitTransfer : "Other" in value ? ValuationMethod.Other : "ReplacementCost" in value ? ValuationMethod.ReplacementCost : value;
 }
-function from_candid_opt_n17(value: [] | [string]): string | null {
+function from_candid_opt_n17(value: [] | [number]): number | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n18(value: [] | [number]): number | null {
+function from_candid_opt_n18(value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n26(value: [] | [bigint]): bigint | null {
+function from_candid_opt_n19(value: [] | [string]): string | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_record_n12(value: {
+function from_candid_opt_n57(value: [] | [bigint]): bigint | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_record_n13(value: {
+    assessment: _CapitalCapacityAssessment;
+    organization_id: string;
+}): {
+    assessment: CapitalCapacityAssessment;
+    organization_id: string;
+} {
+    return {
+        assessment: from_candid_CapitalCapacityAssessment_n14(value.assessment),
+        organization_id: value.organization_id
+    };
+}
+function from_candid_record_n15(value: {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: _CapitalForm;
+    output_capacity_scaled: bigint;
+    assessment_key: string;
+    source_version: [] | [number];
+    stock_scaled: bigint;
+    period_start_ns: bigint;
+    mobilization_pct_scaled: [] | [bigint];
+    period_end_ns: bigint;
+    source_record: [] | [string];
+}): {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: CapitalForm;
+    output_capacity_scaled: bigint;
+    assessment_key: string;
+    source_version?: number;
+    stock_scaled: bigint;
+    period_start_ns: bigint;
+    mobilization_pct_scaled?: bigint;
+    period_end_ns: bigint;
+    source_record?: string;
+} {
+    return {
+        location_id: value.location_id,
+        evidence_refs: value.evidence_refs,
+        form: from_candid_CapitalForm_n16(value.form),
+        output_capacity_scaled: value.output_capacity_scaled,
+        assessment_key: value.assessment_key,
+        source_version: record_opt_to_undefined(from_candid_opt_n17(value.source_version)),
+        stock_scaled: value.stock_scaled,
+        period_start_ns: value.period_start_ns,
+        mobilization_pct_scaled: record_opt_to_undefined(from_candid_opt_n18(value.mobilization_pct_scaled)),
+        period_end_ns: value.period_end_ns,
+        source_record: record_opt_to_undefined(from_candid_opt_n19(value.source_record))
+    };
+}
+function from_candid_record_n27(value: {
+    risk: _CapitalCaptureRisk;
+    organization_id: string;
+}): {
+    risk: CapitalCaptureRisk;
+    organization_id: string;
+} {
+    return {
+        risk: from_candid_CapitalCaptureRisk_n28(value.risk),
+        organization_id: value.organization_id
+    };
+}
+function from_candid_record_n29(value: {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: _CapitalForm;
+    risk_key: string;
+    description: string;
+    source_version: [] | [number];
+    level: string;
+    source_record: [] | [string];
+}): {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: CapitalForm;
+    risk_key: string;
+    description: string;
+    source_version?: number;
+    level: string;
+    source_record?: string;
+} {
+    return {
+        location_id: value.location_id,
+        evidence_refs: value.evidence_refs,
+        form: from_candid_CapitalForm_n16(value.form),
+        risk_key: value.risk_key,
+        description: value.description,
+        source_version: record_opt_to_undefined(from_candid_opt_n17(value.source_version)),
+        level: value.level,
+        source_record: record_opt_to_undefined(from_candid_opt_n19(value.source_record))
+    };
+}
+function from_candid_record_n37(value: {
+    observation: _CapitalDiversionObservation;
+    organization_id: string;
+}): {
+    observation: CapitalDiversionObservation;
+    organization_id: string;
+} {
+    return {
+        observation: from_candid_CapitalDiversionObservation_n38(value.observation),
+        organization_id: value.organization_id
+    };
+}
+function from_candid_record_n39(value: {
+    location_id: string;
+    evidence_refs: Array<string>;
+    diversion_index_scaled: [] | [bigint];
+    form: _CapitalForm;
+    observation_key: string;
+    source_version: [] | [number];
+    reinvestment: _UsdCents;
+    period_start_ns: bigint;
+    consumption: _UsdCents;
+    period_end_ns: bigint;
+    source_record: [] | [string];
+}): {
+    location_id: string;
+    evidence_refs: Array<string>;
+    diversion_index_scaled?: bigint;
+    form: CapitalForm;
+    observation_key: string;
+    source_version?: number;
+    reinvestment: UsdCents;
+    period_start_ns: bigint;
+    consumption: UsdCents;
+    period_end_ns: bigint;
+    source_record?: string;
+} {
+    return {
+        location_id: value.location_id,
+        evidence_refs: value.evidence_refs,
+        diversion_index_scaled: record_opt_to_undefined(from_candid_opt_n18(value.diversion_index_scaled)),
+        form: from_candid_CapitalForm_n16(value.form),
+        observation_key: value.observation_key,
+        source_version: record_opt_to_undefined(from_candid_opt_n17(value.source_version)),
+        reinvestment: value.reinvestment,
+        period_start_ns: value.period_start_ns,
+        consumption: value.consumption,
+        period_end_ns: value.period_end_ns,
+        source_record: record_opt_to_undefined(from_candid_opt_n19(value.source_record))
+    };
+}
+function from_candid_record_n46(value: {
     valuation: _CapitalValuation;
     organization_id: string;
 }): {
@@ -307,11 +622,11 @@ function from_candid_record_n12(value: {
     organization_id: string;
 } {
     return {
-        valuation: from_candid_CapitalValuation_n13(value.valuation),
+        valuation: from_candid_CapitalValuation_n47(value.valuation),
         organization_id: value.organization_id
     };
 }
-function from_candid_record_n14(value: {
+function from_candid_record_n48(value: {
     location_id: string;
     status: _CapitalRecordStatus;
     evidence_refs: Array<string>;
@@ -352,26 +667,26 @@ function from_candid_record_n14(value: {
 } {
     return {
         location_id: value.location_id,
-        status: from_candid_CapitalRecordStatus_n15(value.status),
+        status: from_candid_CapitalRecordStatus_n49(value.status),
         evidence_refs: value.evidence_refs,
         valuation_key: value.valuation_key,
         form: from_candid_CapitalForm_n16(value.form),
         unit: value.unit,
-        reviewed_by: record_opt_to_undefined(from_candid_opt_n17(value.reviewed_by)),
+        reviewed_by: record_opt_to_undefined(from_candid_opt_n19(value.reviewed_by)),
         updated_at_ns: value.updated_at_ns,
         created_by: value.created_by,
-        source_version: record_opt_to_undefined(from_candid_opt_n18(value.source_version)),
+        source_version: record_opt_to_undefined(from_candid_opt_n17(value.source_version)),
         created_at_ns: value.created_at_ns,
-        review_reason: record_opt_to_undefined(from_candid_opt_n17(value.review_reason)),
+        review_reason: record_opt_to_undefined(from_candid_opt_n19(value.review_reason)),
         period_start_ns: value.period_start_ns,
         total_value: value.total_value,
         period_end_ns: value.period_end_ns,
-        source_record: record_opt_to_undefined(from_candid_opt_n17(value.source_record)),
-        valuation_method: from_candid_ValuationMethod_n19(value.valuation_method),
+        source_record: record_opt_to_undefined(from_candid_opt_n19(value.source_record)),
+        valuation_method: from_candid_ValuationMethod_n50(value.valuation_method),
         quantity_scaled: value.quantity_scaled
     };
 }
-function from_candid_record_n25(value: {
+function from_candid_record_n56(value: {
     next_after_sequence: [] | [bigint];
     scanned: number;
     entries: Array<_FormsAuditEntry>;
@@ -381,25 +696,25 @@ function from_candid_record_n25(value: {
     entries: Array<FormsAuditEntry>;
 } {
     return {
-        next_after_sequence: record_opt_to_undefined(from_candid_opt_n26(value.next_after_sequence)),
+        next_after_sequence: record_opt_to_undefined(from_candid_opt_n57(value.next_after_sequence)),
         scanned: value.scanned,
         entries: value.entries
     };
 }
-function from_candid_variant_n10(value: {
-    Ok: _CapitalValuationRecord;
+function from_candid_variant_n11(value: {
+    Ok: _CapitalCapacityRecord;
 } | {
     Err: _FormsError;
 }): {
     __kind__: "Ok";
-    Ok: CapitalValuationRecord;
+    Ok: CapitalCapacityRecord;
 } | {
     __kind__: "Err";
     Err: FormsError;
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_CapitalValuationRecord_n11(value.Ok)
+        Ok: from_candid_CapitalCapacityRecord_n12(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FormsError_n3(value.Err)
@@ -424,39 +739,39 @@ function from_candid_variant_n2(value: {
         Err: from_candid_FormsError_n3(value.Err)
     } : value;
 }
-function from_candid_variant_n23(value: {
-    Ok: _FormsAuditPage;
+function from_candid_variant_n25(value: {
+    Ok: _CapitalCaptureRiskRecord;
 } | {
     Err: _FormsError;
 }): {
     __kind__: "Ok";
-    Ok: FormsAuditPage;
+    Ok: CapitalCaptureRiskRecord;
 } | {
     __kind__: "Err";
     Err: FormsError;
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_FormsAuditPage_n24(value.Ok)
+        Ok: from_candid_CapitalCaptureRiskRecord_n26(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FormsError_n3(value.Err)
     } : value;
 }
-function from_candid_variant_n29(value: {
-    Ok: Array<_CapitalValuationRecord>;
+function from_candid_variant_n35(value: {
+    Ok: _CapitalDiversionRecord;
 } | {
     Err: _FormsError;
 }): {
     __kind__: "Ok";
-    Ok: Array<CapitalValuationRecord>;
+    Ok: CapitalDiversionRecord;
 } | {
     __kind__: "Err";
     Err: FormsError;
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n30(value.Ok)
+        Ok: from_candid_CapitalDiversionRecord_n36(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FormsError_n3(value.Err)
@@ -513,10 +828,151 @@ function from_candid_variant_n4(value: {
         AnonymousCaller: value.AnonymousCaller
     } : value;
 }
-function from_candid_vec_n30(value: Array<_CapitalValuationRecord>): Array<CapitalValuationRecord> {
-    return value.map((x)=>from_candid_CapitalValuationRecord_n11(x));
+function from_candid_variant_n44(value: {
+    Ok: _CapitalValuationRecord;
+} | {
+    Err: _FormsError;
+}): {
+    __kind__: "Ok";
+    Ok: CapitalValuationRecord;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_CapitalValuationRecord_n45(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FormsError_n3(value.Err)
+    } : value;
 }
-function to_candid_CapitalForm_n7(value: CapitalForm): _CapitalForm {
+function from_candid_variant_n54(value: {
+    Ok: _FormsAuditPage;
+} | {
+    Err: _FormsError;
+}): {
+    __kind__: "Ok";
+    Ok: FormsAuditPage;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_FormsAuditPage_n55(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FormsError_n3(value.Err)
+    } : value;
+}
+function from_candid_variant_n60(value: {
+    Ok: Array<_CapitalCapacityRecord>;
+} | {
+    Err: _FormsError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<CapitalCapacityRecord>;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n61(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FormsError_n3(value.Err)
+    } : value;
+}
+function from_candid_variant_n63(value: {
+    Ok: Array<_CapitalCaptureRiskRecord>;
+} | {
+    Err: _FormsError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<CapitalCaptureRiskRecord>;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n64(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FormsError_n3(value.Err)
+    } : value;
+}
+function from_candid_variant_n66(value: {
+    Ok: Array<_CapitalDiversionRecord>;
+} | {
+    Err: _FormsError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<CapitalDiversionRecord>;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n67(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FormsError_n3(value.Err)
+    } : value;
+}
+function from_candid_variant_n69(value: {
+    Ok: Array<_CapitalValuationRecord>;
+} | {
+    Err: _FormsError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<CapitalValuationRecord>;
+} | {
+    __kind__: "Err";
+    Err: FormsError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n70(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FormsError_n3(value.Err)
+    } : value;
+}
+function from_candid_vec_n61(value: Array<_CapitalCapacityRecord>): Array<CapitalCapacityRecord> {
+    return value.map((x)=>from_candid_CapitalCapacityRecord_n12(x));
+}
+function from_candid_vec_n64(value: Array<_CapitalCaptureRiskRecord>): Array<CapitalCaptureRiskRecord> {
+    return value.map((x)=>from_candid_CapitalCaptureRiskRecord_n26(x));
+}
+function from_candid_vec_n67(value: Array<_CapitalDiversionRecord>): Array<CapitalDiversionRecord> {
+    return value.map((x)=>from_candid_CapitalDiversionRecord_n36(x));
+}
+function from_candid_vec_n70(value: Array<_CapitalValuationRecord>): Array<CapitalValuationRecord> {
+    return value.map((x)=>from_candid_CapitalValuationRecord_n45(x));
+}
+function to_candid_CapitalCapacityAssessmentInput_n5(value: CapitalCapacityAssessmentInput): _CapitalCapacityAssessmentInput {
+    return to_candid_record_n6(value);
+}
+function to_candid_CapitalCapacityAssessment_n7(value: CapitalCapacityAssessment): _CapitalCapacityAssessment {
+    return to_candid_record_n8(value);
+}
+function to_candid_CapitalCaptureRiskInput_n20(value: CapitalCaptureRiskInput): _CapitalCaptureRiskInput {
+    return to_candid_record_n21(value);
+}
+function to_candid_CapitalCaptureRisk_n22(value: CapitalCaptureRisk): _CapitalCaptureRisk {
+    return to_candid_record_n23(value);
+}
+function to_candid_CapitalDiversionObservationInput_n30(value: CapitalDiversionObservationInput): _CapitalDiversionObservationInput {
+    return to_candid_record_n31(value);
+}
+function to_candid_CapitalDiversionObservation_n32(value: CapitalDiversionObservation): _CapitalDiversionObservation {
+    return to_candid_record_n33(value);
+}
+function to_candid_CapitalForm_n9(value: CapitalForm): _CapitalForm {
     return value == CapitalForm.Cultural ? {
         Cultural: null
     } : value == CapitalForm.Social ? {
@@ -535,10 +991,10 @@ function to_candid_CapitalForm_n7(value: CapitalForm): _CapitalForm {
         Manufactured: null
     } : value;
 }
-function to_candid_CapitalValuationInput_n5(value: CapitalValuationInput): _CapitalValuationInput {
-    return to_candid_record_n6(value);
+function to_candid_CapitalValuationInput_n40(value: CapitalValuationInput): _CapitalValuationInput {
+    return to_candid_record_n41(value);
 }
-function to_candid_ValuationMethod_n8(value: ValuationMethod): _ValuationMethod {
+function to_candid_ValuationMethod_n42(value: ValuationMethod): _ValuationMethod {
     return value == ValuationMethod.IntegratedValuation ? {
         IntegratedValuation: null
     } : value == ValuationMethod.SocialCostOfCarbon ? {
@@ -557,16 +1013,109 @@ function to_candid_ValuationMethod_n8(value: ValuationMethod): _ValuationMethod 
         ReplacementCost: null
     } : value;
 }
-function to_candid_opt_n20(value: bigint | null): [] | [bigint] {
+function to_candid_opt_n51(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n21(value: number | null): [] | [number] {
+function to_candid_opt_n52(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n27(value: string | null): [] | [string] {
+function to_candid_opt_n58(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_record_n6(value: {
+function to_candid_record_n21(value: {
+    risk: CapitalCaptureRisk;
+    organization_id: string;
+}): {
+    risk: _CapitalCaptureRisk;
+    organization_id: string;
+} {
+    return {
+        risk: to_candid_CapitalCaptureRisk_n22(value.risk),
+        organization_id: value.organization_id
+    };
+}
+function to_candid_record_n23(value: {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: CapitalForm;
+    risk_key: string;
+    description: string;
+    source_version?: number;
+    level: string;
+    source_record?: string;
+}): {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: _CapitalForm;
+    risk_key: string;
+    description: string;
+    source_version: [] | [number];
+    level: string;
+    source_record: [] | [string];
+} {
+    return {
+        location_id: value.location_id,
+        evidence_refs: value.evidence_refs,
+        form: to_candid_CapitalForm_n9(value.form),
+        risk_key: value.risk_key,
+        description: value.description,
+        source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
+        level: value.level,
+        source_record: value.source_record ? candid_some(value.source_record) : candid_none()
+    };
+}
+function to_candid_record_n31(value: {
+    observation: CapitalDiversionObservation;
+    organization_id: string;
+}): {
+    observation: _CapitalDiversionObservation;
+    organization_id: string;
+} {
+    return {
+        observation: to_candid_CapitalDiversionObservation_n32(value.observation),
+        organization_id: value.organization_id
+    };
+}
+function to_candid_record_n33(value: {
+    location_id: string;
+    evidence_refs: Array<string>;
+    diversion_index_scaled?: bigint;
+    form: CapitalForm;
+    observation_key: string;
+    source_version?: number;
+    reinvestment: UsdCents;
+    period_start_ns: bigint;
+    consumption: UsdCents;
+    period_end_ns: bigint;
+    source_record?: string;
+}): {
+    location_id: string;
+    evidence_refs: Array<string>;
+    diversion_index_scaled: [] | [bigint];
+    form: _CapitalForm;
+    observation_key: string;
+    source_version: [] | [number];
+    reinvestment: _UsdCents;
+    period_start_ns: bigint;
+    consumption: _UsdCents;
+    period_end_ns: bigint;
+    source_record: [] | [string];
+} {
+    return {
+        location_id: value.location_id,
+        evidence_refs: value.evidence_refs,
+        diversion_index_scaled: value.diversion_index_scaled ? candid_some(value.diversion_index_scaled) : candid_none(),
+        form: to_candid_CapitalForm_n9(value.form),
+        observation_key: value.observation_key,
+        source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
+        reinvestment: value.reinvestment,
+        period_start_ns: value.period_start_ns,
+        consumption: value.consumption,
+        period_end_ns: value.period_end_ns,
+        source_record: value.source_record ? candid_some(value.source_record) : candid_none()
+    };
+}
+function to_candid_record_n41(value: {
     location_id: string;
     evidence_refs: Array<string>;
     valuation_key: string;
@@ -599,7 +1148,7 @@ function to_candid_record_n6(value: {
         location_id: value.location_id,
         evidence_refs: value.evidence_refs,
         valuation_key: value.valuation_key,
-        form: to_candid_CapitalForm_n7(value.form),
+        form: to_candid_CapitalForm_n9(value.form),
         unit: value.unit,
         source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
         period_start_ns: value.period_start_ns,
@@ -607,8 +1156,59 @@ function to_candid_record_n6(value: {
         total_value: value.total_value,
         period_end_ns: value.period_end_ns,
         source_record: value.source_record ? candid_some(value.source_record) : candid_none(),
-        valuation_method: to_candid_ValuationMethod_n8(value.valuation_method),
+        valuation_method: to_candid_ValuationMethod_n42(value.valuation_method),
         quantity_scaled: value.quantity_scaled
+    };
+}
+function to_candid_record_n6(value: {
+    assessment: CapitalCapacityAssessment;
+    organization_id: string;
+}): {
+    assessment: _CapitalCapacityAssessment;
+    organization_id: string;
+} {
+    return {
+        assessment: to_candid_CapitalCapacityAssessment_n7(value.assessment),
+        organization_id: value.organization_id
+    };
+}
+function to_candid_record_n8(value: {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: CapitalForm;
+    output_capacity_scaled: bigint;
+    assessment_key: string;
+    source_version?: number;
+    stock_scaled: bigint;
+    period_start_ns: bigint;
+    mobilization_pct_scaled?: bigint;
+    period_end_ns: bigint;
+    source_record?: string;
+}): {
+    location_id: string;
+    evidence_refs: Array<string>;
+    form: _CapitalForm;
+    output_capacity_scaled: bigint;
+    assessment_key: string;
+    source_version: [] | [number];
+    stock_scaled: bigint;
+    period_start_ns: bigint;
+    mobilization_pct_scaled: [] | [bigint];
+    period_end_ns: bigint;
+    source_record: [] | [string];
+} {
+    return {
+        location_id: value.location_id,
+        evidence_refs: value.evidence_refs,
+        form: to_candid_CapitalForm_n9(value.form),
+        output_capacity_scaled: value.output_capacity_scaled,
+        assessment_key: value.assessment_key,
+        source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
+        stock_scaled: value.stock_scaled,
+        period_start_ns: value.period_start_ns,
+        mobilization_pct_scaled: value.mobilization_pct_scaled ? candid_some(value.mobilization_pct_scaled) : candid_none(),
+        period_end_ns: value.period_end_ns,
+        source_record: value.source_record ? candid_some(value.source_record) : candid_none()
     };
 }
 export interface CreateActorOptions {
