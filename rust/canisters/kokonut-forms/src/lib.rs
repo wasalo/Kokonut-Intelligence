@@ -138,6 +138,35 @@ struct CapitalCaptureRiskReceipt {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ValuationStatusCounts {
+    pub draft: u32,
+    pub verified: u32,
+    pub published: u32,
+    pub rejected: u32,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FormValuationSummary {
+    pub form: CapitalForm,
+    pub key: String,
+    pub name: String,
+    pub sort_order: u8,
+    pub total: u32,
+    pub status: ValuationStatusCounts,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalValuationReportPage {
+    pub organization_id: String,
+    pub location_id: String,
+    pub entries: Vec<CapitalValuationRecord>,
+    pub forms: Vec<FormValuationSummary>,
+    pub status: ValuationStatusCounts,
+    pub next_after_valuation_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct CapitalValuationTransitionInput {
     pub organization_id: String,
     pub location_id: String,
@@ -1012,6 +1041,109 @@ async fn forms_list_capture_risks(
     CAPTURE_RISKS.with(|map| {
         let map = map.borrow();
         list_records(&map, &prefix, after_key, limit)
+    })
+}
+
+fn count_statuses(
+    entries: &[CapitalValuationRecord],
+    form: Option<CapitalForm>,
+) -> ValuationStatusCounts {
+    let mut counts = ValuationStatusCounts {
+        draft: 0,
+        verified: 0,
+        published: 0,
+        rejected: 0,
+    };
+    for record in entries {
+        if form.is_some_and(|form| record.valuation.form != form) {
+            continue;
+        }
+        match record.valuation.status {
+            CapitalRecordStatus::Draft => counts.draft += 1,
+            CapitalRecordStatus::Verified => counts.verified += 1,
+            CapitalRecordStatus::Published => counts.published += 1,
+            CapitalRecordStatus::Rejected => counts.rejected += 1,
+        }
+    }
+    counts
+}
+
+#[update]
+async fn forms_valuation_report(
+    organization_id: String,
+    location_id: String,
+    after_valuation_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<CapitalValuationReportPage> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_valuation_key = after_valuation_key
+        .map(|key| checked_id(&key, "after_valuation_key"))
+        .transpose()?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = format!("{VALUATION_PREFIX}{organization_id}:{location_id}:");
+    let start = match after_valuation_key.as_deref() {
+        Some(key) => {
+            RangeBound::Excluded(valuation_storage_key(&organization_id, &location_id, key))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = VALUATIONS.with(|valuations| {
+        let valuations = valuations.borrow();
+        valuations
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<CapitalValuationRecord>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_valuation_key = if has_more {
+        entries
+            .last()
+            .map(|record| record.valuation.valuation_key.clone())
+    } else {
+        None
+    };
+    let status = count_statuses(&entries, None);
+    let forms = CapitalForm::ALL
+        .into_iter()
+        .map(|form| {
+            let status = count_statuses(&entries, Some(form));
+            let total = status.draft + status.verified + status.published + status.rejected;
+            let definition = CapitalFormDefinition::from(form);
+            FormValuationSummary {
+                form,
+                key: definition.key,
+                name: definition.name,
+                sort_order: definition.sort_order,
+                total,
+                status,
+            }
+        })
+        .collect();
+    Ok(CapitalValuationReportPage {
+        organization_id,
+        location_id,
+        entries,
+        forms,
+        status,
+        next_after_valuation_key,
+        scanned,
     })
 }
 

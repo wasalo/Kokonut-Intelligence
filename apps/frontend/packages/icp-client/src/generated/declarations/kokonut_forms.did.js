@@ -210,6 +210,33 @@ export const idlFactory = ({ IDL }) => {
     'current_record_version' : IDL.Nat16,
     'first_supported_version' : IDL.Nat16,
   });
+  const ValuationStatusCounts = IDL.Record({
+    'verified' : IDL.Nat32,
+    'published' : IDL.Nat32,
+    'rejected' : IDL.Nat32,
+    'draft' : IDL.Nat32,
+  });
+  const FormValuationSummary = IDL.Record({
+    'key' : IDL.Text,
+    'status' : ValuationStatusCounts,
+    'total' : IDL.Nat32,
+    'form' : CapitalForm,
+    'name' : IDL.Text,
+    'sort_order' : IDL.Nat8,
+  });
+  const CapitalValuationReportPage = IDL.Record({
+    'location_id' : IDL.Text,
+    'forms' : IDL.Vec(FormValuationSummary),
+    'status' : ValuationStatusCounts,
+    'next_after_valuation_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(CapitalValuationRecord),
+    'organization_id' : IDL.Text,
+  });
+  const ResultCapitalValuationReportPage = IDL.Variant({
+    'Ok' : CapitalValuationReportPage,
+    'Err' : FormsError,
+  });
 
   return IDL.Service({
     'forms_configure_core_canister' : IDL.Func(
@@ -289,6 +316,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'forms_storage_state' : IDL.Func([], [StorageState], ['query']),
+    'forms_valuation_report' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultCapitalValuationReportPage],
+        [],
+      ),
     'forms_verify_valuation' : IDL.Func(
         [CapitalValuationTransitionInput, IDL.Text],
         [ResultCapitalValuationRecord],

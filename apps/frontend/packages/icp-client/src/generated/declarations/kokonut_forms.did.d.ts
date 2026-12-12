@@ -126,11 +126,28 @@ export interface CapitalValuationRecord {
   'valuation' : CapitalValuation,
   'organization_id' : string,
 }
+export interface CapitalValuationReportPage {
+  'location_id' : string,
+  'forms' : Array<FormValuationSummary>,
+  'status' : ValuationStatusCounts,
+  'next_after_valuation_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<CapitalValuationRecord>,
+  'organization_id' : string,
+}
 export interface CapitalValuationTransitionInput {
   'location_id' : string,
   'valuation_key' : string,
   'organization_id' : string,
   'reason' : string,
+}
+export interface FormValuationSummary {
+  'key' : string,
+  'status' : ValuationStatusCounts,
+  'total' : number,
+  'form' : CapitalForm,
+  'name' : string,
+  'sort_order' : number,
 }
 export interface FormsAuditEntry {
   'action' : string,
@@ -176,6 +193,10 @@ export type ResultCapitalValuationList = {
   { 'Err' : FormsError };
 export type ResultCapitalValuationRecord = { 'Ok' : CapitalValuationRecord } |
   { 'Err' : FormsError };
+export type ResultCapitalValuationReportPage = {
+    'Ok' : CapitalValuationReportPage
+  } |
+  { 'Err' : FormsError };
 export type ResultFormsAuditPage = { 'Ok' : FormsAuditPage } |
   { 'Err' : FormsError };
 export type ResultPrincipal = { 'Ok' : Principal } |
@@ -193,6 +214,12 @@ export type ValuationMethod = { 'IntegratedValuation' : null } |
   { 'BenefitTransfer' : null } |
   { 'Other' : null } |
   { 'ReplacementCost' : null };
+export interface ValuationStatusCounts {
+  'verified' : number,
+  'published' : number,
+  'rejected' : number,
+  'draft' : number,
+}
 export interface _SERVICE {
   'forms_configure_core_canister' : ActorMethod<[Principal], ResultPrincipal>,
   'forms_core_canister' : ActorMethod<[], ResultPrincipal>,
@@ -250,6 +277,10 @@ export interface _SERVICE {
     ResultCapitalValuationRecord
   >,
   'forms_storage_state' : ActorMethod<[], StorageState>,
+  'forms_valuation_report' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultCapitalValuationReportPage
+  >,
   'forms_verify_valuation' : ActorMethod<
     [CapitalValuationTransitionInput, string],
     ResultCapitalValuationRecord

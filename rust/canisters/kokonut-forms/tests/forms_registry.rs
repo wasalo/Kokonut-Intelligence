@@ -12,8 +12,8 @@ use kokonut_forms_canister::{
     CapitalCaptureRisk, CapitalCaptureRiskInput, CapitalCaptureRiskRecord,
     CapitalDiversionObservation, CapitalDiversionObservationInput, CapitalDiversionRecord,
     CapitalForm, CapitalFormDefinition, CapitalRecordStatus, CapitalValuationInput,
-    CapitalValuationRecord, CapitalValuationTransitionInput, FormsAuditPage, FormsError, UsdCents,
-    ValuationMethod,
+    CapitalValuationRecord, CapitalValuationReportPage, CapitalValuationTransitionInput,
+    FormsAuditPage, FormsError, UsdCents, ValuationMethod,
 };
 use kokonut_identity::MembershipRole;
 use pocket_ic::{PocketIc, PocketIcBuilder};
@@ -1039,4 +1039,99 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
             "missing {action} audit"
         );
     }
+
+    // Bounded report page: counts are for the returned page only, not a
+    // global total or a financial aggregation.
+    let report = update::<ApiResult<CapitalValuationReportPage>>(
+        &pic,
+        forms,
+        member,
+        "forms_valuation_report",
+        encode_args((
+            organization.id.clone(),
+            location.id.clone(),
+            None::<String>,
+            Some(10u16),
+        ))
+        .unwrap(),
+    )
+    .expect("member reads valuation report");
+    assert_eq!(report.entries.len(), 3);
+    assert_eq!(report.scanned, 3);
+    assert_eq!(report.next_after_valuation_key, None);
+    assert_eq!(report.status.draft, 1);
+    assert_eq!(report.status.verified, 0);
+    assert_eq!(report.status.published, 2);
+    assert_eq!(report.status.rejected, 0);
+    let natural = report
+        .forms
+        .iter()
+        .find(|summary| summary.form == CapitalForm::Natural)
+        .expect("natural summary");
+    assert_eq!(natural.total, 3);
+    assert_eq!(natural.status.draft, 1);
+    assert_eq!(natural.status.published, 2);
+    let spiritual = report
+        .forms
+        .iter()
+        .find(|summary| summary.form == CapitalForm::Spiritual)
+        .expect("spiritual summary");
+    assert_eq!(spiritual.total, 0);
+
+    let first_page = update::<ApiResult<CapitalValuationReportPage>>(
+        &pic,
+        forms,
+        member,
+        "forms_valuation_report",
+        encode_args((
+            organization.id.clone(),
+            location.id.clone(),
+            None::<String>,
+            Some(1u16),
+        ))
+        .unwrap(),
+    )
+    .expect("first report page");
+    assert_eq!(first_page.entries.len(), 1);
+    assert_eq!(
+        first_page.next_after_valuation_key.as_deref(),
+        Some("valuation-1")
+    );
+    assert_eq!(first_page.status.draft, 1);
+    let second_page = update::<ApiResult<CapitalValuationReportPage>>(
+        &pic,
+        forms,
+        member,
+        "forms_valuation_report",
+        encode_args((
+            organization.id.clone(),
+            location.id.clone(),
+            Some("valuation-1".to_owned()),
+            Some(1u16),
+        ))
+        .unwrap(),
+    )
+    .expect("second report page");
+    assert_eq!(second_page.entries.len(), 1);
+    assert_eq!(
+        second_page.next_after_valuation_key.as_deref(),
+        Some("valuation-2")
+    );
+    assert_eq!(second_page.status.published, 1);
+    assert!(matches!(
+        update::<ApiResult<CapitalValuationReportPage>>(
+            &pic,
+            forms,
+            outsider,
+            "forms_valuation_report",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(10u16)
+            ))
+            .unwrap(),
+        ),
+        Err(FormsError::NotFound)
+    ));
 }
