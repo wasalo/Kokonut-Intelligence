@@ -17,6 +17,7 @@ kokonut-policy = { path = "../../crates/kokonut-policy" }
 kokonut-storage = { path = "../../crates/kokonut-storage" }
 kokonut-true-cost = { path = "../../crates/kokonut-true-cost" }
 serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 pocket-ic = "=16.1.0"

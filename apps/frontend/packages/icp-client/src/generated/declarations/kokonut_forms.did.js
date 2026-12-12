@@ -104,6 +104,33 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : CapitalDiversionRecord,
     'Err' : FormsError,
   });
+  const FormsExportInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'manifest_key' : IDL.Text,
+    'limit' : IDL.Opt(IDL.Nat16),
+    'organization_id' : IDL.Text,
+    'after_valuation_key' : IDL.Opt(IDL.Text),
+  });
+  const FormsExportManifest = IDL.Record({
+    'location_id' : IDL.Text,
+    'next_after_valuation_key' : IDL.Opt(IDL.Text),
+    'manifest_key' : IDL.Text,
+    'first_valuation_key' : IDL.Opt(IDL.Text),
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'content_digest' : IDL.Text,
+    'last_valuation_key' : IDL.Opt(IDL.Text),
+    'record_count' : IDL.Nat32,
+  });
+  const FormsExportPage = IDL.Record({
+    'manifest' : FormsExportManifest,
+    'payload' : IDL.Text,
+  });
+  const ResultFormsExportPage = IDL.Variant({
+    'Ok' : FormsExportPage,
+    'Err' : FormsError,
+  });
   const ValuationMethod = IDL.Variant({
     'IntegratedValuation' : IDL.Null,
     'SocialCostOfCarbon' : IDL.Null,
@@ -196,6 +223,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(CapitalDiversionRecord),
     'Err' : FormsError,
   });
+  const ResultFormsExportManifestList = IDL.Variant({
+    'Ok' : IDL.Vec(FormsExportManifest),
+    'Err' : FormsError,
+  });
   const ResultCapitalValuationList = IDL.Variant({
     'Ok' : IDL.Vec(CapitalValuationRecord),
     'Err' : FormsError,
@@ -260,6 +291,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultCapitalDiversionRecord],
         [],
       ),
+    'forms_create_export_manifest' : IDL.Func(
+        [FormsExportInput, IDL.Text],
+        [ResultFormsExportPage],
+        [],
+      ),
     'forms_create_valuation' : IDL.Func(
         [CapitalValuationInput, IDL.Text],
         [ResultCapitalValuationRecord],
@@ -293,6 +329,11 @@ export const idlFactory = ({ IDL }) => {
     'forms_list_diversion_observations' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultCapitalDiversionList],
+        [],
+      ),
+    'forms_list_export_manifests' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultFormsExportManifestList],
         [],
       ),
     'forms_list_valuations' : IDL.Func(

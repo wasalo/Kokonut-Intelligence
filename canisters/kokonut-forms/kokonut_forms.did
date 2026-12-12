@@ -138,6 +138,34 @@ type ResultCapitalDiversionRecord = variant { Ok : CapitalDiversionRecord; Err :
 type ResultCapitalDiversionList = variant { Ok : vec CapitalDiversionRecord; Err : FormsError };
 type ResultCapitalCaptureRiskRecord = variant { Ok : CapitalCaptureRiskRecord; Err : FormsError };
 type ResultCapitalCaptureRiskList = variant { Ok : vec CapitalCaptureRiskRecord; Err : FormsError };
+type FormsExportInput = record {
+  manifest_key : text;
+  organization_id : text;
+  location_id : text;
+  after_valuation_key : opt text;
+  limit : opt nat16;
+};
+type FormsExportManifest = record {
+  manifest_key : text;
+  organization_id : text;
+  location_id : text;
+  record_count : nat32;
+  first_valuation_key : opt text;
+  last_valuation_key : opt text;
+  next_after_valuation_key : opt text;
+  content_digest : text;
+  created_by : principal;
+  created_at_ns : nat64;
+};
+type FormsExportPage = record {
+  manifest : FormsExportManifest;
+  payload : text;
+};
+type ResultFormsExportPage = variant { Ok : FormsExportPage; Err : FormsError };
+type ResultFormsExportManifestList = variant {
+  Ok : vec FormsExportManifest;
+  Err : FormsError;
+};
 type ValuationStatusCounts = record {
   draft : nat32;
   verified : nat32;
@@ -210,6 +238,8 @@ service : {
   forms_rework_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
   forms_publish_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
   forms_valuation_report : (text, text, opt text, opt nat16) -> (ResultCapitalValuationReportPage);
+  forms_create_export_manifest : (FormsExportInput, text) -> (ResultFormsExportPage);
+  forms_list_export_manifests : (text, text, opt text, opt nat16) -> (ResultFormsExportManifestList);
   forms_create_capacity_assessment : (CapitalCapacityAssessmentInput, text) -> (ResultCapitalCapacityRecord);
   forms_list_capacity_assessments : (text, text, opt text, opt nat16) -> (ResultCapitalCapacityList);
   forms_create_diversion_observation : (CapitalDiversionObservationInput, text) -> (ResultCapitalDiversionRecord);

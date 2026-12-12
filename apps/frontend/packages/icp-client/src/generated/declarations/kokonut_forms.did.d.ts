@@ -167,6 +167,29 @@ export type FormsError = { 'InvalidInput' : string } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+export interface FormsExportInput {
+  'location_id' : string,
+  'manifest_key' : string,
+  'limit' : [] | [number],
+  'organization_id' : string,
+  'after_valuation_key' : [] | [string],
+}
+export interface FormsExportManifest {
+  'location_id' : string,
+  'next_after_valuation_key' : [] | [string],
+  'manifest_key' : string,
+  'first_valuation_key' : [] | [string],
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'organization_id' : string,
+  'content_digest' : string,
+  'last_valuation_key' : [] | [string],
+  'record_count' : number,
+}
+export interface FormsExportPage {
+  'manifest' : FormsExportManifest,
+  'payload' : string,
+}
 export type ResultCapitalCapacityList = {
     'Ok' : Array<CapitalCapacityRecord>
   } |
@@ -198,6 +221,12 @@ export type ResultCapitalValuationReportPage = {
   } |
   { 'Err' : FormsError };
 export type ResultFormsAuditPage = { 'Ok' : FormsAuditPage } |
+  { 'Err' : FormsError };
+export type ResultFormsExportManifestList = {
+    'Ok' : Array<FormsExportManifest>
+  } |
+  { 'Err' : FormsError };
+export type ResultFormsExportPage = { 'Ok' : FormsExportPage } |
   { 'Err' : FormsError };
 export type ResultPrincipal = { 'Ok' : Principal } |
   { 'Err' : FormsError };
@@ -235,6 +264,10 @@ export interface _SERVICE {
     [CapitalDiversionObservationInput, string],
     ResultCapitalDiversionRecord
   >,
+  'forms_create_export_manifest' : ActorMethod<
+    [FormsExportInput, string],
+    ResultFormsExportPage
+  >,
   'forms_create_valuation' : ActorMethod<
     [CapitalValuationInput, string],
     ResultCapitalValuationRecord
@@ -259,6 +292,10 @@ export interface _SERVICE {
   'forms_list_diversion_observations' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
     ResultCapitalDiversionList
+  >,
+  'forms_list_export_manifests' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultFormsExportManifestList
   >,
   'forms_list_valuations' : ActorMethod<
     [string, string, [] | [string], [] | [number]],

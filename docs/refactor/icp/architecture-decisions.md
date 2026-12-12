@@ -114,7 +114,7 @@ Forms canister as the only caller allowed to request a principal's role for a
 validated organization/location. Forms writes only in the authorization
 callback and must re-check after asynchronous boundaries rather than treating
 a role as a permanent grant. The Forms registry manifest artifact is
-**890.8 KiB**. Core stable ID **57** is reserved and must not be reused. Each
+**959.2 KiB**. Core stable ID **57** is reserved and must not be reused. Each
 canister keeps independent stable IDs, artifact budgets, upgrade evidence, and
 owner-gated deployment.
 

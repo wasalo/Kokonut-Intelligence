@@ -13,7 +13,8 @@ use kokonut_forms_canister::{
     CapitalDiversionObservation, CapitalDiversionObservationInput, CapitalDiversionRecord,
     CapitalForm, CapitalFormDefinition, CapitalRecordStatus, CapitalValuationInput,
     CapitalValuationRecord, CapitalValuationReportPage, CapitalValuationTransitionInput,
-    FormsAuditPage, FormsError, UsdCents, ValuationMethod,
+    FormsAuditPage, FormsError, FormsExportInput, FormsExportManifest, FormsExportPage, UsdCents,
+    ValuationMethod,
 };
 use kokonut_identity::MembershipRole;
 use pocket_ic::{PocketIc, PocketIcBuilder};
@@ -1134,4 +1135,115 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
         ),
         Err(FormsError::NotFound)
     ));
+
+    // Bounded JSON export: the manifest digest covers the exact returned
+    // payload, and replay/upgrade return the same payload and manifest.
+    let export_input = FormsExportInput {
+        manifest_key: "export-1".to_owned(),
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        after_valuation_key: None,
+        limit: Some(10),
+    };
+    let export = update::<ApiResult<FormsExportPage>>(
+        &pic,
+        forms,
+        member,
+        "forms_create_export_manifest",
+        encode_args((export_input.clone(), "export-key-1".to_owned())).unwrap(),
+    )
+    .expect("member exports valuations");
+    assert_eq!(export.manifest.record_count, 3);
+    assert_eq!(
+        export.manifest.content_digest,
+        kokonut_identity::observation::sha256_hex(export.payload.as_bytes())
+    );
+    assert!(export.payload.contains("valuation-1"));
+    assert!(export.payload.contains("valuation-2"));
+    assert!(export.payload.contains("valuation-3"));
+    assert_eq!(
+        update::<ApiResult<FormsExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_export_manifest",
+            encode_args((export_input.clone(), "export-key-1".to_owned())).unwrap(),
+        )
+        .expect("export replay"),
+        export
+    );
+    let mut changed_export = export_input.clone();
+    changed_export.limit = Some(2);
+    assert!(matches!(
+        update::<ApiResult<FormsExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_export_manifest",
+            encode_args((changed_export, "export-key-1".to_owned())).unwrap(),
+        ),
+        Err(FormsError::IdempotencyConflict)
+    ));
+    assert!(matches!(
+        update::<ApiResult<FormsExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_export_manifest",
+            encode_args((export_input.clone(), "export-key-other".to_owned())).unwrap(),
+        ),
+        Err(FormsError::AlreadyExists)
+    ));
+    assert_eq!(
+        update::<ApiResult<Vec<FormsExportManifest>>>(
+            &pic,
+            forms,
+            member,
+            "forms_list_export_manifests",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(10u16)
+            ))
+            .unwrap(),
+        )
+        .expect("member lists export manifests"),
+        vec![export.manifest.clone()]
+    );
+    assert!(matches!(
+        update::<ApiResult<Vec<FormsExportManifest>>>(
+            &pic,
+            forms,
+            outsider,
+            "forms_list_export_manifests",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(10u16)
+            ))
+            .unwrap(),
+        ),
+        Err(FormsError::NotFound)
+    ));
+
+    pic.upgrade_canister(
+        forms,
+        wasm_from("KOKONUT_FORMS_WASM", "kokonut_forms_canister.wasm"),
+        encode_args(()).unwrap(),
+        Some(successor),
+    )
+    .expect("forms upgrade after export");
+    assert_eq!(
+        update::<ApiResult<FormsExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_export_manifest",
+            encode_args((export_input, "export-key-1".to_owned())).unwrap(),
+        )
+        .expect("export replay after upgrade"),
+        export
+    );
 }

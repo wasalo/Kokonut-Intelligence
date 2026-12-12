@@ -1886,6 +1886,7 @@ dependencies = [
  "kokonut-true-cost",
  "pocket-ic",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

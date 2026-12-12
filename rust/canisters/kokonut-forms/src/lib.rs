@@ -26,6 +26,7 @@ pub use kokonut_forms::{
     CapitalCapacityAssessment, CapitalCaptureRisk, CapitalDiversionObservation, CapitalForm,
     CapitalFormDefinition, CapitalRecordStatus, CapitalValuation,
 };
+use kokonut_identity::observation::sha256_hex;
 use kokonut_identity::MembershipRole;
 use kokonut_policy::{role_grants, Capability};
 use kokonut_storage::{decode_current, encode, CURRENT_RECORD_VERSION, FIRST_SUPPORTED_VERSION};
@@ -46,6 +47,7 @@ mod memory_id {
     pub const CAPACITY_ASSESSMENTS: u8 = 5;
     pub const DIVERSION_OBSERVATIONS: u8 = 6;
     pub const CAPTURE_RISKS: u8 = 7;
+    pub const EXPORT_MANIFESTS: u8 = 8;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -135,6 +137,41 @@ struct CapitalDiversionReceipt {
 struct CapitalCaptureRiskReceipt {
     input: CapitalCaptureRiskInput,
     result: CapitalCaptureRiskRecord,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FormsExportInput {
+    pub manifest_key: String,
+    pub organization_id: String,
+    pub location_id: String,
+    pub after_valuation_key: Option<String>,
+    pub limit: Option<u16>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FormsExportManifest {
+    pub manifest_key: String,
+    pub organization_id: String,
+    pub location_id: String,
+    pub record_count: u32,
+    pub first_valuation_key: Option<String>,
+    pub last_valuation_key: Option<String>,
+    pub next_after_valuation_key: Option<String>,
+    pub content_digest: String,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FormsExportPage {
+    pub manifest: FormsExportManifest,
+    pub payload: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct FormsExportReceipt {
+    input: FormsExportInput,
+    result: FormsExportPage,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -298,6 +335,9 @@ thread_local! {
     static CAPTURE_RISKS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::CAPTURE_RISKS))))
     );
+    static EXPORT_MANIFESTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::EXPORT_MANIFESTS))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -350,6 +390,10 @@ fn checked_id(value: &str, field: &str) -> ApiResult<String> {
 
 fn valuation_storage_key(organization_id: &str, location_id: &str, valuation_key: &str) -> String {
     format!("{VALUATION_PREFIX}{organization_id}:{location_id}:{valuation_key}")
+}
+
+fn export_storage_key(organization_id: &str, location_id: &str, manifest_key: &str) -> String {
+    format!("export:{organization_id}:{location_id}:{manifest_key}")
 }
 
 fn assessment_storage_key(organization_id: &str, location_id: &str, key: &str) -> String {
@@ -1145,6 +1189,157 @@ async fn forms_valuation_report(
         next_after_valuation_key,
         scanned,
     })
+}
+
+#[update]
+async fn forms_create_export_manifest(
+    input: FormsExportInput,
+    idempotency_key: String,
+) -> ApiResult<FormsExportPage> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let limit = resolve_page_limit(input.limit)?;
+    let input = FormsExportInput {
+        manifest_key: checked_id(&input.manifest_key, "manifest_key")?,
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+        after_valuation_key: input
+            .after_valuation_key
+            .map(|key| checked_id(&key, "after_valuation_key"))
+            .transpose()?,
+        limit: Some(limit as u16),
+    };
+    let receipt_key = receipt_key("forms_create_export_manifest", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FormsExportReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(FormsError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = format!(
+        "{VALUATION_PREFIX}{}:{}:",
+        input.organization_id, input.location_id
+    );
+    let start = match input.after_valuation_key.as_deref() {
+        Some(key) => RangeBound::Excluded(valuation_storage_key(
+            &input.organization_id,
+            &input.location_id,
+            key,
+        )),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = VALUATIONS.with(|valuations| {
+        let valuations = valuations.borrow();
+        valuations
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<CapitalValuationRecord>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let first_valuation_key = entries
+        .first()
+        .map(|record| record.valuation.valuation_key.clone());
+    let last_valuation_key = entries
+        .last()
+        .map(|record| record.valuation.valuation_key.clone());
+    let next_after_valuation_key = if has_more {
+        last_valuation_key.clone()
+    } else {
+        None
+    };
+    let payload = serde_json::to_string(&entries)
+        .map_err(|_| FormsError::InvalidInput("export payload encoding failed".to_owned()))?;
+    let manifest = FormsExportManifest {
+        manifest_key: input.manifest_key.clone(),
+        organization_id: input.organization_id.clone(),
+        location_id: input.location_id.clone(),
+        record_count: entries.len() as u32,
+        first_valuation_key,
+        last_valuation_key,
+        next_after_valuation_key,
+        content_digest: sha256_hex(payload.as_bytes()),
+        created_by: caller,
+        created_at_ns: api::time(),
+    };
+    let result = FormsExportPage { manifest, payload };
+    let key = export_storage_key(
+        &input.organization_id,
+        &input.location_id,
+        &input.manifest_key,
+    );
+    if EXPORT_MANIFESTS.with(|manifests| manifests.borrow().contains_key(&key)) {
+        return Err(FormsError::AlreadyExists);
+    }
+    let receipt = FormsExportReceipt {
+        input,
+        result: result.clone(),
+    };
+    let bytes = encode_record(&result)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    EXPORT_MANIFESTS.with(|manifests| {
+        manifests.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "forms_export_manifest_created",
+        &format!(
+            "export:{}:{}",
+            result.manifest.organization_id, result.manifest.manifest_key
+        ),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[update]
+async fn forms_list_export_manifests(
+    organization_id: String,
+    location_id: String,
+    after_manifest_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<FormsExportManifest>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_manifest_key = after_manifest_key
+        .map(|key| checked_id(&key, "after_manifest_key"))
+        .transpose()?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = format!("export:{organization_id}:{location_id}:");
+    let after_key =
+        after_manifest_key.map(|key| export_storage_key(&organization_id, &location_id, &key));
+    let pages = EXPORT_MANIFESTS.with(|map| {
+        let map = map.borrow();
+        list_records::<FormsExportPage>(&map, &prefix, after_key, limit)
+    })?;
+    Ok(pages.into_iter().map(|page| page.manifest).collect())
 }
 
 #[query]

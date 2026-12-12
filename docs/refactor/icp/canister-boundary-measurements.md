@@ -90,7 +90,7 @@ justify a split by themselves.
   Forms canister is the only caller allowed to request a principal's role for a
   validated organization/location; it writes only in the authorization callback
   and has no second membership authority. The Forms registry manifest artifact
-  is **890.8 KiB**.
+  is **959.2 KiB**.
 - This is a measured resource/ownership boundary, not a cosmetic split. Each
   new canister keeps its own stable IDs, tests, artifact budget, upgrade
   evidence, and owner-gated deployment.
