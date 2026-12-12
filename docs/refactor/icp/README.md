@@ -322,7 +322,8 @@ production thresholds, or SLA.**
 canister + canonical dictionary + valuation registry/lifecycle + capacity,
 diversion, capture-risk, bounded page reporting, and JSON export manifests with
 core-delegated organization/location authorization, idempotency, audit,
-paging, and upgrade tests. **No frontend or production.**
+paging, upgrade tests, and a `/ops/forms` control-plane route. **No
+production.**
 
 ## Canister boundary measurements
 

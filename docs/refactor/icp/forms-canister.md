@@ -3,11 +3,11 @@
 **Status:** `kokonut_forms` canister scaffold + canonical dictionary +
 valuation registry and human-gated lifecycle + capacity assessments,
 diversion observations, capture-risk records + PocketIC tests.
-**Frontend, production, and owner acceptance are separate increments.**
-Reporting is a bounded page summary, not a global total or financial
-aggregation. Export manifests bind the exact JSON payload returned to the
-caller. No credit, reward, token, payment, external provider, or production
-claim.
+**Production and owner acceptance are separate increments.** The control
+plane now has a Forms route; reporting is a bounded page summary, not a global
+total or financial aggregation. Export manifests bind the exact JSON payload
+returned to the caller. No credit, reward, token, payment, external provider,
+or production claim.
 
 ## Boundary and authority
 
@@ -69,6 +69,18 @@ state migration is claimed.
 - `forms_list_audit(after_sequence, limit)`: controller-only Forms audit.
 - `forms_storage_state()`: record version bounds.
 
+## Control-plane route
+
+- `/ops/forms` is registered in General Operations.
+- `VITE_KOKONUT_FORMS_CANISTER_ID` configures the Forms canister. The page
+  reuses the authenticated core agent for the Forms actor; there is no second
+  identity or session.
+- The screen lists the canonical forms, creates draft valuations, applies
+  verify/reject/rework/publish actions, and shows a bounded report page.
+- `formsData.test.ts` covers the typed data layer and route registration;
+  `npm run typecheck`, `lint`, `test`, and the control-plane build gate the
+  frontend slice. Browser screenshot verification is not claimed here.
+
 ## Evidence
 
 - Manifest artifacts: `kokonut_forms` **959.2 KiB**, `kokonut_ops` **573.8 KiB**,
@@ -87,11 +99,12 @@ state migration is claimed.
 
 ## Not claimed
 
-- No frontend or production acceptance. Reporting counts are page-scoped; no
-  global totals, financial aggregation, or impact formula is claimed. Export
-  payloads are JSON text bounded by the record size limit, not binary media or
-  an external file. Verification/publication are human-gated and are not
-  performed by an agent.
+- No production acceptance. Reporting counts are page-scoped; no global
+  totals, financial aggregation, or impact formula is claimed. Export payloads
+  are JSON text bounded by the record size limit, not binary media or an
+  external file. Verification/publication are human-gated and are not
+  performed by an agent. Browser screenshots are not claimed for this
+  increment.
 - No local membership, organization, or location authority. If core delegation
   fails, Forms returns `NotFound` and writes nothing.
 - No cross-canister atomicity or permanent authorization guarantee. Role

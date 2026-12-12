@@ -13,6 +13,7 @@ import { OrganizationAdminPage } from "./OrganizationAdminPage";
 import { GovernanceScreen } from "./GovernanceScreen";
 import { AgentScreen } from "./AgentScreen";
 import { FarmOperationsScreen } from "./FarmOperationsScreen";
+import { FormsPage } from "./FormsPage";
 import "./app.css";
 
 const navigation: NavigationItem[] = [
@@ -31,6 +32,7 @@ const navigation: NavigationItem[] = [
   { to: "/ops/farm-operations", label: "Farm operations" },
   { to: "/ops/registry", label: "Farm registry" },
   { to: "/ops/observations", label: "Observations" },
+  { to: "/ops/forms", label: "Forms of Capital" },
 ];
 
 function GeneralOperationsHome() {
@@ -155,6 +157,7 @@ export function GeneralOperationsModule() {
         <Route path="organizations" element={<OrganizationAdminPage />} />
         <Route path="registry" element={<FarmRegistryPage />} />
         <Route path="observations" element={<ObservationPage />} />
+        <Route path="forms" element={<FormsPage />} />
         <Route
           path="*"
           element={
