@@ -66,6 +66,12 @@ export interface CapitalValuationRecord {
   'valuation' : CapitalValuation,
   'organization_id' : string,
 }
+export interface CapitalValuationTransitionInput {
+  'location_id' : string,
+  'valuation_key' : string,
+  'organization_id' : string,
+  'reason' : string,
+}
 export interface FormsAuditEntry {
   'action' : string,
   'actor' : Principal,
@@ -127,7 +133,23 @@ export interface _SERVICE {
     [string, string, [] | [string], [] | [number]],
     ResultCapitalValuationList
   >,
+  'forms_publish_valuation' : ActorMethod<
+    [CapitalValuationTransitionInput, string],
+    ResultCapitalValuationRecord
+  >,
+  'forms_reject_valuation' : ActorMethod<
+    [CapitalValuationTransitionInput, string],
+    ResultCapitalValuationRecord
+  >,
+  'forms_rework_valuation' : ActorMethod<
+    [CapitalValuationTransitionInput, string],
+    ResultCapitalValuationRecord
+  >,
   'forms_storage_state' : ActorMethod<[], StorageState>,
+  'forms_verify_valuation' : ActorMethod<
+    [CapitalValuationTransitionInput, string],
+    ResultCapitalValuationRecord
+  >,
 }
 export declare const idlFactory: IDL.InterfaceFactory;
 export declare const init: (args: { IDL: typeof IDL }) => IDL.Type[];

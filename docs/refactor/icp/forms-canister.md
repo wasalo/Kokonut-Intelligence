@@ -1,10 +1,10 @@
 # Forms of Capital canister (Phase 7)
 
 **Status:** `kokonut_forms` canister scaffold + canonical dictionary +
-valuation registry + PocketIC tests. **Verification, rejection, rework,
-publication, capacity/diversion/risk records, reporting, frontend, production,
-and owner acceptance are separate increments.** No credit, reward, token,
-payment, external provider, or production claim.
+valuation registry and human-gated lifecycle + PocketIC tests.
+**Capacity/diversion/risk records, reporting, frontend, production, and owner
+acceptance are separate increments.** No credit, reward, token, payment,
+external provider, or production claim.
 
 ## Boundary and authority
 
@@ -18,8 +18,14 @@ payment, external provider, or production claim.
   `(organization_id, location_id, principal)`. Core validates the organization,
   location, and membership and returns `Owner`, `Member`, or `NotFound`.
 - Forms maps the returned role through `kokonut-policy` capabilities:
-  `ManageRegistry` for valuation creation, `ReadRegistry` for reads. A Member
-  can read but cannot create valuations in this increment.
+  `ManageRegistry` for valuation creation, `ReadRegistry` for reads, and
+  `ReviewEvidence` for lifecycle transitions. A Member can read and review but
+  cannot create valuations in this increment.
+- Verification, rejection, rework, and publication additionally require the
+  kernel's `reviewer != created_by` check. An owner-created valuation can be
+  reviewed and published by a Member; a Member cannot review their own record.
+  Publication requires a verified record and a publisher who is not the
+  creator.
 - The role is point-in-time. Forms writes only in the callback of that
   authorization call, with no further await before the local write. There is
   no Forms-local membership registry or dual authority.
@@ -74,9 +80,9 @@ state migration is claimed.
 
 ## Not claimed
 
-- No valuation verification, rejection, rework, publication, capacity
-  assessment, diversion observation, capture risk, reporting, export,
-  frontend, or production acceptance.
+- No capacity assessment, diversion observation, capture risk, reporting,
+  export, frontend, or production acceptance. Verification/publication are
+  human-gated and are not performed by an agent.
 - No local membership, organization, or location authority. If core delegation
   fails, Forms returns `NotFound` and writes nothing.
 - No cross-canister atomicity or permanent authorization guarantee. Role

@@ -95,6 +95,12 @@ export interface CapitalValuationRecord {
     valuation: CapitalValuation;
     organization_id: string;
 }
+export interface CapitalValuationTransitionInput {
+    location_id: string;
+    valuation_key: string;
+    organization_id: string;
+    reason: string;
+}
 export interface FormsAuditEntry {
     action: string;
     actor: Principal;
@@ -193,7 +199,11 @@ export interface kokonut_formsInterface {
     forms_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultFormsAuditPage>;
     forms_list_capital_forms(): Promise<Array<CapitalFormDefinition>>;
     forms_list_valuations(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultCapitalValuationList>;
+    forms_publish_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
+    forms_reject_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
+    forms_rework_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
     forms_storage_state(): Promise<StorageState>;
+    forms_verify_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord>;
 }
 import type { CapitalForm as _CapitalForm, CapitalRecordStatus as _CapitalRecordStatus, CapitalValuation as _CapitalValuation, CapitalValuationInput as _CapitalValuationInput, CapitalValuationRecord as _CapitalValuationRecord, FormsAuditEntry as _FormsAuditEntry, FormsAuditPage as _FormsAuditPage, FormsError as _FormsError, ResultCapitalValuationList as _ResultCapitalValuationList, ResultCapitalValuationRecord as _ResultCapitalValuationRecord, ResultFormsAuditPage as _ResultFormsAuditPage, ResultPrincipal as _ResultPrincipal, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod } from "./declarations/kokonut_forms.did";
 export class Kokonut_forms implements kokonut_formsInterface {
@@ -226,9 +236,25 @@ export class Kokonut_forms implements kokonut_formsInterface {
         const result = await this.actor.forms_list_valuations(arg0, arg1, to_candid_opt_n27(arg2), to_candid_opt_n21(arg3));
         return from_candid_ResultCapitalValuationList_n28(result);
     }
+    async forms_publish_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
+        const result = await this.actor.forms_publish_valuation(arg0, arg1);
+        return from_candid_ResultCapitalValuationRecord_n9(result);
+    }
+    async forms_reject_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
+        const result = await this.actor.forms_reject_valuation(arg0, arg1);
+        return from_candid_ResultCapitalValuationRecord_n9(result);
+    }
+    async forms_rework_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
+        const result = await this.actor.forms_rework_valuation(arg0, arg1);
+        return from_candid_ResultCapitalValuationRecord_n9(result);
+    }
     async forms_storage_state(): Promise<StorageState> {
         const result = await this.actor.forms_storage_state();
         return result;
+    }
+    async forms_verify_valuation(arg0: CapitalValuationTransitionInput, arg1: string): Promise<ResultCapitalValuationRecord> {
+        const result = await this.actor.forms_verify_valuation(arg0, arg1);
+        return from_candid_ResultCapitalValuationRecord_n9(result);
     }
 }
 function from_candid_CapitalForm_n16(value: _CapitalForm): CapitalForm {
