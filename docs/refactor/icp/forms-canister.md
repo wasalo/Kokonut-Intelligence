@@ -3,10 +3,11 @@
 **Status:** `kokonut_forms` canister scaffold + canonical dictionary +
 valuation registry and human-gated lifecycle + capacity assessments,
 diversion observations, capture-risk records + PocketIC tests.
-**Export manifests, frontend, production, and owner acceptance are separate
-increments.** Reporting is a bounded page summary, not a global total or
-financial aggregation. No credit, reward, token, payment, external provider,
-or production claim.
+**Frontend, production, and owner acceptance are separate increments.**
+Reporting is a bounded page summary, not a global total or financial
+aggregation. Export manifests bind the exact JSON payload returned to the
+caller. No credit, reward, token, payment, external provider, or production
+claim.
 
 ## Boundary and authority
 
@@ -47,6 +48,7 @@ or production claim.
 | 5 | capacity assessments |
 | 6 | diversion observations |
 | 7 | capture-risk records |
+| 8 | export manifests + exact JSON payloads |
 
 All records use `kokonut-storage` versioned CBOR envelopes. No production
 state migration is claimed.
@@ -69,7 +71,7 @@ state migration is claimed.
 
 ## Evidence
 
-- Manifest artifacts: `kokonut_forms` **890.8 KiB**, `kokonut_ops` **573.8 KiB**,
+- Manifest artifacts: `kokonut_forms` **959.2 KiB**, `kokonut_ops` **573.8 KiB**,
   `kokonut_core` **4062.4 KiB**; all below **4096 KiB**, budgets unchanged.
 - PocketIC installs core + Forms on one application subnet, configures both
   trust directions, creates organization/location/member in core, and proves:
@@ -85,10 +87,11 @@ state migration is claimed.
 
 ## Not claimed
 
-- No export manifest, frontend, or production acceptance. Reporting counts
-  are page-scoped; no global totals, financial aggregation, or impact formula
-  is claimed. Verification/publication are human-gated and are not performed
-  by an agent.
+- No frontend or production acceptance. Reporting counts are page-scoped; no
+  global totals, financial aggregation, or impact formula is claimed. Export
+  payloads are JSON text bounded by the record size limit, not binary media or
+  an external file. Verification/publication are human-gated and are not
+  performed by an agent.
 - No local membership, organization, or location authority. If core delegation
   fails, Forms returns `NotFound` and writes nothing.
 - No cross-canister atomicity or permanent authorization guarantee. Role
