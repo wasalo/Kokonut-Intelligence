@@ -2,8 +2,9 @@
 //!
 //! Extracted from `kokonut_core` so the identity canister can stay within the
 //! fixed artifact budget while the ops surface grows. This canister stores
-//! configuration and audit records only. It has no top-up policy/request,
-//! cycles transfer, controller mutation, network, or alert delivery.
+//! configuration, audit, and owner-gated top-up request records only. It has
+//! no top-up execution, cycles transfer, controller mutation, network, or
+//! alert delivery.
 
 use std::cell::RefCell;
 use std::ops::Bound as RangeBound;
@@ -19,9 +20,13 @@ use kokonut_storage::{decode_current, encode, CURRENT_RECORD_VERSION, FIRST_SUPP
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 use kokonut_ops::OpsError;
-pub use kokonut_ops::{AlertLevel, ResourceAlert, ResourceBudget, ResourceKind};
+pub use kokonut_ops::{
+    AlertLevel, ResourceAlert, ResourceBudget, ResourceKind, TopUpPolicy, TopUpRequest, TopUpStatus,
+};
 
 const BUDGET_PREFIX: &str = "budget:";
+const TOP_UP_POLICY_PREFIX: &str = "topup-policy:";
+const TOP_UP_REQUEST_PREFIX: &str = "topup-request:";
 const AUDIT_PAGE_DEFAULT: u16 = 25;
 const AUDIT_PAGE_MAX: u16 = 100;
 const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
@@ -31,6 +36,8 @@ mod memory_id {
     pub const IDEMPOTENCY_RECEIPTS: u8 = 1;
     pub const AUDIT_EVENTS: u8 = 2;
     pub const AUDIT_COUNTER: u8 = 3;
+    pub const TOP_UP_POLICIES: u8 = 4;
+    pub const TOP_UP_REQUESTS: u8 = 5;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -78,6 +85,34 @@ pub struct OpsAuditEntry {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TopUpRequestInput {
+    pub request_id: String,
+    pub policy_id: String,
+    pub canister: String,
+    pub amount: u64,
+    pub reason: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TopUpRequestRecord {
+    pub request: TopUpRequest,
+    pub policy_id: String,
+    pub policy: TopUpPolicy,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct TopUpRequestReceipt {
+    input: TopUpRequestInput,
+    result: TopUpRequestRecord,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct TopUpDecisionReceipt {
+    request_id: String,
+    result: TopUpRequestRecord,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct OpsAuditPage {
     pub entries: Vec<OpsAuditEntry>,
     pub next_after_sequence: Option<u64>,
@@ -99,6 +134,12 @@ thread_local! {
     );
     static AUDIT_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::AUDIT_COUNTER)), 0))
+    );
+    static TOP_UP_POLICIES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TOP_UP_POLICIES))))
+    );
+    static TOP_UP_REQUESTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TOP_UP_REQUESTS))))
     );
 }
 
@@ -151,6 +192,36 @@ fn checked_id(value: &str, field: &str) -> ApiResult<String> {
 
 fn budget_key(budget_id: &str) -> String {
     format!("{BUDGET_PREFIX}{budget_id}")
+}
+fn top_up_policy_key(policy_id: &str) -> String {
+    format!("{TOP_UP_POLICY_PREFIX}{policy_id}")
+}
+
+fn top_up_request_key(request_id: &str) -> String {
+    format!("{TOP_UP_REQUEST_PREFIX}{request_id}")
+}
+
+fn list_records<T: DeserializeOwned>(
+    map: &StableBTreeMap<String, StableBytes, Memory>,
+    prefix: &str,
+    after_key: Option<String>,
+    limit: usize,
+) -> ApiResult<Vec<T>> {
+    let start = match after_key {
+        Some(key) => RangeBound::Excluded(key),
+        None => RangeBound::Included(prefix.to_owned()),
+    };
+    let batch: Vec<StableBytes> = map
+        .range((start, RangeBound::Unbounded))
+        .take_while(|entry| entry.key().starts_with(prefix))
+        .take(limit)
+        .map(|entry| entry.value().clone())
+        .collect();
+    batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<T>(&bytes.0))
+        .collect()
 }
 
 fn receipt_key(operation: &str, caller: Principal, key: &str) -> String {
@@ -312,6 +383,260 @@ fn resolve_page_limit(limit: Option<u16>) -> ApiResult<usize> {
         ))),
         Some(requested) => Ok(usize::from(requested)),
     }
+}
+
+#[update]
+fn ops_configure_top_up_policy(
+    policy: TopUpPolicy,
+    idempotency_key: String,
+) -> ApiResult<TopUpPolicy> {
+    let caller = ops_controller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let policy = policy.checked().map_err(ops_error)?;
+    let receipt_key = receipt_key("ops_top_up_policy_configure", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: TopUpPolicy = decode(&bytes.0)?;
+        if receipt != policy {
+            return Err(CanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt);
+    }
+    let key = top_up_policy_key(&policy.policy_id);
+    if TOP_UP_POLICIES.with(|policies| policies.borrow().contains_key(&key)) {
+        return Err(CanisterError::AlreadyExists);
+    }
+    let bytes = encode_record(&policy)?;
+    let receipt_bytes = bytes.clone();
+    TOP_UP_POLICIES.with(|policies| {
+        policies.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "ops_top_up_policy_configured",
+        &format!("ops/top-up-policy/{}", policy.policy_id),
+        api::time(),
+    )?;
+    Ok(policy)
+}
+
+#[query]
+fn ops_get_top_up_policy(policy_id: String) -> ApiResult<TopUpPolicy> {
+    let _ = ops_controller()?;
+    let policy_id = checked_id(&policy_id, "policy_id")?;
+    let bytes = TOP_UP_POLICIES
+        .with(|policies| policies.borrow().get(&top_up_policy_key(&policy_id)))
+        .ok_or(CanisterError::NotFound)?;
+    decode(&bytes.0)
+}
+
+#[query]
+fn ops_list_top_up_policies(
+    after_policy_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<TopUpPolicy>> {
+    let _ = ops_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_policy_id
+        .map(|id| checked_id(&id, "after_policy_id"))
+        .transpose()?
+        .map(|id| top_up_policy_key(&id));
+    TOP_UP_POLICIES.with(|policies| {
+        let policies = policies.borrow();
+        list_records(&policies, TOP_UP_POLICY_PREFIX, after_key, limit)
+    })
+}
+
+#[update]
+fn ops_request_top_up(
+    input: TopUpRequestInput,
+    idempotency_key: String,
+) -> ApiResult<TopUpRequestRecord> {
+    let caller = ops_controller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = TopUpRequestInput {
+        request_id: checked_id(&input.request_id, "request_id")?,
+        policy_id: checked_id(&input.policy_id, "policy_id")?,
+        canister: checked_id(&input.canister, "canister")?,
+        amount: input.amount,
+        reason: input.reason.trim().to_owned(),
+    };
+    if input.reason.is_empty() || input.reason.len() > 4096 {
+        return Err(CanisterError::InvalidInput(
+            "reason must contain 1–4096 UTF-8 bytes".to_owned(),
+        ));
+    }
+    let receipt_key = receipt_key("ops_top_up_request", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: TopUpRequestReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let policy_bytes = TOP_UP_POLICIES
+        .with(|policies| policies.borrow().get(&top_up_policy_key(&input.policy_id)))
+        .ok_or(CanisterError::NotFound)?;
+    let policy: TopUpPolicy = decode(&policy_bytes.0)?;
+    // This canister has no execution or observed top-up history. Passing
+    // `None` is deliberate: an approval record is not a completed top-up and
+    // must not be used to fabricate cooldown state.
+    let request = TopUpRequest::new(
+        input.request_id.clone(),
+        input.canister.clone(),
+        input.amount,
+        input.reason.clone(),
+        caller.to_text(),
+        idempotency_key,
+        api::time(),
+        &policy,
+        None,
+    )
+    .map_err(ops_error)?;
+    let key = top_up_request_key(&request.request_id);
+    if TOP_UP_REQUESTS.with(|requests| requests.borrow().contains_key(&key)) {
+        return Err(CanisterError::AlreadyExists);
+    }
+    let record = TopUpRequestRecord {
+        request: request.clone(),
+        policy_id: input.policy_id.clone(),
+        policy,
+    };
+    let receipt = TopUpRequestReceipt {
+        input,
+        result: record.clone(),
+    };
+    let bytes = encode_record(&record)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    TOP_UP_REQUESTS.with(|requests| {
+        requests.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "ops_top_up_requested",
+        &format!("ops/top-up-request/{}", request.request_id),
+        api::time(),
+    )?;
+    Ok(record)
+}
+
+fn decide_top_up(
+    request_id: String,
+    idempotency_key: String,
+    approve: bool,
+) -> ApiResult<TopUpRequestRecord> {
+    let caller = ops_controller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let request_id = checked_id(&request_id, "request_id")?;
+    let operation = if approve {
+        "ops_top_up_approve"
+    } else {
+        "ops_top_up_reject"
+    };
+    let receipt_key = receipt_key(operation, caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: TopUpDecisionReceipt = decode(&bytes.0)?;
+        if receipt.request_id != request_id {
+            return Err(CanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let key = top_up_request_key(&request_id);
+    let bytes = TOP_UP_REQUESTS
+        .with(|requests| requests.borrow().get(&key))
+        .ok_or(CanisterError::NotFound)?;
+    let mut record: TopUpRequestRecord = decode(&bytes.0)?;
+    let now = api::time();
+    // No top-up execution exists in this canister, so there is no observed
+    // last top-up timestamp. Re-evaluate the immutable request snapshot only.
+    if !record
+        .policy
+        .permits(&record.request.canister, record.request.amount, None, now)
+    {
+        return Err(CanisterError::InvalidInput(
+            "stored top-up policy no longer permits this request".to_owned(),
+        ));
+    }
+    if approve {
+        record.request.approve(&caller.to_text(), now)
+    } else {
+        record.request.reject(&caller.to_text(), now)
+    }
+    .map_err(ops_error)?;
+    let receipt = TopUpDecisionReceipt {
+        request_id,
+        result: record.clone(),
+    };
+    let bytes = encode_record(&record)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    TOP_UP_REQUESTS.with(|requests| {
+        requests.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        if approve {
+            "ops_top_up_approved"
+        } else {
+            "ops_top_up_rejected"
+        },
+        &format!("ops/top-up-request/{}", record.request.request_id),
+        now,
+    )?;
+    Ok(record)
+}
+
+#[update]
+fn ops_approve_top_up(
+    request_id: String,
+    idempotency_key: String,
+) -> ApiResult<TopUpRequestRecord> {
+    decide_top_up(request_id, idempotency_key, true)
+}
+
+#[update]
+fn ops_reject_top_up(request_id: String, idempotency_key: String) -> ApiResult<TopUpRequestRecord> {
+    decide_top_up(request_id, idempotency_key, false)
+}
+
+#[query]
+fn ops_get_top_up_request(request_id: String) -> ApiResult<TopUpRequestRecord> {
+    let _ = ops_controller()?;
+    let request_id = checked_id(&request_id, "request_id")?;
+    let bytes = TOP_UP_REQUESTS
+        .with(|requests| requests.borrow().get(&top_up_request_key(&request_id)))
+        .ok_or(CanisterError::NotFound)?;
+    decode(&bytes.0)
+}
+
+#[query]
+fn ops_list_top_up_requests(
+    after_request_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<TopUpRequestRecord>> {
+    let _ = ops_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_request_id
+        .map(|id| checked_id(&id, "after_request_id"))
+        .transpose()?
+        .map(|id| top_up_request_key(&id));
+    TOP_UP_REQUESTS.with(|requests| {
+        let requests = requests.borrow();
+        list_records(&requests, TOP_UP_REQUEST_PREFIX, after_key, limit)
+    })
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

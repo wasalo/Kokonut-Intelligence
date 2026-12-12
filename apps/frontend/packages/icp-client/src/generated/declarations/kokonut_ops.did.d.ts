@@ -61,19 +61,68 @@ export type ResultResourceBudget = { 'Ok' : ResourceBudget } |
   { 'Err' : CanisterError };
 export type ResultResourceBudgetList = { 'Ok' : Array<ResourceBudget> } |
   { 'Err' : CanisterError };
+export type ResultTopUpPolicy = { 'Ok' : TopUpPolicy } |
+  { 'Err' : CanisterError };
+export type ResultTopUpPolicyList = { 'Ok' : Array<TopUpPolicy> } |
+  { 'Err' : CanisterError };
+export type ResultTopUpRequest = { 'Ok' : TopUpRequestRecord } |
+  { 'Err' : CanisterError };
+export type ResultTopUpRequestList = { 'Ok' : Array<TopUpRequestRecord> } |
+  { 'Err' : CanisterError };
 export interface StorageState {
   'current_record_version' : number,
   'first_supported_version' : number,
 }
+export interface TopUpPolicy {
+  'min_amount' : bigint,
+  'cooldown_ns' : bigint,
+  'allowed_canisters' : Array<string>,
+  'max_amount' : bigint,
+  'policy_id' : string,
+}
+export interface TopUpRequest {
+  'request_id' : string,
+  'status' : TopUpStatus,
+  'decided_at_ns' : [] | [bigint],
+  'approved_by' : [] | [string],
+  'requested_by' : string,
+  'canister' : string,
+  'requested_at_ns' : bigint,
+  'amount' : bigint,
+  'idempotency_key' : string,
+  'reason' : string,
+}
+export interface TopUpRequestInput {
+  'request_id' : string,
+  'canister' : string,
+  'amount' : bigint,
+  'policy_id' : string,
+  'reason' : string,
+}
+export interface TopUpRequestRecord {
+  'request' : TopUpRequest,
+  'policy_id' : string,
+  'policy' : TopUpPolicy,
+}
+export type TopUpStatus = { 'Approved' : null } |
+  { 'Rejected' : null } |
+  { 'Requested' : null };
 export interface _SERVICE {
+  'ops_approve_top_up' : ActorMethod<[string, string], ResultTopUpRequest>,
   'ops_configure_resource_budget' : ActorMethod<
     [ResourceBudget, string],
     ResultResourceBudget
+  >,
+  'ops_configure_top_up_policy' : ActorMethod<
+    [TopUpPolicy, string],
+    ResultTopUpPolicy
   >,
   'ops_evaluate_resource_budget' : ActorMethod<
     [string, bigint],
     ResultResourceAlert
   >,
+  'ops_get_top_up_policy' : ActorMethod<[string], ResultTopUpPolicy>,
+  'ops_get_top_up_request' : ActorMethod<[string], ResultTopUpRequest>,
   'ops_list_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultOpsAuditPage
@@ -81,6 +130,19 @@ export interface _SERVICE {
   'ops_list_resource_budgets' : ActorMethod<
     [[] | [string], [] | [number]],
     ResultResourceBudgetList
+  >,
+  'ops_list_top_up_policies' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultTopUpPolicyList
+  >,
+  'ops_list_top_up_requests' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultTopUpRequestList
+  >,
+  'ops_reject_top_up' : ActorMethod<[string, string], ResultTopUpRequest>,
+  'ops_request_top_up' : ActorMethod<
+    [TopUpRequestInput, string],
+    ResultTopUpRequest
   >,
   'storage_state' : ActorMethod<[], StorageState>,
 }

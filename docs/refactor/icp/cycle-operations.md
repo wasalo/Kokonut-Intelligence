@@ -1,11 +1,10 @@
 # Cycle and resource operations (Phase 7 PR6)
 
-**Status:** resource-budget and alert-evaluation surface extracted into the
-separate `kokonut_ops` canister + PocketIC tests. `kokonut_core` no longer
-exposes ops methods; its stable ID **57** remains reserved. Top-up
-policy/request records remain pure `kokonut-ops` and are **not integrated**.
-**No automatic top-up, cycles transfer, controller action, production
-thresholds, production acceptance, or live monitoring.**
+**Status:** resource-budget/alert evaluation and top-up policy/request records
+are integrated into the separate `kokonut_ops` canister + PocketIC tests.
+`kokonut_core` no longer exposes ops methods; its stable ID **57** remains
+reserved. **No automatic top-up, cycles transfer, controller action,
+production thresholds, production acceptance, or live monitoring.**
 
 ## Model
 
@@ -32,8 +31,8 @@ frees core headroom for identity/delegation while keeping the ops surface
 small and independently upgradeable.
 
 - `kokonut_ops` stable IDs: **0** budgets, **1** idempotency receipts, **2**
-  audit events, **3** audit counter. Core stable ID **57** is reserved and
-  must never be reused.
+  audit events, **3** audit counter, **4** top-up policies, **5** top-up
+  requests. Core stable ID **57** is reserved and must never be reused.
 - `ops_configure_resource_budget(budget, idempotency_key)` creates one
   immutable budget. Exact replay returns the original; changed input with the
   same key is `IdempotencyConflict`; the same id with another key is
@@ -54,13 +53,52 @@ small and independently upgradeable.
 - Budget values are **inputs** from `ResourceBudget::checked`; no defaults or
   production limits are invented. A budget cannot be overwritten. A new
   `budget_id` is required for a new configuration.
-- **No top-up policy, top-up request, approval, execution, cycles transfer,
-  controller mutation, network call, alert delivery, or live monitoring.**
+- **No top-up execution, cycles transfer, controller mutation, network call,
+  alert delivery, or live monitoring.**
+
+## Top-up policy/request records
+
+`kokonut_ops` stores owner-gated top-up policy inputs and request decisions.
+These records are not an execution path.
+
+- `ops_configure_top_up_policy(policy, idempotency_key)` creates one immutable
+  policy. Exact replay returns the original; changed input with the same key
+  is `IdempotencyConflict`; the same policy id with another key is
+  `AlreadyExists`.
+- `ops_get_top_up_policy(policy_id)` and
+  `ops_list_top_up_policies(after_policy_id, limit)` are bounded
+  controller-only reads. The cursor is the last returned `policy_id`.
+- `ops_request_top_up(input, idempotency_key)` snapshots the checked policy
+  with the request. It rejects unknown policies, non-allowlisted canisters,
+  and out-of-range amounts. Exact replay returns the original; changed input
+  conflicts; duplicate ids cannot be reused.
+- `ops_approve_top_up(request_id, idempotency_key)` and
+  `ops_reject_top_up(request_id, idempotency_key)` record
+  `Requested → Approved/Rejected`. The deciding controller must differ from
+  the requesting controller; self-approval/rejection is denied. A
+  single-controller deployment can create requests but cannot approve them,
+  which preserves separation rather than silently allowing self-review.
+- `ops_get_top_up_request(request_id)` and
+  `ops_list_top_up_requests(after_request_id, limit)` are controller-only
+  reads. A successor controller can read prior controller history; a removed
+  controller loses access. Upgrades preserve policies, requests, decisions,
+  idempotency receipts, and audit.
+- Audit actions are `ops_top_up_policy_configured`, `ops_top_up_requested`,
+  `ops_top_up_approved`, and `ops_top_up_rejected`. Replays do not append
+  duplicate audit events.
+- **Cooldown is not fabricated.** The pure policy supports an observed
+  `last_top_up_ns`; this canister has no executed/observed top-up history and
+  therefore passes `None`. Approval is only a record, not a completed top-up.
+  Enforcing cooldown against real top-ups requires a separately approved
+  execution/observation path.
+- **No top-up execution, cycles transfer, canister control, controller
+  mutation, network, alert delivery, production threshold, or production
+  acceptance.**
 
 ### Artifact evidence
 
-- `kokonut_ops`: raw Wasm **621.2 KiB**; shrink-only **572.0 KiB**; manifest
-  artifact **573.8 KiB < 4096 KiB**.
+- `kokonut_ops` after the top-up record increment: raw Wasm **744.3 KiB**;
+  shrink-only **685.0 KiB**; manifest artifact **688.4 KiB < 4096 KiB**.
 - `kokonut_core` after extraction: manifest artifact **4052.2 KiB**,
   **33.6 KiB headroom**, budget unchanged.
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
@@ -71,6 +109,11 @@ small and independently upgradeable.
   denial, exact replay, changed-input conflict, duplicate id, vector paging,
   alert levels, audit, controller rotation, upgrade persistence, and replay
   after upgrade.
+- `scripts/ci-icp-pocket-ic.sh top_up_records -- --nocapture`: policy
+  create/read/page/replay/conflict, request allowlist/minimum denial, exact
+  replay, self-approval denial, independent approval/rejection, request
+  paging, audit, upgrade persistence, post-upgrade replay, controller
+  rotation, and revoked-controller denial.
 
 ## Phase 6 evidence used as a sample source, not a budget
 

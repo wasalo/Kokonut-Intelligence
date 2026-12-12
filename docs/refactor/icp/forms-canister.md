@@ -83,7 +83,7 @@ state migration is claimed.
 
 ## Evidence
 
-- Manifest artifacts: `kokonut_forms` **959.2 KiB**, `kokonut_ops` **573.8 KiB**,
+- Manifest artifacts: `kokonut_forms` **959.2 KiB**, `kokonut_ops` **688.4 KiB**,
   `kokonut_core` **4062.4 KiB**; all below **4096 KiB**, budgets unchanged.
 - PocketIC installs core + Forms on one application subnet, configures both
   trust directions, creates organization/location/member in core, and proves:

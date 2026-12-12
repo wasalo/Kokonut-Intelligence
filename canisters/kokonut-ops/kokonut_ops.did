@@ -29,6 +29,42 @@ type ResourceAlert = record {
 type ResultResourceBudget = variant { Ok : ResourceBudget; Err : CanisterError };
 type ResultResourceBudgetList = variant { Ok : vec ResourceBudget; Err : CanisterError };
 type ResultResourceAlert = variant { Ok : ResourceAlert; Err : CanisterError };
+type TopUpPolicy = record {
+  policy_id : text;
+  allowed_canisters : vec text;
+  min_amount : nat64;
+  max_amount : nat64;
+  cooldown_ns : nat64;
+};
+type TopUpStatus = variant { Requested; Approved; Rejected };
+type TopUpRequest = record {
+  request_id : text;
+  canister : text;
+  amount : nat64;
+  reason : text;
+  requested_by : text;
+  approved_by : opt text;
+  status : TopUpStatus;
+  idempotency_key : text;
+  requested_at_ns : nat64;
+  decided_at_ns : opt nat64;
+};
+type TopUpRequestInput = record {
+  request_id : text;
+  policy_id : text;
+  canister : text;
+  amount : nat64;
+  reason : text;
+};
+type TopUpRequestRecord = record {
+  request : TopUpRequest;
+  policy_id : text;
+  policy : TopUpPolicy;
+};
+type ResultTopUpPolicy = variant { Ok : TopUpPolicy; Err : CanisterError };
+type ResultTopUpPolicyList = variant { Ok : vec TopUpPolicy; Err : CanisterError };
+type ResultTopUpRequest = variant { Ok : TopUpRequestRecord; Err : CanisterError };
+type ResultTopUpRequestList = variant { Ok : vec TopUpRequestRecord; Err : CanisterError };
 type OpsAuditEntry = record {
   sequence : nat64;
   actor : principal;
@@ -51,6 +87,14 @@ service : {
   ops_configure_resource_budget : (ResourceBudget, text) -> (ResultResourceBudget);
   ops_list_resource_budgets : (opt text, opt nat16) -> (ResultResourceBudgetList) query;
   ops_evaluate_resource_budget : (text, nat64) -> (ResultResourceAlert) query;
+  ops_configure_top_up_policy : (TopUpPolicy, text) -> (ResultTopUpPolicy);
+  ops_get_top_up_policy : (text) -> (ResultTopUpPolicy) query;
+  ops_list_top_up_policies : (opt text, opt nat16) -> (ResultTopUpPolicyList) query;
+  ops_request_top_up : (TopUpRequestInput, text) -> (ResultTopUpRequest);
+  ops_approve_top_up : (text, text) -> (ResultTopUpRequest);
+  ops_reject_top_up : (text, text) -> (ResultTopUpRequest);
+  ops_get_top_up_request : (text) -> (ResultTopUpRequest) query;
+  ops_list_top_up_requests : (opt text, opt nat16) -> (ResultTopUpRequestList) query;
   ops_list_audit : (opt nat64, opt nat16) -> (ResultOpsAuditPage) query;
   storage_state : () -> (StorageState) query;
 }

@@ -312,9 +312,10 @@ execution, production.**
 
 [Cycle and resource operations](cycle-operations.md): extracted
 controller-only `kokonut_ops` canister with resource budget configuration +
-bounded reads + alert evaluation + audit; top-up policy/request records remain
-pure and unintegrated. **Thresholds are inputs; no automatic top-up,
-production thresholds, or SLA.**
+bounded reads + alert evaluation + audit + top-up policy/request records
+(independent controller decisions, idempotency, paging, upgrade persistence).
+**Thresholds are inputs; no top-up execution, automatic top-up, production
+thresholds, or SLA.**
 
 ## Forms canister
 

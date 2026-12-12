@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_ops_canister::{
     AlertLevel, CanisterError as CoreError, OpsAuditPage, ResourceAlert, ResourceBudget,
-    ResourceKind,
+    ResourceKind, TopUpPolicy, TopUpRequestInput, TopUpRequestRecord, TopUpStatus,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -105,6 +105,25 @@ fn budget(budget_id: &str, warning_basis_points: u32, limit: u64) -> ResourceBud
         limit,
         source_record: "phase-7-budget-doc".to_owned(),
         source_version: 1,
+    }
+}
+fn top_up_policy(policy_id: &str) -> TopUpPolicy {
+    TopUpPolicy {
+        policy_id: policy_id.to_owned(),
+        allowed_canisters: vec!["core".to_owned(), "forms".to_owned()],
+        min_amount: 100,
+        max_amount: 1_000,
+        cooldown_ns: 60,
+    }
+}
+
+fn top_up_input(request_id: &str, policy_id: &str, amount: u64, reason: &str) -> TopUpRequestInput {
+    TopUpRequestInput {
+        request_id: request_id.to_owned(),
+        policy_id: policy_id.to_owned(),
+        canister: "core".to_owned(),
+        amount,
+        reason: reason.to_owned(),
     }
 }
 
@@ -317,4 +336,446 @@ fn resource_budgets_are_controller_only_idempotent_paged_and_survive_upgrade() {
         .iter()
         .filter(|entry| entry.action == "ops_resource_budget_configured")
         .all(|entry| entry.subject_id.starts_with("ops/resource-budget/")));
+}
+
+#[test]
+fn top_up_records_are_controller_only_idempotent_independent_and_survive_upgrade() {
+    let pic = new_pocket_ic();
+    let canister = install(&pic);
+    let initial_controller = pic.get_controllers(canister)[0];
+    let requester = user(b"ops-top-up-requester");
+    let reviewer = user(b"ops-top-up-reviewer");
+    pic.set_controllers(
+        canister,
+        Some(initial_controller),
+        vec![requester, reviewer],
+    )
+    .expect("top-up review needs two independent controllers");
+    let outsider = user(b"ops-top-up-outsider");
+
+    let policy = top_up_policy("policy-a");
+    let created = update::<ApiResult<TopUpPolicy>>(
+        &pic,
+        canister,
+        requester,
+        "ops_configure_top_up_policy",
+        encode_args((policy.clone(), "policy-key-a".to_owned())).unwrap(),
+    )
+    .expect("a controller configures a top-up policy");
+    assert_eq!(created, policy);
+    assert_eq!(
+        update::<ApiResult<TopUpPolicy>>(
+            &pic,
+            canister,
+            requester,
+            "ops_configure_top_up_policy",
+            encode_args((policy.clone(), "policy-key-a".to_owned())).unwrap(),
+        )
+        .expect("exact policy replay returns the original"),
+        policy
+    );
+    let mut changed_policy = policy.clone();
+    changed_policy.max_amount = 999;
+    assert!(matches!(
+        update::<ApiResult<TopUpPolicy>>(
+            &pic,
+            canister,
+            requester,
+            "ops_configure_top_up_policy",
+            encode_args((changed_policy, "policy-key-a".to_owned())).unwrap(),
+        ),
+        Err(CoreError::IdempotencyConflict)
+    ));
+    assert!(matches!(
+        update::<ApiResult<TopUpPolicy>>(
+            &pic,
+            canister,
+            requester,
+            "ops_configure_top_up_policy",
+            encode_args((policy.clone(), "policy-key-other".to_owned())).unwrap(),
+        ),
+        Err(CoreError::AlreadyExists)
+    ));
+    assert!(matches!(
+        update::<ApiResult<TopUpPolicy>>(
+            &pic,
+            canister,
+            outsider,
+            "ops_configure_top_up_policy",
+            encode_args((
+                top_up_policy("policy-outsider"),
+                "policy-key-out".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(CoreError::NotFound)
+    ));
+    assert_eq!(
+        query::<ApiResult<TopUpPolicy>>(
+            &pic,
+            canister,
+            reviewer,
+            "ops_get_top_up_policy",
+            encode_args(("policy-a".to_owned(),)).unwrap(),
+        )
+        .expect("a second controller reads the policy"),
+        policy
+    );
+    assert!(matches!(
+        query::<ApiResult<TopUpPolicy>>(
+            &pic,
+            canister,
+            outsider,
+            "ops_get_top_up_policy",
+            encode_args(("policy-a".to_owned(),)).unwrap(),
+        ),
+        Err(CoreError::NotFound)
+    ));
+
+    let second_policy = top_up_policy("policy-b");
+    update::<ApiResult<TopUpPolicy>>(
+        &pic,
+        canister,
+        requester,
+        "ops_configure_top_up_policy",
+        encode_args((second_policy.clone(), "policy-key-b".to_owned())).unwrap(),
+    )
+    .expect("second policy");
+    assert_eq!(
+        query::<ApiResult<Vec<TopUpPolicy>>>(
+            &pic,
+            canister,
+            requester,
+            "ops_list_top_up_policies",
+            encode_args((None::<String>, Some(1u16))).unwrap(),
+        )
+        .expect("first policy page"),
+        vec![policy.clone()]
+    );
+    assert_eq!(
+        query::<ApiResult<Vec<TopUpPolicy>>>(
+            &pic,
+            canister,
+            requester,
+            "ops_list_top_up_policies",
+            encode_args((Some("policy-a".to_owned()), Some(1u16))).unwrap(),
+        )
+        .expect("second policy page"),
+        vec![second_policy.clone()]
+    );
+
+    let invalid = top_up_input("request-invalid", "policy-a", 99, "below policy minimum");
+    assert!(matches!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_request_top_up",
+            encode_args((invalid, "request-key-invalid".to_owned())).unwrap(),
+        ),
+        Err(CoreError::InvalidInput(_))
+    ));
+
+    let input = top_up_input("request-a", "policy-a", 500, "  low water  ");
+    let requested = update::<ApiResult<TopUpRequestRecord>>(
+        &pic,
+        canister,
+        requester,
+        "ops_request_top_up",
+        encode_args((input.clone(), "request-key-a".to_owned())).unwrap(),
+    )
+    .expect("an allowed request is recorded");
+    assert_eq!(requested.request.reason, "low water");
+    assert_eq!(requested.request.status, TopUpStatus::Requested);
+    assert_eq!(requested.request.requested_by, requester.to_text());
+    assert_eq!(requested.policy, policy);
+    assert_eq!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_request_top_up",
+            encode_args((input.clone(), "request-key-a".to_owned())).unwrap(),
+        )
+        .expect("exact request replay returns the original record"),
+        requested
+    );
+    let mut changed_input = input.clone();
+    changed_input.amount = 501;
+    assert!(matches!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_request_top_up",
+            encode_args((changed_input, "request-key-a".to_owned())).unwrap(),
+        ),
+        Err(CoreError::IdempotencyConflict)
+    ));
+    assert!(matches!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_request_top_up",
+            encode_args((input.clone(), "request-key-other".to_owned())).unwrap(),
+        ),
+        Err(CoreError::AlreadyExists)
+    ));
+    let audit_after_request = audit(&pic, canister, requester);
+    assert_eq!(
+        audit_after_request
+            .entries
+            .iter()
+            .filter(|entry| entry.action == "ops_top_up_requested")
+            .count(),
+        1,
+        "request replay must not duplicate audit"
+    );
+
+    assert!(matches!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_approve_top_up",
+            encode_args(("request-a".to_owned(), "approve-key-self".to_owned())).unwrap(),
+        ),
+        Err(CoreError::InvalidInput(message)) if message.contains("cannot approve")
+    ));
+    assert!(matches!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            outsider,
+            "ops_approve_top_up",
+            encode_args(("request-a".to_owned(), "approve-key-outsider".to_owned())).unwrap(),
+        ),
+        Err(CoreError::NotFound)
+    ));
+
+    let approved = update::<ApiResult<TopUpRequestRecord>>(
+        &pic,
+        canister,
+        reviewer,
+        "ops_approve_top_up",
+        encode_args(("request-a".to_owned(), "approve-key-a".to_owned())).unwrap(),
+    )
+    .expect("a different controller approves the request");
+    assert_eq!(approved.request.status, TopUpStatus::Approved);
+    assert_eq!(approved.request.approved_by, Some(reviewer.to_text()));
+    assert_eq!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            reviewer,
+            "ops_approve_top_up",
+            encode_args(("request-a".to_owned(), "approve-key-a".to_owned())).unwrap(),
+        )
+        .expect("exact approval replay returns the recorded decision"),
+        approved
+    );
+    assert!(matches!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            reviewer,
+            "ops_reject_top_up",
+            encode_args((
+                "request-a".to_owned(),
+                "reject-key-after-approval".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(CoreError::InvalidInput(_))
+    ));
+    assert_eq!(
+        query::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_get_top_up_request",
+            encode_args(("request-a".to_owned(),)).unwrap(),
+        )
+        .expect("requester reads the decision"),
+        approved
+    );
+
+    let second_input = top_up_input("request-b", "policy-b", 200, "second request");
+    update::<ApiResult<TopUpRequestRecord>>(
+        &pic,
+        canister,
+        requester,
+        "ops_request_top_up",
+        encode_args((second_input, "request-key-b".to_owned())).unwrap(),
+    )
+    .expect("second request");
+    let rejected = update::<ApiResult<TopUpRequestRecord>>(
+        &pic,
+        canister,
+        reviewer,
+        "ops_reject_top_up",
+        encode_args(("request-b".to_owned(), "reject-key-b".to_owned())).unwrap(),
+    )
+    .expect("a different controller rejects the second request");
+    assert_eq!(rejected.request.status, TopUpStatus::Rejected);
+    assert_eq!(rejected.request.approved_by, Some(reviewer.to_text()));
+
+    assert_eq!(
+        query::<ApiResult<Vec<TopUpRequestRecord>>>(
+            &pic,
+            canister,
+            requester,
+            "ops_list_top_up_requests",
+            encode_args((None::<String>, Some(1u16))).unwrap(),
+        )
+        .expect("first request page"),
+        vec![approved.clone()]
+    );
+    assert_eq!(
+        query::<ApiResult<Vec<TopUpRequestRecord>>>(
+            &pic,
+            canister,
+            requester,
+            "ops_list_top_up_requests",
+            encode_args((Some("request-a".to_owned()), Some(1u16))).unwrap(),
+        )
+        .expect("second request page"),
+        vec![rejected.clone()]
+    );
+
+    // A third pending request lets a successor controller decide after the
+    // requester is removed; controller authority is point-in-time.
+    let third_input = top_up_input("request-c", "policy-a", 300, "successor review");
+    update::<ApiResult<TopUpRequestRecord>>(
+        &pic,
+        canister,
+        requester,
+        "ops_request_top_up",
+        encode_args((third_input, "request-key-c".to_owned())).unwrap(),
+    )
+    .expect("third request");
+
+    let audit_before_upgrade = audit(&pic, canister, reviewer);
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(reviewer))
+        .expect("top-up state must survive upgrade");
+    assert_eq!(
+        query::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_get_top_up_request",
+            encode_args(("request-a".to_owned(),)).unwrap(),
+        )
+        .expect("request after upgrade"),
+        approved
+    );
+    assert_eq!(
+        query::<ApiResult<TopUpPolicy>>(
+            &pic,
+            canister,
+            requester,
+            "ops_get_top_up_policy",
+            encode_args(("policy-a".to_owned(),)).unwrap(),
+        )
+        .expect("policy after upgrade"),
+        policy
+    );
+    let audit_after_upgrade = audit(&pic, canister, reviewer);
+    assert_eq!(audit_after_upgrade.entries, audit_before_upgrade.entries);
+    assert_eq!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_request_top_up",
+            encode_args((input.clone(), "request-key-a".to_owned())).unwrap(),
+        )
+        .expect("request replay after upgrade"),
+        requested
+    );
+    assert_eq!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            reviewer,
+            "ops_approve_top_up",
+            encode_args(("request-a".to_owned(), "approve-key-a".to_owned())).unwrap(),
+        )
+        .expect("decision replay after upgrade"),
+        approved
+    );
+    assert_eq!(
+        audit(&pic, canister, reviewer).entries,
+        audit_after_upgrade.entries,
+        "post-upgrade replays must not duplicate requests or audit"
+    );
+
+    let successor = user(b"ops-top-up-successor-controller");
+    pic.set_controllers(canister, Some(reviewer), vec![successor])
+        .expect("controller rotation should preserve top-up history");
+    assert!(matches!(
+        query::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_get_top_up_request",
+            encode_args(("request-a".to_owned(),)).unwrap(),
+        ),
+        Err(CoreError::NotFound)
+    ));
+    assert_eq!(
+        query::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            successor,
+            "ops_get_top_up_request",
+            encode_args(("request-a".to_owned(),)).unwrap(),
+        )
+        .expect("successor reads prior controller decisions"),
+        approved
+    );
+    let successor_decision = update::<ApiResult<TopUpRequestRecord>>(
+        &pic,
+        canister,
+        successor,
+        "ops_approve_top_up",
+        encode_args(("request-c".to_owned(), "approve-key-c".to_owned())).unwrap(),
+    )
+    .expect("successor independently approves a pending request");
+    assert_eq!(successor_decision.request.status, TopUpStatus::Approved);
+    assert_eq!(
+        successor_decision.request.approved_by,
+        Some(successor.to_text())
+    );
+    assert!(matches!(
+        update::<ApiResult<TopUpRequestRecord>>(
+            &pic,
+            canister,
+            requester,
+            "ops_request_top_up",
+            encode_args((
+                top_up_input("request-after-revocation", "policy-a", 100, "denied"),
+                "request-key-revoked".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(CoreError::NotFound)
+    ));
+
+    let final_audit = audit(&pic, canister, successor);
+    for action in [
+        "ops_top_up_policy_configured",
+        "ops_top_up_requested",
+        "ops_top_up_approved",
+        "ops_top_up_rejected",
+    ] {
+        assert!(
+            final_audit
+                .entries
+                .iter()
+                .any(|entry| entry.action == action),
+            "missing audit action {action}"
+        );
+    }
 }
