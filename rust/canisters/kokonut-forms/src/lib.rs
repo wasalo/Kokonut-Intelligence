@@ -1,0 +1,521 @@
+//! `kokonut_forms` canister: canonical Forms of Capital + valuation registry.
+//!
+//! Identity and organization/location membership stay canonical in
+//! `kokonut_core`. This canister calls the configured core canister's
+//! `forms_authorize` method after an asynchronous boundary and writes only in
+//! that callback. It never creates a second membership authority.
+//!
+//! Scope of this increment: canonical dictionary and valuation create, read,
+//! and list, with idempotency, audit, and upgrade persistence.
+//!
+//! Verification, rejection, rework, publication, capacity/diversion/risk
+//! records, and reporting are separate increments. No credit, reward, token,
+//! payment, external provider, or production claim.
+
+use std::cell::RefCell;
+use std::ops::Bound as RangeBound;
+
+use candid::{CandidType, Principal};
+use ic_cdk::{api, query, update};
+use ic_stable_structures::{
+    memory_manager::{MemoryId, MemoryManager, VirtualMemory},
+    storable::Bound,
+    DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
+};
+pub use kokonut_forms::{
+    CapitalForm, CapitalFormDefinition, CapitalRecordStatus, CapitalValuation,
+};
+use kokonut_identity::MembershipRole;
+use kokonut_policy::{role_grants, Capability};
+use kokonut_storage::{decode_current, encode, CURRENT_RECORD_VERSION, FIRST_SUPPORTED_VERSION};
+pub use kokonut_true_cost::{UsdCents, ValuationMethod};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+
+const VALUATION_PREFIX: &str = "valuation:";
+const AUDIT_PAGE_DEFAULT: u16 = 25;
+const AUDIT_PAGE_MAX: u16 = 100;
+const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
+
+mod memory_id {
+    pub const VALUATIONS: u8 = 0;
+    pub const IDEMPOTENCY_RECEIPTS: u8 = 1;
+    pub const AUDIT_EVENTS: u8 = 2;
+    pub const AUDIT_COUNTER: u8 = 3;
+    pub const CORE_CANISTER: u8 = 4;
+}
+
+type Memory = VirtualMemory<DefaultMemoryImpl>;
+type ApiResult<T> = Result<T, FormsError>;
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum FormsError {
+    AnonymousCaller,
+    InvalidInput(String),
+    NotFound,
+    AlreadyExists,
+    IdempotencyConflict,
+    StorageError,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalValuationInput {
+    pub organization_id: String,
+    pub valuation_key: String,
+    pub form: CapitalForm,
+    pub location_id: String,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub quantity_scaled: i64,
+    pub unit: String,
+    pub total_value: UsdCents,
+    pub valuation_method: ValuationMethod,
+    pub source_record: Option<String>,
+    pub source_version: Option<u32>,
+    pub evidence_refs: Vec<String>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalValuationRecord {
+    pub organization_id: String,
+    pub valuation: CapitalValuation,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FormsAuditEntry {
+    pub sequence: u64,
+    pub actor: Principal,
+    pub action: String,
+    pub subject_id: String,
+    pub occurred_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FormsAuditPage {
+    pub entries: Vec<FormsAuditEntry>,
+    pub next_after_sequence: Option<u64>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct StorageState {
+    pub first_supported_version: u16,
+    pub current_record_version: u16,
+}
+
+/// Mirror of the core error variant used only to decode the delegation result.
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Deserialize)]
+enum CoreError {
+    AnonymousCaller,
+    InvalidInput(String),
+    NotFound,
+    AlreadyExists,
+    IdempotencyConflict,
+    StorageError,
+    UnsupportedRecordVersion(u16),
+}
+
+#[derive(Clone)]
+struct StableBytes(Vec<u8>);
+
+impl Storable for StableBytes {
+    fn to_bytes(&self) -> std::borrow::Cow<'_, [u8]> {
+        std::borrow::Cow::Borrowed(&self.0)
+    }
+
+    fn from_bytes(bytes: std::borrow::Cow<'_, [u8]>) -> Self {
+        Self(bytes.into_owned())
+    }
+
+    fn into_bytes(self) -> Vec<u8> {
+        self.0
+    }
+
+    const BOUND: Bound = Bound::Bounded {
+        max_size: 64 * 1024,
+        is_fixed_size: false,
+    };
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ValuationReceipt {
+    input: CapitalValuationInput,
+    result: CapitalValuationRecord,
+}
+
+thread_local! {
+    static MEMORY_MANAGER: RefCell<MemoryManager<DefaultMemoryImpl>> =
+        RefCell::new(MemoryManager::init(DefaultMemoryImpl::default()));
+
+    static VALUATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::VALUATIONS))))
+    );
+    static IDEMPOTENCY_RECEIPTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::IDEMPOTENCY_RECEIPTS))))
+    );
+    static AUDIT_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AUDIT_EVENTS))))
+    );
+    static AUDIT_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::AUDIT_COUNTER)), 0))
+    );
+    static CORE_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::CORE_CANISTER)), Principal::anonymous()))
+    );
+}
+
+fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
+    encode(payload).map_err(|_| FormsError::StorageError)
+}
+
+fn decode<T: DeserializeOwned>(bytes: &[u8]) -> ApiResult<T> {
+    decode_current(bytes).map_err(|_| FormsError::StorageError)
+}
+
+fn authenticated_caller() -> ApiResult<Principal> {
+    let caller = api::msg_caller();
+    if caller == Principal::anonymous() {
+        return Err(FormsError::AnonymousCaller);
+    }
+    Ok(caller)
+}
+
+fn forms_controller() -> ApiResult<Principal> {
+    let caller = authenticated_caller()?;
+    if !api::is_controller(&caller) {
+        return Err(FormsError::NotFound);
+    }
+    Ok(caller)
+}
+
+fn validate_idempotency_key(key: &str) -> ApiResult<()> {
+    if key.len() < 8
+        || key.len() > MAX_IDEMPOTENCY_KEY_BYTES
+        || !key
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+    {
+        return Err(FormsError::InvalidInput(
+            "idempotency key must be 8–128 ASCII letters, digits, '-', '_' or '.'".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn checked_id(value: &str, field: &str) -> ApiResult<String> {
+    let value = value.trim();
+    if value.is_empty() || value.len() > 120 {
+        return Err(FormsError::InvalidInput(format!(
+            "{field} must contain 1–120 UTF-8 bytes"
+        )));
+    }
+    Ok(value.to_owned())
+}
+
+fn valuation_storage_key(organization_id: &str, location_id: &str, valuation_key: &str) -> String {
+    format!("{VALUATION_PREFIX}{organization_id}:{location_id}:{valuation_key}")
+}
+
+fn receipt_key(operation: &str, caller: Principal, key: &str) -> String {
+    format!("{operation}:{}:{key}", caller.to_text())
+}
+
+fn audit_key(sequence: u64) -> String {
+    format!("{sequence:020}")
+}
+
+fn record_audit(
+    actor: Principal,
+    action: &str,
+    subject_id: &str,
+    occurred_at_ns: u64,
+) -> ApiResult<()> {
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next = sequence.checked_add(1).ok_or(FormsError::StorageError)?;
+    let event = FormsAuditEntry {
+        sequence,
+        actor,
+        action: action.to_owned(),
+        subject_id: subject_id.to_owned(),
+        occurred_at_ns,
+    };
+    let bytes = encode_record(&event)?;
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(bytes));
+    });
+    Ok(())
+}
+
+async fn authorize(
+    organization_id: &str,
+    location_id: &str,
+    principal: Principal,
+    capability: Capability,
+) -> ApiResult<()> {
+    let core = CORE_CANISTER.with(|cell| *cell.borrow().get());
+    if core == Principal::anonymous() {
+        return Err(FormsError::NotFound);
+    }
+    let response = ic_cdk::call::Call::unbounded_wait(core, "forms_authorize")
+        .with_args(&(
+            organization_id.to_owned(),
+            location_id.to_owned(),
+            principal,
+        ))
+        .await
+        .map_err(|_| FormsError::NotFound)?;
+    let result: Result<MembershipRole, CoreError> =
+        response.candid().map_err(|_| FormsError::NotFound)?;
+    let role = result.map_err(|_| FormsError::NotFound)?;
+    if role_grants(role, capability) {
+        Ok(())
+    } else {
+        Err(FormsError::NotFound)
+    }
+}
+
+#[update]
+fn forms_configure_core_canister(core: Principal) -> ApiResult<Principal> {
+    let caller = forms_controller()?;
+    if core == Principal::anonymous() {
+        return Err(FormsError::InvalidInput(
+            "core canister must not be anonymous".to_owned(),
+        ));
+    }
+    CORE_CANISTER.with(|cell| cell.borrow_mut().set(core));
+    record_audit(
+        caller,
+        "forms_core_canister_configured",
+        &format!("core:{core}"),
+        api::time(),
+    )?;
+    Ok(core)
+}
+
+#[query]
+fn forms_core_canister() -> ApiResult<Principal> {
+    let _ = forms_controller()?;
+    Ok(CORE_CANISTER.with(|cell| *cell.borrow().get()))
+}
+
+#[query]
+fn forms_list_capital_forms() -> Vec<CapitalFormDefinition> {
+    CapitalForm::ALL
+        .into_iter()
+        .map(CapitalFormDefinition::from)
+        .collect()
+}
+
+#[update]
+async fn forms_create_valuation(
+    input: CapitalValuationInput,
+    idempotency_key: String,
+) -> ApiResult<CapitalValuationRecord> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = CapitalValuationInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        valuation_key: checked_id(&input.valuation_key, "valuation_key")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+        ..input
+    };
+    let receipt_key = receipt_key("forms_create_valuation", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ValuationReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(FormsError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageRegistry,
+    )
+    .await?;
+    let valuation = CapitalValuation::new(
+        input.valuation_key.clone(),
+        input.form,
+        input.location_id.clone(),
+        input.period_start_ns,
+        input.period_end_ns,
+        input.quantity_scaled,
+        input.unit.clone(),
+        input.total_value,
+        input.valuation_method,
+        input.source_record.clone(),
+        input.source_version,
+        input.evidence_refs.clone(),
+        caller.to_text(),
+        api::time(),
+    )
+    .map_err(|error| FormsError::InvalidInput(error.message()))?;
+    let key = valuation_storage_key(
+        &input.organization_id,
+        &input.location_id,
+        &input.valuation_key,
+    );
+    if VALUATIONS.with(|valuations| valuations.borrow().contains_key(&key)) {
+        return Err(FormsError::AlreadyExists);
+    }
+    let result = CapitalValuationRecord {
+        organization_id: input.organization_id.clone(),
+        valuation,
+    };
+    let receipt = ValuationReceipt {
+        input,
+        result: result.clone(),
+    };
+    let bytes = encode_record(&result)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    VALUATIONS.with(|valuations| {
+        valuations.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "forms_valuation_created",
+        &format!(
+            "valuation:{}:{}",
+            result.organization_id, result.valuation.valuation_key
+        ),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[update]
+async fn forms_get_valuation(
+    organization_id: String,
+    location_id: String,
+    valuation_key: String,
+) -> ApiResult<CapitalValuationRecord> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let valuation_key = checked_id(&valuation_key, "valuation_key")?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let key = valuation_storage_key(&organization_id, &location_id, &valuation_key);
+    let bytes = VALUATIONS
+        .with(|valuations| valuations.borrow().get(&key))
+        .ok_or(FormsError::NotFound)?;
+    decode(&bytes.0)
+}
+
+#[update]
+async fn forms_list_valuations(
+    organization_id: String,
+    location_id: String,
+    after_valuation_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<CapitalValuationRecord>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_valuation_key = after_valuation_key
+        .map(|key| checked_id(&key, "after_valuation_key"))
+        .transpose()?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = format!("{VALUATION_PREFIX}{organization_id}:{location_id}:");
+    let start = match after_valuation_key.as_deref() {
+        Some(key) => {
+            RangeBound::Excluded(valuation_storage_key(&organization_id, &location_id, key))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = VALUATIONS.with(|valuations| {
+        let valuations = valuations.borrow();
+        valuations
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<CapitalValuationRecord>(&bytes.0))
+        .collect()
+}
+
+#[query]
+fn forms_list_audit(after_sequence: Option<u64>, limit: Option<u16>) -> ApiResult<FormsAuditPage> {
+    let _ = forms_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let start = match after_sequence {
+        Some(sequence) => RangeBound::Excluded(audit_key(sequence)),
+        None => RangeBound::Included(audit_key(0)),
+    };
+    let batch: Vec<StableBytes> = AUDIT_EVENTS.with(|events| {
+        let events = events.borrow();
+        events
+            .range((start, RangeBound::Unbounded))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<FormsAuditEntry>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_sequence = if has_more {
+        entries.last().map(|entry| entry.sequence)
+    } else {
+        None
+    };
+    Ok(FormsAuditPage {
+        entries,
+        next_after_sequence,
+        scanned,
+    })
+}
+
+#[query]
+fn forms_storage_state() -> StorageState {
+    StorageState {
+        first_supported_version: FIRST_SUPPORTED_VERSION,
+        current_record_version: CURRENT_RECORD_VERSION,
+    }
+}
+
+fn resolve_page_limit(limit: Option<u16>) -> ApiResult<usize> {
+    match limit {
+        None => Ok(usize::from(AUDIT_PAGE_DEFAULT)),
+        Some(0) => Err(FormsError::InvalidInput(
+            "limit must be between 1 and 100".to_owned(),
+        )),
+        Some(requested) if requested > AUDIT_PAGE_MAX => Err(FormsError::InvalidInput(format!(
+            "limit must be between 1 and {AUDIT_PAGE_MAX}"
+        ))),
+        Some(requested) => Ok(usize::from(requested)),
+    }
+}
+
+#[allow(dead_code)]
+fn _status_is_draft(status: CapitalRecordStatus) -> bool {
+    status == CapitalRecordStatus::Draft
+}

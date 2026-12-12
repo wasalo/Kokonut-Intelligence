@@ -1,0 +1,92 @@
+# Forms of Capital canister (Phase 7)
+
+**Status:** `kokonut_forms` canister scaffold + canonical dictionary +
+valuation registry + PocketIC tests. **Verification, rejection, rework,
+publication, capacity/diversion/risk records, reporting, frontend, production,
+and owner acceptance are separate increments.** No credit, reward, token,
+payment, external provider, or production claim.
+
+## Boundary and authority
+
+- `kokonut_core` remains the canonical identity/organization/membership
+  authority. `configure_forms_canister` is controller-only; `forms_authorize`
+  is callable only by the configured Forms canister principal.
+- `kokonut_forms` stores `CORE_CANISTER` in stable ID 4. The Forms controller
+  configures the core principal with `forms_configure_core_canister`.
+- Every protected Forms read/write calls `forms_authorize` as an inter-canister
+  **update** (inter-canister queries are unsupported) with
+  `(organization_id, location_id, principal)`. Core validates the organization,
+  location, and membership and returns `Owner`, `Member`, or `NotFound`.
+- Forms maps the returned role through `kokonut-policy` capabilities:
+  `ManageRegistry` for valuation creation, `ReadRegistry` for reads. A Member
+  can read but cannot create valuations in this increment.
+- The role is point-in-time. Forms writes only in the callback of that
+  authorization call, with no further await before the local write. There is
+  no Forms-local membership registry or dual authority.
+- Core and Forms controllers are operational roles, not valuation reviewers.
+  Lifecycle verification/publication will require independent human review in
+  a later increment.
+
+## Stable state
+
+| ID | Contents |
+|---:|---|
+| 0 | valuations keyed by `valuation:{organization_id}:{location_id}:{valuation_key}` |
+| 1 | idempotency receipts |
+| 2 | append-only audit events |
+| 3 | audit sequence counter |
+| 4 | configured core canister principal |
+
+All records use `kokonut-storage` versioned CBOR envelopes. No production
+state migration is claimed.
+
+## Candid surface
+
+- `forms_configure_core_canister(principal)` / `forms_core_canister()`:
+  controller-only core trust configuration.
+- `forms_list_capital_forms()`: public canonical eight Forms of Capital in
+  source order, with key, display name, and sort order.
+- `forms_create_valuation(input, idempotency_key)`: owner-only create, exact
+  replay returns the original, changed input conflicts, duplicate id is
+  `AlreadyExists`, audit appended once.
+- `forms_get_valuation(organization_id, location_id, valuation_key)` and
+  `forms_list_valuations(organization_id, location_id, after, limit)`: bounded
+  member/owner reads through core delegation. The cursor is the last returned
+  `valuation_key`.
+- `forms_list_audit(after_sequence, limit)`: controller-only Forms audit.
+- `forms_storage_state()`: record version bounds.
+
+## Evidence
+
+- Manifest artifacts: `kokonut_forms` **693.2 KiB**, `kokonut_ops` **573.8 KiB**,
+  `kokonut_core` **4062.4 KiB**; all below **4096 KiB**, budgets unchanged.
+- PocketIC installs core + Forms on one application subnet, configures both
+  trust directions, creates organization/location/member in core, and proves:
+  - canonical eight forms in order;
+  - owner create, member/outsider denial, replay, changed-input conflict,
+    duplicate id;
+  - member reads, outsider/foreign-location denial, vector paging;
+  - audit with no replay duplicate;
+  - Forms upgrade persistence for valuation, receipt, and audit;
+  - successor controller reads the Forms audit.
+- `scripts/ci-icp-pocket-ic.sh` builds all three canisters, checks each
+  contract and Candid endpoint, and runs the workspace tests.
+
+## Not claimed
+
+- No valuation verification, rejection, rework, publication, capacity
+  assessment, diversion observation, capture risk, reporting, export,
+  frontend, or production acceptance.
+- No local membership, organization, or location authority. If core delegation
+  fails, Forms returns `NotFound` and writes nothing.
+- No cross-canister atomicity or permanent authorization guarantee. Role
+  changes in core apply to the next Forms authorization call.
+- No live provider, chain, token, credit, reward, media, private pilot data,
+  or production deployment.
+
+## Links
+
+- [Canister boundary measurements](canister-boundary-measurements.md)
+- [Architecture decisions](architecture-decisions.md)
+- [Domain retirement + production rollout package](domain-retirement.md)
+- [Phase 6 plan](phase-6-plan.md)

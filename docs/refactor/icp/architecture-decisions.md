@@ -111,10 +111,12 @@ ops **573.8 KiB**) and a `kokonut_forms` canister for the Forms domain. Core
 remains the canonical identity/membership authority through
 `configure_forms_canister` + `forms_authorize` (stable ID **58**), with the
 Forms canister as the only caller allowed to request a principal's role for a
-validated organization/location. Forms must re-check after asynchronous
-boundaries rather than treating a role as a permanent grant. Core stable ID
-**57** is reserved and must not be reused. Each canister keeps independent
-stable IDs, artifact budgets, upgrade evidence, and owner-gated deployment.
+validated organization/location. Forms writes only in the authorization
+callback and must re-check after asynchronous boundaries rather than treating
+a role as a permanent grant. The Forms registry manifest artifact is
+**693.2 KiB**. Core stable ID **57** is reserved and must not be reused. Each
+canister keeps independent stable IDs, artifact budgets, upgrade evidence, and
+owner-gated deployment.
 
 ## ADR-ICP-005 — Private data, encryption, and vetKeys
 

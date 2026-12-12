@@ -1,0 +1,7 @@
+name: kokonut_forms
+recipe:
+  type: "@dfinity/rust@v3.4.0"
+  configuration:
+    package: kokonut_forms_canister
+    shrink: true
+    candid: kokonut_forms.did

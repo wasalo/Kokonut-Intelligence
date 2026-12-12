@@ -1873,6 +1873,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut_forms_canister"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "ic-cdk",
+ "ic-stable-structures",
+ "kokonut-forms",
+ "kokonut-identity",
+ "kokonut-policy",
+ "kokonut-storage",
+ "kokonut-true-cost",
+ "pocket-ic",
+ "serde",
+]
+
+[[package]]
 name = "kokonut_ops_canister"
 version = "0.1.0"
 dependencies = [

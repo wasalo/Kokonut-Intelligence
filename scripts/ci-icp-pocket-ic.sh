@@ -24,6 +24,10 @@ KOKONUT_OPS_WASM_RAW="${KOKONUT_OPS_WASM:-$PROJECT_DIR/target/wasm32-unknown-unk
 KOKONUT_OPS_WASM_SHRINK="${KOKONUT_OPS_WASM_SHRINK:-${KOKONUT_OPS_WASM_RAW%.wasm}_shrunk.wasm}"
 KOKONUT_OPS_WASM_MANIFEST="${KOKONUT_OPS_WASM_MANIFEST:-${KOKONUT_OPS_WASM_RAW%.wasm}_manifest.wasm}"
 KOKONUT_OPS_CANDID="$PROJECT_DIR/canisters/kokonut-ops/kokonut_ops.did"
+KOKONUT_FORMS_WASM_RAW="${KOKONUT_FORMS_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_forms_canister.wasm}"
+KOKONUT_FORMS_WASM_SHRINK="${KOKONUT_FORMS_WASM_SHRINK:-${KOKONUT_FORMS_WASM_RAW%.wasm}_shrunk.wasm}"
+KOKONUT_FORMS_WASM_MANIFEST="${KOKONUT_FORMS_WASM_MANIFEST:-${KOKONUT_FORMS_WASM_RAW%.wasm}_manifest.wasm}"
+KOKONUT_FORMS_CANDID="$PROJECT_DIR/canisters/kokonut-forms/kokonut_forms.did"
 CARGO="${CARGO:-cargo}"
 
 die() {
@@ -144,6 +148,30 @@ ensure_wasm() {
     KOKONUT_OPS_WASM="$KOKONUT_OPS_WASM_MANIFEST"
     export KOKONUT_OPS_WASM
     log "wasm ready at $KOKONUT_OPS_WASM (manifest-equivalent shrink:true + metadata artifact)"
+
+    log "building kokonut_forms for wasm32-unknown-unknown (release)"
+    "$CARGO" build --release --target wasm32-unknown-unknown --locked -p kokonut_forms_canister
+    [ -f "$KOKONUT_FORMS_WASM_RAW" ] ||
+        die "expected wasm not found at $KOKONUT_FORMS_WASM_RAW"
+    ic-wasm "$KOKONUT_FORMS_WASM_RAW" -o "$KOKONUT_FORMS_WASM_SHRINK" shrink
+    local forms_stage1 forms_stage2
+    forms_stage1="${KOKONUT_FORMS_WASM_MANIFEST%.wasm}.meta1.wasm"
+    forms_stage2="${KOKONUT_FORMS_WASM_MANIFEST%.wasm}.meta2.wasm"
+    ic-wasm "$KOKONUT_FORMS_WASM_SHRINK" -o "$forms_stage1" \
+        metadata cargo:version --data "$("$CARGO" --version)" --visibility private
+    ic-wasm "$forms_stage1" -o "$forms_stage2" \
+        metadata template:type --data "rust" --visibility private
+    ic-wasm "$forms_stage2" -o "$KOKONUT_FORMS_WASM_MANIFEST" \
+        metadata candid:service --file "$KOKONUT_FORMS_CANDID" --visibility public
+    rm -f "$forms_stage1" "$forms_stage2"
+    [ -f "$KOKONUT_FORMS_WASM_MANIFEST" ] ||
+        die "expected forms wasm not found at $KOKONUT_FORMS_WASM_MANIFEST"
+    ic-wasm "$KOKONUT_FORMS_WASM_MANIFEST" check-endpoints \
+        --candid "$KOKONUT_FORMS_CANDID" ||
+        die "the forms manifest artifact does not match its Candid source"
+    KOKONUT_FORMS_WASM="$KOKONUT_FORMS_WASM_MANIFEST"
+    export KOKONUT_FORMS_WASM
+    log "wasm ready at $KOKONUT_FORMS_WASM (manifest-equivalent shrink:true + metadata artifact)"
 }
 
 ensure_pocket_ic
@@ -159,11 +187,16 @@ if [ -x "$PROJECT_DIR/scripts/check_icp_contract.py" ] || [ -f "$PROJECT_DIR/scr
         --did "$PROJECT_DIR/canisters/kokonut-ops/kokonut_ops.did" \
         --rust "$PROJECT_DIR/rust/canisters/kokonut-ops/src/lib.rs" \
         --wasm "$KOKONUT_OPS_WASM"
+    python3 "$PROJECT_DIR/scripts/check_icp_contract.py" \
+        --did "$PROJECT_DIR/canisters/kokonut-forms/kokonut_forms.did" \
+        --rust "$PROJECT_DIR/rust/canisters/kokonut-forms/src/lib.rs" \
+        --wasm "$KOKONUT_FORMS_WASM"
 fi
 
 export POCKET_IC_BIN
 export KOKONUT_CORE_WASM
 export KOKONUT_OPS_WASM
+export KOKONUT_FORMS_WASM
 
 log "running the Rust test suite (unit tests plus PocketIC acceptance tests)"
 "$CARGO" test --workspace --locked "$@"

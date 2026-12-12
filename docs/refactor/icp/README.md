@@ -316,6 +316,14 @@ bounded reads + alert evaluation + audit; top-up policy/request records remain
 pure and unintegrated. **Thresholds are inputs; no automatic top-up,
 production thresholds, or SLA.**
 
+## Forms canister
+
+[Forms of Capital canister](forms-canister.md): separate `kokonut_forms`
+canister + canonical dictionary + valuation registry, with core-delegated
+organization/location authorization, idempotency, audit, paging, and upgrade
+tests. **No lifecycle verification/publication, assessments, reporting,
+frontend, or production.**
+
 ## Canister boundary measurements
 
 [Canister boundary measurements](canister-boundary-measurements.md): historical
