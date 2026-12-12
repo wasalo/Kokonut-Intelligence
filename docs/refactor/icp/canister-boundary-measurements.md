@@ -88,8 +88,9 @@ justify a split by themselves.
 - Forms uses core as the canonical identity/membership authority through
   `configure_forms_canister` + `forms_authorize` (core stable ID **58**). The
   Forms canister is the only caller allowed to request a principal's role for a
-  validated organization/location; it must re-check after asynchronous
-  boundaries. No second membership authority is created.
+  validated organization/location; it writes only in the authorization callback
+  and has no second membership authority. The Forms registry manifest artifact
+  is **693.2 KiB**.
 - This is a measured resource/ownership boundary, not a cosmetic split. Each
   new canister keeps its own stable IDs, tests, artifact budget, upgrade
   evidence, and owner-gated deployment.

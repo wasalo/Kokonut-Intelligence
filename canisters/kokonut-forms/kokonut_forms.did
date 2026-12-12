@@ -1,0 +1,111 @@
+type FormsError = variant {
+  AnonymousCaller;
+  InvalidInput : text;
+  NotFound;
+  AlreadyExists;
+  IdempotencyConflict;
+  StorageError;
+};
+type CapitalForm = variant {
+  Natural;
+  Social;
+  Human;
+  Financial;
+  Manufactured;
+  Intellectual;
+  Cultural;
+  Spiritual;
+};
+type CapitalFormDefinition = record {
+  key : text;
+  name : text;
+  sort_order : nat8;
+};
+type CapitalRecordStatus = variant { Draft; Verified; Published; Rejected };
+type UsdCents = record { 0 : int64 };
+type ValuationMethod = variant {
+  MarketPrice;
+  ReplacementCost;
+  DamageCost;
+  WillingnessToPay;
+  SocialCostOfCarbon;
+  BenefitTransfer;
+  IntegratedValuation;
+  Other;
+};
+type CapitalValuation = record {
+  valuation_key : text;
+  form : CapitalForm;
+  location_id : text;
+  period_start_ns : nat64;
+  period_end_ns : nat64;
+  quantity_scaled : int64;
+  unit : text;
+  total_value : UsdCents;
+  valuation_method : ValuationMethod;
+  source_record : opt text;
+  source_version : opt nat32;
+  evidence_refs : vec text;
+  status : CapitalRecordStatus;
+  created_by : text;
+  reviewed_by : opt text;
+  review_reason : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type CapitalValuationInput = record {
+  organization_id : text;
+  valuation_key : text;
+  form : CapitalForm;
+  location_id : text;
+  period_start_ns : nat64;
+  period_end_ns : nat64;
+  quantity_scaled : int64;
+  unit : text;
+  total_value : UsdCents;
+  valuation_method : ValuationMethod;
+  source_record : opt text;
+  source_version : opt nat32;
+  evidence_refs : vec text;
+};
+type CapitalValuationRecord = record {
+  organization_id : text;
+  valuation : CapitalValuation;
+};
+type FormsAuditEntry = record {
+  sequence : nat64;
+  actor : principal;
+  action : text;
+  subject_id : text;
+  occurred_at_ns : nat64;
+};
+type FormsAuditPage = record {
+  entries : vec FormsAuditEntry;
+  next_after_sequence : opt nat64;
+  scanned : nat32;
+};
+type StorageState = record {
+  first_supported_version : nat16;
+  current_record_version : nat16;
+};
+type ResultPrincipal = variant { Ok : principal; Err : FormsError };
+type ResultCapitalValuationRecord = variant {
+  Ok : CapitalValuationRecord;
+  Err : FormsError;
+};
+type ResultCapitalValuationList = variant {
+  Ok : vec CapitalValuationRecord;
+  Err : FormsError;
+};
+type ResultFormsAuditPage = variant { Ok : FormsAuditPage; Err : FormsError };
+
+service : {
+  forms_configure_core_canister : (principal) -> (ResultPrincipal);
+  forms_core_canister : () -> (ResultPrincipal) query;
+  forms_list_capital_forms : () -> (vec CapitalFormDefinition) query;
+  forms_create_valuation : (CapitalValuationInput, text) -> (ResultCapitalValuationRecord);
+  forms_get_valuation : (text, text, text) -> (ResultCapitalValuationRecord);
+  forms_list_valuations : (text, text, opt text, opt nat16) -> (ResultCapitalValuationList);
+  forms_list_audit : (opt nat64, opt nat16) -> (ResultFormsAuditPage) query;
+  forms_storage_state : () -> (StorageState) query;
+}
