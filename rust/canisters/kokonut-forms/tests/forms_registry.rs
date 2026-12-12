@@ -8,6 +8,9 @@ use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_forms_canister::{
+    CapitalCapacityAssessment, CapitalCapacityAssessmentInput, CapitalCapacityRecord,
+    CapitalCaptureRisk, CapitalCaptureRiskInput, CapitalCaptureRiskRecord,
+    CapitalDiversionObservation, CapitalDiversionObservationInput, CapitalDiversionRecord,
     CapitalForm, CapitalFormDefinition, CapitalRecordStatus, CapitalValuationInput,
     CapitalValuationRecord, CapitalValuationTransitionInput, FormsAuditPage, FormsError, UsdCents,
     ValuationMethod,
@@ -790,6 +793,246 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
     ] {
         assert!(
             lifecycle_audit
+                .entries
+                .iter()
+                .any(|entry| entry.action == action),
+            "missing {action} audit"
+        );
+    }
+
+    // Capacity, diversion, and capture-risk records share the same delegated
+    // authorization, replay, paging, and upgrade guarantees.
+    let capacity_input = CapitalCapacityAssessmentInput {
+        organization_id: organization.id.clone(),
+        assessment: CapitalCapacityAssessment {
+            assessment_key: "capacity-1".to_owned(),
+            form: CapitalForm::Natural,
+            location_id: location.id.clone(),
+            period_start_ns: 1,
+            period_end_ns: 2,
+            stock_scaled: 100,
+            output_capacity_scaled: 80,
+            mobilization_pct_scaled: Some(50),
+            evidence_refs: vec!["evidence-capacity".to_owned()],
+            source_record: Some("source-capacity".to_owned()),
+            source_version: Some(1),
+        },
+    };
+    let capacity = update::<ApiResult<CapitalCapacityRecord>>(
+        &pic,
+        forms,
+        owner,
+        "forms_create_capacity_assessment",
+        encode_args((capacity_input.clone(), "capacity-key-1".to_owned())).unwrap(),
+    )
+    .expect("owner creates capacity assessment");
+    assert_eq!(capacity.assessment.assessment_key, "capacity-1");
+    assert_eq!(
+        update::<ApiResult<CapitalCapacityRecord>>(
+            &pic,
+            forms,
+            owner,
+            "forms_create_capacity_assessment",
+            encode_args((capacity_input.clone(), "capacity-key-1".to_owned())).unwrap(),
+        )
+        .expect("capacity replay"),
+        capacity
+    );
+    assert!(matches!(
+        update::<ApiResult<CapitalCapacityRecord>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_capacity_assessment",
+            encode_args((capacity_input.clone(), "capacity-key-member".to_owned())).unwrap(),
+        ),
+        Err(FormsError::NotFound)
+    ));
+    assert_eq!(
+        update::<ApiResult<Vec<CapitalCapacityRecord>>>(
+            &pic,
+            forms,
+            member,
+            "forms_list_capacity_assessments",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(1u16)
+            ))
+            .unwrap(),
+        )
+        .expect("member lists capacity"),
+        vec![capacity.clone()]
+    );
+
+    let diversion_input = CapitalDiversionObservationInput {
+        organization_id: organization.id.clone(),
+        observation: CapitalDiversionObservation {
+            observation_key: "diversion-1".to_owned(),
+            form: CapitalForm::Social,
+            location_id: location.id.clone(),
+            period_start_ns: 1,
+            period_end_ns: 2,
+            consumption: UsdCents(10),
+            reinvestment: UsdCents(4),
+            diversion_index_scaled: Some(6),
+            evidence_refs: vec!["evidence-diversion".to_owned()],
+            source_record: Some("source-diversion".to_owned()),
+            source_version: Some(1),
+        },
+    };
+    let diversion = update::<ApiResult<CapitalDiversionRecord>>(
+        &pic,
+        forms,
+        owner,
+        "forms_create_diversion_observation",
+        encode_args((diversion_input.clone(), "diversion-key-1".to_owned())).unwrap(),
+    )
+    .expect("owner creates diversion observation");
+    assert_eq!(
+        update::<ApiResult<CapitalDiversionRecord>>(
+            &pic,
+            forms,
+            owner,
+            "forms_create_diversion_observation",
+            encode_args((diversion_input.clone(), "diversion-key-1".to_owned())).unwrap(),
+        )
+        .expect("diversion replay"),
+        diversion
+    );
+    assert_eq!(
+        update::<ApiResult<Vec<CapitalDiversionRecord>>>(
+            &pic,
+            forms,
+            member,
+            "forms_list_diversion_observations",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(1u16)
+            ))
+            .unwrap(),
+        )
+        .expect("member lists diversion"),
+        vec![diversion.clone()]
+    );
+
+    let risk_input = CapitalCaptureRiskInput {
+        organization_id: organization.id.clone(),
+        risk: CapitalCaptureRisk {
+            risk_key: "risk-1".to_owned(),
+            form: CapitalForm::Cultural,
+            location_id: location.id.clone(),
+            level: "medium".to_owned(),
+            description: "capture risk description".to_owned(),
+            evidence_refs: vec!["evidence-risk".to_owned()],
+            source_record: Some("source-risk".to_owned()),
+            source_version: Some(1),
+        },
+    };
+    let risk = update::<ApiResult<CapitalCaptureRiskRecord>>(
+        &pic,
+        forms,
+        owner,
+        "forms_create_capture_risk",
+        encode_args((risk_input.clone(), "risk-key-1".to_owned())).unwrap(),
+    )
+    .expect("owner creates capture risk");
+    assert_eq!(
+        update::<ApiResult<CapitalCaptureRiskRecord>>(
+            &pic,
+            forms,
+            owner,
+            "forms_create_capture_risk",
+            encode_args((risk_input.clone(), "risk-key-1".to_owned())).unwrap(),
+        )
+        .expect("capture risk replay"),
+        risk
+    );
+    assert_eq!(
+        update::<ApiResult<Vec<CapitalCaptureRiskRecord>>>(
+            &pic,
+            forms,
+            member,
+            "forms_list_capture_risks",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(1u16)
+            ))
+            .unwrap(),
+        )
+        .expect("member lists capture risk"),
+        vec![risk.clone()]
+    );
+    assert!(matches!(
+        update::<ApiResult<Vec<CapitalCaptureRiskRecord>>>(
+            &pic,
+            forms,
+            outsider,
+            "forms_list_capture_risks",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(1u16)
+            ))
+            .unwrap(),
+        ),
+        Err(FormsError::NotFound)
+    ));
+
+    pic.upgrade_canister(
+        forms,
+        wasm_from("KOKONUT_FORMS_WASM", "kokonut_forms_canister.wasm"),
+        encode_args(()).unwrap(),
+        Some(successor),
+    )
+    .expect("forms upgrade after assessments");
+    assert_eq!(
+        update::<ApiResult<CapitalCapacityRecord>>(
+            &pic,
+            forms,
+            owner,
+            "forms_create_capacity_assessment",
+            encode_args((capacity_input, "capacity-key-1".to_owned())).unwrap(),
+        )
+        .expect("capacity receipt survives upgrade"),
+        capacity
+    );
+    assert_eq!(
+        update::<ApiResult<CapitalDiversionRecord>>(
+            &pic,
+            forms,
+            owner,
+            "forms_create_diversion_observation",
+            encode_args((diversion_input, "diversion-key-1".to_owned())).unwrap(),
+        )
+        .expect("diversion receipt survives upgrade"),
+        diversion
+    );
+    assert_eq!(
+        update::<ApiResult<CapitalCaptureRiskRecord>>(
+            &pic,
+            forms,
+            owner,
+            "forms_create_capture_risk",
+            encode_args((risk_input, "risk-key-1".to_owned())).unwrap(),
+        )
+        .expect("capture risk receipt survives upgrade"),
+        risk
+    );
+    let assessment_audit = forms_audit(&pic, forms, successor);
+    for action in [
+        "forms_capacity_assessment_created",
+        "forms_diversion_observation_created",
+        "forms_capture_risk_created",
+    ] {
+        assert!(
+            assessment_audit
                 .entries
                 .iter()
                 .any(|entry| entry.action == action),

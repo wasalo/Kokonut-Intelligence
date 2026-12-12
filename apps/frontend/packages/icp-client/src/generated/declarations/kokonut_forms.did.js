@@ -31,7 +31,79 @@ export const idlFactory = ({ IDL }) => {
     'Intellectual' : IDL.Null,
     'Manufactured' : IDL.Null,
   });
+  const CapitalCapacityAssessment = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'form' : CapitalForm,
+    'output_capacity_scaled' : IDL.Int64,
+    'assessment_key' : IDL.Text,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'stock_scaled' : IDL.Int64,
+    'period_start_ns' : IDL.Nat64,
+    'mobilization_pct_scaled' : IDL.Opt(IDL.Int64),
+    'period_end_ns' : IDL.Nat64,
+    'source_record' : IDL.Opt(IDL.Text),
+  });
+  const CapitalCapacityAssessmentInput = IDL.Record({
+    'assessment' : CapitalCapacityAssessment,
+    'organization_id' : IDL.Text,
+  });
+  const CapitalCapacityRecord = IDL.Record({
+    'assessment' : CapitalCapacityAssessment,
+    'organization_id' : IDL.Text,
+  });
+  const ResultCapitalCapacityRecord = IDL.Variant({
+    'Ok' : CapitalCapacityRecord,
+    'Err' : FormsError,
+  });
+  const CapitalCaptureRisk = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'form' : CapitalForm,
+    'risk_key' : IDL.Text,
+    'description' : IDL.Text,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'level' : IDL.Text,
+    'source_record' : IDL.Opt(IDL.Text),
+  });
+  const CapitalCaptureRiskInput = IDL.Record({
+    'risk' : CapitalCaptureRisk,
+    'organization_id' : IDL.Text,
+  });
+  const CapitalCaptureRiskRecord = IDL.Record({
+    'risk' : CapitalCaptureRisk,
+    'organization_id' : IDL.Text,
+  });
+  const ResultCapitalCaptureRiskRecord = IDL.Variant({
+    'Ok' : CapitalCaptureRiskRecord,
+    'Err' : FormsError,
+  });
   const UsdCents = IDL.Tuple(IDL.Int64);
+  const CapitalDiversionObservation = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'diversion_index_scaled' : IDL.Opt(IDL.Int64),
+    'form' : CapitalForm,
+    'observation_key' : IDL.Text,
+    'source_version' : IDL.Opt(IDL.Nat32),
+    'reinvestment' : UsdCents,
+    'period_start_ns' : IDL.Nat64,
+    'consumption' : UsdCents,
+    'period_end_ns' : IDL.Nat64,
+    'source_record' : IDL.Opt(IDL.Text),
+  });
+  const CapitalDiversionObservationInput = IDL.Record({
+    'observation' : CapitalDiversionObservation,
+    'organization_id' : IDL.Text,
+  });
+  const CapitalDiversionRecord = IDL.Record({
+    'observation' : CapitalDiversionObservation,
+    'organization_id' : IDL.Text,
+  });
+  const ResultCapitalDiversionRecord = IDL.Variant({
+    'Ok' : CapitalDiversionRecord,
+    'Err' : FormsError,
+  });
   const ValuationMethod = IDL.Variant({
     'IntegratedValuation' : IDL.Null,
     'SocialCostOfCarbon' : IDL.Null,
@@ -107,10 +179,22 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : FormsAuditPage,
     'Err' : FormsError,
   });
+  const ResultCapitalCapacityList = IDL.Variant({
+    'Ok' : IDL.Vec(CapitalCapacityRecord),
+    'Err' : FormsError,
+  });
   const CapitalFormDefinition = IDL.Record({
     'key' : IDL.Text,
     'name' : IDL.Text,
     'sort_order' : IDL.Nat8,
+  });
+  const ResultCapitalCaptureRiskList = IDL.Variant({
+    'Ok' : IDL.Vec(CapitalCaptureRiskRecord),
+    'Err' : FormsError,
+  });
+  const ResultCapitalDiversionList = IDL.Variant({
+    'Ok' : IDL.Vec(CapitalDiversionRecord),
+    'Err' : FormsError,
   });
   const ResultCapitalValuationList = IDL.Variant({
     'Ok' : IDL.Vec(CapitalValuationRecord),
@@ -134,6 +218,21 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'forms_core_canister' : IDL.Func([], [ResultPrincipal], ['query']),
+    'forms_create_capacity_assessment' : IDL.Func(
+        [CapitalCapacityAssessmentInput, IDL.Text],
+        [ResultCapitalCapacityRecord],
+        [],
+      ),
+    'forms_create_capture_risk' : IDL.Func(
+        [CapitalCaptureRiskInput, IDL.Text],
+        [ResultCapitalCaptureRiskRecord],
+        [],
+      ),
+    'forms_create_diversion_observation' : IDL.Func(
+        [CapitalDiversionObservationInput, IDL.Text],
+        [ResultCapitalDiversionRecord],
+        [],
+      ),
     'forms_create_valuation' : IDL.Func(
         [CapitalValuationInput, IDL.Text],
         [ResultCapitalValuationRecord],
@@ -149,10 +248,25 @@ export const idlFactory = ({ IDL }) => {
         [ResultFormsAuditPage],
         ['query'],
       ),
+    'forms_list_capacity_assessments' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultCapitalCapacityList],
+        [],
+      ),
     'forms_list_capital_forms' : IDL.Func(
         [],
         [IDL.Vec(CapitalFormDefinition)],
         ['query'],
+      ),
+    'forms_list_capture_risks' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultCapitalCaptureRiskList],
+        [],
+      ),
+    'forms_list_diversion_observations' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultCapitalDiversionList],
+        [],
       ),
     'forms_list_valuations' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],

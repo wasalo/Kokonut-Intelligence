@@ -72,6 +72,72 @@ type CapitalValuationRecord = record {
   organization_id : text;
   valuation : CapitalValuation;
 };
+type CapitalCapacityAssessment = record {
+  assessment_key : text;
+  form : CapitalForm;
+  location_id : text;
+  period_start_ns : nat64;
+  period_end_ns : nat64;
+  stock_scaled : int64;
+  output_capacity_scaled : int64;
+  mobilization_pct_scaled : opt int64;
+  evidence_refs : vec text;
+  source_record : opt text;
+  source_version : opt nat32;
+};
+type CapitalDiversionObservation = record {
+  observation_key : text;
+  form : CapitalForm;
+  location_id : text;
+  period_start_ns : nat64;
+  period_end_ns : nat64;
+  consumption : UsdCents;
+  reinvestment : UsdCents;
+  diversion_index_scaled : opt int64;
+  evidence_refs : vec text;
+  source_record : opt text;
+  source_version : opt nat32;
+};
+type CapitalCaptureRisk = record {
+  risk_key : text;
+  form : CapitalForm;
+  location_id : text;
+  level : text;
+  description : text;
+  evidence_refs : vec text;
+  source_record : opt text;
+  source_version : opt nat32;
+};
+type CapitalCapacityAssessmentInput = record {
+  organization_id : text;
+  assessment : CapitalCapacityAssessment;
+};
+type CapitalCapacityRecord = record {
+  organization_id : text;
+  assessment : CapitalCapacityAssessment;
+};
+type CapitalDiversionObservationInput = record {
+  organization_id : text;
+  observation : CapitalDiversionObservation;
+};
+type CapitalDiversionRecord = record {
+  organization_id : text;
+  observation : CapitalDiversionObservation;
+};
+type CapitalCaptureRiskInput = record {
+  organization_id : text;
+  risk : CapitalCaptureRisk;
+};
+type CapitalCaptureRiskRecord = record {
+  organization_id : text;
+  risk : CapitalCaptureRisk;
+};
+type ResultCapitalCapacityRecord = variant { Ok : CapitalCapacityRecord; Err : FormsError };
+type ResultCapitalCapacityList = variant { Ok : vec CapitalCapacityRecord; Err : FormsError };
+type ResultCapitalDiversionRecord = variant { Ok : CapitalDiversionRecord; Err : FormsError };
+type ResultCapitalDiversionList = variant { Ok : vec CapitalDiversionRecord; Err : FormsError };
+type ResultCapitalCaptureRiskRecord = variant { Ok : CapitalCaptureRiskRecord; Err : FormsError };
+type ResultCapitalCaptureRiskList = variant { Ok : vec CapitalCaptureRiskRecord; Err : FormsError };
 type CapitalValuationTransitionInput = record {
   organization_id : text;
   location_id : text;
@@ -116,6 +182,12 @@ service : {
   forms_reject_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
   forms_rework_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
   forms_publish_valuation : (CapitalValuationTransitionInput, text) -> (ResultCapitalValuationRecord);
+  forms_create_capacity_assessment : (CapitalCapacityAssessmentInput, text) -> (ResultCapitalCapacityRecord);
+  forms_list_capacity_assessments : (text, text, opt text, opt nat16) -> (ResultCapitalCapacityList);
+  forms_create_diversion_observation : (CapitalDiversionObservationInput, text) -> (ResultCapitalDiversionRecord);
+  forms_list_diversion_observations : (text, text, opt text, opt nat16) -> (ResultCapitalDiversionList);
+  forms_create_capture_risk : (CapitalCaptureRiskInput, text) -> (ResultCapitalCaptureRiskRecord);
+  forms_list_capture_risks : (text, text, opt text, opt nat16) -> (ResultCapitalCaptureRiskList);
   forms_list_audit : (opt nat64, opt nat16) -> (ResultFormsAuditPage) query;
   forms_storage_state : () -> (StorageState) query;
 }

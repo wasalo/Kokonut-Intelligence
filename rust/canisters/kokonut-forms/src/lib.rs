@@ -23,7 +23,8 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 pub use kokonut_forms::{
-    CapitalForm, CapitalFormDefinition, CapitalRecordStatus, CapitalValuation,
+    CapitalCapacityAssessment, CapitalCaptureRisk, CapitalDiversionObservation, CapitalForm,
+    CapitalFormDefinition, CapitalRecordStatus, CapitalValuation,
 };
 use kokonut_identity::MembershipRole;
 use kokonut_policy::{role_grants, Capability};
@@ -42,6 +43,9 @@ mod memory_id {
     pub const AUDIT_EVENTS: u8 = 2;
     pub const AUDIT_COUNTER: u8 = 3;
     pub const CORE_CANISTER: u8 = 4;
+    pub const CAPACITY_ASSESSMENTS: u8 = 5;
+    pub const DIVERSION_OBSERVATIONS: u8 = 6;
+    pub const CAPTURE_RISKS: u8 = 7;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -79,6 +83,60 @@ pub struct CapitalValuationRecord {
     pub organization_id: String,
     pub valuation: CapitalValuation,
 }
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalCapacityAssessmentInput {
+    pub organization_id: String,
+    pub assessment: CapitalCapacityAssessment,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalCapacityRecord {
+    pub organization_id: String,
+    pub assessment: CapitalCapacityAssessment,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalDiversionObservationInput {
+    pub organization_id: String,
+    pub observation: CapitalDiversionObservation,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalDiversionRecord {
+    pub organization_id: String,
+    pub observation: CapitalDiversionObservation,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalCaptureRiskInput {
+    pub organization_id: String,
+    pub risk: CapitalCaptureRisk,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalCaptureRiskRecord {
+    pub organization_id: String,
+    pub risk: CapitalCaptureRisk,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct CapitalCapacityReceipt {
+    input: CapitalCapacityAssessmentInput,
+    result: CapitalCapacityRecord,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct CapitalDiversionReceipt {
+    input: CapitalDiversionObservationInput,
+    result: CapitalDiversionRecord,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct CapitalCaptureRiskReceipt {
+    input: CapitalCaptureRiskInput,
+    result: CapitalCaptureRiskRecord,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct CapitalValuationTransitionInput {
     pub organization_id: String,
@@ -202,6 +260,15 @@ thread_local! {
     static CORE_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::CORE_CANISTER)), Principal::anonymous()))
     );
+    static CAPACITY_ASSESSMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::CAPACITY_ASSESSMENTS))))
+    );
+    static DIVERSION_OBSERVATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::DIVERSION_OBSERVATIONS))))
+    );
+    static CAPTURE_RISKS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::CAPTURE_RISKS))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -254,6 +321,54 @@ fn checked_id(value: &str, field: &str) -> ApiResult<String> {
 
 fn valuation_storage_key(organization_id: &str, location_id: &str, valuation_key: &str) -> String {
     format!("{VALUATION_PREFIX}{organization_id}:{location_id}:{valuation_key}")
+}
+
+fn assessment_storage_key(organization_id: &str, location_id: &str, key: &str) -> String {
+    format!("assessment:{organization_id}:{location_id}:{key}")
+}
+
+fn diversion_storage_key(organization_id: &str, location_id: &str, key: &str) -> String {
+    format!("diversion:{organization_id}:{location_id}:{key}")
+}
+
+fn capture_risk_storage_key(organization_id: &str, location_id: &str, key: &str) -> String {
+    format!("capture-risk:{organization_id}:{location_id}:{key}")
+}
+
+fn insert_once<T: Serialize>(
+    map: &mut StableBTreeMap<String, StableBytes, Memory>,
+    key: String,
+    value: &T,
+) -> ApiResult<()> {
+    if map.contains_key(&key) {
+        return Err(FormsError::AlreadyExists);
+    }
+    let bytes = encode_record(value)?;
+    map.insert(key, StableBytes(bytes));
+    Ok(())
+}
+
+fn list_records<T: DeserializeOwned>(
+    map: &StableBTreeMap<String, StableBytes, Memory>,
+    prefix: &str,
+    after_key: Option<String>,
+    limit: usize,
+) -> ApiResult<Vec<T>> {
+    let start = match after_key {
+        Some(key) => RangeBound::Excluded(key),
+        None => RangeBound::Included(prefix.to_owned()),
+    };
+    let batch: Vec<StableBytes> = map
+        .range((start, RangeBound::Unbounded))
+        .take_while(|entry| entry.key().starts_with(prefix))
+        .take(limit + 1)
+        .map(|entry| entry.value().clone())
+        .collect();
+    batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<T>(&bytes.0))
+        .collect()
 }
 
 fn receipt_key(operation: &str, caller: Principal, key: &str) -> String {
@@ -606,6 +721,298 @@ async fn forms_publish_valuation(
 ) -> ApiResult<CapitalValuationRecord> {
     let caller = authenticated_caller()?;
     transition_valuation(caller, input, idempotency_key, ValuationTransition::Publish).await
+}
+
+#[update]
+async fn forms_create_capacity_assessment(
+    input: CapitalCapacityAssessmentInput,
+    idempotency_key: String,
+) -> ApiResult<CapitalCapacityRecord> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_id(&input.organization_id, "organization_id")?;
+    let assessment = input
+        .assessment
+        .checked()
+        .map_err(|error| FormsError::InvalidInput(error.message()))?;
+    let input = CapitalCapacityAssessmentInput {
+        organization_id: organization_id.clone(),
+        assessment,
+    };
+    let receipt_key = receipt_key("forms_create_capacity_assessment", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: CapitalCapacityReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(FormsError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    authorize(
+        &organization_id,
+        &input.assessment.location_id,
+        caller,
+        Capability::ManageRegistry,
+    )
+    .await?;
+    let record = CapitalCapacityRecord {
+        organization_id: organization_id.clone(),
+        assessment: input.assessment.clone(),
+    };
+    let key = assessment_storage_key(
+        &organization_id,
+        &input.assessment.location_id,
+        &input.assessment.assessment_key,
+    );
+    CAPACITY_ASSESSMENTS.with(|map| {
+        let mut map = map.borrow_mut();
+        insert_once(&mut map, key, &record)
+    })?;
+    let receipt = CapitalCapacityReceipt {
+        input,
+        result: record.clone(),
+    };
+    let receipt_bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "forms_capacity_assessment_created",
+        &format!(
+            "assessment:{}:{}",
+            record.organization_id, record.assessment.assessment_key
+        ),
+        api::time(),
+    )?;
+    Ok(record)
+}
+
+#[update]
+async fn forms_list_capacity_assessments(
+    organization_id: String,
+    location_id: String,
+    after_assessment_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<CapitalCapacityRecord>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_assessment_key = after_assessment_key
+        .map(|key| checked_id(&key, "after_assessment_key"))
+        .transpose()?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = format!("assessment:{organization_id}:{location_id}:");
+    let after_key = after_assessment_key
+        .map(|key| assessment_storage_key(&organization_id, &location_id, &key));
+    CAPACITY_ASSESSMENTS.with(|map| {
+        let map = map.borrow();
+        list_records(&map, &prefix, after_key, limit)
+    })
+}
+
+#[update]
+async fn forms_create_diversion_observation(
+    input: CapitalDiversionObservationInput,
+    idempotency_key: String,
+) -> ApiResult<CapitalDiversionRecord> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_id(&input.organization_id, "organization_id")?;
+    let observation = input
+        .observation
+        .checked()
+        .map_err(|error| FormsError::InvalidInput(error.message()))?;
+    let input = CapitalDiversionObservationInput {
+        organization_id: organization_id.clone(),
+        observation,
+    };
+    let receipt_key = receipt_key(
+        "forms_create_diversion_observation",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: CapitalDiversionReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(FormsError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    authorize(
+        &organization_id,
+        &input.observation.location_id,
+        caller,
+        Capability::ManageRegistry,
+    )
+    .await?;
+    let record = CapitalDiversionRecord {
+        organization_id: organization_id.clone(),
+        observation: input.observation.clone(),
+    };
+    let key = diversion_storage_key(
+        &organization_id,
+        &input.observation.location_id,
+        &input.observation.observation_key,
+    );
+    DIVERSION_OBSERVATIONS.with(|map| {
+        let mut map = map.borrow_mut();
+        insert_once(&mut map, key, &record)
+    })?;
+    let receipt = CapitalDiversionReceipt {
+        input,
+        result: record.clone(),
+    };
+    let receipt_bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "forms_diversion_observation_created",
+        &format!(
+            "diversion:{}:{}",
+            record.organization_id, record.observation.observation_key
+        ),
+        api::time(),
+    )?;
+    Ok(record)
+}
+
+#[update]
+async fn forms_list_diversion_observations(
+    organization_id: String,
+    location_id: String,
+    after_observation_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<CapitalDiversionRecord>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_observation_key = after_observation_key
+        .map(|key| checked_id(&key, "after_observation_key"))
+        .transpose()?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = format!("diversion:{organization_id}:{location_id}:");
+    let after_key = after_observation_key
+        .map(|key| diversion_storage_key(&organization_id, &location_id, &key));
+    DIVERSION_OBSERVATIONS.with(|map| {
+        let map = map.borrow();
+        list_records(&map, &prefix, after_key, limit)
+    })
+}
+
+#[update]
+async fn forms_create_capture_risk(
+    input: CapitalCaptureRiskInput,
+    idempotency_key: String,
+) -> ApiResult<CapitalCaptureRiskRecord> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let organization_id = checked_id(&input.organization_id, "organization_id")?;
+    let risk = input
+        .risk
+        .checked()
+        .map_err(|error| FormsError::InvalidInput(error.message()))?;
+    let input = CapitalCaptureRiskInput {
+        organization_id: organization_id.clone(),
+        risk,
+    };
+    let receipt_key = receipt_key("forms_create_capture_risk", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: CapitalCaptureRiskReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(FormsError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    authorize(
+        &organization_id,
+        &input.risk.location_id,
+        caller,
+        Capability::ManageRegistry,
+    )
+    .await?;
+    let record = CapitalCaptureRiskRecord {
+        organization_id: organization_id.clone(),
+        risk: input.risk.clone(),
+    };
+    let key = capture_risk_storage_key(
+        &organization_id,
+        &input.risk.location_id,
+        &input.risk.risk_key,
+    );
+    CAPTURE_RISKS.with(|map| {
+        let mut map = map.borrow_mut();
+        insert_once(&mut map, key, &record)
+    })?;
+    let receipt = CapitalCaptureRiskReceipt {
+        input,
+        result: record.clone(),
+    };
+    let receipt_bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "forms_capture_risk_created",
+        &format!(
+            "capture-risk:{}:{}",
+            record.organization_id, record.risk.risk_key
+        ),
+        api::time(),
+    )?;
+    Ok(record)
+}
+
+#[update]
+async fn forms_list_capture_risks(
+    organization_id: String,
+    location_id: String,
+    after_risk_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<CapitalCaptureRiskRecord>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_risk_key = after_risk_key
+        .map(|key| checked_id(&key, "after_risk_key"))
+        .transpose()?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = format!("capture-risk:{organization_id}:{location_id}:");
+    let after_key =
+        after_risk_key.map(|key| capture_risk_storage_key(&organization_id, &location_id, &key));
+    CAPTURE_RISKS.with(|map| {
+        let map = map.borrow();
+        list_records(&map, &prefix, after_key, limit)
+    })
 }
 
 #[query]

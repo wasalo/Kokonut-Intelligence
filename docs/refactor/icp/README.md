@@ -319,10 +319,10 @@ production thresholds, or SLA.**
 ## Forms canister
 
 [Forms of Capital canister](forms-canister.md): separate `kokonut_forms`
-canister + canonical dictionary + valuation registry and human-gated
-verify/reject/rework/publish lifecycle, with core-delegated
+canister + canonical dictionary + valuation registry/lifecycle + capacity,
+diversion, and capture-risk records, with core-delegated
 organization/location authorization, idempotency, audit, paging, and upgrade
-tests. **No assessments, reporting, frontend, or production.**
+tests. **No reporting, frontend, or production.**
 
 ## Canister boundary measurements
 
