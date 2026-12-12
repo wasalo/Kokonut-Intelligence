@@ -550,6 +550,15 @@ async fn forms_create_valuation(
         location_id: checked_id(&input.location_id, "location_id")?,
         ..input
     };
+    // Authorization is point-in-time and must precede replay. A removed
+    // member must not read a prior receipt back through an idempotent call.
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageRegistry,
+    )
+    .await?;
     let receipt_key = receipt_key("forms_create_valuation", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: ValuationReceipt = decode(&bytes.0)?;
@@ -558,13 +567,6 @@ async fn forms_create_valuation(
         }
         return Ok(receipt.result);
     }
-    authorize(
-        &input.organization_id,
-        &input.location_id,
-        caller,
-        Capability::ManageRegistry,
-    )
-    .await?;
     let valuation = CapitalValuation::new(
         input.valuation_key.clone(),
         input.form,
@@ -701,6 +703,14 @@ async fn transition_valuation(
         valuation_key: checked_id(&input.valuation_key, "valuation_key")?,
         reason: input.reason,
     };
+    // Re-check the reviewer's current role before returning an old decision.
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ReviewEvidence,
+    )
+    .await?;
     let receipt_key = receipt_key(transition.operation(), caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: ValuationTransitionReceipt = decode(&bytes.0)?;
@@ -709,13 +719,6 @@ async fn transition_valuation(
         }
         return Ok(receipt.result);
     }
-    authorize(
-        &input.organization_id,
-        &input.location_id,
-        caller,
-        Capability::ReviewEvidence,
-    )
-    .await?;
     let key = valuation_storage_key(
         &input.organization_id,
         &input.location_id,
@@ -812,6 +815,13 @@ async fn forms_create_capacity_assessment(
         organization_id: organization_id.clone(),
         assessment,
     };
+    authorize(
+        &organization_id,
+        &input.assessment.location_id,
+        caller,
+        Capability::ManageRegistry,
+    )
+    .await?;
     let receipt_key = receipt_key("forms_create_capacity_assessment", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: CapitalCapacityReceipt = decode(&bytes.0)?;
@@ -820,13 +830,6 @@ async fn forms_create_capacity_assessment(
         }
         return Ok(receipt.result);
     }
-    authorize(
-        &organization_id,
-        &input.assessment.location_id,
-        caller,
-        Capability::ManageRegistry,
-    )
-    .await?;
     let record = CapitalCapacityRecord {
         organization_id: organization_id.clone(),
         assessment: input.assessment.clone(),
@@ -908,6 +911,13 @@ async fn forms_create_diversion_observation(
         organization_id: organization_id.clone(),
         observation,
     };
+    authorize(
+        &organization_id,
+        &input.observation.location_id,
+        caller,
+        Capability::ManageRegistry,
+    )
+    .await?;
     let receipt_key = receipt_key(
         "forms_create_diversion_observation",
         caller,
@@ -920,13 +930,6 @@ async fn forms_create_diversion_observation(
         }
         return Ok(receipt.result);
     }
-    authorize(
-        &organization_id,
-        &input.observation.location_id,
-        caller,
-        Capability::ManageRegistry,
-    )
-    .await?;
     let record = CapitalDiversionRecord {
         organization_id: organization_id.clone(),
         observation: input.observation.clone(),
@@ -1008,6 +1011,13 @@ async fn forms_create_capture_risk(
         organization_id: organization_id.clone(),
         risk,
     };
+    authorize(
+        &organization_id,
+        &input.risk.location_id,
+        caller,
+        Capability::ManageRegistry,
+    )
+    .await?;
     let receipt_key = receipt_key("forms_create_capture_risk", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: CapitalCaptureRiskReceipt = decode(&bytes.0)?;
@@ -1016,13 +1026,6 @@ async fn forms_create_capture_risk(
         }
         return Ok(receipt.result);
     }
-    authorize(
-        &organization_id,
-        &input.risk.location_id,
-        caller,
-        Capability::ManageRegistry,
-    )
-    .await?;
     let record = CapitalCaptureRiskRecord {
         organization_id: organization_id.clone(),
         risk: input.risk.clone(),
@@ -1209,6 +1212,15 @@ async fn forms_create_export_manifest(
             .transpose()?,
         limit: Some(limit as u16),
     };
+    // Export payloads are private. Reauthorize before replay so revocation
+    // cannot be bypassed with an old idempotency key.
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
     let receipt_key = receipt_key("forms_create_export_manifest", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: FormsExportReceipt = decode(&bytes.0)?;
@@ -1217,13 +1229,6 @@ async fn forms_create_export_manifest(
         }
         return Ok(receipt.result);
     }
-    authorize(
-        &input.organization_id,
-        &input.location_id,
-        caller,
-        Capability::ReadRegistry,
-    )
-    .await?;
     let prefix = format!(
         "{VALUATION_PREFIX}{}:{}:",
         input.organization_id, input.location_id
