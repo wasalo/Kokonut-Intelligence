@@ -15,6 +15,13 @@ import {
   type CapitalValuationInput,
   type CapitalValuationRecord,
   type CapitalValuationReportPage,
+  type FormsDomainExportInput,
+  type FormsDomainExportManifest,
+  type FormsDomainExportPage,
+  type FormsExportInput,
+  type FormsExportManifest,
+  type FormsExportPage,
+  type FormsExportWindow,
   type KokonutFormsActor,
 } from "@kokonut/icp-client";
 
@@ -28,12 +35,16 @@ import {
   createCapacityAssessment,
   createCaptureRisk,
   createDiversionObservation,
+  createDomainExportManifest,
+  createExportManifest,
   createValuation,
   FormsErrorFailure,
   listCapacityAssessments,
   listCapitalForms,
   listCaptureRisks,
   listDiversionObservations,
+  listDomainExportManifests,
+  listExportManifests,
   listValuations,
   transitionValuation,
   valuationReport,
@@ -68,6 +79,31 @@ function evidenceRefs(value: string): string[] {
 function optionalBigInt(value: string): bigint | undefined {
   const trimmed = value.trim();
   return trimmed === "" ? undefined : BigInt(trimmed);
+}
+
+function pageLimit(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error("Page limit must be a positive integer.");
+  }
+  return parsed;
+}
+
+function ExportWindowView({
+  label,
+  window,
+}: {
+  label: string;
+  window: FormsExportWindow;
+}) {
+  return (
+    <li>
+      {label}: {window.count} record{window.count === 1 ? "" : "s"}
+      {window.first_key ? ` · first ${window.first_key}` : ""}
+      {window.last_key ? ` · last ${window.last_key}` : ""}
+      {window.next_after_key ? ` · next ${window.next_after_key}` : ""}
+    </li>
+  );
 }
 
 function FormSelect({
@@ -163,6 +199,19 @@ export function FormsPage() {
   const [riskDescription, setRiskDescription] = useState("");
   const [riskEvidence, setRiskEvidence] = useState("");
 
+  const [exportManifestKey, setExportManifestKey] = useState("");
+  const [exportLimit, setExportLimit] = useState("25");
+  const [valuationAfter, setValuationAfter] = useState("");
+  const [domainAfterValuation, setDomainAfterValuation] = useState("");
+  const [domainAfterAssessment, setDomainAfterAssessment] = useState("");
+  const [domainAfterObservation, setDomainAfterObservation] = useState("");
+  const [domainAfterRisk, setDomainAfterRisk] = useState("");
+  const [valuationExport, setValuationExport] = useState<FormsExportPage | null>(null);
+  const [domainExport, setDomainExport] = useState<FormsDomainExportPage | null>(null);
+  const [valuationManifests, setValuationManifests] = useState<FormsExportManifest[]>([]);
+  const [domainManifests, setDomainManifests] = useState<FormsDomainExportManifest[]>([]);
+  const [exportPending, setExportPending] = useState("");
+
   useEffect(() => {
     if (!actor || !signedIn) {
       setOrganizations([]);
@@ -225,6 +274,8 @@ export function FormsPage() {
       setCapacityAssessments([]);
       setDiversionObservations([]);
       setCaptureRisks([]);
+      setValuationManifests([]);
+      setDomainManifests([]);
       setReport(null);
       return;
     }
@@ -238,6 +289,8 @@ export function FormsPage() {
         loadedDiversions,
         loadedRisks,
         loadedReport,
+        loadedValuationManifests,
+        loadedDomainManifests,
       ] = await Promise.all([
         listCapitalForms(formsActor),
         listValuations(formsActor, organizationId, locationId),
@@ -245,6 +298,8 @@ export function FormsPage() {
         listDiversionObservations(formsActor, organizationId, locationId),
         listCaptureRisks(formsActor, organizationId, locationId),
         valuationReport(formsActor, organizationId, locationId),
+        listExportManifests(formsActor, organizationId, locationId),
+        listDomainExportManifests(formsActor, organizationId, locationId),
       ]);
       setForms(loadedForms);
       setValuations(loadedValuations);
@@ -252,6 +307,8 @@ export function FormsPage() {
       setDiversionObservations(loadedDiversions);
       setCaptureRisks(loadedRisks);
       setReport(loadedReport);
+      setValuationManifests(loadedValuationManifests);
+      setDomainManifests(loadedDomainManifests);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -391,6 +448,84 @@ export function FormsPage() {
     } finally {
       setPendingRecord("");
     }
+  }
+
+  async function handleValuationExport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!formsActor || !organizationId || !locationId) return;
+    setExportPending("valuation");
+    setError("");
+    try {
+      const input: FormsExportInput = {
+        manifest_key: exportManifestKey.trim(),
+        organization_id: organizationId,
+        location_id: locationId,
+        after_valuation_key: valuationAfter.trim() || undefined,
+        limit: pageLimit(exportLimit),
+      };
+      const result = await createExportManifest(
+        formsActor,
+        input,
+        `forms-export-${crypto.randomUUID()}`,
+      );
+      setValuationExport(result);
+      setExportManifestKey("");
+      await refresh();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setExportPending("");
+    }
+  }
+
+  async function handleDomainExport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!formsActor || !organizationId || !locationId) return;
+    setExportPending("domain");
+    setError("");
+    try {
+      const input: FormsDomainExportInput = {
+        manifest_key: exportManifestKey.trim(),
+        organization_id: organizationId,
+        location_id: locationId,
+        after_valuation_key: domainAfterValuation.trim() || undefined,
+        after_assessment_key: domainAfterAssessment.trim() || undefined,
+        after_observation_key: domainAfterObservation.trim() || undefined,
+        after_risk_key: domainAfterRisk.trim() || undefined,
+        limit: pageLimit(exportLimit),
+      };
+      const result = await createDomainExportManifest(
+        formsActor,
+        input,
+        `forms-domain-export-${crypto.randomUUID()}`,
+      );
+      setDomainExport(result);
+      setExportManifestKey("");
+      await refresh();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setExportPending("");
+    }
+  }
+
+  function useValuationCursor() {
+    const next = valuationExport?.manifest.next_after_valuation_key;
+    if (next) {
+      setValuationAfter(next);
+    }
+  }
+
+  function useDomainCursors() {
+    if (!domainExport) return;
+    setDomainAfterValuation(domainExport.manifest.valuations.next_after_key ?? "");
+    setDomainAfterAssessment(
+      domainExport.manifest.capacity_assessments.next_after_key ?? "",
+    );
+    setDomainAfterObservation(
+      domainExport.manifest.diversion_observations.next_after_key ?? "",
+    );
+    setDomainAfterRisk(domainExport.manifest.capture_risks.next_after_key ?? "");
   }
 
   async function handleTransition(
@@ -715,6 +850,133 @@ export function FormsPage() {
           {captureRisks.map((record) => (
             <li key={record.risk.risk_key}>
               <strong>{record.risk.risk_key}</strong> · {record.risk.form} · {record.risk.level} · {record.risk.description}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3>Export manifests</h3>
+      <label>
+        Manifest key
+        <input
+          value={exportManifestKey}
+          onChange={(event) => setExportManifestKey(event.target.value)}
+          required
+        />
+      </label>
+      <label>
+        Page limit
+        <input value={exportLimit} onChange={(event) => setExportLimit(event.target.value)} />
+      </label>
+
+      <h4>Valuation-only JSON export</h4>
+      <form onSubmit={(event) => void handleValuationExport(event)}>
+        <label>
+          After valuation key (optional)
+          <input value={valuationAfter} onChange={(event) => setValuationAfter(event.target.value)} />
+        </label>
+        <button type="submit" disabled={exportPending !== ""}>
+          {exportPending === "valuation" ? "Exporting…" : "Create valuation export"}
+        </button>
+      </form>
+      {valuationExport && (
+        <div>
+          <p>
+            Digest <code>{valuationExport.manifest.content_digest}</code> · {valuationExport.manifest.record_count} valuation{valuationExport.manifest.record_count === 1 ? "" : "s"}
+          </p>
+          {valuationExport.manifest.next_after_valuation_key && (
+            <button type="button" onClick={useValuationCursor}>
+              Use next valuation cursor {valuationExport.manifest.next_after_valuation_key}
+            </button>
+          )}
+          <details>
+            <summary>Exact JSON payload</summary>
+            <pre>{valuationExport.payload}</pre>
+          </details>
+        </div>
+      )}
+      {valuationManifests.length === 0 ? (
+        <p>No valuation export manifests for this location.</p>
+      ) : (
+        <ul>
+          {valuationManifests.map((manifest) => (
+            <li key={manifest.manifest_key}>
+              <strong>{manifest.manifest_key}</strong> · {manifest.record_count} valuations · <code>{manifest.content_digest}</code>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h4>All-record JSON export</h4>
+      <form onSubmit={(event) => void handleDomainExport(event)}>
+        <label>
+          After valuation key (optional)
+          <input
+            value={domainAfterValuation}
+            onChange={(event) => setDomainAfterValuation(event.target.value)}
+          />
+        </label>
+        <label>
+          After assessment key (optional)
+          <input
+            value={domainAfterAssessment}
+            onChange={(event) => setDomainAfterAssessment(event.target.value)}
+          />
+        </label>
+        <label>
+          After observation key (optional)
+          <input
+            value={domainAfterObservation}
+            onChange={(event) => setDomainAfterObservation(event.target.value)}
+          />
+        </label>
+        <label>
+          After risk key (optional)
+          <input
+            value={domainAfterRisk}
+            onChange={(event) => setDomainAfterRisk(event.target.value)}
+          />
+        </label>
+        <button type="submit" disabled={exportPending !== ""}>
+          {exportPending === "domain" ? "Exporting…" : "Create all-record export"}
+        </button>
+      </form>
+      {domainExport && (
+        <div>
+          <p>
+            Digest <code>{domainExport.manifest.content_digest}</code> · {domainExport.manifest.record_count} records
+          </p>
+          <ul>
+            <ExportWindowView label="Valuations" window={domainExport.manifest.valuations} />
+            <ExportWindowView
+              label="Capacity assessments"
+              window={domainExport.manifest.capacity_assessments}
+            />
+            <ExportWindowView
+              label="Diversion observations"
+              window={domainExport.manifest.diversion_observations}
+            />
+            <ExportWindowView
+              label="Capture risks"
+              window={domainExport.manifest.capture_risks}
+            />
+          </ul>
+          <button type="button" onClick={useDomainCursors}>
+            Use all-record next cursors
+          </button>
+          <details>
+            <summary>Exact JSON payload</summary>
+            <pre>{domainExport.payload}</pre>
+          </details>
+        </div>
+      )}
+      {domainManifests.length === 0 ? (
+        <p>No all-record export manifests for this location.</p>
+      ) : (
+        <ul>
+          {domainManifests.map((manifest) => (
+            <li key={manifest.manifest_key}>
+              <strong>{manifest.manifest_key}</strong> · {manifest.record_count} records · <code>{manifest.content_digest}</code>
             </li>
           ))}
         </ul>

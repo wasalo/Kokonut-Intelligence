@@ -15,6 +15,7 @@ import type {
   FormsDomainExportPage,
   FormsError,
   FormsExportInput,
+  FormsExportManifest,
   FormsExportPage,
   KokonutFormsActor,
 } from "@kokonut/icp-client";
@@ -196,6 +197,23 @@ export async function createExportManifest(
 }
 
 export type { FormsExportPage };
+export async function listExportManifests(
+  actor: KokonutFormsActor,
+  organizationId: string,
+  locationId: string,
+  after: string | null = null,
+  limit: number | null = 25,
+): Promise<FormsExportManifest[]> {
+  return unwrapForms(
+    await actor.forms_list_export_manifests(
+      organizationId,
+      locationId,
+      after,
+      limit,
+    ),
+  );
+}
+
 export async function createDomainExportManifest(
   actor: KokonutFormsActor,
   input: FormsDomainExportInput,
