@@ -7,11 +7,14 @@ import type {
   CapitalFormDefinition,
   CapitalValuationInput,
   CapitalValuationRecord,
+  FormsDomainExportInput,
+  FormsDomainExportPage,
   KokonutFormsActor,
 } from "@kokonut/icp-client";
 
 import {
   FormsErrorFailure,
+  createDomainExportManifest,
   createValuation,
   listCapitalForms,
   transitionValuation,
@@ -121,6 +124,34 @@ describe("Forms data", () => {
     await transitionValuation(actor, "publish", input, "forms-publish-1");
 
     expect(calls).toEqual(["verify", "reject", "rework", "publish"]);
+  });
+
+  it("delegates domain export to the Forms canister", async () => {
+    const input: FormsDomainExportInput = {
+      manifest_key: "domain-export-1",
+      organization_id: "org-1",
+      location_id: "loc-1",
+      limit: 25,
+    };
+    const page = {
+      manifest: { manifest_key: input.manifest_key },
+      payload: "{}",
+    } as FormsDomainExportPage;
+    let captured: { input: FormsDomainExportInput; key: string } | null = null;
+    const actor = actorWith({
+      forms_create_domain_export_manifest: async (
+        received: FormsDomainExportInput,
+        key: string,
+      ) => {
+        captured = { input: received, key };
+        return { Ok: page };
+      },
+    });
+
+    await expect(
+      createDomainExportManifest(actor, input, "domain-export-key-1"),
+    ).resolves.toBe(page);
+    expect(captured).toEqual({ input, key: "domain-export-key-1" });
   });
 
   it("surfaces canister errors as typed failures", async () => {

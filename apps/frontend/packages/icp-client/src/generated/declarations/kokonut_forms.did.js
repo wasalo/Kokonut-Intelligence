@@ -104,6 +104,43 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : CapitalDiversionRecord,
     'Err' : FormsError,
   });
+  const FormsDomainExportInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'manifest_key' : IDL.Text,
+    'after_assessment_key' : IDL.Opt(IDL.Text),
+    'limit' : IDL.Opt(IDL.Nat16),
+    'after_risk_key' : IDL.Opt(IDL.Text),
+    'after_observation_key' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'after_valuation_key' : IDL.Opt(IDL.Text),
+  });
+  const FormsExportWindow = IDL.Record({
+    'first_key' : IDL.Opt(IDL.Text),
+    'count' : IDL.Nat32,
+    'next_after_key' : IDL.Opt(IDL.Text),
+    'last_key' : IDL.Opt(IDL.Text),
+  });
+  const FormsDomainExportManifest = IDL.Record({
+    'location_id' : IDL.Text,
+    'diversion_observations' : FormsExportWindow,
+    'capacity_assessments' : FormsExportWindow,
+    'manifest_key' : IDL.Text,
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'valuations' : FormsExportWindow,
+    'capture_risks' : FormsExportWindow,
+    'organization_id' : IDL.Text,
+    'content_digest' : IDL.Text,
+    'record_count' : IDL.Nat32,
+  });
+  const FormsDomainExportPage = IDL.Record({
+    'manifest' : FormsDomainExportManifest,
+    'payload' : IDL.Text,
+  });
+  const ResultFormsDomainExportPage = IDL.Variant({
+    'Ok' : FormsDomainExportPage,
+    'Err' : FormsError,
+  });
   const FormsExportInput = IDL.Record({
     'location_id' : IDL.Text,
     'manifest_key' : IDL.Text,
@@ -223,6 +260,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(CapitalDiversionRecord),
     'Err' : FormsError,
   });
+  const ResultFormsDomainExportManifestList = IDL.Variant({
+    'Ok' : IDL.Vec(FormsDomainExportManifest),
+    'Err' : FormsError,
+  });
   const ResultFormsExportManifestList = IDL.Variant({
     'Ok' : IDL.Vec(FormsExportManifest),
     'Err' : FormsError,
@@ -291,6 +332,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultCapitalDiversionRecord],
         [],
       ),
+    'forms_create_domain_export_manifest' : IDL.Func(
+        [FormsDomainExportInput, IDL.Text],
+        [ResultFormsDomainExportPage],
+        [],
+      ),
     'forms_create_export_manifest' : IDL.Func(
         [FormsExportInput, IDL.Text],
         [ResultFormsExportPage],
@@ -329,6 +375,11 @@ export const idlFactory = ({ IDL }) => {
     'forms_list_diversion_observations' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultCapitalDiversionList],
+        [],
+      ),
+    'forms_list_domain_export_manifests' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultFormsDomainExportManifestList],
         [],
       ),
     'forms_list_export_manifests' : IDL.Func(

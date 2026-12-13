@@ -13,8 +13,8 @@ use kokonut_forms_canister::{
     CapitalDiversionObservation, CapitalDiversionObservationInput, CapitalDiversionRecord,
     CapitalForm, CapitalFormDefinition, CapitalRecordStatus, CapitalValuationInput,
     CapitalValuationRecord, CapitalValuationReportPage, CapitalValuationTransitionInput,
-    FormsAuditPage, FormsError, FormsExportInput, FormsExportManifest, FormsExportPage, UsdCents,
-    ValuationMethod,
+    FormsAuditPage, FormsDomainExportInput, FormsDomainExportManifest, FormsDomainExportPage,
+    FormsError, FormsExportInput, FormsExportManifest, FormsExportPage, UsdCents, ValuationMethod,
 };
 use kokonut_identity::MembershipRole;
 use pocket_ic::{PocketIc, PocketIcBuilder};
@@ -1228,6 +1228,215 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
         Err(FormsError::NotFound)
     ));
 
+    // Domain export includes every Forms record family. The limit applies per
+    // family; each family has its own cursor and manifest window.
+    let domain_input = FormsDomainExportInput {
+        manifest_key: "domain-export-1".to_owned(),
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        after_valuation_key: None,
+        after_assessment_key: None,
+        after_observation_key: None,
+        after_risk_key: None,
+        limit: Some(10),
+    };
+    let domain_export = update::<ApiResult<FormsDomainExportPage>>(
+        &pic,
+        forms,
+        member,
+        "forms_create_domain_export_manifest",
+        encode_args((domain_input.clone(), "domain-export-key-1".to_owned())).unwrap(),
+    )
+    .expect("member exports all Forms records");
+    assert_eq!(domain_export.manifest.record_count, 6);
+    assert_eq!(domain_export.manifest.valuations.count, 3);
+    assert_eq!(
+        domain_export.manifest.valuations.first_key.as_deref(),
+        Some("valuation-1")
+    );
+    assert_eq!(
+        domain_export.manifest.valuations.last_key.as_deref(),
+        Some("valuation-3")
+    );
+    assert_eq!(domain_export.manifest.valuations.next_after_key, None);
+    assert_eq!(domain_export.manifest.capacity_assessments.count, 1);
+    assert_eq!(
+        domain_export
+            .manifest
+            .capacity_assessments
+            .first_key
+            .as_deref(),
+        Some("capacity-1")
+    );
+    assert_eq!(domain_export.manifest.diversion_observations.count, 1);
+    assert_eq!(domain_export.manifest.capture_risks.count, 1);
+    assert_eq!(
+        domain_export.manifest.content_digest,
+        kokonut_identity::observation::sha256_hex(domain_export.payload.as_bytes())
+    );
+    let payload: serde_json::Value =
+        serde_json::from_str(&domain_export.payload).expect("domain export payload is JSON");
+    assert_eq!(payload["valuations"].as_array().map(Vec::len), Some(3));
+    assert_eq!(
+        payload["capacity_assessments"].as_array().map(Vec::len),
+        Some(1)
+    );
+    assert_eq!(
+        payload["diversion_observations"].as_array().map(Vec::len),
+        Some(1)
+    );
+    assert_eq!(payload["capture_risks"].as_array().map(Vec::len), Some(1));
+    assert!(domain_export.payload.contains("capacity-1"));
+    assert!(domain_export.payload.contains("diversion-1"));
+    assert!(domain_export.payload.contains("risk-1"));
+    assert_eq!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_domain_export_manifest",
+            encode_args((domain_input.clone(), "domain-export-key-1".to_owned())).unwrap(),
+        )
+        .expect("domain export replay"),
+        domain_export
+    );
+    let mut changed_domain_input = domain_input.clone();
+    changed_domain_input.limit = Some(1);
+    assert!(matches!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_domain_export_manifest",
+            encode_args((changed_domain_input, "domain-export-key-1".to_owned())).unwrap(),
+        ),
+        Err(FormsError::IdempotencyConflict)
+    ));
+    assert!(matches!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_domain_export_manifest",
+            encode_args((domain_input.clone(), "domain-export-key-other".to_owned())).unwrap(),
+        ),
+        Err(FormsError::AlreadyExists)
+    ));
+
+    let page_input = FormsDomainExportInput {
+        manifest_key: "domain-export-page".to_owned(),
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        after_valuation_key: None,
+        after_assessment_key: None,
+        after_observation_key: None,
+        after_risk_key: None,
+        limit: Some(1),
+    };
+    let page = update::<ApiResult<FormsDomainExportPage>>(
+        &pic,
+        forms,
+        member,
+        "forms_create_domain_export_manifest",
+        encode_args((page_input.clone(), "domain-export-page-key".to_owned())).unwrap(),
+    )
+    .expect("per-family domain export page");
+    assert_eq!(page.manifest.record_count, 4);
+    assert_eq!(page.manifest.valuations.count, 1);
+    assert_eq!(
+        page.manifest.valuations.next_after_key.as_deref(),
+        Some("valuation-1")
+    );
+    assert_eq!(page.manifest.capacity_assessments.count, 1);
+    assert_eq!(page.manifest.capacity_assessments.next_after_key, None);
+    assert_eq!(page.manifest.diversion_observations.count, 1);
+    assert_eq!(page.manifest.capture_risks.count, 1);
+
+    let second_page_input = FormsDomainExportInput {
+        manifest_key: "domain-export-page-2".to_owned(),
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        after_valuation_key: Some("valuation-1".to_owned()),
+        after_assessment_key: Some("capacity-1".to_owned()),
+        after_observation_key: Some("diversion-1".to_owned()),
+        after_risk_key: Some("risk-1".to_owned()),
+        limit: Some(1),
+    };
+    let second_page = update::<ApiResult<FormsDomainExportPage>>(
+        &pic,
+        forms,
+        member,
+        "forms_create_domain_export_manifest",
+        encode_args((
+            second_page_input.clone(),
+            "domain-export-page-key-2".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("independent domain export cursors");
+    assert_eq!(second_page.manifest.record_count, 1);
+    assert_eq!(second_page.manifest.valuations.count, 1);
+    assert_eq!(
+        second_page.manifest.valuations.first_key.as_deref(),
+        Some("valuation-2")
+    );
+    assert_eq!(
+        second_page.manifest.valuations.next_after_key.as_deref(),
+        Some("valuation-2")
+    );
+    assert_eq!(second_page.manifest.capacity_assessments.count, 0);
+    assert_eq!(second_page.manifest.diversion_observations.count, 0);
+    assert_eq!(second_page.manifest.capture_risks.count, 0);
+
+    let domain_manifests = update::<ApiResult<Vec<FormsDomainExportManifest>>>(
+        &pic,
+        forms,
+        member,
+        "forms_list_domain_export_manifests",
+        encode_args((
+            organization.id.clone(),
+            location.id.clone(),
+            None::<String>,
+            Some(10u16),
+        ))
+        .unwrap(),
+    )
+    .expect("member lists domain export manifests");
+    assert_eq!(
+        domain_manifests,
+        vec![
+            domain_export.manifest.clone(),
+            page.manifest.clone(),
+            second_page.manifest.clone()
+        ]
+    );
+    assert!(matches!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            outsider,
+            "forms_create_domain_export_manifest",
+            encode_args((domain_input.clone(), "domain-export-key-out".to_owned())).unwrap(),
+        ),
+        Err(FormsError::NotFound)
+    ));
+    assert!(matches!(
+        update::<ApiResult<Vec<FormsDomainExportManifest>>>(
+            &pic,
+            forms,
+            outsider,
+            "forms_list_domain_export_manifests",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(10u16)
+            ))
+            .unwrap(),
+        ),
+        Err(FormsError::NotFound)
+    ));
+
     pic.upgrade_canister(
         forms,
         wasm_from("KOKONUT_FORMS_WASM", "kokonut_forms_canister.wasm"),
@@ -1246,6 +1455,69 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
         .expect("export replay after upgrade"),
         export
     );
+    assert_eq!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_domain_export_manifest",
+            encode_args((domain_input.clone(), "domain-export-key-1".to_owned())).unwrap(),
+        )
+        .expect("domain export replay after upgrade"),
+        domain_export
+    );
+    assert_eq!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_domain_export_manifest",
+            encode_args((page_input.clone(), "domain-export-page-key".to_owned())).unwrap(),
+        )
+        .expect("domain export page replay after upgrade"),
+        page
+    );
+    assert_eq!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_domain_export_manifest",
+            encode_args((
+                second_page_input.clone(),
+                "domain-export-page-key-2".to_owned()
+            ))
+            .unwrap(),
+        )
+        .expect("second domain export page replay after upgrade"),
+        second_page
+    );
+    assert_eq!(
+        update::<ApiResult<Vec<FormsDomainExportManifest>>>(
+            &pic,
+            forms,
+            member,
+            "forms_list_domain_export_manifests",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(10u16)
+            ))
+            .unwrap(),
+        )
+        .expect("domain export manifests after upgrade"),
+        vec![
+            domain_export.manifest.clone(),
+            page.manifest.clone(),
+            second_page.manifest.clone()
+        ]
+    );
+    let export_audit = forms_audit(&pic, forms, successor);
+    assert!(export_audit
+        .entries
+        .iter()
+        .any(|entry| entry.action == "forms_domain_export_manifest_created"));
 
     // Revocation is point-in-time: an old idempotency key must not become a
     // read capability after the member loses ReadRegistry/ReviewEvidence.
@@ -1287,6 +1559,16 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
         ),
         Err(FormsError::NotFound)
     ));
+    assert!(matches!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_domain_export_manifest",
+            encode_args((domain_input.clone(), "domain-export-key-1".to_owned())).unwrap(),
+        ),
+        Err(FormsError::NotFound)
+    ));
 
     // Re-granting the same role restores the normal idempotent replay path;
     // the receipts were never a second membership authority.
@@ -1323,5 +1605,16 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
         )
         .expect("re-authorized reader replays the original export"),
         export
+    );
+    assert_eq!(
+        update::<ApiResult<FormsDomainExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_domain_export_manifest",
+            encode_args((domain_input, "domain-export-key-1".to_owned())).unwrap(),
+        )
+        .expect("re-authorized reader replays the original domain export"),
+        domain_export
     );
 }

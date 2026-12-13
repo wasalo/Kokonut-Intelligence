@@ -161,6 +161,44 @@ type FormsExportPage = record {
   manifest : FormsExportManifest;
   payload : text;
 };
+type FormsExportWindow = record {
+  count : nat32;
+  first_key : opt text;
+  last_key : opt text;
+  next_after_key : opt text;
+};
+type FormsDomainExportInput = record {
+  manifest_key : text;
+  organization_id : text;
+  location_id : text;
+  after_valuation_key : opt text;
+  after_assessment_key : opt text;
+  after_observation_key : opt text;
+  after_risk_key : opt text;
+  limit : opt nat16;
+};
+type FormsDomainExportManifest = record {
+  manifest_key : text;
+  organization_id : text;
+  location_id : text;
+  record_count : nat32;
+  valuations : FormsExportWindow;
+  capacity_assessments : FormsExportWindow;
+  diversion_observations : FormsExportWindow;
+  capture_risks : FormsExportWindow;
+  content_digest : text;
+  created_by : principal;
+  created_at_ns : nat64;
+};
+type FormsDomainExportPage = record {
+  manifest : FormsDomainExportManifest;
+  payload : text;
+};
+type ResultFormsDomainExportPage = variant { Ok : FormsDomainExportPage; Err : FormsError };
+type ResultFormsDomainExportManifestList = variant {
+  Ok : vec FormsDomainExportManifest;
+  Err : FormsError;
+};
 type ResultFormsExportPage = variant { Ok : FormsExportPage; Err : FormsError };
 type ResultFormsExportManifestList = variant {
   Ok : vec FormsExportManifest;
@@ -240,6 +278,8 @@ service : {
   forms_valuation_report : (text, text, opt text, opt nat16) -> (ResultCapitalValuationReportPage);
   forms_create_export_manifest : (FormsExportInput, text) -> (ResultFormsExportPage);
   forms_list_export_manifests : (text, text, opt text, opt nat16) -> (ResultFormsExportManifestList);
+  forms_create_domain_export_manifest : (FormsDomainExportInput, text) -> (ResultFormsDomainExportPage);
+  forms_list_domain_export_manifests : (text, text, opt text, opt nat16) -> (ResultFormsDomainExportManifestList);
   forms_create_capacity_assessment : (CapitalCapacityAssessmentInput, text) -> (ResultCapitalCapacityRecord);
   forms_list_capacity_assessments : (text, text, opt text, opt nat16) -> (ResultCapitalCapacityList);
   forms_create_diversion_observation : (CapitalDiversionObservationInput, text) -> (ResultCapitalDiversionRecord);
