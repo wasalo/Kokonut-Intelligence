@@ -37,6 +37,8 @@ export { createIcpActor, type IcpActorOptions } from "./actor";
 export {
   createKokonutCoreActor,
   type KokonutCoreActor,
+  type IntegrationDomain,
+  type ResultIntegrationCanister,
   type AgentCapability,
   type AgentManifest,
   type AgentRegistration,

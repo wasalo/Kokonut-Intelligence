@@ -206,6 +206,36 @@ mod memory_id {
     pub const RESOURCE_BUDGETS: u8 = 57;
     // Phase 7 Forms canister delegation. Appended, never renumbered.
     pub const FORMS_CANISTER: u8 = 58;
+    // Phase 7 Completion integration-canister delegation. Appended.
+    pub const INTEGRATION_CANISTERS: u8 = 59;
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum IntegrationDomain {
+    Strategy,
+    Analytics,
+    Field,
+    Import,
+}
+
+impl IntegrationDomain {
+    fn code(self) -> u8 {
+        match self {
+            Self::Strategy => 0,
+            Self::Analytics => 1,
+            Self::Field => 2,
+            Self::Import => 3,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Strategy => "strategy",
+            Self::Analytics => "analytics",
+            Self::Field => "field",
+            Self::Import => "import",
+        }
+    }
 }
 
 #[derive(CandidType, Deserialize, Debug)]
@@ -832,6 +862,9 @@ thread_local! {
     );
     static GEO_POLYGONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GEO_POLYGONS))))
+    );
+    static INTEGRATION_CANISTERS: RefCell<StableBTreeMap<u8, Principal, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::INTEGRATION_CANISTERS))))
     );
 }
 
@@ -15441,6 +15474,80 @@ fn forms_authorize(
     let caller = api::msg_caller();
     let forms_canister = FORMS_CANISTER.with(|cell| *cell.borrow().get());
     if caller != forms_canister || forms_canister == Principal::anonymous() {
+        return Err(CoreError::NotFound);
+    }
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let location_id = checked_inventory_id(&location_id, "location_id")?;
+    let organization = load_organization(&organization_id)?;
+    if !LOCATIONS.with(|locations| {
+        locations
+            .borrow()
+            .contains_key(&location_key(&organization_id, &location_id))
+    }) {
+        return Err(CoreError::NotFound);
+    }
+    if organization.owner == principal {
+        return Ok(MembershipRole::Owner);
+    }
+    let membership = load_membership(&organization_id, principal)?.ok_or(CoreError::NotFound)?;
+    if membership.organization_id == organization_id && membership.principal == principal {
+        Ok(membership.role)
+    } else {
+        Err(CoreError::NotFound)
+    }
+}
+
+/// Controller-only configuration of the canister allowed to request
+/// organization/location authorization for one integration domain.
+///
+/// This is the generic Phase 7 Completion form of the Forms delegation. The
+/// caller is an integration canister, not the end user, and the returned role
+/// is point-in-time only.
+#[update]
+fn configure_integration_canister(
+    domain: IntegrationDomain,
+    canister: Principal,
+) -> ApiResult<Principal> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    reject_registered_agent(caller)?;
+    if canister == Principal::anonymous() {
+        return Err(CoreError::InvalidInput(
+            "integration canister must not be anonymous".to_owned(),
+        ));
+    }
+    INTEGRATION_CANISTERS.with(|canisters| {
+        canisters.borrow_mut().insert(domain.code(), canister);
+    });
+    record_audit(
+        caller,
+        "integration_canister_configured",
+        AuditSubject {
+            kind: kokonut_identity::AuditSubjectKind::Other,
+            id: format!("ops/integration-canister/{}/{canister}", domain.as_str()),
+        },
+        api::time(),
+    )?;
+    Ok(canister)
+}
+
+/// Point-in-time organization/location authorization for a configured
+/// integration canister. The caller must be the canister configured for the
+/// supplied domain; a canister configured for another domain is refused.
+#[update]
+fn integration_authorize(
+    domain: IntegrationDomain,
+    organization_id: String,
+    location_id: String,
+    principal: Principal,
+) -> ApiResult<MembershipRole> {
+    let caller = api::msg_caller();
+    let configured = INTEGRATION_CANISTERS
+        .with(|canisters| canisters.borrow().get(&domain.code()))
+        .ok_or(CoreError::NotFound)?;
+    if caller != configured || configured == Principal::anonymous() {
         return Err(CoreError::NotFound);
     }
     let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
