@@ -6,6 +6,10 @@ proposal grounded in requirements the PRD leaves after Phase 6. **No
 implementation, production deployment, mainnet, legacy retirement, owner
 sign-off, or production acceptance is claimed.**
 
+**Completion sequence:** the remaining source integrations and the
+acceptance-readiness tranche are proposed in
+[phase-7-completion-plan.md](phase-7-completion-plan.md).
+
 **Recommended outcome:** an owner-accepted Adelphi production pilot, with
 measured operational controls, encrypted evidence, edge/client integration,
 reproducible migration + rollback, and a defensible path to split canisters
