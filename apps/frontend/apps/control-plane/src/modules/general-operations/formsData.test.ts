@@ -14,7 +14,9 @@ import type {
   CapitalValuationInput,
   CapitalValuationRecord,
   FormsDomainExportInput,
+  FormsDomainExportManifest,
   FormsDomainExportPage,
+  FormsExportManifest,
   KokonutFormsActor,
 } from "@kokonut/icp-client";
 
@@ -29,6 +31,8 @@ import {
   listCapitalForms,
   listCaptureRisks,
   listDiversionObservations,
+  listDomainExportManifests,
+  listExportManifests,
   transitionValuation,
 } from "./formsData";
 
@@ -164,6 +168,22 @@ describe("Forms data", () => {
       createDomainExportManifest(actor, input, "domain-export-key-1"),
     ).resolves.toBe(page);
     expect(captured).toEqual({ input, key: "domain-export-key-1" });
+  });
+
+  it("lists valuation-only and all-record export manifests", async () => {
+    const valuation = { manifest_key: "valuation-export-1" } as FormsExportManifest;
+    const domain = { manifest_key: "domain-export-1" } as FormsDomainExportManifest;
+    const actor = actorWith({
+      forms_list_export_manifests: async () => ({ Ok: [valuation] }),
+      forms_list_domain_export_manifests: async () => ({ Ok: [domain] }),
+    });
+
+    await expect(
+      listExportManifests(actor, "org-1", "loc-1", null, 25),
+    ).resolves.toEqual([valuation]);
+    await expect(
+      listDomainExportManifests(actor, "org-1", "loc-1", null, 25),
+    ).resolves.toEqual([domain]);
   });
 
   it("delegates capacity, diversion, and capture-risk records", async () => {

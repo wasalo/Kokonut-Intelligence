@@ -99,6 +99,10 @@ state migration is claimed.
   diversion observations, and capture-risk records, and shows a bounded report
   page. Numeric fields use the canister's scaled integers/nanoseconds; no
   units, rounding, or display conversion is invented.
+- The export section creates valuation-only and all-record JSON manifests,
+  shows the exact payload and SHA-256 digest, lists stored manifests, and can
+  apply the returned per-family next cursors. It displays JSON only; it does
+  not create binary media or an external file.
 - `formsData.test.ts` covers the typed data layer (including all-record export
   and non-valuation record delegation) and route registration;
   `npm run typecheck`, `lint`, `test`, and the control-plane build gate the
