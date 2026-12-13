@@ -4,6 +4,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type {
+  CapitalCapacityAssessmentInput,
+  CapitalCapacityRecord,
+  CapitalCaptureRiskInput,
+  CapitalCaptureRiskRecord,
+  CapitalDiversionObservationInput,
+  CapitalDiversionRecord,
   CapitalFormDefinition,
   CapitalValuationInput,
   CapitalValuationRecord,
@@ -14,9 +20,15 @@ import type {
 
 import {
   FormsErrorFailure,
+  createCapacityAssessment,
+  createCaptureRisk,
+  createDiversionObservation,
   createDomainExportManifest,
   createValuation,
+  listCapacityAssessments,
   listCapitalForms,
+  listCaptureRisks,
+  listDiversionObservations,
   transitionValuation,
 } from "./formsData";
 
@@ -152,6 +164,69 @@ describe("Forms data", () => {
       createDomainExportManifest(actor, input, "domain-export-key-1"),
     ).resolves.toBe(page);
     expect(captured).toEqual({ input, key: "domain-export-key-1" });
+  });
+
+  it("delegates capacity, diversion, and capture-risk records", async () => {
+    const capacity = { organization_id: "org-1" } as CapitalCapacityRecord;
+    const diversion = { organization_id: "org-1" } as CapitalDiversionRecord;
+    const risk = { organization_id: "org-1" } as CapitalCaptureRiskRecord;
+    const calls: string[] = [];
+    const actor = actorWith({
+      forms_create_capacity_assessment: async () => {
+        calls.push("create-capacity");
+        return { Ok: capacity };
+      },
+      forms_list_capacity_assessments: async () => {
+        calls.push("list-capacity");
+        return { Ok: [capacity] };
+      },
+      forms_create_diversion_observation: async () => {
+        calls.push("create-diversion");
+        return { Ok: diversion };
+      },
+      forms_list_diversion_observations: async () => {
+        calls.push("list-diversion");
+        return { Ok: [diversion] };
+      },
+      forms_create_capture_risk: async () => {
+        calls.push("create-risk");
+        return { Ok: risk };
+      },
+      forms_list_capture_risks: async () => {
+        calls.push("list-risk");
+        return { Ok: [risk] };
+      },
+    });
+    const capacityInput = {} as CapitalCapacityAssessmentInput;
+    const diversionInput = {} as CapitalDiversionObservationInput;
+    const riskInput = {} as CapitalCaptureRiskInput;
+
+    await expect(
+      createCapacityAssessment(actor, capacityInput, "forms-capacity-1"),
+    ).resolves.toBe(capacity);
+    await expect(
+      listCapacityAssessments(actor, "org-1", "loc-1", null, 25),
+    ).resolves.toEqual([capacity]);
+    await expect(
+      createDiversionObservation(actor, diversionInput, "forms-diversion-1"),
+    ).resolves.toBe(diversion);
+    await expect(
+      listDiversionObservations(actor, "org-1", "loc-1", null, 25),
+    ).resolves.toEqual([diversion]);
+    await expect(
+      createCaptureRisk(actor, riskInput, "forms-risk-1"),
+    ).resolves.toBe(risk);
+    await expect(
+      listCaptureRisks(actor, "org-1", "loc-1", null, 25),
+    ).resolves.toEqual([risk]);
+    expect(calls).toEqual([
+      "create-capacity",
+      "list-capacity",
+      "create-diversion",
+      "list-diversion",
+      "create-risk",
+      "list-risk",
+    ]);
   });
 
   it("surfaces canister errors as typed failures", async () => {

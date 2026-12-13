@@ -5,6 +5,12 @@ import {
   CapitalForm,
   createKokonutFormsActor,
   ValuationMethod,
+  type CapitalCapacityAssessmentInput,
+  type CapitalCapacityRecord,
+  type CapitalCaptureRiskInput,
+  type CapitalCaptureRiskRecord,
+  type CapitalDiversionObservationInput,
+  type CapitalDiversionRecord,
   type CapitalFormDefinition,
   type CapitalValuationInput,
   type CapitalValuationRecord,
@@ -19,9 +25,15 @@ import {
   listOrganizations,
 } from "./locationSetupData";
 import {
+  createCapacityAssessment,
+  createCaptureRisk,
+  createDiversionObservation,
   createValuation,
   FormsErrorFailure,
+  listCapacityAssessments,
   listCapitalForms,
+  listCaptureRisks,
+  listDiversionObservations,
   listValuations,
   transitionValuation,
   valuationReport,
@@ -33,6 +45,52 @@ function errorMessage(error: unknown): string {
     return error.message;
   }
   return error instanceof Error ? error.message : "The request could not be completed.";
+}
+
+function capitalFormFor(
+  forms: CapitalFormDefinition[],
+  key: string,
+): CapitalForm {
+  const definition = forms.find((candidate) => candidate.key === key);
+  if (!definition) {
+    throw new Error("Select a Form of Capital.");
+  }
+  return CapitalForm[definition.name as keyof typeof CapitalForm];
+}
+
+function evidenceRefs(value: string): string[] {
+  return value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+}
+
+function optionalBigInt(value: string): bigint | undefined {
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : BigInt(trimmed);
+}
+
+function FormSelect({
+  forms,
+  value,
+  onChange,
+}: {
+  forms: CapitalFormDefinition[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label>
+      Form
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        {forms.map((form) => (
+          <option key={form.key} value={form.key}>
+            {form.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 const TRANSITIONS: { key: ValuationTransition; label: string }[] = [
@@ -63,6 +121,9 @@ export function FormsPage() {
   const [locationId, setLocationId] = useState("");
   const [forms, setForms] = useState<CapitalFormDefinition[]>([]);
   const [valuations, setValuations] = useState<CapitalValuationRecord[]>([]);
+  const [capacityAssessments, setCapacityAssessments] = useState<CapitalCapacityRecord[]>([]);
+  const [diversionObservations, setDiversionObservations] = useState<CapitalDiversionRecord[]>([]);
+  const [captureRisks, setCaptureRisks] = useState<CapitalCaptureRiskRecord[]>([]);
   const [report, setReport] = useState<CapitalValuationReportPage | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -76,6 +137,31 @@ export function FormsPage() {
   const [valuationMethod, setValuationMethod] = useState("MarketPrice");
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [pendingRecord, setPendingRecord] = useState("");
+
+  const [capacityKey, setCapacityKey] = useState("");
+  const [capacityForm, setCapacityForm] = useState("natural");
+  const [capacityStart, setCapacityStart] = useState("0");
+  const [capacityEnd, setCapacityEnd] = useState("0");
+  const [capacityStock, setCapacityStock] = useState("0");
+  const [capacityOutput, setCapacityOutput] = useState("0");
+  const [capacityMobilization, setCapacityMobilization] = useState("");
+  const [capacityEvidence, setCapacityEvidence] = useState("");
+
+  const [diversionKey, setDiversionKey] = useState("");
+  const [diversionForm, setDiversionForm] = useState("natural");
+  const [diversionStart, setDiversionStart] = useState("0");
+  const [diversionEnd, setDiversionEnd] = useState("0");
+  const [consumption, setConsumption] = useState("0");
+  const [reinvestment, setReinvestment] = useState("0");
+  const [diversionIndex, setDiversionIndex] = useState("");
+  const [diversionEvidence, setDiversionEvidence] = useState("");
+
+  const [riskKey, setRiskKey] = useState("");
+  const [riskForm, setRiskForm] = useState("natural");
+  const [riskLevel, setRiskLevel] = useState("");
+  const [riskDescription, setRiskDescription] = useState("");
+  const [riskEvidence, setRiskEvidence] = useState("");
 
   useEffect(() => {
     if (!actor || !signedIn) {
@@ -136,19 +222,35 @@ export function FormsPage() {
   const refresh = useCallback(async () => {
     if (!formsActor || !organizationId || !locationId) {
       setValuations([]);
+      setCapacityAssessments([]);
+      setDiversionObservations([]);
+      setCaptureRisks([]);
       setReport(null);
       return;
     }
     setLoading(true);
     setError("");
     try {
-      const [loadedForms, loadedValuations, loadedReport] = await Promise.all([
+      const [
+        loadedForms,
+        loadedValuations,
+        loadedCapacity,
+        loadedDiversions,
+        loadedRisks,
+        loadedReport,
+      ] = await Promise.all([
         listCapitalForms(formsActor),
         listValuations(formsActor, organizationId, locationId),
+        listCapacityAssessments(formsActor, organizationId, locationId),
+        listDiversionObservations(formsActor, organizationId, locationId),
+        listCaptureRisks(formsActor, organizationId, locationId),
         valuationReport(formsActor, organizationId, locationId),
       ]);
       setForms(loadedForms);
       setValuations(loadedValuations);
+      setCapacityAssessments(loadedCapacity);
+      setDiversionObservations(loadedDiversions);
+      setCaptureRisks(loadedRisks);
       setReport(loadedReport);
     } catch (cause) {
       setError(errorMessage(cause));
@@ -193,6 +295,101 @@ export function FormsPage() {
       setError(errorMessage(cause));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleCapacity(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!formsActor || !organizationId || !locationId) return;
+    setPendingRecord("capacity");
+    setError("");
+    try {
+      const input: CapitalCapacityAssessmentInput = {
+        organization_id: organizationId,
+        assessment: {
+          assessment_key: capacityKey.trim(),
+          form: capitalFormFor(forms, capacityForm),
+          location_id: locationId,
+          period_start_ns: BigInt(capacityStart || "0"),
+          period_end_ns: BigInt(capacityEnd || "0"),
+          stock_scaled: BigInt(capacityStock || "0"),
+          output_capacity_scaled: BigInt(capacityOutput || "0"),
+          mobilization_pct_scaled: optionalBigInt(capacityMobilization),
+          evidence_refs: evidenceRefs(capacityEvidence),
+        },
+      };
+      await createCapacityAssessment(
+        formsActor,
+        input,
+        `forms-capacity-${crypto.randomUUID()}`,
+      );
+      setCapacityKey("");
+      await refresh();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setPendingRecord("");
+    }
+  }
+
+  async function handleDiversion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!formsActor || !organizationId || !locationId) return;
+    setPendingRecord("diversion");
+    setError("");
+    try {
+      const input: CapitalDiversionObservationInput = {
+        organization_id: organizationId,
+        observation: {
+          observation_key: diversionKey.trim(),
+          form: capitalFormFor(forms, diversionForm),
+          location_id: locationId,
+          period_start_ns: BigInt(diversionStart || "0"),
+          period_end_ns: BigInt(diversionEnd || "0"),
+          consumption: [BigInt(consumption || "0")],
+          reinvestment: [BigInt(reinvestment || "0")],
+          diversion_index_scaled: optionalBigInt(diversionIndex),
+          evidence_refs: evidenceRefs(diversionEvidence),
+        },
+      };
+      await createDiversionObservation(
+        formsActor,
+        input,
+        `forms-diversion-${crypto.randomUUID()}`,
+      );
+      setDiversionKey("");
+      await refresh();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setPendingRecord("");
+    }
+  }
+
+  async function handleRisk(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!formsActor || !organizationId || !locationId) return;
+    setPendingRecord("risk");
+    setError("");
+    try {
+      const input: CapitalCaptureRiskInput = {
+        organization_id: organizationId,
+        risk: {
+          risk_key: riskKey.trim(),
+          form: capitalFormFor(forms, riskForm),
+          location_id: locationId,
+          level: riskLevel.trim(),
+          description: riskDescription.trim(),
+          evidence_refs: evidenceRefs(riskEvidence),
+        },
+      };
+      await createCaptureRisk(formsActor, input, `forms-risk-${crypto.randomUUID()}`);
+      setRiskKey("");
+      await refresh();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setPendingRecord("");
     }
   }
 
@@ -373,6 +570,151 @@ export function FormsPage() {
                   </button>
                 ))}
               </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3>Capacity assessments</h3>
+      <form onSubmit={(event) => void handleCapacity(event)}>
+        <label>
+          Assessment key
+          <input value={capacityKey} onChange={(event) => setCapacityKey(event.target.value)} required />
+        </label>
+        <FormSelect forms={forms} value={capacityForm} onChange={setCapacityForm} />
+        <label>
+          Period start (ns)
+          <input value={capacityStart} onChange={(event) => setCapacityStart(event.target.value)} />
+        </label>
+        <label>
+          Period end (ns)
+          <input value={capacityEnd} onChange={(event) => setCapacityEnd(event.target.value)} />
+        </label>
+        <label>
+          Stock (scaled integer)
+          <input value={capacityStock} onChange={(event) => setCapacityStock(event.target.value)} />
+        </label>
+        <label>
+          Output capacity (scaled integer)
+          <input value={capacityOutput} onChange={(event) => setCapacityOutput(event.target.value)} />
+        </label>
+        <label>
+          Mobilization pct (scaled integer, optional)
+          <input
+            value={capacityMobilization}
+            onChange={(event) => setCapacityMobilization(event.target.value)}
+          />
+        </label>
+        <label>
+          Evidence references (comma-separated)
+          <input
+            value={capacityEvidence}
+            onChange={(event) => setCapacityEvidence(event.target.value)}
+          />
+        </label>
+        <button type="submit" disabled={pendingRecord !== ""}>
+          {pendingRecord === "capacity" ? "Creating…" : "Create capacity assessment"}
+        </button>
+      </form>
+      {capacityAssessments.length === 0 ? (
+        <p>No capacity assessments for this location.</p>
+      ) : (
+        <ul>
+          {capacityAssessments.map((record) => (
+            <li key={record.assessment.assessment_key}>
+              <strong>{record.assessment.assessment_key}</strong> · {record.assessment.form} · stock {record.assessment.stock_scaled.toString()} · output {record.assessment.output_capacity_scaled.toString()}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3>Diversion observations</h3>
+      <form onSubmit={(event) => void handleDiversion(event)}>
+        <label>
+          Observation key
+          <input value={diversionKey} onChange={(event) => setDiversionKey(event.target.value)} required />
+        </label>
+        <FormSelect forms={forms} value={diversionForm} onChange={setDiversionForm} />
+        <label>
+          Period start (ns)
+          <input value={diversionStart} onChange={(event) => setDiversionStart(event.target.value)} />
+        </label>
+        <label>
+          Period end (ns)
+          <input value={diversionEnd} onChange={(event) => setDiversionEnd(event.target.value)} />
+        </label>
+        <label>
+          Consumption (USD cents)
+          <input value={consumption} onChange={(event) => setConsumption(event.target.value)} />
+        </label>
+        <label>
+          Reinvestment (USD cents)
+          <input value={reinvestment} onChange={(event) => setReinvestment(event.target.value)} />
+        </label>
+        <label>
+          Diversion index (scaled integer, optional)
+          <input
+            value={diversionIndex}
+            onChange={(event) => setDiversionIndex(event.target.value)}
+          />
+        </label>
+        <label>
+          Evidence references (comma-separated)
+          <input
+            value={diversionEvidence}
+            onChange={(event) => setDiversionEvidence(event.target.value)}
+          />
+        </label>
+        <button type="submit" disabled={pendingRecord !== ""}>
+          {pendingRecord === "diversion" ? "Creating…" : "Create diversion observation"}
+        </button>
+      </form>
+      {diversionObservations.length === 0 ? (
+        <p>No diversion observations for this location.</p>
+      ) : (
+        <ul>
+          {diversionObservations.map((record) => (
+            <li key={record.observation.observation_key}>
+              <strong>{record.observation.observation_key}</strong> · {record.observation.form} · consumption {record.observation.consumption[0].toString()} · reinvestment {record.observation.reinvestment[0].toString()}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3>Capture-risk records</h3>
+      <form onSubmit={(event) => void handleRisk(event)}>
+        <label>
+          Risk key
+          <input value={riskKey} onChange={(event) => setRiskKey(event.target.value)} required />
+        </label>
+        <FormSelect forms={forms} value={riskForm} onChange={setRiskForm} />
+        <label>
+          Level
+          <input value={riskLevel} onChange={(event) => setRiskLevel(event.target.value)} required />
+        </label>
+        <label>
+          Description
+          <input
+            value={riskDescription}
+            onChange={(event) => setRiskDescription(event.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Evidence references (comma-separated)
+          <input value={riskEvidence} onChange={(event) => setRiskEvidence(event.target.value)} />
+        </label>
+        <button type="submit" disabled={pendingRecord !== ""}>
+          {pendingRecord === "risk" ? "Creating…" : "Create capture-risk record"}
+        </button>
+      </form>
+      {captureRisks.length === 0 ? (
+        <p>No capture-risk records for this location.</p>
+      ) : (
+        <ul>
+          {captureRisks.map((record) => (
+            <li key={record.risk.risk_key}>
+              <strong>{record.risk.risk_key}</strong> · {record.risk.form} · {record.risk.level} · {record.risk.description}
             </li>
           ))}
         </ul>

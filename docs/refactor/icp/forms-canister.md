@@ -95,8 +95,12 @@ state migration is claimed.
   reuses the authenticated core agent for the Forms actor; there is no second
   identity or session.
 - The screen lists the canonical forms, creates draft valuations, applies
-  verify/reject/rework/publish actions, and shows a bounded report page.
-- `formsData.test.ts` covers the typed data layer and route registration;
+  verify/reject/rework/publish actions, creates/lists capacity assessments,
+  diversion observations, and capture-risk records, and shows a bounded report
+  page. Numeric fields use the canister's scaled integers/nanoseconds; no
+  units, rounding, or display conversion is invented.
+- `formsData.test.ts` covers the typed data layer (including all-record export
+  and non-valuation record delegation) and route registration;
   `npm run typecheck`, `lint`, `test`, and the control-plane build gate the
   frontend slice. Browser screenshot verification is not claimed here.
 

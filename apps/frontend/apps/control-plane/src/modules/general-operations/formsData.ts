@@ -1,4 +1,10 @@
 import type {
+  CapitalCapacityAssessmentInput,
+  CapitalCapacityRecord,
+  CapitalCaptureRiskInput,
+  CapitalCaptureRiskRecord,
+  CapitalDiversionObservationInput,
+  CapitalDiversionRecord,
   CapitalFormDefinition,
   CapitalValuationInput,
   CapitalValuationRecord,
@@ -73,6 +79,80 @@ export async function createValuation(
   idempotencyKey: string,
 ): Promise<CapitalValuationRecord> {
   return unwrapForms(await actor.forms_create_valuation(input, idempotencyKey));
+}
+
+export async function listCapacityAssessments(
+  actor: KokonutFormsActor,
+  organizationId: string,
+  locationId: string,
+  after: string | null = null,
+  limit: number | null = 25,
+): Promise<CapitalCapacityRecord[]> {
+  return unwrapForms(
+    await actor.forms_list_capacity_assessments(
+      organizationId,
+      locationId,
+      after,
+      limit,
+    ),
+  );
+}
+
+export async function createCapacityAssessment(
+  actor: KokonutFormsActor,
+  input: CapitalCapacityAssessmentInput,
+  idempotencyKey: string,
+): Promise<CapitalCapacityRecord> {
+  return unwrapForms(
+    await actor.forms_create_capacity_assessment(input, idempotencyKey),
+  );
+}
+
+export async function listDiversionObservations(
+  actor: KokonutFormsActor,
+  organizationId: string,
+  locationId: string,
+  after: string | null = null,
+  limit: number | null = 25,
+): Promise<CapitalDiversionRecord[]> {
+  return unwrapForms(
+    await actor.forms_list_diversion_observations(
+      organizationId,
+      locationId,
+      after,
+      limit,
+    ),
+  );
+}
+
+export async function createDiversionObservation(
+  actor: KokonutFormsActor,
+  input: CapitalDiversionObservationInput,
+  idempotencyKey: string,
+): Promise<CapitalDiversionRecord> {
+  return unwrapForms(
+    await actor.forms_create_diversion_observation(input, idempotencyKey),
+  );
+}
+
+export async function listCaptureRisks(
+  actor: KokonutFormsActor,
+  organizationId: string,
+  locationId: string,
+  after: string | null = null,
+  limit: number | null = 25,
+): Promise<CapitalCaptureRiskRecord[]> {
+  return unwrapForms(
+    await actor.forms_list_capture_risks(organizationId, locationId, after, limit),
+  );
+}
+
+export async function createCaptureRisk(
+  actor: KokonutFormsActor,
+  input: CapitalCaptureRiskInput,
+  idempotencyKey: string,
+): Promise<CapitalCaptureRiskRecord> {
+  return unwrapForms(await actor.forms_create_capture_risk(input, idempotencyKey));
 }
 
 export type ValuationTransition = "verify" | "reject" | "rework" | "publish";
