@@ -2,7 +2,8 @@
 
 **Status:** `kokonut_forms` canister scaffold + canonical dictionary +
 valuation registry and human-gated lifecycle + capacity assessments,
-diversion observations, capture-risk records + PocketIC tests.
+diversion observations, capture-risk records + valuation and all-record JSON
+exports + PocketIC tests.
 **Production and owner acceptance are separate increments.** The control
 plane now has a Forms route; reporting is a bounded page summary, not a global
 total or financial aggregation. Export manifests bind the exact JSON payload
@@ -52,7 +53,8 @@ or production claim.
 | 5 | capacity assessments |
 | 6 | diversion observations |
 | 7 | capture-risk records |
-| 8 | export manifests + exact JSON payloads |
+| 8 | valuation export manifests + exact JSON payloads |
+| 9 | all-record domain export manifests + exact JSON payloads |
 
 All records use `kokonut-storage` versioned CBOR envelopes. No production
 state migration is claimed.
@@ -70,6 +72,19 @@ state migration is claimed.
   `forms_list_valuations(organization_id, location_id, after, limit)`: bounded
   member/owner reads through core delegation. The cursor is the last returned
   `valuation_key`.
+- `forms_create_export_manifest(input, idempotency_key)` returns a bounded
+  valuation-only JSON page. `forms_list_export_manifests(...)` lists those
+  manifests. These remain the valuation-only export methods.
+- `forms_create_domain_export_manifest(input, idempotency_key)` returns one
+  exact JSON payload covering valuations, capacity assessments, diversion
+  observations, and capture-risk records. The limit applies **per record
+  family**; each family has an independent cursor and a manifest window
+  (`count`, `first_key`, `last_key`, `next_after_key`).
+  `forms_list_domain_export_manifests(...)` lists only all-record manifests.
+- Both export paths authorize `ReadRegistry` before replay, bind the exact
+  payload with SHA-256, reject changed-input replays and duplicate manifest
+  ids, and survive upgrade. Export payloads are size-checked before stable
+  insertion rather than allowed to trap on an oversized record.
 - `forms_list_audit(after_sequence, limit)`: controller-only Forms audit.
 - `forms_storage_state()`: record version bounds.
 
@@ -87,7 +102,7 @@ state migration is claimed.
 
 ## Evidence
 
-- Manifest artifacts: `kokonut_forms` **959.3 KiB**, `kokonut_ops` **688.4 KiB**,
+- Manifest artifacts: `kokonut_forms` **1029.3 KiB**, `kokonut_ops` **688.4 KiB**,
   `kokonut_core` **4062.4 KiB**; all below **4096 KiB**, budgets unchanged.
 - PocketIC installs core + Forms on one application subnet, configures both
   trust directions, creates organization/location/member in core, and proves:
@@ -98,6 +113,9 @@ state migration is claimed.
   - audit with no replay duplicate;
   - Forms upgrade persistence for valuation, receipt, and audit;
   - revoked member lifecycle/export replay denial and replay after re-grant;
+  - all-record export counts, independent cursors, exact JSON digest, replay,
+    manifest paging, upgrade persistence, and `forms_domain_export_manifest_created`
+    audit;
   - successor controller reads the Forms audit.
 - `scripts/ci-icp-pocket-ic.sh` builds all three canisters, checks each
   contract and Candid endpoint, and runs the workspace tests.

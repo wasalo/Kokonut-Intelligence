@@ -321,8 +321,8 @@ thresholds, or SLA.**
 
 [Forms of Capital canister](forms-canister.md): separate `kokonut_forms`
 canister + canonical dictionary + valuation registry/lifecycle + capacity,
-diversion, capture-risk, bounded page reporting, and JSON export manifests with
-core-delegated organization/location authorization, idempotency, audit,
+diversion, capture-risk, bounded page reporting, and valuation + all-record
+JSON export manifests with core-delegated authorization, idempotency, audit,
 paging, upgrade tests, and a `/ops/forms` control-plane route. **No
 production.**
 

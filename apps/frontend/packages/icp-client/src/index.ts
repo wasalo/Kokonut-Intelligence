@@ -23,10 +23,14 @@ export {
   type FormValuationSummary,
   type FormsAuditEntry,
   type FormsAuditPage,
+  type FormsDomainExportInput,
+  type FormsDomainExportManifest,
+  type FormsDomainExportPage,
   type FormsError,
   type FormsExportInput,
   type FormsExportManifest,
   type FormsExportPage,
+  type FormsExportWindow,
   type ValuationStatusCounts,
 } from "./forms";
 export { createIcpActor, type IcpActorOptions } from "./actor";

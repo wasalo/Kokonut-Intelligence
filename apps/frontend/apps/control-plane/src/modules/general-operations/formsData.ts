@@ -4,6 +4,9 @@ import type {
   CapitalValuationRecord,
   CapitalValuationReportPage,
   CapitalValuationTransitionInput,
+  FormsDomainExportInput,
+  FormsDomainExportManifest,
+  FormsDomainExportPage,
   FormsError,
   FormsExportInput,
   FormsExportPage,
@@ -113,3 +116,29 @@ export async function createExportManifest(
 }
 
 export type { FormsExportPage };
+export async function createDomainExportManifest(
+  actor: KokonutFormsActor,
+  input: FormsDomainExportInput,
+  idempotencyKey: string,
+): Promise<FormsDomainExportPage> {
+  return unwrapForms(
+    await actor.forms_create_domain_export_manifest(input, idempotencyKey),
+  );
+}
+
+export async function listDomainExportManifests(
+  actor: KokonutFormsActor,
+  organizationId: string,
+  locationId: string,
+  after: string | null = null,
+  limit: number | null = 25,
+): Promise<FormsDomainExportManifest[]> {
+  return unwrapForms(
+    await actor.forms_list_domain_export_manifests(
+      organizationId,
+      locationId,
+      after,
+      limit,
+    ),
+  );
+}

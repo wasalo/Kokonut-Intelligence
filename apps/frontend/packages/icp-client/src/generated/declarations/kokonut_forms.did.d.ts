@@ -161,6 +161,33 @@ export interface FormsAuditPage {
   'scanned' : number,
   'entries' : Array<FormsAuditEntry>,
 }
+export interface FormsDomainExportInput {
+  'location_id' : string,
+  'manifest_key' : string,
+  'after_assessment_key' : [] | [string],
+  'limit' : [] | [number],
+  'after_risk_key' : [] | [string],
+  'after_observation_key' : [] | [string],
+  'organization_id' : string,
+  'after_valuation_key' : [] | [string],
+}
+export interface FormsDomainExportManifest {
+  'location_id' : string,
+  'diversion_observations' : FormsExportWindow,
+  'capacity_assessments' : FormsExportWindow,
+  'manifest_key' : string,
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'valuations' : FormsExportWindow,
+  'capture_risks' : FormsExportWindow,
+  'organization_id' : string,
+  'content_digest' : string,
+  'record_count' : number,
+}
+export interface FormsDomainExportPage {
+  'manifest' : FormsDomainExportManifest,
+  'payload' : string,
+}
 export type FormsError = { 'InvalidInput' : string } |
   { 'NotFound' : null } |
   { 'AlreadyExists' : null } |
@@ -189,6 +216,12 @@ export interface FormsExportManifest {
 export interface FormsExportPage {
   'manifest' : FormsExportManifest,
   'payload' : string,
+}
+export interface FormsExportWindow {
+  'first_key' : [] | [string],
+  'count' : number,
+  'next_after_key' : [] | [string],
+  'last_key' : [] | [string],
 }
 export type ResultCapitalCapacityList = {
     'Ok' : Array<CapitalCapacityRecord>
@@ -221,6 +254,12 @@ export type ResultCapitalValuationReportPage = {
   } |
   { 'Err' : FormsError };
 export type ResultFormsAuditPage = { 'Ok' : FormsAuditPage } |
+  { 'Err' : FormsError };
+export type ResultFormsDomainExportManifestList = {
+    'Ok' : Array<FormsDomainExportManifest>
+  } |
+  { 'Err' : FormsError };
+export type ResultFormsDomainExportPage = { 'Ok' : FormsDomainExportPage } |
   { 'Err' : FormsError };
 export type ResultFormsExportManifestList = {
     'Ok' : Array<FormsExportManifest>
@@ -264,6 +303,10 @@ export interface _SERVICE {
     [CapitalDiversionObservationInput, string],
     ResultCapitalDiversionRecord
   >,
+  'forms_create_domain_export_manifest' : ActorMethod<
+    [FormsDomainExportInput, string],
+    ResultFormsDomainExportPage
+  >,
   'forms_create_export_manifest' : ActorMethod<
     [FormsExportInput, string],
     ResultFormsExportPage
@@ -292,6 +335,10 @@ export interface _SERVICE {
   'forms_list_diversion_observations' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
     ResultCapitalDiversionList
+  >,
+  'forms_list_domain_export_manifests' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultFormsDomainExportManifestList
   >,
   'forms_list_export_manifests' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
