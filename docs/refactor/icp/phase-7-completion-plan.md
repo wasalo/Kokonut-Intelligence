@@ -1,13 +1,13 @@
 # Phase 7 completion plan — Integration, parity, and acceptance readiness
 
-**Status:** proposed next tranche. Phase 7 itself remains a proposal, not an
-accepted production phase; this document sequences the source work needed to
-finish it. **No production deployment, live provider/chain write, live import,
-legacy retirement, controller transfer, owner sign-off, or production
-acceptance is claimed or authorized.**
+**Status:** owner-approved scope, implementation in progress. This is **Phase
+7 Completion**; it does not assert production acceptance. **No production
+deployment, live provider/chain write, live import, legacy retirement,
+controller transfer, owner sign-off, or production acceptance is claimed or
+authorized.**
 
 **Baseline:** `develop` at
-`84c8bb2167cadba5d8e70c2a5408c2f37610e546` (PR #223). `kokonut-adelphi`
+`f301d4aabecae2dae54b5a882a562d45610613f8` (PR #224). `kokonut-adelphi`
 remains the canonical pilot. `main` is untouched.
 
 ## 1. Outcome
@@ -95,35 +95,40 @@ The phase ends when:
 | Geospatial (`#203`) | **Integrated in core**, stable ID 56 | Typed frontend workflow + update stale status doc |
 | True cost (`#183`, `#186`) | Integrated in core | Typed frontend workflow + reporting/export review |
 
-### 3.4 Documentation drift to correct
+### 3.4 Documentation reconciliation
 
-- `geospatial-compute.md` still says "not canister-wired" even though PR #203
-  added core polygon storage/methods. The document must distinguish the pure
-  kernel from the later core integration.
-- `domain-retirement.md` still lists several already integrated domains as
-  pending. Replace the generic list with a per-domain evidence matrix.
-- README test counts and status tables must be refreshed to the exact head
-  rather than carrying older counts forward.
+- `geospatial-compute.md` now distinguishes the pure kernel (`#190`) from the
+  later core polygon integration (`#203`, stable ID 56).
+- `domain-retirement.md` now has a per-domain source-state matrix instead of a
+  generic pending list that included already integrated domains.
+- The README now carries the exact current test/contract baseline while
+  preserving older slice counts as historical evidence.
 
-## 4. Owner decisions before implementation
+## 4. Owner decisions
 
-1. Approve this completion tranche and its pilot-domain scope.
-2. Select the first integration track: **governance/analytics** (recommended)
-   or **field/evidence/edge**. Import and provider integration can follow once
-   the target domains are stable.
-3. Approve any new canister only after the boundary PR supplies measurements.
-   Core delegation remains the identity/membership authority; no duplicate
-   membership registry.
-4. Select the exact synthetic Adelphi fixture set and source window for parity
-   and dry-run evidence. No private pilot records by default.
-5. Decide whether browser/device acceptance will use Orca, a local browser, or
-   another target device. Browser screenshots are claimed only when actually
-   produced.
-6. Supply independent security/cryptography reviewers for encrypted evidence,
-   recovery, and release evidence.
-7. Defer or authorize separately: live providers, live chain writes, real data
-   import, production deployment, controller transfer, legacy retirement, and
-   production acceptance.
+Recorded on 13 December 2026:
+
+1. **Scope:** all remaining kernels and frontend workflows in §3.3.
+2. **Sequencing:** delegated to the implementation agent. Governance/analytics
+   go first after the documentation and boundary prerequisites, followed by
+   field/evidence/edge, provider/import, and recovery/chain reconciliation.
+3. **Phase name:** Phase 7 Completion.
+4. **Browser acceptance:** Orca Internal Browser. Screenshots and interaction
+   claims are made only when actually captured there.
+5. **Fixtures:** synthetic Adelphi fixture data may be seeded for development
+   and testing, including parity and import dry-run evidence. This does not
+   authorize private pilot data or a live production import.
+
+Still required before the relevant gate:
+
+- measured topology evidence and owner approval for any new canister. Core
+  delegation remains the identity/membership authority; no duplicate
+  membership registry;
+- independent security/cryptography reviewers for encrypted evidence,
+  recovery, and release evidence;
+- separate authorization for live providers, live chain writes, real data
+  import, production deployment, controller transfer, legacy retirement, and
+  production acceptance.
 
 ## 5. Workstreams and PR sequence
 

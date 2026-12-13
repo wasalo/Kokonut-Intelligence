@@ -262,9 +262,11 @@ traceability, true-cost, allocation, metric rejection. **Not production.**
 
 ## Geospatial compute
 
-Candidate [geospatial compute](geospatial-compute.md) (`kokonut-geo`): deterministic
-microdegree integer geometry + PostGIS containment/covers fixtures. No
-canister wiring, no production.
+[Geospatial compute](geospatial-compute.md) (`kokonut-geo`): deterministic
+microdegree integer geometry + PostGIS containment/covers fixtures, plus core
+canister polygon records at stable ID **56** (`#203`) with authorization,
+idempotency, paging, audit, and upgrade tests. **No registry attachment,
+production, or typed frontend workflow yet.**
 
 ## Metric formula manifest
 
@@ -383,6 +385,12 @@ retirement + measured budgets + owner-authorized production rollout.
 Nothing claimed as production.
 
 ## Test coverage
+
+**Current baseline (PR #223):** `scripts/ci-icp-pocket-ic.sh` reports **388
+passed, 0 failed, 5 ignored** across the workspace; the frontend reports
+**172 tests**, typecheck, lint, and production build. Contract checks cover
+**183 core, 13 ops, and 23 forms methods**. Rows below preserve historical
+slice evidence and are not current totals.
 
 | Layer | Status |
 |---|---|
