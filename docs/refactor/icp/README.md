@@ -334,7 +334,10 @@ production.**
 PR5 raw/shrunk Wasm, stable ID map, source surface, and recommended **no-split**
 modular monolith with evidence/chain/analytics extraction triggers. Current
 artifact budget evidence is in [cycle-operations.md](cycle-operations.md).
-**No new canister, no production.**
+The Phase 7 Completion [integration boundaries](integration-boundaries.md)
+proposal measures the current core/ops/forms artifacts and requests approval
+for the remaining topology. **No new canister or production is authorized by
+the proposal.**
 
 ## Edge ingestion
 
