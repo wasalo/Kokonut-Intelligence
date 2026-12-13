@@ -1,0 +1,151 @@
+# Phase 7 integration boundaries and topology
+
+**Status:** proposed topology for owner approval. This is the PR 2 prerequisite
+for Phase 7 Completion. **No new canister, stable-ID migration, production
+deployment, or external effect is authorized by this document.**
+
+**Measured head:** `c8951c01b45d9d229f90374112302a38f15df3ac` (PR #225).
+**Method:** `scripts/ci-icp-pocket-ic.sh` on the pinned toolchain, including
+raw Wasm, `ic-wasm shrink`, and the manifest-equivalent metadata-wrapped
+artifact. **Budget:** unchanged **4096 KiB** per canister.
+
+## 1. Measured baseline
+
+| Canister | Raw Wasm | Shrunk | Manifest artifact | Headroom | Methods |
+|---|---:|---:|---:|---:|---:|
+| `kokonut_core` | 4352.7 KiB | 4015.7 KiB | **4062.4 KiB** | **33.6 KiB** | 183 |
+| `kokonut_ops` | 744.3 KiB | 685.0 KiB | **688.4 KiB** | 3407.6 KiB | 13 |
+| `kokonut_forms` | 1108.5 KiB | 1020.1 KiB | **1029.3 KiB** | 3066.7 KiB | 23 |
+
+Full suite at this head: **388 passed, 0 failed, 5 ignored**. Contract checks:
+183 core, 13 ops, 23 forms methods. The frontend baseline is 172 tests.
+
+Core cannot absorb the remaining domains as one undifferentiated block. The
+ops and Forms extractions are the precedent: split only where ownership,
+security, or scaling is defensible, and keep core as the identity/membership
+authority.
+
+## 2. Topology decision requested
+
+Approve the following **proposed** placement for implementation. A canister is
+created only when its PR is ready; this document is not a deployment action.
+
+| Capability | Proposed home | Reason | Authority and effects |
+|---|---|---|---|
+| Generic integration delegation | `kokonut_core` | Reuse one bounded mechanism instead of duplicating Forms-style methods for every canister | Controller configures a domain canister; only that canister can request point-in-time organization/location role checks |
+| Advisory strategy/Delphi | **new `kokonut_strategy`** | Advisory records are separable from core governance writes; independent upgrade and budget | Core-delegated reads/writes; human lifecycle gates; no proposal/treasury execution |
+| Analytics/reporting | **new `kokonut_analytics`** | Read-heavy projections and exports have a different scaling and rebuild lifecycle | Core-delegated reads; explicit public allowlist; no source-domain writes |
+| Field, evidence manifests, edge receipts | **new `kokonut_field`** | Device identity, consent, offline replay, and private evidence are a distinct trust boundary | Core-delegated org/location checks; device/consent checks; client-mediated observation writes |
+| Candidate import | **new `kokonut_import`** | Approval, dry-run, execution, and tombstone state are a high-risk migration boundary | Core-delegated requester/approver; independent approval; client-mediated target writes; no source connection |
+| Controller recovery records | existing `kokonut_ops` | Operational, controller-only records fit the extracted ops boundary | Controller-only threshold/expiry/revocation records; no controller/key execution |
+| Read-only chain observations | existing `kokonut_ops`, after reconciliation with Phase 4 core state | Keeps generic chain observations separate from the core attestation signer | Controller-only read allowlists/receipts; no signer, RPC, or writes |
+| Provider/outbox execution | **deferred to a measured PR** | Core owns the outbox but has 33.6 KiB headroom; a provider boundary must not invent cross-canister delivery semantics | Existing human/outbox gates; deterministic sandbox only |
+
+No canister-per-user, per-farm, or per-organization topology is proposed. No
+existing stable map is moved or renumbered by this document.
+
+## 3. Core delegation budget
+
+The preferred core addition is one generic integration registry and one
+internet-facing authorization method, rather than Forms-specific copies:
+
+- append-only core stable ID **59**: `INTEGRATION_CANISTERS`, keyed by a closed
+  integration-domain enum (`strategy`, `analytics`, `field`, `import`);
+- `configure_integration_canister(domain, principal)`: controller-only;
+- `integration_authorize(domain, organization_id, location_id, principal)`:
+  callable only by the configured canister for that domain, returning the
+  same point-in-time `MembershipRole` semantics as `forms_authorize`.
+
+This is a design target, not yet a measured implementation. The first
+integration PR must build the exact generic delegation change and record its
+manifest size. If core exceeds **4096 KiB**, stop and propose a reviewed
+extraction before merging. Do not weaken the artifact gate or silently move
+core state.
+
+The existing Forms delegation (`configure_forms_canister` / `forms_authorize`,
+stable ID 58) remains unchanged. A later consolidation is allowed only as its
+own compatibility-reviewed PR.
+
+### Client-mediated writes
+
+New canisters must not invent distributed ACID transactions:
+
+- Field captures are authorized/receipted by `kokonut_field`; the authenticated
+  participant's client submits the observation to core with the same stable
+  idempotency key and records the reconciliation result back in field.
+- Import plans and approvals live in `kokonut_import`; the authorized client
+  applies accepted records to the target canister using existing idempotent
+  methods and records target receipts/tombstones back in import. A target
+  conflict stops the affected apply and is reconciled, not hidden.
+- Analytics rebuilds record source versions/digests and stale/missing state;
+  they never write source domains.
+- Every cross-canister flow has bounded retries, explicit conflict/human
+  states, replay tests, and reconciliation. "Exactly once" delivery is not
+  claimed.
+
+## 4. Proposed stable-ID ownership
+
+New canisters start at ID 0 inside their own storage namespace. IDs are
+append-only and never renumbered or reused. Exact record layouts are finalized
+in each canister PR.
+
+| Canister | Initial ID range | Planned records |
+|---|---|---|
+| `kokonut_strategy` | 0–5 | Core principal, studies, recommendations, idempotency receipts, audit events, audit counter |
+| `kokonut_analytics` | 0–6 | Core principal, projections, report snapshots, export manifests, idempotency receipts, audit events, audit counter |
+| `kokonut_field` | 0–8 | Core principal, devices, consent grants, captures, sync receipts, evidence records/manifests, idempotency receipts, audit events, audit counter |
+| `kokonut_import` | 0–7 | Core principal, plans/mappings, approvals, executions/reconciliation, tombstones, idempotency receipts, audit events, audit counter |
+| `kokonut_ops` | append 6+ | Recovery policies/requests, then reconciled read-only chain records; existing IDs 0–5 unchanged |
+| `kokonut_core` | append 59+ | Integration canister registry only if the measured generic delegation design fits |
+
+## 5. Security and ownership matrix
+
+| Canister | Private data | Human gates | External effects |
+|---|---|---|---|
+| Strategy | Advisory text, evidence references, participant-linked Delphi state | Creator/submitter cannot verify or reject own recommendation; publish/verify separation | None |
+| Analytics | Private projection/report source references; public output only through explicit allowlist | Verification/publication remain separate; public requires consent + non-empty summary | None |
+| Field | Device keys/references, consent, capture digests, encrypted evidence metadata | Device approval and consent are independent; revoked/expired device or consent blocks sync | None; client submits observation |
+| Import | Source checksums/mappings/dry-run results; no source credentials | Requester cannot approve own plan; rollback requires original independent approver + reason | None; client applies to target |
+| Ops recovery/chain records | Controller policy references and chain observation digests | Threshold independent approvals; no self-approval; expiry/revocation | None |
+
+All protected reads/writes re-check current authority before returning replay
+receipts. Unknown routes stay protected. Public analytics projections are the
+only intentionally public surface and must fail closed on draft, unverified,
+no-consent, empty-summary, or cross-tenant state.
+
+## 6. Provider/outbox decision gate
+
+Provider integration is not allowed to become an arbitrary HTTP bridge:
+
+1. The provider PR first measures the smallest core change that attaches the
+   existing typed/sandbox adapter to `dispatch_workflow_outbox_once` and its
+   durable delivery state.
+2. If the manifest stays within **4096 KiB**, core remains the outbox/provider
+   boundary and no new canister is created.
+3. If it does not fit, the PR stops and proposes a separate extraction with
+   measured state-migration, caller-cohort, and cross-canister reconciliation
+   evidence. A provider canister must not poll or mutate core outbox state by
+   implied authority.
+4. Live providers remain a separate owner-selected adapter/credential/
+   reconciliation decision regardless of topology.
+
+## 7. Required evidence for each new canister
+
+- `icp.yaml`/canister recipe, Candid, generated bindings, CI classification,
+  and the same raw/shrink/manifest artifact checks as core/ops/forms.
+- Stable IDs, versioned records, bounded payloads, idempotency, replay/conflict,
+  paging, audit, upgrade persistence, and recovery/reconciliation tests.
+- Core delegation configuration/rotation/audit tests and cross-tenant denial
+  with positive controls.
+- Multi-canister PocketIC tests for authorization and client-mediated writes;
+  no duplicate effects and no hidden cross-canister atomicity claim.
+- Orca Internal Browser evidence for human workflows, including denial, error,
+  and empty states. No screenshot claim without an actual capture.
+- Exact head, PR, CI/Security run IDs, artifact hashes, and independent review.
+
+## 8. Approval requested
+
+The implementation sequence assumes approval of the **placement** in §2, not
+of production or external effects. If a placement is rejected, the affected
+track pauses while the boundary PR is revised; other tracks may proceed only
+when their placement is approved.

@@ -139,7 +139,7 @@ they can be reviewed independently.
 |---|---|---|---|
 | 0 | `docs/icp-phase-7-completion-plan` | This plan, baseline matrix, owner decision list, no code | — |
 | 1 | `docs/icp-integration-status` | Correct stale geo/domain/retirement/test-count docs against exact source and PR history | 0 |
-| 2 | `chore/icp-integration-boundaries` | Measured raw/shrunk/manifest artifacts, stable-ID map, cross-canister and ownership analysis, proposed topology; no split without owner approval | 0 |
+| 2 | `chore/icp-integration-boundaries` | [Measured raw/shrunk/manifest artifacts, stable-ID map, cross-canister and ownership analysis, proposed topology](integration-boundaries.md); no split without owner approval | 0 |
 | 3 | `feat/icp-true-cost-screen` | Typed client + `/ops/true-cost` or approved route, human gates, statements/controls, Vitest and render checks | 1 |
 | 4 | `feat/icp-geospatial-screen` | Typed client + polygon create/list/contains/covers/area UI, planar/microdegree limits, tests | 1 |
 | 5 | `feat/icp-governance-strategy` | Canister-backed Delphi studies/recommendations/advisory lifecycle, core-delegated auth, independent review, replay/paging/audit/upgrade | 2 |
