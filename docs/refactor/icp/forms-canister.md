@@ -32,6 +32,10 @@ or production claim.
 - The role is point-in-time. Forms writes only in the callback of that
   authorization call, with no further await before the local write. There is
   no Forms-local membership registry or dual authority.
+- Idempotent replay is authorized **before** the receipt is read. A removed
+  Member cannot replay a prior lifecycle decision or export payload; after a
+  new grant, the same receipt is replayable again. Receipts are not a second
+  membership authority.
 - Core and Forms controllers are operational roles, not valuation reviewers.
   Lifecycle verification/publication will require independent human review in
   a later increment.
@@ -83,7 +87,7 @@ state migration is claimed.
 
 ## Evidence
 
-- Manifest artifacts: `kokonut_forms` **959.2 KiB**, `kokonut_ops` **688.4 KiB**,
+- Manifest artifacts: `kokonut_forms` **959.3 KiB**, `kokonut_ops` **688.4 KiB**,
   `kokonut_core` **4062.4 KiB**; all below **4096 KiB**, budgets unchanged.
 - PocketIC installs core + Forms on one application subnet, configures both
   trust directions, creates organization/location/member in core, and proves:
@@ -93,6 +97,7 @@ state migration is claimed.
   - member reads, outsider/foreign-location denial, vector paging;
   - audit with no replay duplicate;
   - Forms upgrade persistence for valuation, receipt, and audit;
+  - revoked member lifecycle/export replay denial and replay after re-grant;
   - successor controller reads the Forms audit.
 - `scripts/ci-icp-pocket-ic.sh` builds all three canisters, checks each
   contract and Candid endpoint, and runs the workspace tests.

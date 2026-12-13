@@ -1241,9 +1241,87 @@ fn dictionary_and_valuation_registry_use_core_delegation_and_survive_upgrade() {
             forms,
             member,
             "forms_create_export_manifest",
-            encode_args((export_input, "export-key-1".to_owned())).unwrap(),
+            encode_args((export_input.clone(), "export-key-1".to_owned())).unwrap(),
         )
         .expect("export replay after upgrade"),
+        export
+    );
+
+    // Revocation is point-in-time: an old idempotency key must not become a
+    // read capability after the member loses ReadRegistry/ReviewEvidence.
+    let revoked: CoreMembership = update::<Result<CoreMembership, CoreError>>(
+        &pic,
+        core,
+        owner,
+        "revoke_membership",
+        encode_args((
+            organization.id.clone(),
+            member,
+            "forms-member-revoke-1".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner revokes member");
+    assert_eq!(revoked.principal_id, member);
+    assert!(matches!(
+        forms_transition(
+            &pic,
+            forms,
+            member,
+            "forms_verify_valuation",
+            &organization.id,
+            &location.id,
+            "valuation-2",
+            "independent review",
+            "verify-2",
+        ),
+        Err(FormsError::NotFound)
+    ));
+    assert!(matches!(
+        update::<ApiResult<FormsExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_export_manifest",
+            encode_args((export_input.clone(), "export-key-1".to_owned())).unwrap(),
+        ),
+        Err(FormsError::NotFound)
+    ));
+
+    // Re-granting the same role restores the normal idempotent replay path;
+    // the receipts were never a second membership authority.
+    add_member(
+        &pic,
+        core,
+        owner,
+        &organization.id,
+        member,
+        "forms-member-readd-1",
+    );
+    assert_eq!(
+        forms_transition(
+            &pic,
+            forms,
+            member,
+            "forms_verify_valuation",
+            &organization.id,
+            &location.id,
+            "valuation-2",
+            "independent review",
+            "verify-2",
+        )
+        .expect("re-authorized reviewer replays the original decision"),
+        verified
+    );
+    assert_eq!(
+        update::<ApiResult<FormsExportPage>>(
+            &pic,
+            forms,
+            member,
+            "forms_create_export_manifest",
+            encode_args((export_input, "export-key-1".to_owned())).unwrap(),
+        )
+        .expect("re-authorized reader replays the original export"),
         export
     );
 }
