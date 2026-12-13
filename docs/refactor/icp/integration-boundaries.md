@@ -56,11 +56,18 @@ internet-facing authorization method, rather than Forms-specific copies:
   callable only by the configured canister for that domain, returning the
   same point-in-time `MembershipRole` semantics as `forms_authorize`.
 
-This is a design target, not yet a measured implementation. The first
-integration PR must build the exact generic delegation change and record its
-manifest size. If core exceeds **4096 KiB**, stop and propose a reviewed
-extraction before merging. Do not weaken the artifact gate or silently move
-core state.
+The generic delegation implementation was measured before the strategy
+canister build:
+
+| Core artifact | Raw | Shrunk | Manifest | Headroom |
+|---|---:|---:|---:|---:|
+| Baseline (PR #225) | 4352.7 KiB | 4015.7 KiB | 4062.4 KiB | 33.6 KiB |
+| With generic delegation (185 methods) | 4376.3 KiB | 4037.1 KiB | **4084.0 KiB** | **12.0 KiB** |
+
+The generic design fits, but the remaining core headroom is now **12.0 KiB**.
+Further core additions must be treated as exceptional. If a later change
+exceeds **4096 KiB**, stop and propose a reviewed extraction before merging.
+Do not weaken the artifact gate or silently move core state.
 
 The existing Forms delegation (`configure_forms_canister` / `forms_authorize`,
 stable ID 58) remains unchanged. A later consolidation is allowed only as its
@@ -119,7 +126,8 @@ Provider integration is not allowed to become an arbitrary HTTP bridge:
 
 1. The provider PR first measures the smallest core change that attaches the
    existing typed/sandbox adapter to `dispatch_workflow_outbox_once` and its
-   durable delivery state.
+   durable delivery state. With only **12.0 KiB** of core headroom after
+   generic delegation, a provider integration must not be assumed to fit.
 2. If the manifest stays within **4096 KiB**, core remains the outbox/provider
    boundary and no new canister is created.
 3. If it does not fit, the PR stops and proposes a separate extraction with

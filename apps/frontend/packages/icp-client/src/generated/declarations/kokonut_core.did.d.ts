@@ -770,6 +770,10 @@ export type HumanDisposition = { 'HumanIntervention' : null } |
   { 'ApprovedReplay' : null } |
   { 'NotRequired' : null } |
   { 'Discarded' : null };
+export type IntegrationDomain = { 'Analytics' : null } |
+  { 'Strategy' : null } |
+  { 'Import' : null } |
+  { 'Field' : null };
 export type InventoryAdjustmentDirection = { 'Decrease' : null } |
   { 'Increase' : null };
 export interface InventoryEvent {
@@ -1385,6 +1389,8 @@ export type ResultHarvest = { 'Ok' : Harvest } |
   { 'Err' : CoreError };
 export type ResultHarvestPage = { 'Ok' : HarvestPage } |
   { 'Err' : CoreError };
+export type ResultIntegrationCanister = { 'Ok' : Principal } |
+  { 'Err' : CoreError };
 export type ResultInventoryEventPage = { 'Ok' : InventoryEventPage } |
   { 'Err' : CoreError };
 export type ResultInventoryItem = { 'Ok' : InventoryItem } |
@@ -1780,6 +1786,10 @@ export interface _SERVICE {
     ResultAttestationChainConfig
   >,
   'configure_forms_canister' : ActorMethod<[Principal], ResultPrincipal>,
+  'configure_integration_canister' : ActorMethod<
+    [IntegrationDomain, Principal],
+    ResultIntegrationCanister
+  >,
   'configure_recovery_policy' : ActorMethod<
     [string, Principal, string],
     ResultRecoveryPolicy
@@ -1957,6 +1967,10 @@ export interface _SERVICE {
   'implement_governance_proposal' : ActorMethod<
     [string, string, string, string, string, string],
     ResultProposal
+  >,
+  'integration_authorize' : ActorMethod<
+    [IntegrationDomain, string, string, Principal],
+    ResultMembershipRole
   >,
   'list_agent_actions' : ActorMethod<
     [string, string, [] | [string], [] | [number]],

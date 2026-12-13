@@ -173,6 +173,8 @@ export type {
   VetKeyConfig,
   VetKeyPolicyView,
   VetKeyUsage,
+  IntegrationDomain,
+  ResultIntegrationCanister,
   _SERVICE,
   CostCategory,
   LedgerEntryKind,

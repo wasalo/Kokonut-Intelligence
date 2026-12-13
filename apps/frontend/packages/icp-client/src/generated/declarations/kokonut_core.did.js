@@ -480,6 +480,16 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Principal,
     'Err' : CoreError,
   });
+  const IntegrationDomain = IDL.Variant({
+    'Analytics' : IDL.Null,
+    'Strategy' : IDL.Null,
+    'Import' : IDL.Null,
+    'Field' : IDL.Null,
+  });
+  const ResultIntegrationCanister = IDL.Variant({
+    'Ok' : IDL.Principal,
+    'Err' : CoreError,
+  });
   const VetKeyConfig = IDL.Record({
     'production_mode' : IDL.Bool,
     'max_cycles_per_window' : IDL.Nat64,
@@ -1960,6 +1970,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultPrincipal],
         [],
       ),
+    'configure_integration_canister' : IDL.Func(
+        [IntegrationDomain, IDL.Principal],
+        [ResultIntegrationCanister],
+        [],
+      ),
     'configure_recovery_policy' : IDL.Func(
         [IDL.Text, IDL.Principal, IDL.Text],
         [ResultRecoveryPolicy],
@@ -2258,6 +2273,11 @@ export const idlFactory = ({ IDL }) => {
     'implement_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
+        [],
+      ),
+    'integration_authorize' : IDL.Func(
+        [IntegrationDomain, IDL.Text, IDL.Text, IDL.Principal],
+        [ResultMembershipRole],
         [],
       ),
     'list_agent_actions' : IDL.Func(
