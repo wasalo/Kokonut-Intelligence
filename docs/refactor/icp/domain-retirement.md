@@ -161,7 +161,7 @@ is:
 | Farm activity, inventory, harvest, traceability | Integrated in core + `/ops/farm-operations`; parity/consumer inventory remains |
 | True cost + controls | Integrated in core + `/ops/true-cost` typed ledger/statement/controls workflow; browser acceptance remains |
 | 8 Forms of Capital | Core delegation + `kokonut_forms` records/lifecycle/reporting/export + `/ops/forms`; browser acceptance remains |
-| Geospatial polygons | Integrated in core stable ID 56; typed workflow + stale-doc reconciliation remains |
+| Geospatial polygons | Integrated in core stable ID 56 + `/ops/geospatial` typed workflow; browser acceptance remains |
 | Governance strategy/Delphi | Pure kernel; canister + frontend integration remains |
 | Analytics projections/reporting | Pure kernel; canister + frontend integration remains |
 | Provider adapters | Pure typed/sandbox adapters; outbox integration remains |
