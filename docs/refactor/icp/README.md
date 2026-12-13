@@ -368,6 +368,11 @@ ecosystem integration. The ICP-native PRD defines Phases 0–6 only; Phase 7 is
 an owner decision. No production, mainnet, legacy retirement, owner sign-off,
 or production acceptance is claimed.
 
+The [Phase 7 completion plan](phase-7-completion-plan.md) sequences the
+remaining source integrations, frontend/browser parity, documentation
+reconciliation, boundary measurements, and owner acceptance-readiness
+evidence. It is a proposed tranche, not production authorization.
+
 ## Phase 6 plan
 
 Phase 6 planning: [phase-6-plan](phase-6-plan.md). Phase 5 PR0–PR15 merged;
