@@ -153,12 +153,29 @@ A domain is not retired until **all** rows have evidence at an exact commit:
 
 ## Remaining PR sequence after this package
 
-No agent-authorized production rollout PR exists. The next work is:
+No agent-authorized production rollout PR exists. The source-integration status
+is:
 
-1. Reconcile canister-integrated implementations of pure PR kernels where
-   still pending (`farm controls`, `forms`, `strategy`, `analytics`,
-   `provider adapters`, `geo`, `candidate import`) with storage, authorization,
-   Candid, replay, paging and upgrade evidence.
+| Domain/capability | Source state at Phase 7 Completion |
+|---|---|
+| Farm activity, inventory, harvest, traceability | Integrated in core + `/ops/farm-operations`; parity/consumer inventory remains |
+| True cost + controls | Integrated in core; typed workflow/reporting remains |
+| 8 Forms of Capital | Core delegation + `kokonut_forms` records/lifecycle/reporting/export + `/ops/forms`; browser acceptance remains |
+| Geospatial polygons | Integrated in core stable ID 56; typed workflow + stale-doc reconciliation remains |
+| Governance strategy/Delphi | Pure kernel; canister + frontend integration remains |
+| Analytics projections/reporting | Pure kernel; canister + frontend integration remains |
+| Provider adapters | Pure typed/sandbox adapters; outbox integration remains |
+| Candidate import | Pure dry-run + in-memory execution; canister integration remains |
+| Evidence blob/field/edge protocols | Pure contracts; canister + client integration remains |
+| Controller recovery records | Pure records; `kokonut_ops` integration remains |
+| Chain operations | Pure read-first records; reconciliation with Phase 4 core chain state remains |
+
+The next work is:
+
+1. Complete the remaining source integrations in
+   [phase-7-completion-plan.md](phase-7-completion-plan.md), including the
+   per-integration storage, authorization, Candid, replay, paging, audit,
+   upgrade, frontend, and budget evidence.
 2. Run owner-selected legacy parity + dry-run + consumer inventory per domain.
 3. Owner authorizes each domain retirement + production stage separately.
 4. Only then execute and observe backup/recovery/canary/rollback/production
