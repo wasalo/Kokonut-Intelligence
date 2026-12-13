@@ -35,8 +35,9 @@ remains the authoritative measurement gate for broader geometry claims.
   expose the kernel's planar microdegree semantics through Candid.
 - Authorization, cross-tenant denial, replay/conflict, paging, audit, upgrade
   persistence, and the **4096 KiB** artifact budget are covered by the core
-  tests and Phase 7 budget evidence. The typed frontend workflow remains a
-  Phase 7 Completion PR.
+  tests and Phase 7 budget evidence. `/ops/geospatial` adds the typed
+  create/list/area/contains/covers workflow; Orca Internal Browser acceptance
+  remains an aggregate Phase 7 gate.
 
 ## Not claimed
 

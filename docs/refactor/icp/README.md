@@ -265,8 +265,8 @@ traceability, true-cost, allocation, metric rejection. **Not production.**
 [Geospatial compute](geospatial-compute.md) (`kokonut-geo`): deterministic
 microdegree integer geometry + PostGIS containment/covers fixtures, plus core
 canister polygon records at stable ID **56** (`#203`) with authorization,
-idempotency, paging, audit, and upgrade tests. **No registry attachment,
-production, or typed frontend workflow yet.**
+idempotency, paging, audit, and upgrade tests, plus the `/ops/geospatial`
+typed workflow. **No registry attachment or production.**
 
 ## Metric formula manifest
 
