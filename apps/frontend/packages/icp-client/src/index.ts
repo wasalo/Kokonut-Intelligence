@@ -229,6 +229,13 @@ export {
   type GeoPolygonRecord,
 } from "./core";
 export {
+  CostCategory as CostCategoryValue,
+  LedgerEntryKind as LedgerEntryKindValue,
+  LedgerEntryStatus as LedgerEntryStatusValue,
+  ReserveStatus as ReserveStatusValue,
+  ValuationMethod as CoreValuationMethod,
+} from "./generated/kokonut_core";
+export {
   IcpConfigError,
   resolveIcpAuthAgentOptions,
   resolveIcpAuthOptions,
