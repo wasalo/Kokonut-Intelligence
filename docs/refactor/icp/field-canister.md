@@ -1,0 +1,93 @@
+# Field protocol canister (Phase 7 Completion)
+
+**Status:** separate `kokonut_field` canister + device registration/approval/
+revocation + participant consent + offline captures + deterministic sync
+receipts + core-delegated authorization + PocketIC tests. **No observation
+writes, binary media, network listener, persistent MQTT/WebSocket, provider,
+chain write, frontend, production, or autonomous agent.**
+
+## Boundary and authority
+
+- `kokonut_core` remains the identity/organization/membership authority.
+  `configure_integration_canister(Field, principal)` is controller-only;
+  `integration_authorize(Field, organization_id, location_id, principal)` is
+  callable only by the configured field canister.
+- `kokonut_field` stores the core principal in stable ID **0**.
+  `field_configure_core_canister` sets it.
+- Every protected read/write calls core as an inter-canister **update** and
+  treats the role as point-in-time. Registered agents are rejected by core
+  delegation.
+- Device registration requires `ReadRegistry`; approval/revocation requires
+  `ManageRegistry`. The device requester cannot approve itself.
+- Consent is participant-scoped: only the participant can grant or withdraw
+  their own consent. The field canister does not let an owner forge consent.
+- Sync requires `ReadRegistry`, an active in-scope device, and valid consent at
+  the capture timestamp. Captures are accepted into field storage only; the
+  authenticated participant's client submits any core observation separately
+  with the same stable idempotency key.
+- No cross-canister atomicity is claimed. Sync receipts are the field-side
+  record; core observation reconciliation is a client workflow.
+
+## Stable state
+
+| ID | Contents |
+|---:|---|
+| 0 | configured core canister principal |
+| 1 | device registrations |
+| 2 | participant consent records |
+| 3 | offline captures |
+| 4 | sync receipts |
+| 5 | reserved for evidence records (next increment) |
+| 6 | idempotency receipts |
+| 7 | append-only audit events |
+| 8 | audit sequence counter |
+| 9 | per-device sequence high-water marks |
+
+All records use `kokonut-storage` versioned CBOR envelopes. Stable IDs are
+append-only; no production state migration is claimed.
+
+## Candid surface
+
+- `field_configure_core_canister(principal)` / `field_core_canister()`:
+  controller-only core trust configuration.
+- `field_register_device(input, idempotency_key)`: member/owner request;
+  `field_approve_device` / `field_revoke_device`: owner-only decisions.
+- `field_get_device` / `field_list_devices`: bounded scoped reads.
+- `field_create_consent`: participant grants own consent; `field_revoke_consent`:
+  participant withdraws; `field_list_consents`: participant reads own records.
+- `field_sync_batch(batch, idempotency_key)`: validates device, consent, scope,
+  and sequence; returns accepted/duplicate/conflict receipts. Exact replay
+  returns the original receipts; changed input under the same key conflicts.
+- `field_list_sync_receipts` / `field_list_captures`: bounded scoped reads.
+- `field_list_audit(after_sequence, limit)`: controller-only audit.
+- `field_storage_state()`: record version bounds.
+
+## Evidence
+
+- Manifest artifact: `kokonut_field` **840.7 KiB < 4096 KiB**; raw
+  **907.9 KiB**, shrink-only **836.3 KiB**.
+- Contract check: **15 service methods** match the Candid source and manifest
+  artifact.
+- PocketIC installs core + field, configures both trust directions, creates
+  organization/location/member, and proves:
+  - member device request, self-approval denial, owner approval, and scoped
+    reads;
+  - participant consent grant/list and owner-on-behalf denial;
+  - accepted sync, exact replay, duplicate under a new key, and conflict under
+    a changed payload;
+  - sync/capture receipt reads and controller-only audit;
+  - upgrade persistence;
+  - revoked member replay denial and exact replay after re-grant;
+  - owner device revocation blocks later sync; participant consent withdrawal.
+- `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
+  checks, contract-checks, and tests the field artifact.
+
+## Limits
+
+- No evidence blob records, edge-ingestion receipts, or storage-provider
+  allowlists yet; those are the next field-canister increments.
+- No observation write to core, binary media, camera/GPS/sensor stream,
+  persistent MQTT/WebSocket, network listener, device command, provider, chain
+  write, production deployment, or owner acceptance.
+- No cross-canister atomicity claim. The browser/client must reconcile accepted
+  field captures with core observations using stable idempotency keys.
