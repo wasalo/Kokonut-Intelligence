@@ -330,6 +330,14 @@ JSON export manifests with core-delegated authorization, idempotency, audit,
 paging, upgrade tests, and a `/ops/forms` control-plane route. **No
 production.**
 
+## Field protocol canister
+
+[Field protocol canister](field-canister.md): separate `kokonut_field`
+canister for device registration/approval, participant consent, offline
+captures, and deterministic sync receipts with core-delegated authorization,
+idempotency, audit, paging, and upgrade tests. **No observation writes,
+binary media, network listener, provider, frontend, or production.**
+
 ## Analytics canister
 
 [Analytics canister](analytics-canister.md): separate `kokonut_analytics`
@@ -407,11 +415,12 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **393
+**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **394
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
 **180 tests**, typecheck, lint, and production build. Contract checks cover
-**185 core, 34 ops, 23 forms, 27 strategy, and 16 analytics methods**. Rows
-below preserve historical slice evidence and are not current totals.
+**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, and 15 field
+methods**. Rows below preserve historical slice evidence and are not current
+totals.
 
 | Layer | Status |
 |---|---|
