@@ -1,0 +1,1015 @@
+//! `kokonut_analytics` canister: governed projections, snapshots, exports,
+//! and reconciliation. Core remains the identity/membership authority.
+//!
+//! Public output is limited to `analytics_public_projection`, which returns a
+//! projection only after the kernel's published + public + consent + non-empty
+//! summary checks pass. No arbitrary SQL, private source inference, provider,
+//! chain write, or production claim.
+
+use std::cell::RefCell;
+use std::ops::Bound as RangeBound;
+
+use candid::{CandidType, Principal};
+use ic_cdk::{api, query, update};
+use ic_stable_structures::{
+    memory_manager::{MemoryId, MemoryManager, VirtualMemory},
+    storable::Bound,
+    DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
+};
+use kokonut_analytics::{
+    ExportFormat, ExportManifest, ExportStatus, Projection, ProjectionKind, ProjectionStatus,
+    ProjectionVisibility, PublicProjection, ReconciliationReport, ReportSnapshot,
+};
+use kokonut_identity::MembershipRole;
+use kokonut_policy::{role_grants, Capability};
+use kokonut_storage::{decode_current, encode, CURRENT_RECORD_VERSION, FIRST_SUPPORTED_VERSION};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+
+const AUDIT_PAGE_DEFAULT: u16 = 25;
+const AUDIT_PAGE_MAX: u16 = 100;
+const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
+
+mod memory_id {
+    pub const CORE_CANISTER: u8 = 0;
+    pub const PROJECTIONS: u8 = 1;
+    pub const SNAPSHOTS: u8 = 2;
+    pub const EXPORTS: u8 = 3;
+    pub const IDEMPOTENCY_RECEIPTS: u8 = 4;
+    pub const AUDIT_EVENTS: u8 = 5;
+    pub const AUDIT_COUNTER: u8 = 6;
+}
+
+type Memory = VirtualMemory<DefaultMemoryImpl>;
+type ApiResult<T> = Result<T, AnalyticsCanisterError>;
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum AnalyticsCanisterError {
+    AnonymousCaller,
+    InvalidInput(String),
+    NotFound,
+    AlreadyExists,
+    IdempotencyConflict,
+    StorageError,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Deserialize)]
+enum CoreError {
+    AnonymousCaller,
+    InvalidInput(String),
+    NotFound,
+    AlreadyExists,
+    IdempotencyConflict,
+    StorageError,
+    UnsupportedRecordVersion(u16),
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum IntegrationDomain {
+    Strategy,
+    Analytics,
+    Field,
+    Import,
+}
+
+#[derive(Clone)]
+struct StableBytes(Vec<u8>);
+
+impl Storable for StableBytes {
+    fn to_bytes(&self) -> std::borrow::Cow<'_, [u8]> {
+        std::borrow::Cow::Borrowed(&self.0)
+    }
+
+    fn from_bytes(bytes: std::borrow::Cow<'_, [u8]>) -> Self {
+        Self(bytes.into_owned())
+    }
+
+    fn into_bytes(self) -> Vec<u8> {
+        self.0
+    }
+
+    const BOUND: Bound = Bound::Bounded {
+        max_size: 64 * 1024,
+        is_fixed_size: false,
+    };
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProjectionInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub projection_key: String,
+    pub kind: ProjectionKind,
+    pub visibility: ProjectionVisibility,
+    pub source_digest: String,
+    pub payload_digest: String,
+    pub public_summary: Option<String>,
+    pub public_consent: bool,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProjectionTransitionInput {
+    pub organization_id: String,
+    pub projection_key: String,
+    pub reason: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SnapshotInput {
+    pub organization_id: String,
+    pub snapshot_key: String,
+    pub projection_key: String,
+    pub report_digest: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ExportManifestInput {
+    pub organization_id: String,
+    pub manifest_key: String,
+    pub projection_key: String,
+    pub format: ExportFormat,
+    pub content_digest: String,
+    pub record_count: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProjectionSourceDigest {
+    pub projection_key: String,
+    pub source_digest: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ReconcileInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub after_projection_key: Option<String>,
+    pub limit: Option<u16>,
+    pub source: Vec<ProjectionSourceDigest>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ReconciliationResult {
+    pub organization_id: String,
+    pub location_id: String,
+    pub report: ReconciliationReport,
+    pub next_after_projection_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AnalyticsAuditEntry {
+    pub sequence: u64,
+    pub actor: Principal,
+    pub action: String,
+    pub subject_id: String,
+    pub occurred_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AnalyticsAuditPage {
+    pub entries: Vec<AnalyticsAuditEntry>,
+    pub next_after_sequence: Option<u64>,
+    pub scanned: u32,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct StorageState {
+    pub first_supported_version: u16,
+    pub current_record_version: u16,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ProjectionReceipt {
+    input: ProjectionInput,
+    result: Projection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ProjectionTransitionReceipt {
+    input: ProjectionTransitionInput,
+    result: Projection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct SnapshotReceipt {
+    input: SnapshotInput,
+    result: ReportSnapshot,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ExportReceipt {
+    input: ExportManifestInput,
+    result: ExportManifest,
+}
+
+thread_local! {
+    static MEMORY_MANAGER: RefCell<MemoryManager<DefaultMemoryImpl>> =
+        RefCell::new(MemoryManager::init(DefaultMemoryImpl::default()));
+
+    static CORE_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::CORE_CANISTER)), Principal::anonymous()))
+    );
+    static PROJECTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::PROJECTIONS))))
+    );
+    static SNAPSHOTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::SNAPSHOTS))))
+    );
+    static EXPORTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::EXPORTS))))
+    );
+    static IDEMPOTENCY_RECEIPTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::IDEMPOTENCY_RECEIPTS))))
+    );
+    static AUDIT_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AUDIT_EVENTS))))
+    );
+    static AUDIT_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::AUDIT_COUNTER)), 0))
+    );
+}
+
+fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
+    encode(payload).map_err(|_| AnalyticsCanisterError::StorageError)
+}
+
+fn decode<T: DeserializeOwned>(bytes: &[u8]) -> ApiResult<T> {
+    decode_current(bytes).map_err(|_| AnalyticsCanisterError::StorageError)
+}
+
+fn authenticated_caller() -> ApiResult<Principal> {
+    let caller = api::msg_caller();
+    if caller == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::AnonymousCaller);
+    }
+    Ok(caller)
+}
+
+fn analytics_controller() -> ApiResult<Principal> {
+    let caller = authenticated_caller()?;
+    if !api::is_controller(&caller) {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    Ok(caller)
+}
+
+fn validate_idempotency_key(key: &str) -> ApiResult<()> {
+    if key.len() < 8
+        || key.len() > MAX_IDEMPOTENCY_KEY_BYTES
+        || !key
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+    {
+        return Err(AnalyticsCanisterError::InvalidInput(
+            "idempotency key must be 8–128 ASCII letters, digits, '-', '_' or '.'".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn checked_id(value: &str, field: &str) -> ApiResult<String> {
+    let value = value.trim();
+    if value.is_empty() || value.len() > 120 {
+        return Err(AnalyticsCanisterError::InvalidInput(format!(
+            "{field} must contain 1–120 UTF-8 bytes"
+        )));
+    }
+    Ok(value.to_owned())
+}
+
+fn checked_digest(value: &str, field: &str) -> ApiResult<String> {
+    let value = value.trim();
+    if value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(AnalyticsCanisterError::InvalidInput(format!(
+            "{field} must be 64 hex characters"
+        )));
+    }
+    Ok(value.to_owned())
+}
+
+fn receipt_key(operation: &str, caller: Principal, key: &str) -> String {
+    format!("{operation}:{}:{key}", caller.to_text())
+}
+
+fn projection_key(organization_id: &str, key: &str) -> String {
+    format!("projection:{organization_id}:{key}")
+}
+
+fn snapshot_key(organization_id: &str, key: &str) -> String {
+    format!("snapshot:{organization_id}:{key}")
+}
+
+fn export_key(organization_id: &str, key: &str) -> String {
+    format!("export:{organization_id}:{key}")
+}
+
+fn audit_key(sequence: u64) -> String {
+    format!("{sequence:020}")
+}
+
+fn record_audit(
+    actor: Principal,
+    action: &str,
+    subject_id: &str,
+    occurred_at_ns: u64,
+) -> ApiResult<()> {
+    let sequence = AUDIT_COUNTER.with(|counter| *counter.borrow().get());
+    let next = sequence
+        .checked_add(1)
+        .ok_or(AnalyticsCanisterError::StorageError)?;
+    let event = AnalyticsAuditEntry {
+        sequence,
+        actor,
+        action: action.to_owned(),
+        subject_id: subject_id.to_owned(),
+        occurred_at_ns,
+    };
+    let bytes = encode_record(&event)?;
+    AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next));
+    AUDIT_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(audit_key(sequence), StableBytes(bytes));
+    });
+    Ok(())
+}
+
+async fn authorize(
+    organization_id: &str,
+    location_id: &str,
+    principal: Principal,
+    capability: Capability,
+) -> ApiResult<()> {
+    let core = CORE_CANISTER.with(|cell| *cell.borrow().get());
+    if core == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    let response = ic_cdk::call::Call::unbounded_wait(core, "integration_authorize")
+        .with_args(&(
+            IntegrationDomain::Analytics,
+            organization_id.to_owned(),
+            location_id.to_owned(),
+            principal,
+        ))
+        .await
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<MembershipRole, CoreError> =
+        response.candid().map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let role = result.map_err(|_| AnalyticsCanisterError::NotFound)?;
+    if role_grants(role, capability) {
+        Ok(())
+    } else {
+        Err(AnalyticsCanisterError::NotFound)
+    }
+}
+
+fn load_projection(organization_id: &str, key: &str) -> ApiResult<Projection> {
+    let bytes = PROJECTIONS
+        .with(|records| records.borrow().get(&projection_key(organization_id, key)))
+        .ok_or(AnalyticsCanisterError::NotFound)?;
+    decode(&bytes.0)
+}
+
+fn list_records_filtered<T: DeserializeOwned, F: FnMut(&T) -> bool>(
+    map: &StableBTreeMap<String, StableBytes, Memory>,
+    prefix: &str,
+    after_key: Option<String>,
+    limit: usize,
+    mut include: F,
+) -> ApiResult<Vec<T>> {
+    let start = match after_key {
+        Some(key) => RangeBound::Excluded(key),
+        None => RangeBound::Included(prefix.to_owned()),
+    };
+    let mut records = Vec::new();
+    for entry in map
+        .range((start, RangeBound::Unbounded))
+        .take_while(|entry| entry.key().starts_with(prefix))
+    {
+        let record: T = decode(&entry.value().0)?;
+        if include(&record) {
+            records.push(record);
+            if records.len() == limit {
+                break;
+            }
+        }
+    }
+    Ok(records)
+}
+
+fn resolve_page_limit(limit: Option<u16>) -> ApiResult<usize> {
+    match limit {
+        None => Ok(usize::from(AUDIT_PAGE_DEFAULT)),
+        Some(0) => Err(AnalyticsCanisterError::InvalidInput(
+            "limit must be between 1 and 100".to_owned(),
+        )),
+        Some(requested) if requested > AUDIT_PAGE_MAX => {
+            Err(AnalyticsCanisterError::InvalidInput(format!(
+                "limit must be between 1 and {AUDIT_PAGE_MAX}"
+            )))
+        }
+        Some(requested) => Ok(usize::from(requested)),
+    }
+}
+
+#[update]
+fn analytics_configure_core_canister(core: Principal) -> ApiResult<Principal> {
+    let caller = analytics_controller()?;
+    if core == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::InvalidInput(
+            "core canister must not be anonymous".to_owned(),
+        ));
+    }
+    CORE_CANISTER.with(|cell| cell.borrow_mut().set(core));
+    record_audit(
+        caller,
+        "analytics_core_canister_configured",
+        &format!("core:{core}"),
+        api::time(),
+    )?;
+    Ok(core)
+}
+
+#[query]
+fn analytics_core_canister() -> ApiResult<Principal> {
+    let _ = analytics_controller()?;
+    Ok(CORE_CANISTER.with(|cell| *cell.borrow().get()))
+}
+
+#[query]
+fn analytics_storage_state() -> StorageState {
+    StorageState {
+        first_supported_version: FIRST_SUPPORTED_VERSION,
+        current_record_version: CURRENT_RECORD_VERSION,
+    }
+}
+
+#[update]
+fn analytics_create_projection(
+    input: ProjectionInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = ProjectionInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+        projection_key: checked_id(&input.projection_key, "projection_key")?,
+        kind: input.kind,
+        visibility: input.visibility,
+        source_digest: checked_digest(&input.source_digest, "source_digest")?,
+        payload_digest: checked_digest(&input.payload_digest, "payload_digest")?,
+        public_summary: input
+            .public_summary
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty()),
+        public_consent: input.public_consent,
+    };
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    let receipt_key = receipt_key("analytics_create_projection", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ProjectionReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let key = projection_key(&input.organization_id, &input.projection_key);
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let projection = Projection::new(
+        input.projection_key.clone(),
+        input.organization_id.clone(),
+        Some(input.location_id.clone()),
+        input.kind,
+        input.visibility,
+        input.source_digest.clone(),
+        input.payload_digest.clone(),
+        input.public_summary.clone(),
+        input.public_consent,
+        caller.to_text(),
+        api::time(),
+    )
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = ProjectionReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_projection_created",
+        &format!(
+            "projection:{}:{}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[update]
+fn analytics_list_projections(
+    organization_id: String,
+    location_id: String,
+    after_projection_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<Projection>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_projection_key
+        .map(|key| checked_id(&key, "after_projection_key"))
+        .transpose()?
+        .map(|key| projection_key(&organization_id, &key));
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadGovernance,
+    )
+    .await?;
+    let prefix = format!("projection:{organization_id}:");
+    PROJECTIONS.with(|records| {
+        let records = records.borrow();
+        list_records_filtered(&records, &prefix, after_key, limit, |record: &Projection| {
+            record.location_id.as_deref() == Some(location_id.as_str())
+        })
+    })
+}
+
+#[update]
+fn analytics_get_projection(
+    organization_id: String,
+    location_id: String,
+    projection_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let projection_key = checked_id(&projection_key, "projection_key")?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadGovernance,
+    )
+    .await?;
+    let projection = load_projection(&organization_id, &projection_key)?;
+    if projection.location_id.as_deref() != Some(location_id.as_str()) {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    Ok(projection)
+}
+
+#[update]
+fn analytics_verify_projection(
+    input: ProjectionTransitionInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    transition_projection(input, idempotency_key, "verify")
+}
+
+#[update]
+fn analytics_reject_projection(
+    input: ProjectionTransitionInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    transition_projection(input, idempotency_key, "reject")
+}
+
+#[update]
+fn analytics_publish_projection(
+    input: ProjectionTransitionInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    transition_projection(input, idempotency_key, "publish")
+}
+
+async fn transition_projection(
+    input: ProjectionTransitionInput,
+    idempotency_key: String,
+    action: &'static str,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = ProjectionTransitionInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        projection_key: checked_id(&input.projection_key, "projection_key")?,
+        reason: input.reason.trim().to_owned(),
+    };
+    let mut projection = load_projection(&input.organization_id, &input.projection_key)?;
+    let location_id = projection
+        .location_id
+        .clone()
+        .ok_or(AnalyticsCanisterError::NotFound)?;
+    authorize(
+        &input.organization_id,
+        &location_id,
+        caller,
+        Capability::ReviewGovernance,
+    )
+    .await?;
+    let operation = match action {
+        "verify" => "analytics_verify_projection",
+        "reject" => "analytics_reject_projection",
+        _ => "analytics_publish_projection",
+    };
+    let receipt_key = receipt_key(operation, caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ProjectionTransitionReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let reviewer = caller.to_text();
+    match action {
+        "verify" => projection.verify(&reviewer, &input.reason, api::time()),
+        "reject" => projection.reject(&reviewer, &input.reason, api::time()),
+        _ => projection.publish(&reviewer, &input.reason, api::time()),
+    }
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = ProjectionTransitionReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(
+            projection_key(&projection.organization_id, &projection.projection_key),
+            StableBytes(bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    let audit_action = match action {
+        "verify" => "analytics_projection_verified",
+        "reject" => "analytics_projection_rejected",
+        _ => "analytics_projection_published",
+    };
+    record_audit(
+        caller,
+        audit_action,
+        &format!(
+            "projection:{}:{}:{action}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[query]
+fn analytics_public_projection(
+    organization_id: String,
+    projection_key: String,
+) -> Option<PublicProjection> {
+    let key = projection_key.trim();
+    let organization_id = organization_id.trim();
+    if key.is_empty() || organization_id.is_empty() {
+        return None;
+    }
+    let bytes = PROJECTIONS
+        .with(|records| records.borrow().get(&projection_key(organization_id, key)))?;
+    let projection: Projection = decode_current(&bytes.0).ok()?;
+    projection.public_projection()
+}
+
+#[update]
+fn analytics_create_snapshot(
+    input: SnapshotInput,
+    idempotency_key: String,
+) -> ApiResult<ReportSnapshot> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = SnapshotInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        snapshot_key: checked_id(&input.snapshot_key, "snapshot_key")?,
+        projection_key: checked_id(&input.projection_key, "projection_key")?,
+        report_digest: checked_digest(&input.report_digest, "report_digest")?,
+    };
+    let projection = load_projection(&input.organization_id, &input.projection_key)?;
+    let location_id = projection
+        .location_id
+        .clone()
+        .ok_or(AnalyticsCanisterError::NotFound)?;
+    authorize(
+        &input.organization_id,
+        &location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    let receipt_key = receipt_key("analytics_create_snapshot", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: SnapshotReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let key = snapshot_key(&input.organization_id, &input.snapshot_key);
+    if SNAPSHOTS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let snapshot = ReportSnapshot {
+        snapshot_key: input.snapshot_key.clone(),
+        projection_key: input.projection_key.clone(),
+        source_digest: projection.source_digest.clone(),
+        payload_digest: projection.payload_digest.clone(),
+        report_digest: input.report_digest.clone(),
+        created_at_ns: api::time(),
+    }
+    .checked()
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    if !snapshot.matches(&projection) {
+        return Err(AnalyticsCanisterError::InvalidInput(
+            "snapshot does not match projection".to_owned(),
+        ));
+    }
+    let receipt = SnapshotReceipt {
+        input,
+        result: snapshot.clone(),
+    };
+    let bytes = encode_record(&snapshot)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    SNAPSHOTS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_snapshot_created",
+        &format!(
+            "snapshot:{}:{}",
+            projection.organization_id, snapshot.snapshot_key
+        ),
+        api::time(),
+    )?;
+    Ok(snapshot)
+}
+
+#[update]
+fn analytics_list_snapshots(
+    organization_id: String,
+    projection_key: String,
+    after_snapshot_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<ReportSnapshot>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let projection_key = checked_id(&projection_key, "projection_key")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_snapshot_key
+        .map(|key| checked_id(&key, "after_snapshot_key"))
+        .transpose()?
+        .map(|key| snapshot_key(&organization_id, &key));
+    let projection = load_projection(&organization_id, &projection_key)?;
+    let location_id = projection
+        .location_id
+        .clone()
+        .ok_or(AnalyticsCanisterError::NotFound)?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadGovernance,
+    )
+    .await?;
+    let prefix = format!("snapshot:{organization_id}:");
+    SNAPSHOTS.with(|records| {
+        let records = records.borrow();
+        list_records_filtered(&records, &prefix, after_key, limit, |record: &ReportSnapshot| {
+            record.projection_key == projection_key
+        })
+    })
+}
+
+#[update]
+fn analytics_create_export_manifest(
+    input: ExportManifestInput,
+    idempotency_key: String,
+) -> ApiResult<ExportManifest> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = ExportManifestInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        manifest_key: checked_id(&input.manifest_key, "manifest_key")?,
+        projection_key: checked_id(&input.projection_key, "projection_key")?,
+        format: input.format,
+        content_digest: checked_digest(&input.content_digest, "content_digest")?,
+        record_count: input.record_count,
+    };
+    let projection = load_projection(&input.organization_id, &input.projection_key)?;
+    let location_id = projection
+        .location_id
+        .clone()
+        .ok_or(AnalyticsCanisterError::NotFound)?;
+    authorize(
+        &input.organization_id,
+        &location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    let receipt_key = receipt_key("analytics_create_export", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ExportReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let key = export_key(&input.organization_id, &input.manifest_key);
+    if EXPORTS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let manifest = ExportManifest {
+        manifest_key: input.manifest_key.clone(),
+        projection_key: input.projection_key.clone(),
+        format: input.format,
+        content_digest: input.content_digest.clone(),
+        record_count: input.record_count,
+        status: ExportStatus::Ready,
+        created_by: caller.to_text(),
+        created_at_ns: api::time(),
+    }
+    .checked()
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    manifest
+        .verify_against(&projection)
+        .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = ExportReceipt {
+        input,
+        result: manifest.clone(),
+    };
+    let bytes = encode_record(&manifest)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    EXPORTS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_export_manifest_created",
+        &format!(
+            "export:{}:{}",
+            projection.organization_id, manifest.manifest_key
+        ),
+        api::time(),
+    )?;
+    Ok(manifest)
+}
+
+#[update]
+fn analytics_list_export_manifests(
+    organization_id: String,
+    projection_key: String,
+    after_manifest_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<ExportManifest>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let projection_key = checked_id(&projection_key, "projection_key")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_manifest_key
+        .map(|key| checked_id(&key, "after_manifest_key"))
+        .transpose()?
+        .map(|key| export_key(&organization_id, &key));
+    let projection = load_projection(&organization_id, &projection_key)?;
+    let location_id = projection
+        .location_id
+        .clone()
+        .ok_or(AnalyticsCanisterError::NotFound)?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadGovernance,
+    )
+    .await?;
+    let prefix = format!("export:{organization_id}:");
+    EXPORTS.with(|records| {
+        let records = records.borrow();
+        list_records_filtered(&records, &prefix, after_key, limit, |record: &ExportManifest| {
+            record.projection_key == projection_key
+        })
+    })
+}
+
+#[update]
+fn analytics_reconcile(input: ReconcileInput) -> ApiResult<ReconciliationResult> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&input.organization_id, "organization_id")?;
+    let location_id = checked_id(&input.location_id, "location_id")?;
+    let limit = resolve_page_limit(input.limit)?;
+    if input.source.len() > limit {
+        return Err(AnalyticsCanisterError::InvalidInput(
+            "source set exceeds the requested page limit".to_owned(),
+        ));
+    }
+    let mut source = Vec::with_capacity(input.source.len());
+    for entry in input.source {
+        source.push((
+            checked_id(&entry.projection_key, "projection_key")?,
+            checked_digest(&entry.source_digest, "source_digest")?,
+        ));
+    }
+    let after_key = input
+        .after_projection_key
+        .map(|key| checked_id(&key, "after_projection_key"))
+        .transpose()?
+        .map(|key| projection_key(&organization_id, &key));
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadGovernance,
+    )
+    .await?;
+    let prefix = format!("projection:{organization_id}:");
+    let projections = PROJECTIONS.with(|records| {
+        let records = records.borrow();
+        list_records_filtered(&records, &prefix, after_key, limit, |record: &Projection| {
+            record.location_id.as_deref() == Some(location_id.as_str())
+        })
+    })?;
+    let next_after_projection_key = projections
+        .last()
+        .map(|projection| projection.projection_key.clone());
+    let report = kokonut_analytics::reconcile(&source, &projections);
+    Ok(ReconciliationResult {
+        organization_id,
+        location_id,
+        report,
+        next_after_projection_key,
+        scanned: projections.len() as u32,
+    })
+}
+
+#[query]
+fn analytics_list_audit(
+    after_sequence: Option<u64>,
+    limit: Option<u16>,
+) -> ApiResult<AnalyticsAuditPage> {
+    let _ = analytics_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let start = match after_sequence {
+        Some(sequence) => RangeBound::Excluded(audit_key(sequence)),
+        None => RangeBound::Included(audit_key(0)),
+    };
+    let batch: Vec<StableBytes> = AUDIT_EVENTS.with(|events| {
+        let events = events.borrow();
+        events
+            .range((start, RangeBound::Unbounded))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<AnalyticsAuditEntry>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_sequence = if has_more {
+        entries.last().map(|entry| entry.sequence)
+    } else {
+        None
+    };
+    Ok(AnalyticsAuditPage {
+        entries,
+        next_after_sequence,
+        scanned,
+    })
+}
