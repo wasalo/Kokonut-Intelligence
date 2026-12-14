@@ -144,6 +144,14 @@ Provider integration is not allowed to become an arbitrary HTTP bridge:
 4. Live providers remain a separate owner-selected adapter/credential/
    reconciliation decision regardless of topology.
 
+The [provider boundary measurement](provider-boundary-measurement.md) is
+complete: the smallest core probe measured **4117.8 KiB** against the
+**4084.3 KiB** baseline, exceeding **4096 KiB** by **21.8 KiB** before its
+Candid was even added. Core integration is stopped. The measured proposal is
+a separate `kokonut_provider` canister with its own stable state and
+client-mediated reconciliation; owner approval is required before
+implementation.
+
 ## 7. Required evidence for each new canister
 
 - `icp.yaml`/canister recipe, Candid, generated bindings, CI classification,
