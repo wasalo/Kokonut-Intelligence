@@ -69,11 +69,12 @@ Further core additions must be treated as exceptional. If a later change
 exceeds **4096 KiB**, stop and propose a reviewed extraction before merging.
 Do not weaken the artifact gate or silently move core state.
 
-The first integration canister is also measured:
+The integration canisters are measured independently:
 
 | Canister | Raw | Shrunk | Manifest | Headroom | Methods |
 |---|---:|---:|---:|---:|---:|
 | `kokonut_strategy` | 1096.8 KiB | 1010.8 KiB | **1018.2 KiB** | **3077.8 KiB** | 27 |
+| `kokonut_analytics` | 896.6 KiB | 824.9 KiB | **830.3 KiB** | **3265.7 KiB** | 16 |
 
 The existing Forms delegation (`configure_forms_canister` / `forms_authorize`,
 stable ID 58) remains unchanged. A later consolidation is allowed only as its

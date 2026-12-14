@@ -1,0 +1,167 @@
+type AnalyticsCanisterError = variant {
+  AnonymousCaller;
+  InvalidInput : text;
+  NotFound;
+  AlreadyExists;
+  IdempotencyConflict;
+  StorageError;
+};
+type ProjectionVisibility = variant { Private; Partner; Public };
+type ProjectionStatus = variant { Draft; Verified; Published; Rejected };
+type ProjectionKind = variant {
+  FarmSummary;
+  MetricSummary;
+  ImpactSummary;
+  GovernanceSummary;
+  PartnerReport;
+  PrivateReport;
+  ExportManifest;
+};
+type Projection = record {
+  projection_key : text;
+  organization_id : text;
+  location_id : opt text;
+  kind : ProjectionKind;
+  visibility : ProjectionVisibility;
+  source_digest : text;
+  payload_digest : text;
+  public_summary : opt text;
+  public_consent : bool;
+  status : ProjectionStatus;
+  created_by : text;
+  reviewed_by : opt text;
+  review_reason : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type PublicProjection = record {
+  projection_key : text;
+  organization_id : text;
+  location_id : opt text;
+  kind : ProjectionKind;
+  source_digest : text;
+  payload_digest : text;
+  public_summary : text;
+  published_at_ns : nat64;
+};
+type ReportSnapshot = record {
+  snapshot_key : text;
+  projection_key : text;
+  source_digest : text;
+  payload_digest : text;
+  report_digest : text;
+  created_at_ns : nat64;
+};
+type ExportFormat = variant { Json; Csv; Pdf; Zip };
+type ExportStatus = variant { Pending; Ready; Failed };
+type ExportManifest = record {
+  manifest_key : text;
+  projection_key : text;
+  format : ExportFormat;
+  content_digest : text;
+  record_count : nat64;
+  status : ExportStatus;
+  created_by : text;
+  created_at_ns : nat64;
+};
+type ReconciliationReport = record {
+  source_count : nat64;
+  projection_count : nat64;
+  missing : vec text;
+  stale : vec text;
+};
+type ProjectionInput = record {
+  organization_id : text;
+  location_id : text;
+  projection_key : text;
+  kind : ProjectionKind;
+  visibility : ProjectionVisibility;
+  source_digest : text;
+  payload_digest : text;
+  public_summary : opt text;
+  public_consent : bool;
+};
+type ProjectionTransitionInput = record {
+  organization_id : text;
+  projection_key : text;
+  reason : text;
+};
+type SnapshotInput = record {
+  organization_id : text;
+  snapshot_key : text;
+  projection_key : text;
+  report_digest : text;
+};
+type ExportManifestInput = record {
+  organization_id : text;
+  manifest_key : text;
+  projection_key : text;
+  format : ExportFormat;
+  content_digest : text;
+  record_count : nat64;
+};
+type ProjectionSourceDigest = record {
+  projection_key : text;
+  source_digest : text;
+};
+type ReconcileInput = record {
+  organization_id : text;
+  location_id : text;
+  after_projection_key : opt text;
+  limit : opt nat16;
+  source : vec ProjectionSourceDigest;
+};
+type ReconciliationResult = record {
+  organization_id : text;
+  location_id : text;
+  report : ReconciliationReport;
+  next_after_projection_key : opt text;
+  scanned : nat32;
+};
+type AnalyticsAuditEntry = record {
+  sequence : nat64;
+  actor : principal;
+  action : text;
+  subject_id : text;
+  occurred_at_ns : nat64;
+};
+type AnalyticsAuditPage = record {
+  entries : vec AnalyticsAuditEntry;
+  next_after_sequence : opt nat64;
+  scanned : nat32;
+};
+type StorageState = record {
+  first_supported_version : nat16;
+  current_record_version : nat16;
+};
+type ResultPrincipal = variant { Ok : principal; Err : AnalyticsCanisterError };
+type ResultProjection = variant { Ok : Projection; Err : AnalyticsCanisterError };
+type ResultProjectionList = variant { Ok : vec Projection; Err : AnalyticsCanisterError };
+type ResultSnapshot = variant { Ok : ReportSnapshot; Err : AnalyticsCanisterError };
+type ResultSnapshotList = variant { Ok : vec ReportSnapshot; Err : AnalyticsCanisterError };
+type ResultExport = variant { Ok : ExportManifest; Err : AnalyticsCanisterError };
+type ResultExportList = variant { Ok : vec ExportManifest; Err : AnalyticsCanisterError };
+type ResultReconciliation = variant { Ok : ReconciliationResult; Err : AnalyticsCanisterError };
+type ResultAnalyticsAuditPage = variant {
+  Ok : AnalyticsAuditPage;
+  Err : AnalyticsCanisterError;
+};
+
+service : {
+  analytics_configure_core_canister : (principal) -> (ResultPrincipal);
+  analytics_core_canister : () -> (ResultPrincipal) query;
+  analytics_storage_state : () -> (StorageState) query;
+  analytics_create_projection : (ProjectionInput, text) -> (ResultProjection);
+  analytics_list_projections : (text, text, opt text, opt nat16) -> (ResultProjectionList);
+  analytics_get_projection : (text, text, text) -> (ResultProjection);
+  analytics_verify_projection : (ProjectionTransitionInput, text) -> (ResultProjection);
+  analytics_reject_projection : (ProjectionTransitionInput, text) -> (ResultProjection);
+  analytics_publish_projection : (ProjectionTransitionInput, text) -> (ResultProjection);
+  analytics_public_projection : (text, text) -> (opt PublicProjection) query;
+  analytics_create_snapshot : (SnapshotInput, text) -> (ResultSnapshot);
+  analytics_list_snapshots : (text, text, opt text, opt nat16) -> (ResultSnapshotList);
+  analytics_create_export_manifest : (ExportManifestInput, text) -> (ResultExport);
+  analytics_list_export_manifests : (text, text, opt text, opt nat16) -> (ResultExportList);
+  analytics_reconcile : (ReconcileInput) -> (ResultReconciliation);
+  analytics_list_audit : (opt nat64, opt nat16) -> (ResultAnalyticsAuditPage) query;
+}
