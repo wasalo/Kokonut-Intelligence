@@ -109,7 +109,7 @@ in each canister PR.
 | `kokonut_strategy` | 0–7 | Core principal, studies, recommendations, minority reports, objectives, idempotency receipts, audit events, audit counter |
 | `kokonut_analytics` | 0–6 | Core principal, projections, report snapshots, export manifests, idempotency receipts, audit events, audit counter |
 | `kokonut_field` | 0–11 | Core principal, devices, consent grants, captures, sync receipts, evidence records (5), idempotency receipts, audit events, audit counter, device sequence high-water marks, storage providers (10), edge receipts (11) |
-| `kokonut_import` | 0–7 | Core principal, plans/mappings, approvals, executions/reconciliation, tombstones, idempotency receipts, audit events, audit counter |
+| `kokonut_import` | 0–7 | Core principal (0), plans/mappings (1), dry-runs (2), executions/reconciliation (3), tombstones (4), idempotency receipts (5), audit events (6), audit counter (7) |
 | `kokonut_ops` | append 6+ | Recovery policies/requests, then reconciled read-only chain records; existing IDs 0–5 unchanged |
 | `kokonut_core` | append 59+ | Integration canister registry only if the measured generic delegation design fits |
 

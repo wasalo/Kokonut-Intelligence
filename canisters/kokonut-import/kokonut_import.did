@@ -1,0 +1,227 @@
+type ImportErrorCanister = variant {
+  AnonymousCaller;
+  InvalidInput : text;
+  NotFound;
+  AlreadyExists;
+  IdempotencyConflict;
+  StorageError;
+};
+type ImportSource = record {
+  source_id : text;
+  source_version : nat32;
+  checksum : text;
+  tenant_scope : text;
+  row_count : nat64;
+  private : bool;
+};
+type ImportMapping = record {
+  mapping_key : text;
+  source_kind : text;
+  source_id : text;
+  target_kind : text;
+  target_id : text;
+};
+type ImportRecord = record {
+  record_key : text;
+  source_kind : text;
+  source_id : text;
+  target_kind : text;
+  payload_digest : text;
+  source_version : nat32;
+};
+type ImportRecordStatus = variant {
+  Pending;
+  Applied;
+  Rejected;
+  Conflict;
+  RolledBack;
+};
+type ImportRecordResult = record {
+  record_key : text;
+  source_kind : text;
+  source_id : text;
+  target_kind : text;
+  target_id : opt text;
+  status : ImportRecordStatus;
+  reason : opt text;
+  payload_digest : text;
+};
+type ImportApprovalStatus = variant { Requested; Approved; Rejected };
+type ImportApproval = record {
+  plan_key : text;
+  requested_by : text;
+  approved_by : opt text;
+  status : ImportApprovalStatus;
+  reason : opt text;
+  approved_at_ns : opt nat64;
+};
+type ImportPlan = record {
+  plan_key : text;
+  source : ImportSource;
+  mappings : vec ImportMapping;
+  records : vec ImportRecord;
+  created_by : text;
+  created_at_ns : nat64;
+  approval : ImportApproval;
+};
+type ImportDryRun = record {
+  plan_key : text;
+  source : ImportSource;
+  results : vec ImportRecordResult;
+  accepted : nat64;
+  rejected : nat64;
+  conflicts : nat64;
+  replay_keys : vec text;
+};
+type ImportReconciliation = record {
+  dry_run : ImportDryRun;
+  approval : ImportApproval;
+  applied : nat64;
+  rolled_back : nat64;
+  replay_keys : vec text;
+};
+type ImportPlanInput = record {
+  organization_id : text;
+  location_id : text;
+  plan_key : text;
+  source : ImportSource;
+  mappings : vec ImportMapping;
+  records : vec ImportRecord;
+};
+type ImportPlanRecord = record {
+  organization_id : text;
+  location_id : text;
+  plan : ImportPlan;
+};
+type TargetIdentity = record {
+  target_kind : text;
+  target_id : text;
+};
+type ImportDryRunInput = record {
+  organization_id : text;
+  location_id : text;
+  plan_key : text;
+  existing_target_ids : vec TargetIdentity;
+};
+type ImportDryRunRecord = record {
+  organization_id : text;
+  location_id : text;
+  dry_run : ImportDryRun;
+};
+type ImportDecisionInput = record {
+  organization_id : text;
+  location_id : text;
+  plan_key : text;
+  reason : text;
+};
+type ImportTargetReceipt = record {
+  record_key : text;
+  target_kind : text;
+  target_id : text;
+  payload_digest : text;
+  idempotency_key : text;
+};
+type ImportApplyInput = record {
+  organization_id : text;
+  location_id : text;
+  plan_key : text;
+  target_receipts : vec ImportTargetReceipt;
+};
+type ImportExecutionRecord = record {
+  organization_id : text;
+  location_id : text;
+  plan_key : text;
+  reconciliation : ImportReconciliation;
+  target_receipts : vec ImportTargetReceipt;
+  executed_by : text;
+  executed_at_ns : nat64;
+  rollback_receipts : vec ImportTargetReceipt;
+  rollback_reason : opt text;
+  rolled_back_by : opt text;
+  rolled_back_at_ns : opt nat64;
+};
+type ImportRollbackInput = record {
+  organization_id : text;
+  location_id : text;
+  plan_key : text;
+  reason : text;
+  target_receipts : vec ImportTargetReceipt;
+};
+type ImportTombstone = record {
+  organization_id : text;
+  location_id : text;
+  plan_key : text;
+  record_key : text;
+  target_kind : text;
+  target_id : text;
+  payload_digest : text;
+  reason : text;
+  rolled_back_by : text;
+  rolled_back_at_ns : nat64;
+  idempotency_key : text;
+};
+type ImportAuditEntry = record {
+  sequence : nat64;
+  actor : principal;
+  action : text;
+  subject_id : text;
+  occurred_at_ns : nat64;
+};
+type ImportAuditPage = record {
+  entries : vec ImportAuditEntry;
+  next_after_sequence : opt nat64;
+  scanned : nat32;
+};
+type StorageState = record {
+  first_supported_version : nat16;
+  current_record_version : nat16;
+};
+type ResultPrincipal = variant { Ok : principal; Err : ImportErrorCanister };
+type ResultPlan = variant { Ok : ImportPlanRecord; Err : ImportErrorCanister };
+type ResultPlanList = variant {
+  Ok : vec ImportPlanRecord;
+  Err : ImportErrorCanister;
+};
+type ResultDryRun = variant {
+  Ok : ImportDryRunRecord;
+  Err : ImportErrorCanister;
+};
+type ResultExecution = variant {
+  Ok : ImportExecutionRecord;
+  Err : ImportErrorCanister;
+};
+type ResultExecutionList = variant {
+  Ok : vec ImportExecutionRecord;
+  Err : ImportErrorCanister;
+};
+type ResultTombstone = variant {
+  Ok : ImportTombstone;
+  Err : ImportErrorCanister;
+};
+type ResultTombstoneList = variant {
+  Ok : vec ImportTombstone;
+  Err : ImportErrorCanister;
+};
+type ResultImportAuditPage = variant {
+  Ok : ImportAuditPage;
+  Err : ImportErrorCanister;
+};
+
+service : {
+  import_configure_core_canister : (principal) -> (ResultPrincipal);
+  import_core_canister : () -> (ResultPrincipal) query;
+  import_storage_state : () -> (StorageState) query;
+  import_create_plan : (ImportPlanInput, text) -> (ResultPlan);
+  import_get_plan : (text, text, text) -> (ResultPlan);
+  import_list_plans : (text, text, opt text, opt nat16) -> (ResultPlanList);
+  import_dry_run : (ImportDryRunInput, text) -> (ResultDryRun);
+  import_approve_plan : (ImportDecisionInput, text) -> (ResultPlan);
+  import_reject_plan : (ImportDecisionInput, text) -> (ResultPlan);
+  import_apply : (ImportApplyInput, text) -> (ResultExecution);
+  import_get_execution : (text, text, text) -> (ResultExecution);
+  import_list_executions : (text, text, opt text, opt nat16) -> (ResultExecutionList);
+  import_rollback : (ImportRollbackInput, text) -> (ResultExecution);
+  import_get_tombstone : (text, text, text, text) -> (ResultTombstone);
+  import_list_tombstones : (text, text, text, opt text, opt nat16) -> (ResultTombstoneList);
+  import_list_audit : (opt nat64, opt nat16) -> (ResultImportAuditPage) query;
+}
