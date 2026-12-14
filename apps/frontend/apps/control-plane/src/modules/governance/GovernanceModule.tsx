@@ -2,6 +2,8 @@ import { Link, Navigate, Route, Routes } from "react-router";
 import { useEffect } from "react";
 import { VerticalShell, type NavigationItem } from "@kokonut/ui";
 import { DelphiRecommendationReviewPage } from "./DelphiRecommendationReviewPage";
+import { StrategyDelphiPage } from "./StrategyDelphiPage";
+import { StrategyObjectivesPage } from "./StrategyObjectivesPage";
 import "./app.css";
 
 const navigation: NavigationItem[] = [
@@ -9,6 +11,7 @@ const navigation: NavigationItem[] = [
   { to: "/governance/workflows", label: "Governance workflows" },
   { to: "/governance/deliberation", label: "Delphi studies" },
   { to: "/governance/recommendations", label: "Recommendation review" },
+  { to: "/governance/objectives", label: "Strategy objectives" },
   { to: "/governance/participate", label: "Participant entry" },
 ];
 
@@ -86,11 +89,9 @@ export function GovernanceModule() {
           path="workflows"
           element={<GovernanceLanding title="Governance workflows" description="Review tensions, roles, assignments, and tactical decisions." />}
         />
-        <Route
-          path="deliberation"
-          element={<GovernanceLanding title="Delphi studies" description="Create studies, govern notices, invite participants, and review recommendations." />}
-        />
+        <Route path="deliberation" element={<StrategyDelphiPage />} />
         <Route path="recommendations" element={<DelphiRecommendationReviewPage />} />
+        <Route path="objectives" element={<StrategyObjectivesPage />} />
         <Route path="participate" element={<ParticipantCompatibilityEntry />} />
         <Route path="participant" element={<Navigate to="/governance/participate" replace />} />
         <Route path="*" element={<section><h2>Page not found</h2><Link to="/governance/">Return to overview</Link></section>} />
