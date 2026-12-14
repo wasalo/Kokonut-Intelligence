@@ -15550,6 +15550,11 @@ fn integration_authorize(
     if caller != configured || configured == Principal::anonymous() {
         return Err(CoreError::NotFound);
     }
+    // Integration canisters must not turn a registered agent into a human
+    // governance/registry actor through delegated authorization.
+    if AGENT_REGISTRATIONS.with(|agents| agents.borrow().contains_key(&agent_key(principal))) {
+        return Err(CoreError::NotFound);
+    }
     let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
     let location_id = checked_inventory_id(&location_id, "location_id")?;
     let organization = load_organization(&organization_id)?;

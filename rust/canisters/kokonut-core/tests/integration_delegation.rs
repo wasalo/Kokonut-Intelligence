@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_agent::{AgentCapability, AgentManifest, AgentResourceLimits, SchemaRef};
 use kokonut_core::{CoreError, IntegrationDomain};
 use kokonut_identity::MembershipRole;
 use pocket_ic::{PocketIc, PocketIcBuilder};
@@ -320,6 +321,59 @@ fn integration_delegation_is_scoped_rotatable_revocable_and_survives_upgrade() {
             &organization.id,
             &location.id,
             outsider,
+        ),
+        Err(CoreError::NotFound)
+    ));
+
+    // A registered agent cannot become a human governance actor through the
+    // delegated integration path, even if a membership row exists.
+    let agent = user(b"integration-agent");
+    let manifest = AgentManifest {
+        version: 1,
+        capabilities: vec![AgentCapability::GovernanceSnapshotRead],
+        input_schema: SchemaRef {
+            name: "input".to_owned(),
+            version: 1,
+            digest: "input-digest".to_owned(),
+        },
+        output_schema: SchemaRef {
+            name: "output".to_owned(),
+            version: 1,
+            digest: "output-digest".to_owned(),
+        },
+        max_resource_limits: AgentResourceLimits {
+            max_instructions: 1,
+            max_cycles: 1,
+            max_output_bytes: 1,
+            max_tool_calls: 1,
+        },
+    };
+    let _: kokonut_agent::AgentRegistration =
+        update::<Result<kokonut_agent::AgentRegistration, CoreError>>(
+            &pic,
+            core,
+            owner,
+            "register_agent",
+            encode_args((agent, manifest, "integration-agent-1".to_owned())).unwrap(),
+        )
+        .expect("owner registers agent");
+    add_member(
+        &pic,
+        core,
+        owner,
+        &organization.id,
+        agent,
+        "integration-agent-member-1",
+    );
+    assert!(matches!(
+        authorize(
+            &pic,
+            core,
+            strategy,
+            IntegrationDomain::Strategy,
+            &organization.id,
+            &location.id,
+            agent,
         ),
         Err(CoreError::NotFound)
     ));
