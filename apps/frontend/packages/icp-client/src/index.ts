@@ -33,6 +33,30 @@ export {
   type FormsExportWindow,
   type ValuationStatusCounts,
 } from "./forms";
+export {
+  createKokonutAnalyticsActor,
+  ExportFormat,
+  ExportStatus,
+  ProjectionKind,
+  ProjectionStatus,
+  ProjectionVisibility,
+  type KokonutAnalyticsActor,
+  type AnalyticsAuditEntry,
+  type AnalyticsAuditPage,
+  type AnalyticsCanisterError,
+  type ExportManifest,
+  type ExportManifestInput,
+  type Projection,
+  type ProjectionInput,
+  type ProjectionSourceDigest,
+  type ProjectionTransitionInput,
+  type PublicProjection,
+  type ReconcileInput,
+  type ReconciliationReport,
+  type ReconciliationResult,
+  type ReportSnapshot,
+  type SnapshotInput,
+} from "./analytics";
 export { createIcpActor, type IcpActorOptions } from "./actor";
 export {
   createKokonutCoreActor,

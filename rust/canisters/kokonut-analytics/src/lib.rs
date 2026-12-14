@@ -17,8 +17,8 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_analytics::{
-    ExportFormat, ExportManifest, ExportStatus, Projection, ProjectionKind, ProjectionStatus,
-    ProjectionVisibility, PublicProjection, ReconciliationReport, ReportSnapshot,
+    ExportFormat, ExportManifest, ExportStatus, Projection, ProjectionKind, ProjectionVisibility,
+    PublicProjection, ReconciliationReport, ReportSnapshot,
 };
 use kokonut_identity::MembershipRole;
 use kokonut_policy::{role_grants, Capability};
@@ -352,8 +352,9 @@ async fn authorize(
         ))
         .await
         .map_err(|_| AnalyticsCanisterError::NotFound)?;
-    let result: Result<MembershipRole, CoreError> =
-        response.candid().map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<MembershipRole, CoreError> = response
+        .candid()
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
     let role = result.map_err(|_| AnalyticsCanisterError::NotFound)?;
     if role_grants(role, capability) {
         Ok(())
@@ -402,17 +403,15 @@ fn resolve_page_limit(limit: Option<u16>) -> ApiResult<usize> {
         Some(0) => Err(AnalyticsCanisterError::InvalidInput(
             "limit must be between 1 and 100".to_owned(),
         )),
-        Some(requested) if requested > AUDIT_PAGE_MAX => {
-            Err(AnalyticsCanisterError::InvalidInput(format!(
-                "limit must be between 1 and {AUDIT_PAGE_MAX}"
-            )))
-        }
+        Some(requested) if requested > AUDIT_PAGE_MAX => Err(AnalyticsCanisterError::InvalidInput(
+            format!("limit must be between 1 and {AUDIT_PAGE_MAX}"),
+        )),
         Some(requested) => Ok(usize::from(requested)),
     }
 }
 
 #[update]
-fn analytics_configure_core_canister(core: Principal) -> ApiResult<Principal> {
+async fn analytics_configure_core_canister(core: Principal) -> ApiResult<Principal> {
     let caller = analytics_controller()?;
     if core == Principal::anonymous() {
         return Err(AnalyticsCanisterError::InvalidInput(
@@ -444,7 +443,7 @@ fn analytics_storage_state() -> StorageState {
 }
 
 #[update]
-fn analytics_create_projection(
+async fn analytics_create_projection(
     input: ProjectionInput,
     idempotency_key: String,
 ) -> ApiResult<Projection> {
@@ -524,7 +523,7 @@ fn analytics_create_projection(
 }
 
 #[update]
-fn analytics_list_projections(
+async fn analytics_list_projections(
     organization_id: String,
     location_id: String,
     after_projection_key: Option<String>,
@@ -548,14 +547,18 @@ fn analytics_list_projections(
     let prefix = format!("projection:{organization_id}:");
     PROJECTIONS.with(|records| {
         let records = records.borrow();
-        list_records_filtered(&records, &prefix, after_key, limit, |record: &Projection| {
-            record.location_id.as_deref() == Some(location_id.as_str())
-        })
+        list_records_filtered(
+            &records,
+            &prefix,
+            after_key,
+            limit,
+            |record: &Projection| record.location_id.as_deref() == Some(location_id.as_str()),
+        )
     })
 }
 
 #[update]
-fn analytics_get_projection(
+async fn analytics_get_projection(
     organization_id: String,
     location_id: String,
     projection_key: String,
@@ -579,27 +582,27 @@ fn analytics_get_projection(
 }
 
 #[update]
-fn analytics_verify_projection(
+async fn analytics_verify_projection(
     input: ProjectionTransitionInput,
     idempotency_key: String,
 ) -> ApiResult<Projection> {
-    transition_projection(input, idempotency_key, "verify")
+    transition_projection(input, idempotency_key, "verify").await
 }
 
 #[update]
-fn analytics_reject_projection(
+async fn analytics_reject_projection(
     input: ProjectionTransitionInput,
     idempotency_key: String,
 ) -> ApiResult<Projection> {
-    transition_projection(input, idempotency_key, "reject")
+    transition_projection(input, idempotency_key, "reject").await
 }
 
 #[update]
-fn analytics_publish_projection(
+async fn analytics_publish_projection(
     input: ProjectionTransitionInput,
     idempotency_key: String,
 ) -> ApiResult<Projection> {
-    transition_projection(input, idempotency_key, "publish")
+    transition_projection(input, idempotency_key, "publish").await
 }
 
 async fn transition_projection(
@@ -683,21 +686,21 @@ async fn transition_projection(
 #[query]
 fn analytics_public_projection(
     organization_id: String,
-    projection_key: String,
+    projection_key_value: String,
 ) -> Option<PublicProjection> {
-    let key = projection_key.trim();
+    let key = projection_key_value.trim();
     let organization_id = organization_id.trim();
     if key.is_empty() || organization_id.is_empty() {
         return None;
     }
-    let bytes = PROJECTIONS
-        .with(|records| records.borrow().get(&projection_key(organization_id, key)))?;
+    let bytes =
+        PROJECTIONS.with(|records| records.borrow().get(&projection_key(organization_id, key)))?;
     let projection: Projection = decode_current(&bytes.0).ok()?;
     projection.public_projection()
 }
 
 #[update]
-fn analytics_create_snapshot(
+async fn analytics_create_snapshot(
     input: SnapshotInput,
     idempotency_key: String,
 ) -> ApiResult<ReportSnapshot> {
@@ -775,7 +778,7 @@ fn analytics_create_snapshot(
 }
 
 #[update]
-fn analytics_list_snapshots(
+async fn analytics_list_snapshots(
     organization_id: String,
     projection_key: String,
     after_snapshot_key: Option<String>,
@@ -804,14 +807,18 @@ fn analytics_list_snapshots(
     let prefix = format!("snapshot:{organization_id}:");
     SNAPSHOTS.with(|records| {
         let records = records.borrow();
-        list_records_filtered(&records, &prefix, after_key, limit, |record: &ReportSnapshot| {
-            record.projection_key == projection_key
-        })
+        list_records_filtered(
+            &records,
+            &prefix,
+            after_key,
+            limit,
+            |record: &ReportSnapshot| record.projection_key == projection_key,
+        )
     })
 }
 
 #[update]
-fn analytics_create_export_manifest(
+async fn analytics_create_export_manifest(
     input: ExportManifestInput,
     idempotency_key: String,
 ) -> ApiResult<ExportManifest> {
@@ -891,7 +898,7 @@ fn analytics_create_export_manifest(
 }
 
 #[update]
-fn analytics_list_export_manifests(
+async fn analytics_list_export_manifests(
     organization_id: String,
     projection_key: String,
     after_manifest_key: Option<String>,
@@ -920,14 +927,18 @@ fn analytics_list_export_manifests(
     let prefix = format!("export:{organization_id}:");
     EXPORTS.with(|records| {
         let records = records.borrow();
-        list_records_filtered(&records, &prefix, after_key, limit, |record: &ExportManifest| {
-            record.projection_key == projection_key
-        })
+        list_records_filtered(
+            &records,
+            &prefix,
+            after_key,
+            limit,
+            |record: &ExportManifest| record.projection_key == projection_key,
+        )
     })
 }
 
 #[update]
-fn analytics_reconcile(input: ReconcileInput) -> ApiResult<ReconciliationResult> {
+async fn analytics_reconcile(input: ReconcileInput) -> ApiResult<ReconciliationResult> {
     let caller = authenticated_caller()?;
     let organization_id = checked_id(&input.organization_id, "organization_id")?;
     let location_id = checked_id(&input.location_id, "location_id")?;
@@ -959,9 +970,13 @@ fn analytics_reconcile(input: ReconcileInput) -> ApiResult<ReconciliationResult>
     let prefix = format!("projection:{organization_id}:");
     let projections = PROJECTIONS.with(|records| {
         let records = records.borrow();
-        list_records_filtered(&records, &prefix, after_key, limit, |record: &Projection| {
-            record.location_id.as_deref() == Some(location_id.as_str())
-        })
+        list_records_filtered(
+            &records,
+            &prefix,
+            after_key,
+            limit,
+            |record: &Projection| record.location_id.as_deref() == Some(location_id.as_str()),
+        )
     })?;
     let next_after_projection_key = projections
         .last()

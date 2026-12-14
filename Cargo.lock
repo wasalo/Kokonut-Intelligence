@@ -1846,6 +1846,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut_analytics_canister"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "ic-cdk",
+ "ic-stable-structures",
+ "kokonut-analytics",
+ "kokonut-identity",
+ "kokonut-policy",
+ "kokonut-storage",
+ "pocket-ic",
+ "serde",
+]
+
+[[package]]
 name = "kokonut_core"
 version = "0.1.0"
 dependencies = [

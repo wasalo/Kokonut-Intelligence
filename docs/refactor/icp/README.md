@@ -328,6 +328,14 @@ JSON export manifests with core-delegated authorization, idempotency, audit,
 paging, upgrade tests, and a `/ops/forms` control-plane route. **No
 production.**
 
+## Analytics canister
+
+[Analytics canister](analytics-canister.md): separate `kokonut_analytics`
+canister for projections, report snapshots, export manifests, and
+reconciliation with core-delegated authorization, consent-safe public
+projection, idempotency, audit, paging, and upgrade tests. **No arbitrary SQL,
+private source inference, provider, chain write, frontend, or production.**
+
 ## Canister boundary measurements
 
 [Canister boundary measurements](canister-boundary-measurements.md): historical
@@ -389,11 +397,11 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline (PR #223):** `scripts/ci-icp-pocket-ic.sh` reports **388
+**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **390
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
-**172 tests**, typecheck, lint, and production build. Contract checks cover
-**183 core, 13 ops, and 23 forms methods**. Rows below preserve historical
-slice evidence and are not current totals.
+**180 tests**, typecheck, lint, and production build. Contract checks cover
+**185 core, 13 ops, 23 forms, and 16 analytics methods**. Rows below preserve
+historical slice evidence and are not current totals.
 
 | Layer | Status |
 |---|---|

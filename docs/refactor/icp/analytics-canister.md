@@ -1,0 +1,100 @@
+# Analytics canister (Phase 7 Completion)
+
+**Status:** separate `kokonut_analytics` canister + core-delegated
+authorization + projections/snapshots/export manifests/reconciliation +
+PocketIC tests. **No arbitrary SQL, private source inference, provider, chain
+write, frontend, production, or autonomous agent.**
+
+## Boundary and authority
+
+- `kokonut_core` remains the identity/organization/membership authority.
+  `configure_integration_canister(Analytics, principal)` is controller-only;
+  `integration_authorize(Analytics, organization_id, location_id, principal)`
+  is callable only by the configured analytics canister.
+- `kokonut_analytics` stores the core principal in stable ID **0**.
+  `analytics_configure_core_canister` sets it.
+- Every protected read/write calls core as an inter-canister **update** and
+  treats the role as point-in-time. Registered agents are rejected by core
+  delegation.
+- `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
+  protects projection/snapshot/export creation; `ReviewGovernance` protects
+  verify/reject/publish. The kernel enforces creator/reviewer separation and
+  public consent + non-empty summary before publication.
+- Projections require a location for authorization. Public output is only the
+  `analytics_public_projection` query, which returns `null` unless the
+  projection is published, public, consented, and has a non-empty summary.
+
+## Stable state
+
+| ID | Contents |
+|---:|---|
+| 0 | configured core canister principal |
+| 1 | projections |
+| 2 | report snapshots |
+| 3 | export manifests |
+| 4 | idempotency receipts |
+| 5 | append-only audit events |
+| 6 | audit sequence counter |
+
+All records use `kokonut-storage` versioned CBOR envelopes. Stable IDs are
+append-only; no production state migration is claimed.
+
+## Candid surface
+
+- `analytics_configure_core_canister(principal)` /
+  `analytics_core_canister()`: controller-only core trust configuration.
+- `analytics_create_projection(input, idempotency_key)`: owner-only create;
+  exact replay returns the original; changed input conflicts; duplicate id is
+  `AlreadyExists`.
+- `analytics_list_projections(organization_id, location_id, after, limit)` and
+  `analytics_get_projection(...)`: bounded member/owner reads through core
+  delegation.
+- `analytics_verify_projection`, `analytics_reject_projection`,
+  `analytics_publish_projection`: independent human lifecycle. Public
+  publication requires `Public` visibility, explicit consent, and a non-empty
+  public summary.
+- `analytics_public_projection(organization_id, projection_key)`: public
+  query returning only the allowlisted `PublicProjection`; private, draft,
+  no-consent, empty-summary, missing, and cross-tenant records return `null`.
+- `analytics_create_snapshot` / `analytics_list_snapshots`: report snapshots
+  bound to the projection's source/payload digests.
+- `analytics_create_export_manifest` / `analytics_list_export_manifests`:
+  manifests are `Ready` and their content digest must match the projection
+  payload digest. No binary file is generated.
+- `analytics_reconcile(input)`: bounded source-digest comparison returning
+  missing/stale keys; no arbitrary SQL and no hidden repair.
+- `analytics_list_audit(after_sequence, limit)`: controller-only audit.
+- `analytics_storage_state()`: record version bounds.
+
+## Evidence
+
+- Manifest artifact: `kokonut_analytics` **830.3 KiB < 4096 KiB**; raw
+  **896.6 KiB**, shrink-only **824.9 KiB**.
+- Contract check: **16 service methods** match the Candid source and manifest
+  artifact.
+- PocketIC installs core + analytics, configures both trust directions,
+  creates organization/location/member, and proves:
+  - owner create, member/outsider denial, exact replay, private list/read;
+  - independent verify/publish, self-review denial;
+  - private projections never appear publicly;
+  - public projection without consent cannot publish;
+  - public projection with consent + summary publishes and is publicly
+    readable;
+  - snapshots bind source/payload digests; export manifests reject a digest
+    mismatch;
+  - reconciliation reports empty and stale sets;
+  - audit actions and controller-only audit reads;
+  - upgrade persistence for records/receipts;
+  - revoked member replay denial and exact replay after re-grant.
+- `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
+  checks, contract-checks, and tests the analytics artifact.
+
+## Limits
+
+- No frontend route yet. Orca Internal Browser acceptance is an aggregate
+  Phase 7 gate; no screenshot claim is made here.
+- No arbitrary SQL, source database connection, automatic projection rebuild
+  from live data, provider, chain write, binary media, private pilot data,
+  production deployment, or owner acceptance.
+- No cross-canister atomicity claim. Source digests and reconciliation are
+  explicit; stale/missing records are reported, not hidden.
