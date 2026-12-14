@@ -167,7 +167,7 @@ is:
 | Provider adapters | Pure typed/sandbox adapters; outbox integration remains |
 | Candidate import | Pure dry-run + in-memory execution; canister integration remains |
 | Evidence blob/field/edge protocols | `kokonut_field` device/consent/offline sync canister; evidence manifests, edge receipts, and browser/client integration remain |
-| Controller recovery records | Pure records; `kokonut_ops` integration remains |
+| Controller recovery records | Pure records + `kokonut_ops` controller policies, break-glass, ownership-transfer records; frontend/owner procedure remains |
 | Chain operations | Pure read-first records; reconciliation with Phase 4 core chain state remains |
 
 The next work is:

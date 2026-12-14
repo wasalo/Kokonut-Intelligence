@@ -9,6 +9,69 @@
 import { IDL } from '@icp-sdk/core/candid';
 
 export const idlFactory = ({ IDL }) => {
+  const RecoveryRequestStatus = IDL.Variant({
+    'Approved' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Executed' : IDL.Null,
+    'Requested' : IDL.Null,
+    'Revoked' : IDL.Null,
+  });
+  const RecoveryAction = IDL.Variant({
+    'ReleaseEvidenceKey' : IDL.Null,
+    'ReadEvidence' : IDL.Null,
+    'TransferOwnership' : IDL.Null,
+  });
+  const BreakGlassRequest = IDL.Record({
+    'request_id' : IDL.Text,
+    'status' : RecoveryRequestStatus,
+    'case_digest' : IDL.Text,
+    'decided_at_ns' : IDL.Opt(IDL.Nat64),
+    'allowed_actions' : IDL.Vec(RecoveryAction),
+    'requested_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'revoked_at_ns' : IDL.Opt(IDL.Nat64),
+    'expires_at_ns' : IDL.Nat64,
+    'policy_id' : IDL.Text,
+    'approvals' : IDL.Vec(IDL.Principal),
+  });
+  const BreakGlassRecord = IDL.Record({
+    'request' : BreakGlassRequest,
+    'policy_id' : IDL.Text,
+  });
+  const CanisterError = IDL.Variant({
+    'InvalidInput' : IDL.Text,
+    'NotFound' : IDL.Null,
+    'AlreadyExists' : IDL.Null,
+    'IdempotencyConflict' : IDL.Null,
+    'StorageError' : IDL.Null,
+    'AnonymousCaller' : IDL.Null,
+  });
+  const ResultBreakGlass = IDL.Variant({
+    'Ok' : BreakGlassRecord,
+    'Err' : CanisterError,
+  });
+  const OwnershipTransferRequest = IDL.Record({
+    'status' : RecoveryRequestStatus,
+    'decided_at_ns' : IDL.Opt(IDL.Nat64),
+    'reason_digest' : IDL.Text,
+    'transfer_id' : IDL.Text,
+    'requested_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'new_owner' : IDL.Principal,
+    'current_owner' : IDL.Principal,
+    'expires_at_ns' : IDL.Nat64,
+    'approvals' : IDL.Vec(IDL.Principal),
+  });
+  const OwnershipTransferRecord = IDL.Record({
+    'request' : OwnershipTransferRequest,
+    'policy_id' : IDL.Text,
+  });
+  const ResultOwnershipTransfer = IDL.Variant({
+    'Ok' : OwnershipTransferRecord,
+    'Err' : CanisterError,
+  });
   const TopUpStatus = IDL.Variant({
     'Approved' : IDL.Null,
     'Rejected' : IDL.Null,
@@ -38,14 +101,6 @@ export const idlFactory = ({ IDL }) => {
     'policy_id' : IDL.Text,
     'policy' : TopUpPolicy,
   });
-  const CanisterError = IDL.Variant({
-    'InvalidInput' : IDL.Text,
-    'NotFound' : IDL.Null,
-    'AlreadyExists' : IDL.Null,
-    'IdempotencyConflict' : IDL.Null,
-    'StorageError' : IDL.Null,
-    'AnonymousCaller' : IDL.Null,
-  });
   const ResultTopUpRequest = IDL.Variant({
     'Ok' : TopUpRequestRecord,
     'Err' : CanisterError,
@@ -71,6 +126,48 @@ export const idlFactory = ({ IDL }) => {
   const ResultTopUpPolicy = IDL.Variant({
     'Ok' : TopUpPolicy,
     'Err' : CanisterError,
+  });
+  const BreakGlassInput = IDL.Record({
+    'request_id' : IDL.Text,
+    'case_digest' : IDL.Text,
+    'allowed_actions' : IDL.Vec(RecoveryAction),
+    'organization_id' : IDL.Text,
+    'expires_at_ns' : IDL.Nat64,
+    'policy_id' : IDL.Text,
+  });
+  const ControllerPolicyInput = IDL.Record({
+    'controllers' : IDL.Vec(IDL.Principal),
+    'threshold' : IDL.Nat8,
+    'recovery_principal' : IDL.Principal,
+    'reason_digest' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'expires_at_ns' : IDL.Opt(IDL.Nat64),
+    'policy_id' : IDL.Text,
+  });
+  const ControllerPolicy = IDL.Record({
+    'configured_by' : IDL.Principal,
+    'controllers' : IDL.Vec(IDL.Principal),
+    'threshold' : IDL.Nat8,
+    'recovery_principal' : IDL.Principal,
+    'reason_digest' : IDL.Text,
+    'configured_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'revoked_at_ns' : IDL.Opt(IDL.Nat64),
+    'expires_at_ns' : IDL.Opt(IDL.Nat64),
+    'policy_id' : IDL.Text,
+  });
+  const ResultControllerPolicy = IDL.Variant({
+    'Ok' : ControllerPolicy,
+    'Err' : CanisterError,
+  });
+  const OwnershipTransferInput = IDL.Record({
+    'reason_digest' : IDL.Text,
+    'transfer_id' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'new_owner' : IDL.Principal,
+    'current_owner' : IDL.Principal,
+    'expires_at_ns' : IDL.Nat64,
+    'policy_id' : IDL.Text,
   });
   const AlertLevel = IDL.Variant({
     'Ok' : IDL.Null,
@@ -107,6 +204,18 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : OpsAuditPage,
     'Err' : CanisterError,
   });
+  const ResultBreakGlassList = IDL.Variant({
+    'Ok' : IDL.Vec(BreakGlassRecord),
+    'Err' : CanisterError,
+  });
+  const ResultControllerPolicyList = IDL.Variant({
+    'Ok' : IDL.Vec(ControllerPolicy),
+    'Err' : CanisterError,
+  });
+  const ResultOwnershipTransferList = IDL.Variant({
+    'Ok' : IDL.Vec(OwnershipTransferRecord),
+    'Err' : CanisterError,
+  });
   const ResultResourceBudgetList = IDL.Variant({
     'Ok' : IDL.Vec(ResourceBudget),
     'Err' : CanisterError,
@@ -132,6 +241,16 @@ export const idlFactory = ({ IDL }) => {
   });
 
   return IDL.Service({
+    'ops_approve_break_glass' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBreakGlass],
+        [],
+      ),
+    'ops_approve_ownership_transfer' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultOwnershipTransfer],
+        [],
+      ),
     'ops_approve_top_up' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultTopUpRequest],
@@ -147,9 +266,35 @@ export const idlFactory = ({ IDL }) => {
         [ResultTopUpPolicy],
         [],
       ),
+    'ops_create_break_glass' : IDL.Func(
+        [BreakGlassInput, IDL.Text],
+        [ResultBreakGlass],
+        [],
+      ),
+    'ops_create_controller_policy' : IDL.Func(
+        [ControllerPolicyInput, IDL.Text],
+        [ResultControllerPolicy],
+        [],
+      ),
+    'ops_create_ownership_transfer' : IDL.Func(
+        [OwnershipTransferInput, IDL.Text],
+        [ResultOwnershipTransfer],
+        [],
+      ),
     'ops_evaluate_resource_budget' : IDL.Func(
         [IDL.Text, IDL.Nat64],
         [ResultResourceAlert],
+        ['query'],
+      ),
+    'ops_get_break_glass' : IDL.Func([IDL.Text], [ResultBreakGlass], ['query']),
+    'ops_get_controller_policy' : IDL.Func(
+        [IDL.Text],
+        [ResultControllerPolicy],
+        ['query'],
+      ),
+    'ops_get_ownership_transfer' : IDL.Func(
+        [IDL.Text],
+        [ResultOwnershipTransfer],
         ['query'],
       ),
     'ops_get_top_up_policy' : IDL.Func(
@@ -167,6 +312,21 @@ export const idlFactory = ({ IDL }) => {
         [ResultOpsAuditPage],
         ['query'],
       ),
+    'ops_list_break_glass' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultBreakGlassList],
+        ['query'],
+      ),
+    'ops_list_controller_policies' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultControllerPolicyList],
+        ['query'],
+      ),
+    'ops_list_ownership_transfers' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultOwnershipTransferList],
+        ['query'],
+      ),
     'ops_list_resource_budgets' : IDL.Func(
         [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultResourceBudgetList],
@@ -182,6 +342,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultTopUpRequestList],
         ['query'],
       ),
+    'ops_reject_break_glass' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBreakGlass],
+        [],
+      ),
+    'ops_reject_ownership_transfer' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultOwnershipTransfer],
+        [],
+      ),
     'ops_reject_top_up' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultTopUpRequest],
@@ -190,6 +360,16 @@ export const idlFactory = ({ IDL }) => {
     'ops_request_top_up' : IDL.Func(
         [TopUpRequestInput, IDL.Text],
         [ResultTopUpRequest],
+        [],
+      ),
+    'ops_revoke_break_glass' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBreakGlass],
+        [],
+      ),
+    'ops_revoke_controller_policy' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultControllerPolicy],
         [],
       ),
     'storage_state' : IDL.Func([], [StorageState], ['query']),
