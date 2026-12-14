@@ -16,6 +16,7 @@ import { FarmOperationsScreen } from "./FarmOperationsScreen";
 import { FormsPage } from "./FormsPage";
 import { TrueCostPage } from "./TrueCostPage";
 import { GeoPage } from "./GeoPage";
+import { OpsRecoveryPage } from "./OpsRecoveryPage";
 import "./app.css";
 
 const navigation: NavigationItem[] = [
@@ -37,6 +38,7 @@ const navigation: NavigationItem[] = [
   { to: "/ops/forms", label: "Forms of Capital" },
   { to: "/ops/true-cost", label: "True cost" },
   { to: "/ops/geospatial", label: "Geospatial" },
+  { to: "/ops/recovery", label: "Controller recovery" },
 ];
 
 function GeneralOperationsHome() {
@@ -164,6 +166,7 @@ export function GeneralOperationsModule() {
         <Route path="forms" element={<FormsPage />} />
         <Route path="true-cost" element={<TrueCostPage />} />
         <Route path="geospatial" element={<GeoPage />} />
+        <Route path="recovery" element={<OpsRecoveryPage />} />
         <Route
           path="*"
           element={
