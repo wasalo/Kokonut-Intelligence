@@ -174,5 +174,12 @@ def test_phase_zero_is_recorded_as_closed_in_the_readme() -> None:
 def test_the_manifest_is_not_empty() -> None:
     """Guards the canister-name test above from passing vacuously."""
     manifest = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
-    assert len(manifest["canisters"]) == 4
+    required = {
+        "canisters/kokonut-core",
+        "canisters/kokonut-ops",
+        "canisters/kokonut-forms",
+        "canisters/kokonut-frontend",
+    }
+    assert required <= set(manifest["canisters"])
+    assert len(manifest["canisters"]) >= len(required)
     assert json.dumps(manifest)  # the file parses as a mapping, not a bare list
