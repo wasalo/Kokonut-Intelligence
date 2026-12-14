@@ -5,7 +5,8 @@
 //! configuration, audit, owner-gated top-up request records, and controller
 //! recovery records only. It has no top-up execution, cycles transfer,
 //! controller mutation, network, alert delivery, key custody, or live recovery
-//! execution.
+//! execution. Read-only chain observation configs/receipts/reorgs are
+//! append-only records; no RPC, provider, signer, or transaction submission.
 
 use std::cell::RefCell;
 use std::ops::Bound as RangeBound;
@@ -20,6 +21,10 @@ use ic_stable_structures::{
 use kokonut_storage::{decode_current, encode, CURRENT_RECORD_VERSION, FIRST_SUPPORTED_VERSION};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
+use kokonut_chain_ops::{
+    ChainConfig, ChainError, ChainFinality, ChainNetwork, ChainReadAllowlist, ChainReadOperation,
+    ChainReadReceipt, ChainReadRequest, ChainReorg,
+};
 use kokonut_ops::OpsError;
 pub use kokonut_ops::{
     AlertLevel, BreakGlassRequest, ControllerPolicy, OwnershipTransferRequest, RecoveryAction,
@@ -33,6 +38,9 @@ const TOP_UP_REQUEST_PREFIX: &str = "topup-request:";
 const CONTROLLER_POLICY_PREFIX: &str = "controller-policy:";
 const BREAK_GLASS_PREFIX: &str = "break-glass:";
 const OWNERSHIP_TRANSFER_PREFIX: &str = "ownership-transfer:";
+const CHAIN_CONFIG_PREFIX: &str = "chain-config:";
+const CHAIN_RECEIPT_PREFIX: &str = "chain-receipt:";
+const CHAIN_REORG_PREFIX: &str = "chain-reorg:";
 const AUDIT_PAGE_DEFAULT: u16 = 25;
 const AUDIT_PAGE_MAX: u16 = 100;
 const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
@@ -47,6 +55,9 @@ mod memory_id {
     pub const CONTROLLER_POLICIES: u8 = 6;
     pub const BREAK_GLASS_REQUESTS: u8 = 7;
     pub const OWNERSHIP_TRANSFERS: u8 = 8;
+    pub const CHAIN_CONFIGS: u8 = 9;
+    pub const CHAIN_RECEIPTS: u8 = 10;
+    pub const CHAIN_REORGS: u8 = 11;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -82,6 +93,103 @@ impl Storable for StableBytes {
         max_size: 64 * 1024,
         is_fixed_size: false,
     };
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ChainReadConfig {
+    pub config_id: String,
+    pub network: ChainNetwork,
+    pub chain_id: u64,
+    pub rpc_ref: String,
+    pub finality_confirmations: u32,
+    pub enabled: bool,
+    pub source_record: String,
+    pub source_version: u32,
+}
+
+impl ChainReadConfig {
+    fn checked(mut self) -> Result<Self, ChainError> {
+        self.config_id = checked_id(&self.config_id, "config_id")
+            .map_err(|error| ChainError::InvalidInput(format!("{error:?}")))?;
+        let config = ChainConfig {
+            network: self.network,
+            chain_id: self.chain_id,
+            rpc_ref: self.rpc_ref.clone(),
+            finality_confirmations: self.finality_confirmations,
+            enabled: self.enabled,
+            writes_enabled: false,
+            source_record: self.source_record.clone(),
+            source_version: self.source_version,
+        }
+        .checked()?;
+        self.rpc_ref = config.rpc_ref;
+        self.source_record = config.source_record;
+        Ok(self)
+    }
+
+    fn chain_config(&self) -> ChainConfig {
+        ChainConfig {
+            network: self.network,
+            chain_id: self.chain_id,
+            rpc_ref: self.rpc_ref.clone(),
+            finality_confirmations: self.finality_confirmations,
+            enabled: self.enabled,
+            writes_enabled: false,
+            source_record: self.source_record.clone(),
+            source_version: self.source_version,
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ChainReadObservationInput {
+    pub config_id: String,
+    pub request_id: String,
+    pub network: ChainNetwork,
+    pub operation: ChainReadOperation,
+    pub target: String,
+    pub block_number: Option<u64>,
+    pub idempotency_key: String,
+    pub source_record: String,
+    pub source_version: u32,
+    pub observed_block_number: u64,
+    pub block_hash: String,
+    pub state_root: Option<String>,
+    pub confirmations: u32,
+    pub response_digest: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ChainReadObservation {
+    pub config_id: String,
+    pub request: ChainReadRequest,
+    pub receipt: ChainReadReceipt,
+    pub finality: ChainFinality,
+    pub observed_by: Principal,
+    pub recorded_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ChainReorgInput {
+    pub network: ChainNetwork,
+    pub block_number: u64,
+    pub old_block_hash: String,
+    pub new_block_hash: String,
+    pub reason: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ChainReorgRecord {
+    pub reorg_key: String,
+    pub reorg: ChainReorg,
+    pub recorded_by: Principal,
+    pub recorded_at_ns: u64,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ChainReceipt<I, R> {
+    input: I,
+    result: R,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -209,6 +317,15 @@ thread_local! {
     static OWNERSHIP_TRANSFERS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OWNERSHIP_TRANSFERS))))
     );
+    static CHAIN_CONFIGS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::CHAIN_CONFIGS))))
+    );
+    static CHAIN_RECEIPTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::CHAIN_RECEIPTS))))
+    );
+    static CHAIN_REORGS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::CHAIN_REORGS))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -235,6 +352,10 @@ fn ops_error(error: OpsError) -> CanisterError {
 }
 
 fn recovery_error(error: kokonut_ops::RecoveryError) -> CanisterError {
+    CanisterError::InvalidInput(error.message())
+}
+
+fn chain_error(error: ChainError) -> CanisterError {
     CanisterError::InvalidInput(error.message())
 }
 
@@ -1268,4 +1389,300 @@ fn storage_state() -> StorageState {
         first_supported_version: FIRST_SUPPORTED_VERSION,
         current_record_version: CURRENT_RECORD_VERSION,
     }
+}
+
+fn chain_config_key(config_id: &str) -> String {
+    format!("{CHAIN_CONFIG_PREFIX}{config_id}")
+}
+
+fn chain_receipt_key(request_id: &str) -> String {
+    format!("{CHAIN_RECEIPT_PREFIX}{request_id}")
+}
+
+fn chain_reorg_key(reorg: &ChainReorg) -> String {
+    format!(
+        "{CHAIN_REORG_PREFIX}{}:{}:{}:{}",
+        reorg.network.as_str(),
+        reorg.block_number,
+        reorg.old_block_hash,
+        reorg.new_block_hash
+    )
+}
+
+#[update]
+fn ops_configure_chain_read(
+    config: ChainReadConfig,
+    idempotency_key: String,
+) -> ApiResult<ChainReadConfig> {
+    let caller = ops_controller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let config = config.checked().map_err(chain_error)?;
+    let receipt_key = receipt_key("ops_chain_config_configure", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ChainReceipt<ChainReadConfig, ChainReadConfig> = decode(&bytes.0)?;
+        if receipt.input != config {
+            return Err(CanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let key = chain_config_key(&config.config_id);
+    if CHAIN_CONFIGS.with(|configs| configs.borrow().contains_key(&key)) {
+        return Err(CanisterError::AlreadyExists);
+    }
+    let receipt = ChainReceipt {
+        input: config.clone(),
+        result: config.clone(),
+    };
+    let bytes = encode_record(&config)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    CHAIN_CONFIGS.with(|configs| {
+        configs.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "ops_chain_config_recorded",
+        &format!("ops/chain-config/{}", config.config_id),
+        api::time(),
+    )?;
+    Ok(config)
+}
+
+#[query]
+fn ops_list_chain_reads(
+    after_config_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<ChainReadConfig>> {
+    let _ = ops_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_config_id
+        .map(|id| checked_id(&id, "after_config_id"))
+        .transpose()?
+        .map(|id| chain_config_key(&id));
+    CHAIN_CONFIGS.with(|configs| {
+        let configs = configs.borrow();
+        list_records(&configs, CHAIN_CONFIG_PREFIX, after_key, limit)
+    })
+}
+
+#[update]
+fn ops_record_chain_receipt(
+    input: ChainReadObservationInput,
+    idempotency_key: String,
+) -> ApiResult<ChainReadObservation> {
+    let caller = ops_controller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = ChainReadObservationInput {
+        config_id: checked_id(&input.config_id, "config_id")?,
+        request_id: checked_id(&input.request_id, "request_id")?,
+        network: input.network,
+        operation: input.operation,
+        target: checked_id(&input.target, "target")?,
+        block_number: input.block_number,
+        idempotency_key: checked_id(&input.idempotency_key, "idempotency_key")?,
+        source_record: checked_id(&input.source_record, "source_record")?,
+        source_version: input.source_version,
+        observed_block_number: input.observed_block_number,
+        block_hash: input.block_hash.clone(),
+        state_root: input.state_root.clone(),
+        confirmations: input.confirmations,
+        response_digest: input.response_digest.clone(),
+    };
+    let receipt_key = receipt_key("ops_chain_receipt_record", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ChainReceipt<ChainReadObservationInput, ChainReadObservation> =
+            decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let config_bytes = CHAIN_CONFIGS
+        .with(|configs| configs.borrow().get(&chain_config_key(&input.config_id)))
+        .ok_or(CanisterError::NotFound)?;
+    let config: ChainReadConfig = decode(&config_bytes.0)?;
+    if config.network != input.network {
+        return Err(CanisterError::InvalidInput(
+            "receipt network does not match config".to_owned(),
+        ));
+    }
+    let chain_config = config.chain_config();
+    let allowlist = ChainReadAllowlist {
+        networks: vec![chain_config.clone()],
+    }
+    .checked()
+    .map_err(chain_error)?;
+    let request = ChainReadRequest {
+        request_id: input.request_id.clone(),
+        network: input.network,
+        operation: input.operation,
+        target: input.target.clone(),
+        block_number: input.block_number,
+        idempotency_key: input.idempotency_key.clone(),
+        source_record: input.source_record.clone(),
+        source_version: input.source_version,
+    }
+    .checked(&allowlist)
+    .map_err(chain_error)?;
+    let now = api::time();
+    let receipt = ChainReadReceipt {
+        request_id: request.request_id.clone(),
+        network: request.network,
+        operation: request.operation,
+        target: request.target.clone(),
+        block_number: input.observed_block_number,
+        block_hash: input.block_hash.clone(),
+        state_root: input.state_root.clone(),
+        confirmations: input.confirmations,
+        response_digest: input.response_digest.clone(),
+        source_record: request.source_record.clone(),
+        source_version: request.source_version,
+        observed_at_ns: now,
+    }
+    .checked(&chain_config, &request)
+    .map_err(chain_error)?;
+    let observation = ChainReadObservation {
+        config_id: input.config_id.clone(),
+        request: request.clone(),
+        finality: receipt.finality(&chain_config),
+        receipt,
+        observed_by: caller,
+        recorded_at_ns: now,
+    };
+    let key = chain_receipt_key(&request.request_id);
+    if CHAIN_RECEIPTS.with(|receipts| receipts.borrow().contains_key(&key)) {
+        return Err(CanisterError::AlreadyExists);
+    }
+    let receipt_record = ChainReceipt {
+        input,
+        result: observation.clone(),
+    };
+    let bytes = encode_record(&observation)?;
+    let receipt_bytes = encode_record(&receipt_record)?;
+    CHAIN_RECEIPTS.with(|receipts| {
+        receipts.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "ops_chain_receipt_recorded",
+        &format!(
+            "ops/chain-receipt/{}/{}",
+            observation.request.network.as_str(),
+            observation.request.request_id
+        ),
+        now,
+    )?;
+    Ok(observation)
+}
+
+#[query]
+fn ops_list_chain_receipts(
+    after_request_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<ChainReadObservation>> {
+    let _ = ops_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_request_id
+        .map(|id| checked_id(&id, "after_request_id"))
+        .transpose()?
+        .map(|id| chain_receipt_key(&id));
+    CHAIN_RECEIPTS.with(|receipts| {
+        let receipts = receipts.borrow();
+        list_records(&receipts, CHAIN_RECEIPT_PREFIX, after_key, limit)
+    })
+}
+
+#[update]
+fn ops_record_chain_reorg(
+    input: ChainReorgInput,
+    idempotency_key: String,
+) -> ApiResult<ChainReorgRecord> {
+    let caller = ops_controller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = ChainReorgInput {
+        network: input.network,
+        block_number: input.block_number,
+        old_block_hash: input.old_block_hash.clone(),
+        new_block_hash: input.new_block_hash.clone(),
+        reason: input.reason,
+    };
+    let receipt_key = receipt_key("ops_chain_reorg_record", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ChainReceipt<ChainReorgInput, ChainReorgRecord> = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let now = api::time();
+    let reorg = ChainReorg {
+        network: input.network,
+        block_number: input.block_number,
+        old_block_hash: input.old_block_hash.clone(),
+        new_block_hash: input.new_block_hash.clone(),
+        detected_at_ns: now,
+        reason: input.reason.clone(),
+    }
+    .checked()
+    .map_err(chain_error)?;
+    let key = chain_reorg_key(&reorg);
+    if CHAIN_REORGS.with(|reorgs| reorgs.borrow().contains_key(&key)) {
+        return Err(CanisterError::AlreadyExists);
+    }
+    let record = ChainReorgRecord {
+        reorg_key: key.clone(),
+        reorg: reorg.clone(),
+        recorded_by: caller,
+        recorded_at_ns: now,
+    };
+    let receipt = ChainReceipt {
+        input,
+        result: record.clone(),
+    };
+    let bytes = encode_record(&record)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    CHAIN_REORGS.with(|reorgs| {
+        reorgs.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "ops_chain_reorg_recorded",
+        &format!(
+            "ops/chain-reorg/{}/{}",
+            reorg.network.as_str(),
+            reorg.block_number
+        ),
+        now,
+    )?;
+    Ok(record)
+}
+
+#[query]
+fn ops_list_chain_reorgs(
+    after_reorg_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<ChainReorgRecord>> {
+    let _ = ops_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_reorg_key
+        .map(|key| checked_id(&key, "after_reorg_key"))
+        .transpose()?;
+    CHAIN_REORGS.with(|reorgs| {
+        let reorgs = reorgs.borrow();
+        list_records(&reorgs, CHAIN_REORG_PREFIX, after_key, limit)
+    })
 }

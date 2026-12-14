@@ -105,6 +105,26 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : TopUpRequestRecord,
     'Err' : CanisterError,
   });
+  const ChainNetwork = IDL.Variant({
+    'Gnosis' : IDL.Null,
+    'Celo' : IDL.Null,
+    'CeloAlfajores' : IDL.Null,
+    'Sepolia' : IDL.Null,
+  });
+  const ChainReadConfig = IDL.Record({
+    'network' : ChainNetwork,
+    'source_version' : IDL.Nat32,
+    'enabled' : IDL.Bool,
+    'chain_id' : IDL.Nat64,
+    'rpc_ref' : IDL.Text,
+    'config_id' : IDL.Text,
+    'finality_confirmations' : IDL.Nat32,
+    'source_record' : IDL.Text,
+  });
+  const ResultChainReadConfig = IDL.Variant({
+    'Ok' : ChainReadConfig,
+    'Err' : CanisterError,
+  });
   const ResourceKind = IDL.Variant({
     'StorageBytes' : IDL.Null,
     'Instructions' : IDL.Null,
@@ -208,6 +228,75 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(BreakGlassRecord),
     'Err' : CanisterError,
   });
+  const ResultChainReadConfigList = IDL.Variant({
+    'Ok' : IDL.Vec(ChainReadConfig),
+    'Err' : CanisterError,
+  });
+  const ChainReadOperation = IDL.Variant({
+    'ReadBlock' : IDL.Null,
+    'ReadContractState' : IDL.Null,
+    'ReadTransaction' : IDL.Null,
+    'ReadAttestation' : IDL.Null,
+  });
+  const ChainReadReceipt = IDL.Record({
+    'request_id' : IDL.Text,
+    'confirmations' : IDL.Nat32,
+    'response_digest' : IDL.Text,
+    'block_hash' : IDL.Text,
+    'observed_at_ns' : IDL.Nat64,
+    'network' : ChainNetwork,
+    'source_version' : IDL.Nat32,
+    'block_number' : IDL.Nat64,
+    'target' : IDL.Text,
+    'operation' : ChainReadOperation,
+    'state_root' : IDL.Opt(IDL.Text),
+    'source_record' : IDL.Text,
+  });
+  const ChainReadRequest = IDL.Record({
+    'request_id' : IDL.Text,
+    'network' : ChainNetwork,
+    'source_version' : IDL.Nat32,
+    'block_number' : IDL.Opt(IDL.Nat64),
+    'target' : IDL.Text,
+    'operation' : ChainReadOperation,
+    'source_record' : IDL.Text,
+    'idempotency_key' : IDL.Text,
+  });
+  const ChainFinality = IDL.Variant({
+    'Finalized' : IDL.Null,
+    'Confirmed' : IDL.Null,
+    'Pending' : IDL.Null,
+  });
+  const ChainReadObservation = IDL.Record({
+    'receipt' : ChainReadReceipt,
+    'request' : ChainReadRequest,
+    'recorded_at_ns' : IDL.Nat64,
+    'config_id' : IDL.Text,
+    'observed_by' : IDL.Principal,
+    'finality' : ChainFinality,
+  });
+  const ResultChainReadObservationList = IDL.Variant({
+    'Ok' : IDL.Vec(ChainReadObservation),
+    'Err' : CanisterError,
+  });
+  const ChainReorg = IDL.Record({
+    'detected_at_ns' : IDL.Nat64,
+    'network' : ChainNetwork,
+    'block_number' : IDL.Nat64,
+    'old_block_hash' : IDL.Text,
+    'new_block_hash' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const ChainReorgRecord = IDL.Record({
+    'recorded_at_ns' : IDL.Nat64,
+    'recorded_by' : IDL.Principal,
+    'reorg_key' : IDL.Text,
+    'reorg' : ChainReorg,
+  });
+  const ResultChainReorgRecordList = IDL.Variant({
+    'Ok' : IDL.Vec(ChainReorgRecord),
+    'Err' : CanisterError,
+  });
   const ResultControllerPolicyList = IDL.Variant({
     'Ok' : IDL.Vec(ControllerPolicy),
     'Err' : CanisterError,
@@ -226,6 +315,37 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultTopUpRequestList = IDL.Variant({
     'Ok' : IDL.Vec(TopUpRequestRecord),
+    'Err' : CanisterError,
+  });
+  const ChainReadObservationInput = IDL.Record({
+    'request_id' : IDL.Text,
+    'confirmations' : IDL.Nat32,
+    'response_digest' : IDL.Text,
+    'block_hash' : IDL.Text,
+    'network' : ChainNetwork,
+    'source_version' : IDL.Nat32,
+    'block_number' : IDL.Opt(IDL.Nat64),
+    'target' : IDL.Text,
+    'observed_block_number' : IDL.Nat64,
+    'operation' : ChainReadOperation,
+    'config_id' : IDL.Text,
+    'state_root' : IDL.Opt(IDL.Text),
+    'source_record' : IDL.Text,
+    'idempotency_key' : IDL.Text,
+  });
+  const ResultChainReadObservation = IDL.Variant({
+    'Ok' : ChainReadObservation,
+    'Err' : CanisterError,
+  });
+  const ChainReorgInput = IDL.Record({
+    'network' : ChainNetwork,
+    'block_number' : IDL.Nat64,
+    'old_block_hash' : IDL.Text,
+    'new_block_hash' : IDL.Text,
+    'reason' : IDL.Text,
+  });
+  const ResultChainReorgRecord = IDL.Variant({
+    'Ok' : ChainReorgRecord,
     'Err' : CanisterError,
   });
   const TopUpRequestInput = IDL.Record({
@@ -254,6 +374,11 @@ export const idlFactory = ({ IDL }) => {
     'ops_approve_top_up' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultTopUpRequest],
+        [],
+      ),
+    'ops_configure_chain_read' : IDL.Func(
+        [ChainReadConfig, IDL.Text],
+        [ResultChainReadConfig],
         [],
       ),
     'ops_configure_resource_budget' : IDL.Func(
@@ -317,6 +442,21 @@ export const idlFactory = ({ IDL }) => {
         [ResultBreakGlassList],
         ['query'],
       ),
+    'ops_list_chain_reads' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultChainReadConfigList],
+        ['query'],
+      ),
+    'ops_list_chain_receipts' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultChainReadObservationList],
+        ['query'],
+      ),
+    'ops_list_chain_reorgs' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultChainReorgRecordList],
+        ['query'],
+      ),
     'ops_list_controller_policies' : IDL.Func(
         [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultControllerPolicyList],
@@ -341,6 +481,16 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultTopUpRequestList],
         ['query'],
+      ),
+    'ops_record_chain_receipt' : IDL.Func(
+        [ChainReadObservationInput, IDL.Text],
+        [ResultChainReadObservation],
+        [],
+      ),
+    'ops_record_chain_reorg' : IDL.Func(
+        [ChainReorgInput, IDL.Text],
+        [ResultChainReorgRecord],
+        [],
       ),
     'ops_reject_break_glass' : IDL.Func(
         [IDL.Text, IDL.Text],
