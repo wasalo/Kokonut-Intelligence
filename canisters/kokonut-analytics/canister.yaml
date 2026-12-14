@@ -1,0 +1,7 @@
+name: kokonut_analytics
+recipe:
+  type: "@dfinity/rust@v3.4.0"
+  configuration:
+    package: kokonut_analytics_canister
+    shrink: true
+    candid: kokonut_analytics.did

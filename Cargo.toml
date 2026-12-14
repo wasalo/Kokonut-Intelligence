@@ -4,6 +4,8 @@ members = [
   "rust/canisters/kokonut-core",
   "rust/canisters/kokonut-ops",
   "rust/canisters/kokonut-forms",
+  "rust/canisters/kokonut-analytics",
+  "rust/canisters/kokonut-strategy",
   "rust/crates/kokonut-agent",
   "rust/crates/kokonut-chain-ops",
   "rust/crates/kokonut-analytics",

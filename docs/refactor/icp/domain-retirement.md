@@ -162,8 +162,8 @@ is:
 | True cost + controls | Integrated in core + `/ops/true-cost` typed ledger/statement/controls workflow; browser acceptance remains |
 | 8 Forms of Capital | Core delegation + `kokonut_forms` records/lifecycle/reporting/export + `/ops/forms`; browser acceptance remains |
 | Geospatial polygons | Integrated in core stable ID 56 + `/ops/geospatial` typed workflow; browser acceptance remains |
-| Governance strategy/Delphi | Pure kernel; canister + frontend integration remains |
-| Analytics projections/reporting | Pure kernel; canister + frontend integration remains |
+| Governance strategy/Delphi | Pure kernel + `kokonut_strategy` records/lifecycle/audit; frontend integration remains |
+| Analytics projections/reporting | Pure kernel + `kokonut_analytics` projections/snapshots/exports/reconciliation; frontend integration remains |
 | Provider adapters | Pure typed/sandbox adapters; outbox integration remains |
 | Candidate import | Pure dry-run + in-memory execution; canister integration remains |
 | Evidence blob/field/edge protocols | Pure contracts; canister + client integration remains |

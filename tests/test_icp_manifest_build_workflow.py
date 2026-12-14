@@ -70,6 +70,8 @@ def test_the_produced_module_is_validated_not_just_built() -> None:
     assert "check_icp_contract.py --wasm" in text
     assert "kokonut_ops" in text, "the ops canister must be proven built"
     assert "kokonut_forms" in text, "the forms canister must be proven built"
+    assert "kokonut_analytics" in text, "the analytics canister must be proven built"
+    assert "kokonut_strategy" in text, "the strategy canister must be proven built"
     assert "kokonut_frontend" in text, "all canisters must be proven built"
 
 

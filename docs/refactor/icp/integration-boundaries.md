@@ -73,6 +73,7 @@ The integration canisters are measured independently:
 
 | Canister | Raw | Shrunk | Manifest | Headroom | Methods |
 |---|---:|---:|---:|---:|---:|
+| `kokonut_strategy` | 1096.8 KiB | 1010.8 KiB | **1018.2 KiB** | **3077.8 KiB** | 27 |
 | `kokonut_analytics` | 896.6 KiB | 824.9 KiB | **830.3 KiB** | **3265.7 KiB** | 16 |
 | `kokonut_ops` (recovery records) | 987.5 KiB | 909.3 KiB | **916.4 KiB** | **3179.6 KiB** | 28 |
 
@@ -105,7 +106,7 @@ in each canister PR.
 
 | Canister | Initial ID range | Planned records |
 |---|---|---|
-| `kokonut_strategy` | 0–5 | Core principal, studies, recommendations, idempotency receipts, audit events, audit counter |
+| `kokonut_strategy` | 0–7 | Core principal, studies, recommendations, minority reports, objectives, idempotency receipts, audit events, audit counter |
 | `kokonut_analytics` | 0–6 | Core principal, projections, report snapshots, export manifests, idempotency receipts, audit events, audit counter |
 | `kokonut_field` | 0–8 | Core principal, devices, consent grants, captures, sync receipts, evidence records/manifests, idempotency receipts, audit events, audit counter |
 | `kokonut_import` | 0–7 | Core principal, plans/mappings, approvals, executions/reconciliation, tombstones, idempotency receipts, audit events, audit counter |
