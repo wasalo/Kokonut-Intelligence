@@ -3,13 +3,18 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_evidence::{
+    BlobManifest, EncryptionAlgorithm, EncryptionMetadata, PruneDecision, RetentionPolicy,
+    StorageProviderKind,
+};
 use kokonut_field::{
     ConsentStatus, DeviceRegistration, DeviceStatus, OfflineCapture, SyncBatch, SyncReceipt,
     SyncStatus,
 };
 use kokonut_field_canister::{
     ConsentInput, ConsentRecord, ConsentRevokeInput, DeviceActionInput, DeviceInput,
-    FieldAuditPage, FieldCanisterError,
+    EvidenceRecordEnvelope, EvidenceRecordInput, FieldAuditPage, FieldCanisterError,
+    StorageProviderInput,
 };
 use kokonut_identity::MembershipRole;
 use pocket_ic::{PocketIc, PocketIcBuilder};
@@ -714,4 +719,182 @@ fn field_devices_consent_and_sync_are_scoped_idempotent_and_survive_upgrade() {
     )
     .expect("participant withdraws consent");
     assert_eq!(withdrawn.consent.status, ConsentStatus::Withdrawn);
+
+    let provider = update::<ApiResult<kokonut_evidence::StorageProviderConfig>>(
+        &pic,
+        field,
+        owner,
+        "field_configure_storage_provider",
+        encode_args((
+            StorageProviderInput {
+                provider_id: "provider-1".to_owned(),
+                kind: StorageProviderKind::CanisterStable,
+                enabled: true,
+                endpoint_ref: "canister://field".to_owned(),
+                credential_ref: None,
+                max_blob_bytes: 1_048_576,
+                source_record: "field-provider".to_owned(),
+                source_version: 1,
+            },
+            "provider-key-1".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("controller configures storage provider");
+    assert_eq!(provider.provider_id, "provider-1");
+    assert_eq!(
+        query::<ApiResult<Vec<kokonut_evidence::StorageProviderConfig>>>(
+            &pic,
+            field,
+            owner,
+            "field_list_storage_providers",
+            encode_args((None::<String>, Some(10u16))).unwrap(),
+        )
+        .expect("controller lists storage providers"),
+        vec![provider.clone()]
+    );
+    let manifest = BlobManifest {
+        blob_id: "blob-1".to_owned(),
+        plaintext_digest: HASH_A.to_owned(),
+        ciphertext_digest: HASH_B.to_owned(),
+        manifest_root: HASH_A.to_owned(),
+        chunk_size: 128,
+        chunk_count: 1,
+        total_bytes: 128,
+        chunk_digests: vec![HASH_A.to_owned()],
+        encryption: EncryptionMetadata {
+            algorithm: EncryptionAlgorithm::Aes256Gcm,
+            key_ref: "key-1".to_owned(),
+            nonce: "nonce-1".to_owned(),
+            aad_digest: HASH_B.to_owned(),
+        },
+        created_at_ns: 1,
+    };
+    let evidence_input = EvidenceRecordInput {
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        provider_id: "provider-1".to_owned(),
+        evidence_ref: "evidence-1".to_owned(),
+        source_record: "field-source".to_owned(),
+        source_version: 1,
+        manifest,
+        retention: RetentionPolicy {
+            retain_until_ns: None,
+            jurisdiction: None,
+            legal_hold: true,
+            reason: "legal hold".to_owned(),
+        },
+    };
+    let evidence = update::<ApiResult<EvidenceRecordEnvelope>>(
+        &pic,
+        field,
+        member,
+        "field_create_evidence",
+        encode_args((evidence_input.clone(), "evidence-key-1".to_owned())).unwrap(),
+    )
+    .expect("member records evidence manifest");
+    assert_eq!(evidence.evidence.created_by, member.to_text());
+    assert_eq!(
+        update::<ApiResult<EvidenceRecordEnvelope>>(
+            &pic,
+            field,
+            member,
+            "field_create_evidence",
+            encode_args((evidence_input.clone(), "evidence-key-1".to_owned())).unwrap(),
+        )
+        .expect("evidence replay"),
+        evidence
+    );
+    assert_eq!(
+        update::<ApiResult<EvidenceRecordEnvelope>>(
+            &pic,
+            field,
+            member,
+            "field_get_evidence",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                "evidence-1".to_owned()
+            ))
+            .unwrap(),
+        )
+        .expect("member reads evidence"),
+        evidence
+    );
+    assert_eq!(
+        update::<ApiResult<Vec<EvidenceRecordEnvelope>>>(
+            &pic,
+            field,
+            member,
+            "field_list_evidence",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                None::<String>,
+                Some(10u16)
+            ))
+            .unwrap(),
+        )
+        .expect("member lists evidence"),
+        vec![evidence.clone()]
+    );
+    assert_eq!(
+        update::<ApiResult<PruneDecision>>(
+            &pic,
+            field,
+            member,
+            "field_evidence_prune_decision",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                "evidence-1".to_owned()
+            ))
+            .unwrap(),
+        )
+        .expect("legal hold blocks pruning"),
+        PruneDecision::BlockedLegalHold
+    );
+
+    let _: CoreMembership = update::<Result<CoreMembership, CoreError>>(
+        &pic,
+        core,
+        owner,
+        "revoke_membership",
+        encode_args((
+            organization.id.clone(),
+            member,
+            "field-evidence-revoke-1".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner revokes member");
+    assert!(matches!(
+        update::<ApiResult<EvidenceRecordEnvelope>>(
+            &pic,
+            field,
+            member,
+            "field_create_evidence",
+            encode_args((evidence_input.clone(), "evidence-key-1".to_owned())).unwrap(),
+        ),
+        Err(FieldCanisterError::NotFound)
+    ));
+    add_member(
+        &pic,
+        core,
+        owner,
+        &organization.id,
+        member,
+        "field-evidence-readd-1",
+    );
+    assert_eq!(
+        update::<ApiResult<EvidenceRecordEnvelope>>(
+            &pic,
+            field,
+            member,
+            "field_create_evidence",
+            encode_args((evidence_input.clone(), "evidence-key-1".to_owned())).unwrap(),
+        )
+        .expect("re-authorized member replays evidence"),
+        evidence
+    );
 }

@@ -47,6 +47,35 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Principal,
     'Err' : FieldCanisterError,
   });
+  const StorageProviderKind = IDL.Variant({
+    'ExternalContentAddressed' : IDL.Null,
+    'CanisterStable' : IDL.Null,
+    'EncryptedObjectStore' : IDL.Null,
+  });
+  const StorageProviderInput = IDL.Record({
+    'max_blob_bytes' : IDL.Nat64,
+    'kind' : StorageProviderKind,
+    'credential_ref' : IDL.Opt(IDL.Text),
+    'provider_id' : IDL.Text,
+    'source_version' : IDL.Nat32,
+    'enabled' : IDL.Bool,
+    'endpoint_ref' : IDL.Text,
+    'source_record' : IDL.Text,
+  });
+  const StorageProviderConfig = IDL.Record({
+    'max_blob_bytes' : IDL.Nat64,
+    'kind' : StorageProviderKind,
+    'credential_ref' : IDL.Opt(IDL.Text),
+    'provider_id' : IDL.Text,
+    'source_version' : IDL.Nat32,
+    'enabled' : IDL.Bool,
+    'endpoint_ref' : IDL.Text,
+    'source_record' : IDL.Text,
+  });
+  const ResultStorageProvider = IDL.Variant({
+    'Ok' : StorageProviderConfig,
+    'Err' : FieldCanisterError,
+  });
   const ConsentInput = IDL.Record({
     'location_id' : IDL.Text,
     'consent_id' : IDL.Text,
@@ -78,6 +107,69 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultConsent = IDL.Variant({
     'Ok' : ConsentRecord,
+    'Err' : FieldCanisterError,
+  });
+  const RetentionPolicy = IDL.Record({
+    'legal_hold' : IDL.Bool,
+    'jurisdiction' : IDL.Opt(IDL.Text),
+    'retain_until_ns' : IDL.Opt(IDL.Nat64),
+    'reason' : IDL.Text,
+  });
+  const EncryptionAlgorithm = IDL.Variant({ 'Aes256Gcm' : IDL.Null });
+  const EncryptionMetadata = IDL.Record({
+    'algorithm' : EncryptionAlgorithm,
+    'aad_digest' : IDL.Text,
+    'nonce' : IDL.Text,
+    'key_ref' : IDL.Text,
+  });
+  const BlobManifest = IDL.Record({
+    'blob_id' : IDL.Text,
+    'total_bytes' : IDL.Nat64,
+    'encryption' : EncryptionMetadata,
+    'chunk_digests' : IDL.Vec(IDL.Text),
+    'created_at_ns' : IDL.Nat64,
+    'manifest_root' : IDL.Text,
+    'chunk_count' : IDL.Nat32,
+    'ciphertext_digest' : IDL.Text,
+    'plaintext_digest' : IDL.Text,
+    'chunk_size' : IDL.Nat32,
+  });
+  const EvidenceRecordInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_ref' : IDL.Text,
+    'provider_id' : IDL.Text,
+    'retention' : RetentionPolicy,
+    'source_version' : IDL.Nat32,
+    'organization_id' : IDL.Text,
+    'manifest' : BlobManifest,
+    'source_record' : IDL.Text,
+  });
+  const EvidenceRecord = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_ref' : IDL.Text,
+    'retention' : RetentionPolicy,
+    'created_by' : IDL.Text,
+    'source_version' : IDL.Nat32,
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'manifest' : BlobManifest,
+    'source_record' : IDL.Text,
+  });
+  const EvidenceRecordEnvelope = IDL.Record({
+    'provider_id' : IDL.Text,
+    'evidence' : EvidenceRecord,
+  });
+  const ResultEvidence = IDL.Variant({
+    'Ok' : EvidenceRecordEnvelope,
+    'Err' : FieldCanisterError,
+  });
+  const PruneDecision = IDL.Variant({
+    'BlockedRetention' : IDL.Null,
+    'BlockedLegalHold' : IDL.Null,
+    'Eligible' : IDL.Null,
+  });
+  const ResultPruneDecision = IDL.Variant({
+    'Ok' : PruneDecision,
     'Err' : FieldCanisterError,
   });
   const FieldAuditEntry = IDL.Record({
@@ -120,6 +212,14 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultDeviceList = IDL.Variant({
     'Ok' : IDL.Vec(DeviceRegistration),
+    'Err' : FieldCanisterError,
+  });
+  const ResultEvidenceList = IDL.Variant({
+    'Ok' : IDL.Vec(EvidenceRecordEnvelope),
+    'Err' : FieldCanisterError,
+  });
+  const ResultStorageProviderList = IDL.Variant({
+    'Ok' : IDL.Vec(StorageProviderConfig),
     'Err' : FieldCanisterError,
   });
   const SyncStatus = IDL.Variant({
@@ -179,16 +279,41 @@ export const idlFactory = ({ IDL }) => {
         [ResultPrincipal],
         [],
       ),
+    'field_configure_storage_provider' : IDL.Func(
+        [StorageProviderInput, IDL.Text],
+        [ResultStorageProvider],
+        [],
+      ),
     'field_core_canister' : IDL.Func([], [ResultPrincipal], ['query']),
     'field_create_consent' : IDL.Func(
         [ConsentInput, IDL.Text],
         [ResultConsent],
         [],
       ),
+    'field_create_evidence' : IDL.Func(
+        [EvidenceRecordInput, IDL.Text],
+        [ResultEvidence],
+        [],
+      ),
+    'field_evidence_prune_decision' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text],
+        [ResultPruneDecision],
+        [],
+      ),
     'field_get_device' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultDevice],
         [],
+      ),
+    'field_get_evidence' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text],
+        [ResultEvidence],
+        [],
+      ),
+    'field_get_storage_provider' : IDL.Func(
+        [IDL.Text],
+        [ResultStorageProvider],
+        ['query'],
       ),
     'field_list_audit' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
@@ -209,6 +334,16 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultDeviceList],
         [],
+      ),
+    'field_list_evidence' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultEvidenceList],
+        [],
+      ),
+    'field_list_storage_providers' : IDL.Func(
+        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultStorageProviderList],
+        ['query'],
       ),
     'field_list_sync_receipts' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],

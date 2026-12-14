@@ -1,9 +1,11 @@
 # Evidence blob storage adapter (Phase 7 PR2)
 
-**Status:** pure `kokonut-evidence` manifest/adapter contracts + tests. **No
+**Status:** pure `kokonut-evidence` manifest/adapter contracts + tests, with
+manifest/provider-allowlist records integrated into `kokonut_field`. **No
 live storage provider, credentials, arbitrary URL, binary media, plaintext,
 private pilot data, automatic pruning, production, or retention policy
-acceptance.**
+acceptance.** The canister stores caller-supplied manifest commitments; it
+does not receive or verify ciphertext chunks.
 
 ## Scope
 

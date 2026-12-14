@@ -15,6 +15,9 @@ export function createKokonutFieldActor(
 export {
   ConsentStatus,
   DeviceStatus,
+  EncryptionAlgorithm,
+  PruneDecision,
+  StorageProviderKind,
   SyncStatus,
 } from "./generated/kokonut_field";
 export type {
@@ -24,11 +27,19 @@ export type {
   ConsentRevokeInput,
   DeviceActionInput,
   DeviceInput,
+  BlobManifest,
   DeviceRegistration,
+  EncryptionMetadata,
+  EvidenceRecord,
+  EvidenceRecordEnvelope,
+  EvidenceRecordInput,
   FieldAuditEntry,
   FieldAuditPage,
   FieldCanisterError,
   OfflineCapture,
+  RetentionPolicy,
+  StorageProviderConfig,
+  StorageProviderInput,
   SyncBatch,
   SyncReceipt,
 } from "./generated/kokonut_field";
