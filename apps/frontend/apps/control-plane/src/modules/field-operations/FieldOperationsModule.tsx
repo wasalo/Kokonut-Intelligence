@@ -2,12 +2,14 @@ import { Link, Route, Routes } from "react-router";
 import { VerticalShell, type NavigationItem } from "@kokonut/ui";
 import { FarmActivityListPage } from "./FarmActivityListPage";
 import { FieldCapturePage } from "./FieldCapturePage";
+import { FieldProtocolPage } from "./FieldProtocolPage";
 import "./app.css";
 
 const navigation: NavigationItem[] = [
   { to: "/field/", label: "Overview", end: true },
   { to: "/field/collector", label: "Field Collector" },
   { to: "/field/capture", label: "ICP field capture" },
+  { to: "/field/protocol", label: "Field protocol" },
   { to: "/field/records", label: "Farm records" },
   { to: "/field/supervision", label: "Device supervision" },
 ];
@@ -71,6 +73,10 @@ export function FieldOperationsModule() {
         <Route
           path="capture"
           element={<FieldCapturePage />}
+        />
+        <Route
+          path="protocol"
+          element={<FieldProtocolPage />}
         />
         <Route
           path="records"

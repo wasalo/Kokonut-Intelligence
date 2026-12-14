@@ -334,8 +334,9 @@ production.**
 canister for device registration/approval, participant consent, offline
 captures, deterministic sync receipts, evidence manifests/provider
 allowlists, and edge-ingestion receipts with core-delegated authorization,
-idempotency, audit, paging, and upgrade tests. **No observation writes,
-binary media, network listener, provider execution, frontend, or production.**
+idempotency, audit, paging, upgrade tests, and a typed `/field/protocol`
+device/consent/sync route. **No observation writes, binary media, network
+listener, provider execution, or production.**
 
 ## Analytics canister
 
@@ -419,7 +420,7 @@ Nothing claimed as production.
 
 **Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **392
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
-**204 tests**, typecheck, lint, and production build. Contract checks cover
+**216 tests**, typecheck, lint, and production build. Contract checks cover
 **185 core, 13 ops, 23 forms, 27 strategy, 16 analytics, and 24 field
 methods**. Rows below preserve historical slice evidence and are not current
 totals.

@@ -3,9 +3,10 @@
 **Status:** separate `kokonut_field` canister + device registration/approval/
 revocation + participant consent + offline captures + deterministic sync
 receipts + evidence manifests/provider allowlists + edge-ingestion receipts +
-core-delegated authorization + PocketIC tests. **No observation writes,
-binary media, network listener, persistent MQTT/WebSocket, provider execution,
-chain write, frontend, production, or autonomous agent.**
+core-delegated authorization + PocketIC tests + typed field protocol route.
+**No observation writes, binary media, network listener, persistent
+MQTT/WebSocket, provider execution, chain write, production, or autonomous
+agent.**
 
 ## Boundary and authority
 
@@ -77,6 +78,26 @@ append-only; no production state migration is claimed.
 - `field_list_audit(after_sequence, limit)`: controller-only audit.
 - `field_storage_state()`: record version bounds.
 
+## Control-plane route
+
+- `/field/protocol` is registered in Field Operations.
+- `VITE_KOKONUT_FIELD_CANISTER_ID` configures the field canister. The page
+  reuses the authenticated core agent; there is no second identity.
+- The page requests devices, lets another owner approve/revoke them, grants
+  and withdraws participant-scoped consent, queues capture metadata
+  (IDs/sequences/digests only), and syncs deterministic batches with a
+  persisted idempotency key. Accepted, duplicate, conflict, and rejected
+  receipts are rendered. A pending batch retries exactly.
+- The existing `/field/capture` encrypted queue remains the private-payload
+  path. The protocol page links to it; a user reconciles the core observation
+  id in the field capture metadata. There is no distributed transaction or
+  automatic authority switch.
+- Frontend evidence: field data-mapping/cursor/digest/idempotency tests,
+  rendered role/consent/receipt tests, and bigint-safe local queue round-trip;
+  full frontend typecheck, lint, **216 tests**, and production build. Orca
+  Internal Browser acceptance remains an aggregate Phase 7 gate; no screenshot
+  claim is made.
+
 ## Evidence
 
 - Manifest artifact: `kokonut_field` **1078.9 KiB < 4096 KiB**; raw
@@ -109,6 +130,7 @@ append-only; no production state migration is claimed.
   command.
 - No observation write to core, binary media, camera/GPS/sensor stream,
   persistent MQTT/WebSocket, network listener, device command, provider, chain
-  write, production deployment, or owner acceptance.
+  write, production deployment, or owner acceptance. The local protocol queue
+  stores metadata only; no private payload or plaintext secret is persisted.
 - No cross-canister atomicity claim. The browser/client must reconcile accepted
   field captures with core observations using stable idempotency keys.
