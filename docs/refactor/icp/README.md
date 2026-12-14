@@ -352,8 +352,10 @@ private source inference, provider, chain write, frontend, or production.**
 [Strategy canister](strategy-canister.md): separate `kokonut_strategy` canister
 for advisory Delphi studies, recommendations, minority reports, and strategy
 objectives with core-delegated authorization, independent review, idempotency,
-audit, paging, and upgrade tests. **No proposal execution, treasury action,
-external provider, chain write, frontend, or production.**
+audit, paging, upgrade tests, and typed `/governance/deliberation`,
+`/governance/recommendations`, and `/governance/objectives` routes. **No
+proposal execution, treasury action, external provider, chain write, or
+production.**
 
 ## Canister boundary measurements
 
@@ -418,7 +420,7 @@ Nothing claimed as production.
 
 **Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **394
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
-**180 tests**, typecheck, lint, and production build. Contract checks cover
+**193 tests**, typecheck, lint, and production build. Contract checks cover
 **185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, and 24 field
 methods**. Rows below preserve historical slice evidence and are not current
 totals.
