@@ -51,6 +51,32 @@ function candid_none<T>(): [] {
 function record_opt_to_undefined<T>(arg: T | null): T | undefined {
     return arg == null ? undefined : arg;
 }
+export interface BreakGlassInput {
+    request_id: string;
+    case_digest: string;
+    allowed_actions: Array<RecoveryAction>;
+    organization_id: string;
+    expires_at_ns: bigint;
+    policy_id: string;
+}
+export interface BreakGlassRecord {
+    request: BreakGlassRequest;
+    policy_id: string;
+}
+export interface BreakGlassRequest {
+    request_id: string;
+    status: RecoveryRequestStatus;
+    case_digest: string;
+    decided_at_ns?: bigint;
+    allowed_actions: Array<RecoveryAction>;
+    requested_by: Principal;
+    created_at_ns: bigint;
+    organization_id: string;
+    revoked_at_ns?: bigint;
+    expires_at_ns: bigint;
+    policy_id: string;
+    approvals: Array<Principal>;
+}
 export type CanisterError = {
     __kind__: "InvalidInput";
     InvalidInput: string;
@@ -70,6 +96,27 @@ export type CanisterError = {
     __kind__: "AnonymousCaller";
     AnonymousCaller: null;
 };
+export interface ControllerPolicy {
+    configured_by: Principal;
+    controllers: Array<Principal>;
+    threshold: number;
+    recovery_principal: Principal;
+    reason_digest: string;
+    configured_at_ns: bigint;
+    organization_id: string;
+    revoked_at_ns?: bigint;
+    expires_at_ns?: bigint;
+    policy_id: string;
+}
+export interface ControllerPolicyInput {
+    controllers: Array<Principal>;
+    threshold: number;
+    recovery_principal: Principal;
+    reason_digest: string;
+    organization_id: string;
+    expires_at_ns?: bigint;
+    policy_id: string;
+}
 export interface OpsAuditEntry {
     action: string;
     actor: Principal;
@@ -81,6 +128,32 @@ export interface OpsAuditPage {
     next_after_sequence?: bigint;
     scanned: number;
     entries: Array<OpsAuditEntry>;
+}
+export interface OwnershipTransferInput {
+    reason_digest: string;
+    transfer_id: string;
+    organization_id: string;
+    new_owner: Principal;
+    current_owner: Principal;
+    expires_at_ns: bigint;
+    policy_id: string;
+}
+export interface OwnershipTransferRecord {
+    request: OwnershipTransferRequest;
+    policy_id: string;
+}
+export interface OwnershipTransferRequest {
+    status: RecoveryRequestStatus;
+    decided_at_ns?: bigint;
+    reason_digest: string;
+    transfer_id: string;
+    requested_by: Principal;
+    created_at_ns: bigint;
+    organization_id: string;
+    new_owner: Principal;
+    current_owner: Principal;
+    expires_at_ns: bigint;
+    approvals: Array<Principal>;
 }
 export interface ResourceAlert {
     resource: ResourceKind;
@@ -100,9 +173,51 @@ export interface ResourceBudget {
     warning_basis_points: number;
     source_record: string;
 }
+export type ResultBreakGlass = {
+    __kind__: "Ok";
+    Ok: BreakGlassRecord;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
+export type ResultBreakGlassList = {
+    __kind__: "Ok";
+    Ok: Array<BreakGlassRecord>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
+export type ResultControllerPolicy = {
+    __kind__: "Ok";
+    Ok: ControllerPolicy;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
+export type ResultControllerPolicyList = {
+    __kind__: "Ok";
+    Ok: Array<ControllerPolicy>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
 export type ResultOpsAuditPage = {
     __kind__: "Ok";
     Ok: OpsAuditPage;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
+export type ResultOwnershipTransfer = {
+    __kind__: "Ok";
+    Ok: OwnershipTransferRecord;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+};
+export type ResultOwnershipTransferList = {
+    __kind__: "Ok";
+    Ok: Array<OwnershipTransferRecord>;
 } | {
     __kind__: "Err";
     Err: CanisterError;
@@ -196,6 +311,18 @@ export enum AlertLevel {
     Critical = "Critical",
     Warning = "Warning"
 }
+export enum RecoveryAction {
+    ReleaseEvidenceKey = "ReleaseEvidenceKey",
+    ReadEvidence = "ReadEvidence",
+    TransferOwnership = "TransferOwnership"
+}
+export enum RecoveryRequestStatus {
+    Approved = "Approved",
+    Rejected = "Rejected",
+    Executed = "Executed",
+    Requested = "Requested",
+    Revoked = "Revoked"
+}
 export enum ResourceKind {
     StorageBytes = "StorageBytes",
     Instructions = "Instructions",
@@ -208,203 +335,299 @@ export enum TopUpStatus {
     Requested = "Requested"
 }
 export interface kokonut_opsInterface {
+    ops_approve_break_glass(arg0: string, arg1: string): Promise<ResultBreakGlass>;
+    ops_approve_ownership_transfer(arg0: string, arg1: string): Promise<ResultOwnershipTransfer>;
     ops_approve_top_up(arg0: string, arg1: string): Promise<ResultTopUpRequest>;
     ops_configure_resource_budget(arg0: ResourceBudget, arg1: string): Promise<ResultResourceBudget>;
     ops_configure_top_up_policy(arg0: TopUpPolicy, arg1: string): Promise<ResultTopUpPolicy>;
+    ops_create_break_glass(arg0: BreakGlassInput, arg1: string): Promise<ResultBreakGlass>;
+    ops_create_controller_policy(arg0: ControllerPolicyInput, arg1: string): Promise<ResultControllerPolicy>;
+    ops_create_ownership_transfer(arg0: OwnershipTransferInput, arg1: string): Promise<ResultOwnershipTransfer>;
     ops_evaluate_resource_budget(arg0: string, arg1: bigint): Promise<ResultResourceAlert>;
+    ops_get_break_glass(arg0: string): Promise<ResultBreakGlass>;
+    ops_get_controller_policy(arg0: string): Promise<ResultControllerPolicy>;
+    ops_get_ownership_transfer(arg0: string): Promise<ResultOwnershipTransfer>;
     ops_get_top_up_policy(arg0: string): Promise<ResultTopUpPolicy>;
     ops_get_top_up_request(arg0: string): Promise<ResultTopUpRequest>;
     ops_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultOpsAuditPage>;
+    ops_list_break_glass(arg0: string | null, arg1: number | null): Promise<ResultBreakGlassList>;
+    ops_list_controller_policies(arg0: string | null, arg1: number | null): Promise<ResultControllerPolicyList>;
+    ops_list_ownership_transfers(arg0: string | null, arg1: number | null): Promise<ResultOwnershipTransferList>;
     ops_list_resource_budgets(arg0: string | null, arg1: number | null): Promise<ResultResourceBudgetList>;
     ops_list_top_up_policies(arg0: string | null, arg1: number | null): Promise<ResultTopUpPolicyList>;
     ops_list_top_up_requests(arg0: string | null, arg1: number | null): Promise<ResultTopUpRequestList>;
+    ops_reject_break_glass(arg0: string, arg1: string): Promise<ResultBreakGlass>;
+    ops_reject_ownership_transfer(arg0: string, arg1: string): Promise<ResultOwnershipTransfer>;
     ops_reject_top_up(arg0: string, arg1: string): Promise<ResultTopUpRequest>;
     ops_request_top_up(arg0: TopUpRequestInput, arg1: string): Promise<ResultTopUpRequest>;
+    ops_revoke_break_glass(arg0: string, arg1: string): Promise<ResultBreakGlass>;
+    ops_revoke_controller_policy(arg0: string, arg1: string): Promise<ResultControllerPolicy>;
     storage_state(): Promise<StorageState>;
 }
-import type { AlertLevel as _AlertLevel, CanisterError as _CanisterError, OpsAuditEntry as _OpsAuditEntry, OpsAuditPage as _OpsAuditPage, ResourceAlert as _ResourceAlert, ResourceBudget as _ResourceBudget, ResourceKind as _ResourceKind, ResultOpsAuditPage as _ResultOpsAuditPage, ResultResourceAlert as _ResultResourceAlert, ResultResourceBudget as _ResultResourceBudget, ResultResourceBudgetList as _ResultResourceBudgetList, ResultTopUpPolicy as _ResultTopUpPolicy, ResultTopUpPolicyList as _ResultTopUpPolicyList, ResultTopUpRequest as _ResultTopUpRequest, ResultTopUpRequestList as _ResultTopUpRequestList, TopUpPolicy as _TopUpPolicy, TopUpRequest as _TopUpRequest, TopUpRequestRecord as _TopUpRequestRecord, TopUpStatus as _TopUpStatus } from "./declarations/kokonut_ops.did";
+import type { AlertLevel as _AlertLevel, BreakGlassInput as _BreakGlassInput, BreakGlassRecord as _BreakGlassRecord, BreakGlassRequest as _BreakGlassRequest, CanisterError as _CanisterError, ControllerPolicy as _ControllerPolicy, ControllerPolicyInput as _ControllerPolicyInput, OpsAuditEntry as _OpsAuditEntry, OpsAuditPage as _OpsAuditPage, OwnershipTransferRecord as _OwnershipTransferRecord, OwnershipTransferRequest as _OwnershipTransferRequest, RecoveryAction as _RecoveryAction, RecoveryRequestStatus as _RecoveryRequestStatus, ResourceAlert as _ResourceAlert, ResourceBudget as _ResourceBudget, ResourceKind as _ResourceKind, ResultBreakGlass as _ResultBreakGlass, ResultBreakGlassList as _ResultBreakGlassList, ResultControllerPolicy as _ResultControllerPolicy, ResultControllerPolicyList as _ResultControllerPolicyList, ResultOpsAuditPage as _ResultOpsAuditPage, ResultOwnershipTransfer as _ResultOwnershipTransfer, ResultOwnershipTransferList as _ResultOwnershipTransferList, ResultResourceAlert as _ResultResourceAlert, ResultResourceBudget as _ResultResourceBudget, ResultResourceBudgetList as _ResultResourceBudgetList, ResultTopUpPolicy as _ResultTopUpPolicy, ResultTopUpPolicyList as _ResultTopUpPolicyList, ResultTopUpRequest as _ResultTopUpRequest, ResultTopUpRequestList as _ResultTopUpRequestList, TopUpPolicy as _TopUpPolicy, TopUpRequest as _TopUpRequest, TopUpRequestRecord as _TopUpRequestRecord, TopUpStatus as _TopUpStatus } from "./declarations/kokonut_ops.did";
 export class Kokonut_ops implements kokonut_opsInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
+    async ops_approve_break_glass(arg0: string, arg1: string): Promise<ResultBreakGlass> {
+        const result = await this.actor.ops_approve_break_glass(arg0, arg1);
+        return from_candid_ResultBreakGlass_n1(result);
+    }
+    async ops_approve_ownership_transfer(arg0: string, arg1: string): Promise<ResultOwnershipTransfer> {
+        const result = await this.actor.ops_approve_ownership_transfer(arg0, arg1);
+        return from_candid_ResultOwnershipTransfer_n13(result);
+    }
     async ops_approve_top_up(arg0: string, arg1: string): Promise<ResultTopUpRequest> {
         const result = await this.actor.ops_approve_top_up(arg0, arg1);
-        return from_candid_ResultTopUpRequest_n1(result);
+        return from_candid_ResultTopUpRequest_n19(result);
     }
     async ops_configure_resource_budget(arg0: ResourceBudget, arg1: string): Promise<ResultResourceBudget> {
-        const result = await this.actor.ops_configure_resource_budget(to_candid_ResourceBudget_n12(arg0), arg1);
-        return from_candid_ResultResourceBudget_n15(result);
+        const result = await this.actor.ops_configure_resource_budget(to_candid_ResourceBudget_n27(arg0), arg1);
+        return from_candid_ResultResourceBudget_n30(result);
     }
     async ops_configure_top_up_policy(arg0: TopUpPolicy, arg1: string): Promise<ResultTopUpPolicy> {
         const result = await this.actor.ops_configure_top_up_policy(arg0, arg1);
-        return from_candid_ResultTopUpPolicy_n20(result);
+        return from_candid_ResultTopUpPolicy_n35(result);
+    }
+    async ops_create_break_glass(arg0: BreakGlassInput, arg1: string): Promise<ResultBreakGlass> {
+        const result = await this.actor.ops_create_break_glass(to_candid_BreakGlassInput_n37(arg0), arg1);
+        return from_candid_ResultBreakGlass_n1(result);
+    }
+    async ops_create_controller_policy(arg0: ControllerPolicyInput, arg1: string): Promise<ResultControllerPolicy> {
+        const result = await this.actor.ops_create_controller_policy(to_candid_ControllerPolicyInput_n41(arg0), arg1);
+        return from_candid_ResultControllerPolicy_n43(result);
+    }
+    async ops_create_ownership_transfer(arg0: OwnershipTransferInput, arg1: string): Promise<ResultOwnershipTransfer> {
+        const result = await this.actor.ops_create_ownership_transfer(arg0, arg1);
+        return from_candid_ResultOwnershipTransfer_n13(result);
     }
     async ops_evaluate_resource_budget(arg0: string, arg1: bigint): Promise<ResultResourceAlert> {
         const result = await this.actor.ops_evaluate_resource_budget(arg0, arg1);
-        return from_candid_ResultResourceAlert_n22(result);
+        return from_candid_ResultResourceAlert_n47(result);
+    }
+    async ops_get_break_glass(arg0: string): Promise<ResultBreakGlass> {
+        const result = await this.actor.ops_get_break_glass(arg0);
+        return from_candid_ResultBreakGlass_n1(result);
+    }
+    async ops_get_controller_policy(arg0: string): Promise<ResultControllerPolicy> {
+        const result = await this.actor.ops_get_controller_policy(arg0);
+        return from_candid_ResultControllerPolicy_n43(result);
+    }
+    async ops_get_ownership_transfer(arg0: string): Promise<ResultOwnershipTransfer> {
+        const result = await this.actor.ops_get_ownership_transfer(arg0);
+        return from_candid_ResultOwnershipTransfer_n13(result);
     }
     async ops_get_top_up_policy(arg0: string): Promise<ResultTopUpPolicy> {
         const result = await this.actor.ops_get_top_up_policy(arg0);
-        return from_candid_ResultTopUpPolicy_n20(result);
+        return from_candid_ResultTopUpPolicy_n35(result);
     }
     async ops_get_top_up_request(arg0: string): Promise<ResultTopUpRequest> {
         const result = await this.actor.ops_get_top_up_request(arg0);
-        return from_candid_ResultTopUpRequest_n1(result);
+        return from_candid_ResultTopUpRequest_n19(result);
     }
     async ops_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultOpsAuditPage> {
-        const result = await this.actor.ops_list_audit(to_candid_opt_n27(arg0), to_candid_opt_n28(arg1));
-        return from_candid_ResultOpsAuditPage_n29(result);
+        const result = await this.actor.ops_list_audit(to_candid_opt_n52(arg0), to_candid_opt_n53(arg1));
+        return from_candid_ResultOpsAuditPage_n54(result);
+    }
+    async ops_list_break_glass(arg0: string | null, arg1: number | null): Promise<ResultBreakGlassList> {
+        const result = await this.actor.ops_list_break_glass(to_candid_opt_n58(arg0), to_candid_opt_n53(arg1));
+        return from_candid_ResultBreakGlassList_n59(result);
+    }
+    async ops_list_controller_policies(arg0: string | null, arg1: number | null): Promise<ResultControllerPolicyList> {
+        const result = await this.actor.ops_list_controller_policies(to_candid_opt_n58(arg0), to_candid_opt_n53(arg1));
+        return from_candid_ResultControllerPolicyList_n62(result);
+    }
+    async ops_list_ownership_transfers(arg0: string | null, arg1: number | null): Promise<ResultOwnershipTransferList> {
+        const result = await this.actor.ops_list_ownership_transfers(to_candid_opt_n58(arg0), to_candid_opt_n53(arg1));
+        return from_candid_ResultOwnershipTransferList_n65(result);
     }
     async ops_list_resource_budgets(arg0: string | null, arg1: number | null): Promise<ResultResourceBudgetList> {
-        const result = await this.actor.ops_list_resource_budgets(to_candid_opt_n33(arg0), to_candid_opt_n28(arg1));
-        return from_candid_ResultResourceBudgetList_n34(result);
+        const result = await this.actor.ops_list_resource_budgets(to_candid_opt_n58(arg0), to_candid_opt_n53(arg1));
+        return from_candid_ResultResourceBudgetList_n68(result);
     }
     async ops_list_top_up_policies(arg0: string | null, arg1: number | null): Promise<ResultTopUpPolicyList> {
-        const result = await this.actor.ops_list_top_up_policies(to_candid_opt_n33(arg0), to_candid_opt_n28(arg1));
-        return from_candid_ResultTopUpPolicyList_n37(result);
+        const result = await this.actor.ops_list_top_up_policies(to_candid_opt_n58(arg0), to_candid_opt_n53(arg1));
+        return from_candid_ResultTopUpPolicyList_n71(result);
     }
     async ops_list_top_up_requests(arg0: string | null, arg1: number | null): Promise<ResultTopUpRequestList> {
-        const result = await this.actor.ops_list_top_up_requests(to_candid_opt_n33(arg0), to_candid_opt_n28(arg1));
-        return from_candid_ResultTopUpRequestList_n39(result);
+        const result = await this.actor.ops_list_top_up_requests(to_candid_opt_n58(arg0), to_candid_opt_n53(arg1));
+        return from_candid_ResultTopUpRequestList_n73(result);
+    }
+    async ops_reject_break_glass(arg0: string, arg1: string): Promise<ResultBreakGlass> {
+        const result = await this.actor.ops_reject_break_glass(arg0, arg1);
+        return from_candid_ResultBreakGlass_n1(result);
+    }
+    async ops_reject_ownership_transfer(arg0: string, arg1: string): Promise<ResultOwnershipTransfer> {
+        const result = await this.actor.ops_reject_ownership_transfer(arg0, arg1);
+        return from_candid_ResultOwnershipTransfer_n13(result);
     }
     async ops_reject_top_up(arg0: string, arg1: string): Promise<ResultTopUpRequest> {
         const result = await this.actor.ops_reject_top_up(arg0, arg1);
-        return from_candid_ResultTopUpRequest_n1(result);
+        return from_candid_ResultTopUpRequest_n19(result);
     }
     async ops_request_top_up(arg0: TopUpRequestInput, arg1: string): Promise<ResultTopUpRequest> {
         const result = await this.actor.ops_request_top_up(arg0, arg1);
-        return from_candid_ResultTopUpRequest_n1(result);
+        return from_candid_ResultTopUpRequest_n19(result);
+    }
+    async ops_revoke_break_glass(arg0: string, arg1: string): Promise<ResultBreakGlass> {
+        const result = await this.actor.ops_revoke_break_glass(arg0, arg1);
+        return from_candid_ResultBreakGlass_n1(result);
+    }
+    async ops_revoke_controller_policy(arg0: string, arg1: string): Promise<ResultControllerPolicy> {
+        const result = await this.actor.ops_revoke_controller_policy(arg0, arg1);
+        return from_candid_ResultControllerPolicy_n43(result);
     }
     async storage_state(): Promise<StorageState> {
         const result = await this.actor.storage_state();
         return result;
     }
 }
-function from_candid_AlertLevel_n26(value: _AlertLevel): AlertLevel {
+function from_candid_AlertLevel_n51(value: _AlertLevel): AlertLevel {
     return "Ok" in value ? AlertLevel.Ok : "Critical" in value ? AlertLevel.Critical : "Warning" in value ? AlertLevel.Warning : value;
 }
-function from_candid_CanisterError_n10(value: _CanisterError): CanisterError {
-    return from_candid_variant_n11(value);
-}
-function from_candid_OpsAuditPage_n31(value: _OpsAuditPage): OpsAuditPage {
-    return from_candid_record_n32(value);
-}
-function from_candid_ResourceAlert_n24(value: _ResourceAlert): ResourceAlert {
-    return from_candid_record_n25(value);
-}
-function from_candid_ResourceBudget_n17(value: _ResourceBudget): ResourceBudget {
-    return from_candid_record_n18(value);
-}
-function from_candid_ResourceKind_n19(value: _ResourceKind): ResourceKind {
-    return "StorageBytes" in value ? ResourceKind.StorageBytes : "Instructions" in value ? ResourceKind.Instructions : "Cycles" in value ? ResourceKind.Cycles : "StablePages" in value ? ResourceKind.StablePages : value;
-}
-function from_candid_ResultOpsAuditPage_n29(value: _ResultOpsAuditPage): ResultOpsAuditPage {
-    return from_candid_variant_n30(value);
-}
-function from_candid_ResultResourceAlert_n22(value: _ResultResourceAlert): ResultResourceAlert {
-    return from_candid_variant_n23(value);
-}
-function from_candid_ResultResourceBudgetList_n34(value: _ResultResourceBudgetList): ResultResourceBudgetList {
-    return from_candid_variant_n35(value);
-}
-function from_candid_ResultResourceBudget_n15(value: _ResultResourceBudget): ResultResourceBudget {
-    return from_candid_variant_n16(value);
-}
-function from_candid_ResultTopUpPolicyList_n37(value: _ResultTopUpPolicyList): ResultTopUpPolicyList {
-    return from_candid_variant_n38(value);
-}
-function from_candid_ResultTopUpPolicy_n20(value: _ResultTopUpPolicy): ResultTopUpPolicy {
-    return from_candid_variant_n21(value);
-}
-function from_candid_ResultTopUpRequestList_n39(value: _ResultTopUpRequestList): ResultTopUpRequestList {
-    return from_candid_variant_n40(value);
-}
-function from_candid_ResultTopUpRequest_n1(value: _ResultTopUpRequest): ResultTopUpRequest {
-    return from_candid_variant_n2(value);
-}
-function from_candid_TopUpRequestRecord_n3(value: _TopUpRequestRecord): TopUpRequestRecord {
+function from_candid_BreakGlassRecord_n3(value: _BreakGlassRecord): BreakGlassRecord {
     return from_candid_record_n4(value);
 }
-function from_candid_TopUpRequest_n5(value: _TopUpRequest): TopUpRequest {
+function from_candid_BreakGlassRequest_n5(value: _BreakGlassRequest): BreakGlassRequest {
     return from_candid_record_n6(value);
 }
-function from_candid_TopUpStatus_n7(value: _TopUpStatus): TopUpStatus {
+function from_candid_CanisterError_n11(value: _CanisterError): CanisterError {
+    return from_candid_variant_n12(value);
+}
+function from_candid_ControllerPolicy_n45(value: _ControllerPolicy): ControllerPolicy {
+    return from_candid_record_n46(value);
+}
+function from_candid_OpsAuditPage_n56(value: _OpsAuditPage): OpsAuditPage {
+    return from_candid_record_n57(value);
+}
+function from_candid_OwnershipTransferRecord_n15(value: _OwnershipTransferRecord): OwnershipTransferRecord {
+    return from_candid_record_n16(value);
+}
+function from_candid_OwnershipTransferRequest_n17(value: _OwnershipTransferRequest): OwnershipTransferRequest {
+    return from_candid_record_n18(value);
+}
+function from_candid_RecoveryAction_n10(value: _RecoveryAction): RecoveryAction {
+    return "ReleaseEvidenceKey" in value ? RecoveryAction.ReleaseEvidenceKey : "ReadEvidence" in value ? RecoveryAction.ReadEvidence : "TransferOwnership" in value ? RecoveryAction.TransferOwnership : value;
+}
+function from_candid_RecoveryRequestStatus_n7(value: _RecoveryRequestStatus): RecoveryRequestStatus {
+    return "Approved" in value ? RecoveryRequestStatus.Approved : "Rejected" in value ? RecoveryRequestStatus.Rejected : "Executed" in value ? RecoveryRequestStatus.Executed : "Requested" in value ? RecoveryRequestStatus.Requested : "Revoked" in value ? RecoveryRequestStatus.Revoked : value;
+}
+function from_candid_ResourceAlert_n49(value: _ResourceAlert): ResourceAlert {
+    return from_candid_record_n50(value);
+}
+function from_candid_ResourceBudget_n32(value: _ResourceBudget): ResourceBudget {
+    return from_candid_record_n33(value);
+}
+function from_candid_ResourceKind_n34(value: _ResourceKind): ResourceKind {
+    return "StorageBytes" in value ? ResourceKind.StorageBytes : "Instructions" in value ? ResourceKind.Instructions : "Cycles" in value ? ResourceKind.Cycles : "StablePages" in value ? ResourceKind.StablePages : value;
+}
+function from_candid_ResultBreakGlassList_n59(value: _ResultBreakGlassList): ResultBreakGlassList {
+    return from_candid_variant_n60(value);
+}
+function from_candid_ResultBreakGlass_n1(value: _ResultBreakGlass): ResultBreakGlass {
+    return from_candid_variant_n2(value);
+}
+function from_candid_ResultControllerPolicyList_n62(value: _ResultControllerPolicyList): ResultControllerPolicyList {
+    return from_candid_variant_n63(value);
+}
+function from_candid_ResultControllerPolicy_n43(value: _ResultControllerPolicy): ResultControllerPolicy {
+    return from_candid_variant_n44(value);
+}
+function from_candid_ResultOpsAuditPage_n54(value: _ResultOpsAuditPage): ResultOpsAuditPage {
+    return from_candid_variant_n55(value);
+}
+function from_candid_ResultOwnershipTransferList_n65(value: _ResultOwnershipTransferList): ResultOwnershipTransferList {
+    return from_candid_variant_n66(value);
+}
+function from_candid_ResultOwnershipTransfer_n13(value: _ResultOwnershipTransfer): ResultOwnershipTransfer {
+    return from_candid_variant_n14(value);
+}
+function from_candid_ResultResourceAlert_n47(value: _ResultResourceAlert): ResultResourceAlert {
+    return from_candid_variant_n48(value);
+}
+function from_candid_ResultResourceBudgetList_n68(value: _ResultResourceBudgetList): ResultResourceBudgetList {
+    return from_candid_variant_n69(value);
+}
+function from_candid_ResultResourceBudget_n30(value: _ResultResourceBudget): ResultResourceBudget {
+    return from_candid_variant_n31(value);
+}
+function from_candid_ResultTopUpPolicyList_n71(value: _ResultTopUpPolicyList): ResultTopUpPolicyList {
+    return from_candid_variant_n72(value);
+}
+function from_candid_ResultTopUpPolicy_n35(value: _ResultTopUpPolicy): ResultTopUpPolicy {
+    return from_candid_variant_n36(value);
+}
+function from_candid_ResultTopUpRequestList_n73(value: _ResultTopUpRequestList): ResultTopUpRequestList {
+    return from_candid_variant_n74(value);
+}
+function from_candid_ResultTopUpRequest_n19(value: _ResultTopUpRequest): ResultTopUpRequest {
+    return from_candid_variant_n20(value);
+}
+function from_candid_TopUpRequestRecord_n21(value: _TopUpRequestRecord): TopUpRequestRecord {
+    return from_candid_record_n22(value);
+}
+function from_candid_TopUpRequest_n23(value: _TopUpRequest): TopUpRequest {
+    return from_candid_record_n24(value);
+}
+function from_candid_TopUpStatus_n25(value: _TopUpStatus): TopUpStatus {
     return "Approved" in value ? TopUpStatus.Approved : "Rejected" in value ? TopUpStatus.Rejected : "Requested" in value ? TopUpStatus.Requested : value;
+}
+function from_candid_opt_n26(value: [] | [string]): string | null {
+    return value.length === 0 ? null : value[0];
 }
 function from_candid_opt_n8(value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n9(value: [] | [string]): string | null {
-    return value.length === 0 ? null : value[0];
+function from_candid_record_n16(value: {
+    request: _OwnershipTransferRequest;
+    policy_id: string;
+}): {
+    request: OwnershipTransferRequest;
+    policy_id: string;
+} {
+    return {
+        request: from_candid_OwnershipTransferRequest_n17(value.request),
+        policy_id: value.policy_id
+    };
 }
 function from_candid_record_n18(value: {
-    resource: _ResourceKind;
-    source_version: number;
-    limit: bigint;
-    budget_id: string;
-    warning_basis_points: number;
-    source_record: string;
+    status: _RecoveryRequestStatus;
+    decided_at_ns: [] | [bigint];
+    reason_digest: string;
+    transfer_id: string;
+    requested_by: Principal;
+    created_at_ns: bigint;
+    organization_id: string;
+    new_owner: Principal;
+    current_owner: Principal;
+    expires_at_ns: bigint;
+    approvals: Array<Principal>;
 }): {
-    resource: ResourceKind;
-    source_version: number;
-    limit: bigint;
-    budget_id: string;
-    warning_basis_points: number;
-    source_record: string;
+    status: RecoveryRequestStatus;
+    decided_at_ns?: bigint;
+    reason_digest: string;
+    transfer_id: string;
+    requested_by: Principal;
+    created_at_ns: bigint;
+    organization_id: string;
+    new_owner: Principal;
+    current_owner: Principal;
+    expires_at_ns: bigint;
+    approvals: Array<Principal>;
 } {
     return {
-        resource: from_candid_ResourceKind_n19(value.resource),
-        source_version: value.source_version,
-        limit: value.limit,
-        budget_id: value.budget_id,
-        warning_basis_points: value.warning_basis_points,
-        source_record: value.source_record
+        status: from_candid_RecoveryRequestStatus_n7(value.status),
+        decided_at_ns: record_opt_to_undefined(from_candid_opt_n8(value.decided_at_ns)),
+        reason_digest: value.reason_digest,
+        transfer_id: value.transfer_id,
+        requested_by: value.requested_by,
+        created_at_ns: value.created_at_ns,
+        organization_id: value.organization_id,
+        new_owner: value.new_owner,
+        current_owner: value.current_owner,
+        expires_at_ns: value.expires_at_ns,
+        approvals: value.approvals
     };
 }
-function from_candid_record_n25(value: {
-    resource: _ResourceKind;
-    source_version: number;
-    level: _AlertLevel;
-    limit: bigint;
-    warning_threshold: bigint;
-    usage: bigint;
-    budget_id: string;
-    source_record: string;
-}): {
-    resource: ResourceKind;
-    source_version: number;
-    level: AlertLevel;
-    limit: bigint;
-    warning_threshold: bigint;
-    usage: bigint;
-    budget_id: string;
-    source_record: string;
-} {
-    return {
-        resource: from_candid_ResourceKind_n19(value.resource),
-        source_version: value.source_version,
-        level: from_candid_AlertLevel_n26(value.level),
-        limit: value.limit,
-        warning_threshold: value.warning_threshold,
-        usage: value.usage,
-        budget_id: value.budget_id,
-        source_record: value.source_record
-    };
-}
-function from_candid_record_n32(value: {
-    next_after_sequence: [] | [bigint];
-    scanned: number;
-    entries: Array<_OpsAuditEntry>;
-}): {
-    next_after_sequence?: bigint;
-    scanned: number;
-    entries: Array<OpsAuditEntry>;
-} {
-    return {
-        next_after_sequence: record_opt_to_undefined(from_candid_opt_n8(value.next_after_sequence)),
-        scanned: value.scanned,
-        entries: value.entries
-    };
-}
-function from_candid_record_n4(value: {
+function from_candid_record_n22(value: {
     request: _TopUpRequest;
     policy_id: string;
     policy: _TopUpPolicy;
@@ -414,12 +637,12 @@ function from_candid_record_n4(value: {
     policy: TopUpPolicy;
 } {
     return {
-        request: from_candid_TopUpRequest_n5(value.request),
+        request: from_candid_TopUpRequest_n23(value.request),
         policy_id: value.policy_id,
         policy: value.policy
     };
 }
-function from_candid_record_n6(value: {
+function from_candid_record_n24(value: {
     request_id: string;
     status: _TopUpStatus;
     decided_at_ns: [] | [bigint];
@@ -444,9 +667,9 @@ function from_candid_record_n6(value: {
 } {
     return {
         request_id: value.request_id,
-        status: from_candid_TopUpStatus_n7(value.status),
+        status: from_candid_TopUpStatus_n25(value.status),
         decided_at_ns: record_opt_to_undefined(from_candid_opt_n8(value.decided_at_ns)),
-        approved_by: record_opt_to_undefined(from_candid_opt_n9(value.approved_by)),
+        approved_by: record_opt_to_undefined(from_candid_opt_n26(value.approved_by)),
         requested_by: value.requested_by,
         canister: value.canister,
         requested_at_ns: value.requested_at_ns,
@@ -455,7 +678,166 @@ function from_candid_record_n6(value: {
         reason: value.reason
     };
 }
-function from_candid_variant_n11(value: {
+function from_candid_record_n33(value: {
+    resource: _ResourceKind;
+    source_version: number;
+    limit: bigint;
+    budget_id: string;
+    warning_basis_points: number;
+    source_record: string;
+}): {
+    resource: ResourceKind;
+    source_version: number;
+    limit: bigint;
+    budget_id: string;
+    warning_basis_points: number;
+    source_record: string;
+} {
+    return {
+        resource: from_candid_ResourceKind_n34(value.resource),
+        source_version: value.source_version,
+        limit: value.limit,
+        budget_id: value.budget_id,
+        warning_basis_points: value.warning_basis_points,
+        source_record: value.source_record
+    };
+}
+function from_candid_record_n4(value: {
+    request: _BreakGlassRequest;
+    policy_id: string;
+}): {
+    request: BreakGlassRequest;
+    policy_id: string;
+} {
+    return {
+        request: from_candid_BreakGlassRequest_n5(value.request),
+        policy_id: value.policy_id
+    };
+}
+function from_candid_record_n46(value: {
+    configured_by: Principal;
+    controllers: Array<Principal>;
+    threshold: number;
+    recovery_principal: Principal;
+    reason_digest: string;
+    configured_at_ns: bigint;
+    organization_id: string;
+    revoked_at_ns: [] | [bigint];
+    expires_at_ns: [] | [bigint];
+    policy_id: string;
+}): {
+    configured_by: Principal;
+    controllers: Array<Principal>;
+    threshold: number;
+    recovery_principal: Principal;
+    reason_digest: string;
+    configured_at_ns: bigint;
+    organization_id: string;
+    revoked_at_ns?: bigint;
+    expires_at_ns?: bigint;
+    policy_id: string;
+} {
+    return {
+        configured_by: value.configured_by,
+        controllers: value.controllers,
+        threshold: value.threshold,
+        recovery_principal: value.recovery_principal,
+        reason_digest: value.reason_digest,
+        configured_at_ns: value.configured_at_ns,
+        organization_id: value.organization_id,
+        revoked_at_ns: record_opt_to_undefined(from_candid_opt_n8(value.revoked_at_ns)),
+        expires_at_ns: record_opt_to_undefined(from_candid_opt_n8(value.expires_at_ns)),
+        policy_id: value.policy_id
+    };
+}
+function from_candid_record_n50(value: {
+    resource: _ResourceKind;
+    source_version: number;
+    level: _AlertLevel;
+    limit: bigint;
+    warning_threshold: bigint;
+    usage: bigint;
+    budget_id: string;
+    source_record: string;
+}): {
+    resource: ResourceKind;
+    source_version: number;
+    level: AlertLevel;
+    limit: bigint;
+    warning_threshold: bigint;
+    usage: bigint;
+    budget_id: string;
+    source_record: string;
+} {
+    return {
+        resource: from_candid_ResourceKind_n34(value.resource),
+        source_version: value.source_version,
+        level: from_candid_AlertLevel_n51(value.level),
+        limit: value.limit,
+        warning_threshold: value.warning_threshold,
+        usage: value.usage,
+        budget_id: value.budget_id,
+        source_record: value.source_record
+    };
+}
+function from_candid_record_n57(value: {
+    next_after_sequence: [] | [bigint];
+    scanned: number;
+    entries: Array<_OpsAuditEntry>;
+}): {
+    next_after_sequence?: bigint;
+    scanned: number;
+    entries: Array<OpsAuditEntry>;
+} {
+    return {
+        next_after_sequence: record_opt_to_undefined(from_candid_opt_n8(value.next_after_sequence)),
+        scanned: value.scanned,
+        entries: value.entries
+    };
+}
+function from_candid_record_n6(value: {
+    request_id: string;
+    status: _RecoveryRequestStatus;
+    case_digest: string;
+    decided_at_ns: [] | [bigint];
+    allowed_actions: Array<_RecoveryAction>;
+    requested_by: Principal;
+    created_at_ns: bigint;
+    organization_id: string;
+    revoked_at_ns: [] | [bigint];
+    expires_at_ns: bigint;
+    policy_id: string;
+    approvals: Array<Principal>;
+}): {
+    request_id: string;
+    status: RecoveryRequestStatus;
+    case_digest: string;
+    decided_at_ns?: bigint;
+    allowed_actions: Array<RecoveryAction>;
+    requested_by: Principal;
+    created_at_ns: bigint;
+    organization_id: string;
+    revoked_at_ns?: bigint;
+    expires_at_ns: bigint;
+    policy_id: string;
+    approvals: Array<Principal>;
+} {
+    return {
+        request_id: value.request_id,
+        status: from_candid_RecoveryRequestStatus_n7(value.status),
+        case_digest: value.case_digest,
+        decided_at_ns: record_opt_to_undefined(from_candid_opt_n8(value.decided_at_ns)),
+        allowed_actions: from_candid_vec_n9(value.allowed_actions),
+        requested_by: value.requested_by,
+        created_at_ns: value.created_at_ns,
+        organization_id: value.organization_id,
+        revoked_at_ns: record_opt_to_undefined(from_candid_opt_n8(value.revoked_at_ns)),
+        expires_at_ns: value.expires_at_ns,
+        policy_id: value.policy_id,
+        approvals: value.approvals
+    };
+}
+function from_candid_variant_n12(value: {
     InvalidInput: string;
 } | {
     NotFound: null;
@@ -506,26 +888,45 @@ function from_candid_variant_n11(value: {
         AnonymousCaller: value.AnonymousCaller
     } : value;
 }
-function from_candid_variant_n16(value: {
-    Ok: _ResourceBudget;
+function from_candid_variant_n14(value: {
+    Ok: _OwnershipTransferRecord;
 } | {
     Err: _CanisterError;
 }): {
     __kind__: "Ok";
-    Ok: ResourceBudget;
+    Ok: OwnershipTransferRecord;
 } | {
     __kind__: "Err";
     Err: CanisterError;
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ResourceBudget_n17(value.Ok)
+        Ok: from_candid_OwnershipTransferRecord_n15(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n10(value.Err)
+        Err: from_candid_CanisterError_n11(value.Err)
     } : value;
 }
 function from_candid_variant_n2(value: {
+    Ok: _BreakGlassRecord;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: BreakGlassRecord;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_BreakGlassRecord_n3(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n11(value.Err)
+    } : value;
+}
+function from_candid_variant_n20(value: {
     Ok: _TopUpRequestRecord;
 } | {
     Err: _CanisterError;
@@ -538,13 +939,32 @@ function from_candid_variant_n2(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_TopUpRequestRecord_n3(value.Ok)
+        Ok: from_candid_TopUpRequestRecord_n21(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n10(value.Err)
+        Err: from_candid_CanisterError_n11(value.Err)
     } : value;
 }
-function from_candid_variant_n21(value: {
+function from_candid_variant_n31(value: {
+    Ok: _ResourceBudget;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: ResourceBudget;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_ResourceBudget_n32(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n11(value.Err)
+    } : value;
+}
+function from_candid_variant_n36(value: {
     Ok: _TopUpPolicy;
 } | {
     Err: _CanisterError;
@@ -560,10 +980,29 @@ function from_candid_variant_n21(value: {
         Ok: value.Ok
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n10(value.Err)
+        Err: from_candid_CanisterError_n11(value.Err)
     } : value;
 }
-function from_candid_variant_n23(value: {
+function from_candid_variant_n44(value: {
+    Ok: _ControllerPolicy;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: ControllerPolicy;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_ControllerPolicy_n45(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n11(value.Err)
+    } : value;
+}
+function from_candid_variant_n48(value: {
     Ok: _ResourceAlert;
 } | {
     Err: _CanisterError;
@@ -576,13 +1015,13 @@ function from_candid_variant_n23(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ResourceAlert_n24(value.Ok)
+        Ok: from_candid_ResourceAlert_n49(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n10(value.Err)
+        Err: from_candid_CanisterError_n11(value.Err)
     } : value;
 }
-function from_candid_variant_n30(value: {
+function from_candid_variant_n55(value: {
     Ok: _OpsAuditPage;
 } | {
     Err: _CanisterError;
@@ -595,13 +1034,70 @@ function from_candid_variant_n30(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_OpsAuditPage_n31(value.Ok)
+        Ok: from_candid_OpsAuditPage_n56(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n10(value.Err)
+        Err: from_candid_CanisterError_n11(value.Err)
     } : value;
 }
-function from_candid_variant_n35(value: {
+function from_candid_variant_n60(value: {
+    Ok: Array<_BreakGlassRecord>;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<BreakGlassRecord>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n61(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n11(value.Err)
+    } : value;
+}
+function from_candid_variant_n63(value: {
+    Ok: Array<_ControllerPolicy>;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<ControllerPolicy>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n64(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n11(value.Err)
+    } : value;
+}
+function from_candid_variant_n66(value: {
+    Ok: Array<_OwnershipTransferRecord>;
+} | {
+    Err: _CanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<OwnershipTransferRecord>;
+} | {
+    __kind__: "Err";
+    Err: CanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n67(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CanisterError_n11(value.Err)
+    } : value;
+}
+function from_candid_variant_n69(value: {
     Ok: Array<_ResourceBudget>;
 } | {
     Err: _CanisterError;
@@ -614,13 +1110,13 @@ function from_candid_variant_n35(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n36(value.Ok)
+        Ok: from_candid_vec_n70(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n10(value.Err)
+        Err: from_candid_CanisterError_n11(value.Err)
     } : value;
 }
-function from_candid_variant_n38(value: {
+function from_candid_variant_n72(value: {
     Ok: Array<_TopUpPolicy>;
 } | {
     Err: _CanisterError;
@@ -636,10 +1132,10 @@ function from_candid_variant_n38(value: {
         Ok: value.Ok
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n10(value.Err)
+        Err: from_candid_CanisterError_n11(value.Err)
     } : value;
 }
-function from_candid_variant_n40(value: {
+function from_candid_variant_n74(value: {
     Ok: Array<_TopUpRequestRecord>;
 } | {
     Err: _CanisterError;
@@ -652,22 +1148,49 @@ function from_candid_variant_n40(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n41(value.Ok)
+        Ok: from_candid_vec_n75(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
-        Err: from_candid_CanisterError_n10(value.Err)
+        Err: from_candid_CanisterError_n11(value.Err)
     } : value;
 }
-function from_candid_vec_n36(value: Array<_ResourceBudget>): Array<ResourceBudget> {
-    return value.map((x)=>from_candid_ResourceBudget_n17(x));
+function from_candid_vec_n61(value: Array<_BreakGlassRecord>): Array<BreakGlassRecord> {
+    return value.map((x)=>from_candid_BreakGlassRecord_n3(x));
 }
-function from_candid_vec_n41(value: Array<_TopUpRequestRecord>): Array<TopUpRequestRecord> {
-    return value.map((x)=>from_candid_TopUpRequestRecord_n3(x));
+function from_candid_vec_n64(value: Array<_ControllerPolicy>): Array<ControllerPolicy> {
+    return value.map((x)=>from_candid_ControllerPolicy_n45(x));
 }
-function to_candid_ResourceBudget_n12(value: ResourceBudget): _ResourceBudget {
-    return to_candid_record_n13(value);
+function from_candid_vec_n67(value: Array<_OwnershipTransferRecord>): Array<OwnershipTransferRecord> {
+    return value.map((x)=>from_candid_OwnershipTransferRecord_n15(x));
 }
-function to_candid_ResourceKind_n14(value: ResourceKind): _ResourceKind {
+function from_candid_vec_n70(value: Array<_ResourceBudget>): Array<ResourceBudget> {
+    return value.map((x)=>from_candid_ResourceBudget_n32(x));
+}
+function from_candid_vec_n75(value: Array<_TopUpRequestRecord>): Array<TopUpRequestRecord> {
+    return value.map((x)=>from_candid_TopUpRequestRecord_n21(x));
+}
+function from_candid_vec_n9(value: Array<_RecoveryAction>): Array<RecoveryAction> {
+    return value.map((x)=>from_candid_RecoveryAction_n10(x));
+}
+function to_candid_BreakGlassInput_n37(value: BreakGlassInput): _BreakGlassInput {
+    return to_candid_record_n38(value);
+}
+function to_candid_ControllerPolicyInput_n41(value: ControllerPolicyInput): _ControllerPolicyInput {
+    return to_candid_record_n42(value);
+}
+function to_candid_RecoveryAction_n40(value: RecoveryAction): _RecoveryAction {
+    return value == RecoveryAction.ReleaseEvidenceKey ? {
+        ReleaseEvidenceKey: null
+    } : value == RecoveryAction.ReadEvidence ? {
+        ReadEvidence: null
+    } : value == RecoveryAction.TransferOwnership ? {
+        TransferOwnership: null
+    } : value;
+}
+function to_candid_ResourceBudget_n27(value: ResourceBudget): _ResourceBudget {
+    return to_candid_record_n28(value);
+}
+function to_candid_ResourceKind_n29(value: ResourceKind): _ResourceKind {
     return value == ResourceKind.StorageBytes ? {
         StorageBytes: null
     } : value == ResourceKind.Instructions ? {
@@ -678,16 +1201,16 @@ function to_candid_ResourceKind_n14(value: ResourceKind): _ResourceKind {
         StablePages: null
     } : value;
 }
-function to_candid_opt_n27(value: bigint | null): [] | [bigint] {
+function to_candid_opt_n52(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n28(value: number | null): [] | [number] {
+function to_candid_opt_n53(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n33(value: string | null): [] | [string] {
+function to_candid_opt_n58(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_record_n13(value: {
+function to_candid_record_n28(value: {
     resource: ResourceKind;
     source_version: number;
     limit: bigint;
@@ -703,13 +1226,67 @@ function to_candid_record_n13(value: {
     source_record: string;
 } {
     return {
-        resource: to_candid_ResourceKind_n14(value.resource),
+        resource: to_candid_ResourceKind_n29(value.resource),
         source_version: value.source_version,
         limit: value.limit,
         budget_id: value.budget_id,
         warning_basis_points: value.warning_basis_points,
         source_record: value.source_record
     };
+}
+function to_candid_record_n38(value: {
+    request_id: string;
+    case_digest: string;
+    allowed_actions: Array<RecoveryAction>;
+    organization_id: string;
+    expires_at_ns: bigint;
+    policy_id: string;
+}): {
+    request_id: string;
+    case_digest: string;
+    allowed_actions: Array<_RecoveryAction>;
+    organization_id: string;
+    expires_at_ns: bigint;
+    policy_id: string;
+} {
+    return {
+        request_id: value.request_id,
+        case_digest: value.case_digest,
+        allowed_actions: to_candid_vec_n39(value.allowed_actions),
+        organization_id: value.organization_id,
+        expires_at_ns: value.expires_at_ns,
+        policy_id: value.policy_id
+    };
+}
+function to_candid_record_n42(value: {
+    controllers: Array<Principal>;
+    threshold: number;
+    recovery_principal: Principal;
+    reason_digest: string;
+    organization_id: string;
+    expires_at_ns?: bigint;
+    policy_id: string;
+}): {
+    controllers: Array<Principal>;
+    threshold: number;
+    recovery_principal: Principal;
+    reason_digest: string;
+    organization_id: string;
+    expires_at_ns: [] | [bigint];
+    policy_id: string;
+} {
+    return {
+        controllers: value.controllers,
+        threshold: value.threshold,
+        recovery_principal: value.recovery_principal,
+        reason_digest: value.reason_digest,
+        organization_id: value.organization_id,
+        expires_at_ns: value.expires_at_ns ? candid_some(value.expires_at_ns) : candid_none(),
+        policy_id: value.policy_id
+    };
+}
+function to_candid_vec_n39(value: Array<RecoveryAction>): Array<_RecoveryAction> {
+    return value.map((x)=>to_candid_RecoveryAction_n40(x));
 }
 export interface CreateActorOptions {
     agent?: Agent;

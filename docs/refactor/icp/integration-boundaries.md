@@ -69,6 +69,13 @@ Further core additions must be treated as exceptional. If a later change
 exceeds **4096 KiB**, stop and propose a reviewed extraction before merging.
 Do not weaken the artifact gate or silently move core state.
 
+The integration canisters are measured independently:
+
+| Canister | Raw | Shrunk | Manifest | Headroom | Methods |
+|---|---:|---:|---:|---:|---:|
+| `kokonut_analytics` | 896.6 KiB | 824.9 KiB | **830.3 KiB** | **3265.7 KiB** | 16 |
+| `kokonut_ops` (recovery records) | 987.5 KiB | 909.3 KiB | **916.4 KiB** | **3179.6 KiB** | 28 |
+
 The existing Forms delegation (`configure_forms_canister` / `forms_authorize`,
 stable ID 58) remains unchanged. A later consolidation is allowed only as its
 own compatibility-reviewed PR.
@@ -102,7 +109,7 @@ in each canister PR.
 | `kokonut_analytics` | 0–6 | Core principal, projections, report snapshots, export manifests, idempotency receipts, audit events, audit counter |
 | `kokonut_field` | 0–8 | Core principal, devices, consent grants, captures, sync receipts, evidence records/manifests, idempotency receipts, audit events, audit counter |
 | `kokonut_import` | 0–7 | Core principal, plans/mappings, approvals, executions/reconciliation, tombstones, idempotency receipts, audit events, audit counter |
-| `kokonut_ops` | append 6+ | Recovery policies/requests, then reconciled read-only chain records; existing IDs 0–5 unchanged |
+| `kokonut_ops` | append 6+ | **6–8 controller recovery records implemented**; later reconciled read-only chain records; existing IDs 0–5 unchanged |
 | `kokonut_core` | append 59+ | Integration canister registry only if the measured generic delegation design fits |
 
 ## 5. Security and ownership matrix
