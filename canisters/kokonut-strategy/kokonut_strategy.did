@@ -1,0 +1,246 @@
+type StrategyError = variant {
+  AnonymousCaller;
+  InvalidInput : text;
+  NotFound;
+  AlreadyExists;
+  IdempotencyConflict;
+  StorageError;
+};
+type DelphiVariation = variant {
+  Classic;
+  Policy;
+  Argument;
+  Disaggregative;
+  RealTime;
+  FastTrack;
+};
+type DelphiFacilitatorType = variant { Agent; Human; Hybrid };
+type DelphiStudyStatus = variant { Draft; Open; Closed };
+type AdvisoryStatus = variant {
+  Draft;
+  Submitted;
+  Verified;
+  Published;
+  Rejected;
+};
+type StrategyObjectiveStatus = variant {
+  Draft;
+  Submitted;
+  Approved;
+  Active;
+  Completed;
+  Rejected;
+};
+type DelphiStudy = record {
+  study_key : text;
+  location_id : opt text;
+  title : text;
+  description : opt text;
+  variation : DelphiVariation;
+  facilitator_type : DelphiFacilitatorType;
+  status : DelphiStudyStatus;
+  created_by : text;
+  opened_at_ns : opt nat64;
+  closed_at_ns : opt nat64;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type DelphiRecommendation = record {
+  study_key : text;
+  recommendation_key : text;
+  title : text;
+  summary : text;
+  evidence_refs : vec text;
+  status : AdvisoryStatus;
+  created_by : text;
+  submitted_by : opt text;
+  reviewed_by : opt text;
+  review_reason : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type DelphiMinorityReport = record {
+  study_key : text;
+  report_key : text;
+  title : text;
+  position_summary : text;
+  rationale : text;
+  evidence_refs : vec text;
+  implications : opt text;
+  status : AdvisoryStatus;
+  created_by : text;
+  submitted_at_ns : opt nat64;
+  verified_by : opt text;
+  verified_at_ns : opt nat64;
+  verification_notes : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type StrategyObjective = record {
+  objective_key : text;
+  title : text;
+  description : opt text;
+  owner_role_key : opt text;
+  evidence_refs : vec text;
+  status : StrategyObjectiveStatus;
+  created_by : text;
+  submitted_by : opt text;
+  approved_by : opt text;
+  reviewed_by : opt text;
+  review_reason : opt text;
+  created_at_ns : nat64;
+  updated_at_ns : nat64;
+};
+type StudyInput = record {
+  organization_id : text;
+  location_id : text;
+  study_key : text;
+  title : text;
+  description : opt text;
+  variation : DelphiVariation;
+  facilitator_type : DelphiFacilitatorType;
+};
+type StudyRecord = record {
+  organization_id : text;
+  study : DelphiStudy;
+};
+type RecommendationInput = record {
+  organization_id : text;
+  study_key : text;
+  recommendation_key : text;
+  title : text;
+  summary : text;
+  evidence_refs : vec text;
+};
+type RecommendationRecord = record {
+  organization_id : text;
+  recommendation : DelphiRecommendation;
+};
+type MinorityReportInput = record {
+  organization_id : text;
+  study_key : text;
+  report_key : text;
+  title : text;
+  position_summary : text;
+  rationale : text;
+  evidence_refs : vec text;
+  implications : opt text;
+};
+type MinorityReportRecord = record {
+  organization_id : text;
+  report : DelphiMinorityReport;
+};
+type ObjectiveInput = record {
+  organization_id : text;
+  location_id : text;
+  objective_key : text;
+  title : text;
+  description : opt text;
+  owner_role_key : opt text;
+  evidence_refs : vec text;
+};
+type ObjectiveRecord = record {
+  organization_id : text;
+  location_id : text;
+  objective : StrategyObjective;
+};
+type StudyTransitionInput = record {
+  organization_id : text;
+  study_key : text;
+};
+type RecommendationKeyInput = record {
+  organization_id : text;
+  study_key : text;
+  recommendation_key : text;
+};
+type RecommendationReviewInput = record {
+  organization_id : text;
+  study_key : text;
+  recommendation_key : text;
+  reason : text;
+};
+type MinorityKeyInput = record {
+  organization_id : text;
+  study_key : text;
+  report_key : text;
+};
+type MinorityReviewInput = record {
+  organization_id : text;
+  study_key : text;
+  report_key : text;
+  notes : text;
+};
+type ObjectiveKeyInput = record {
+  organization_id : text;
+  objective_key : text;
+};
+type ObjectiveReviewInput = record {
+  organization_id : text;
+  objective_key : text;
+  reason : text;
+};
+type StrategyAuditEntry = record {
+  sequence : nat64;
+  actor : principal;
+  action : text;
+  subject_id : text;
+  occurred_at_ns : nat64;
+};
+type StrategyAuditPage = record {
+  entries : vec StrategyAuditEntry;
+  next_after_sequence : opt nat64;
+  scanned : nat32;
+};
+type StorageState = record {
+  first_supported_version : nat16;
+  current_record_version : nat16;
+};
+type ResultPrincipal = variant { Ok : principal; Err : StrategyError };
+type ResultStudy = variant { Ok : StudyRecord; Err : StrategyError };
+type ResultStudyList = variant { Ok : vec StudyRecord; Err : StrategyError };
+type ResultRecommendation = variant { Ok : RecommendationRecord; Err : StrategyError };
+type ResultRecommendationList = variant {
+  Ok : vec RecommendationRecord;
+  Err : StrategyError;
+};
+type ResultMinority = variant { Ok : MinorityReportRecord; Err : StrategyError };
+type ResultMinorityList = variant {
+  Ok : vec MinorityReportRecord;
+  Err : StrategyError;
+};
+type ResultObjective = variant { Ok : ObjectiveRecord; Err : StrategyError };
+type ResultObjectiveList = variant { Ok : vec ObjectiveRecord; Err : StrategyError };
+type ResultStrategyAuditPage = variant {
+  Ok : StrategyAuditPage;
+  Err : StrategyError;
+};
+
+service : {
+  strategy_configure_core_canister : (principal) -> (ResultPrincipal);
+  strategy_core_canister : () -> (ResultPrincipal) query;
+  strategy_storage_state : () -> (StorageState) query;
+  strategy_create_study : (StudyInput, text) -> (ResultStudy);
+  strategy_list_studies : (text, text, opt text, opt nat16) -> (ResultStudyList);
+  strategy_open_study : (StudyTransitionInput, text) -> (ResultStudy);
+  strategy_close_study : (StudyTransitionInput, text) -> (ResultStudy);
+  strategy_create_recommendation : (RecommendationInput, text) -> (ResultRecommendation);
+  strategy_list_recommendations : (text, text, opt text, opt nat16) -> (ResultRecommendationList);
+  strategy_submit_recommendation : (RecommendationKeyInput, text) -> (ResultRecommendation);
+  strategy_publish_recommendation : (RecommendationKeyInput, text) -> (ResultRecommendation);
+  strategy_verify_recommendation : (RecommendationReviewInput, text) -> (ResultRecommendation);
+  strategy_reject_recommendation : (RecommendationReviewInput, text) -> (ResultRecommendation);
+  strategy_rework_recommendation : (RecommendationReviewInput, text) -> (ResultRecommendation);
+  strategy_create_minority_report : (MinorityReportInput, text) -> (ResultMinority);
+  strategy_list_minority_reports : (text, text, opt text, opt nat16) -> (ResultMinorityList);
+  strategy_submit_minority_report : (MinorityKeyInput, text) -> (ResultMinority);
+  strategy_publish_minority_report : (MinorityKeyInput, text) -> (ResultMinority);
+  strategy_verify_minority_report : (MinorityReviewInput, text) -> (ResultMinority);
+  strategy_create_objective : (ObjectiveInput, text) -> (ResultObjective);
+  strategy_list_objectives : (text, text, opt text, opt nat16) -> (ResultObjectiveList);
+  strategy_submit_objective : (ObjectiveKeyInput, text) -> (ResultObjective);
+  strategy_activate_objective : (ObjectiveKeyInput, text) -> (ResultObjective);
+  strategy_complete_objective : (ObjectiveKeyInput, text) -> (ResultObjective);
+  strategy_approve_objective : (ObjectiveReviewInput, text) -> (ResultObjective);
+  strategy_reject_objective : (ObjectiveReviewInput, text) -> (ResultObjective);
+  strategy_list_audit : (opt nat64, opt nat16) -> (ResultStrategyAuditPage) query;
+}

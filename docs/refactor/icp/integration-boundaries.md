@@ -69,6 +69,12 @@ Further core additions must be treated as exceptional. If a later change
 exceeds **4096 KiB**, stop and propose a reviewed extraction before merging.
 Do not weaken the artifact gate or silently move core state.
 
+The first integration canister is also measured:
+
+| Canister | Raw | Shrunk | Manifest | Headroom | Methods |
+|---|---:|---:|---:|---:|---:|
+| `kokonut_strategy` | 1096.8 KiB | 1010.8 KiB | **1018.2 KiB** | **3077.8 KiB** | 27 |
+
 The existing Forms delegation (`configure_forms_canister` / `forms_authorize`,
 stable ID 58) remains unchanged. A later consolidation is allowed only as its
 own compatibility-reviewed PR.
@@ -98,7 +104,7 @@ in each canister PR.
 
 | Canister | Initial ID range | Planned records |
 |---|---|---|
-| `kokonut_strategy` | 0–5 | Core principal, studies, recommendations, idempotency receipts, audit events, audit counter |
+| `kokonut_strategy` | 0–7 | Core principal, studies, recommendations, minority reports, objectives, idempotency receipts, audit events, audit counter |
 | `kokonut_analytics` | 0–6 | Core principal, projections, report snapshots, export manifests, idempotency receipts, audit events, audit counter |
 | `kokonut_field` | 0–8 | Core principal, devices, consent grants, captures, sync receipts, evidence records/manifests, idempotency receipts, audit events, audit counter |
 | `kokonut_import` | 0–7 | Core principal, plans/mappings, approvals, executions/reconciliation, tombstones, idempotency receipts, audit events, audit counter |
