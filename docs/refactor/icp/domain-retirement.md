@@ -168,7 +168,7 @@ is:
 | Candidate import | Pure dry-run + in-memory execution; canister integration remains |
 | Evidence blob/field/edge protocols | Pure contracts; canister + client integration remains |
 | Controller recovery records | Pure records + `kokonut_ops` controller policies, break-glass, ownership-transfer records; frontend/owner procedure remains |
-| Chain operations | Pure read-first records; reconciliation with Phase 4 core chain state remains |
+| Chain operations | Pure read-first records + `kokonut_ops` chain configs/receipts/reorgs; client reconciliation with Phase 4 core state remains |
 
 The next work is:
 

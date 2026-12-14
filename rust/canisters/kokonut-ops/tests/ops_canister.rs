@@ -3,11 +3,13 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_chain_ops::{ChainFinality, ChainNetwork, ChainReadOperation};
 use kokonut_ops_canister::{
-    AlertLevel, BreakGlassInput, BreakGlassRecord, CanisterError as CoreError, ControllerPolicy,
-    ControllerPolicyInput, OpsAuditPage, OwnershipTransferInput, OwnershipTransferRecord,
-    RecoveryAction, RecoveryRequestStatus, ResourceAlert, ResourceBudget, ResourceKind,
-    TopUpPolicy, TopUpRequestInput, TopUpRequestRecord, TopUpStatus,
+    AlertLevel, BreakGlassInput, BreakGlassRecord, CanisterError as CoreError, ChainReadConfig,
+    ChainReadObservation, ChainReadObservationInput, ChainReorgInput, ChainReorgRecord,
+    ControllerPolicy, ControllerPolicyInput, OpsAuditPage, OwnershipTransferInput,
+    OwnershipTransferRecord, RecoveryAction, RecoveryRequestStatus, ResourceAlert, ResourceBudget,
+    ResourceKind, TopUpPolicy, TopUpRequestInput, TopUpRequestRecord, TopUpStatus,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -1080,5 +1082,248 @@ fn controller_recovery_records_are_threshold_gated_and_survive_upgrade() {
         )
         .expect("break-glass replay after upgrade"),
         approved
+    );
+}
+
+#[test]
+fn chain_observations_are_read_only_idempotent_and_survive_upgrade() {
+    const HASH_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const HASH_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let pic = new_pocket_ic();
+    let canister = install(&pic);
+    let current = pic.get_controllers(canister)[0];
+    let controller = user(b"ops-chain-controller");
+    pic.set_controllers(canister, Some(current), vec![controller])
+        .expect("the chain test needs a non-anonymous controller");
+    let outsider = user(b"ops-chain-outsider");
+
+    let config = ChainReadConfig {
+        config_id: "celo-read".to_owned(),
+        network: ChainNetwork::Celo,
+        chain_id: 42_220,
+        rpc_ref: "rpc-ref-celo".to_owned(),
+        finality_confirmations: 2,
+        enabled: true,
+        source_record: "chain-doc".to_owned(),
+        source_version: 1,
+    };
+    let created = update::<ApiResult<ChainReadConfig>>(
+        &pic,
+        canister,
+        controller,
+        "ops_configure_chain_read",
+        encode_args((config.clone(), "chain-config-key-1".to_owned())).unwrap(),
+    )
+    .expect("controller records a read-only chain config");
+    assert_eq!(created, config);
+    assert_eq!(
+        update::<ApiResult<ChainReadConfig>>(
+            &pic,
+            canister,
+            controller,
+            "ops_configure_chain_read",
+            encode_args((config.clone(), "chain-config-key-1".to_owned())).unwrap(),
+        )
+        .expect("config replay"),
+        config
+    );
+    let mut changed = config.clone();
+    changed.finality_confirmations = 3;
+    assert!(matches!(
+        update::<ApiResult<ChainReadConfig>>(
+            &pic,
+            canister,
+            controller,
+            "ops_configure_chain_read",
+            encode_args((changed, "chain-config-key-1".to_owned())).unwrap(),
+        ),
+        Err(CoreError::IdempotencyConflict)
+    ));
+    assert!(matches!(
+        update::<ApiResult<ChainReadConfig>>(
+            &pic,
+            canister,
+            outsider,
+            "ops_configure_chain_read",
+            encode_args((config.clone(), "chain-config-out".to_owned())).unwrap(),
+        ),
+        Err(CoreError::NotFound)
+    ));
+    assert_eq!(
+        query::<ApiResult<Vec<ChainReadConfig>>>(
+            &pic,
+            canister,
+            controller,
+            "ops_list_chain_reads",
+            encode_args((None::<String>, None::<u16>)).unwrap(),
+        )
+        .expect("controller lists chain configs"),
+        vec![config.clone()]
+    );
+
+    let input = ChainReadObservationInput {
+        config_id: "celo-read".to_owned(),
+        request_id: "read-1".to_owned(),
+        network: ChainNetwork::Celo,
+        operation: ChainReadOperation::ReadAttestation,
+        target: "attestation-uid".to_owned(),
+        block_number: Some(100),
+        idempotency_key: "read-idem-1".to_owned(),
+        source_record: "eas".to_owned(),
+        source_version: 1,
+        observed_block_number: 100,
+        block_hash: HASH_B.to_owned(),
+        state_root: Some(HASH_A.to_owned()),
+        confirmations: 2,
+        response_digest: HASH_A.to_owned(),
+    };
+    let observation = update::<ApiResult<ChainReadObservation>>(
+        &pic,
+        canister,
+        controller,
+        "ops_record_chain_receipt",
+        encode_args((input.clone(), "chain-receipt-key-1".to_owned())).unwrap(),
+    )
+    .expect("controller records a read receipt");
+    assert_eq!(observation.finality, ChainFinality::Finalized);
+    assert_eq!(observation.receipt.block_number, 100);
+    assert_eq!(
+        observation.receipt.observed_at_ns,
+        observation.recorded_at_ns
+    );
+    assert_eq!(
+        update::<ApiResult<ChainReadObservation>>(
+            &pic,
+            canister,
+            controller,
+            "ops_record_chain_receipt",
+            encode_args((input.clone(), "chain-receipt-key-1".to_owned())).unwrap(),
+        )
+        .expect("receipt replay"),
+        observation
+    );
+    let mut changed = input.clone();
+    changed.response_digest = HASH_B.to_owned();
+    assert!(matches!(
+        update::<ApiResult<ChainReadObservation>>(
+            &pic,
+            canister,
+            controller,
+            "ops_record_chain_receipt",
+            encode_args((changed, "chain-receipt-key-1".to_owned())).unwrap(),
+        ),
+        Err(CoreError::IdempotencyConflict)
+    ));
+    assert!(matches!(
+        update::<ApiResult<ChainReadObservation>>(
+            &pic,
+            canister,
+            controller,
+            "ops_record_chain_receipt",
+            encode_args((input.clone(), "chain-receipt-key-2".to_owned())).unwrap(),
+        ),
+        Err(CoreError::AlreadyExists)
+    ));
+    assert_eq!(
+        query::<ApiResult<Vec<ChainReadObservation>>>(
+            &pic,
+            canister,
+            controller,
+            "ops_list_chain_receipts",
+            encode_args((None::<String>, None::<u16>)).unwrap(),
+        )
+        .expect("controller lists receipts"),
+        vec![observation.clone()]
+    );
+
+    let reorg = ChainReorgInput {
+        network: ChainNetwork::Celo,
+        block_number: 100,
+        old_block_hash: HASH_A.to_owned(),
+        new_block_hash: HASH_B.to_owned(),
+        reason: "observed reorg".to_owned(),
+    };
+    let reorg_record = update::<ApiResult<ChainReorgRecord>>(
+        &pic,
+        canister,
+        controller,
+        "ops_record_chain_reorg",
+        encode_args((reorg.clone(), "chain-reorg-key-1".to_owned())).unwrap(),
+    )
+    .expect("controller records reorg");
+    assert_eq!(reorg_record.reorg.block_number, 100);
+    assert_eq!(
+        update::<ApiResult<ChainReorgRecord>>(
+            &pic,
+            canister,
+            controller,
+            "ops_record_chain_reorg",
+            encode_args((reorg.clone(), "chain-reorg-key-1".to_owned())).unwrap(),
+        )
+        .expect("reorg replay"),
+        reorg_record
+    );
+    let same_hash = ChainReorgInput {
+        new_block_hash: HASH_A.to_owned(),
+        ..reorg
+    };
+    assert!(matches!(
+        update::<ApiResult<ChainReorgRecord>>(
+            &pic,
+            canister,
+            controller,
+            "ops_record_chain_reorg",
+            encode_args((same_hash, "chain-reorg-bad-1".to_owned())).unwrap(),
+        ),
+        Err(CoreError::InvalidInput(_))
+    ));
+    assert_eq!(
+        query::<ApiResult<Vec<ChainReorgRecord>>>(
+            &pic,
+            canister,
+            controller,
+            "ops_list_chain_reorgs",
+            encode_args((None::<String>, None::<u16>)).unwrap(),
+        )
+        .expect("controller lists reorgs"),
+        vec![reorg_record.clone()]
+    );
+
+    let audit = audit(&pic, canister, controller);
+    for action in [
+        "ops_chain_config_recorded",
+        "ops_chain_receipt_recorded",
+        "ops_chain_reorg_recorded",
+    ] {
+        assert!(
+            audit.entries.iter().any(|entry| entry.action == action),
+            "missing audit action {action}"
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .expect("chain observations must survive upgrade");
+    assert_eq!(
+        query::<ApiResult<Vec<ChainReadObservation>>>(
+            &pic,
+            canister,
+            controller,
+            "ops_list_chain_receipts",
+            encode_args((None::<String>, None::<u16>)).unwrap(),
+        )
+        .expect("receipts survive upgrade"),
+        vec![observation]
+    );
+    assert_eq!(
+        update::<ApiResult<ChainReadObservation>>(
+            &pic,
+            canister,
+            controller,
+            "ops_record_chain_receipt",
+            encode_args((input, "chain-receipt-key-1".to_owned())).unwrap(),
+        )
+        .expect("receipt replay after upgrade")
+        .finality,
+        ChainFinality::Finalized
     );
 }
