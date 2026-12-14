@@ -301,7 +301,9 @@ live writes, production.**
 
 [Provider sandbox adapters](provider-sandbox.md): typed request descriptors,
 deterministic transport double, response verification, retry/human decisions.
-**No live provider, network, arbitrary URL/headers/credentials, production.**
+The measured core attachment exceeds the artifact budget; a separate
+`kokonut_provider` extraction is proposed and owner-gated. **No live provider,
+network, arbitrary URL/headers/credentials, production.**
 
 ## Controller custody and recovery
 
