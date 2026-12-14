@@ -15,6 +15,8 @@ export function createKokonutFieldActor(
 export {
   ConsentStatus,
   DeviceStatus,
+  EdgeProtocol,
+  EdgeReceiptStatus,
   EncryptionAlgorithm,
   PruneDecision,
   StorageProviderKind,
@@ -29,6 +31,8 @@ export type {
   DeviceInput,
   BlobManifest,
   DeviceRegistration,
+  EdgeEnvelope,
+  EdgeReceipt,
   EncryptionMetadata,
   EvidenceRecord,
   EvidenceRecordEnvelope,

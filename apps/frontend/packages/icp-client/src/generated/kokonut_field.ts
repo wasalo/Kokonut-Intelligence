@@ -115,6 +115,34 @@ export interface DeviceRegistration {
     revoked_at_ns?: bigint;
     approved_at_ns?: bigint;
 }
+export interface EdgeEnvelope {
+    protocol: EdgeProtocol;
+    location_id: string;
+    payload_id: string;
+    device_id: string;
+    source_version: number;
+    schema_version: number;
+    payload_bytes: number;
+    captured_at_ns: bigint;
+    organization_id: string;
+    payload_digest: string;
+    sequence: bigint;
+    source_record: string;
+}
+export interface EdgeReceipt {
+    event_key: string;
+    status: EdgeReceiptStatus;
+    payload_id: string;
+    receipt_id: string;
+    device_id: string;
+    source_version: number;
+    schema_version: number;
+    received_at_ns: bigint;
+    organization_id: string;
+    payload_digest: string;
+    sequence: bigint;
+    reason?: string;
+}
 export interface EncryptionMetadata {
     algorithm: EncryptionAlgorithm;
     aad_digest: string;
@@ -222,6 +250,20 @@ export type ResultDevice = {
 export type ResultDeviceList = {
     __kind__: "Ok";
     Ok: Array<DeviceRegistration>;
+} | {
+    __kind__: "Err";
+    Err: FieldCanisterError;
+};
+export type ResultEdgeReceipt = {
+    __kind__: "Ok";
+    Ok: EdgeReceipt;
+} | {
+    __kind__: "Err";
+    Err: FieldCanisterError;
+};
+export type ResultEdgeReceiptList = {
+    __kind__: "Ok";
+    Ok: Array<EdgeReceipt>;
 } | {
     __kind__: "Err";
     Err: FieldCanisterError;
@@ -342,6 +384,17 @@ export enum DeviceStatus {
     Revoked = "Revoked",
     Pending = "Pending"
 }
+export enum EdgeProtocol {
+    Mqtt = "Mqtt",
+    FileDrop = "FileDrop",
+    HttpJson = "HttpJson"
+}
+export enum EdgeReceiptStatus {
+    Duplicate = "Duplicate",
+    Rejected = "Rejected",
+    Accepted = "Accepted",
+    Conflict = "Conflict"
+}
 export enum EncryptionAlgorithm {
     Aes256Gcm = "Aes256Gcm"
 }
@@ -372,10 +425,12 @@ export interface kokonut_fieldInterface {
     field_get_device(arg0: string, arg1: string, arg2: string): Promise<ResultDevice>;
     field_get_evidence(arg0: string, arg1: string, arg2: string): Promise<ResultEvidence>;
     field_get_storage_provider(arg0: string): Promise<ResultStorageProvider>;
+    field_ingest_edge(arg0: EdgeEnvelope, arg1: string): Promise<ResultEdgeReceipt>;
     field_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultFieldAuditPage>;
     field_list_captures(arg0: string, arg1: string, arg2: string, arg3: string | null, arg4: number | null): Promise<ResultCaptureList>;
     field_list_consents(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultConsentList>;
     field_list_devices(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultDeviceList>;
+    field_list_edge_receipts(arg0: string, arg1: string, arg2: string, arg3: string | null, arg4: number | null): Promise<ResultEdgeReceiptList>;
     field_list_evidence(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultEvidenceList>;
     field_list_storage_providers(arg0: string | null, arg1: number | null): Promise<ResultStorageProviderList>;
     field_list_sync_receipts(arg0: string, arg1: string, arg2: string, arg3: bigint | null, arg4: number | null): Promise<ResultSyncReceiptList>;
@@ -385,7 +440,7 @@ export interface kokonut_fieldInterface {
     field_storage_state(): Promise<StorageState>;
     field_sync_batch(arg0: SyncBatch, arg1: string): Promise<ResultSyncReceiptList>;
 }
-import type { BlobManifest as _BlobManifest, ConsentGrant as _ConsentGrant, ConsentInput as _ConsentInput, ConsentRecord as _ConsentRecord, ConsentStatus as _ConsentStatus, DeviceRegistration as _DeviceRegistration, DeviceStatus as _DeviceStatus, EncryptionAlgorithm as _EncryptionAlgorithm, EncryptionMetadata as _EncryptionMetadata, EvidenceRecord as _EvidenceRecord, EvidenceRecordEnvelope as _EvidenceRecordEnvelope, EvidenceRecordInput as _EvidenceRecordInput, FieldAuditEntry as _FieldAuditEntry, FieldAuditPage as _FieldAuditPage, FieldCanisterError as _FieldCanisterError, OfflineCapture as _OfflineCapture, PruneDecision as _PruneDecision, ResultCaptureList as _ResultCaptureList, ResultConsent as _ResultConsent, ResultConsentList as _ResultConsentList, ResultDevice as _ResultDevice, ResultDeviceList as _ResultDeviceList, ResultEvidence as _ResultEvidence, ResultEvidenceList as _ResultEvidenceList, ResultFieldAuditPage as _ResultFieldAuditPage, ResultPrincipal as _ResultPrincipal, ResultPruneDecision as _ResultPruneDecision, ResultStorageProvider as _ResultStorageProvider, ResultStorageProviderList as _ResultStorageProviderList, ResultSyncReceiptList as _ResultSyncReceiptList, RetentionPolicy as _RetentionPolicy, StorageProviderConfig as _StorageProviderConfig, StorageProviderInput as _StorageProviderInput, StorageProviderKind as _StorageProviderKind, SyncReceipt as _SyncReceipt, SyncStatus as _SyncStatus } from "./declarations/kokonut_field.did";
+import type { BlobManifest as _BlobManifest, ConsentGrant as _ConsentGrant, ConsentInput as _ConsentInput, ConsentRecord as _ConsentRecord, ConsentStatus as _ConsentStatus, DeviceRegistration as _DeviceRegistration, DeviceStatus as _DeviceStatus, EdgeEnvelope as _EdgeEnvelope, EdgeProtocol as _EdgeProtocol, EdgeReceipt as _EdgeReceipt, EdgeReceiptStatus as _EdgeReceiptStatus, EncryptionAlgorithm as _EncryptionAlgorithm, EncryptionMetadata as _EncryptionMetadata, EvidenceRecord as _EvidenceRecord, EvidenceRecordEnvelope as _EvidenceRecordEnvelope, EvidenceRecordInput as _EvidenceRecordInput, FieldAuditEntry as _FieldAuditEntry, FieldAuditPage as _FieldAuditPage, FieldCanisterError as _FieldCanisterError, OfflineCapture as _OfflineCapture, PruneDecision as _PruneDecision, ResultCaptureList as _ResultCaptureList, ResultConsent as _ResultConsent, ResultConsentList as _ResultConsentList, ResultDevice as _ResultDevice, ResultDeviceList as _ResultDeviceList, ResultEdgeReceipt as _ResultEdgeReceipt, ResultEdgeReceiptList as _ResultEdgeReceiptList, ResultEvidence as _ResultEvidence, ResultEvidenceList as _ResultEvidenceList, ResultFieldAuditPage as _ResultFieldAuditPage, ResultPrincipal as _ResultPrincipal, ResultPruneDecision as _ResultPruneDecision, ResultStorageProvider as _ResultStorageProvider, ResultStorageProviderList as _ResultStorageProviderList, ResultSyncReceiptList as _ResultSyncReceiptList, RetentionPolicy as _RetentionPolicy, StorageProviderConfig as _StorageProviderConfig, StorageProviderInput as _StorageProviderInput, StorageProviderKind as _StorageProviderKind, SyncReceipt as _SyncReceipt, SyncStatus as _SyncStatus } from "./declarations/kokonut_field.did";
 export class Kokonut_field implements kokonut_fieldInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async field_approve_device(arg0: DeviceActionInput, arg1: string): Promise<ResultDevice> {
@@ -428,33 +483,41 @@ export class Kokonut_field implements kokonut_fieldInterface {
         const result = await this.actor.field_get_storage_provider(arg0);
         return from_candid_ResultStorageProvider_n15(result);
     }
+    async field_ingest_edge(arg0: EdgeEnvelope, arg1: string): Promise<ResultEdgeReceipt> {
+        const result = await this.actor.field_ingest_edge(to_candid_EdgeEnvelope_n54(arg0), arg1);
+        return from_candid_ResultEdgeReceipt_n57(result);
+    }
     async field_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultFieldAuditPage> {
-        const result = await this.actor.field_list_audit(to_candid_opt_n54(arg0), to_candid_opt_n55(arg1));
-        return from_candid_ResultFieldAuditPage_n56(result);
+        const result = await this.actor.field_list_audit(to_candid_opt_n62(arg0), to_candid_opt_n63(arg1));
+        return from_candid_ResultFieldAuditPage_n64(result);
     }
     async field_list_captures(arg0: string, arg1: string, arg2: string, arg3: string | null, arg4: number | null): Promise<ResultCaptureList> {
-        const result = await this.actor.field_list_captures(arg0, arg1, arg2, to_candid_opt_n60(arg3), to_candid_opt_n55(arg4));
-        return from_candid_ResultCaptureList_n61(result);
+        const result = await this.actor.field_list_captures(arg0, arg1, arg2, to_candid_opt_n68(arg3), to_candid_opt_n63(arg4));
+        return from_candid_ResultCaptureList_n69(result);
     }
     async field_list_consents(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultConsentList> {
-        const result = await this.actor.field_list_consents(arg0, arg1, to_candid_opt_n60(arg2), to_candid_opt_n55(arg3));
-        return from_candid_ResultConsentList_n63(result);
+        const result = await this.actor.field_list_consents(arg0, arg1, to_candid_opt_n68(arg2), to_candid_opt_n63(arg3));
+        return from_candid_ResultConsentList_n71(result);
     }
     async field_list_devices(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultDeviceList> {
-        const result = await this.actor.field_list_devices(arg0, arg1, to_candid_opt_n60(arg2), to_candid_opt_n55(arg3));
-        return from_candid_ResultDeviceList_n66(result);
+        const result = await this.actor.field_list_devices(arg0, arg1, to_candid_opt_n68(arg2), to_candid_opt_n63(arg3));
+        return from_candid_ResultDeviceList_n74(result);
+    }
+    async field_list_edge_receipts(arg0: string, arg1: string, arg2: string, arg3: string | null, arg4: number | null): Promise<ResultEdgeReceiptList> {
+        const result = await this.actor.field_list_edge_receipts(arg0, arg1, arg2, to_candid_opt_n68(arg3), to_candid_opt_n63(arg4));
+        return from_candid_ResultEdgeReceiptList_n77(result);
     }
     async field_list_evidence(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultEvidenceList> {
-        const result = await this.actor.field_list_evidence(arg0, arg1, to_candid_opt_n60(arg2), to_candid_opt_n55(arg3));
-        return from_candid_ResultEvidenceList_n69(result);
+        const result = await this.actor.field_list_evidence(arg0, arg1, to_candid_opt_n68(arg2), to_candid_opt_n63(arg3));
+        return from_candid_ResultEvidenceList_n80(result);
     }
     async field_list_storage_providers(arg0: string | null, arg1: number | null): Promise<ResultStorageProviderList> {
-        const result = await this.actor.field_list_storage_providers(to_candid_opt_n60(arg0), to_candid_opt_n55(arg1));
-        return from_candid_ResultStorageProviderList_n72(result);
+        const result = await this.actor.field_list_storage_providers(to_candid_opt_n68(arg0), to_candid_opt_n63(arg1));
+        return from_candid_ResultStorageProviderList_n83(result);
     }
     async field_list_sync_receipts(arg0: string, arg1: string, arg2: string, arg3: bigint | null, arg4: number | null): Promise<ResultSyncReceiptList> {
-        const result = await this.actor.field_list_sync_receipts(arg0, arg1, arg2, to_candid_opt_n54(arg3), to_candid_opt_n55(arg4));
-        return from_candid_ResultSyncReceiptList_n75(result);
+        const result = await this.actor.field_list_sync_receipts(arg0, arg1, arg2, to_candid_opt_n62(arg3), to_candid_opt_n63(arg4));
+        return from_candid_ResultSyncReceiptList_n86(result);
     }
     async field_register_device(arg0: DeviceInput, arg1: string): Promise<ResultDevice> {
         const result = await this.actor.field_register_device(arg0, arg1);
@@ -474,7 +537,7 @@ export class Kokonut_field implements kokonut_fieldInterface {
     }
     async field_sync_batch(arg0: SyncBatch, arg1: string): Promise<ResultSyncReceiptList> {
         const result = await this.actor.field_sync_batch(arg0, arg1);
-        return from_candid_ResultSyncReceiptList_n75(result);
+        return from_candid_ResultSyncReceiptList_n86(result);
     }
 }
 function from_candid_BlobManifest_n46(value: _BlobManifest): BlobManifest {
@@ -495,6 +558,12 @@ function from_candid_DeviceRegistration_n3(value: _DeviceRegistration): DeviceRe
 function from_candid_DeviceStatus_n5(value: _DeviceStatus): DeviceStatus {
     return "Active" in value ? DeviceStatus.Active : "Revoked" in value ? DeviceStatus.Revoked : "Pending" in value ? DeviceStatus.Pending : value;
 }
+function from_candid_EdgeReceiptStatus_n61(value: _EdgeReceiptStatus): EdgeReceiptStatus {
+    return "Duplicate" in value ? EdgeReceiptStatus.Duplicate : "Rejected" in value ? EdgeReceiptStatus.Rejected : "Accepted" in value ? EdgeReceiptStatus.Accepted : "Conflict" in value ? EdgeReceiptStatus.Conflict : value;
+}
+function from_candid_EdgeReceipt_n59(value: _EdgeReceipt): EdgeReceipt {
+    return from_candid_record_n60(value);
+}
 function from_candid_EncryptionAlgorithm_n50(value: _EncryptionAlgorithm): EncryptionAlgorithm {
     return "Aes256Gcm" in value ? EncryptionAlgorithm.Aes256Gcm : value;
 }
@@ -507,8 +576,8 @@ function from_candid_EvidenceRecordEnvelope_n40(value: _EvidenceRecordEnvelope):
 function from_candid_EvidenceRecord_n42(value: _EvidenceRecord): EvidenceRecord {
     return from_candid_record_n43(value);
 }
-function from_candid_FieldAuditPage_n58(value: _FieldAuditPage): FieldAuditPage {
-    return from_candid_record_n59(value);
+function from_candid_FieldAuditPage_n66(value: _FieldAuditPage): FieldAuditPage {
+    return from_candid_record_n67(value);
 }
 function from_candid_FieldCanisterError_n8(value: _FieldCanisterError): FieldCanisterError {
     return from_candid_variant_n9(value);
@@ -516,29 +585,35 @@ function from_candid_FieldCanisterError_n8(value: _FieldCanisterError): FieldCan
 function from_candid_PruneDecision_n53(value: _PruneDecision): PruneDecision {
     return "BlockedRetention" in value ? PruneDecision.BlockedRetention : "BlockedLegalHold" in value ? PruneDecision.BlockedLegalHold : "Eligible" in value ? PruneDecision.Eligible : value;
 }
-function from_candid_ResultCaptureList_n61(value: _ResultCaptureList): ResultCaptureList {
-    return from_candid_variant_n62(value);
+function from_candid_ResultCaptureList_n69(value: _ResultCaptureList): ResultCaptureList {
+    return from_candid_variant_n70(value);
 }
-function from_candid_ResultConsentList_n63(value: _ResultConsentList): ResultConsentList {
-    return from_candid_variant_n64(value);
+function from_candid_ResultConsentList_n71(value: _ResultConsentList): ResultConsentList {
+    return from_candid_variant_n72(value);
 }
 function from_candid_ResultConsent_n22(value: _ResultConsent): ResultConsent {
     return from_candid_variant_n23(value);
 }
-function from_candid_ResultDeviceList_n66(value: _ResultDeviceList): ResultDeviceList {
-    return from_candid_variant_n67(value);
+function from_candid_ResultDeviceList_n74(value: _ResultDeviceList): ResultDeviceList {
+    return from_candid_variant_n75(value);
 }
 function from_candid_ResultDevice_n1(value: _ResultDevice): ResultDevice {
     return from_candid_variant_n2(value);
 }
-function from_candid_ResultEvidenceList_n69(value: _ResultEvidenceList): ResultEvidenceList {
-    return from_candid_variant_n70(value);
+function from_candid_ResultEdgeReceiptList_n77(value: _ResultEdgeReceiptList): ResultEdgeReceiptList {
+    return from_candid_variant_n78(value);
+}
+function from_candid_ResultEdgeReceipt_n57(value: _ResultEdgeReceipt): ResultEdgeReceipt {
+    return from_candid_variant_n58(value);
+}
+function from_candid_ResultEvidenceList_n80(value: _ResultEvidenceList): ResultEvidenceList {
+    return from_candid_variant_n81(value);
 }
 function from_candid_ResultEvidence_n38(value: _ResultEvidence): ResultEvidence {
     return from_candid_variant_n39(value);
 }
-function from_candid_ResultFieldAuditPage_n56(value: _ResultFieldAuditPage): ResultFieldAuditPage {
-    return from_candid_variant_n57(value);
+function from_candid_ResultFieldAuditPage_n64(value: _ResultFieldAuditPage): ResultFieldAuditPage {
+    return from_candid_variant_n65(value);
 }
 function from_candid_ResultPrincipal_n10(value: _ResultPrincipal): ResultPrincipal {
     return from_candid_variant_n11(value);
@@ -546,14 +621,14 @@ function from_candid_ResultPrincipal_n10(value: _ResultPrincipal): ResultPrincip
 function from_candid_ResultPruneDecision_n51(value: _ResultPruneDecision): ResultPruneDecision {
     return from_candid_variant_n52(value);
 }
-function from_candid_ResultStorageProviderList_n72(value: _ResultStorageProviderList): ResultStorageProviderList {
-    return from_candid_variant_n73(value);
+function from_candid_ResultStorageProviderList_n83(value: _ResultStorageProviderList): ResultStorageProviderList {
+    return from_candid_variant_n84(value);
 }
 function from_candid_ResultStorageProvider_n15(value: _ResultStorageProvider): ResultStorageProvider {
     return from_candid_variant_n16(value);
 }
-function from_candid_ResultSyncReceiptList_n75(value: _ResultSyncReceiptList): ResultSyncReceiptList {
-    return from_candid_variant_n76(value);
+function from_candid_ResultSyncReceiptList_n86(value: _ResultSyncReceiptList): ResultSyncReceiptList {
+    return from_candid_variant_n87(value);
 }
 function from_candid_RetentionPolicy_n44(value: _RetentionPolicy): RetentionPolicy {
     return from_candid_record_n45(value);
@@ -564,10 +639,10 @@ function from_candid_StorageProviderConfig_n17(value: _StorageProviderConfig): S
 function from_candid_StorageProviderKind_n19(value: _StorageProviderKind): StorageProviderKind {
     return "ExternalContentAddressed" in value ? StorageProviderKind.ExternalContentAddressed : "CanisterStable" in value ? StorageProviderKind.CanisterStable : "EncryptedObjectStore" in value ? StorageProviderKind.EncryptedObjectStore : value;
 }
-function from_candid_SyncReceipt_n78(value: _SyncReceipt): SyncReceipt {
-    return from_candid_record_n79(value);
+function from_candid_SyncReceipt_n89(value: _SyncReceipt): SyncReceipt {
+    return from_candid_record_n90(value);
 }
-function from_candid_SyncStatus_n80(value: _SyncStatus): SyncStatus {
+function from_candid_SyncStatus_n91(value: _SyncStatus): SyncStatus {
     return "Duplicate" in value ? SyncStatus.Duplicate : "Rejected" in value ? SyncStatus.Rejected : "Accepted" in value ? SyncStatus.Accepted : "Conflict" in value ? SyncStatus.Conflict : value;
 }
 function from_candid_opt_n6(value: [] | [string]): string | null {
@@ -804,7 +879,49 @@ function from_candid_record_n49(value: {
         key_ref: value.key_ref
     };
 }
-function from_candid_record_n59(value: {
+function from_candid_record_n60(value: {
+    event_key: string;
+    status: _EdgeReceiptStatus;
+    payload_id: string;
+    receipt_id: string;
+    device_id: string;
+    source_version: number;
+    schema_version: number;
+    received_at_ns: bigint;
+    organization_id: string;
+    payload_digest: string;
+    sequence: bigint;
+    reason: [] | [string];
+}): {
+    event_key: string;
+    status: EdgeReceiptStatus;
+    payload_id: string;
+    receipt_id: string;
+    device_id: string;
+    source_version: number;
+    schema_version: number;
+    received_at_ns: bigint;
+    organization_id: string;
+    payload_digest: string;
+    sequence: bigint;
+    reason?: string;
+} {
+    return {
+        event_key: value.event_key,
+        status: from_candid_EdgeReceiptStatus_n61(value.status),
+        payload_id: value.payload_id,
+        receipt_id: value.receipt_id,
+        device_id: value.device_id,
+        source_version: value.source_version,
+        schema_version: value.schema_version,
+        received_at_ns: value.received_at_ns,
+        organization_id: value.organization_id,
+        payload_digest: value.payload_digest,
+        sequence: value.sequence,
+        reason: record_opt_to_undefined(from_candid_opt_n6(value.reason))
+    };
+}
+function from_candid_record_n67(value: {
     next_after_sequence: [] | [bigint];
     scanned: number;
     entries: Array<_FieldAuditEntry>;
@@ -819,7 +936,7 @@ function from_candid_record_n59(value: {
         entries: value.entries
     };
 }
-function from_candid_record_n79(value: {
+function from_candid_record_n90(value: {
     status: _SyncStatus;
     observation_id: string;
     receipt_id: string;
@@ -845,7 +962,7 @@ function from_candid_record_n79(value: {
     reason?: string;
 } {
     return {
-        status: from_candid_SyncStatus_n80(value.status),
+        status: from_candid_SyncStatus_n91(value.status),
         observation_id: value.observation_id,
         receipt_id: value.receipt_id,
         device_id: value.device_id,
@@ -972,7 +1089,26 @@ function from_candid_variant_n52(value: {
         Err: from_candid_FieldCanisterError_n8(value.Err)
     } : value;
 }
-function from_candid_variant_n57(value: {
+function from_candid_variant_n58(value: {
+    Ok: _EdgeReceipt;
+} | {
+    Err: _FieldCanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: EdgeReceipt;
+} | {
+    __kind__: "Err";
+    Err: FieldCanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_EdgeReceipt_n59(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FieldCanisterError_n8(value.Err)
+    } : value;
+}
+function from_candid_variant_n65(value: {
     Ok: _FieldAuditPage;
 } | {
     Err: _FieldCanisterError;
@@ -985,13 +1121,13 @@ function from_candid_variant_n57(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_FieldAuditPage_n58(value.Ok)
+        Ok: from_candid_FieldAuditPage_n66(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FieldCanisterError_n8(value.Err)
     } : value;
 }
-function from_candid_variant_n62(value: {
+function from_candid_variant_n70(value: {
     Ok: Array<_OfflineCapture>;
 } | {
     Err: _FieldCanisterError;
@@ -1010,7 +1146,7 @@ function from_candid_variant_n62(value: {
         Err: from_candid_FieldCanisterError_n8(value.Err)
     } : value;
 }
-function from_candid_variant_n64(value: {
+function from_candid_variant_n72(value: {
     Ok: Array<_ConsentRecord>;
 } | {
     Err: _FieldCanisterError;
@@ -1023,13 +1159,13 @@ function from_candid_variant_n64(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n65(value.Ok)
+        Ok: from_candid_vec_n73(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FieldCanisterError_n8(value.Err)
     } : value;
 }
-function from_candid_variant_n67(value: {
+function from_candid_variant_n75(value: {
     Ok: Array<_DeviceRegistration>;
 } | {
     Err: _FieldCanisterError;
@@ -1042,13 +1178,32 @@ function from_candid_variant_n67(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n68(value.Ok)
+        Ok: from_candid_vec_n76(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FieldCanisterError_n8(value.Err)
     } : value;
 }
-function from_candid_variant_n70(value: {
+function from_candid_variant_n78(value: {
+    Ok: Array<_EdgeReceipt>;
+} | {
+    Err: _FieldCanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<EdgeReceipt>;
+} | {
+    __kind__: "Err";
+    Err: FieldCanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_vec_n79(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_FieldCanisterError_n8(value.Err)
+    } : value;
+}
+function from_candid_variant_n81(value: {
     Ok: Array<_EvidenceRecordEnvelope>;
 } | {
     Err: _FieldCanisterError;
@@ -1061,13 +1216,13 @@ function from_candid_variant_n70(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n71(value.Ok)
+        Ok: from_candid_vec_n82(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FieldCanisterError_n8(value.Err)
     } : value;
 }
-function from_candid_variant_n73(value: {
+function from_candid_variant_n84(value: {
     Ok: Array<_StorageProviderConfig>;
 } | {
     Err: _FieldCanisterError;
@@ -1080,13 +1235,13 @@ function from_candid_variant_n73(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n74(value.Ok)
+        Ok: from_candid_vec_n85(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FieldCanisterError_n8(value.Err)
     } : value;
 }
-function from_candid_variant_n76(value: {
+function from_candid_variant_n87(value: {
     Ok: Array<_SyncReceipt>;
 } | {
     Err: _FieldCanisterError;
@@ -1099,7 +1254,7 @@ function from_candid_variant_n76(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n77(value.Ok)
+        Ok: from_candid_vec_n88(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_FieldCanisterError_n8(value.Err)
@@ -1156,26 +1311,41 @@ function from_candid_variant_n9(value: {
         AnonymousCaller: value.AnonymousCaller
     } : value;
 }
-function from_candid_vec_n65(value: Array<_ConsentRecord>): Array<ConsentRecord> {
+function from_candid_vec_n73(value: Array<_ConsentRecord>): Array<ConsentRecord> {
     return value.map((x)=>from_candid_ConsentRecord_n24(x));
 }
-function from_candid_vec_n68(value: Array<_DeviceRegistration>): Array<DeviceRegistration> {
+function from_candid_vec_n76(value: Array<_DeviceRegistration>): Array<DeviceRegistration> {
     return value.map((x)=>from_candid_DeviceRegistration_n3(x));
 }
-function from_candid_vec_n71(value: Array<_EvidenceRecordEnvelope>): Array<EvidenceRecordEnvelope> {
+function from_candid_vec_n79(value: Array<_EdgeReceipt>): Array<EdgeReceipt> {
+    return value.map((x)=>from_candid_EdgeReceipt_n59(x));
+}
+function from_candid_vec_n82(value: Array<_EvidenceRecordEnvelope>): Array<EvidenceRecordEnvelope> {
     return value.map((x)=>from_candid_EvidenceRecordEnvelope_n40(x));
 }
-function from_candid_vec_n74(value: Array<_StorageProviderConfig>): Array<StorageProviderConfig> {
+function from_candid_vec_n85(value: Array<_StorageProviderConfig>): Array<StorageProviderConfig> {
     return value.map((x)=>from_candid_StorageProviderConfig_n17(x));
 }
-function from_candid_vec_n77(value: Array<_SyncReceipt>): Array<SyncReceipt> {
-    return value.map((x)=>from_candid_SyncReceipt_n78(x));
+function from_candid_vec_n88(value: Array<_SyncReceipt>): Array<SyncReceipt> {
+    return value.map((x)=>from_candid_SyncReceipt_n89(x));
 }
 function to_candid_BlobManifest_n33(value: BlobManifest): _BlobManifest {
     return to_candid_record_n34(value);
 }
 function to_candid_ConsentInput_n20(value: ConsentInput): _ConsentInput {
     return to_candid_record_n21(value);
+}
+function to_candid_EdgeEnvelope_n54(value: EdgeEnvelope): _EdgeEnvelope {
+    return to_candid_record_n55(value);
+}
+function to_candid_EdgeProtocol_n56(value: EdgeProtocol): _EdgeProtocol {
+    return value == EdgeProtocol.Mqtt ? {
+        Mqtt: null
+    } : value == EdgeProtocol.FileDrop ? {
+        FileDrop: null
+    } : value == EdgeProtocol.HttpJson ? {
+        HttpJson: null
+    } : value;
 }
 function to_candid_EncryptionAlgorithm_n37(value: EncryptionAlgorithm): _EncryptionAlgorithm {
     return value == EncryptionAlgorithm.Aes256Gcm ? {
@@ -1203,13 +1373,13 @@ function to_candid_StorageProviderKind_n14(value: StorageProviderKind): _Storage
         EncryptedObjectStore: null
     } : value;
 }
-function to_candid_opt_n54(value: bigint | null): [] | [bigint] {
+function to_candid_opt_n62(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n55(value: number | null): [] | [number] {
+function to_candid_opt_n63(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n60(value: string | null): [] | [string] {
+function to_candid_opt_n68(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_record_n13(value: {
@@ -1369,6 +1539,48 @@ function to_candid_record_n36(value: {
         aad_digest: value.aad_digest,
         nonce: value.nonce,
         key_ref: value.key_ref
+    };
+}
+function to_candid_record_n55(value: {
+    protocol: EdgeProtocol;
+    location_id: string;
+    payload_id: string;
+    device_id: string;
+    source_version: number;
+    schema_version: number;
+    payload_bytes: number;
+    captured_at_ns: bigint;
+    organization_id: string;
+    payload_digest: string;
+    sequence: bigint;
+    source_record: string;
+}): {
+    protocol: _EdgeProtocol;
+    location_id: string;
+    payload_id: string;
+    device_id: string;
+    source_version: number;
+    schema_version: number;
+    payload_bytes: number;
+    captured_at_ns: bigint;
+    organization_id: string;
+    payload_digest: string;
+    sequence: bigint;
+    source_record: string;
+} {
+    return {
+        protocol: to_candid_EdgeProtocol_n56(value.protocol),
+        location_id: value.location_id,
+        payload_id: value.payload_id,
+        device_id: value.device_id,
+        source_version: value.source_version,
+        schema_version: value.schema_version,
+        payload_bytes: value.payload_bytes,
+        captured_at_ns: value.captured_at_ns,
+        organization_id: value.organization_id,
+        payload_digest: value.payload_digest,
+        sequence: value.sequence,
+        source_record: value.source_record
     };
 }
 export interface CreateActorOptions {

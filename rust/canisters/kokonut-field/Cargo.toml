@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 candid.workspace = true
 ic-cdk.workspace = true
 ic-stable-structures.workspace = true
+kokonut-edge = { path = "../../crates/kokonut-edge" }
 kokonut-evidence = { path = "../../crates/kokonut-evidence" }
 kokonut-field = { path = "../../crates/kokonut-field" }
 kokonut-identity = { path = "../../crates/kokonut-identity" }
