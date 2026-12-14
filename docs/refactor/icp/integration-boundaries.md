@@ -39,7 +39,7 @@ created only when its PR is ready; this document is not a deployment action.
 | Candidate import | **new `kokonut_import`** | Approval, dry-run, execution, and tombstone state are a high-risk migration boundary | Core-delegated requester/approver; independent approval; client-mediated target writes; no source connection |
 | Controller recovery records | existing `kokonut_ops` | Operational, controller-only records fit the extracted ops boundary | Controller-only threshold/expiry/revocation records; no controller/key execution |
 | Read-only chain observations | existing `kokonut_ops`, after reconciliation with Phase 4 core state | Keeps generic chain observations separate from the core attestation signer | Controller-only read allowlists/receipts; no signer, RPC, or writes |
-| Provider/outbox execution | **deferred to a measured PR** | Core owns the outbox but has 33.6 KiB headroom; a provider boundary must not invent cross-canister delivery semantics | Existing human/outbox gates; deterministic sandbox only |
+| Provider/outbox execution | **deferred to a measured PR** | Core owns the outbox but has 11.7 KiB headroom; a provider boundary must not invent cross-canister delivery semantics | Existing human/outbox gates; deterministic sandbox only |
 
 No canister-per-user, per-farm, or per-organization topology is proposed. No
 existing stable map is moved or renumbered by this document.
@@ -62,9 +62,9 @@ canister build:
 | Core artifact | Raw | Shrunk | Manifest | Headroom |
 |---|---:|---:|---:|---:|
 | Baseline (PR #225) | 4352.7 KiB | 4015.7 KiB | 4062.4 KiB | 33.6 KiB |
-| With generic delegation (185 methods) | 4376.3 KiB | 4037.1 KiB | **4084.0 KiB** | **12.0 KiB** |
+| With generic delegation + agent denial (185 methods) | 4376.6 KiB | 4037.3 KiB | **4084.3 KiB** | **11.7 KiB** |
 
-The generic design fits, but the remaining core headroom is now **12.0 KiB**.
+The generic design fits, but the remaining core headroom is now **11.7 KiB**.
 Further core additions must be treated as exceptional. If a later change
 exceeds **4096 KiB**, stop and propose a reviewed extraction before merging.
 Do not weaken the artifact gate or silently move core state.
@@ -126,7 +126,7 @@ Provider integration is not allowed to become an arbitrary HTTP bridge:
 
 1. The provider PR first measures the smallest core change that attaches the
    existing typed/sandbox adapter to `dispatch_workflow_outbox_once` and its
-   durable delivery state. With only **12.0 KiB** of core headroom after
+   durable delivery state. With only **11.7 KiB** of core headroom after
    generic delegation, a provider integration must not be assumed to fit.
 2. If the manifest stays within **4096 KiB**, core remains the outbox/provider
    boundary and no new canister is created.
