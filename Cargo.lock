@@ -1894,6 +1894,7 @@ dependencies = [
  "candid",
  "ic-cdk",
  "ic-stable-structures",
+ "kokonut-edge",
  "kokonut-evidence",
  "kokonut-field",
  "kokonut-identity",

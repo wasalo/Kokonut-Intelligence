@@ -235,6 +235,46 @@ type ResultPruneDecision = variant {
   Ok : PruneDecision;
   Err : FieldCanisterError;
 };
+type EdgeProtocol = variant { HttpJson; Mqtt; FileDrop };
+type EdgeEnvelope = record {
+  payload_id : text;
+  device_id : text;
+  organization_id : text;
+  location_id : text;
+  protocol : EdgeProtocol;
+  schema_version : nat32;
+  source_version : nat32;
+  sequence : nat64;
+  payload_digest : text;
+  payload_bytes : nat32;
+  captured_at_ns : nat64;
+  source_record : text;
+};
+type EdgeReceiptStatus = variant {
+  Accepted;
+  Duplicate;
+  Conflict;
+  Rejected;
+};
+type EdgeReceipt = record {
+  receipt_id : text;
+  event_key : text;
+  organization_id : text;
+  device_id : text;
+  payload_id : text;
+  payload_digest : text;
+  schema_version : nat32;
+  source_version : nat32;
+  sequence : nat64;
+  status : EdgeReceiptStatus;
+  reason : opt text;
+  received_at_ns : nat64;
+};
+type ResultEdgeReceipt = variant { Ok : EdgeReceipt; Err : FieldCanisterError };
+type ResultEdgeReceiptList = variant {
+  Ok : vec EdgeReceipt;
+  Err : FieldCanisterError;
+};
 
 service : {
   field_configure_core_canister : (principal) -> (ResultPrincipal);
@@ -258,5 +298,7 @@ service : {
   field_get_evidence : (text, text, text) -> (ResultEvidence);
   field_list_evidence : (text, text, opt text, opt nat16) -> (ResultEvidenceList);
   field_evidence_prune_decision : (text, text, text) -> (ResultPruneDecision);
+  field_ingest_edge : (EdgeEnvelope, text) -> (ResultEdgeReceipt);
+  field_list_edge_receipts : (text, text, text, opt text, opt nat16) -> (ResultEdgeReceiptList);
   field_list_audit : (opt nat64, opt nat16) -> (ResultFieldAuditPage) query;
 }

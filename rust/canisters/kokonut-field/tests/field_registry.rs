@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_edge::{EdgeEnvelope, EdgeProtocol, EdgeReceipt, EdgeReceiptStatus};
 use kokonut_evidence::{
     BlobManifest, EncryptionAlgorithm, EncryptionMetadata, PruneDecision, RetentionPolicy,
     StorageProviderKind,
@@ -897,4 +898,127 @@ fn field_devices_consent_and_sync_are_scoped_idempotent_and_survive_upgrade() {
         .expect("re-authorized member replays evidence"),
         evidence
     );
+
+    let _edge_device = update::<ApiResult<DeviceRegistration>>(
+        &pic,
+        field,
+        member,
+        "field_register_device",
+        encode_args((
+            device_input(&organization.id, &location.id, "device-edge"),
+            "device-edge-key-1".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("member registers edge device");
+    let edge_device = update::<ApiResult<DeviceRegistration>>(
+        &pic,
+        field,
+        owner,
+        "field_approve_device",
+        encode_args((
+            device_action(&organization.id, &location.id, "device-edge"),
+            "device-edge-approve-1".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner approves edge device");
+    assert_eq!(edge_device.status, DeviceStatus::Active);
+    let envelope = EdgeEnvelope {
+        payload_id: "payload-1".to_owned(),
+        device_id: "device-edge".to_owned(),
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        protocol: EdgeProtocol::HttpJson,
+        schema_version: 1,
+        source_version: 1,
+        sequence: 1,
+        payload_digest: HASH_A.to_owned(),
+        payload_bytes: 128,
+        captured_at_ns: u64::MAX,
+        source_record: "sensor".to_owned(),
+    };
+    let accepted = update::<ApiResult<EdgeReceipt>>(
+        &pic,
+        field,
+        member,
+        "field_ingest_edge",
+        encode_args((envelope.clone(), "edge-key-1".to_owned())).unwrap(),
+    )
+    .expect("member ingests edge envelope");
+    assert_eq!(accepted.status, EdgeReceiptStatus::Accepted);
+    assert_eq!(
+        update::<ApiResult<EdgeReceipt>>(
+            &pic,
+            field,
+            member,
+            "field_ingest_edge",
+            encode_args((envelope.clone(), "edge-key-1".to_owned())).unwrap(),
+        )
+        .expect("edge replay"),
+        accepted
+    );
+    let duplicate = update::<ApiResult<EdgeReceipt>>(
+        &pic,
+        field,
+        member,
+        "field_ingest_edge",
+        encode_args((envelope.clone(), "edge-key-duplicate".to_owned())).unwrap(),
+    )
+    .expect("same edge event is duplicate");
+    assert_eq!(duplicate.status, EdgeReceiptStatus::Duplicate);
+    let mut changed = envelope.clone();
+    changed.payload_digest = HASH_B.to_owned();
+    let conflict = update::<ApiResult<EdgeReceipt>>(
+        &pic,
+        field,
+        member,
+        "field_ingest_edge",
+        encode_args((changed, "edge-key-conflict".to_owned())).unwrap(),
+    )
+    .expect("changed edge payload conflicts");
+    assert_eq!(conflict.status, EdgeReceiptStatus::Conflict);
+    assert_eq!(
+        update::<ApiResult<Vec<EdgeReceipt>>>(
+            &pic,
+            field,
+            member,
+            "field_list_edge_receipts",
+            encode_args((
+                organization.id.clone(),
+                location.id.clone(),
+                "device-edge".to_owned(),
+                None::<String>,
+                Some(10u16)
+            ))
+            .unwrap(),
+        )
+        .expect("member lists edge receipts"),
+        vec![accepted.clone()]
+    );
+    let _ = update::<ApiResult<DeviceRegistration>>(
+        &pic,
+        field,
+        owner,
+        "field_revoke_device",
+        encode_args((
+            device_action(&organization.id, &location.id, "device-edge"),
+            "device-edge-revoke-1".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner revokes edge device");
+    let mut after_revocation = envelope.clone();
+    after_revocation.payload_id = "payload-2".to_owned();
+    after_revocation.sequence = 2;
+    assert!(matches!(
+        update::<ApiResult<EdgeReceipt>>(
+            &pic,
+            field,
+            member,
+            "field_ingest_edge",
+            encode_args((after_revocation, "edge-key-revoked".to_owned())).unwrap(),
+        ),
+        Err(FieldCanisterError::InvalidInput(_))
+    ));
 }

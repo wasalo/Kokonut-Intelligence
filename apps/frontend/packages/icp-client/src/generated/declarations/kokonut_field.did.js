@@ -172,6 +172,49 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : PruneDecision,
     'Err' : FieldCanisterError,
   });
+  const EdgeProtocol = IDL.Variant({
+    'Mqtt' : IDL.Null,
+    'FileDrop' : IDL.Null,
+    'HttpJson' : IDL.Null,
+  });
+  const EdgeEnvelope = IDL.Record({
+    'protocol' : EdgeProtocol,
+    'location_id' : IDL.Text,
+    'payload_id' : IDL.Text,
+    'device_id' : IDL.Text,
+    'source_version' : IDL.Nat32,
+    'schema_version' : IDL.Nat32,
+    'payload_bytes' : IDL.Nat32,
+    'captured_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'payload_digest' : IDL.Text,
+    'sequence' : IDL.Nat64,
+    'source_record' : IDL.Text,
+  });
+  const EdgeReceiptStatus = IDL.Variant({
+    'Duplicate' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Accepted' : IDL.Null,
+    'Conflict' : IDL.Null,
+  });
+  const EdgeReceipt = IDL.Record({
+    'event_key' : IDL.Text,
+    'status' : EdgeReceiptStatus,
+    'payload_id' : IDL.Text,
+    'receipt_id' : IDL.Text,
+    'device_id' : IDL.Text,
+    'source_version' : IDL.Nat32,
+    'schema_version' : IDL.Nat32,
+    'received_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+    'payload_digest' : IDL.Text,
+    'sequence' : IDL.Nat64,
+    'reason' : IDL.Opt(IDL.Text),
+  });
+  const ResultEdgeReceipt = IDL.Variant({
+    'Ok' : EdgeReceipt,
+    'Err' : FieldCanisterError,
+  });
   const FieldAuditEntry = IDL.Record({
     'action' : IDL.Text,
     'actor' : IDL.Principal,
@@ -212,6 +255,10 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultDeviceList = IDL.Variant({
     'Ok' : IDL.Vec(DeviceRegistration),
+    'Err' : FieldCanisterError,
+  });
+  const ResultEdgeReceiptList = IDL.Variant({
+    'Ok' : IDL.Vec(EdgeReceipt),
     'Err' : FieldCanisterError,
   });
   const ResultEvidenceList = IDL.Variant({
@@ -315,6 +362,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultStorageProvider],
         ['query'],
       ),
+    'field_ingest_edge' : IDL.Func(
+        [EdgeEnvelope, IDL.Text],
+        [ResultEdgeReceipt],
+        [],
+      ),
     'field_list_audit' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],
         [ResultFieldAuditPage],
@@ -333,6 +385,11 @@ export const idlFactory = ({ IDL }) => {
     'field_list_devices' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultDeviceList],
+        [],
+      ),
+    'field_list_edge_receipts' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultEdgeReceiptList],
         [],
       ),
     'field_list_evidence' : IDL.Func(

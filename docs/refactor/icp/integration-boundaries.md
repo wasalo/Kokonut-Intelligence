@@ -75,7 +75,7 @@ The integration canisters are measured independently:
 |---|---:|---:|---:|---:|---:|
 | `kokonut_strategy` | 1096.8 KiB | 1010.8 KiB | **1018.2 KiB** | **3077.8 KiB** | 27 |
 | `kokonut_analytics` | 896.6 KiB | 824.9 KiB | **830.3 KiB** | **3265.7 KiB** | 16 |
-| `kokonut_field` | 1092.0 KiB | 1006.2 KiB | **1013.4 KiB** | **3082.6 KiB** | 22 |
+| `kokonut_field` | 1161.7 KiB | 1070.6 KiB | **1078.9 KiB** | **3017.1 KiB** | 24 |
 
 The existing Forms delegation (`configure_forms_canister` / `forms_authorize`,
 stable ID 58) remains unchanged. A later consolidation is allowed only as its
@@ -108,7 +108,7 @@ in each canister PR.
 |---|---|---|
 | `kokonut_strategy` | 0–7 | Core principal, studies, recommendations, minority reports, objectives, idempotency receipts, audit events, audit counter |
 | `kokonut_analytics` | 0–6 | Core principal, projections, report snapshots, export manifests, idempotency receipts, audit events, audit counter |
-| `kokonut_field` | 0–11 | Core principal, devices, consent grants, captures, sync receipts, evidence records (5), idempotency receipts, audit events, audit counter, device sequence high-water marks, storage providers (10), reserved edge receipts (11) |
+| `kokonut_field` | 0–11 | Core principal, devices, consent grants, captures, sync receipts, evidence records (5), idempotency receipts, audit events, audit counter, device sequence high-water marks, storage providers (10), edge receipts (11) |
 | `kokonut_import` | 0–7 | Core principal, plans/mappings, approvals, executions/reconciliation, tombstones, idempotency receipts, audit events, audit counter |
 | `kokonut_ops` | append 6+ | Recovery policies/requests, then reconciled read-only chain records; existing IDs 0–5 unchanged |
 | `kokonut_core` | append 59+ | Integration canister registry only if the measured generic delegation design fits |

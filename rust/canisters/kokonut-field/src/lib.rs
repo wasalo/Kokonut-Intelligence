@@ -12,6 +12,7 @@ use ic_stable_structures::{
     storable::Bound,
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
+use kokonut_edge::{EdgeEnvelope, EdgeReceipt, EdgeReceiptStatus};
 use kokonut_evidence::{
     BlobManifest, EvidenceRecord, PruneDecision, RetentionPolicy, StorageProviderConfig,
     StorageProviderKind, MAX_BLOB_BYTES, MAX_CHUNKS,
@@ -40,7 +41,6 @@ mod memory_id {
     pub const AUDIT_COUNTER: u8 = 8;
     pub const DEVICE_SEQUENCE: u8 = 9;
     pub const STORAGE_PROVIDERS: u8 = 10;
-    #[allow(dead_code)]
     pub const EDGE_RECEIPTS: u8 = 11;
 }
 
@@ -232,6 +232,9 @@ thread_local! {
     static STORAGE_PROVIDERS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::STORAGE_PROVIDERS))))
     );
+    static EDGE_RECEIPTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::EDGE_RECEIPTS))))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -304,6 +307,10 @@ fn sync_key(organization_id: &str, device_id: &str, sequence: u64) -> String {
 
 fn evidence_key(organization_id: &str, evidence_ref: &str) -> String {
     format!("evidence:{organization_id}:{evidence_ref}")
+}
+
+fn edge_receipt_key(event_key: &str) -> String {
+    format!("edge:{event_key}")
 }
 
 fn provider_key(provider_id: &str) -> String {
@@ -1226,6 +1233,152 @@ async fn field_evidence_prune_decision(
         return Err(FieldCanisterError::NotFound);
     }
     Ok(envelope.evidence.retention.prune_decision(api::time()))
+}
+
+#[update]
+async fn field_ingest_edge(
+    envelope: EdgeEnvelope,
+    idempotency_key: String,
+) -> ApiResult<EdgeReceipt> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let envelope = envelope
+        .checked()
+        .map_err(|error| FieldCanisterError::InvalidInput(error.message()))?;
+    let organization_id = checked_id(&envelope.organization_id, "organization_id")?;
+    let location_id = checked_id(&envelope.location_id, "location_id")?;
+    let device_id = checked_id(&envelope.device_id, "device_id")?;
+    let device = load_device(&organization_id, &device_id)?;
+    if device.location_id != location_id {
+        return Err(FieldCanisterError::NotFound);
+    }
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let receipt_key = receipt_key("field_ingest_edge", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FieldReceipt<EdgeEnvelope, EdgeReceipt> = decode(&bytes.0)?;
+        if receipt.input != envelope {
+            return Err(FieldCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    if !device.is_active() {
+        return Err(FieldCanisterError::InvalidInput(
+            "edge device is not active".to_owned(),
+        ));
+    }
+    let event_key = envelope.event_key();
+    let storage_key = edge_receipt_key(&event_key);
+    if let Some(bytes) = EDGE_RECEIPTS.with(|receipts| receipts.borrow().get(&storage_key)) {
+        let existing: EdgeReceipt = decode(&bytes.0)?;
+        let mut result = existing.clone();
+        if existing.payload_digest == envelope.payload_digest {
+            result.status = EdgeReceiptStatus::Duplicate;
+        } else {
+            result.status = EdgeReceiptStatus::Conflict;
+            result.reason = Some("payload changed under stable event ID".to_owned());
+        }
+        let receipt = FieldReceipt {
+            input: envelope,
+            result: result.clone(),
+        };
+        let receipt_bytes = encode_record(&receipt)?;
+        IDEMPOTENCY_RECEIPTS.with(|receipts| {
+            receipts
+                .borrow_mut()
+                .insert(receipt_key, StableBytes(receipt_bytes));
+        });
+        return Ok(result);
+    }
+    let now = api::time();
+    let receipt = EdgeReceipt {
+        receipt_id: format!(
+            "{}:{}:{}",
+            envelope.organization_id, envelope.device_id, envelope.sequence
+        ),
+        event_key: event_key.clone(),
+        organization_id: envelope.organization_id.clone(),
+        device_id: envelope.device_id.clone(),
+        payload_id: envelope.payload_id.clone(),
+        payload_digest: envelope.payload_digest.clone(),
+        schema_version: envelope.schema_version,
+        source_version: envelope.source_version,
+        sequence: envelope.sequence,
+        status: EdgeReceiptStatus::Accepted,
+        reason: None,
+        received_at_ns: now,
+    };
+    let stored = FieldReceipt {
+        input: envelope,
+        result: receipt.clone(),
+    };
+    let bytes = encode_record(&receipt)?;
+    let receipt_bytes = encode_record(&stored)?;
+    EDGE_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(storage_key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "field_edge_ingested",
+        &format!("edge:{event_key}"),
+        now,
+    )?;
+    Ok(receipt)
+}
+
+#[update]
+async fn field_list_edge_receipts(
+    organization_id: String,
+    location_id: String,
+    device_id: String,
+    after_event_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<EdgeReceipt>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let device_id = checked_id(&device_id, "device_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_event_key
+        .map(|key| checked_id(&key, "after_event_key"))
+        .transpose()?
+        .map(|key| edge_receipt_key(&key));
+    let device = load_device(&organization_id, &device_id)?;
+    if device.location_id != location_id {
+        return Err(FieldCanisterError::NotFound);
+    }
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = "edge:".to_owned();
+    EDGE_RECEIPTS.with(|receipts| {
+        let receipts = receipts.borrow();
+        list_records_filtered(
+            &receipts,
+            &prefix,
+            after_key,
+            limit,
+            |record: &EdgeReceipt| {
+                record.organization_id == organization_id && record.device_id == device_id
+            },
+        )
+    })
 }
 
 #[update]

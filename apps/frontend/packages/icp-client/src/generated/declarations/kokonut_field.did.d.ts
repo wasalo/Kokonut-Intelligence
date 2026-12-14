@@ -80,6 +80,41 @@ export interface DeviceRegistration {
 export type DeviceStatus = { 'Active' : null } |
   { 'Revoked' : null } |
   { 'Pending' : null };
+export interface EdgeEnvelope {
+  'protocol' : EdgeProtocol,
+  'location_id' : string,
+  'payload_id' : string,
+  'device_id' : string,
+  'source_version' : number,
+  'schema_version' : number,
+  'payload_bytes' : number,
+  'captured_at_ns' : bigint,
+  'organization_id' : string,
+  'payload_digest' : string,
+  'sequence' : bigint,
+  'source_record' : string,
+}
+export type EdgeProtocol = { 'Mqtt' : null } |
+  { 'FileDrop' : null } |
+  { 'HttpJson' : null };
+export interface EdgeReceipt {
+  'event_key' : string,
+  'status' : EdgeReceiptStatus,
+  'payload_id' : string,
+  'receipt_id' : string,
+  'device_id' : string,
+  'source_version' : number,
+  'schema_version' : number,
+  'received_at_ns' : bigint,
+  'organization_id' : string,
+  'payload_digest' : string,
+  'sequence' : bigint,
+  'reason' : [] | [string],
+}
+export type EdgeReceiptStatus = { 'Duplicate' : null } |
+  { 'Rejected' : null } |
+  { 'Accepted' : null } |
+  { 'Conflict' : null };
 export type EncryptionAlgorithm = { 'Aes256Gcm' : null };
 export interface EncryptionMetadata {
   'algorithm' : EncryptionAlgorithm,
@@ -156,6 +191,10 @@ export type ResultConsentList = { 'Ok' : Array<ConsentRecord> } |
 export type ResultDevice = { 'Ok' : DeviceRegistration } |
   { 'Err' : FieldCanisterError };
 export type ResultDeviceList = { 'Ok' : Array<DeviceRegistration> } |
+  { 'Err' : FieldCanisterError };
+export type ResultEdgeReceipt = { 'Ok' : EdgeReceipt } |
+  { 'Err' : FieldCanisterError };
+export type ResultEdgeReceiptList = { 'Ok' : Array<EdgeReceipt> } |
   { 'Err' : FieldCanisterError };
 export type ResultEvidence = { 'Ok' : EvidenceRecordEnvelope } |
   { 'Err' : FieldCanisterError };
@@ -255,6 +294,7 @@ export interface _SERVICE {
   'field_get_device' : ActorMethod<[string, string, string], ResultDevice>,
   'field_get_evidence' : ActorMethod<[string, string, string], ResultEvidence>,
   'field_get_storage_provider' : ActorMethod<[string], ResultStorageProvider>,
+  'field_ingest_edge' : ActorMethod<[EdgeEnvelope, string], ResultEdgeReceipt>,
   'field_list_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultFieldAuditPage
@@ -270,6 +310,10 @@ export interface _SERVICE {
   'field_list_devices' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
     ResultDeviceList
+  >,
+  'field_list_edge_receipts' : ActorMethod<
+    [string, string, string, [] | [string], [] | [number]],
+    ResultEdgeReceiptList
   >,
   'field_list_evidence' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
