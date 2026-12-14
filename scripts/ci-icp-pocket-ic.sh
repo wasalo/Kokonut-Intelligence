@@ -28,6 +28,10 @@ KOKONUT_FORMS_WASM_RAW="${KOKONUT_FORMS_WASM:-$PROJECT_DIR/target/wasm32-unknown
 KOKONUT_FORMS_WASM_SHRINK="${KOKONUT_FORMS_WASM_SHRINK:-${KOKONUT_FORMS_WASM_RAW%.wasm}_shrunk.wasm}"
 KOKONUT_FORMS_WASM_MANIFEST="${KOKONUT_FORMS_WASM_MANIFEST:-${KOKONUT_FORMS_WASM_RAW%.wasm}_manifest.wasm}"
 KOKONUT_FORMS_CANDID="$PROJECT_DIR/canisters/kokonut-forms/kokonut_forms.did"
+KOKONUT_STRATEGY_WASM_RAW="${KOKONUT_STRATEGY_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_strategy_canister.wasm}"
+KOKONUT_STRATEGY_WASM_SHRINK="${KOKONUT_STRATEGY_WASM_SHRINK:-${KOKONUT_STRATEGY_WASM_RAW%.wasm}_shrunk.wasm}"
+KOKONUT_STRATEGY_WASM_MANIFEST="${KOKONUT_STRATEGY_WASM_MANIFEST:-${KOKONUT_STRATEGY_WASM_RAW%.wasm}_manifest.wasm}"
+KOKONUT_STRATEGY_CANDID="$PROJECT_DIR/canisters/kokonut-strategy/kokonut_strategy.did"
 CARGO="${CARGO:-cargo}"
 
 die() {
@@ -171,7 +175,32 @@ ensure_wasm() {
         die "the forms manifest artifact does not match its Candid source"
     KOKONUT_FORMS_WASM="$KOKONUT_FORMS_WASM_MANIFEST"
     export KOKONUT_FORMS_WASM
+export KOKONUT_STRATEGY_WASM
     log "wasm ready at $KOKONUT_FORMS_WASM (manifest-equivalent shrink:true + metadata artifact)"
+
+    log "building kokonut_strategy for wasm32-unknown-unknown (release)"
+    "$CARGO" build --release --target wasm32-unknown-unknown --locked -p kokonut_strategy_canister
+    [ -f "$KOKONUT_STRATEGY_WASM_RAW" ] ||
+        die "expected strategy wasm not found at $KOKONUT_STRATEGY_WASM_RAW"
+    ic-wasm "$KOKONUT_STRATEGY_WASM_RAW" -o "$KOKONUT_STRATEGY_WASM_SHRINK" shrink
+    local strategy_stage1 strategy_stage2
+    strategy_stage1="${KOKONUT_STRATEGY_WASM_MANIFEST%.wasm}.meta1.wasm"
+    strategy_stage2="${KOKONUT_STRATEGY_WASM_MANIFEST%.wasm}.meta2.wasm"
+    ic-wasm "$KOKONUT_STRATEGY_WASM_SHRINK" -o "$strategy_stage1" \
+        metadata cargo:version --data "$("$CARGO" --version)" --visibility private
+    ic-wasm "$strategy_stage1" -o "$strategy_stage2" \
+        metadata template:type --data "rust" --visibility private
+    ic-wasm "$strategy_stage2" -o "$KOKONUT_STRATEGY_WASM_MANIFEST" \
+        metadata candid:service --file "$KOKONUT_STRATEGY_CANDID" --visibility public
+    rm -f "$strategy_stage1" "$strategy_stage2"
+    [ -f "$KOKONUT_STRATEGY_WASM_MANIFEST" ] ||
+        die "expected strategy wasm not found at $KOKONUT_STRATEGY_WASM_MANIFEST"
+    ic-wasm "$KOKONUT_STRATEGY_WASM_MANIFEST" check-endpoints \
+        --candid "$KOKONUT_STRATEGY_CANDID" ||
+        die "the strategy manifest artifact does not match its Candid source"
+    KOKONUT_STRATEGY_WASM="$KOKONUT_STRATEGY_WASM_MANIFEST"
+    export KOKONUT_STRATEGY_WASM
+    log "wasm ready at $KOKONUT_STRATEGY_WASM (manifest-equivalent shrink:true + metadata artifact)"
 }
 
 ensure_pocket_ic
@@ -191,6 +220,10 @@ if [ -x "$PROJECT_DIR/scripts/check_icp_contract.py" ] || [ -f "$PROJECT_DIR/scr
         --did "$PROJECT_DIR/canisters/kokonut-forms/kokonut_forms.did" \
         --rust "$PROJECT_DIR/rust/canisters/kokonut-forms/src/lib.rs" \
         --wasm "$KOKONUT_FORMS_WASM"
+    python3 "$PROJECT_DIR/scripts/check_icp_contract.py" \
+        --did "$PROJECT_DIR/canisters/kokonut-strategy/kokonut_strategy.did" \
+        --rust "$PROJECT_DIR/rust/canisters/kokonut-strategy/src/lib.rs" \
+        --wasm "$KOKONUT_STRATEGY_WASM"
 fi
 
 export POCKET_IC_BIN
