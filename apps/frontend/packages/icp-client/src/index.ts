@@ -34,6 +34,26 @@ export {
   type ValuationStatusCounts,
 } from "./forms";
 export {
+  createKokonutFieldActor,
+  ConsentStatus,
+  DeviceStatus,
+  SyncStatus,
+  type KokonutFieldActor,
+  type ConsentGrant,
+  type ConsentInput,
+  type ConsentRecord,
+  type ConsentRevokeInput,
+  type DeviceActionInput,
+  type DeviceInput,
+  type DeviceRegistration,
+  type FieldAuditEntry,
+  type FieldAuditPage,
+  type FieldCanisterError,
+  type OfflineCapture,
+  type SyncBatch,
+  type SyncReceipt,
+} from "./field";
+export {
   createKokonutStrategyActor,
   AdvisoryStatus,
   DelphiFacilitatorType,
