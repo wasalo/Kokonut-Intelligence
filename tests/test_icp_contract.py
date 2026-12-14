@@ -255,6 +255,8 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "list_agent_actions": "query",
         "configure_forms_canister": "update",
         "forms_authorize": "update",
+        "configure_integration_canister": "update",
+        "integration_authorize": "update",
     }
 
 
