@@ -334,9 +334,10 @@ production.**
 
 [Field protocol canister](field-canister.md): separate `kokonut_field`
 canister for device registration/approval, participant consent, offline
-captures, and deterministic sync receipts with core-delegated authorization,
-idempotency, audit, paging, and upgrade tests. **No observation writes,
-binary media, network listener, provider, frontend, or production.**
+captures, deterministic sync receipts, and evidence manifests/provider
+allowlists with core-delegated authorization, idempotency, audit, paging, and
+upgrade tests. **No observation writes, binary media, network listener,
+provider execution, frontend, or production.**
 
 ## Analytics canister
 
@@ -418,7 +419,7 @@ Nothing claimed as production.
 **Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **394
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
 **180 tests**, typecheck, lint, and production build. Contract checks cover
-**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, and 15 field
+**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, and 22 field
 methods**. Rows below preserve historical slice evidence and are not current
 totals.
 

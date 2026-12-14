@@ -10,6 +10,18 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface BlobManifest {
+  'blob_id' : string,
+  'total_bytes' : bigint,
+  'encryption' : EncryptionMetadata,
+  'chunk_digests' : Array<string>,
+  'created_at_ns' : bigint,
+  'manifest_root' : string,
+  'chunk_count' : number,
+  'ciphertext_digest' : string,
+  'plaintext_digest' : string,
+  'chunk_size' : number,
+}
 export interface ConsentGrant {
   'status' : ConsentStatus,
   'consent_id' : string,
@@ -68,6 +80,38 @@ export interface DeviceRegistration {
 export type DeviceStatus = { 'Active' : null } |
   { 'Revoked' : null } |
   { 'Pending' : null };
+export type EncryptionAlgorithm = { 'Aes256Gcm' : null };
+export interface EncryptionMetadata {
+  'algorithm' : EncryptionAlgorithm,
+  'aad_digest' : string,
+  'nonce' : string,
+  'key_ref' : string,
+}
+export interface EvidenceRecord {
+  'location_id' : [] | [string],
+  'evidence_ref' : string,
+  'retention' : RetentionPolicy,
+  'created_by' : string,
+  'source_version' : number,
+  'created_at_ns' : bigint,
+  'organization_id' : string,
+  'manifest' : BlobManifest,
+  'source_record' : string,
+}
+export interface EvidenceRecordEnvelope {
+  'provider_id' : string,
+  'evidence' : EvidenceRecord,
+}
+export interface EvidenceRecordInput {
+  'location_id' : string,
+  'evidence_ref' : string,
+  'provider_id' : string,
+  'retention' : RetentionPolicy,
+  'source_version' : number,
+  'organization_id' : string,
+  'manifest' : BlobManifest,
+  'source_record' : string,
+}
 export interface FieldAuditEntry {
   'action' : string,
   'actor' : Principal,
@@ -100,6 +144,9 @@ export interface OfflineCapture {
   'capture_id' : string,
   'sequence' : bigint,
 }
+export type PruneDecision = { 'BlockedRetention' : null } |
+  { 'BlockedLegalHold' : null } |
+  { 'Eligible' : null };
 export type ResultCaptureList = { 'Ok' : Array<OfflineCapture> } |
   { 'Err' : FieldCanisterError };
 export type ResultConsent = { 'Ok' : ConsentRecord } |
@@ -110,12 +157,53 @@ export type ResultDevice = { 'Ok' : DeviceRegistration } |
   { 'Err' : FieldCanisterError };
 export type ResultDeviceList = { 'Ok' : Array<DeviceRegistration> } |
   { 'Err' : FieldCanisterError };
+export type ResultEvidence = { 'Ok' : EvidenceRecordEnvelope } |
+  { 'Err' : FieldCanisterError };
+export type ResultEvidenceList = { 'Ok' : Array<EvidenceRecordEnvelope> } |
+  { 'Err' : FieldCanisterError };
 export type ResultFieldAuditPage = { 'Ok' : FieldAuditPage } |
   { 'Err' : FieldCanisterError };
 export type ResultPrincipal = { 'Ok' : Principal } |
   { 'Err' : FieldCanisterError };
+export type ResultPruneDecision = { 'Ok' : PruneDecision } |
+  { 'Err' : FieldCanisterError };
+export type ResultStorageProvider = { 'Ok' : StorageProviderConfig } |
+  { 'Err' : FieldCanisterError };
+export type ResultStorageProviderList = {
+    'Ok' : Array<StorageProviderConfig>
+  } |
+  { 'Err' : FieldCanisterError };
 export type ResultSyncReceiptList = { 'Ok' : Array<SyncReceipt> } |
   { 'Err' : FieldCanisterError };
+export interface RetentionPolicy {
+  'legal_hold' : boolean,
+  'jurisdiction' : [] | [string],
+  'retain_until_ns' : [] | [bigint],
+  'reason' : string,
+}
+export interface StorageProviderConfig {
+  'max_blob_bytes' : bigint,
+  'kind' : StorageProviderKind,
+  'credential_ref' : [] | [string],
+  'provider_id' : string,
+  'source_version' : number,
+  'enabled' : boolean,
+  'endpoint_ref' : string,
+  'source_record' : string,
+}
+export interface StorageProviderInput {
+  'max_blob_bytes' : bigint,
+  'kind' : StorageProviderKind,
+  'credential_ref' : [] | [string],
+  'provider_id' : string,
+  'source_version' : number,
+  'enabled' : boolean,
+  'endpoint_ref' : string,
+  'source_record' : string,
+}
+export type StorageProviderKind = { 'ExternalContentAddressed' : null } |
+  { 'CanisterStable' : null } |
+  { 'EncryptedObjectStore' : null };
 export interface StorageState {
   'current_record_version' : number,
   'first_supported_version' : number,
@@ -150,9 +238,23 @@ export interface _SERVICE {
     ResultDevice
   >,
   'field_configure_core_canister' : ActorMethod<[Principal], ResultPrincipal>,
+  'field_configure_storage_provider' : ActorMethod<
+    [StorageProviderInput, string],
+    ResultStorageProvider
+  >,
   'field_core_canister' : ActorMethod<[], ResultPrincipal>,
   'field_create_consent' : ActorMethod<[ConsentInput, string], ResultConsent>,
+  'field_create_evidence' : ActorMethod<
+    [EvidenceRecordInput, string],
+    ResultEvidence
+  >,
+  'field_evidence_prune_decision' : ActorMethod<
+    [string, string, string],
+    ResultPruneDecision
+  >,
   'field_get_device' : ActorMethod<[string, string, string], ResultDevice>,
+  'field_get_evidence' : ActorMethod<[string, string, string], ResultEvidence>,
+  'field_get_storage_provider' : ActorMethod<[string], ResultStorageProvider>,
   'field_list_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultFieldAuditPage
@@ -168,6 +270,14 @@ export interface _SERVICE {
   'field_list_devices' : ActorMethod<
     [string, string, [] | [string], [] | [number]],
     ResultDeviceList
+  >,
+  'field_list_evidence' : ActorMethod<
+    [string, string, [] | [string], [] | [number]],
+    ResultEvidenceList
+  >,
+  'field_list_storage_providers' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultStorageProviderList
   >,
   'field_list_sync_receipts' : ActorMethod<
     [string, string, string, [] | [bigint], [] | [number]],
