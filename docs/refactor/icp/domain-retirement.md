@@ -166,7 +166,7 @@ is:
 | Analytics projections/reporting | Pure kernel + `kokonut_analytics` projections/snapshots/exports/reconciliation; frontend integration remains |
 | Provider adapters | Pure typed/sandbox adapters; outbox integration remains |
 | Candidate import | Pure dry-run + in-memory execution; canister integration remains |
-| Evidence blob/field/edge protocols | `kokonut_field` device/consent/offline sync canister; evidence manifests, edge receipts, and browser/client integration remain |
+| Evidence blob/field/edge protocols | `kokonut_field` device/consent/offline sync + evidence manifests/provider allowlists; edge receipts and browser/client integration remain |
 | Controller recovery records | Pure records; `kokonut_ops` integration remains |
 | Chain operations | Pure read-first records; reconciliation with Phase 4 core chain state remains |
 

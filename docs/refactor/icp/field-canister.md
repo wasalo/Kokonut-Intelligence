@@ -2,9 +2,10 @@
 
 **Status:** separate `kokonut_field` canister + device registration/approval/
 revocation + participant consent + offline captures + deterministic sync
-receipts + core-delegated authorization + PocketIC tests. **No observation
-writes, binary media, network listener, persistent MQTT/WebSocket, provider,
-chain write, frontend, production, or autonomous agent.**
+receipts + evidence manifests/provider allowlists + core-delegated
+authorization + PocketIC tests. **No observation writes, binary media, network
+listener, persistent MQTT/WebSocket, provider execution, chain write,
+frontend, production, or autonomous agent.**
 
 ## Boundary and authority
 
@@ -37,11 +38,13 @@ chain write, frontend, production, or autonomous agent.**
 | 2 | participant consent records |
 | 3 | offline captures |
 | 4 | sync receipts |
-| 5 | reserved for evidence records (next increment) |
+| 5 | evidence record envelopes |
 | 6 | idempotency receipts |
 | 7 | append-only audit events |
 | 8 | audit sequence counter |
 | 9 | per-device sequence high-water marks |
+| 10 | storage-provider allowlist records |
+| 11 | reserved for edge receipts (next increment) |
 
 All records use `kokonut-storage` versioned CBOR envelopes. Stable IDs are
 append-only; no production state migration is claimed.
@@ -59,14 +62,23 @@ append-only; no production state migration is claimed.
   and sequence; returns accepted/duplicate/conflict receipts. Exact replay
   returns the original receipts; changed input under the same key conflicts.
 - `field_list_sync_receipts` / `field_list_captures`: bounded scoped reads.
+- `field_configure_storage_provider` / `field_get_storage_provider` /
+  `field_list_storage_providers`: controller-only opaque provider allowlist;
+  no endpoint or credential is resolved.
+- `field_create_evidence` / `field_get_evidence` / `field_list_evidence`:
+  evidence manifests bound to an allowlisted provider and retention policy.
+  The canister stores the caller-supplied manifest commitment; it does not
+  receive ciphertext chunks or claim to verify them.
+- `field_evidence_prune_decision`: reports `BlockedLegalHold`,
+  `BlockedRetention`, or `Eligible`; it never deletes.
 - `field_list_audit(after_sequence, limit)`: controller-only audit.
 - `field_storage_state()`: record version bounds.
 
 ## Evidence
 
-- Manifest artifact: `kokonut_field` **840.7 KiB < 4096 KiB**; raw
-  **907.9 KiB**, shrink-only **836.3 KiB**.
-- Contract check: **15 service methods** match the Candid source and manifest
+- Manifest artifact: `kokonut_field` **1013.4 KiB < 4096 KiB**; raw
+  **1092.0 KiB**, shrink-only **1006.2 KiB**.
+- Contract check: **22 service methods** match the Candid source and manifest
   artifact.
 - PocketIC installs core + field, configures both trust directions, creates
   organization/location/member, and proves:
@@ -78,14 +90,17 @@ append-only; no production state migration is claimed.
   - sync/capture receipt reads and controller-only audit;
   - upgrade persistence;
   - revoked member replay denial and exact replay after re-grant;
-  - owner device revocation blocks later sync; participant consent withdrawal.
+  - owner device revocation blocks later sync; participant consent withdrawal;
+  - storage-provider allowlist, evidence manifest creation/read/replay, legal
+    hold prune decision, and revoked-member evidence replay denial.
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the field artifact.
 
 ## Limits
 
-- No evidence blob records, edge-ingestion receipts, or storage-provider
-  allowlists yet; those are the next field-canister increments.
+- No edge-ingestion receipts yet; that is the next field-canister increment.
+  Evidence manifests are caller-supplied commitments: ciphertext chunks are
+  not uploaded or verified by the canister, and prune decisions never delete.
 - No observation write to core, binary media, camera/GPS/sensor stream,
   persistent MQTT/WebSocket, network listener, device command, provider, chain
   write, production deployment, or owner acceptance.

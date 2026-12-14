@@ -135,6 +135,107 @@ type ResultFieldAuditPage = variant {
   Err : FieldCanisterError;
 };
 
+type StorageProviderKind = variant {
+  CanisterStable;
+  EncryptedObjectStore;
+  ExternalContentAddressed;
+};
+type StorageProviderConfig = record {
+  provider_id : text;
+  kind : StorageProviderKind;
+  enabled : bool;
+  endpoint_ref : text;
+  credential_ref : opt text;
+  max_blob_bytes : nat64;
+  source_record : text;
+  source_version : nat32;
+};
+type StorageProviderInput = record {
+  provider_id : text;
+  kind : StorageProviderKind;
+  enabled : bool;
+  endpoint_ref : text;
+  credential_ref : opt text;
+  max_blob_bytes : nat64;
+  source_record : text;
+  source_version : nat32;
+};
+type EncryptionAlgorithm = variant { Aes256Gcm };
+type EncryptionMetadata = record {
+  algorithm : EncryptionAlgorithm;
+  key_ref : text;
+  nonce : text;
+  aad_digest : text;
+};
+type RetentionPolicy = record {
+  retain_until_ns : opt nat64;
+  jurisdiction : opt text;
+  legal_hold : bool;
+  reason : text;
+};
+type PruneDecision = variant {
+  BlockedLegalHold;
+  BlockedRetention;
+  Eligible;
+};
+type BlobManifest = record {
+  blob_id : text;
+  plaintext_digest : text;
+  ciphertext_digest : text;
+  manifest_root : text;
+  chunk_size : nat32;
+  chunk_count : nat32;
+  total_bytes : nat64;
+  chunk_digests : vec text;
+  encryption : EncryptionMetadata;
+  created_at_ns : nat64;
+};
+type EvidenceRecord = record {
+  organization_id : text;
+  location_id : opt text;
+  evidence_ref : text;
+  source_record : text;
+  source_version : nat32;
+  manifest : BlobManifest;
+  retention : RetentionPolicy;
+  created_by : text;
+  created_at_ns : nat64;
+};
+type EvidenceRecordInput = record {
+  organization_id : text;
+  location_id : text;
+  provider_id : text;
+  evidence_ref : text;
+  source_record : text;
+  source_version : nat32;
+  manifest : BlobManifest;
+  retention : RetentionPolicy;
+};
+type EvidenceRecordEnvelope = record {
+  provider_id : text;
+  evidence : EvidenceRecord;
+};
+type ResultStorageProvider = variant {
+  Ok : StorageProviderConfig;
+  Err : FieldCanisterError;
+};
+type ResultStorageProviderList = variant {
+  Ok : vec StorageProviderConfig;
+  Err : FieldCanisterError;
+};
+type ResultEvidence = variant {
+  Ok : EvidenceRecordEnvelope;
+  Err : FieldCanisterError;
+};
+type ResultEvidenceList = variant {
+  Ok : vec EvidenceRecordEnvelope;
+  Err : FieldCanisterError;
+};
+type ResultPruneDecision = variant {
+  Ok : PruneDecision;
+  Err : FieldCanisterError;
+};
+
 service : {
   field_configure_core_canister : (principal) -> (ResultPrincipal);
   field_core_canister : () -> (ResultPrincipal) query;
@@ -150,5 +251,12 @@ service : {
   field_sync_batch : (SyncBatch, text) -> (ResultSyncReceiptList);
   field_list_sync_receipts : (text, text, text, opt nat64, opt nat16) -> (ResultSyncReceiptList);
   field_list_captures : (text, text, text, opt text, opt nat16) -> (ResultCaptureList);
+  field_configure_storage_provider : (StorageProviderInput, text) -> (ResultStorageProvider);
+  field_get_storage_provider : (text) -> (ResultStorageProvider) query;
+  field_list_storage_providers : (opt text, opt nat16) -> (ResultStorageProviderList) query;
+  field_create_evidence : (EvidenceRecordInput, text) -> (ResultEvidence);
+  field_get_evidence : (text, text, text) -> (ResultEvidence);
+  field_list_evidence : (text, text, opt text, opt nat16) -> (ResultEvidenceList);
+  field_evidence_prune_decision : (text, text, text) -> (ResultPruneDecision);
   field_list_audit : (opt nat64, opt nat16) -> (ResultFieldAuditPage) query;
 }

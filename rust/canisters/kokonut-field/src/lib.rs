@@ -12,6 +12,10 @@ use ic_stable_structures::{
     storable::Bound,
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
+use kokonut_evidence::{
+    BlobManifest, EvidenceRecord, PruneDecision, RetentionPolicy, StorageProviderConfig,
+    StorageProviderKind, MAX_BLOB_BYTES, MAX_CHUNKS,
+};
 use kokonut_field::{
     ConsentGrant, DeviceRegistration, OfflineCapture, SyncBatch, SyncReceipt, SyncStatus,
 };
@@ -30,12 +34,14 @@ mod memory_id {
     pub const CONSENTS: u8 = 2;
     pub const CAPTURES: u8 = 3;
     pub const SYNC_RECEIPTS: u8 = 4;
-    #[allow(dead_code)]
     pub const EVIDENCE_RECORDS: u8 = 5;
     pub const IDEMPOTENCY_RECEIPTS: u8 = 6;
     pub const AUDIT_EVENTS: u8 = 7;
     pub const AUDIT_COUNTER: u8 = 8;
     pub const DEVICE_SEQUENCE: u8 = 9;
+    pub const STORAGE_PROVIDERS: u8 = 10;
+    #[allow(dead_code)]
+    pub const EDGE_RECEIPTS: u8 = 11;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -132,6 +138,36 @@ pub struct ConsentRevokeInput {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct StorageProviderInput {
+    pub provider_id: String,
+    pub kind: StorageProviderKind,
+    pub enabled: bool,
+    pub endpoint_ref: String,
+    pub credential_ref: Option<String>,
+    pub max_blob_bytes: u64,
+    pub source_record: String,
+    pub source_version: u32,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EvidenceRecordInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub provider_id: String,
+    pub evidence_ref: String,
+    pub source_record: String,
+    pub source_version: u32,
+    pub manifest: BlobManifest,
+    pub retention: RetentionPolicy,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EvidenceRecordEnvelope {
+    pub provider_id: String,
+    pub evidence: EvidenceRecord,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct FieldAuditEntry {
     pub sequence: u64,
     pub actor: Principal,
@@ -189,6 +225,12 @@ thread_local! {
     );
     static DEVICE_SEQUENCE: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::DEVICE_SEQUENCE))))
+    );
+    static EVIDENCE_RECORDS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::EVIDENCE_RECORDS))))
+    );
+    static STORAGE_PROVIDERS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::STORAGE_PROVIDERS))))
     );
 }
 
@@ -258,6 +300,14 @@ fn capture_key(organization_id: &str, device_id: &str, capture_id: &str) -> Stri
 
 fn sync_key(organization_id: &str, device_id: &str, sequence: u64) -> String {
     format!("sync:{organization_id}:{device_id}:{sequence:020}")
+}
+
+fn evidence_key(organization_id: &str, evidence_ref: &str) -> String {
+    format!("evidence:{organization_id}:{evidence_ref}")
+}
+
+fn provider_key(provider_id: &str) -> String {
+    format!("provider:{provider_id}")
 }
 
 fn device_sequence_key(organization_id: &str, device_id: &str) -> String {
@@ -848,6 +898,334 @@ async fn field_list_consents(
             },
         )
     })
+}
+
+#[update]
+fn field_configure_storage_provider(
+    input: StorageProviderInput,
+    idempotency_key: String,
+) -> ApiResult<StorageProviderConfig> {
+    let caller = field_controller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = StorageProviderInput {
+        provider_id: checked_id(&input.provider_id, "provider_id")?,
+        kind: input.kind,
+        enabled: input.enabled,
+        endpoint_ref: checked_id(&input.endpoint_ref, "endpoint_ref")?,
+        credential_ref: input
+            .credential_ref
+            .map(|value| checked_id(&value, "credential_ref"))
+            .transpose()?,
+        max_blob_bytes: input.max_blob_bytes,
+        source_record: checked_id(&input.source_record, "source_record")?,
+        source_version: input.source_version,
+    };
+    let receipt_key = receipt_key("field_configure_storage_provider", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FieldReceipt<StorageProviderInput, StorageProviderConfig> = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(FieldCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let provider = StorageProviderConfig {
+        provider_id: input.provider_id.clone(),
+        kind: input.kind,
+        enabled: input.enabled,
+        endpoint_ref: input.endpoint_ref.clone(),
+        credential_ref: input.credential_ref.clone(),
+        max_blob_bytes: input.max_blob_bytes,
+        source_record: input.source_record.clone(),
+        source_version: input.source_version,
+    }
+    .checked()
+    .map_err(|error| FieldCanisterError::InvalidInput(error.message()))?;
+    let key = provider_key(&provider.provider_id);
+    let receipt = FieldReceipt {
+        input,
+        result: provider.clone(),
+    };
+    let bytes = encode_record(&provider)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    STORAGE_PROVIDERS.with(|providers| {
+        providers.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "field_storage_provider_configured",
+        &format!("provider:{}", provider.provider_id),
+        api::time(),
+    )?;
+    Ok(provider)
+}
+
+#[query]
+fn field_get_storage_provider(provider_id: String) -> ApiResult<StorageProviderConfig> {
+    let _ = field_controller()?;
+    let provider_id = checked_id(&provider_id, "provider_id")?;
+    let bytes = STORAGE_PROVIDERS
+        .with(|providers| providers.borrow().get(&provider_key(&provider_id)))
+        .ok_or(FieldCanisterError::NotFound)?;
+    decode(&bytes.0)
+}
+
+#[query]
+fn field_list_storage_providers(
+    after_provider_id: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<StorageProviderConfig>> {
+    let _ = field_controller()?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_provider_id
+        .map(|id| checked_id(&id, "after_provider_id"))
+        .transpose()?
+        .map(|id| provider_key(&id));
+    STORAGE_PROVIDERS.with(|providers| {
+        let providers = providers.borrow();
+        list_records_filtered(&providers, "provider:", after_key, limit, |_| true)
+    })
+}
+
+fn validate_manifest(manifest: &BlobManifest) -> ApiResult<()> {
+    checked_id(&manifest.blob_id, "manifest.blob_id")?;
+    if manifest.chunk_size == 0
+        || manifest.chunk_count == 0
+        || usize::try_from(manifest.chunk_count)
+            .ok()
+            .is_none_or(|count| count > MAX_CHUNKS)
+        || manifest.chunk_digests.len() != manifest.chunk_count as usize
+    {
+        return Err(FieldCanisterError::InvalidInput(
+            "manifest chunk metadata is invalid".to_owned(),
+        ));
+    }
+    if manifest.total_bytes == 0 || manifest.total_bytes > MAX_BLOB_BYTES {
+        return Err(FieldCanisterError::InvalidInput(
+            "manifest total_bytes is out of bounds".to_owned(),
+        ));
+    }
+    for (field, value) in [
+        ("plaintext_digest", &manifest.plaintext_digest),
+        ("ciphertext_digest", &manifest.ciphertext_digest),
+        ("manifest_root", &manifest.manifest_root),
+    ] {
+        if value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(FieldCanisterError::InvalidInput(format!(
+                "{field} must be 64 hex characters"
+            )));
+        }
+    }
+    for digest in &manifest.chunk_digests {
+        if digest.len() != 64 || !digest.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(FieldCanisterError::InvalidInput(
+                "chunk digest must be 64 hex characters".to_owned(),
+            ));
+        }
+    }
+    manifest
+        .encryption
+        .clone()
+        .checked()
+        .map_err(|error| FieldCanisterError::InvalidInput(error.message()))?;
+    Ok(())
+}
+
+#[update]
+async fn field_create_evidence(
+    input: EvidenceRecordInput,
+    idempotency_key: String,
+) -> ApiResult<EvidenceRecordEnvelope> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = EvidenceRecordInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+        provider_id: checked_id(&input.provider_id, "provider_id")?,
+        evidence_ref: checked_id(&input.evidence_ref, "evidence_ref")?,
+        source_record: checked_id(&input.source_record, "source_record")?,
+        source_version: input.source_version,
+        manifest: input.manifest,
+        retention: input.retention,
+    };
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let receipt_key = receipt_key("field_create_evidence", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FieldReceipt<EvidenceRecordInput, EvidenceRecordEnvelope> = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(FieldCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let provider_bytes = STORAGE_PROVIDERS
+        .with(|providers| providers.borrow().get(&provider_key(&input.provider_id)))
+        .ok_or(FieldCanisterError::NotFound)?;
+    let provider: StorageProviderConfig = decode(&provider_bytes.0)?;
+    if !provider.enabled {
+        return Err(FieldCanisterError::InvalidInput(
+            "storage provider is disabled".to_owned(),
+        ));
+    }
+    validate_manifest(&input.manifest)?;
+    if input.manifest.total_bytes > provider.max_blob_bytes {
+        return Err(FieldCanisterError::InvalidInput(
+            "manifest exceeds provider max_blob_bytes".to_owned(),
+        ));
+    }
+    let key = evidence_key(&input.organization_id, &input.evidence_ref);
+    if EVIDENCE_RECORDS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(FieldCanisterError::AlreadyExists);
+    }
+    let record = EvidenceRecord {
+        organization_id: input.organization_id.clone(),
+        location_id: Some(input.location_id.clone()),
+        evidence_ref: input.evidence_ref.clone(),
+        source_record: input.source_record.clone(),
+        source_version: input.source_version,
+        manifest: input.manifest.clone(),
+        retention: input.retention.clone(),
+        created_by: caller.to_text(),
+        created_at_ns: api::time(),
+    }
+    .checked()
+    .map_err(|error| FieldCanisterError::InvalidInput(error.message()))?;
+    let envelope = EvidenceRecordEnvelope {
+        provider_id: input.provider_id.clone(),
+        evidence: record,
+    };
+    let receipt = FieldReceipt {
+        input,
+        result: envelope.clone(),
+    };
+    let bytes = encode_record(&envelope)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    EVIDENCE_RECORDS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "field_evidence_recorded",
+        &format!(
+            "evidence:{}:{}",
+            envelope.evidence.organization_id, envelope.evidence.evidence_ref
+        ),
+        api::time(),
+    )?;
+    Ok(envelope)
+}
+
+#[update]
+async fn field_get_evidence(
+    organization_id: String,
+    location_id: String,
+    evidence_ref: String,
+) -> ApiResult<EvidenceRecordEnvelope> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let evidence_ref = checked_id(&evidence_ref, "evidence_ref")?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let bytes = EVIDENCE_RECORDS
+        .with(|records| {
+            records
+                .borrow()
+                .get(&evidence_key(&organization_id, &evidence_ref))
+        })
+        .ok_or(FieldCanisterError::NotFound)?;
+    let envelope: EvidenceRecordEnvelope = decode(&bytes.0)?;
+    if envelope.evidence.location_id.as_deref() != Some(location_id.as_str()) {
+        return Err(FieldCanisterError::NotFound);
+    }
+    Ok(envelope)
+}
+
+#[update]
+async fn field_list_evidence(
+    organization_id: String,
+    location_id: String,
+    after_evidence_ref: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<Vec<EvidenceRecordEnvelope>> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let after_key = after_evidence_ref
+        .map(|key| checked_id(&key, "after_evidence_ref"))
+        .transpose()?
+        .map(|key| evidence_key(&organization_id, &key));
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let prefix = format!("evidence:{organization_id}:");
+    EVIDENCE_RECORDS.with(|records| {
+        let records = records.borrow();
+        list_records_filtered(
+            &records,
+            &prefix,
+            after_key,
+            limit,
+            |record: &EvidenceRecordEnvelope| {
+                record.evidence.location_id.as_deref() == Some(location_id.as_str())
+            },
+        )
+    })
+}
+
+#[update]
+async fn field_evidence_prune_decision(
+    organization_id: String,
+    location_id: String,
+    evidence_ref: String,
+) -> ApiResult<PruneDecision> {
+    let caller = authenticated_caller()?;
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    let evidence_ref = checked_id(&evidence_ref, "evidence_ref")?;
+    authorize(
+        &organization_id,
+        &location_id,
+        caller,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let bytes = EVIDENCE_RECORDS
+        .with(|records| {
+            records
+                .borrow()
+                .get(&evidence_key(&organization_id, &evidence_ref))
+        })
+        .ok_or(FieldCanisterError::NotFound)?;
+    let envelope: EvidenceRecordEnvelope = decode(&bytes.0)?;
+    if envelope.evidence.location_id.as_deref() != Some(location_id.as_str()) {
+        return Err(FieldCanisterError::NotFound);
+    }
+    Ok(envelope.evidence.retention.prune_decision(api::time()))
 }
 
 #[update]
