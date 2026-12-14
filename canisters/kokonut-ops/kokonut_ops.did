@@ -186,6 +186,122 @@ type ResultOwnershipTransferList = variant {
   Ok : vec OwnershipTransferRecord;
   Err : CanisterError;
 };
+type ChainNetwork = variant {
+  Celo;
+  CeloAlfajores;
+  Gnosis;
+  Sepolia;
+};
+type ChainReadOperation = variant {
+  ReadBlock;
+  ReadTransaction;
+  ReadAttestation;
+  ReadContractState;
+};
+type ChainFinality = variant { Pending; Confirmed; Finalized };
+type ChainReadConfig = record {
+  config_id : text;
+  network : ChainNetwork;
+  chain_id : nat64;
+  rpc_ref : text;
+  finality_confirmations : nat32;
+  enabled : bool;
+  source_record : text;
+  source_version : nat32;
+};
+type ChainReadRequest = record {
+  request_id : text;
+  network : ChainNetwork;
+  operation : ChainReadOperation;
+  target : text;
+  block_number : opt nat64;
+  idempotency_key : text;
+  source_record : text;
+  source_version : nat32;
+};
+type ChainReadReceipt = record {
+  request_id : text;
+  network : ChainNetwork;
+  operation : ChainReadOperation;
+  target : text;
+  block_number : nat64;
+  block_hash : text;
+  state_root : opt text;
+  confirmations : nat32;
+  response_digest : text;
+  source_record : text;
+  source_version : nat32;
+  observed_at_ns : nat64;
+};
+type ChainReadObservationInput = record {
+  config_id : text;
+  request_id : text;
+  network : ChainNetwork;
+  operation : ChainReadOperation;
+  target : text;
+  block_number : opt nat64;
+  idempotency_key : text;
+  source_record : text;
+  source_version : nat32;
+  observed_block_number : nat64;
+  block_hash : text;
+  state_root : opt text;
+  confirmations : nat32;
+  response_digest : text;
+};
+type ChainReadObservation = record {
+  config_id : text;
+  request : ChainReadRequest;
+  receipt : ChainReadReceipt;
+  finality : ChainFinality;
+  observed_by : principal;
+  recorded_at_ns : nat64;
+};
+type ChainReorgInput = record {
+  network : ChainNetwork;
+  block_number : nat64;
+  old_block_hash : text;
+  new_block_hash : text;
+  reason : text;
+};
+type ChainReorg = record {
+  network : ChainNetwork;
+  block_number : nat64;
+  old_block_hash : text;
+  new_block_hash : text;
+  detected_at_ns : nat64;
+  reason : text;
+};
+type ChainReorgRecord = record {
+  reorg_key : text;
+  reorg : ChainReorg;
+  recorded_by : principal;
+  recorded_at_ns : nat64;
+};
+type ResultChainReadConfig = variant {
+  Ok : ChainReadConfig;
+  Err : CanisterError;
+};
+type ResultChainReadConfigList = variant {
+  Ok : vec ChainReadConfig;
+  Err : CanisterError;
+};
+type ResultChainReadObservation = variant {
+  Ok : ChainReadObservation;
+  Err : CanisterError;
+};
+type ResultChainReadObservationList = variant {
+  Ok : vec ChainReadObservation;
+  Err : CanisterError;
+};
+type ResultChainReorgRecord = variant {
+  Ok : ChainReorgRecord;
+  Err : CanisterError;
+};
+type ResultChainReorgRecordList = variant {
+  Ok : vec ChainReorgRecord;
+  Err : CanisterError;
+};
 
 service : {
   ops_configure_resource_budget : (ResourceBudget, text) -> (ResultResourceBudget);
@@ -214,6 +330,12 @@ service : {
   ops_list_ownership_transfers : (opt text, opt nat16) -> (ResultOwnershipTransferList) query;
   ops_approve_ownership_transfer : (text, text) -> (ResultOwnershipTransfer);
   ops_reject_ownership_transfer : (text, text) -> (ResultOwnershipTransfer);
+  ops_configure_chain_read : (ChainReadConfig, text) -> (ResultChainReadConfig);
+  ops_list_chain_reads : (opt text, opt nat16) -> (ResultChainReadConfigList) query;
+  ops_record_chain_receipt : (ChainReadObservationInput, text) -> (ResultChainReadObservation);
+  ops_list_chain_receipts : (opt text, opt nat16) -> (ResultChainReadObservationList) query;
+  ops_record_chain_reorg : (ChainReorgInput, text) -> (ResultChainReorgRecord);
+  ops_list_chain_reorgs : (opt text, opt nat16) -> (ResultChainReorgRecordList) query;
   ops_list_audit : (opt nat64, opt nat16) -> (ResultOpsAuditPage) query;
   storage_state : () -> (StorageState) query;
 }

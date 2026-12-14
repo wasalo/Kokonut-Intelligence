@@ -129,6 +129,22 @@ These records are not an execution path.
 - **No key custody, private key, controller transfer, recovery execution,
   canister control, production, or owner acceptance.**
 
+## Read-only chain observations
+
+- Append-only stable IDs **9–11** hold read-only chain configs, read receipts,
+  and reorg observations. Existing IDs 0–8 are unchanged.
+- `ops_configure_chain_read` stores an immutable read config with
+  `writes_enabled` forced false. `ops_record_chain_receipt` validates against
+  the config and records derived finality; `ops_record_chain_reorg` records
+  old/new block hashes. List methods are bounded and controller-only.
+- No RPC, provider, signer, transaction submission, arbitrary contract call,
+  live Celo/Gnosis write, or chain finality claim beyond the stored config.
+- Core Phase 4 attestation state is not duplicated; clients reconcile the
+  existing attestation intents/submissions with these read receipts.
+- `kokonut_ops` after the chain observation increment: raw **1181.4 KiB**,
+  shrink-only **1088.9 KiB**, manifest **1099.1 KiB < 4096 KiB**; contract
+  check **34 service methods**.
+
 ### Artifact evidence
 
 - `kokonut_ops` after the recovery record increment: raw Wasm **987.5 KiB**;

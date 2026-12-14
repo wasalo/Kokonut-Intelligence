@@ -1911,6 +1911,7 @@ dependencies = [
  "candid",
  "ic-cdk",
  "ic-stable-structures",
+ "kokonut-chain-ops",
  "kokonut-ops",
  "kokonut-storage",
  "pocket-ic",
