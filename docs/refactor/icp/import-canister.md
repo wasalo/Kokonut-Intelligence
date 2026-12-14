@@ -2,9 +2,9 @@
 
 **Status:** separate `kokonut_import` canister + core-delegated authorization +
 source-agnostic plans, dry-runs, independent approval, client-receipt apply,
-tombstone rollback, reconciliation, audit, paging, and upgrade tests. **No
-live source, credentials, SQL, arbitrary URL, target writes, authority switch,
-production import, or autonomous agent.**
+tombstone rollback, reconciliation, audit, paging, upgrade tests, and a typed
+control-plane route. **No live source, credentials, SQL, arbitrary URL, target
+writes, authority switch, production import, or autonomous agent.**
 
 ## Boundary and authority
 
@@ -77,6 +77,24 @@ is checked before insertion.
 - `import_get_tombstone` / `import_list_tombstones`: bounded scoped reads.
 - `import_list_audit(after_sequence, limit)`: controller-only audit.
 - `import_storage_state()`: record version bounds.
+
+## Control-plane route
+
+- `/ops/import` is registered in General Operations.
+- `VITE_KOKONUT_IMPORT_CANISTER_ID` configures the import canister. The page
+  reuses the authenticated core agent; there is no second identity.
+- The page creates plans, runs dry-runs with caller-supplied existing target
+  identities, shows accepted/rejected/conflict results, records independent
+  approval/rejection, records complete client target receipt sets, and shows
+  execution/reconciliation/tombstones. The original independent approver can
+  record rollback.
+- Owner-only create/dry-run/apply controls and self-review controls are hidden
+  with explanations. The page never connects to a source, runs SQL, opens a
+  URL, writes a target, or switches authority.
+- Frontend evidence: import data-mapping/cursor/idempotency/parser tests and
+  rendered role/approval/dry-run/reconciliation tests; full frontend
+  typecheck, lint, **226 tests**, and production build. Orca Internal Browser
+  acceptance remains an aggregate Phase 7 gate; no screenshot claim is made.
 
 ## Evidence
 

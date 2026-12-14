@@ -165,7 +165,7 @@ is:
 | Governance strategy/Delphi | Pure kernel + `kokonut_strategy` records/lifecycle/audit + typed deliberation/recommendation/objective routes; browser acceptance remains |
 | Analytics projections/reporting | Pure kernel + `kokonut_analytics` projections/snapshots/exports/reconciliation + typed `/ops/analytics` route; browser acceptance remains |
 | Provider adapters | Pure typed/sandbox adapters; outbox integration remains |
-| Candidate import | Pure dry-run + in-memory execution + `kokonut_import` plan/approval/client-receipt apply/rollback records; frontend and source adapter remain |
+| Candidate import | Pure dry-run + in-memory execution + `kokonut_import` plan/approval/client-receipt apply/rollback records + typed `/ops/import` route; browser and source adapter remain |
 | Evidence blob/field/edge protocols | `kokonut_field` device/consent/offline sync + evidence manifests/provider allowlists + edge receipts + typed `/field/protocol` queue; browser acceptance remains |
 | Controller recovery records | Pure records; `kokonut_ops` integration remains |
 | Chain operations | Pure read-first records; reconciliation with Phase 4 core chain state remains |
