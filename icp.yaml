@@ -3,4 +3,5 @@ canisters:
   - canisters/kokonut-ops
   - canisters/kokonut-forms
   - canisters/kokonut-analytics
+  - canisters/kokonut-strategy
   - canisters/kokonut-frontend

@@ -1918,6 +1918,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut_strategy_canister"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "ic-cdk",
+ "ic-stable-structures",
+ "kokonut-governance",
+ "kokonut-identity",
+ "kokonut-policy",
+ "kokonut-storage",
+ "pocket-ic",
+ "serde",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
