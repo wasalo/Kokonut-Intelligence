@@ -28,6 +28,10 @@ KOKONUT_FORMS_WASM_RAW="${KOKONUT_FORMS_WASM:-$PROJECT_DIR/target/wasm32-unknown
 KOKONUT_FORMS_WASM_SHRINK="${KOKONUT_FORMS_WASM_SHRINK:-${KOKONUT_FORMS_WASM_RAW%.wasm}_shrunk.wasm}"
 KOKONUT_FORMS_WASM_MANIFEST="${KOKONUT_FORMS_WASM_MANIFEST:-${KOKONUT_FORMS_WASM_RAW%.wasm}_manifest.wasm}"
 KOKONUT_FORMS_CANDID="$PROJECT_DIR/canisters/kokonut-forms/kokonut_forms.did"
+KOKONUT_ANALYTICS_WASM_RAW="${KOKONUT_ANALYTICS_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_analytics_canister.wasm}"
+KOKONUT_ANALYTICS_WASM_SHRINK="${KOKONUT_ANALYTICS_WASM_SHRINK:-${KOKONUT_ANALYTICS_WASM_RAW%.wasm}_shrunk.wasm}"
+KOKONUT_ANALYTICS_WASM_MANIFEST="${KOKONUT_ANALYTICS_WASM_MANIFEST:-${KOKONUT_ANALYTICS_WASM_RAW%.wasm}_manifest.wasm}"
+KOKONUT_ANALYTICS_CANDID="$PROJECT_DIR/canisters/kokonut-analytics/kokonut_analytics.did"
 KOKONUT_STRATEGY_WASM_RAW="${KOKONUT_STRATEGY_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_strategy_canister.wasm}"
 KOKONUT_STRATEGY_WASM_SHRINK="${KOKONUT_STRATEGY_WASM_SHRINK:-${KOKONUT_STRATEGY_WASM_RAW%.wasm}_shrunk.wasm}"
 KOKONUT_STRATEGY_WASM_MANIFEST="${KOKONUT_STRATEGY_WASM_MANIFEST:-${KOKONUT_STRATEGY_WASM_RAW%.wasm}_manifest.wasm}"
@@ -181,6 +185,30 @@ ensure_wasm() {
     export KOKONUT_FORMS_WASM
     log "wasm ready at $KOKONUT_FORMS_WASM (manifest-equivalent shrink:true + metadata artifact)"
 
+    log "building kokonut_analytics for wasm32-unknown-unknown (release)"
+    "$CARGO" build --release --target wasm32-unknown-unknown --locked -p kokonut_analytics_canister
+    [ -f "$KOKONUT_ANALYTICS_WASM_RAW" ] ||
+        die "expected analytics wasm not found at $KOKONUT_ANALYTICS_WASM_RAW"
+    ic-wasm "$KOKONUT_ANALYTICS_WASM_RAW" -o "$KOKONUT_ANALYTICS_WASM_SHRINK" shrink
+    local analytics_stage1 analytics_stage2
+    analytics_stage1="${KOKONUT_ANALYTICS_WASM_MANIFEST%.wasm}.meta1.wasm"
+    analytics_stage2="${KOKONUT_ANALYTICS_WASM_MANIFEST%.wasm}.meta2.wasm"
+    ic-wasm "$KOKONUT_ANALYTICS_WASM_SHRINK" -o "$analytics_stage1" \
+        metadata cargo:version --data "$("$CARGO" --version)" --visibility private
+    ic-wasm "$analytics_stage1" -o "$analytics_stage2" \
+        metadata template:type --data "rust" --visibility private
+    ic-wasm "$analytics_stage2" -o "$KOKONUT_ANALYTICS_WASM_MANIFEST" \
+        metadata candid:service --file "$KOKONUT_ANALYTICS_CANDID" --visibility public
+    rm -f "$analytics_stage1" "$analytics_stage2"
+    [ -f "$KOKONUT_ANALYTICS_WASM_MANIFEST" ] ||
+        die "expected analytics wasm not found at $KOKONUT_ANALYTICS_WASM_MANIFEST"
+    ic-wasm "$KOKONUT_ANALYTICS_WASM_MANIFEST" check-endpoints \
+        --candid "$KOKONUT_ANALYTICS_CANDID" ||
+        die "the analytics manifest artifact does not match its Candid source"
+    KOKONUT_ANALYTICS_WASM="$KOKONUT_ANALYTICS_WASM_MANIFEST"
+    export KOKONUT_ANALYTICS_WASM
+    log "wasm ready at $KOKONUT_ANALYTICS_WASM (manifest-equivalent shrink:true + metadata artifact)"
+
     log "building kokonut_strategy for wasm32-unknown-unknown (release)"
     "$CARGO" build --release --target wasm32-unknown-unknown --locked -p kokonut_strategy_canister
     [ -f "$KOKONUT_STRATEGY_WASM_RAW" ] ||
@@ -248,6 +276,10 @@ if [ -x "$PROJECT_DIR/scripts/check_icp_contract.py" ] || [ -f "$PROJECT_DIR/scr
         --rust "$PROJECT_DIR/rust/canisters/kokonut-forms/src/lib.rs" \
         --wasm "$KOKONUT_FORMS_WASM"
     python3 "$PROJECT_DIR/scripts/check_icp_contract.py" \
+        --did "$PROJECT_DIR/canisters/kokonut-analytics/kokonut_analytics.did" \
+        --rust "$PROJECT_DIR/rust/canisters/kokonut-analytics/src/lib.rs" \
+        --wasm "$KOKONUT_ANALYTICS_WASM"
+    python3 "$PROJECT_DIR/scripts/check_icp_contract.py" \
         --did "$PROJECT_DIR/canisters/kokonut-strategy/kokonut_strategy.did" \
         --rust "$PROJECT_DIR/rust/canisters/kokonut-strategy/src/lib.rs" \
         --wasm "$KOKONUT_STRATEGY_WASM"
@@ -261,6 +293,7 @@ export POCKET_IC_BIN
 export KOKONUT_CORE_WASM
 export KOKONUT_OPS_WASM
 export KOKONUT_FORMS_WASM
+export KOKONUT_ANALYTICS_WASM
 export KOKONUT_STRATEGY_WASM
 export KOKONUT_FIELD_WASM
 
