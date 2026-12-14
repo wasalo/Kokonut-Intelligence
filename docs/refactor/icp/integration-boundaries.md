@@ -76,6 +76,7 @@ The integration canisters are measured independently:
 | `kokonut_strategy` | 1096.8 KiB | 1010.8 KiB | **1018.2 KiB** | **3077.8 KiB** | 27 |
 | `kokonut_analytics` | 896.6 KiB | 824.9 KiB | **830.3 KiB** | **3265.7 KiB** | 16 |
 | `kokonut_field` | 1092.0 KiB | 1006.2 KiB | **1013.4 KiB** | **3082.6 KiB** | 22 |
+| `kokonut_ops` (recovery + read-only chain records) | 1181.4 KiB | 1088.9 KiB | **1099.1 KiB** | **2996.9 KiB** | 34 |
 
 The existing Forms delegation (`configure_forms_canister` / `forms_authorize`,
 stable ID 58) remains unchanged. A later consolidation is allowed only as its
@@ -110,7 +111,7 @@ in each canister PR.
 | `kokonut_analytics` | 0–6 | Core principal, projections, report snapshots, export manifests, idempotency receipts, audit events, audit counter |
 | `kokonut_field` | 0–11 | Core principal, devices, consent grants, captures, sync receipts, evidence records (5), idempotency receipts, audit events, audit counter, device sequence high-water marks, storage providers (10), reserved edge receipts (11) |
 | `kokonut_import` | 0–7 | Core principal, plans/mappings, approvals, executions/reconciliation, tombstones, idempotency receipts, audit events, audit counter |
-| `kokonut_ops` | append 6+ | Recovery policies/requests, then reconciled read-only chain records; existing IDs 0–5 unchanged |
+| `kokonut_ops` | append 6+ | **6–8 controller recovery records; 9–11 read-only chain configs/receipts/reorgs implemented**; existing IDs 0–5 unchanged |
 | `kokonut_core` | append 59+ | Integration canister registry only if the measured generic delegation design fits |
 
 ## 5. Security and ownership matrix
@@ -144,6 +145,14 @@ Provider integration is not allowed to become an arbitrary HTTP bridge:
    implied authority.
 4. Live providers remain a separate owner-selected adapter/credential/
    reconciliation decision regardless of topology.
+
+The [provider boundary measurement](provider-boundary-measurement.md) is
+complete: the smallest core probe measured **4117.8 KiB** against the
+**4084.3 KiB** baseline, exceeding **4096 KiB** by **21.8 KiB** before its
+Candid was even added. Core integration is stopped. The measured proposal is
+a separate `kokonut_provider` canister with its own stable state and
+client-mediated reconciliation; owner approval is required before
+implementation.
 
 ## 7. Required evidence for each new canister
 

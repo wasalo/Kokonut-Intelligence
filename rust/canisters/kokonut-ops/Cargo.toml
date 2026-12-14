@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 candid.workspace = true
 ic-cdk.workspace = true
 ic-stable-structures.workspace = true
+kokonut-chain-ops = { path = "../../crates/kokonut-chain-ops" }
 kokonut-ops = { path = "../../crates/kokonut-ops" }
 kokonut-storage = { path = "../../crates/kokonut-storage" }
 serde.workspace = true
