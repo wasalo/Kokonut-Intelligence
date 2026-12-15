@@ -344,8 +344,9 @@ binary media, network listener, provider execution, frontend, or production.**
 [Analytics canister](analytics-canister.md): separate `kokonut_analytics`
 canister for projections, report snapshots, export manifests, and
 reconciliation with core-delegated authorization, consent-safe public
-projection, idempotency, audit, paging, and upgrade tests. **No arbitrary SQL,
-private source inference, provider, chain write, frontend, or production.**
+projection, idempotency, audit, paging, upgrade tests, and a typed
+`/ops/analytics` route. **No arbitrary SQL, private source inference, provider,
+chain write, or production.**
 
 ## Strategy canister
 
@@ -420,7 +421,7 @@ Nothing claimed as production.
 
 **Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **394
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
-**193 tests**, typecheck, lint, and production build. Contract checks cover
+**204 tests**, typecheck, lint, and production build. Contract checks cover
 **185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, and 24 field
 methods**. Rows below preserve historical slice evidence and are not current
 totals.

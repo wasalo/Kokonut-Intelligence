@@ -29,6 +29,11 @@ import {
   type StudyTransitionInput,
 } from "@kokonut/icp-client";
 
+import {
+  idempotencyKeyForPayload,
+  type IcpIdempotencyAttempt,
+} from "../icpIdempotency";
+
 export {
   AdvisoryStatus,
   DelphiFacilitatorType,
@@ -356,10 +361,7 @@ export async function listStrategyAudit(
   return unwrapStrategy(await actor.strategy_list_audit(afterSequence, limit));
 }
 
-export interface StrategyAttempt {
-  fingerprint: string;
-  key: string;
-}
+export type StrategyAttempt = IcpIdempotencyAttempt;
 
 // Retries reuse a key only for the same action and payload. A changed payload
 // is a different request and must not silently replay an earlier receipt.
@@ -368,15 +370,7 @@ export function strategyIdempotencyKey(
   action: string,
   payload: unknown,
 ): StrategyAttempt {
-  const fingerprint = JSON.stringify({
-    action,
-    payload,
-  }, (_key, value: unknown) => (typeof value === "bigint" ? `${value}n` : value));
-  if (previous !== null && previous.fingerprint === fingerprint) return previous;
-  return {
-    fingerprint,
-    key: `strategy-${action}-${globalThis.crypto.randomUUID()}`,
-  };
+  return idempotencyKeyForPayload(previous, "strategy", action, payload);
 }
 
 export function evidenceReferences(value: string): string[] {
