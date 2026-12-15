@@ -217,7 +217,7 @@ type InventoryEvent = record {
 type InventoryEventPage = record { entries : vec InventoryEvent; next_after_event_key : opt text; scanned : nat32 };
 type ResultInventoryEventPage = variant { Ok : InventoryEventPage; Err : CoreError };
 type InventoryAdjustmentDirection = variant { Increase; Decrease };
-type HarvestStatus = variant { Draft; Submitted; Verified; Rejected };
+type HarvestStatus = variant { Draft; Submitted; Verified; Rejected; Published };
 type HarvestInput = record {
   organization_id : text; harvest_key : text; location_id : text; plot_id : opt text; crop_cycle_id : opt text;
   harvest_date : text; quantity : nat64; unit : QuantityUnit; loss_quantity : opt nat64;
@@ -1279,6 +1279,7 @@ service : {
   submit_harvest : (text, text, opt text, text) -> (ResultHarvest);
   verify_harvest : (text, text, opt text, text) -> (ResultHarvest);
   reject_harvest : (text, text, text, text) -> (ResultHarvest);
+  publish_harvest : (text, text, opt text, text) -> (ResultHarvest);
   get_harvest : (text, text) -> (ResultHarvest) query;
   list_harvest : (text, opt text, opt nat16) -> (ResultHarvestPage) query;
   create_farm_activity : (FarmActivityInput, text) -> (ResultFarmActivity);

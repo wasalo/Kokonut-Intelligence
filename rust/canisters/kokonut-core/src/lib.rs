@@ -12162,6 +12162,7 @@ pub enum HarvestStatus {
     Submitted,
     Verified,
     Rejected,
+    Published,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -13328,9 +13329,12 @@ fn reject_harvest(
         return Ok(receipt.result);
     }
     let mut record = load_harvest(&organization_id, &harvest_key)?;
-    if record.status != HarvestStatus::Submitted && record.status != HarvestStatus::Verified {
+    if record.status != HarvestStatus::Draft
+        && record.status != HarvestStatus::Submitted
+        && record.status != HarvestStatus::Verified
+    {
         return Err(CoreError::InvalidInput(
-            "harvest reject requires Submitted or Verified".to_owned(),
+            "harvest reject requires Draft, Submitted, or Verified".to_owned(),
         ));
     }
     if record.created_by == caller || record.submitted_by == Some(caller) {
@@ -13359,6 +13363,67 @@ fn reject_harvest(
     record_audit(
         caller,
         "harvest_rejected",
+        harvest_audit_subject(&organization_id, &harvest_key),
+        now,
+    )?;
+    Ok(record)
+}
+
+// Human publication gate; no public projection is emitted and analytics/export
+// consumers remain separate owner-gated parity work.
+#[update]
+fn publish_harvest(
+    organization_id: String,
+    harvest_key: String,
+    reason: Option<String>,
+    idempotency_key: String,
+) -> ApiResult<Harvest> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    farm_review_access(&organization_id, caller)?;
+    let _ = checked_inventory_reason(reason.clone())?;
+    let receipt_key = receipt_key("harvest_publish", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: HarvestTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.harvest_key != harvest_key
+            || receipt.reason != reason
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let mut record = load_harvest(&organization_id, &harvest_key)?;
+    if record.status != HarvestStatus::Verified {
+        return Err(CoreError::InvalidInput(
+            "harvest publish requires Verified".to_owned(),
+        ));
+    }
+    if record.created_by == caller || record.submitted_by == Some(caller) {
+        return Err(CoreError::InvalidInput(
+            "creator cannot publish own record independently".to_owned(),
+        ));
+    }
+    let now = api::time();
+    record.status = HarvestStatus::Published;
+    record.updated_at_ns = now;
+    save_harvest(&record)?;
+    let receipt = HarvestTransitionReceipt {
+        organization_id: organization_id.clone(),
+        harvest_key: harvest_key.clone(),
+        reason,
+        result: record.clone(),
+    };
+    let bytes = encode_record(&receipt)?;
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(bytes));
+    });
+    record_audit(
+        caller,
+        "harvest_published",
         harvest_audit_subject(&organization_id, &harvest_key),
         now,
     )?;

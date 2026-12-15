@@ -762,6 +762,7 @@ export interface HarvestPage {
 export type HarvestStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Submitted' : null } |
+  { 'Published' : null } |
   { 'Verified' : null };
 export type HumanDisposition = { 'HumanIntervention' : null } |
   { 'PendingReview' : null } |
@@ -2129,6 +2130,10 @@ export interface _SERVICE {
   'publish_farm_activity' : ActorMethod<
     [string, string, [] | [string], string],
     ResultFarmActivity
+  >,
+  'publish_harvest' : ActorMethod<
+    [string, string, [] | [string], string],
+    ResultHarvest
   >,
   'publish_true_cost_entry' : ActorMethod<
     [string, string, string, string],
