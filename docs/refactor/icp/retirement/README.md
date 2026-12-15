@@ -80,6 +80,9 @@ status reaches `evidence-ready`, the fixture path must exist in the repository.
 python3 scripts/check_icp_retirement_evidence.py
 python3 scripts/check_icp_retirement_evidence.py --require-all
 python3 -m pytest tests/test_icp_retirement_evidence.py -q
+python3 scripts/icp_retirement_fixtures.py --check
+python3 -m pytest tests/test_icp_retirement_fixtures.py -q
+cargo test --locked -p kokonut-import --test retirement_fixtures
 ```
 
 Default mode validates every `<domain>.md` present (including at least
