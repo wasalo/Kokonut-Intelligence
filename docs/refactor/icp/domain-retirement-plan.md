@@ -143,7 +143,7 @@ focused follow-up PR.
 | Order | Branch | Concern | Depends |
 |---:|---|---|---|
 | 15 | `chore/icp-candidate-acceptance-check-mapping` | Map the 30 candidate acceptance checks from the transition inventory to ICP tests or explicit retirement/defer disposition; port missing assertions where appropriate; do not delete scripts or evidence. See [candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md). | 5–14 |
-| 16 | `docs/icp-retirement-cutover-and-ledger` | Consolidate per-domain consumer cutover and rollback runbooks, no-legacy-writer checklist, legacy cleanup dependency graph, owner decision matrix, and refreshed exact-commit/CI/Security/ICP evidence ledger after each merged domain head. | 5–15 |
+| 16 | `docs/icp-retirement-cutover-and-ledger` | Consolidate per-domain consumer cutover and rollback runbooks, no-legacy-writer checklist, legacy cleanup dependency graph, owner decision matrix, and refreshed exact-commit/CI/Security/ICP evidence ledger after each merged domain head. See [cutover and ledger](cutover-and-ledger.md). | 5–15 |
 
 **Baseline: 17 PRs** (0–16) plus gap-fix PRs and approved metric-formula PRs.
 Gap-fix PRs remain separate: storage-layout changes, new SQL migrations,
@@ -221,5 +221,7 @@ When a domain inventory finds a real parity gap:
 - [Repository transition inventory](repository-transition-inventory.md)
 - [Metric formula manifest](metric-formula-manifest.md)
 - [Metric retirement scope decision](metric-retirement-scope.md)
+- [Candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md)
+- [Cutover, rollback, and evidence ledger](cutover-and-ledger.md)
 - [Candidate import execution](candidate-import.md)
 - [Import canister](import-canister.md)
