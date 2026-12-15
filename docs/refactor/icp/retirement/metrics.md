@@ -1,0 +1,146 @@
+# Domain retirement evidence: Metrics
+
+## Status
+
+- Status: evidence-collection
+- Owner decision: pending
+- Last evidence head: pending
+
+Metrics scope decision recorded separately on 15 December 2026: full 137-key
+coverage in [metric-retirement-scope.md](../metric-retirement-scope.md).
+
+## Scope and source lineage
+
+- Domain: Metrics
+- Legacy source: [metric formula manifest](../metric-formula-manifest.md) /
+  [JSON](../metric-formula-manifest.json) (137 unique seeded keys, 154 rows,
+  28 insertion statements, 20 legacy calculator modules, 221 ad hoc helpers);
+  seeds `schemas/seeds/*` metric definition inserts; schemas
+  `schemas/postgres/007_modeled_outputs.sql`,
+  `024_metric_governance_enforcement.sql`,
+  `681_runtime_metric_definition_read_only.sql`,
+  `689_prm_portfolio_metric_scope.sql`,
+  `703_location_scoped_metric_value_kernel.sql`,
+  `744_runtime_public_metric_summary_read_only.sql`,
+  `745_runtime_public_wellbeing_metric_summary_read_only.sql`;
+  services `services/metrics/engine.py`, `services/metrics/calculators/*`,
+  `services/gateway/metric_value_writes.py` and metric/analytics consumers;
+  legacy reports/dashboards/Metabase/export consumers; docs
+  `docs/refactor/agents-domain-rules-reference.md`,
+  `docs/metrics-by-phase.md`, `docs/data-dictionary.md`;
+  candidate fixtures/tests `tests/test_metrics.py`,
+  `tests/test_flow_metrics.py`, `tests/test_farm_activity_metrics.py`,
+  `tests/test_metrics_noi_snapshot_scope.py`,
+  `tests/test_prm_metrics.py`,
+  `tests/test_baserow_activity_metrics_mapping.py`,
+  `tests/test_gateway_metric_value_kernel.py`,
+  `tests/test_gateway_public_metrics.py`,
+  `tests/test_compute_metrics_script.py`, `scripts/generate_icp_metric_fixtures.py`,
+  `scripts/compute-metrics.sh`.
+- ICP source: `kokonut_core` metric registry/computation/review/projection
+  methods (`list_metric_definitions`, `register_metric_definition`,
+  `compute_metric`, `get_my_metric_value`, `list_my_metric_values`,
+  `verify_metric_value`, `reject_metric_value`, `get_public_metric_value`);
+  pure `rust/crates/kokonut-metric` closed formula registry; Control Plane
+  `/ops/metrics` (`MetricEnginePage.tsx`, `MetricListPage.tsx`,
+  `metricData.ts`, `metricData.test.ts`); tests in
+  `rust/canisters/kokonut-core/tests/upgrade_persistence.rs` (metric suite),
+  `tests/test_icp_metric_fixtures.py`, and
+  `tests/test_icp_metric_fixtures.py`; docs
+  [metric-budget.md](../metric-budget.md),
+  [metric-retirement-scope.md](../metric-retirement-scope.md), and
+  [phase-3-plan.md](../phase-3-plan.md).
+- Source lineage: synthetic fixture only
+  (`tests/fixtures/icp-retirement/adelphi/metrics.json`); real legacy source
+  version/checksum/row count and per-formula metadata require separate owner
+  input. Owner scope decision recorded on 15 December 2026:
+  **Option A — full seeded coverage (all 137 keys in scope)** in
+  [metric-retirement-scope.md](../metric-retirement-scope.md).
+
+## Parity matrix
+
+| Property | Status | Evidence | Gap |
+|---|---|---|---|
+| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: only 3 of 137 seeded keys are `implemented`; 134 are `not_ported` under the owner's full-coverage decision |
+| Formula expression, source, period, inclusion/exclusion, evidence | partial | Source manifest captures seeded fields and unknowns; implemented formulas have explicit formula/unit/scale/source evidence | G2: per-formula scale/rounding is UNKNOWN unless explicit in source; 9 inclusion and 9 exclusion rules, 26 version/active/owner fields, and 17 validation_tests entries are unknown/empty in inventory; period/evidence/source-version/retention/aggregation rules require per-key review |
+| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 134 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
+| Independent review, reject/rework, replay, public consent | covered for implemented formulas | Core `compute_metric` draft, independent `verify_metric_value`/`reject_metric_value`, self-review denial, replay/conflict, paging, cross-tenant denial, public projection requires Verified + public consent + non-empty summary; tests cover; no formula invented; agents cannot verify/publish | — |
+| Legacy calculator/helper parity | partial | Manifest maps 20 legacy calculator modules and 221 ad hoc helpers; no automatic port claim | G3: 20 calculator modules and 221 ad hoc helpers require source-by-source disposition and explicit mapping; unknown formulas remain source-only |
+| Replay, idempotency, conflict | covered for implemented formulas | Core metric receipt replay/conflict and input-digest tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | G1: per-formula ports must carry replay/conflict fixtures |
+| Paging and bounded queries | covered | Core metric list values/pages bounded; audit/listing tests; metric budget limits documented | — |
+| Audit and cross-tenant denial | covered | Core metric audit/projection tests include cross-tenant denial with positive controls, member reads, public gates, and upgrade persistence | — |
+| Reporting/export and public projections | partial | Public `get_public_metric_value` allowlisted projection and existing dashboard consumers in legacy services | G4: legacy metric/analytics/report/dashboard/export consumers and reporting/export-manifest parity are not mapped to ICP evidence |
+| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; core artifact 4085.0 KiB < 4096 KiB; production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure and keep 4096 KiB budget with focused PRs |
+| Browser/user workflow | partial | `/ops/metrics` rendered/draft/review/public tests (`metricData.test.ts`, MetricEnginePage/MetricListPage tests); prior Orca metric screen pass exists at earlier slice | G5: signed-in Orca browser pass at the current head and full metric catalogue workflow capture remain open |
+
+## Consumer inventory
+
+| Consumer | Current dependency | ICP target | Cutover action | Rollback path |
+|---|---|---|---|---|
+| Control Plane `/ops/metrics` (`MetricEnginePage.tsx`, `MetricListPage.tsx`, `metricData.ts`) | `kokonut_core` metric registry/compute/review/public methods | Same ICP route | retain as reference | Legacy metrics/analytics paths remain available for comparison |
+| Legacy metrics engine/calculators (`services/metrics/engine.py`, `services/metrics/calculators/*`) | PostgreSQL metric tables and 20 Python calculator modules | `kokonut-metric` closed formula registry + focused per-formula ports | migrate | Preserve calculators and schema checkpoint until each approved formula port is accepted |
+| Legacy analytics/metrics consumers (`services/analytics/*`, metric calculators/helpers) | PostgreSQL metric definitions/values and ad hoc Python helpers | Core metric values/projections and analytics projections | owner decision | Retain legacy helpers until source-by-source disposition and owner scope review |
+| Legacy metric schemas/seeds (`schemas/postgres/007`/`024`/`681`/`689`/`703`/`744`/`745`, metric definition seeds) | Canonical/metric_definition and metric_value tables/views | Core metric definitions/values and public projection | owner decision | Keep migrations/seeds as domain reference; do not translate mechanically |
+| Legacy Gateway metric routes/operator auth (`services/gateway/metric_value_writes.py`, metric routes/scopes) | PostgreSQL metric write/read paths and operator grants | Core metric methods and `/ops/metrics` | migrate | Retain legacy routes/grants under rollback checkpoint |
+| Legacy report/export/dashboard consumers (`services/export/*`, `dashboards/metabase/*`, `dashboards/directus/*`) | PostgreSQL metric values, loss-rate/NOI/efficiency reports and dashboards | `kokonut_analytics` projections/export manifests and metric public projections | owner decision | Retain reports/dashboards as reference until reporting parity |
+| Candidate fixtures/tests/scripts (`tests/test_metrics.py`, `test_flow_metrics.py`, `test_farm_activity_metrics.py`, `test_icp_metric_fixtures.py`, `scripts/generate_icp_metric_fixtures.py`, `scripts/compute-metrics.sh`) | Python metric/analytics acceptance and fixture generation | Rust metric tests/Python differential fixtures and synthetic retirement drill | retain as reference | Do not delete until the 30-check mapping PR records disposition |
+
+## Synthetic Adelphi import evidence
+
+- Fixture path: `tests/fixtures/icp-retirement/adelphi/metrics.json`
+- Synthetic source id: `synthetic-adelphi-metrics`
+- Synthetic source version: `1`
+- Synthetic checksum: `42fef75b9bd7eb4b5a8d11fbbdd67ca6f725216dc6b5b9915fa0123ae3e46e29`
+- Row count: `2`
+- Dry-run: `2 accepted, 0 rejected, 0 conflicts; deterministic replay equal`
+- Rejects/conflicts: `missing mapping: 1 rejected / 1 accepted; existing target: 1 conflict / 1 accepted; apply-time target conflict rejected atomically`
+- Independent approval: `requester self-approval rejected; independent synthetic-reviewer approval accepted`
+- Apply/reconciliation: `2 applied; reconciles=true; duplicate plan apply rejected`
+- Rollback/tombstone: `original reviewer rollback: 2 rolled back, 2 tombstones; requester and double rollback rejected`
+- Replay/conflict: `changed payload under the same plan key changes replay key; baseline replay deterministic; core receipt replay/conflict tests cover canister idempotency`
+- No-duplicate proof: `ImportStore duplicate plan apply and apply-time target conflict rejected; no partial records or execution`
+
+## Rollback proof
+
+Disposable synthetic drill proves approved apply, target conflict rejection,
+requester rollback refusal, independent reviewer rollback with two tombstones,
+and double-rollback refusal using `ImportStore`. Core metric tests prove
+formula/version registration bounds, draft computation, independent review,
+rejection, replay/conflict, public gates, paging, cross-tenant isolation, and
+upgrade persistence for implemented formulas. Per-formula rollback proof must
+accompany each future formula port; this is not production rollback evidence.
+
+## Gap register
+
+| Gap | Blocking | Status | Link or owner decision |
+|---|---|---|---|
+| G1: Full coverage decision leaves 134 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; per-formula family PRs pending |
+| G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | yes | open | Pending owner/domain metadata review and per-formula gap-fix PRs |
+| G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | yes | open | Pending gap-fix PRs and owner disposition |
+| G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Pending gap-fix PR and owner reporting scope |
+| G5: Signed-in Orca browser pass and current-head `/ops/metrics` workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+
+## Evidence
+
+- Commands: `cargo test --locked -p kokonut-metric`;
+  `cargo test --locked -p kokonut-core --test upgrade_persistence`;
+  `python3 -m pytest tests/test_icp_metric_fixtures.py -q`;
+  `cargo test --locked -p kokonut-import --test retirement_fixtures`;
+  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/icp_retirement_fixtures.py --check`; frontend
+  `cd apps/frontend && npm test` and typecheck/lint/build; optional
+  `./scripts/measure-icp-metric-budget.sh`.
+- Artifact budget: 4096 KiB unchanged; core 4085.0 KiB (11.0 KiB headroom);
+  refresh at merged domain head and re-measure after each formula port.
+- Browser/role evidence: rendered metric draft/review/public tests exist;
+  signed-in Orca capture is open (G5).
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
+  core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
+  changes in this evidence PR.
+
+## Owner decision
+
+<pending: proceed / repeat-evidence / defer / stop — owner only>. The Metrics
+scope decision (full 137-key coverage) is recorded separately in
+[metric-retirement-scope.md](../metric-retirement-scope.md); this domain
+decision remains pending until the full coverage evidence is complete.
