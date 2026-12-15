@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "fixture_kind": "synthetic-adelphi",
+  "domain": "workflows-providers",
+  "description": "Synthetic Adelphi workflows-providers import fixture only; not private pilot data.",
+  "plan_key": "synthetic-plan-workflows-providers",
+  "source": {
+    "source_id": "synthetic-adelphi-workflows-providers",
+    "source_version": 1,
+    "checksum": "ee306010189c1b18150cec401246b71bb7835881dc33102a7bc13ad60957d3d2",
+    "tenant_scope": "org-synthetic-adelphi",
+    "row_count": 2,
+    "private": true
+  },
+  "mappings": [
+    {
+      "mapping_key": "mapping-workflows-providers-1",
+      "source_kind": "workflow_outbox_event",
+      "source_id": "legacy-workflows-providers-1",
+      "target_kind": "workflow_outbox_event",
+      "target_id": "synthetic-workflows-providers-1"
+    },
+    {
+      "mapping_key": "mapping-workflows-providers-2",
+      "source_kind": "provider_request",
+      "source_id": "legacy-workflows-providers-2",
+      "target_kind": "provider_request",
+      "target_id": "synthetic-workflows-providers-2"
+    }
+  ],
+  "records": [
+    {
+      "record_key": "record-workflows-providers-1",
+      "source_kind": "workflow_outbox_event",
+      "source_id": "legacy-workflows-providers-1",
+      "target_kind": "workflow_outbox_event",
+      "payload_digest": "540513ecad39943e3ba577e329a738e585737e7d0b17b88135e6868848a54460",
+      "source_version": 1
+    },
+    {
+      "record_key": "record-workflows-providers-2",
+      "source_kind": "provider_request",
+      "source_id": "legacy-workflows-providers-2",
+      "target_kind": "provider_request",
+      "payload_digest": "a5469fa636d98bee72da4823ceb894d6a119c05088ed5eff01e0f5910e66d238",
+      "source_version": 1
+    }
+  ],
+  "existing_target_ids": [],
+  "expected": {
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": 0,
+    "tombstones": 2
+  },
+  "conflict_case": {
+    "existing_target_ids": [
+      [
+        "workflow_outbox_event",
+        "synthetic-workflows-providers-1"
+      ]
+    ],
+    "accepted": 1,
+    "rejected": 0,
+    "conflicts": 1
+  },
+  "rejection_case": {
+    "missing_mapping_key": "mapping-workflows-providers-1",
+    "accepted": 1,
+    "rejected": 1,
+    "conflicts": 0
+  },
+  "rollback": {
+    "reason": "synthetic workflows-providers rollback rehearsal",
+    "expected_tombstones": 2
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "fixture_kind": "synthetic-adelphi",
+  "domain": "traceability",
+  "description": "Synthetic Adelphi traceability import fixture only; not private pilot data.",
+  "plan_key": "synthetic-plan-traceability",
+  "source": {
+    "source_id": "synthetic-adelphi-traceability",
+    "source_version": 1,
+    "checksum": "6b60b6866f37b6662e5461e578a56bc07104054e3f015af8a263190009e36069",
+    "tenant_scope": "org-synthetic-adelphi",
+    "row_count": 2,
+    "private": true
+  },
+  "mappings": [
+    {
+      "mapping_key": "mapping-traceability-1",
+      "source_kind": "traceability_batch",
+      "source_id": "legacy-traceability-1",
+      "target_kind": "traceability_batch",
+      "target_id": "synthetic-traceability-1"
+    },
+    {
+      "mapping_key": "mapping-traceability-2",
+      "source_kind": "traceability_event",
+      "source_id": "legacy-traceability-2",
+      "target_kind": "traceability_event",
+      "target_id": "synthetic-traceability-2"
+    }
+  ],
+  "records": [
+    {
+      "record_key": "record-traceability-1",
+      "source_kind": "traceability_batch",
+      "source_id": "legacy-traceability-1",
+      "target_kind": "traceability_batch",
+      "payload_digest": "dfeaf26617acafa5a40e3d0e8fc9b32e8f34cdb8ddd0fcc7f70b6018fdc27973",
+      "source_version": 1
+    },
+    {
+      "record_key": "record-traceability-2",
+      "source_kind": "traceability_event",
+      "source_id": "legacy-traceability-2",
+      "target_kind": "traceability_event",
+      "payload_digest": "9b5c9607fdf2903bf70b21bd8f3c1b09ed5f32d825d9754e8eb0a3eb67734e32",
+      "source_version": 1
+    }
+  ],
+  "existing_target_ids": [],
+  "expected": {
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": 0,
+    "tombstones": 2
+  },
+  "conflict_case": {
+    "existing_target_ids": [
+      [
+        "traceability_batch",
+        "synthetic-traceability-1"
+      ]
+    ],
+    "accepted": 1,
+    "rejected": 0,
+    "conflicts": 1
+  },
+  "rejection_case": {
+    "missing_mapping_key": "mapping-traceability-1",
+    "accepted": 1,
+    "rejected": 1,
+    "conflicts": 0
+  },
+  "rollback": {
+    "reason": "synthetic traceability rollback rehearsal",
+    "expected_tombstones": 2
+  }
+}

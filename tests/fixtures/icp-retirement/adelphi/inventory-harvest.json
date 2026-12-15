@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "fixture_kind": "synthetic-adelphi",
+  "domain": "inventory-harvest",
+  "description": "Synthetic Adelphi inventory-harvest import fixture only; not private pilot data.",
+  "plan_key": "synthetic-plan-inventory-harvest",
+  "source": {
+    "source_id": "synthetic-adelphi-inventory-harvest",
+    "source_version": 1,
+    "checksum": "a8bd9c8bbc0e607aaaed311f10e15281468fb11086a76c4372390c3e9b7ccd15",
+    "tenant_scope": "org-synthetic-adelphi",
+    "row_count": 2,
+    "private": true
+  },
+  "mappings": [
+    {
+      "mapping_key": "mapping-inventory-harvest-1",
+      "source_kind": "inventory_item",
+      "source_id": "legacy-inventory-harvest-1",
+      "target_kind": "inventory_item",
+      "target_id": "synthetic-inventory-harvest-1"
+    },
+    {
+      "mapping_key": "mapping-inventory-harvest-2",
+      "source_kind": "harvest",
+      "source_id": "legacy-inventory-harvest-2",
+      "target_kind": "harvest",
+      "target_id": "synthetic-inventory-harvest-2"
+    }
+  ],
+  "records": [
+    {
+      "record_key": "record-inventory-harvest-1",
+      "source_kind": "inventory_item",
+      "source_id": "legacy-inventory-harvest-1",
+      "target_kind": "inventory_item",
+      "payload_digest": "2ebb240cfa62e56b04eca9a494ce344eb1a7bfb477bd0b39684ec02a066bde2d",
+      "source_version": 1
+    },
+    {
+      "record_key": "record-inventory-harvest-2",
+      "source_kind": "harvest",
+      "source_id": "legacy-inventory-harvest-2",
+      "target_kind": "harvest",
+      "payload_digest": "4efa0fff220282aedd51584311866d740d07be6d3f87c6d69bd9c19cc97dcea8",
+      "source_version": 1
+    }
+  ],
+  "existing_target_ids": [],
+  "expected": {
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": 0,
+    "tombstones": 2
+  },
+  "conflict_case": {
+    "existing_target_ids": [
+      [
+        "inventory_item",
+        "synthetic-inventory-harvest-1"
+      ]
+    ],
+    "accepted": 1,
+    "rejected": 0,
+    "conflicts": 1
+  },
+  "rejection_case": {
+    "missing_mapping_key": "mapping-inventory-harvest-1",
+    "accepted": 1,
+    "rejected": 1,
+    "conflicts": 0
+  },
+  "rollback": {
+    "reason": "synthetic inventory-harvest rollback rehearsal",
+    "expected_tombstones": 2
+  }
+}

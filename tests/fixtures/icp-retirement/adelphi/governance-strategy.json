@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "fixture_kind": "synthetic-adelphi",
+  "domain": "governance-strategy",
+  "description": "Synthetic Adelphi governance-strategy import fixture only; not private pilot data.",
+  "plan_key": "synthetic-plan-governance-strategy",
+  "source": {
+    "source_id": "synthetic-adelphi-governance-strategy",
+    "source_version": 1,
+    "checksum": "05d4127c0f0592e8ac01e6b945a3b9134efcc1ff592c0aee807d68d4874ef859",
+    "tenant_scope": "org-synthetic-adelphi",
+    "row_count": 2,
+    "private": true
+  },
+  "mappings": [
+    {
+      "mapping_key": "mapping-governance-strategy-1",
+      "source_kind": "delphi_study",
+      "source_id": "legacy-governance-strategy-1",
+      "target_kind": "delphi_study",
+      "target_id": "synthetic-governance-strategy-1"
+    },
+    {
+      "mapping_key": "mapping-governance-strategy-2",
+      "source_kind": "strategy_objective",
+      "source_id": "legacy-governance-strategy-2",
+      "target_kind": "strategy_objective",
+      "target_id": "synthetic-governance-strategy-2"
+    }
+  ],
+  "records": [
+    {
+      "record_key": "record-governance-strategy-1",
+      "source_kind": "delphi_study",
+      "source_id": "legacy-governance-strategy-1",
+      "target_kind": "delphi_study",
+      "payload_digest": "5b5a4477f9455d803f55a1bbb092a6038acb524a4317c9ab1b5250ba73a11b30",
+      "source_version": 1
+    },
+    {
+      "record_key": "record-governance-strategy-2",
+      "source_kind": "strategy_objective",
+      "source_id": "legacy-governance-strategy-2",
+      "target_kind": "strategy_objective",
+      "payload_digest": "2ed65c9886f6bfafbee323a6527e016f0d6f8f4a7d4a32508127b0343bf64273",
+      "source_version": 1
+    }
+  ],
+  "existing_target_ids": [],
+  "expected": {
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": 0,
+    "tombstones": 2
+  },
+  "conflict_case": {
+    "existing_target_ids": [
+      [
+        "delphi_study",
+        "synthetic-governance-strategy-1"
+      ]
+    ],
+    "accepted": 1,
+    "rejected": 0,
+    "conflicts": 1
+  },
+  "rejection_case": {
+    "missing_mapping_key": "mapping-governance-strategy-1",
+    "accepted": 1,
+    "rejected": 1,
+    "conflicts": 0
+  },
+  "rollback": {
+    "reason": "synthetic governance-strategy rollback rehearsal",
+    "expected_tombstones": 2
+  }
+}
