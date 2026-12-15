@@ -167,7 +167,7 @@ is:
 | Provider adapters | Pure typed/sandbox adapters; measured core attachment exceeds budget; `kokonut_provider` extraction proposed, owner-gated |
 | Candidate import | Pure dry-run + in-memory execution + `kokonut_import` plan/approval/client-receipt apply/rollback records + typed `/ops/import` route; browser and source adapter remain |
 | Evidence blob/field/edge protocols | `kokonut_field` device/consent/offline sync + evidence manifests/provider allowlists + edge receipts + typed `/field/protocol` queue; browser acceptance remains |
-| Controller recovery records | Pure records + `kokonut_ops` controller policies, break-glass, ownership-transfer records; frontend/owner procedure remains |
+| Controller recovery records | Pure records + `kokonut_ops` controller policies, break-glass, ownership-transfer records + typed `/ops/recovery` route; browser/owner procedure remains |
 | Chain operations | Pure read-first records + `kokonut_ops` chain configs/receipts/reorgs; client reconciliation with Phase 4 core state remains |
 
 The next work is:

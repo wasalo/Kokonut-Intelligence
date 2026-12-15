@@ -122,6 +122,10 @@ These records are not an execution path.
   `ops_controller_policy_revoked`, `ops_break_glass_requested`,
   `ops_break_glass_approved`, `ops_ownership_transfer_requested`, and
   `ops_ownership_transfer_approved`. Replays do not duplicate audit.
+- Typed `/ops/recovery` workflow: controller policy, break-glass, and
+  ownership-transfer records with independent approval controls and explicit
+  no-execution language. `VITE_KOKONUT_OPS_CANISTER_ID` configures the ops
+  canister and the page reuses the authenticated core agent.
 - **No key custody, private key, controller transfer, recovery execution,
   canister control, production, or owner acceptance.**
 

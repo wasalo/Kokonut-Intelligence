@@ -13,6 +13,7 @@ export function configurationFromEnvironment(): IcpSessionConfig {
   return {
     canisterId: env.VITE_KOKONUT_CORE_CANISTER_ID,
     formsCanisterId: env.VITE_KOKONUT_FORMS_CANISTER_ID,
+    opsCanisterId: env.VITE_KOKONUT_OPS_CANISTER_ID,
     strategyCanisterId: env.VITE_KOKONUT_STRATEGY_CANISTER_ID,
     analyticsCanisterId: env.VITE_KOKONUT_ANALYTICS_CANISTER_ID,
     fieldCanisterId: env.VITE_KOKONUT_FIELD_CANISTER_ID,

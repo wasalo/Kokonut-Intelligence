@@ -1,8 +1,9 @@
 # Controller custody and recovery (Phase 7 PR7)
 
-**Status:** pure `kokonut-ops::recovery` records + tests. **No key custody,
-private key, live controller transfer, execution, canister control, production
-acceptance.** Canister + owner procedure are separate.
+**Status:** pure `kokonut-ops::recovery` records + `kokonut_ops` controller
+policies/break-glass/ownership-transfer records + typed control-plane route.
+**No key custody, private key, live controller transfer, execution, canister
+control, production acceptance.** Owner procedure remains separate.
 
 ## Records
 
@@ -20,6 +21,23 @@ acceptance.** Canister + owner procedure are separate.
   controllers; **does not execute ownership transfer**.
 - `RecoveryAction`: `ReadEvidence`, `ReleaseEvidenceKey`, `TransferOwnership`.
   No arbitrary action.
+
+## Control-plane route
+
+- `/ops/recovery` is registered in General Operations.
+- `VITE_KOKONUT_OPS_CANISTER_ID` configures the ops canister. The page reuses
+  the authenticated core agent; there is no second identity.
+- The page creates/revokes controller policy records, records break-glass and
+  ownership-transfer requests, and renders independent approval/rejection.
+  Requester and already-approved controls are hidden with explanations.
+- Every action is explicitly labelled as a record only: no key custody, no
+  recovery execution, no evidence-key release, and no ownership or canister
+  controller transfer.
+- Frontend evidence: ops data-mapping/cursor/idempotency/principal-parsing
+  tests and rendered threshold/requester/approval/no-execution tests; full
+  frontend typecheck, lint, **191 tests**, and production build. Orca Internal
+  Browser acceptance remains an aggregate Phase 7 gate; no screenshot claim is
+  made.
 
 ## Security semantics
 

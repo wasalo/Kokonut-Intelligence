@@ -424,7 +424,7 @@ Nothing claimed as production.
 
 **Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **395
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
-**226 tests**, typecheck, lint, and production build. Contract checks cover
+**237 tests**, typecheck, lint, and production build. Contract checks cover
 **185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, 24 field, and 16
 import methods**. Rows below preserve historical slice evidence and are not
 current totals.

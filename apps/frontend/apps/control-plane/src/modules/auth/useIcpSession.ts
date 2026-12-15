@@ -25,6 +25,7 @@ export interface IcpSessionConfig {
   // Optional integration canisters. They reuse the authenticated core agent
   // rather than creating a second identity/session.
   formsCanisterId?: string;
+  opsCanisterId?: string;
   strategyCanisterId?: string;
   analyticsCanisterId?: string;
   fieldCanisterId?: string;

@@ -34,6 +34,23 @@ export {
   type ValuationStatusCounts,
 } from "./forms";
 export {
+  createKokonutOpsActor,
+  RecoveryAction,
+  RecoveryRequestStatus,
+  type KokonutOpsActor,
+  type BreakGlassInput,
+  type BreakGlassRecord,
+  type BreakGlassRequest,
+  type ControllerPolicy,
+  type ControllerPolicyInput,
+  type OpsAuditEntry,
+  type OpsAuditPage,
+  type OpsCanisterError,
+  type OwnershipTransferInput,
+  type OwnershipTransferRecord,
+  type OwnershipTransferRequest,
+} from "./ops";
+export {
   createKokonutImportActor,
   ImportApprovalStatus,
   ImportRecordStatus,
