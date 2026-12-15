@@ -1,0 +1,122 @@
+# Domain retirement evidence: True cost + controls
+
+## Status
+
+- Status: evidence-collection
+- Owner decision: pending
+- Last evidence head: pending
+
+## Scope and source lineage
+
+- Domain: True cost + controls
+- Legacy source: `schemas/postgres/062_true_cost_accounting.sql`
+  (`hidden_cost_observation`, `natural_capital_valuation`,
+  `social_impact_valuation`, `worker_safety_observation`,
+  `living_wage_benchmark`, `lca_assessment`, and related true-cost tables and
+  constraints); `services/gateway/true_cost.py`, `services/gateway/true_cost_routes.py`,
+  `services/gateway/operator_auth.py` (`true_cost_accounting` route scope),
+  `services/analytics/true_cost_accounting.py`;
+  `services/export/*` and analytics/report consumers;
+  `extensions/kokonut-hooks/src/*`, `dashboards/directus/*`, `dashboards/metabase/*`;
+  `docs/openapi.yaml`, `docs/data-dictionary.md`;
+  `tests/test_gateway_true_cost.py`, `tests/test_true_cost_accounting.py`, and
+  related analytics/export tests.
+- ICP source: `kokonut_core` stable IDs **53** true-cost ledger, **54** cost
+  allocations, **55** true-cost controls; methods
+  `record_true_cost_entry`, `verify_true_cost_entry`, `reject_true_cost_entry`,
+  `rework_true_cost_entry`, `publish_true_cost_entry`,
+  `list_true_cost_entries`, `get_true_cost_statement`, `record_cost_allocation`,
+  `record_capital_flow`, `record_true_cost_budget`, `propose_true_cost_reserve`,
+  `approve_true_cost_reserve`, `reject_true_cost_reserve`,
+  `reconcile_true_cost`; pure `rust/crates/kokonut-true-cost`; Control Plane
+  `/ops/true-cost` (`TrueCostPage.tsx`, `TrueCostControls.tsx`,
+  `trueCostData.ts`); tests
+  `rust/canisters/kokonut-core/tests/true_cost_accounting.rs`,
+  `true_cost_controls.rs`, and frontend tests.
+- Source lineage: synthetic fixture only
+  (`tests/fixtures/icp-retirement/adelphi/true-cost.json`); real legacy source
+  version/checksum/row count and field mapping require separate owner input.
+
+## Parity matrix
+
+| Property | Status | Evidence | Gap |
+|---|---|---|---|
+| Field and record shape | partial | Core ledger entries cover market cost/revenue, hidden cost, natural capital, social capital, verification/rejection/rework/publication, allocations, budgets, capital flows, reserves, and reconciliation; `true_cost_accounting.rs` and `true_cost_controls.rs` | G1: legacy tables contain categories, valuation methods, uncertainty, worker safety, living-wage benchmarks, LCA stages, metadata/source system/id/raw, and observation fields not all mapped to core records |
+| Lifecycle transitions | covered | Core Draft → Verified/Rejected → Rework → Published ledger transitions, independent review rules, replay/conflict, and upgrade tests | — |
+| Permissions and human gates | partial | Core authoring uses organization management capability; review uses independent review capability; reserve approval/rejection requires independent review; tests cover replay/denial/independent approval | G2: legacy Gateway `true_cost_accounting` route scope and operator roles need mapping to ICP capabilities and consumer cutover |
+| Evidence and consent | partial | Core evidence refs and source record/version fields; tests cover evidence behavior | G1/G3: legacy source evidence blobs, metadata, and valuation methodology/uncertainty fields are not mapped; no private leakage claim beyond bounded references |
+| No credit / no financial execution | covered | Core ledger records accounting entries, allocations, budgets, capital flows, reserve records, and reconciliation only; no credit issuance, payment, or treasury execution method exists; tests cover controls | — |
+| Allocation, budget, capital flow, reserve, reconciliation | covered | Core controls methods and tests cover allocations, budget variance, capital flows, proposed/approved/rejected reserves, independent approval, replay, reconciliation `balanced()`, paging, and upgrade persistence | — |
+| Replay, idempotency, conflict | covered | Core receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
+| Paging and bounded queries | covered | `list_true_cost_entries` cursor/limit tests and statement bounded reads | — |
+| Audit and cross-tenant denial | covered | Core audit and cross-tenant denial paired with positive controls in true-cost tests | — |
+| Source lineage and reporting/export | partial | Core source record/version fields and statement calculation tests; synthetic import fixture/drill | G3: legacy Gateway summary, analytics true-cost accounting, export/report/dashboard consumers are not mapped to ICP analytics/export-manifest parity evidence |
+| Upgrade, recovery, and budget | covered | Upgrade persistence in true-cost tests; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Browser/user workflow | partial | `/ops/true-cost` rendered states in frontend tests; `TrueCostControls.tsx` covers controls | G4: signed-in Orca browser pass and true-cost workflow capture remain open |
+
+## Consumer inventory
+
+| Consumer | Current dependency | ICP target | Cutover action | Rollback path |
+|---|---|---|---|---|
+| Control Plane `/ops/true-cost` (`TrueCostPage.tsx`, `TrueCostControls.tsx`, `trueCostData.ts`) | `kokonut_core` true-cost ledger/controls methods | Same ICP route | retain as reference | Legacy candidate remains available for comparison |
+| Gateway true-cost summary (`services/gateway/true_cost.py`, `true_cost_routes.py`) | PostgreSQL true-cost tables and `/operator/api/true-cost/{location_id}/summary` | `kokonut_core` true-cost statement methods | migrate | Keep legacy route and database checkpoint until owner rollback window closes |
+| Gateway operator authorization (`services/gateway/operator_auth.py` `true_cost_accounting` scope) | OIDC route-scoped operator grants | Core owner/member capabilities | migrate | Retain legacy grants under rollback checkpoint |
+| Analytics true-cost (`services/analytics/true_cost_accounting.py`) | PostgreSQL hidden/natural/social cost computations | Core statements and `kokonut_analytics` projections | migrate | Preserve legacy analytics reads until reporting parity |
+| Export/report consumers (`services/export/*` true-cost references) | Legacy export/report outputs | ICP analytics export manifests | owner decision | Retain export paths until G3 closes |
+| Directus hooks/dashboards (`extensions/kokonut-hooks/src/*`, `dashboards/directus/*`) | Directus true-cost/workflow hooks and views | Core controls and audit | owner decision | Directus optional compatibility; retain reference |
+| Metabase dashboards (`dashboards/metabase/*` cost/noi joins) | PostgreSQL true-cost/finance joins | `/ops/analytics` projections/export manifests | owner decision | Retain reference until reporting parity |
+| Candidate tests (`tests/test_gateway_true_cost.py`, `tests/test_true_cost_accounting.py`) | PostgreSQL/Gateway/analytics acceptance checks | Rust/PocketIC `true_cost_accounting.rs`/`true_cost_controls.rs` and synthetic retirement drill | retain as reference | Do not delete until the 30-check mapping PR records disposition |
+
+## Synthetic Adelphi import evidence
+
+- Fixture path: `tests/fixtures/icp-retirement/adelphi/true-cost.json`
+- Synthetic source id: `synthetic-adelphi-true-cost`
+- Synthetic source version: `1`
+- Synthetic checksum: `ef61df1aabdaad6e181560d0b1c45412d05f3b6c0129ab9083a3885f55770c0c`
+- Row count: `2`
+- Dry-run: `2 accepted, 0 rejected, 0 conflicts; deterministic replay equal`
+- Rejects/conflicts: `missing mapping: 1 rejected / 1 accepted; existing target: 1 conflict / 1 accepted; apply-time target conflict rejected atomically`
+- Independent approval: `requester self-approval rejected; independent synthetic-reviewer approval accepted`
+- Apply/reconciliation: `2 applied; reconciles=true; duplicate plan apply rejected`
+- Rollback/tombstone: `original reviewer rollback: 2 rolled back, 2 tombstones; requester and double rollback rejected`
+- Replay/conflict: `changed payload under the same plan key changes replay key; baseline replay deterministic; core receipt replay/conflict tests cover canister idempotency`
+- No-duplicate proof: `ImportStore duplicate plan apply and apply-time target conflict rejected; no partial records or execution`
+
+## Rollback proof
+
+Disposable synthetic drill proves approved apply, target conflict rejection,
+requester rollback refusal, independent reviewer rollback with two tombstones,
+and double-rollback refusal using `ImportStore`. Core true-cost tests prove
+replay/conflict, controls, reconciliation, and upgrade persistence. This is not
+production rollback evidence; owner backup/restore and rollback window remain
+prerequisites for cutover.
+
+## Gap register
+
+| Gap | Blocking | Status | Link or owner decision |
+|---|---|---|---|
+| G1: Legacy hidden/natural/social cost, worker safety, living-wage, LCA, valuation method/uncertainty, metadata, and source-raw fields not all mapped to core true-cost records | yes | open | Pending gap-fix PR and owner/domain field scope review |
+| G2: Legacy Gateway `true_cost_accounting` route scope, operator roles, and workflow consumers need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
+| G3: Legacy summary/analytics/export/report/dashboard parity not mapped to ICP analytics/export-manifest evidence | yes | open | Pending gap-fix PR and owner reporting scope |
+| G4: Signed-in Orca browser pass and true-cost workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+
+## Evidence
+
+- Commands: `cargo test --locked -p kokonut-core --test true_cost_accounting`;
+  `cargo test --locked -p kokonut-core --test true_cost_controls`;
+  `cargo test --locked -p kokonut-true-cost`;
+  `cargo test --locked -p kokonut-import --test retirement_fixtures`;
+  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/icp_retirement_fixtures.py --check`; frontend
+  `cd apps/frontend && npm test` and typecheck/lint/build.
+- Artifact budget: 4096 KiB unchanged; current core manifest 4085.0 KiB
+  (11.0 KiB headroom); refresh at the merged domain head.
+- Browser/role evidence: rendered true-cost states and controls tests; no
+  signed-in Orca capture yet (G4).
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
+  core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
+  changes in this evidence PR.
+
+## Owner decision
+
+<pending: proceed / repeat-evidence / defer / stop — owner only>
