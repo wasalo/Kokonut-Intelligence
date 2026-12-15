@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "fixture_kind": "synthetic-adelphi",
+  "domain": "metrics",
+  "description": "Synthetic Adelphi metrics import fixture only; not private pilot data.",
+  "plan_key": "synthetic-plan-metrics",
+  "source": {
+    "source_id": "synthetic-adelphi-metrics",
+    "source_version": 1,
+    "checksum": "42fef75b9bd7eb4b5a8d11fbbdd67ca6f725216dc6b5b9915fa0123ae3e46e29",
+    "tenant_scope": "org-synthetic-adelphi",
+    "row_count": 2,
+    "private": true
+  },
+  "mappings": [
+    {
+      "mapping_key": "mapping-metrics-1",
+      "source_kind": "metric_definition",
+      "source_id": "legacy-metrics-1",
+      "target_kind": "metric_definition",
+      "target_id": "synthetic-metrics-1"
+    },
+    {
+      "mapping_key": "mapping-metrics-2",
+      "source_kind": "metric_value",
+      "source_id": "legacy-metrics-2",
+      "target_kind": "metric_value",
+      "target_id": "synthetic-metrics-2"
+    }
+  ],
+  "records": [
+    {
+      "record_key": "record-metrics-1",
+      "source_kind": "metric_definition",
+      "source_id": "legacy-metrics-1",
+      "target_kind": "metric_definition",
+      "payload_digest": "7d4bac724908cf74c46668a8d0dfb87a1acbf55a0d47c4267c5f862d3add8dc4",
+      "source_version": 1
+    },
+    {
+      "record_key": "record-metrics-2",
+      "source_kind": "metric_value",
+      "source_id": "legacy-metrics-2",
+      "target_kind": "metric_value",
+      "payload_digest": "b71c3005ab28be627e0493f21b50140f54b4f8fd91ccc1f49e75745ec6fde58e",
+      "source_version": 1
+    }
+  ],
+  "existing_target_ids": [],
+  "expected": {
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": 0,
+    "tombstones": 2
+  },
+  "conflict_case": {
+    "existing_target_ids": [
+      [
+        "metric_definition",
+        "synthetic-metrics-1"
+      ]
+    ],
+    "accepted": 1,
+    "rejected": 0,
+    "conflicts": 1
+  },
+  "rejection_case": {
+    "missing_mapping_key": "mapping-metrics-1",
+    "accepted": 1,
+    "rejected": 1,
+    "conflicts": 0
+  },
+  "rollback": {
+    "reason": "synthetic metrics rollback rehearsal",
+    "expected_tombstones": 2
+  }
+}

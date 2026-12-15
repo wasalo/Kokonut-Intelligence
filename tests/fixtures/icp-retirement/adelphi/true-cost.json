@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "fixture_kind": "synthetic-adelphi",
+  "domain": "true-cost",
+  "description": "Synthetic Adelphi true-cost import fixture only; not private pilot data.",
+  "plan_key": "synthetic-plan-true-cost",
+  "source": {
+    "source_id": "synthetic-adelphi-true-cost",
+    "source_version": 1,
+    "checksum": "ef61df1aabdaad6e181560d0b1c45412d05f3b6c0129ab9083a3885f55770c0c",
+    "tenant_scope": "org-synthetic-adelphi",
+    "row_count": 2,
+    "private": true
+  },
+  "mappings": [
+    {
+      "mapping_key": "mapping-true-cost-1",
+      "source_kind": "true_cost_entry",
+      "source_id": "legacy-true-cost-1",
+      "target_kind": "true_cost_entry",
+      "target_id": "synthetic-true-cost-1"
+    },
+    {
+      "mapping_key": "mapping-true-cost-2",
+      "source_kind": "cost_allocation",
+      "source_id": "legacy-true-cost-2",
+      "target_kind": "cost_allocation",
+      "target_id": "synthetic-true-cost-2"
+    }
+  ],
+  "records": [
+    {
+      "record_key": "record-true-cost-1",
+      "source_kind": "true_cost_entry",
+      "source_id": "legacy-true-cost-1",
+      "target_kind": "true_cost_entry",
+      "payload_digest": "da689af64c99f85b372860bd635b5f9b1eeff32928f4a979e70327d1b46f0890",
+      "source_version": 1
+    },
+    {
+      "record_key": "record-true-cost-2",
+      "source_kind": "cost_allocation",
+      "source_id": "legacy-true-cost-2",
+      "target_kind": "cost_allocation",
+      "payload_digest": "38515a40c0fc2e7608bde5258e7493af36b215f0b6b5f5c26fae05b887efefff",
+      "source_version": 1
+    }
+  ],
+  "existing_target_ids": [],
+  "expected": {
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": 0,
+    "tombstones": 2
+  },
+  "conflict_case": {
+    "existing_target_ids": [
+      [
+        "true_cost_entry",
+        "synthetic-true-cost-1"
+      ]
+    ],
+    "accepted": 1,
+    "rejected": 0,
+    "conflicts": 1
+  },
+  "rejection_case": {
+    "missing_mapping_key": "mapping-true-cost-1",
+    "accepted": 1,
+    "rejected": 1,
+    "conflicts": 0
+  },
+  "rollback": {
+    "reason": "synthetic true-cost rollback rehearsal",
+    "expected_tombstones": 2
+  }
+}

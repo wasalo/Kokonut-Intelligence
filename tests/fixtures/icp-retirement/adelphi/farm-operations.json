@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "fixture_kind": "synthetic-adelphi",
+  "domain": "farm-operations",
+  "description": "Synthetic Adelphi farm-operations import fixture only; not private pilot data.",
+  "plan_key": "synthetic-plan-farm-operations",
+  "source": {
+    "source_id": "synthetic-adelphi-farm-operations",
+    "source_version": 1,
+    "checksum": "ff34221604a82068adf34dde653867319c54f595857822d00b6af988e8da8ec6",
+    "tenant_scope": "org-synthetic-adelphi",
+    "row_count": 2,
+    "private": true
+  },
+  "mappings": [
+    {
+      "mapping_key": "mapping-farm-operations-1",
+      "source_kind": "farm_activity",
+      "source_id": "legacy-farm-operations-1",
+      "target_kind": "farm_activity",
+      "target_id": "synthetic-farm-operations-1"
+    },
+    {
+      "mapping_key": "mapping-farm-operations-2",
+      "source_kind": "farm_activity",
+      "source_id": "legacy-farm-operations-2",
+      "target_kind": "farm_activity",
+      "target_id": "synthetic-farm-operations-2"
+    }
+  ],
+  "records": [
+    {
+      "record_key": "record-farm-operations-1",
+      "source_kind": "farm_activity",
+      "source_id": "legacy-farm-operations-1",
+      "target_kind": "farm_activity",
+      "payload_digest": "b6c134d778f9705cc98e88b4494a95e7493717d3fbea68d25bd26a3fd14481ba",
+      "source_version": 1
+    },
+    {
+      "record_key": "record-farm-operations-2",
+      "source_kind": "farm_activity",
+      "source_id": "legacy-farm-operations-2",
+      "target_kind": "farm_activity",
+      "payload_digest": "f831102f216ed30bd365f46c960b977b6eae512f159010cba9e8ee6bb6ba5399",
+      "source_version": 1
+    }
+  ],
+  "existing_target_ids": [],
+  "expected": {
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": 0,
+    "tombstones": 2
+  },
+  "conflict_case": {
+    "existing_target_ids": [
+      [
+        "farm_activity",
+        "synthetic-farm-operations-1"
+      ]
+    ],
+    "accepted": 1,
+    "rejected": 0,
+    "conflicts": 1
+  },
+  "rejection_case": {
+    "missing_mapping_key": "mapping-farm-operations-1",
+    "accepted": 1,
+    "rejected": 1,
+    "conflicts": 0
+  },
+  "rollback": {
+    "reason": "synthetic farm-operations rollback rehearsal",
+    "expected_tombstones": 2
+  }
+}

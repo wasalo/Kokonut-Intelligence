@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "fixture_kind": "synthetic-adelphi",
+  "domain": "analytics-reporting",
+  "description": "Synthetic Adelphi analytics-reporting import fixture only; not private pilot data.",
+  "plan_key": "synthetic-plan-analytics-reporting",
+  "source": {
+    "source_id": "synthetic-adelphi-analytics-reporting",
+    "source_version": 1,
+    "checksum": "a8d1766b60e798010fae0cdb722ac0c7ed5762436c15d8d528b540e9471c552f",
+    "tenant_scope": "org-synthetic-adelphi",
+    "row_count": 2,
+    "private": true
+  },
+  "mappings": [
+    {
+      "mapping_key": "mapping-analytics-reporting-1",
+      "source_kind": "analytic_projection",
+      "source_id": "legacy-analytics-reporting-1",
+      "target_kind": "analytic_projection",
+      "target_id": "synthetic-analytics-reporting-1"
+    },
+    {
+      "mapping_key": "mapping-analytics-reporting-2",
+      "source_kind": "report_snapshot",
+      "source_id": "legacy-analytics-reporting-2",
+      "target_kind": "report_snapshot",
+      "target_id": "synthetic-analytics-reporting-2"
+    }
+  ],
+  "records": [
+    {
+      "record_key": "record-analytics-reporting-1",
+      "source_kind": "analytic_projection",
+      "source_id": "legacy-analytics-reporting-1",
+      "target_kind": "analytic_projection",
+      "payload_digest": "74fd8a97250dc2bd5f95b3edc42dbbdf35d0d0e9d1fc3f16a546bc292542945e",
+      "source_version": 1
+    },
+    {
+      "record_key": "record-analytics-reporting-2",
+      "source_kind": "report_snapshot",
+      "source_id": "legacy-analytics-reporting-2",
+      "target_kind": "report_snapshot",
+      "payload_digest": "30701904648afbfe987a7d003eded8cdce195dfc171d4876abd98cecc5de1aae",
+      "source_version": 1
+    }
+  ],
+  "existing_target_ids": [],
+  "expected": {
+    "accepted": 2,
+    "rejected": 0,
+    "conflicts": 0,
+    "tombstones": 2
+  },
+  "conflict_case": {
+    "existing_target_ids": [
+      [
+        "analytic_projection",
+        "synthetic-analytics-reporting-1"
+      ]
+    ],
+    "accepted": 1,
+    "rejected": 0,
+    "conflicts": 1
+  },
+  "rejection_case": {
+    "missing_mapping_key": "mapping-analytics-reporting-1",
+    "accepted": 1,
+    "rejected": 1,
+    "conflicts": 0
+  },
+  "rollback": {
+    "reason": "synthetic analytics-reporting rollback rehearsal",
+    "expected_tombstones": 2
+  }
+}
