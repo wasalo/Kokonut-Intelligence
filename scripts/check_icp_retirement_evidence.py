@@ -244,7 +244,8 @@ def check_directory(
     documents = sorted(
         path
         for path in directory.glob("*.md")
-        if path.name not in {"README.md", "TEMPLATE.md"}
+        if path.name
+        not in {"README.md", "TEMPLATE.md", "candidate-acceptance-check-mapping.md"}
     )
     if require_all:
         present = {path.stem for path in documents}
