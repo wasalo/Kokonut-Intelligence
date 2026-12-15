@@ -2,7 +2,7 @@
 
 **Status:** mapping snapshot prepared under the
 [domain retirement readiness plan](../domain-retirement-plan.md). This
-document maps the **30** candidate disposable acceptance checks listed in the
+document maps all **30** candidate disposable acceptance checks listed in the
 [repository transition inventory](../repository-transition-inventory.md) to
 current ICP test coverage or explicit disposition.
 
