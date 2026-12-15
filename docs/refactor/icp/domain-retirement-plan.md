@@ -220,5 +220,6 @@ When a domain inventory finds a real parity gap:
 - [Integration boundaries](integration-boundaries.md)
 - [Repository transition inventory](repository-transition-inventory.md)
 - [Metric formula manifest](metric-formula-manifest.md)
+- [Metric retirement scope decision](metric-retirement-scope.md)
 - [Candidate import execution](candidate-import.md)
 - [Import canister](import-canister.md)
