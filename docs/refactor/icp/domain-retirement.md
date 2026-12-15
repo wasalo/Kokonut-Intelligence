@@ -4,6 +4,8 @@
 device, external provider, live import, legacy retirement, owner sign-off, or
 production acceptance is claimed.** This is the evidence + authorization
 package that precedes any such action. `kokonut-adelphi` remains canonical.
+The owner-approved next tranche is recorded in
+[domain-retirement-plan.md](domain-retirement-plan.md).
 
 ## What this package is not
 

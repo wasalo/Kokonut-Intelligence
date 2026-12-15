@@ -231,6 +231,7 @@ Only after this source tranche and the owner inputs in §4:
 - [Phase 7 browser acceptance evidence](browser-acceptance.md)
 - [Phase 7 plan](phase-7-plan.md)
 - [Domain retirement and production-rollout package](domain-retirement.md)
+- [Domain retirement readiness plan](domain-retirement-plan.md)
 - [Canister boundary measurements](canister-boundary-measurements.md)
 - [Cycle and resource operations](cycle-operations.md)
 - [Forms canister](forms-canister.md)
