@@ -1,0 +1,189 @@
+# Retirement cutover, rollback, and evidence ledger
+
+**Status:** consolidated cutover and owner-decision runbook prepared under the
+[domain retirement readiness plan](domain-retirement-plan.md). **No legacy
+writer is disabled, no domain is marked retired, no legacy code/data is deleted,
+and no production cutover or production acceptance is claimed.** The owner
+records every retirement/cutover decision separately.
+
+## 1. Exact-commit evidence ledger (#249–#264)
+
+All run IDs below are checked at the reviewed PR head for the exact merge commit
+listed; no run ID is repointed to another commit. Each listed check completed
+successfully.
+
+| PR | Concern | Reviewed head | Merge commit | CI run | Security run | ICP foundation run |
+|---:|---|---|---|---:|---:|---:|
+| #249 | Domain retirement plan | `14b14d351d07e3905f992efd2fc373b3a9b49fac` | `3a7f4c22589ea9b718a5b03aad8484f2d2595bd4` | `49590890151` | `49590889567` | `49590889745` |
+| #250 | Evidence kit | `7a5c65bc7dd4f938efc86f3bcb5aaec17f8beb10` | `cec6965bd22247aab080e3d54579ac2bb77338e9` | `49595704511` | `49595704525` | `49595704752` |
+| #251 | Metrics scope (full 137-key coverage) | `3c40b855200f6234cde53e8fb0d55e849d5cb79a` | `f105093c9397100462160d4498f05d05ea98f690` | `49598108653` | `49598108442` | `49598108624` |
+| #252 | Synthetic Adelphi fixtures | `247a184518af2f1507f83b3751fb722b7439a7c1` | `dc610b51fb9f9ac2b1c3a8ad190e3b073ba3ba24` | `49603324523` | `49603324459` | `49603324527` |
+| #253 | Synthetic import drill | `937d4d521e1f690a859b645a7aa00cd66714d5c7` | `d86276605a8e9ac87d1789e3bff00b8590037fa8` | `49610992150` | `49610991848` | `49610992166` |
+| #254 | Farm operations evidence | `542ad716ca0669e9bfc78412efd7e177eb495fd4` | `135c0069e8710d8b468eeb4e9f15884a6d9e0cd1` | `49614447366` | `49614447355` | `49614447528` |
+| #255 | Inventory + harvest evidence | `197448f6079a431b4d2bcd1cad8a77252562d069` | `7fbf1d56f54e75cc11312036cc07bc900b97274f` | `49617394877` | `49617394809` | `49617394789` |
+| #256 | Traceability evidence | `2140230b5dc4c03e2beef6b7f00f70f3fafdf6a5` | `618ebc96079e54eb5b44af60a14935686de3d468` | `49619927042` | `49619926743` | `49619926716` |
+| #257 | True cost + controls evidence | `6ba84afae36b85f70ffd4c66e7f00a2106ca98b1` | `54fcf626974a0d84f5c5f3d939105cb13ed504f7` | `49622338732` | `49622338714` | `49622338751` |
+| #258 | 8 Forms of Capital evidence | `5c7dc88a6b8fab53652c89116c6803224075bc30` | `6d7855cd3442ce4081b298bda2a42455c64c15ba` | `49624579622` | `49624579661` | `49624579673` |
+| #259 | Governance + strategy evidence | `107b0239edb6378e7cebf95e6b1f8f1d5114dd76` | `97fcfc2d757da73a0fc516a497aff5b688bfb36c` | `49629817209` | `49629817256` | `49629817440` |
+| #260 | Analytics + reporting evidence | `29eeb2ae0f55bda91bb7893e5553c2040570333a` | `9a7b3ddafbac96cdb6d58a08aabb62b31891a366` | `49632216695` | `49632216594` | `49632216727` |
+| #261 | Workflows + providers evidence | `ff869e72a7f2b31706dde87bf0caa991aa24f590` | `91e970e0c18c8962c6f95f17e167dd44223a8f58` | `49634756113` | `49634756404` | `49634756292` |
+| #262 | Supervised agents evidence | `a722bd7c3f26de6116548f505ff77c11cddc04b9` | `0514c8d7c553365020ac8538e1f2fd0a017a7896` | `49643321787` | `49643321815` | `49643321869` |
+| #263 | Metrics evidence | `408f0413dcc384ea69d5d2e244c9b6d5408e1a1f` | `778559763a37d8325ac1426b1ac9925e6b7551a9` | `49646511930` | `49646511932` | `49646511936` |
+| #264 | Candidate acceptance check mapping | `ec6b81f3115a4f123e478ca40bbccfaeed1998eb` | `bf9fc2d074ca895b3d1b43de57661014e0ae7fba` | `49658171566` | `49658171528` | `49658171545` |
+
+The evidence documents themselves contain the exact source/test/budget
+references for each domain; this ledger records the review/merge facts.
+
+## 2. Per-domain state and owner decision matrix
+
+All ten domain documents are at **evidence-collection** with **owner decision:
+pending**. None is evidence-ready or retired yet because blocking gaps remain.
+
+| Domain | Evidence document | Current blocker themes | Owner decision |
+|---|---|---|---|
+| Farm operations | [farm-operations.md](retirement/farm-operations.md) | Legacy relationships/consent/use-gate/draft-edit/reporting gaps; consumer cutover; signed-in Orca pass | pending |
+| Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling/published harvest lifecycle; reporting/consumer cutover; Orca pass | pending |
+| Traceability | [traceability.md](retirement/traceability.md) | Legacy status/field/chain/document/quality detail gaps; reporting/consumer cutover; Orca pass | pending |
+| True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA fields; Gateway/analytics/report consumers; Orca pass | pending |
+| 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical dictionary parity fixture; legacy capital fields/reports/consumers; Orca pass | pending |
+| Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
+| Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
+| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox/provider mapping; provider UI/client reconciliation; observability; Orca pass | pending |
+| Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
+| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; per-formula metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
+
+Owner decision values remain restricted to **proceed / repeat-evidence / defer
+/ stop**; an agent never fills them. The Metrics scope decision (full coverage)
+is recorded in [metric-retirement-scope.md](metric-retirement-scope.md).
+
+The 30 candidate acceptance checks are mapped in
+[candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
+port-needed and owner-decision rows remain open work, and no legacy script is
+deleted by the mapping.
+
+## 3. Consumer cutover runbook (owner-run)
+
+Execute only after the owner records a domain `proceed` decision and supplies
+the canonical source/import/rollback/canary inputs. No step below is authorized
+by evidence-collection PRs.
+
+### Preconditions
+
+- Exact source head, merge commit, CI/Security/ICP run IDs, and closed or
+  owner-dispositioned domain gap register.
+- Authoritative source version, checksum, record counts, mapping, dry-run
+  accepted/rejected/conflict counts, independent import approval, target
+  reconciliation and rollback/tombstone results; real data requires separate
+  owner authorization.
+- Reviewed consumer inventory with every legacy route/worker/job/hook/dashboard/
+  export path dispositioned.
+- Owner-selected canary identity/location, backup checkpoint, rollback window,
+  incident owner/communication path, and observed rehearsal facts (no invented
+  RPO/RTO or thresholds).
+- Independent security/domain/operational review and owner production inputs
+  when production is involved.
+
+### Cutover steps
+
+1. Owner freezes authoritative writes for the selected domain and announces the
+   rollback window.
+2. Capture the pre-cutover checkpoint: ICP stable snapshot/module/Candid/frontend
+   asset hashes, candidate PostgreSQL/Coolify checkpoint, source version and
+   migration ledger, outbox/dead-letter/export state and secret recovery
+   references.
+3. Disable or redirect legacy authoritative writers from the approved consumer
+   inventory. Verify no permanent dual-write or hidden authority switch.
+4. Run the owner-approved bounded import/dry-run/reconciliation. Conflicts
+   reject or require reconciliation; they are never hidden.
+5. Verify ICP domain reads/writes, paging, audit, cross-tenant denial, public
+   consent/projection gates and observability; compare bounded reports/exports
+   against the accepted source lineage.
+6. Record owner acceptance and actual observed results. Only then can
+   post-acceptance cleanup PRs remove legacy components whose rollback/CI/docs
+   dependencies are gone.
+
+### Rollback steps
+
+1. Owner stops writes/cutover traffic through approved route/identity controls.
+2. Preserve current state, logs, receipts and audit evidence before reversal.
+3. Restore the prior module/stable snapshot or redirect clients to the legacy
+   checkpoint chosen by the owner.
+4. Reconcile in-flight imports, outbox/dead letters, provider operations and
+   chain reads before re-enabling writes; no duplicate effects or private data
+   exposure.
+5. Verify no legacy/ICP divergence and obtain independent human review of the
+   reconciliation. Record cause, data delta, decision and follow-up PR; do not
+   claim rollback success without owner verification.
+
+Existing disposable rehearsal evidence and owner-gated canary/rollback details
+are in [phase-7-canary-recovery.md](phase-7-canary-recovery.md) and
+[domain-retirement.md](domain-retirement.md); they are not production
+backup or acceptance evidence.
+
+## 4. No-legacy-writer checklist
+
+- [ ] Owner records domain `proceed` and retirement/cutover authorization.
+- [ ] Domain evidence document is evidence-ready with no unresolved `Blocking:
+      yes` gap or an explicit owner disposition for each gap.
+- [ ] Exact-commit evidence ledger row updated without repointing run IDs.
+- [ ] Every consumer inventory row is migrated/redirected/retained as reference
+      or explicitly owner-dispositioned.
+- [ ] Legacy authoritative writers are disabled/redirected; no dual-write or
+      hidden authority switch.
+- [ ] Real-source mapping/import/dry-run/reconciliation/rollback evidence is
+      owner-approved; no private data/secrets enter the repository.
+- [ ] Backup/restore rehearsal, canary/abort/rollback window, monitoring and
+      incident ownership inputs are owner-recorded with observed facts only.
+- [ ] Independent security, domain and operational review is complete.
+- [ ] Public projection consent/verification/evidence-maturity gates pass where
+      applicable; no private leakage.
+- [ ] Post-acceptance cleanup PR(s) are linked and preserve historical
+      migrations, evidence and rollback references.
+
+## 5. Legacy cleanup dependency graph
+
+```text
+Evidence docs (merged)
+  -> focused gap-fix PRs (domain gap registers; one concern per PR)
+  -> owner canonical source/parity/dry-run/rollback evidence
+  -> independent review + owner retirement decision
+  -> consumer cutover + no-legacy-writer verification (owner-run)
+  -> owner production acceptance / observed rollback evidence
+  -> post-acceptance cleanup PRs (delete/retire legacy assets)
+```
+
+Cleanup remains blocked on the following dependency gates:
+
+1. **Acceptance scripts (30):** close port-needed/partially-mapped items or
+   record owner-decision dispositions in the mapping before retiring any legacy
+   check; never delete based on the literal-reference scan alone.
+2. **Candidate Compose/runtime (55 root manifests + staging):** keep while any
+   deployment, rollback, schema acceptance, ARM64/QEMU, Coolify, or recovery
+   path depends on them. The database-role fixture's unique cross-database
+   denial assertion must be ported before that overlay is retired.
+3. **Services/schemas/scripts/extensions/dashboards:** `services/` (~1,088
+   files), `schemas/postgres/` (747 migrations), `scripts/` (316 files), tests
+   (1,026), and optional Directus/Metabase assets remain domain reference or
+   transition runtime until per-domain consumer cutover and rollback evidence
+   exist. Do not translate migrations mechanically; preserve append-only
+   history and historical evidence under `docs/refactor/builds/`.
+4. **Workflows/release tooling:** candidate CI/integration gates,
+   `deploy-production.yml`, `deploy-staging.yml`, and image publication
+   workflows stay until ICP replacement coverage and owner branch-protection
+   decisions exist.
+5. **Contracts/vendored libraries:** inspect Foundry remappings, license,
+   reproducibility and CI use before any change; chain semantics are preserved
+   separately from the ICP canister target.
+6. **Historical evidence/docs:** keep dated build/audit records immutable;
+   update navigation/scope labels without rewriting evidence.
+
+## 6. Non-claims
+
+- No domain is marked retired, no legacy code/data/script/workflow/evidence is
+  deleted, and no production cutover, deployment, live import/provider/chain
+  write, controller transfer, or production acceptance is claimed.
+- The ledger records exact reviewed heads/merge commits and check run IDs; it
+  does not convert evidence-collection into owner acceptance.
+- Owner inputs (canonical data, observed RPO/RTO, thresholds, reviewers,
+  secrets/cycles/controller ownership, retirement decisions) remain separate
+  owner gates.
