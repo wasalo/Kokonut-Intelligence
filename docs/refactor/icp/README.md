@@ -303,9 +303,12 @@ live writes, production.**
 
 [Provider sandbox adapters](provider-sandbox.md): typed request descriptors,
 deterministic transport double, response verification, retry/human decisions.
-The measured core attachment exceeds the artifact budget; a separate
-`kokonut_provider` extraction is proposed and owner-gated. **No live provider,
-network, arbitrary URL/headers/credentials, production.**
+The measured core attachment exceeds the artifact budget; the owner approved
+the separate [provider canister](provider-canister.md) for configs, typed
+requests, deterministic sandbox receipts, independent disposition,
+reconciliation, idempotency, audit, paging, and upgrade tests under
+core-delegated authorization. **No live provider, network, arbitrary
+URL/headers/credentials, production, or external effect.**
 
 ## Controller custody and recovery
 
@@ -428,12 +431,12 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **395
+**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **396
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
 **237 tests**, typecheck, lint, and production build. Contract checks cover
-**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, 24 field, and 16
-import methods**. Rows below preserve historical slice evidence and are not
-current totals.
+**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, 24 field, 16 import,
+and 12 provider methods**. Rows below preserve historical slice evidence and
+are not current totals.
 
 | Layer | Status |
 |---|---|

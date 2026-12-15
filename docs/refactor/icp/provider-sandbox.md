@@ -38,4 +38,6 @@ canister, JSON-RPC, provider, tool, code, or credential execution.
 ## Links
 
 - [Phase 7 plan](phase-7-plan.md)
-- [Phase 6 provider adapters](../crates/kokonut-workflow/src/provider.rs)
+- [Provider canister](provider-canister.md)
+- [Provider boundary measurement](provider-boundary-measurement.md)
+- [Phase 6 provider adapters](../../../rust/crates/kokonut-workflow/src/provider.rs)
