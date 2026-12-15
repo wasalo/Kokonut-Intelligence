@@ -1,0 +1,117 @@
+# Domain retirement evidence: Traceability
+
+## Status
+
+- Status: evidence-collection
+- Owner decision: pending
+- Last evidence head: pending
+
+## Scope and source lineage
+
+- Domain: Traceability
+- Legacy source: `schemas/postgres/143_traceability.sql` (`certification_type`,
+  `quality_grade`, `produce_batch`, `chain_of_custody`, `quality_inspection`,
+  `certification_verify`, `provenance_event` tables), related traceability
+  migrations/constraints; `services/gateway/traceability.py`,
+  `traceability_models.py`, `traceability_routes.py`;
+  `services/analytics/traceability.py`, `services/analytics/cli_traceability.py`;
+  `services/workflow_specs/traceability_batch.py`;
+  `services/certificates/*`; `services/export/*`, `extensions/kokonut-hooks/src/*`,
+  `dashboards/directus/*`, `dashboards/metabase/*` traceability joins;
+  `docs/openapi.yaml`, `docs/data-dictionary.md`;
+  `docs/refactor/icp/phase-6-plan.md`; candidate tests
+  `tests/test_gateway_traceability*.py`, `tests/test_traceability.py`,
+  `tests/test_cli_traceability_scope.py`, `tests/test_operator_console_traceability.py`,
+  `tests/test_certificates_cli_location_preflight.py`.
+- ICP source: `kokonut_core` stable IDs **51** traceability batches and **52**
+  traceability events; `create_batch`, `get_batch`, `list_batches`,
+  `transfer_custody`, `record_quality`, `record_certificate`, `record_shipment`,
+  `add_provenance_link`, `list_traceability_events`; pure
+  `rust/crates/kokonut-farm`; Control Plane `/ops/farm-operations`
+  traceability panels (`FarmOperationsScreen.tsx`, `farmOperationsData.ts`);
+  tests `rust/canisters/kokonut-core/tests/traceability.rs` and frontend tests.
+- Source lineage: synthetic fixture only
+  (`tests/fixtures/icp-retirement/adelphi/traceability.json`); real legacy
+  source version/checksum/row count and mapping require separate owner input.
+
+## Parity matrix
+
+| Property | Status | Evidence | Gap |
+|---|---|---|---|
+| Field and record shape | partial | Core `Batch`, `Custody`, `Quality`, `Certificate`, `Shipment`, `ProvenanceLink`, and `TraceabilityEvent` records cover batch key/name/location/plot/crop cycle/harvest reference/quantity/unit/harvest date/source; events cover custody/quality/certificate/shipment/provenance with evidence refs; `traceability.rs` | G1: legacy batch fields (`crop_name`, variety, organic, expiry, notes, origin coordinates/farm, metadata, source system/id), custody fields (actor names/types/ids, sequence, received date, transfer method, vehicle, GPS, temperature, status, rejection reason, notes), quality score/metrics/corrective action, certificate scope/verification/chain/document fields, provenance actor/GPS/data/chain/status fields are not mapped |
+| Lifecycle transitions | partial | Core traceability events are append-only and linked to batches; tests cover replay/conflict, custody quantity bound, certificate/shipment/provenance, paging, upgrade | G2: legacy batch/custody/quality/certificate/provenance status lifecycles (`active`/`in_transit`/`delivered`/`consumed`/`rejected`/`expired`, `pending`/`verified`/`revoked`, `recorded`/`verified`/`disputed`) and review transitions are not mapped |
+| Permissions and human gates | partial | Core write methods use organization farm management access (`farm_manage_access`), registered agents rejected, reads use registry authorization; tests cover cross-tenant denial with positive controls | G3: legacy Gateway route scopes/operator roles and workflow transitions need mapping to ICP owner/member capabilities and consumer cutover |
+| Evidence and consent | partial | Core stores bounded evidence references (no binary media, URLs, or chain secrets in canister); tests cover evidence refs and cross-tenant isolation | G1/G2: legacy evidence URLs/hashes, document URL, GPS/notes/chain metadata require explicit owner/domain disposition; no private evidence leakage is claimed beyond current bounded references |
+| No private leakage | covered | Core traceability records have no public projection and protected reads are tenant-scoped; tests cover cross-tenant denial; no private evidence/binary media is exposed in test responses | — |
+| Replay, idempotency, conflict | covered | Core create/event receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
+| Paging and bounded queries | covered | `list_batches` / `list_traceability_events` cursor/limit tests cover bounded paging and unique traversal | — |
+| Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial paired with positive owner/member reads in `traceability.rs` | — |
+| Source lineage and reporting/export | partial | Core source record/version on batches; synthetic import fixture/drill | G4: legacy analytics traceability, export/report, certificate generation, and chain/shipment consumers are not mapped to ICP analytics/export-manifest parity evidence |
+| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence; phase-6 budget measurement; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Browser/user workflow | partial | `/ops/farm-operations` renders traceability batches/events; `FarmOperationsScreen.test.tsx` covers rendered states | G5: signed-in Orca browser pass and traceability workflow capture remain open |
+
+## Consumer inventory
+
+| Consumer | Current dependency | ICP target | Cutover action | Rollback path |
+|---|---|---|---|---|
+| Gateway traceability routes (`services/gateway/traceability_routes.py`, `traceability.py`, `traceability_models.py`) | PostgreSQL traceability tables and operator route scopes | `kokonut_core` batch/traceability event methods | migrate | Keep legacy routes and database checkpoint until owner rollback window closes |
+| Workflow spec (`services/workflow_specs/traceability_batch.py`) | Legacy traceability batch workflow transitions | Core traceability events and future review lifecycle | migrate | Retain workflow spec until lifecycle gap G2 closes |
+| Analytics traceability (`services/analytics/traceability.py`, `cli_traceability.py`) | PostgreSQL traceability joins and CLI reads | `kokonut_analytics` projections and owner reporting | migrate | Preserve legacy analytics reads until reporting parity |
+| Certificate generation (`services/certificates/*`) | Legacy certificate templates and records | Core certificate records and future certificate/attestation reporting | owner decision | Retain certificate service until owner attestation/reporting scope is decided |
+| Directus hooks/dashboards (`extensions/kokonut-hooks/src/*`, `dashboards/directus/*`) | Directus traceability/inventory hooks and views | Core writes, audit, and control-plane views | owner decision | Directus optional compatibility; retain reference |
+| Metabase dashboards (`dashboards/metabase/*traceability*` joins) | PostgreSQL traceability joins | `/ops/analytics`/export manifests | owner decision | Retain reference until reporting parity |
+| Export services (`services/export/*`) | CSV/report exports of traceability records | ICP import dry-run/reconciliation and analytics export manifests | migrate | Keep legacy export until G4 closes |
+| Candidate tests/scripts (`tests/test_gateway_traceability*.py`, `tests/test_traceability.py`, `tests/test_cli_traceability_scope.py`, `tests/test_operator_console_traceability.py`) | PostgreSQL/Gateway/operator acceptance checks | Rust/PocketIC `traceability.rs` and synthetic retirement drill | retain as reference | Do not delete until the 30-check mapping PR records disposition |
+
+## Synthetic Adelphi import evidence
+
+- Fixture path: `tests/fixtures/icp-retirement/adelphi/traceability.json`
+- Synthetic source id: `synthetic-adelphi-traceability`
+- Synthetic source version: `1`
+- Synthetic checksum: `6b60b6866f37b6662e5461e578a56bc07104054e3f015af8a263190009e36069`
+- Row count: `2`
+- Dry-run: `2 accepted, 0 rejected, 0 conflicts; deterministic replay equal`
+- Rejects/conflicts: `missing mapping: 1 rejected / 1 accepted; existing target: 1 conflict / 1 accepted; apply-time target conflict rejected atomically`
+- Independent approval: `requester self-approval rejected; independent synthetic-reviewer approval accepted`
+- Apply/reconciliation: `2 applied; reconciles=true; duplicate plan apply rejected`
+- Rollback/tombstone: `original reviewer rollback: 2 rolled back, 2 tombstones; requester and double rollback rejected`
+- Replay/conflict: `changed payload under the same plan key changes replay key; baseline replay deterministic; core receipt replay/conflict tests cover canister idempotency`
+- No-duplicate proof: `ImportStore duplicate plan apply and apply-time target conflict rejected; no partial records or execution`
+
+## Rollback proof
+
+Disposable synthetic drill proves approved apply, target conflict rejection,
+requester rollback refusal, independent reviewer rollback with two tombstones,
+and double-rollback refusal using `ImportStore`. Core `traceability.rs` proves
+append-only event replay/conflict, custody quantity bounds, paging, isolation,
+and upgrade persistence. This is not production rollback evidence; owner
+backup/restore and rollback window remain prerequisites for cutover.
+
+## Gap register
+
+| Gap | Blocking | Status | Link or owner decision |
+|---|---|---|---|
+| G1: Legacy batch/custody/quality/certificate/provenance fields (origin/GPS, actor metadata, scores, scope, chain/document fields, notes, source raw, metadata) not mapped to core records | yes | open | Pending gap-fix PR and owner/domain field scope review |
+| G2: Legacy traceability status lifecycles and review/verification transitions not represented in core append-only records | yes | open | Pending gap-fix PR or explicit owner scope decision |
+| G3: Legacy Gateway route scopes/operator roles and workflow transitions need consumer/capability cutover mapping | yes | open | Pending consumer cutover mapping |
+| G4: Reporting/export/certificate/analytics/chain consumer parity not mapped to ICP evidence | yes | open | Pending gap-fix PR and owner reporting scope |
+| G5: Signed-in Orca browser pass and traceability workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+
+## Evidence
+
+- Commands: `cargo test --locked -p kokonut-core --test traceability`;
+  `cargo test --locked -p kokonut-import --test retirement_fixtures`;
+  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/icp_retirement_fixtures.py --check`; frontend
+  `cd apps/frontend && npm test` and typecheck/lint/build.
+- Artifact budget: 4096 KiB unchanged; current core manifest 4085.0 KiB
+  (11.0 KiB headroom); refresh at the merged domain head.
+- Browser/role evidence: rendered traceability states in
+  `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G5).
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
+  core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
+  changes in this evidence PR.
+
+## Owner decision
+
+<pending: proceed / repeat-evidence / defer / stop — owner only>
