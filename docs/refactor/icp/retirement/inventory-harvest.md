@@ -1,0 +1,133 @@
+# Domain retirement evidence: Inventory + harvest
+
+## Status
+
+- Status: evidence-collection
+- Owner decision: pending
+- Last evidence head: pending
+
+## Scope and source lineage
+
+- Domain: Inventory + harvest
+- Legacy source: `schemas/postgres/003_operations.sql`
+  (`harvest_event`, quantity/loss/evidence/source fields),
+  `013_prd_completion.sql` (`inventory_event`),
+  `055_organic_certification.sql` (`harvest_handling_record`),
+  `416_sensor_harvest_cache_invalidation.sql`,
+  `003`/`015`/`359` related harvest and inventory constraints;
+  `services/ingestion/harvest_manager.py`,
+  `services/workflow_specs/harvest_event.py`,
+  `services/export/exporter.py`, `services/export/reports/operations.py`,
+  `services/analytics/*`, `services/metrics/calculators/loss_rate_pct.py`,
+  `services/mobile/field-collector.html` (`harvest_v1` form),
+  `extensions/kokonut-hooks/src/*`, `dashboards/directus/*`,
+  `dashboards/metabase/{01_farm_operations,04_harvest_sales,05_loss_rate,08_eagle_view_harvest}.json`,
+  `docs/openapi.yaml` `/items/harvest_event`, `docs/workflow-harvest-event.md`,
+  `docs/data-dictionary.md`; candidate tests
+  `tests/test_harvest_*.py`, `tests/test_operator_mobile_operations_inventory_contract.py`,
+  `tests/test_baserow_harvest_sales_mapping.py`,
+  `scripts/check-resource-efficiency-disposable.py`, and related metric/export
+  tests.
+- ICP source: `kokonut_core` stable IDs **48** inventory items, **49** inventory
+  events, **50** harvest; `create_inventory_item`, `reserve_inventory`,
+  `release_inventory`, `consume_inventory`, `consume_available_inventory`,
+  `replenish_inventory`, `record_inventory_loss`, `reconcile_inventory`,
+  `adjust_inventory`, `get_inventory_item`, `list_inventory_items`,
+  `list_inventory_events`, `record_harvest`, `submit_harvest`,
+  `verify_harvest`, `reject_harvest`, `get_harvest`, `list_harvest`;
+  pure `rust/crates/kokonut-farm`; Control Plane
+  `/ops/farm-operations` (`FarmOperationsScreen.tsx`,
+  `farmOperationsData.ts`); tests
+  `rust/canisters/kokonut-core/tests/inventory_harvest.rs` and frontend tests.
+- Source lineage: synthetic fixture only
+  (`tests/fixtures/icp-retirement/adelphi/inventory-harvest.json`); real legacy
+  source version/checksum/row count and unit mapping require separate owner
+  input.
+
+## Parity matrix
+
+| Property | Status | Evidence | Gap |
+|---|---|---|---|
+| Field and record shape | partial | Core `InventoryItem`/`InventoryEvent` and `Harvest` records cover keys, location, unit, on-hand/reserved, append-only events, harvest quantity/loss/quality/destination/evidence/source/status; `inventory_harvest.rs` | G1: legacy inventory item type, unit cost/total cost, currency, supplier, storage location, notes, schema version, source system/raw, and workflow status are not mapped; G2: legacy harvest loss unit/estimated value, evidence hashes, notes, source system/raw, and post-harvest organic handling records are not mapped |
+| Conservation, units, reservation, no-negative, loss, reconciliation, allocation | covered | Core closed `QuantityUnit` vocabulary (no implicit conversion), conservation/reservation checks, loss/reconciliation/adjustment methods, append-only event history with compensating corrections; tests cover over-reserve, no-negative, overflow, reconciliation and loss | G3: legacy free-form unit strings need an owner-approved mapping to the closed unit vocabulary; no conversion is invented |
+| Lifecycle transitions | partial | Core inventory append-only events + adjustments; harvest Draft → Submitted → Verified/Rejected with evidence and independent review; tests cover replay/conflict and rejection | G4: legacy `harvest_event` workflow includes Published/terminal states and reject paths documented in `docs/workflow-harvest-event.md`; core `HarvestStatus` has no Published state or publish gate |
+| Permissions and human gates | partial | Core authoring/harvest recording uses ManageRegistry (owner); harvest review uses ReviewEvidence (owner/member); registered agents rejected; tests cover independent verification and self-review denial | G5: legacy farmer/reviewer workflow roles and location-scoped grants need mapping to ICP capabilities and consumer cutover |
+| Evidence and consent | partial | Core bounds `evidence_refs`, source record/version and harvest evidence; tests cover evidence refs | G2/G4: legacy evidence hashes/source raw and organic handling/compliance records are not represented; consent/use-gate semantics need owner/domain mapping |
+| Replay, idempotency, conflict | covered | Core create/transition/event correction receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
+| Paging and bounded queries | covered | Inventory items, inventory events, and harvest cursor/limit tests cover bounded paging and unique traversal | — |
+| Audit and cross-tenant denial | covered | Core audit/event history and cross-tenant/outsider denial paired with positive owner/member reads in `inventory_harvest.rs` | — |
+| Source lineage and reporting/export | partial | Core source record/version fields; synthetic import fixture/drill; `loss_rate_pct` is one implemented metric | G6: legacy CSV/report/dashboard/analytics consumers (`04_harvest_sales`, `05_loss_rate`, `08_eagle_view_harvest`, export bridge, analytics/metric calculators) are not mapped to ICP analytics/export-manifest parity evidence |
+| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence; phase-6 budget measurements; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Browser/user workflow | partial | `/ops/farm-operations` renders inventory, inventory event history, and harvest; `FarmOperationsScreen.test.tsx` covers rendered states | G7: signed-in Orca browser pass and harvest/inventory workflow capture remain open |
+
+## Consumer inventory
+
+| Consumer | Current dependency | ICP target | Cutover action | Rollback path |
+|---|---|---|---|---|
+| Control Plane `/ops/farm-operations` (`FarmOperationsScreen.tsx`, `farmOperationsData.ts`) | `kokonut_core` inventory/harvest methods | Same ICP route | retain as reference | Legacy candidate remains available for comparison |
+| OpenAPI generic items API (`docs/openapi.yaml` `/items/harvest_event`) | PostgreSQL `harvest_event` records | `kokonut_core` harvest methods | migrate | Keep legacy items API until owner cutover/redirect |
+| Field Collector mobile form (`services/mobile/field-collector.html` `harvest_v1`) | Gateway/offline collection and `harvest_event` | `/field/capture` queue/receipts and import reconciliation | owner decision | Retain form and offline path until Field Collector cutover is owner-approved |
+| Harvest workflow spec (`services/workflow_specs/harvest_event.py`) | Legacy worker lifecycle states | Core harvest lifecycle + durable workflow/outbox | migrate | Retain worker spec until lifecycle gap G4 closes |
+| Harvest ingestion manager (`services/ingestion/harvest_manager.py`) | External harvest ingestion adapter | Source-agnostic `kokonut_import` plan/dry-run/reconcile | owner decision | Retain ingestion service until owner import decision |
+| Directus hooks (`extensions/kokonut-hooks/src/*`) | Directus harvest/inventory hooks/workflow | Core write methods, audit, validation | owner decision | Directus optional compatibility; retain reference |
+| Directus dashboards (`dashboards/directus/*`) | Directus harvest/inventory views | `/ops/farm-operations` and analytics projections | owner decision | Retain reference while Directus profile exists |
+| Metabase dashboards (`dashboards/metabase/04_harvest_sales.json`, `05_loss_rate.json`, `08_eagle_view_harvest.json`) | PostgreSQL harvest/inventory joins and loss calculations | `/ops/analytics` projections/export manifests | owner decision | Retain dashboards as reference until reporting parity |
+| Export/report services (`services/export/exporter.py`, `services/export/reports/operations.py`) | CSV/report exports of harvest/inventory | ICP import dry-run/reconciliation and analytics export manifests | migrate | Keep legacy export path until G6 closes |
+| Analytics/metrics consumers (`services/analytics/*`, `services/metrics/calculators/loss_rate_pct.py`) | PostgreSQL harvest/inventory reads and metric calculators | Core metrics and `kokonut_analytics` projections | migrate | Preserve legacy reads until owner reporting/metric parity |
+| Candidate tests/scripts (`tests/test_harvest_*.py`, `tests/test_operator_mobile_operations_inventory_contract.py`, `scripts/check-resource-efficiency-disposable.py`) | PostgreSQL/Gateway/Metabase candidate acceptance | Rust/PocketIC `inventory_harvest.rs` and synthetic retirement drill | retain as reference | Do not delete until the 30-check mapping PR records disposition |
+
+## Synthetic Adelphi import evidence
+
+- Fixture path: `tests/fixtures/icp-retirement/adelphi/inventory-harvest.json`
+- Synthetic source id: `synthetic-adelphi-inventory-harvest`
+- Synthetic source version: `1`
+- Synthetic checksum: `a8bd9c8bbc0e607aaaed311f10e15281468fb11086a76c4372390c3e9b7ccd15`
+- Row count: `2`
+- Dry-run: `2 accepted, 0 rejected, 0 conflicts; deterministic replay equal`
+- Rejects/conflicts: `missing mapping: 1 rejected / 1 accepted; existing target: 1 conflict / 1 accepted; apply-time target conflict rejected atomically`
+- Independent approval: `requester self-approval rejected; independent synthetic-reviewer approval accepted`
+- Apply/reconciliation: `2 applied; reconciles=true; duplicate plan apply rejected`
+- Rollback/tombstone: `original reviewer rollback: 2 rolled back, 2 tombstones; requester and double rollback rejected`
+- Replay/conflict: `changed payload under the same plan key changes replay key; baseline replay deterministic; core receipt replay/conflict tests cover canister idempotency`
+- No-duplicate proof: `ImportStore duplicate plan apply and apply-time target conflict rejected; no partial records or execution`
+
+## Rollback proof
+
+Disposable synthetic drill proves approved apply, target conflict rejection,
+requester rollback refusal, independent reviewer rollback with two tombstones,
+and double-rollback refusal using `ImportStore`. Core inventory/event/harvest
+tests prove compensating corrections and upgrade persistence. This is not
+production rollback evidence; owner backup/restore and rollback window remain
+prerequisites for cutover.
+
+## Gap register
+
+| Gap | Blocking | Status | Link or owner decision |
+|---|---|---|---|
+| G1: Legacy inventory item/business fields (item type, costs/currency, supplier, storage, notes, source raw, schema/workflow status) not mapped to core inventory records | yes | open | Pending gap-fix PR and owner scope decision |
+| G2: Legacy harvest fields (loss unit/estimated value, evidence hashes, notes, source system/raw) and post-harvest organic handling/compliance records not mapped | yes | open | Pending gap-fix PR and domain rules review |
+| G3: Legacy free-form unit vocabulary versus closed `QuantityUnit`; unit mapping/conversion policy needed without inventing conversions | yes | open | Owner/domain units decision before gap-fix PR |
+| G4: Legacy harvest Published state/reject transitions versus core `HarvestStatus` (Draft/Submitted/Verified/Rejected) | yes | open | Pending gap-fix PR or owner scope decision |
+| G5: Legacy farmer/reviewer workflow roles and location-scoped grants need cap/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
+| G6: Reporting/export/dashboard/analytics consumer parity not mapped to ICP analytics/export manifests | yes | open | Pending gap-fix PR and owner reporting scope |
+| G7: Signed-in Orca browser pass and inventory/harvest workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+
+## Evidence
+
+- Commands: `cargo test --locked -p kokonut-core --test inventory_harvest`;
+  `cargo test --locked -p kokonut-farm`;
+  `cargo test --locked -p kokonut-import --test retirement_fixtures`;
+  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/icp_retirement_fixtures.py --check`; frontend
+  `cd apps/frontend && npm test` and typecheck/lint/build.
+- Artifact budget: 4096 KiB unchanged; current core manifest 4085.0 KiB
+  (11.0 KiB headroom); refresh at the merged domain head.
+- Browser/role evidence: rendered inventory/harvest states in
+  `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G7).
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
+  core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
+  changes in this evidence PR.
+
+## Owner decision
+
+<pending: proceed / repeat-evidence / defer / stop — owner only>
