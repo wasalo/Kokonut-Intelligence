@@ -32,7 +32,9 @@ small and independently upgradeable.
 
 - `kokonut_ops` stable IDs: **0** budgets, **1** idempotency receipts, **2**
   audit events, **3** audit counter, **4** top-up policies, **5** top-up
-  requests. Core stable ID **57** is reserved and must never be reused.
+  requests, **6** controller policies, **7** break-glass requests, **8**
+  ownership-transfer records. Core stable ID **57** is reserved and must never
+  be reused.
 - `ops_configure_resource_budget(budget, idempotency_key)` creates one
   immutable budget. Exact replay returns the original; changed input with the
   same key is `IdempotencyConflict`; the same id with another key is
@@ -95,10 +97,54 @@ These records are not an execution path.
   mutation, network, alert delivery, production threshold, or production
   acceptance.**
 
+## Controller recovery records
+
+`kokonut_ops` stores the operational recovery records from
+`kokonut-ops::recovery`; it does not execute them.
+
+- `ops_create_controller_policy(input, idempotency_key)` creates a policy with
+  the caller as `configured_by`, threshold validation, duplicate/anonymous
+  controller rejection, and an optional future expiry. Exact replay returns
+  the original; changed input conflicts; duplicate ids are rejected.
+- `ops_get_controller_policy` / `ops_list_controller_policies` are bounded
+  controller-only reads. `ops_revoke_controller_policy` requires the caller to
+  be an active controller in that policy.
+- `ops_create_break_glass(input, idempotency_key)` records a request against a
+  policy. `ops_approve_break_glass` requires independent policy controllers;
+  the requester cannot approve, duplicate approvals do not count twice, and
+  the configured threshold must be met. Reject/revoke are explicit.
+- `ops_create_ownership_transfer(input, idempotency_key)` records a transfer
+  request against a policy. Approval/rejection require independent policy
+  controllers. **No ownership transfer is executed.**
+- Break-glass and ownership decisions re-read the current policy, so a revoked
+  or expired policy cannot authorize new decisions.
+- Audit actions include `ops_controller_policy_created`,
+  `ops_controller_policy_revoked`, `ops_break_glass_requested`,
+  `ops_break_glass_approved`, `ops_ownership_transfer_requested`, and
+  `ops_ownership_transfer_approved`. Replays do not duplicate audit.
+- **No key custody, private key, controller transfer, recovery execution,
+  canister control, production, or owner acceptance.**
+
+## Read-only chain observations
+
+- Append-only stable IDs **9–11** hold read-only chain configs, read receipts,
+  and reorg observations. Existing IDs 0–8 are unchanged.
+- `ops_configure_chain_read` stores an immutable read config with
+  `writes_enabled` forced false. `ops_record_chain_receipt` validates against
+  the config and records derived finality; `ops_record_chain_reorg` records
+  old/new block hashes. List methods are bounded and controller-only.
+- No RPC, provider, signer, transaction submission, arbitrary contract call,
+  live Celo/Gnosis write, or chain finality claim beyond the stored config.
+- Core Phase 4 attestation state is not duplicated; clients reconcile the
+  existing attestation intents/submissions with these read receipts.
+- `kokonut_ops` after the chain observation increment: raw **1181.4 KiB**,
+  shrink-only **1088.9 KiB**, manifest **1099.1 KiB < 4096 KiB**; contract
+  check **34 service methods**.
+
 ### Artifact evidence
 
-- `kokonut_ops` after the top-up record increment: raw Wasm **744.3 KiB**;
-  shrink-only **685.0 KiB**; manifest artifact **688.4 KiB < 4096 KiB**.
+- `kokonut_ops` after the recovery record increment: raw Wasm **987.5 KiB**;
+  shrink-only **909.3 KiB**; manifest artifact **916.4 KiB < 4096 KiB**.
 - `kokonut_core` after extraction: manifest artifact **4052.2 KiB**,
   **33.6 KiB headroom**, budget unchanged.
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
