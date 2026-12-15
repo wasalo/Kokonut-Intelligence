@@ -1,10 +1,10 @@
 # Phase 7 completion plan — Integration, parity, and acceptance readiness
 
-**Status:** owner-approved scope, implementation in progress. This is **Phase
-7 Completion**; it does not assert production acceptance. **No production
-deployment, live provider/chain write, live import, legacy retirement,
-controller transfer, owner sign-off, or production acceptance is claimed or
-authorized.**
+**Status:** owner-approved scope; implementation merged to `develop`; owner
+acceptance package prepared. This is **Phase 7 Completion**; it does not
+assert production acceptance. **No production deployment, live provider/chain
+write, live import, legacy retirement, controller transfer, owner sign-off, or
+production acceptance is claimed or authorized.**
 
 **Baseline:** `develop` at
 `f301d4aabecae2dae54b5a882a562d45610613f8` (PR #224). `kokonut-adelphi`
@@ -227,6 +227,8 @@ Only after this source tranche and the owner inputs in §4:
 
 ## Links
 
+- [Phase 7 acceptance and owner decision package](phase-7-acceptance-package.md)
+- [Phase 7 browser acceptance evidence](browser-acceptance.md)
 - [Phase 7 plan](phase-7-plan.md)
 - [Domain retirement and production-rollout package](domain-retirement.md)
 - [Canister boundary measurements](canister-boundary-measurements.md)

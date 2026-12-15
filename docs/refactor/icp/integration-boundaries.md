@@ -1,13 +1,15 @@
 # Phase 7 integration boundaries and topology
 
-**Status:** proposed topology for owner approval. This is the PR 2 prerequisite
-for Phase 7 Completion. **No new canister, stable-ID migration, production
-deployment, or external effect is authorized by this document.**
+**Status:** topology approved for Phase 7 Completion and implemented in the
+merged canisters; the provider/outbox extraction remains a separate
+owner-gated decision. **This document does not authorize production deployment,
+stable-ID migration, or any external effect.**
 
-**Measured head:** `c8951c01b45d9d229f90374112302a38f15df3ac` (PR #225).
-**Method:** `scripts/ci-icp-pocket-ic.sh` on the pinned toolchain, including
-raw Wasm, `ic-wasm shrink`, and the manifest-equivalent metadata-wrapped
-artifact. **Budget:** unchanged **4096 KiB** per canister.
+**Original boundary-measurement head:** `c8951c01b45d9d229f90374112302a38f15df3ac`
+(PR #225). **Final measured head:** `057e0ee9a842cf5988c63cb721d623befa72cf1f`
+(`develop`, PR #240). **Method:** `scripts/ci-icp-pocket-ic.sh` on the pinned
+toolchain, including raw Wasm, `ic-wasm shrink`, and the manifest-equivalent
+metadata-wrapped artifact. **Budget:** unchanged **4096 KiB** per canister.
 
 ## 1. Measured baseline
 
@@ -57,14 +59,16 @@ internet-facing authorization method, rather than Forms-specific copies:
   same point-in-time `MembershipRole` semantics as `forms_authorize`.
 
 The generic delegation implementation was measured before the strategy
-canister build:
+canister build and refreshed at the final Phase 7 head after the ECDSA
+dependency update:
 
 | Core artifact | Raw | Shrunk | Manifest | Headroom |
 |---|---:|---:|---:|---:|
 | Baseline (PR #225) | 4352.7 KiB | 4015.7 KiB | 4062.4 KiB | 33.6 KiB |
-| With generic delegation + agent denial (185 methods) | 4376.6 KiB | 4037.3 KiB | **4084.3 KiB** | **11.7 KiB** |
+| Delegation + agent denial (185 methods, initial measurement) | 4376.6 KiB | 4037.3 KiB | 4084.3 KiB | 11.7 KiB |
+| Delegation + agent denial (185 methods, final `057e0ee9`) | 4377.2 KiB | 4037.9 KiB | **4084.8 KiB** | **11.2 KiB** |
 
-The generic design fits, but the remaining core headroom is now **11.7 KiB**.
+The generic design fits, but the remaining core headroom is now **11.2 KiB**.
 Further core additions must be treated as exceptional. If a later change
 exceeds **4096 KiB**, stop and propose a reviewed extraction before merging.
 Do not weaken the artifact gate or silently move core state.
@@ -136,8 +140,8 @@ Provider integration is not allowed to become an arbitrary HTTP bridge:
 
 1. The provider PR first measures the smallest core change that attaches the
    existing typed/sandbox adapter to `dispatch_workflow_outbox_once` and its
-   durable delivery state. With only **11.7 KiB** of core headroom after
-   generic delegation, a provider integration must not be assumed to fit.
+   durable delivery state. With only **11.2 KiB** of core headroom at the final
+   Phase 7 head, a provider integration must not be assumed to fit.
 2. If the manifest stays within **4096 KiB**, core remains the outbox/provider
    boundary and no new canister is created.
 3. If it does not fit, the PR stops and proposes a separate extraction with
@@ -150,10 +154,11 @@ Provider integration is not allowed to become an arbitrary HTTP bridge:
 The [provider boundary measurement](provider-boundary-measurement.md) is
 complete: the smallest core probe measured **4117.8 KiB** against the
 **4084.3 KiB** baseline, exceeding **4096 KiB** by **21.8 KiB** before its
-Candid was even added. Core integration is stopped. The measured proposal is
-a separate `kokonut_provider` canister with its own stable state and
-client-mediated reconciliation; owner approval is required before
-implementation.
+Candid was even added. The core artifact at the final Phase 7 head is
+**4084.8 KiB** (**11.2 KiB** headroom), so the budget conclusion is unchanged.
+Core integration is stopped. The measured proposal is a separate
+`kokonut_provider` canister with its own stable state and client-mediated
+reconciliation; owner approval is required before implementation.
 
 ## 7. Required evidence for each new canister
 

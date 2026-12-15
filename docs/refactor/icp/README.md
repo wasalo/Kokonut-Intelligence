@@ -368,9 +368,9 @@ PR5 raw/shrunk Wasm, stable ID map, source surface, and recommended **no-split**
 modular monolith with evidence/chain/analytics extraction triggers. Current
 artifact budget evidence is in [cycle-operations.md](cycle-operations.md).
 The Phase 7 Completion [integration boundaries](integration-boundaries.md)
-proposal measures the current core/ops/forms artifacts and requests approval
-for the remaining topology. **No new canister or production is authorized by
-the proposal.**
+record the measured topology implemented for strategy, analytics, field,
+import, ops recovery/chain records, and the owner-gated provider extraction.
+**No production deployment or external effect is authorized by the proposal.**
 
 ## Edge ingestion
 
@@ -410,6 +410,12 @@ The [Phase 7 completion plan](phase-7-completion-plan.md) sequences the
 remaining source integrations, frontend/browser parity, documentation
 reconciliation, boundary measurements, and owner acceptance-readiness
 evidence. It is a proposed tranche, not production authorization.
+
+The [Phase 7 acceptance and owner decision package](phase-7-acceptance-package.md)
+records the merged source state, per-domain parity, evidence, remaining browser
+gate, and owner decisions. Partial browser evidence is recorded in
+[browser-acceptance.md](browser-acceptance.md). **No production acceptance is
+claimed.**
 
 ## Phase 6 plan
 
