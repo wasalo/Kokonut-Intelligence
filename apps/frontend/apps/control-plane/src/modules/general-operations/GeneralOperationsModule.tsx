@@ -17,6 +17,7 @@ import { FormsPage } from "./FormsPage";
 import { TrueCostPage } from "./TrueCostPage";
 import { GeoPage } from "./GeoPage";
 import { AnalyticsPage } from "./AnalyticsPage";
+import { ImportPage } from "./ImportPage";
 import "./app.css";
 
 const navigation: NavigationItem[] = [
@@ -39,6 +40,7 @@ const navigation: NavigationItem[] = [
   { to: "/ops/true-cost", label: "True cost" },
   { to: "/ops/geospatial", label: "Geospatial" },
   { to: "/ops/analytics", label: "Analytics" },
+  { to: "/ops/import", label: "Candidate import" },
 ];
 
 function GeneralOperationsHome() {
@@ -167,6 +169,7 @@ export function GeneralOperationsModule() {
         <Route path="true-cost" element={<TrueCostPage />} />
         <Route path="geospatial" element={<GeoPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="import" element={<ImportPage />} />
         <Route
           path="*"
           element={
