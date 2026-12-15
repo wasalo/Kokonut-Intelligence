@@ -280,8 +280,13 @@ invented.
 ## Domain retirement and production rollout
 
 Owner-gated [domain retirement + production-rollout package](domain-retirement.md).
-**No production deployment, mainnet, live import, legacy retirement, owner
-sign-off, or production acceptance is claimed.**
+The owner-approved next PR sequence is the
+[domain retirement readiness plan](domain-retirement-plan.md): complete
+per-domain parity/consumer inventories, synthetic Adelphi import/rollback
+evidence, gap fixes, and an owner decision packet while leaving retirement and
+production acceptance owner-gated. **No production deployment, mainnet, live
+import, legacy retirement, owner sign-off, or production acceptance is
+claimed.**
 
 ## Candidate import execution
 
