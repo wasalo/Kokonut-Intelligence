@@ -142,7 +142,7 @@ focused follow-up PR.
 
 | Order | Branch | Concern | Depends |
 |---:|---|---|---|
-| 15 | `chore/icp-candidate-acceptance-check-mapping` | Map the 30 candidate acceptance checks from the transition inventory to ICP tests or explicit retirement/defer disposition; port missing assertions where appropriate; do not delete scripts or evidence. | 5–14 |
+| 15 | `chore/icp-candidate-acceptance-check-mapping` | Map the 30 candidate acceptance checks from the transition inventory to ICP tests or explicit retirement/defer disposition; port missing assertions where appropriate; do not delete scripts or evidence. See [candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md). | 5–14 |
 | 16 | `docs/icp-retirement-cutover-and-ledger` | Consolidate per-domain consumer cutover and rollback runbooks, no-legacy-writer checklist, legacy cleanup dependency graph, owner decision matrix, and refreshed exact-commit/CI/Security/ICP evidence ledger after each merged domain head. | 5–15 |
 
 **Baseline: 17 PRs** (0–16) plus gap-fix PRs and approved metric-formula PRs.

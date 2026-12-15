@@ -178,13 +178,10 @@ cannot be treated as a safe deletion signal.
 
 #### Candidate acceptance checks mapped to ICP tests
 
-These are planned test cases, not evidence of existing ICP behavior. The Rust
-workspace has unit tests for `kokonut-policy` and PocketIC canister tests for
-install, caller identity, cross-tenant denial, idempotency and upgrade
-persistence, run by `.github/workflows/icp-foundation.yml` through
-`scripts/ci-icp-pocket-ic.sh`. Every row below still remains uncovered: none of
-the listed domain capabilities is implemented yet, so there is nothing for
-these tests to assert against.
+These are the original 2 December 2026 planning test cases, not evidence of
+existing ICP behavior. Current per-check dispositions are tracked in the
+[candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md);
+a row in this snapshot table is not proof of current ICP coverage.
 
 | Candidate check | ICP target | Required ICP test assertion |
 |---|---|---|
