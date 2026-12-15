@@ -1,12 +1,13 @@
 # Phase 7 browser acceptance evidence (Orca Internal Browser)
 
 **Status:** partial browser evidence captured on a disposable local replica at
-the merged `develop` head
+the Phase 7 Completion `develop` head
 `057e0ee9a842cf5988c63cb721d623befa72cf1f`. **No production acceptance,
 production deployment, live chain/provider/import write, private pilot data, or
 plaintext secret is claimed.** This evidence does not close the browser gate
 for signed-in human workflows; that gate remains blocked on a human passkey
-interaction and is recorded below.
+interaction and is recorded below. PR #246 (docs-only) and PR #247 (provider
+canister, no frontend workflow) did not add a rendered route to this surface.
 
 ## Environment
 
@@ -30,6 +31,23 @@ interaction and is recorded below.
   localhost context.
 - No private pilot data was used. The only identity name previously proposed
   was `Synthetic Adelphi Owner 2`.
+
+## Supplemental local II sign-in (Firefox, not Orca acceptance)
+
+The owner subsequently signed in manually using Firefox against the same
+disposable local configuration. The session page rendered the local core and II
+configuration and showed:
+
+```text
+Signed in as nl73t-3p…r-fae
+No profile exists for this principal yet.
+```
+
+That confirms the local II sign-in path in a second browser, but Firefox is
+**not** the approved Orca Internal Browser acceptance surface. It is recorded
+only as supplemental context; no signed-in owner/member workflow is claimed as
+browser-verified, and no profile, organization, or location was created by
+this observation.
 
 ## Captured routes and states
 
