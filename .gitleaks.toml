@@ -142,3 +142,11 @@ condition = "AND"
 regexTarget = "line"
 regexes = ['''YOUR_PASSWORD''']
 paths = ['''^docs/api-reference\.md$''']
+
+[[allowlists]]
+description = "Synthetic Adelphi retirement fixtures contain deterministic synthetic record keys and digests, not credentials."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+regexes = ['''^\s*"(record_key|mapping_key|source_id|payload_digest|checksum)": "[A-Za-z0-9._-]+",?$''']
+paths = ['''^tests/fixtures/icp-retirement/adelphi/[a-z-]+\.json$''']
