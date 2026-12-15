@@ -1,0 +1,123 @@
+# Domain retirement evidence: 8 Forms of Capital
+
+## Status
+
+- Status: evidence-collection
+- Owner decision: pending
+- Last evidence head: pending
+
+## Scope and source lineage
+
+- Domain: 8 Forms of Capital
+- Legacy source: `schemas/postgres/330_capital_accounting.sql`
+  (`capital_capacity_assessment`, `capital_diversion_observation`,
+  `capital_capture_risk`, advisory views), `schemas/postgres/062_true_cost_accounting.sql`
+  related capital/natural-capital fields, `schemas/postgres/270_advantage_assessments.sql`,
+  `schemas/seeds/023_impact_frameworks.sql` (eight-forms source description);
+  `services/capital/{capacity,diversion,capture,accounting_report,cli}.py`,
+  `services/capital/README.md`, `services/analytics/{advantage_assessment,systems_thinking,true_cost_accounting}.py`,
+  `services/gateway/comprehensive_status_routes.py`, `services/export/reports/strategy.py`,
+  `services/abundance/*`; `extensions/kokonut-hooks/src/*`, `dashboards/directus/*`,
+  `dashboards/metabase/*`; `docs/data-dictionary.md`, `docs/green-paper.md`,
+  `docs/refactor/agents-domain-rules-reference.md`;
+  candidate tests `tests/test_capital_accounting.py`,
+  `tests/test_capital_accounting_error_redaction.py`,
+  `tests/test_capital_cli_location_preflight.py`,
+  `tests/test_advantage_assessment.py`,
+  `tests/test_baserow_impact_reference_mapping.py`,
+  `tests/test_gateway_comprehensive_status_reads.py`.
+- ICP source: separate `kokonut_forms` canister with `forms_list_capital_forms`,
+  valuation lifecycle/export methods, capacity/diversion/capture-risk methods,
+  audit/storage methods; core delegation through `kernel_core` stable ID 58
+  (`configure_forms_canister` / `forms_authorize`); Control Plane `/ops/forms`
+  (`FormsPage.tsx`, `formsData.ts`, `formsData.test.ts`); tests
+  `rust/canisters/kokonut-forms/tests/forms_registry.rs`; docs
+  [forms-canister.md](../forms-canister.md).
+- Source lineage: synthetic fixture only
+  (`tests/fixtures/icp-retirement/adelphi/forms-capital.json`); real legacy
+  source version/checksum/row count and field mapping require separate owner
+  input.
+
+## Parity matrix
+
+| Property | Status | Evidence | Gap |
+|---|---|---|---|
+| Canonical names/order source | partial | `forms_list_capital_forms()` returns the canonical eight Forms of Capital in source order; `forms_registry.rs` proves order | G1: side-by-side parity fixture against legacy `023_impact_frameworks.sql` / `330_capital_accounting.sql` naming and order is not recorded |
+| Valuation lifecycle and permissions | covered | `kokonut_forms` valuation create/verify/reject/rework/publish; core delegation checks current organization/location authority before replay; creator cannot review own record; owner/member/outsider denial, revocation/regrant replay tests; docs [forms-canister.md](../forms-canister.md) | — |
+| Evidence and valuation fields | partial | Core valuation records bind form, period/evidence references, status, actors, timestamps, export JSON; no credit/reward | G2: legacy capital accounting/valuation fields (legacy evidence/source fields, valuation metadata, status/workflow fields outside Forms records) need field-by-field mapping and explicit disposition |
+| Capacity, diversion, capture-risk | partial | `kokonut_forms` capacity/diversion/capture-risk records, paging, audit, and all-record export manifests; `forms_registry.rs` | G3: legacy `330_capital_accounting.sql` columns/status/source fields and `services/capital/*` computations are not yet mapped to Forms capacity/diversion/capture-risk parity evidence |
+| No credit/rewards | covered | Forms canister has no credit, reward, token, payment, or financial execution method; docs and tests assert scope limits | — |
+| Replay, idempotency, conflict | covered | Forms create/lifecycle/export receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
+| Paging and bounded queries | covered | Forms vector paging and all-record per-family export cursors; tests cover paging/replay/upgrade | — |
+| Audit and cross-tenant denial | covered | Forms controller audit, cross-tenant/location denial, revoked-member replay denial with positive controls, upgrade persistence tests | — |
+| Reporting/export | partial | Valuation-only and all-record JSON export manifests with exact SHA-256 digest; page-scoped reports, no global total/financial aggregation claim | G4: legacy capital accounting report/analytics/export consumers (`services/capital/accounting_report.py`, `services/analytics/advantage_assessment.py`, `services/export/reports/strategy.py`) are not mapped to ICP reporting/export parity |
+| Upgrade, recovery, and budget | covered | Forms upgrade persistence tests; artifact `kokonut_forms` 1029.3 KiB < 4096 KiB; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Browser/user workflow | partial | `/ops/forms` rendered data/render tests (`formsData.test.ts`, `FormsPage` tests); anonymous route capture exists | G5: signed-in Orca browser pass and Forms workflow capture remain open |
+
+## Consumer inventory
+
+| Consumer | Current dependency | ICP target | Cutover action | Rollback path |
+|---|---|---|---|---|
+| Control Plane `/ops/forms` (`FormsPage.tsx`, `formsData.ts`) | `kokonut_forms` actor + core-delegated auth | Same ICP route | retain as reference | Legacy candidate remains available for comparison |
+| Capital capacity/diversion/capture services (`services/capital/capacity.py`, `diversion.py`, `capture.py`, `cli.py`) | PostgreSQL `330_capital_accounting.sql` tables and CLI | `kokonut_forms` capacity/diversion/capture-risk methods | migrate | Keep legacy service/schema checkpoint until owner cutover |
+| Capital accounting report (`services/capital/accounting_report.py`) | Legacy report query/computation | Forms valuation/domain export manifests and analytics projections | migrate | Retain legacy report until G4 closes |
+| Analytics consumers (`services/analytics/advantage_assessment.py`, `systems_thinking.py`, `true_cost_accounting.py`) | PostgreSQL capital/valuation reads | `kokonut_analytics` projections after parity | owner decision | Preserve legacy reads until reporting parity |
+| Gateway comprehensive status (`services/gateway/comprehensive_status_routes.py`) | PostgreSQL capital/status joins | Core/Forms reads and analytics projections | migrate | Keep legacy route until owner cutover |
+| Export/report consumers (`services/export/reports/strategy.py`, `services/abundance/*` references) | Legacy report/export outputs | ICP export manifests | owner decision | Retain reference until owner disposition |
+| Directus hooks/dashboards (`extensions/kokonut-hooks/src/*`, `dashboards/directus/*`) | Directus capital/workflow views | Forms/core routes and projections | owner decision | Optional compatibility layer; retain reference |
+| Metabase dashboards (`dashboards/metabase/*` capital/cost joins) | PostgreSQL capital/cost views | `/ops/analytics` projections/export manifests | owner decision | Retain reference until reporting parity |
+| Candidate tests (`tests/test_capital_*.py`, `tests/test_advantage_assessment.py`, `tests/test_baserow_impact_reference_mapping.py`, `tests/test_gateway_comprehensive_status_reads.py`) | PostgreSQL/CLI/Gateway acceptance checks | Rust/PocketIC `forms_registry.rs`, frontend Forms tests, synthetic retirement drill | retain as reference | Do not delete until the 30-check mapping PR records disposition |
+
+## Synthetic Adelphi import evidence
+
+- Fixture path: `tests/fixtures/icp-retirement/adelphi/forms-capital.json`
+- Synthetic source id: `synthetic-adelphi-forms-capital`
+- Synthetic source version: `1`
+- Synthetic checksum: `bcfd6fe988bb64e595752eb6874cc1791733e33d10df8f913be2938608d9c3c3`
+- Row count: `2`
+- Dry-run: `2 accepted, 0 rejected, 0 conflicts; deterministic replay equal`
+- Rejects/conflicts: `missing mapping: 1 rejected / 1 accepted; existing target: 1 conflict / 1 accepted; apply-time target conflict rejected atomically`
+- Independent approval: `requester self-approval rejected; independent synthetic-reviewer approval accepted`
+- Apply/reconciliation: `2 applied; reconciles=true; duplicate plan apply rejected`
+- Rollback/tombstone: `original reviewer rollback: 2 rolled back, 2 tombstones; requester and double rollback rejected`
+- Replay/conflict: `changed payload under the same plan key changes replay key; baseline replay deterministic; core receipt replay/conflict tests cover canister idempotency`
+- No-duplicate proof: `ImportStore duplicate plan apply and apply-time target conflict rejected; no partial records or execution`
+
+## Rollback proof
+
+Disposable synthetic drill proves approved apply, target conflict rejection,
+requester rollback refusal, independent reviewer rollback with two tombstones,
+and double-rollback refusal using `ImportStore`. `forms_registry.rs` proves
+valuation/capacity/diversion/capture-risk/export replay, paging, audit,
+revocation, and upgrade persistence. This is not production rollback evidence;
+owner backup/restore and rollback window remain prerequisites for cutover.
+
+## Gap register
+
+| Gap | Blocking | Status | Link or owner decision |
+|---|---|---|---|
+| G1: Canonical eight-forms names/order parity fixture against legacy seed/schema is not recorded | yes | open | Pending parity fixture/gap-fix PR |
+| G2: Legacy capital accounting/valuation fields, evidence/source metadata, and status/workflow semantics not fully mapped to Forms records | yes | open | Pending gap-fix PR and owner/domain rules review |
+| G3: Legacy capacity/diversion/capture-risk columns and `services/capital/*` computations not mapped/validated against Forms records | yes | open | Pending gap-fix PR |
+| G4: Legacy capital accounting reports, analytics, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending gap-fix PR and owner reporting scope |
+| G5: Signed-in Orca browser pass and `/ops/forms` owner/member workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+
+## Evidence
+
+- Commands: `cargo test --locked -p kokonut_forms_canister --test forms_registry`;
+  `cargo test --locked -p kokonut-forms`;
+  `cargo test --locked -p kokonut-import --test retirement_fixtures`;
+  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/icp_retirement_fixtures.py --check`; frontend
+  `cd apps/frontend && npm test` and typecheck/lint/build.
+- Artifact budget: 4096 KiB unchanged; `kokonut_forms` 1029.3 KiB, core
+  4085.0 KiB (11.0 KiB headroom); refresh at merged domain head.
+- Browser/role evidence: rendered Forms tests exist; signed-in Orca route
+  capture is open (G5).
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for
+  core/forms and `npm run generate:icp-bindings` diff gate; no Candid method
+  changes in this evidence PR.
+
+## Owner decision
+
+<pending: proceed / repeat-evidence / defer / stop — owner only>
