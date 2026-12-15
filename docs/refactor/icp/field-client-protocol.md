@@ -1,9 +1,9 @@
 # Field/Delphi client protocol (Phase 7 PR3)
 
-**Status:** pure `kokonut-field` protocol + tests. **No network, binary media,
-plaintext private payload, production, persistent MQTT/WebSocket, device
-command, arbitrary provider.** Canister + browser/offline integration is
-separate.
+**Status:** pure `kokonut-field` protocol + tests + `kokonut_field` canister
+integration + typed `/field/protocol` metadata queue. **No network, binary
+media, plaintext private payload, production, persistent MQTT/WebSocket,
+device command, arbitrary provider.**
 
 ## Protocol
 
