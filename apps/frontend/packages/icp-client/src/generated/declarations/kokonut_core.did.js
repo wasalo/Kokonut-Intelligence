@@ -485,6 +485,7 @@ export const idlFactory = ({ IDL }) => {
     'Strategy' : IDL.Null,
     'Import' : IDL.Null,
     'Field' : IDL.Null,
+    'Provider' : IDL.Null,
   });
   const ResultIntegrationCanister = IDL.Variant({
     'Ok' : IDL.Principal,

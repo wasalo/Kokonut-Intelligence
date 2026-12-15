@@ -773,7 +773,8 @@ export type HumanDisposition = { 'HumanIntervention' : null } |
 export type IntegrationDomain = { 'Analytics' : null } |
   { 'Strategy' : null } |
   { 'Import' : null } |
-  { 'Field' : null };
+  { 'Field' : null } |
+  { 'Provider' : null };
 export type InventoryAdjustmentDirection = { 'Decrease' : null } |
   { 'Increase' : null };
 export interface InventoryEvent {

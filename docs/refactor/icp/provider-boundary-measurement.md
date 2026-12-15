@@ -1,10 +1,11 @@
 # Provider/outbox boundary measurement (Phase 7 Completion)
 
 **Status:** measured gate complete; the smallest core provider-sandbox probe
-**does not fit** the unchanged **4096 KiB** budget. **No provider integration
-is merged by this document.** A separate extraction requires owner approval.
-No live provider, network, arbitrary URL, credential, or external effect is
-authorized or claimed.
+**does not fit** the unchanged **4096 KiB** budget. On 15 December 2026 the
+owner approved the separate `kokonut_provider` extraction under the scope
+below; it is implemented in [provider-canister.md](provider-canister.md). **No
+live provider, network, arbitrary URL, credential, or external effect is
+authorized or claimed.**
 
 ## Question
 
@@ -88,8 +89,12 @@ Create a separate `kokonut_provider` canister in its own measured PR:
   core enum change, include cross-tenant/replay/upgrade tests, and document
   caller cohorts and any future migration before implementation.
 
-## Owner decision required
+## Owner decision
 
-Approve, reject, or defer the proposed `kokonut_provider` extraction. This
-measurement does not authorize a new canister, a core enum change, a live
-provider, or any production effect.
+On 15 December 2026 the owner **approved** the proposed `kokonut_provider`
+extraction for the deterministic-sandbox-only scope above. Core's `Provider`
+integration domain was added to stable ID 59 and measured within the budget;
+the separate canister is documented in
+[provider-canister.md](provider-canister.md). Live provider, live network,
+credential, endpoint, or production effects remain separately owner-gated; no
+production acceptance is claimed.

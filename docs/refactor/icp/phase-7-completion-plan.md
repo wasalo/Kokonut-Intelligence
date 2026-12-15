@@ -239,5 +239,7 @@ Only after this source tranche and the owner inputs in §4:
 - [Edge ingestion](edge-ingestion.md)
 - [Evidence blob storage](evidence-blob-storage.md)
 - [Provider sandbox](provider-sandbox.md)
+- [Provider canister](provider-canister.md)
+- [Provider boundary measurement](provider-boundary-measurement.md)
 - [Chain operations](chain-operations.md)
 - [Controller custody and recovery](controller-recovery.md)

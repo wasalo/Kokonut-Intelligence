@@ -1,0 +1,7 @@
+name: kokonut_provider
+recipe:
+  type: "@dfinity/rust@v3.4.0"
+  configuration:
+    package: kokonut_provider_canister
+    shrink: true
+    candid: kokonut_provider.did

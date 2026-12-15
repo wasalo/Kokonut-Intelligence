@@ -87,7 +87,7 @@ impl SandboxResponse {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
 pub enum ProviderRetryDecision {
     Retry,
     NoRetry,

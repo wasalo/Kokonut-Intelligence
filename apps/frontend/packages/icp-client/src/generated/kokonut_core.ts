@@ -2120,7 +2120,8 @@ export enum IntegrationDomain {
     Analytics = "Analytics",
     Strategy = "Strategy",
     Import = "Import",
-    Field = "Field"
+    Field = "Field",
+    Provider = "Provider"
 }
 export enum InventoryAdjustmentDirection {
     Decrease = "Decrease",
@@ -8028,6 +8029,8 @@ function to_candid_IntegrationDomain_n100(value: IntegrationDomain): _Integratio
         Import: null
     } : value == IntegrationDomain.Field ? {
         Field: null
+    } : value == IntegrationDomain.Provider ? {
+        Provider: null
     } : value;
 }
 function to_candid_InventoryAdjustmentDirection_n44(value: InventoryAdjustmentDirection): _InventoryAdjustmentDirection {

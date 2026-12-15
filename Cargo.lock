@@ -1951,6 +1951,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "kokonut_provider_canister"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "ic-cdk",
+ "ic-stable-structures",
+ "kokonut-identity",
+ "kokonut-policy",
+ "kokonut-storage",
+ "kokonut-workflow",
+ "pocket-ic",
+ "serde",
+]
+
+[[package]]
 name = "kokonut_strategy_canister"
 version = "0.1.0"
 dependencies = [

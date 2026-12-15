@@ -164,7 +164,7 @@ is:
 | Geospatial polygons | Integrated in core stable ID 56 + `/ops/geospatial` typed workflow; browser acceptance remains |
 | Governance strategy/Delphi | Pure kernel + `kokonut_strategy` records/lifecycle/audit + typed deliberation/recommendation/objective routes; browser acceptance remains |
 | Analytics projections/reporting | Pure kernel + `kokonut_analytics` projections/snapshots/exports/reconciliation + typed `/ops/analytics` route; browser acceptance remains |
-| Provider adapters | Pure typed/sandbox adapters; measured core attachment exceeds budget; `kokonut_provider` extraction proposed, owner-gated |
+| Provider adapters | Pure typed/sandbox adapters + separate `kokonut_provider` configs/requests/deterministic receipts/disposition canister | Core delegation, deterministic sandbox only, client-mediated outbox reconciliation | live provider is owner-gated; browser pass |
 | Candidate import | Pure dry-run + in-memory execution + `kokonut_import` plan/approval/client-receipt apply/rollback records + typed `/ops/import` route; browser and source adapter remain |
 | Evidence blob/field/edge protocols | `kokonut_field` device/consent/offline sync + evidence manifests/provider allowlists + edge receipts + typed `/field/protocol` queue; browser acceptance remains |
 | Controller recovery records | Pure records + `kokonut_ops` controller policies, break-glass, ownership-transfer records + typed `/ops/recovery` route; browser/owner procedure remains |
