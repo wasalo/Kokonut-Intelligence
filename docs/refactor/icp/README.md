@@ -301,7 +301,9 @@ live writes, production.**
 
 [Provider sandbox adapters](provider-sandbox.md): typed request descriptors,
 deterministic transport double, response verification, retry/human decisions.
-**No live provider, network, arbitrary URL/headers/credentials, production.**
+The measured core attachment exceeds the artifact budget; a separate
+`kokonut_provider` extraction is proposed and owner-gated. **No live provider,
+network, arbitrary URL/headers/credentials, production.**
 
 ## Controller custody and recovery
 
@@ -314,10 +316,10 @@ execution, production.**
 
 [Cycle and resource operations](cycle-operations.md): extracted
 controller-only `kokonut_ops` canister with resource budget configuration +
-bounded reads + alert evaluation + audit + top-up policy/request records
-(independent controller decisions, idempotency, paging, upgrade persistence).
-**Thresholds are inputs; no top-up execution, automatic top-up, production
-thresholds, or SLA.**
+bounded reads + alert evaluation + audit + top-up policy/request records +
+controller recovery policies, break-glass requests, and ownership-transfer
+records. **Thresholds are inputs; no top-up execution, automatic top-up,
+controller transfer, recovery execution, production thresholds, or SLA.**
 
 ## Forms canister
 
@@ -418,10 +420,10 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **392
+**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **394
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
 **216 tests**, typecheck, lint, and production build. Contract checks cover
-**185 core, 13 ops, 23 forms, 27 strategy, 16 analytics, and 24 field
+**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, and 24 field
 methods**. Rows below preserve historical slice evidence and are not current
 totals.
 
