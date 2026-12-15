@@ -9,9 +9,9 @@ use kokonut_import::{
     ImportApprovalStatus, ImportMapping, ImportRecord, ImportRecordStatus, ImportSource,
 };
 use kokonut_import_canister::{
-    ImportApplyInput, ImportAuditPage, ImportDecisionInput, ImportDryRunInput,
-    ImportDryRunRecord, ImportErrorCanister, ImportExecutionRecord, ImportPlanInput,
-    ImportPlanRecord, ImportRollbackInput, ImportTargetReceipt, ImportTombstone,
+    ImportApplyInput, ImportAuditPage, ImportDecisionInput, ImportDryRunInput, ImportDryRunRecord,
+    ImportErrorCanister, ImportExecutionRecord, ImportPlanInput, ImportPlanRecord,
+    ImportRollbackInput, ImportTargetReceipt, ImportTombstone,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -310,8 +310,7 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
     )
     .expect("import trusts core");
     create_profile(&pic, core, owner);
-    let organization =
-        create_organization(&pic, core, owner, "Kokonut Adelphi", "import-org-1");
+    let organization = create_organization(&pic, core, owner, "Kokonut Adelphi", "import-org-1");
     let location = create_location(
         &pic,
         core,
@@ -335,8 +334,11 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
         import,
         owner,
         "import_create_plan",
-        encode_args((plan_input(&organization.id, &location.id), "plan-key-1".to_owned()))
-            .unwrap(),
+        encode_args((
+            plan_input(&organization.id, &location.id),
+            "plan-key-1".to_owned(),
+        ))
+        .unwrap(),
     )
     .expect("owner creates plan");
     assert_eq!(plan.plan.approval.status, ImportApprovalStatus::Requested);
@@ -346,8 +348,11 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
             import,
             owner,
             "import_create_plan",
-            encode_args((plan_input(&organization.id, &location.id), "plan-key-1".to_owned()))
-                .unwrap(),
+            encode_args((
+                plan_input(&organization.id, &location.id),
+                "plan-key-1".to_owned()
+            ))
+            .unwrap(),
         )
         .expect("plan replay"),
         plan
@@ -409,7 +414,7 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
                 plan_key: "plan-1".to_owned(),
                 existing_target_ids: vec![],
             },
-            "dry-run-key-1".to_owned()
+            "dry-run-key-1".to_owned(),
         ))
         .unwrap(),
     )
@@ -449,7 +454,7 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
                 plan_key: "plan-1".to_owned(),
                 reason: "independent approval".to_owned(),
             },
-            "approve-key-1".to_owned()
+            "approve-key-1".to_owned(),
         ))
         .unwrap(),
     )
@@ -497,7 +502,7 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
                 plan_key: "plan-1".to_owned(),
                 target_receipts: vec![target_receipt()],
             },
-            "apply-key-1".to_owned()
+            "apply-key-1".to_owned(),
         ))
         .unwrap(),
     )
@@ -554,7 +559,7 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
                 reason: "source rollback".to_owned(),
                 target_receipts: vec![target_receipt()],
             },
-            "rollback-key-1".to_owned()
+            "rollback-key-1".to_owned(),
         ))
         .unwrap(),
     )
@@ -570,7 +575,7 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
             organization.id.clone(),
             location.id.clone(),
             "plan-1".to_owned(),
-            "record-1".to_owned()
+            "record-1".to_owned(),
         ))
         .unwrap(),
     )
@@ -632,8 +637,11 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
             import,
             owner,
             "import_create_plan",
-            encode_args((plan_input(&organization.id, &location.id), "plan-key-1".to_owned()))
-                .unwrap(),
+            encode_args((
+                plan_input(&organization.id, &location.id),
+                "plan-key-1".to_owned()
+            ))
+            .unwrap(),
         )
         .expect("plan receipt survives upgrade"),
         plan
@@ -665,7 +673,7 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
         encode_args((
             organization.id.clone(),
             member,
-            "import-member-revoke-1".to_owned()
+            "import-member-revoke-1".to_owned(),
         ))
         .unwrap(),
     )
@@ -717,5 +725,8 @@ fn candidate_import_is_authorized_approved_reconciled_and_survives_upgrade() {
         .as_deref(),
         Some(member.to_text().as_str())
     );
-    assert_eq!(dry_run.dry_run.results[0].status, ImportRecordStatus::Pending);
+    assert_eq!(
+        dry_run.dry_run.results[0].status,
+        ImportRecordStatus::Pending
+    );
 }
