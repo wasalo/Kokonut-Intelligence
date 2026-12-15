@@ -9,11 +9,11 @@ external effect.**
 **Original boundary-measurement head:** `c8951c01b45d9d229f90374112302a38f15df3ac`
 (PR #225). **Phase 7 Completion measured head:** `057e0ee9a842cf5988c63cb721d623befa72cf1f`
 (PR #240). **Provider extraction measured head:**
-`f9876882d983428b1175c549db32d1406ca7eca3` (provider canister commit; CI runs
-on the provider PR head). **Method:** `scripts/ci-icp-pocket-ic.sh` on the
-pinned toolchain, including raw Wasm, `ic-wasm shrink`, and the
-manifest-equivalent metadata-wrapped artifact. **Budget:** unchanged
-**4096 KiB** per canister.
+`2b2eaa39b38340b32d60751b5be8f0702291abdf` (PR #247 head; merged as
+`9a466c63a90a38be36adf2267c470298119092db`). **Method:**
+`scripts/ci-icp-pocket-ic.sh` on the pinned toolchain, including raw Wasm,
+`ic-wasm shrink`, and the manifest-equivalent metadata-wrapped artifact.
+**Budget:** unchanged **4096 KiB** per canister.
 
 ## 1. Measured baseline
 
