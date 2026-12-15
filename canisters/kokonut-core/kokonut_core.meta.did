@@ -1099,7 +1099,7 @@ occurred_at_ns:nat64;
 type ResultAgentActionPage=variant{Ok:AgentActionPage;Err:CoreError};
 type AgentActionPage=record{entries:vec AgentAction;next_after_action_key:opt text;scanned:nat32};
 type ResultPrincipal=variant{Ok:principal;Err:CoreError};
-type IntegrationDomain=variant{Strategy;Analytics;Field;Import};
+type IntegrationDomain=variant{Strategy;Analytics;Field;Import;Provider};
 type ResultIntegrationCanister=variant{Ok:principal;Err:CoreError};
 type ResultMembershipRole=variant{Ok:MembershipRole;Err:CoreError};
 service:{

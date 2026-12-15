@@ -216,6 +216,7 @@ pub enum IntegrationDomain {
     Analytics,
     Field,
     Import,
+    Provider,
 }
 
 impl IntegrationDomain {
@@ -225,6 +226,7 @@ impl IntegrationDomain {
             Self::Analytics => 1,
             Self::Field => 2,
             Self::Import => 3,
+            Self::Provider => 4,
         }
     }
 
@@ -234,6 +236,7 @@ impl IntegrationDomain {
             Self::Analytics => "analytics",
             Self::Field => "field",
             Self::Import => "import",
+            Self::Provider => "provider",
         }
     }
 }

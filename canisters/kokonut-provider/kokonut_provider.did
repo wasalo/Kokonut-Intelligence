@@ -1,0 +1,185 @@
+type ProviderCanisterError = variant {
+  AnonymousCaller;
+  InvalidInput : text;
+  NotFound;
+  AlreadyExists;
+  IdempotencyConflict;
+  StorageError;
+};
+type ProviderKind = variant { WebhookAlert; EmailNotification; ChainRead };
+type ProviderOperation = variant { Deliver; Query };
+type ProviderConfig = record {
+  provider_id : text;
+  kind : ProviderKind;
+  enabled : bool;
+  endpoint_ref : text;
+  credential_ref : opt text;
+  max_payload_bytes : nat32;
+  timeout_seconds : nat32;
+  source_record : text;
+  source_version : nat32;
+};
+type ProviderConfigInput = record {
+  organization_id : text;
+  location_id : text;
+  config : ProviderConfig;
+};
+type ProviderConfigRecord = record {
+  organization_id : text;
+  location_id : text;
+  config : ProviderConfig;
+  created_by : text;
+  created_at_ns : nat64;
+  updated_by : text;
+  updated_at_ns : nat64;
+};
+type ProviderRequest = record {
+  provider_id : text;
+  operation : ProviderOperation;
+  tenant_scope : text;
+  idempotency_key : text;
+  source_record : text;
+  source_version : nat32;
+  payload_digest : text;
+  payload_bytes : nat32;
+  credential_ref : opt text;
+};
+type HttpMethod = variant { Get; Post };
+type ProviderRequestSpec = record {
+  method : HttpMethod;
+  path : text;
+  header_names : vec text;
+  body_digest : text;
+};
+type AdapterDeliveryState = variant {
+  Confirmed;
+  RetryableFailure;
+  PermanentFailure;
+  Poisoned;
+  RequiresHuman;
+  Unknown;
+};
+type ReconciliationResult = variant {
+  NotRequired;
+  Confirmed;
+  NotFound;
+  Conflict;
+  Unknown;
+  RequiresHuman;
+  Rejected;
+};
+type HumanDisposition = variant {
+  NotRequired;
+  PendingReview;
+  Required;
+  ApprovedReplay;
+  Rejected;
+  Discarded;
+  HumanIntervention;
+};
+type ProviderResponse = record {
+  provider_id : text;
+  tenant_scope : text;
+  idempotency_key : text;
+  source_record : text;
+  source_version : nat32;
+  payload_digest : text;
+  state : AdapterDeliveryState;
+  external_reference : opt text;
+  confirmation_digest : opt text;
+  failure_reason : opt text;
+  reconciliation_result : ReconciliationResult;
+  human_disposition : HumanDisposition;
+  observed_at_ns : nat64;
+};
+type SandboxResponse = record {
+  http_status : nat16;
+  body_digest : text;
+  provider_response : ProviderResponse;
+};
+type ProviderRetryDecision = variant { Retry; NoRetry; Human };
+type ProviderRequestInput = record {
+  organization_id : text;
+  location_id : text;
+  request : ProviderRequest;
+  request_spec : ProviderRequestSpec;
+  outcome : AdapterDeliveryState;
+};
+type ProviderHumanReview = record {
+  disposition : HumanDisposition;
+  reason : text;
+  reviewed_by : text;
+  reviewed_at_ns : nat64;
+  idempotency_key : text;
+};
+type ProviderRequestRecord = record {
+  organization_id : text;
+  location_id : text;
+  request : ProviderRequest;
+  request_spec : ProviderRequestSpec;
+  response : SandboxResponse;
+  retry_decision : ProviderRetryDecision;
+  recorded_by : text;
+  recorded_at_ns : nat64;
+  human_review : opt ProviderHumanReview;
+};
+type ProviderDispositionInput = record {
+  organization_id : text;
+  location_id : text;
+  provider_id : text;
+  request_idempotency_key : text;
+  disposition : HumanDisposition;
+  reason : text;
+};
+type ProviderAuditEntry = record {
+  sequence : nat64;
+  actor : principal;
+  action : text;
+  subject_id : text;
+  occurred_at_ns : nat64;
+};
+type ProviderAuditPage = record {
+  entries : vec ProviderAuditEntry;
+  next_after_sequence : opt nat64;
+  scanned : nat32;
+};
+type StorageState = record {
+  first_supported_version : nat16;
+  current_record_version : nat16;
+};
+type ResultPrincipal = variant { Ok : principal; Err : ProviderCanisterError };
+type ResultProviderConfig = variant {
+  Ok : ProviderConfigRecord;
+  Err : ProviderCanisterError;
+};
+type ResultProviderConfigList = variant {
+  Ok : vec ProviderConfigRecord;
+  Err : ProviderCanisterError;
+};
+type ResultProviderRequest = variant {
+  Ok : ProviderRequestRecord;
+  Err : ProviderCanisterError;
+};
+type ResultProviderRequestList = variant {
+  Ok : vec ProviderRequestRecord;
+  Err : ProviderCanisterError;
+};
+type ResultProviderAuditPage = variant {
+  Ok : ProviderAuditPage;
+  Err : ProviderCanisterError;
+};
+
+service : {
+  provider_configure_core_canister : (principal) -> (ResultPrincipal);
+  provider_core_canister : () -> (ResultPrincipal) query;
+  provider_storage_state : () -> (StorageState) query;
+  provider_register_config : (ProviderConfigInput, text) -> (ResultProviderConfig);
+  provider_update_config : (ProviderConfigInput, text) -> (ResultProviderConfig);
+  provider_get_config : (text, text, text) -> (ResultProviderConfig);
+  provider_list_configs : (text, text, opt text, opt nat16) -> (ResultProviderConfigList);
+  provider_submit_request : (ProviderRequestInput, text) -> (ResultProviderRequest);
+  provider_get_request : (text, text, text, text) -> (ResultProviderRequest);
+  provider_list_requests : (text, text, text, opt text, opt nat16) -> (ResultProviderRequestList);
+  provider_record_disposition : (ProviderDispositionInput, text) -> (ResultProviderRequest);
+  provider_list_audit : (opt nat64, opt nat16) -> (ResultProviderAuditPage) query;
+}

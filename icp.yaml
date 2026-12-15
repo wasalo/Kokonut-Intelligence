@@ -6,4 +6,5 @@ canisters:
   - canisters/kokonut-strategy
   - canisters/kokonut-field
   - canisters/kokonut-import
+  - canisters/kokonut-provider
   - canisters/kokonut-frontend

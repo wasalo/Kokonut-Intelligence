@@ -202,6 +202,10 @@ jobs:
             echo "::error::the manifest did not record a built module for kokonut_import"
             exit 1
           }
+          test -s "$refs/kokonut_provider" || {
+            echo "::error::the manifest did not record a built module for kokonut_provider"
+            exit 1
+          }
           wasm=".icp/cache/artifacts/.modules/$(cat "$refs/kokonut_core").wasm"
           test -f "$wasm" || { echo "::error::missing $wasm"; exit 1; }
           ls -l "$wasm"
@@ -248,6 +252,13 @@ jobs:
             --did canisters/kokonut-import/kokonut_import.did \
             --rust rust/canisters/kokonut-import/src/lib.rs \
             --wasm "$import_wasm"
+          provider_wasm=".icp/cache/artifacts/.modules/$(cat "$refs/kokonut_provider").wasm"
+          test -f "$provider_wasm" || { echo "::error::missing $provider_wasm"; exit 1; }
+          ls -l "$provider_wasm"
+          python3 scripts/check_icp_contract.py \
+            --did canisters/kokonut-provider/kokonut_provider.did \
+            --rust rust/canisters/kokonut-provider/src/lib.rs \
+            --wasm "$provider_wasm"
 
   icp:
     name: icp

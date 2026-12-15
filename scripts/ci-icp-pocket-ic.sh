@@ -44,6 +44,10 @@ KOKONUT_IMPORT_WASM_RAW="${KOKONUT_IMPORT_WASM:-$PROJECT_DIR/target/wasm32-unkno
 KOKONUT_IMPORT_WASM_SHRINK="${KOKONUT_IMPORT_WASM_SHRINK:-${KOKONUT_IMPORT_WASM_RAW%.wasm}_shrunk.wasm}"
 KOKONUT_IMPORT_WASM_MANIFEST="${KOKONUT_IMPORT_WASM_MANIFEST:-${KOKONUT_IMPORT_WASM_RAW%.wasm}_manifest.wasm}"
 KOKONUT_IMPORT_CANDID="$PROJECT_DIR/canisters/kokonut-import/kokonut_import.did"
+KOKONUT_PROVIDER_WASM_RAW="${KOKONUT_PROVIDER_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_provider_canister.wasm}"
+KOKONUT_PROVIDER_WASM_SHRINK="${KOKONUT_PROVIDER_WASM_SHRINK:-${KOKONUT_PROVIDER_WASM_RAW%.wasm}_shrunk.wasm}"
+KOKONUT_PROVIDER_WASM_MANIFEST="${KOKONUT_PROVIDER_WASM_MANIFEST:-${KOKONUT_PROVIDER_WASM_RAW%.wasm}_manifest.wasm}"
+KOKONUT_PROVIDER_CANDID="$PROJECT_DIR/canisters/kokonut-provider/kokonut_provider.did"
 CARGO="${CARGO:-cargo}"
 
 die() {
@@ -284,6 +288,30 @@ ensure_wasm() {
     KOKONUT_IMPORT_WASM="$KOKONUT_IMPORT_WASM_MANIFEST"
     export KOKONUT_IMPORT_WASM
     log "wasm ready at $KOKONUT_IMPORT_WASM (manifest-equivalent shrink:true + metadata artifact)"
+
+    log "building kokonut_provider for wasm32-unknown-unknown (release)"
+    "$CARGO" build --release --target wasm32-unknown-unknown --locked -p kokonut_provider_canister
+    [ -f "$KOKONUT_PROVIDER_WASM_RAW" ] ||
+        die "expected provider wasm not found at $KOKONUT_PROVIDER_WASM_RAW"
+    ic-wasm "$KOKONUT_PROVIDER_WASM_RAW" -o "$KOKONUT_PROVIDER_WASM_SHRINK" shrink
+    local provider_stage1 provider_stage2
+    provider_stage1="${KOKONUT_PROVIDER_WASM_MANIFEST%.wasm}.meta1.wasm"
+    provider_stage2="${KOKONUT_PROVIDER_WASM_MANIFEST%.wasm}.meta2.wasm"
+    ic-wasm "$KOKONUT_PROVIDER_WASM_SHRINK" -o "$provider_stage1" \
+        metadata cargo:version --data "$("$CARGO" --version)" --visibility private
+    ic-wasm "$provider_stage1" -o "$provider_stage2" \
+        metadata template:type --data "rust" --visibility private
+    ic-wasm "$provider_stage2" -o "$KOKONUT_PROVIDER_WASM_MANIFEST" \
+        metadata candid:service --file "$KOKONUT_PROVIDER_CANDID" --visibility public
+    rm -f "$provider_stage1" "$provider_stage2"
+    [ -f "$KOKONUT_PROVIDER_WASM_MANIFEST" ] ||
+        die "expected provider wasm not found at $KOKONUT_PROVIDER_WASM_MANIFEST"
+    ic-wasm "$KOKONUT_PROVIDER_WASM_MANIFEST" check-endpoints \
+        --candid "$KOKONUT_PROVIDER_CANDID" ||
+        die "the provider manifest artifact does not match its Candid source"
+    KOKONUT_PROVIDER_WASM="$KOKONUT_PROVIDER_WASM_MANIFEST"
+    export KOKONUT_PROVIDER_WASM
+    log "wasm ready at $KOKONUT_PROVIDER_WASM (manifest-equivalent shrink:true + metadata artifact)"
 }
 
 ensure_pocket_ic
@@ -319,6 +347,10 @@ if [ -x "$PROJECT_DIR/scripts/check_icp_contract.py" ] || [ -f "$PROJECT_DIR/scr
         --did "$PROJECT_DIR/canisters/kokonut-import/kokonut_import.did" \
         --rust "$PROJECT_DIR/rust/canisters/kokonut-import/src/lib.rs" \
         --wasm "$KOKONUT_IMPORT_WASM"
+    python3 "$PROJECT_DIR/scripts/check_icp_contract.py" \
+        --did "$PROJECT_DIR/canisters/kokonut-provider/kokonut_provider.did" \
+        --rust "$PROJECT_DIR/rust/canisters/kokonut-provider/src/lib.rs" \
+        --wasm "$KOKONUT_PROVIDER_WASM"
 fi
 
 export POCKET_IC_BIN
@@ -329,6 +361,7 @@ export KOKONUT_ANALYTICS_WASM
 export KOKONUT_STRATEGY_WASM
 export KOKONUT_FIELD_WASM
 export KOKONUT_IMPORT_WASM
+export KOKONUT_PROVIDER_WASM
 
 log "running the Rust test suite (unit tests plus PocketIC acceptance tests)"
 "$CARGO" test --workspace --locked "$@"
