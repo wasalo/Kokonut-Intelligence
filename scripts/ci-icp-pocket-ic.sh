@@ -40,6 +40,10 @@ KOKONUT_FIELD_WASM_RAW="${KOKONUT_FIELD_WASM:-$PROJECT_DIR/target/wasm32-unknown
 KOKONUT_FIELD_WASM_SHRINK="${KOKONUT_FIELD_WASM_SHRINK:-${KOKONUT_FIELD_WASM_RAW%.wasm}_shrunk.wasm}"
 KOKONUT_FIELD_WASM_MANIFEST="${KOKONUT_FIELD_WASM_MANIFEST:-${KOKONUT_FIELD_WASM_RAW%.wasm}_manifest.wasm}"
 KOKONUT_FIELD_CANDID="$PROJECT_DIR/canisters/kokonut-field/kokonut_field.did"
+KOKONUT_IMPORT_WASM_RAW="${KOKONUT_IMPORT_WASM:-$PROJECT_DIR/target/wasm32-unknown-unknown/release/kokonut_import_canister.wasm}"
+KOKONUT_IMPORT_WASM_SHRINK="${KOKONUT_IMPORT_WASM_SHRINK:-${KOKONUT_IMPORT_WASM_RAW%.wasm}_shrunk.wasm}"
+KOKONUT_IMPORT_WASM_MANIFEST="${KOKONUT_IMPORT_WASM_MANIFEST:-${KOKONUT_IMPORT_WASM_RAW%.wasm}_manifest.wasm}"
+KOKONUT_IMPORT_CANDID="$PROJECT_DIR/canisters/kokonut-import/kokonut_import.did"
 CARGO="${CARGO:-cargo}"
 
 die() {
@@ -256,6 +260,30 @@ ensure_wasm() {
     KOKONUT_FIELD_WASM="$KOKONUT_FIELD_WASM_MANIFEST"
     export KOKONUT_FIELD_WASM
     log "wasm ready at $KOKONUT_FIELD_WASM (manifest-equivalent shrink:true + metadata artifact)"
+
+    log "building kokonut_import for wasm32-unknown-unknown (release)"
+    "$CARGO" build --release --target wasm32-unknown-unknown --locked -p kokonut_import_canister
+    [ -f "$KOKONUT_IMPORT_WASM_RAW" ] ||
+        die "expected import wasm not found at $KOKONUT_IMPORT_WASM_RAW"
+    ic-wasm "$KOKONUT_IMPORT_WASM_RAW" -o "$KOKONUT_IMPORT_WASM_SHRINK" shrink
+    local import_stage1 import_stage2
+    import_stage1="${KOKONUT_IMPORT_WASM_MANIFEST%.wasm}.meta1.wasm"
+    import_stage2="${KOKONUT_IMPORT_WASM_MANIFEST%.wasm}.meta2.wasm"
+    ic-wasm "$KOKONUT_IMPORT_WASM_SHRINK" -o "$import_stage1" \
+        metadata cargo:version --data "$("$CARGO" --version)" --visibility private
+    ic-wasm "$import_stage1" -o "$import_stage2" \
+        metadata template:type --data "rust" --visibility private
+    ic-wasm "$import_stage2" -o "$KOKONUT_IMPORT_WASM_MANIFEST" \
+        metadata candid:service --file "$KOKONUT_IMPORT_CANDID" --visibility public
+    rm -f "$import_stage1" "$import_stage2"
+    [ -f "$KOKONUT_IMPORT_WASM_MANIFEST" ] ||
+        die "expected import wasm not found at $KOKONUT_IMPORT_WASM_MANIFEST"
+    ic-wasm "$KOKONUT_IMPORT_WASM_MANIFEST" check-endpoints \
+        --candid "$KOKONUT_IMPORT_CANDID" ||
+        die "the import manifest artifact does not match its Candid source"
+    KOKONUT_IMPORT_WASM="$KOKONUT_IMPORT_WASM_MANIFEST"
+    export KOKONUT_IMPORT_WASM
+    log "wasm ready at $KOKONUT_IMPORT_WASM (manifest-equivalent shrink:true + metadata artifact)"
 }
 
 ensure_pocket_ic
@@ -287,6 +315,10 @@ if [ -x "$PROJECT_DIR/scripts/check_icp_contract.py" ] || [ -f "$PROJECT_DIR/scr
         --did "$PROJECT_DIR/canisters/kokonut-field/kokonut_field.did" \
         --rust "$PROJECT_DIR/rust/canisters/kokonut-field/src/lib.rs" \
         --wasm "$KOKONUT_FIELD_WASM"
+    python3 "$PROJECT_DIR/scripts/check_icp_contract.py" \
+        --did "$PROJECT_DIR/canisters/kokonut-import/kokonut_import.did" \
+        --rust "$PROJECT_DIR/rust/canisters/kokonut-import/src/lib.rs" \
+        --wasm "$KOKONUT_IMPORT_WASM"
 fi
 
 export POCKET_IC_BIN
@@ -296,6 +328,7 @@ export KOKONUT_FORMS_WASM
 export KOKONUT_ANALYTICS_WASM
 export KOKONUT_STRATEGY_WASM
 export KOKONUT_FIELD_WASM
+export KOKONUT_IMPORT_WASM
 
 log "running the Rust test suite (unit tests plus PocketIC acceptance tests)"
 "$CARGO" test --workspace --locked "$@"

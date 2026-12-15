@@ -1,0 +1,7 @@
+name: kokonut_import
+recipe:
+  type: "@dfinity/rust@v3.4.0"
+  configuration:
+    package: kokonut_import_canister
+    shrink: true
+    candid: kokonut_import.did

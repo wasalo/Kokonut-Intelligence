@@ -286,9 +286,10 @@ sign-off, or production acceptance is claimed.**
 ## Candidate import execution
 
 [Candidate import execution](candidate-import.md): `kokonut-import` dry-run +
-in-memory atomic apply + independent approval + tombstoned rollback +
-reconciliation. **No live source, credentials, SQL, authority switch,
-permanent dual-write, production.**
+in-memory execution adapter + separate `kokonut_import` canister for
+source-agnostic plans, independent approval, client-receipt apply/rollback
+records, reconciliation, and audit. **No live source, credentials, SQL, target
+writes, authority switch, permanent dual-write, production.**
 
 ## Chain operations
 
@@ -420,12 +421,12 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **394
+**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **395
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
 **216 tests**, typecheck, lint, and production build. Contract checks cover
-**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, and 24 field
-methods**. Rows below preserve historical slice evidence and are not current
-totals.
+**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, 24 field, and 16
+import methods**. Rows below preserve historical slice evidence and are not
+current totals.
 
 | Layer | Status |
 |---|---|

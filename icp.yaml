@@ -5,4 +5,5 @@ canisters:
   - canisters/kokonut-analytics
   - canisters/kokonut-strategy
   - canisters/kokonut-field
+  - canisters/kokonut-import
   - canisters/kokonut-frontend
