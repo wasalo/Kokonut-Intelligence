@@ -1,8 +1,9 @@
 # Edge ingestion protocol (Phase 7 PR4)
 
-**Status:** pure `kokonut-edge` + `kokonut-field` protocol + tests. **No
-network listener, persistent MQTT/WebSocket, provider, arbitrary device
-command, binary media, production.** Canister + edge bridge are separate.
+**Status:** pure `kokonut-edge` + `kokonut-field` protocol + tests, with
+edge-ingestion receipts integrated into `kokonut_field`. **No network
+listener, persistent MQTT/WebSocket, provider, arbitrary device command,
+binary media, or production.** A concrete edge bridge remains separate.
 
 ## Protocol
 

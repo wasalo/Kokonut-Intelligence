@@ -2,8 +2,8 @@
 
 **Status:** separate `kokonut_analytics` canister + core-delegated
 authorization + projections/snapshots/export manifests/reconciliation +
-PocketIC tests. **No arbitrary SQL, private source inference, provider, chain
-write, frontend, production, or autonomous agent.**
+PocketIC tests + typed control-plane route. **No arbitrary SQL, private source
+inference, provider, chain write, production, or autonomous agent.**
 
 ## Boundary and authority
 
@@ -66,6 +66,23 @@ append-only; no production state migration is claimed.
 - `analytics_list_audit(after_sequence, limit)`: controller-only audit.
 - `analytics_storage_state()`: record version bounds.
 
+## Control-plane route
+
+- `/ops/analytics` is registered in General Operations.
+- `VITE_KOKONUT_ANALYTICS_CANISTER_ID` configures the analytics canister. The
+  private workspace reuses the authenticated core agent; the public allowlist
+  query uses a read-only actor and needs no session.
+- The page creates projections, applies independent verify/reject/publish
+  actions, shows public consent/summary gates, creates digest-bound snapshots
+  and export manifests, and runs bounded source reconciliation. It displays
+  JSON metadata only; no binary file is generated.
+- Owner-only and creator-review controls are hidden with explanations. Public
+  output is only the allowlisted query result, not the private projection.
+- Frontend evidence: analytics data-mapping/cursor/idempotency/source-parsing
+  tests and rendered role/consent/public-allowlist tests; full frontend
+  typecheck, lint, **204 tests**, and production build. Orca Internal Browser
+  acceptance remains an aggregate Phase 7 gate; no screenshot claim is made.
+
 ## Evidence
 
 - Manifest artifact: `kokonut_analytics` **830.3 KiB < 4096 KiB**; raw
@@ -91,8 +108,8 @@ append-only; no production state migration is claimed.
 
 ## Limits
 
-- No frontend route yet. Orca Internal Browser acceptance is an aggregate
-  Phase 7 gate; no screenshot claim is made here.
+- No Orca Internal Browser screenshot or interaction claim yet; aggregate
+  browser acceptance is still required.
 - No arbitrary SQL, source database connection, automatic projection rebuild
   from live data, provider, chain write, binary media, private pilot data,
   production deployment, or owner acceptance.

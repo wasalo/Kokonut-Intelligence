@@ -2,10 +2,11 @@
 
 **Status:** separate `kokonut_field` canister + device registration/approval/
 revocation + participant consent + offline captures + deterministic sync
-receipts + evidence manifests/provider allowlists + core-delegated
-authorization + PocketIC tests. **No observation writes, binary media, network
-listener, persistent MQTT/WebSocket, provider execution, chain write,
-frontend, production, or autonomous agent.**
+receipts + evidence manifests/provider allowlists + edge-ingestion receipts +
+core-delegated authorization + PocketIC tests + typed field protocol route.
+**No observation writes, binary media, network listener, persistent
+MQTT/WebSocket, provider execution, chain write, production, or autonomous
+agent.**
 
 ## Boundary and authority
 
@@ -44,7 +45,7 @@ frontend, production, or autonomous agent.**
 | 8 | audit sequence counter |
 | 9 | per-device sequence high-water marks |
 | 10 | storage-provider allowlist records |
-| 11 | reserved for edge receipts (next increment) |
+| 11 | edge-ingestion receipts |
 
 All records use `kokonut-storage` versioned CBOR envelopes. Stable IDs are
 append-only; no production state migration is claimed.
@@ -71,14 +72,37 @@ append-only; no production state migration is claimed.
   receive ciphertext chunks or claim to verify them.
 - `field_evidence_prune_decision`: reports `BlockedLegalHold`,
   `BlockedRetention`, or `Eligible`; it never deletes.
+- `field_ingest_edge` / `field_list_edge_receipts`: authenticated device
+  envelopes with stable event IDs, accepted/duplicate/conflict receipts, and
+  no network listener or device command.
 - `field_list_audit(after_sequence, limit)`: controller-only audit.
 - `field_storage_state()`: record version bounds.
 
+## Control-plane route
+
+- `/field/protocol` is registered in Field Operations.
+- `VITE_KOKONUT_FIELD_CANISTER_ID` configures the field canister. The page
+  reuses the authenticated core agent; there is no second identity.
+- The page requests devices, lets another owner approve/revoke them, grants
+  and withdraws participant-scoped consent, queues capture metadata
+  (IDs/sequences/digests only), and syncs deterministic batches with a
+  persisted idempotency key. Accepted, duplicate, conflict, and rejected
+  receipts are rendered. A pending batch retries exactly.
+- The existing `/field/capture` encrypted queue remains the private-payload
+  path. The protocol page links to it; a user reconciles the core observation
+  id in the field capture metadata. There is no distributed transaction or
+  automatic authority switch.
+- Frontend evidence: field data-mapping/cursor/digest/idempotency tests,
+  rendered role/consent/receipt tests, and bigint-safe local queue round-trip;
+  full frontend typecheck, lint, **216 tests**, and production build. Orca
+  Internal Browser acceptance remains an aggregate Phase 7 gate; no screenshot
+  claim is made.
+
 ## Evidence
 
-- Manifest artifact: `kokonut_field` **1013.4 KiB < 4096 KiB**; raw
-  **1092.0 KiB**, shrink-only **1006.2 KiB**.
-- Contract check: **22 service methods** match the Candid source and manifest
+- Manifest artifact: `kokonut_field` **1078.9 KiB < 4096 KiB**; raw
+  **1161.7 KiB**, shrink-only **1070.6 KiB**.
+- Contract check: **24 service methods** match the Candid source and manifest
   artifact.
 - PocketIC installs core + field, configures both trust directions, creates
   organization/location/member, and proves:
@@ -92,17 +116,21 @@ append-only; no production state migration is claimed.
   - revoked member replay denial and exact replay after re-grant;
   - owner device revocation blocks later sync; participant consent withdrawal;
   - storage-provider allowlist, evidence manifest creation/read/replay, legal
-    hold prune decision, and revoked-member evidence replay denial.
+    hold prune decision, and revoked-member evidence replay denial;
+  - edge envelope accepted/duplicate/conflict receipts, scoped reads, and
+    revoked-device denial.
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the field artifact.
 
 ## Limits
 
-- No edge-ingestion receipts yet; that is the next field-canister increment.
-  Evidence manifests are caller-supplied commitments: ciphertext chunks are
+- Evidence manifests are caller-supplied commitments: ciphertext chunks are
   not uploaded or verified by the canister, and prune decisions never delete.
+  Edge ingestion has no network listener, persistent connection, or device
+  command.
 - No observation write to core, binary media, camera/GPS/sensor stream,
   persistent MQTT/WebSocket, network listener, device command, provider, chain
-  write, production deployment, or owner acceptance.
+  write, production deployment, or owner acceptance. The local protocol queue
+  stores metadata only; no private payload or plaintext secret is persisted.
 - No cross-canister atomicity claim. The browser/client must reconcile accepted
   field captures with core observations using stable idempotency keys.

@@ -162,11 +162,11 @@ is:
 | True cost + controls | Integrated in core + `/ops/true-cost` typed ledger/statement/controls workflow; browser acceptance remains |
 | 8 Forms of Capital | Core delegation + `kokonut_forms` records/lifecycle/reporting/export + `/ops/forms`; browser acceptance remains |
 | Geospatial polygons | Integrated in core stable ID 56 + `/ops/geospatial` typed workflow; browser acceptance remains |
-| Governance strategy/Delphi | Pure kernel + `kokonut_strategy` records/lifecycle/audit; frontend integration remains |
-| Analytics projections/reporting | Pure kernel + `kokonut_analytics` projections/snapshots/exports/reconciliation; frontend integration remains |
+| Governance strategy/Delphi | Pure kernel + `kokonut_strategy` records/lifecycle/audit + typed deliberation/recommendation/objective routes; browser acceptance remains |
+| Analytics projections/reporting | Pure kernel + `kokonut_analytics` projections/snapshots/exports/reconciliation + typed `/ops/analytics` route; browser acceptance remains |
 | Provider adapters | Pure typed/sandbox adapters; measured core attachment exceeds budget; `kokonut_provider` extraction proposed, owner-gated |
-| Candidate import | Pure dry-run + in-memory execution; canister integration remains |
-| Evidence blob/field/edge protocols | `kokonut_field` device/consent/offline sync + evidence manifests/provider allowlists; edge receipts and browser/client integration remain |
+| Candidate import | Pure dry-run + in-memory execution + `kokonut_import` plan/approval/client-receipt apply/rollback records + typed `/ops/import` route; browser and source adapter remain |
+| Evidence blob/field/edge protocols | `kokonut_field` device/consent/offline sync + evidence manifests/provider allowlists + edge receipts + typed `/field/protocol` queue; browser acceptance remains |
 | Controller recovery records | Pure records + `kokonut_ops` controller policies, break-glass, ownership-transfer records + typed `/ops/recovery` route; browser/owner procedure remains |
 | Chain operations | Pure read-first records + `kokonut_ops` chain configs/receipts/reorgs; client reconciliation with Phase 4 core state remains |
 

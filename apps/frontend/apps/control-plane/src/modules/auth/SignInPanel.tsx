@@ -14,6 +14,10 @@ export function configurationFromEnvironment(): IcpSessionConfig {
     canisterId: env.VITE_KOKONUT_CORE_CANISTER_ID,
     formsCanisterId: env.VITE_KOKONUT_FORMS_CANISTER_ID,
     opsCanisterId: env.VITE_KOKONUT_OPS_CANISTER_ID,
+    strategyCanisterId: env.VITE_KOKONUT_STRATEGY_CANISTER_ID,
+    analyticsCanisterId: env.VITE_KOKONUT_ANALYTICS_CANISTER_ID,
+    fieldCanisterId: env.VITE_KOKONUT_FIELD_CANISTER_ID,
+    importCanisterId: env.VITE_KOKONUT_IMPORT_CANISTER_ID,
     // Without this the actor defaults to https://icp-api.io and a local canister answers
     // 404 after the passkey succeeds — measured, not hypothetical.
     host: env.VITE_KOKONUT_HOST,

@@ -2,8 +2,9 @@
 
 **Status:** separate `kokonut_strategy` canister + core-delegated
 authorization + Delphi studies/recommendations/minority reports/strategy
-objectives + PocketIC tests. **No frontend, proposal execution, treasury
-action, external provider, chain write, production, or autonomous agent.**
+objectives + PocketIC tests + typed control-plane routes. **No proposal
+execution, treasury action, external provider, chain write, production, or
+autonomous agent.**
 
 ## Boundary and authority
 
@@ -69,6 +70,25 @@ append-only; no production state migration is claimed.
 - `strategy_list_audit(after_sequence, limit)`: controller-only audit.
 - `strategy_storage_state()`: record version bounds.
 
+## Control-plane workflow
+
+- `VITE_KOKONUT_STRATEGY_CANISTER_ID` configures the strategy canister. The
+  browser reuses the authenticated core agent; there is no second identity or
+  legacy Gateway fallback.
+- `/governance/deliberation` creates and opens/closes studies, creates and
+  submits recommendations and minority reports, and shows their lifecycle.
+- `/governance/recommendations` is the independent recommendation review
+  queue. `/governance/objectives` covers objective submit, independent
+  approval/rejection, activation, and completion.
+- Owner-only controls are hidden for members. Creator/submitter review controls
+  are hidden with an explanatory note, while the canister remains the final
+  separation-of-duties authority. Errors, disabled states, evidence references,
+  review reasons, and current delegation requirements are rendered.
+- Frontend evidence: strategy data-mapping/cursor/idempotency tests and
+  rendered role/lifecycle tests; full frontend typecheck, lint, **193 tests**,
+  and production build. Orca Internal Browser acceptance remains an aggregate
+  Phase 7 gate; no screenshot claim is made here.
+
 ## Evidence
 
 - Manifest artifact: `kokonut_strategy` **1018.2 KiB < 4096 KiB**; raw
@@ -92,8 +112,8 @@ append-only; no production state migration is claimed.
 
 ## Limits
 
-- No frontend route yet. Orca Internal Browser acceptance is an aggregate
-  Phase 7 gate; no screenshot claim is made here.
+- No Orca Internal Browser screenshot or interaction claim yet; aggregate
+  browser acceptance is still required.
 - No proposal execution, strategy auto-execution, treasury/Baal/Gnosis write,
   external model/provider, chain write, token/credit, binary media, private
   pilot data, production deployment, or owner acceptance.

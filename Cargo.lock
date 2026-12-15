@@ -1894,6 +1894,7 @@ dependencies = [
  "candid",
  "ic-cdk",
  "ic-stable-structures",
+ "kokonut-edge",
  "kokonut-evidence",
  "kokonut-field",
  "kokonut-identity",
@@ -1918,6 +1919,21 @@ dependencies = [
  "pocket-ic",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "kokonut_import_canister"
+version = "0.1.0"
+dependencies = [
+ "candid",
+ "ic-cdk",
+ "ic-stable-structures",
+ "kokonut-identity",
+ "kokonut-import",
+ "kokonut-policy",
+ "kokonut-storage",
+ "pocket-ic",
+ "serde",
 ]
 
 [[package]]

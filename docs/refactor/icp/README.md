@@ -286,9 +286,11 @@ sign-off, or production acceptance is claimed.**
 ## Candidate import execution
 
 [Candidate import execution](candidate-import.md): `kokonut-import` dry-run +
-in-memory atomic apply + independent approval + tombstoned rollback +
-reconciliation. **No live source, credentials, SQL, authority switch,
-permanent dual-write, production.**
+in-memory execution adapter + separate `kokonut_import` canister for
+source-agnostic plans, independent approval, client-receipt apply/rollback
+records, reconciliation, and audit with a typed `/ops/import` route. **No live
+source, credentials, SQL, target writes, authority switch, permanent
+dual-write, production.**
 
 ## Chain operations
 
@@ -334,26 +336,30 @@ production.**
 
 [Field protocol canister](field-canister.md): separate `kokonut_field`
 canister for device registration/approval, participant consent, offline
-captures, deterministic sync receipts, and evidence manifests/provider
-allowlists with core-delegated authorization, idempotency, audit, paging, and
-upgrade tests. **No observation writes, binary media, network listener,
-provider execution, frontend, or production.**
+captures, deterministic sync receipts, evidence manifests/provider
+allowlists, and edge-ingestion receipts with core-delegated authorization,
+idempotency, audit, paging, upgrade tests, and a typed `/field/protocol`
+device/consent/sync route. **No observation writes, binary media, network
+listener, provider execution, or production.**
 
 ## Analytics canister
 
 [Analytics canister](analytics-canister.md): separate `kokonut_analytics`
 canister for projections, report snapshots, export manifests, and
 reconciliation with core-delegated authorization, consent-safe public
-projection, idempotency, audit, paging, and upgrade tests. **No arbitrary SQL,
-private source inference, provider, chain write, frontend, or production.**
+projection, idempotency, audit, paging, upgrade tests, and a typed
+`/ops/analytics` route. **No arbitrary SQL, private source inference, provider,
+chain write, or production.**
 
 ## Strategy canister
 
 [Strategy canister](strategy-canister.md): separate `kokonut_strategy` canister
 for advisory Delphi studies, recommendations, minority reports, and strategy
 objectives with core-delegated authorization, independent review, idempotency,
-audit, paging, and upgrade tests. **No proposal execution, treasury action,
-external provider, chain write, frontend, or production.**
+audit, paging, upgrade tests, and typed `/governance/deliberation`,
+`/governance/recommendations`, and `/governance/objectives` routes. **No
+proposal execution, treasury action, external provider, chain write, or
+production.**
 
 ## Canister boundary measurements
 
@@ -416,12 +422,12 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **394
+**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **395
 passed, 0 failed, 5 ignored** across the workspace; the frontend reports
-**191 tests**, typecheck, lint, and production build. Contract checks cover
-**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, and 22 field
-methods**. Rows below preserve historical slice evidence and are not current
-totals.
+**237 tests**, typecheck, lint, and production build. Contract checks cover
+**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, 24 field, and 16
+import methods**. Rows below preserve historical slice evidence and are not
+current totals.
 
 | Layer | Status |
 |---|---|

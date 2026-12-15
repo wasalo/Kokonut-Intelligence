@@ -16,6 +16,8 @@ import { FarmOperationsScreen } from "./FarmOperationsScreen";
 import { FormsPage } from "./FormsPage";
 import { TrueCostPage } from "./TrueCostPage";
 import { GeoPage } from "./GeoPage";
+import { AnalyticsPage } from "./AnalyticsPage";
+import { ImportPage } from "./ImportPage";
 import { OpsRecoveryPage } from "./OpsRecoveryPage";
 import "./app.css";
 
@@ -38,6 +40,8 @@ const navigation: NavigationItem[] = [
   { to: "/ops/forms", label: "Forms of Capital" },
   { to: "/ops/true-cost", label: "True cost" },
   { to: "/ops/geospatial", label: "Geospatial" },
+  { to: "/ops/analytics", label: "Analytics" },
+  { to: "/ops/import", label: "Candidate import" },
   { to: "/ops/recovery", label: "Controller recovery" },
 ];
 
@@ -166,6 +170,8 @@ export function GeneralOperationsModule() {
         <Route path="forms" element={<FormsPage />} />
         <Route path="true-cost" element={<TrueCostPage />} />
         <Route path="geospatial" element={<GeoPage />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="import" element={<ImportPage />} />
         <Route path="recovery" element={<OpsRecoveryPage />} />
         <Route
           path="*"
