@@ -83,6 +83,226 @@ type StorageState = record {
   current_record_version : nat16;
 };
 
+type RecoveryAction = variant {
+  ReadEvidence;
+  ReleaseEvidenceKey;
+  TransferOwnership;
+};
+type RecoveryRequestStatus = variant {
+  Requested;
+  Approved;
+  Rejected;
+  Revoked;
+  Executed;
+};
+type ControllerPolicy = record {
+  policy_id : text;
+  organization_id : text;
+  controllers : vec principal;
+  threshold : nat8;
+  recovery_principal : principal;
+  reason_digest : text;
+  configured_by : principal;
+  configured_at_ns : nat64;
+  expires_at_ns : opt nat64;
+  revoked_at_ns : opt nat64;
+};
+type ControllerPolicyInput = record {
+  policy_id : text;
+  organization_id : text;
+  controllers : vec principal;
+  threshold : nat8;
+  recovery_principal : principal;
+  reason_digest : text;
+  expires_at_ns : opt nat64;
+};
+type BreakGlassRequest = record {
+  request_id : text;
+  organization_id : text;
+  policy_id : text;
+  case_digest : text;
+  requested_by : principal;
+  approvals : vec principal;
+  allowed_actions : vec RecoveryAction;
+  status : RecoveryRequestStatus;
+  expires_at_ns : nat64;
+  created_at_ns : nat64;
+  decided_at_ns : opt nat64;
+  revoked_at_ns : opt nat64;
+};
+type BreakGlassInput = record {
+  request_id : text;
+  organization_id : text;
+  policy_id : text;
+  case_digest : text;
+  allowed_actions : vec RecoveryAction;
+  expires_at_ns : nat64;
+};
+type BreakGlassRecord = record {
+  policy_id : text;
+  request : BreakGlassRequest;
+};
+type OwnershipTransferRequest = record {
+  transfer_id : text;
+  organization_id : text;
+  current_owner : principal;
+  new_owner : principal;
+  reason_digest : text;
+  requested_by : principal;
+  approvals : vec principal;
+  status : RecoveryRequestStatus;
+  expires_at_ns : nat64;
+  created_at_ns : nat64;
+  decided_at_ns : opt nat64;
+};
+type OwnershipTransferInput = record {
+  transfer_id : text;
+  organization_id : text;
+  policy_id : text;
+  current_owner : principal;
+  new_owner : principal;
+  reason_digest : text;
+  expires_at_ns : nat64;
+};
+type OwnershipTransferRecord = record {
+  policy_id : text;
+  request : OwnershipTransferRequest;
+};
+type ResultControllerPolicy = variant { Ok : ControllerPolicy; Err : CanisterError };
+type ResultControllerPolicyList = variant {
+  Ok : vec ControllerPolicy;
+  Err : CanisterError;
+};
+type ResultBreakGlass = variant { Ok : BreakGlassRecord; Err : CanisterError };
+type ResultBreakGlassList = variant {
+  Ok : vec BreakGlassRecord;
+  Err : CanisterError;
+};
+type ResultOwnershipTransfer = variant {
+  Ok : OwnershipTransferRecord;
+  Err : CanisterError;
+};
+type ResultOwnershipTransferList = variant {
+  Ok : vec OwnershipTransferRecord;
+  Err : CanisterError;
+};
+type ChainNetwork = variant {
+  Celo;
+  CeloAlfajores;
+  Gnosis;
+  Sepolia;
+};
+type ChainReadOperation = variant {
+  ReadBlock;
+  ReadTransaction;
+  ReadAttestation;
+  ReadContractState;
+};
+type ChainFinality = variant { Pending; Confirmed; Finalized };
+type ChainReadConfig = record {
+  config_id : text;
+  network : ChainNetwork;
+  chain_id : nat64;
+  rpc_ref : text;
+  finality_confirmations : nat32;
+  enabled : bool;
+  source_record : text;
+  source_version : nat32;
+};
+type ChainReadRequest = record {
+  request_id : text;
+  network : ChainNetwork;
+  operation : ChainReadOperation;
+  target : text;
+  block_number : opt nat64;
+  idempotency_key : text;
+  source_record : text;
+  source_version : nat32;
+};
+type ChainReadReceipt = record {
+  request_id : text;
+  network : ChainNetwork;
+  operation : ChainReadOperation;
+  target : text;
+  block_number : nat64;
+  block_hash : text;
+  state_root : opt text;
+  confirmations : nat32;
+  response_digest : text;
+  source_record : text;
+  source_version : nat32;
+  observed_at_ns : nat64;
+};
+type ChainReadObservationInput = record {
+  config_id : text;
+  request_id : text;
+  network : ChainNetwork;
+  operation : ChainReadOperation;
+  target : text;
+  block_number : opt nat64;
+  idempotency_key : text;
+  source_record : text;
+  source_version : nat32;
+  observed_block_number : nat64;
+  block_hash : text;
+  state_root : opt text;
+  confirmations : nat32;
+  response_digest : text;
+};
+type ChainReadObservation = record {
+  config_id : text;
+  request : ChainReadRequest;
+  receipt : ChainReadReceipt;
+  finality : ChainFinality;
+  observed_by : principal;
+  recorded_at_ns : nat64;
+};
+type ChainReorgInput = record {
+  network : ChainNetwork;
+  block_number : nat64;
+  old_block_hash : text;
+  new_block_hash : text;
+  reason : text;
+};
+type ChainReorg = record {
+  network : ChainNetwork;
+  block_number : nat64;
+  old_block_hash : text;
+  new_block_hash : text;
+  detected_at_ns : nat64;
+  reason : text;
+};
+type ChainReorgRecord = record {
+  reorg_key : text;
+  reorg : ChainReorg;
+  recorded_by : principal;
+  recorded_at_ns : nat64;
+};
+type ResultChainReadConfig = variant {
+  Ok : ChainReadConfig;
+  Err : CanisterError;
+};
+type ResultChainReadConfigList = variant {
+  Ok : vec ChainReadConfig;
+  Err : CanisterError;
+};
+type ResultChainReadObservation = variant {
+  Ok : ChainReadObservation;
+  Err : CanisterError;
+};
+type ResultChainReadObservationList = variant {
+  Ok : vec ChainReadObservation;
+  Err : CanisterError;
+};
+type ResultChainReorgRecord = variant {
+  Ok : ChainReorgRecord;
+  Err : CanisterError;
+};
+type ResultChainReorgRecordList = variant {
+  Ok : vec ChainReorgRecord;
+  Err : CanisterError;
+};
+
 service : {
   ops_configure_resource_budget : (ResourceBudget, text) -> (ResultResourceBudget);
   ops_list_resource_budgets : (opt text, opt nat16) -> (ResultResourceBudgetList) query;
@@ -95,6 +315,27 @@ service : {
   ops_reject_top_up : (text, text) -> (ResultTopUpRequest);
   ops_get_top_up_request : (text) -> (ResultTopUpRequest) query;
   ops_list_top_up_requests : (opt text, opt nat16) -> (ResultTopUpRequestList) query;
+  ops_create_controller_policy : (ControllerPolicyInput, text) -> (ResultControllerPolicy);
+  ops_get_controller_policy : (text) -> (ResultControllerPolicy) query;
+  ops_list_controller_policies : (opt text, opt nat16) -> (ResultControllerPolicyList) query;
+  ops_revoke_controller_policy : (text, text) -> (ResultControllerPolicy);
+  ops_create_break_glass : (BreakGlassInput, text) -> (ResultBreakGlass);
+  ops_get_break_glass : (text) -> (ResultBreakGlass) query;
+  ops_list_break_glass : (opt text, opt nat16) -> (ResultBreakGlassList) query;
+  ops_approve_break_glass : (text, text) -> (ResultBreakGlass);
+  ops_reject_break_glass : (text, text) -> (ResultBreakGlass);
+  ops_revoke_break_glass : (text, text) -> (ResultBreakGlass);
+  ops_create_ownership_transfer : (OwnershipTransferInput, text) -> (ResultOwnershipTransfer);
+  ops_get_ownership_transfer : (text) -> (ResultOwnershipTransfer) query;
+  ops_list_ownership_transfers : (opt text, opt nat16) -> (ResultOwnershipTransferList) query;
+  ops_approve_ownership_transfer : (text, text) -> (ResultOwnershipTransfer);
+  ops_reject_ownership_transfer : (text, text) -> (ResultOwnershipTransfer);
+  ops_configure_chain_read : (ChainReadConfig, text) -> (ResultChainReadConfig);
+  ops_list_chain_reads : (opt text, opt nat16) -> (ResultChainReadConfigList) query;
+  ops_record_chain_receipt : (ChainReadObservationInput, text) -> (ResultChainReadObservation);
+  ops_list_chain_receipts : (opt text, opt nat16) -> (ResultChainReadObservationList) query;
+  ops_record_chain_reorg : (ChainReorgInput, text) -> (ResultChainReorgRecord);
+  ops_list_chain_reorgs : (opt text, opt nat16) -> (ResultChainReorgRecordList) query;
   ops_list_audit : (opt nat64, opt nat16) -> (ResultOpsAuditPage) query;
   storage_state : () -> (StorageState) query;
 }

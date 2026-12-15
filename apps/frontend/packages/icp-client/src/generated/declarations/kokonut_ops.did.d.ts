@@ -13,12 +13,149 @@ import type { Principal } from '@icp-sdk/core/principal';
 export type AlertLevel = { 'Ok' : null } |
   { 'Critical' : null } |
   { 'Warning' : null };
+export interface BreakGlassInput {
+  'request_id' : string,
+  'case_digest' : string,
+  'allowed_actions' : Array<RecoveryAction>,
+  'organization_id' : string,
+  'expires_at_ns' : bigint,
+  'policy_id' : string,
+}
+export interface BreakGlassRecord {
+  'request' : BreakGlassRequest,
+  'policy_id' : string,
+}
+export interface BreakGlassRequest {
+  'request_id' : string,
+  'status' : RecoveryRequestStatus,
+  'case_digest' : string,
+  'decided_at_ns' : [] | [bigint],
+  'allowed_actions' : Array<RecoveryAction>,
+  'requested_by' : Principal,
+  'created_at_ns' : bigint,
+  'organization_id' : string,
+  'revoked_at_ns' : [] | [bigint],
+  'expires_at_ns' : bigint,
+  'policy_id' : string,
+  'approvals' : Array<Principal>,
+}
 export type CanisterError = { 'InvalidInput' : string } |
   { 'NotFound' : null } |
   { 'AlreadyExists' : null } |
   { 'IdempotencyConflict' : null } |
   { 'StorageError' : null } |
   { 'AnonymousCaller' : null };
+export type ChainFinality = { 'Finalized' : null } |
+  { 'Confirmed' : null } |
+  { 'Pending' : null };
+export type ChainNetwork = { 'Gnosis' : null } |
+  { 'Celo' : null } |
+  { 'CeloAlfajores' : null } |
+  { 'Sepolia' : null };
+export interface ChainReadConfig {
+  'network' : ChainNetwork,
+  'source_version' : number,
+  'enabled' : boolean,
+  'chain_id' : bigint,
+  'rpc_ref' : string,
+  'config_id' : string,
+  'finality_confirmations' : number,
+  'source_record' : string,
+}
+export interface ChainReadObservation {
+  'receipt' : ChainReadReceipt,
+  'request' : ChainReadRequest,
+  'recorded_at_ns' : bigint,
+  'config_id' : string,
+  'observed_by' : Principal,
+  'finality' : ChainFinality,
+}
+export interface ChainReadObservationInput {
+  'request_id' : string,
+  'confirmations' : number,
+  'response_digest' : string,
+  'block_hash' : string,
+  'network' : ChainNetwork,
+  'source_version' : number,
+  'block_number' : [] | [bigint],
+  'target' : string,
+  'observed_block_number' : bigint,
+  'operation' : ChainReadOperation,
+  'config_id' : string,
+  'state_root' : [] | [string],
+  'source_record' : string,
+  'idempotency_key' : string,
+}
+export type ChainReadOperation = { 'ReadBlock' : null } |
+  { 'ReadContractState' : null } |
+  { 'ReadTransaction' : null } |
+  { 'ReadAttestation' : null };
+export interface ChainReadReceipt {
+  'request_id' : string,
+  'confirmations' : number,
+  'response_digest' : string,
+  'block_hash' : string,
+  'observed_at_ns' : bigint,
+  'network' : ChainNetwork,
+  'source_version' : number,
+  'block_number' : bigint,
+  'target' : string,
+  'operation' : ChainReadOperation,
+  'state_root' : [] | [string],
+  'source_record' : string,
+}
+export interface ChainReadRequest {
+  'request_id' : string,
+  'network' : ChainNetwork,
+  'source_version' : number,
+  'block_number' : [] | [bigint],
+  'target' : string,
+  'operation' : ChainReadOperation,
+  'source_record' : string,
+  'idempotency_key' : string,
+}
+export interface ChainReorg {
+  'detected_at_ns' : bigint,
+  'network' : ChainNetwork,
+  'block_number' : bigint,
+  'old_block_hash' : string,
+  'new_block_hash' : string,
+  'reason' : string,
+}
+export interface ChainReorgInput {
+  'network' : ChainNetwork,
+  'block_number' : bigint,
+  'old_block_hash' : string,
+  'new_block_hash' : string,
+  'reason' : string,
+}
+export interface ChainReorgRecord {
+  'recorded_at_ns' : bigint,
+  'recorded_by' : Principal,
+  'reorg_key' : string,
+  'reorg' : ChainReorg,
+}
+export interface ControllerPolicy {
+  'configured_by' : Principal,
+  'controllers' : Array<Principal>,
+  'threshold' : number,
+  'recovery_principal' : Principal,
+  'reason_digest' : string,
+  'configured_at_ns' : bigint,
+  'organization_id' : string,
+  'revoked_at_ns' : [] | [bigint],
+  'expires_at_ns' : [] | [bigint],
+  'policy_id' : string,
+}
+export interface ControllerPolicyInput {
+  'controllers' : Array<Principal>,
+  'threshold' : number,
+  'recovery_principal' : Principal,
+  'reason_digest' : string,
+  'organization_id' : string,
+  'expires_at_ns' : [] | [bigint],
+  'policy_id' : string,
+}
 export interface OpsAuditEntry {
   'action' : string,
   'actor' : Principal,
@@ -31,6 +168,40 @@ export interface OpsAuditPage {
   'scanned' : number,
   'entries' : Array<OpsAuditEntry>,
 }
+export interface OwnershipTransferInput {
+  'reason_digest' : string,
+  'transfer_id' : string,
+  'organization_id' : string,
+  'new_owner' : Principal,
+  'current_owner' : Principal,
+  'expires_at_ns' : bigint,
+  'policy_id' : string,
+}
+export interface OwnershipTransferRecord {
+  'request' : OwnershipTransferRequest,
+  'policy_id' : string,
+}
+export interface OwnershipTransferRequest {
+  'status' : RecoveryRequestStatus,
+  'decided_at_ns' : [] | [bigint],
+  'reason_digest' : string,
+  'transfer_id' : string,
+  'requested_by' : Principal,
+  'created_at_ns' : bigint,
+  'organization_id' : string,
+  'new_owner' : Principal,
+  'current_owner' : Principal,
+  'expires_at_ns' : bigint,
+  'approvals' : Array<Principal>,
+}
+export type RecoveryAction = { 'ReleaseEvidenceKey' : null } |
+  { 'ReadEvidence' : null } |
+  { 'TransferOwnership' : null };
+export type RecoveryRequestStatus = { 'Approved' : null } |
+  { 'Rejected' : null } |
+  { 'Executed' : null } |
+  { 'Requested' : null } |
+  { 'Revoked' : null };
 export interface ResourceAlert {
   'resource' : ResourceKind,
   'source_version' : number,
@@ -53,7 +224,35 @@ export type ResourceKind = { 'StorageBytes' : null } |
   { 'Instructions' : null } |
   { 'Cycles' : null } |
   { 'StablePages' : null };
+export type ResultBreakGlass = { 'Ok' : BreakGlassRecord } |
+  { 'Err' : CanisterError };
+export type ResultBreakGlassList = { 'Ok' : Array<BreakGlassRecord> } |
+  { 'Err' : CanisterError };
+export type ResultChainReadConfig = { 'Ok' : ChainReadConfig } |
+  { 'Err' : CanisterError };
+export type ResultChainReadConfigList = { 'Ok' : Array<ChainReadConfig> } |
+  { 'Err' : CanisterError };
+export type ResultChainReadObservation = { 'Ok' : ChainReadObservation } |
+  { 'Err' : CanisterError };
+export type ResultChainReadObservationList = {
+    'Ok' : Array<ChainReadObservation>
+  } |
+  { 'Err' : CanisterError };
+export type ResultChainReorgRecord = { 'Ok' : ChainReorgRecord } |
+  { 'Err' : CanisterError };
+export type ResultChainReorgRecordList = { 'Ok' : Array<ChainReorgRecord> } |
+  { 'Err' : CanisterError };
+export type ResultControllerPolicy = { 'Ok' : ControllerPolicy } |
+  { 'Err' : CanisterError };
+export type ResultControllerPolicyList = { 'Ok' : Array<ControllerPolicy> } |
+  { 'Err' : CanisterError };
 export type ResultOpsAuditPage = { 'Ok' : OpsAuditPage } |
+  { 'Err' : CanisterError };
+export type ResultOwnershipTransfer = { 'Ok' : OwnershipTransferRecord } |
+  { 'Err' : CanisterError };
+export type ResultOwnershipTransferList = {
+    'Ok' : Array<OwnershipTransferRecord>
+  } |
   { 'Err' : CanisterError };
 export type ResultResourceAlert = { 'Ok' : ResourceAlert } |
   { 'Err' : CanisterError };
@@ -108,7 +307,16 @@ export type TopUpStatus = { 'Approved' : null } |
   { 'Rejected' : null } |
   { 'Requested' : null };
 export interface _SERVICE {
+  'ops_approve_break_glass' : ActorMethod<[string, string], ResultBreakGlass>,
+  'ops_approve_ownership_transfer' : ActorMethod<
+    [string, string],
+    ResultOwnershipTransfer
+  >,
   'ops_approve_top_up' : ActorMethod<[string, string], ResultTopUpRequest>,
+  'ops_configure_chain_read' : ActorMethod<
+    [ChainReadConfig, string],
+    ResultChainReadConfig
+  >,
   'ops_configure_resource_budget' : ActorMethod<
     [ResourceBudget, string],
     ResultResourceBudget
@@ -117,15 +325,54 @@ export interface _SERVICE {
     [TopUpPolicy, string],
     ResultTopUpPolicy
   >,
+  'ops_create_break_glass' : ActorMethod<
+    [BreakGlassInput, string],
+    ResultBreakGlass
+  >,
+  'ops_create_controller_policy' : ActorMethod<
+    [ControllerPolicyInput, string],
+    ResultControllerPolicy
+  >,
+  'ops_create_ownership_transfer' : ActorMethod<
+    [OwnershipTransferInput, string],
+    ResultOwnershipTransfer
+  >,
   'ops_evaluate_resource_budget' : ActorMethod<
     [string, bigint],
     ResultResourceAlert
   >,
+  'ops_get_break_glass' : ActorMethod<[string], ResultBreakGlass>,
+  'ops_get_controller_policy' : ActorMethod<[string], ResultControllerPolicy>,
+  'ops_get_ownership_transfer' : ActorMethod<[string], ResultOwnershipTransfer>,
   'ops_get_top_up_policy' : ActorMethod<[string], ResultTopUpPolicy>,
   'ops_get_top_up_request' : ActorMethod<[string], ResultTopUpRequest>,
   'ops_list_audit' : ActorMethod<
     [[] | [bigint], [] | [number]],
     ResultOpsAuditPage
+  >,
+  'ops_list_break_glass' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultBreakGlassList
+  >,
+  'ops_list_chain_reads' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultChainReadConfigList
+  >,
+  'ops_list_chain_receipts' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultChainReadObservationList
+  >,
+  'ops_list_chain_reorgs' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultChainReorgRecordList
+  >,
+  'ops_list_controller_policies' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultControllerPolicyList
+  >,
+  'ops_list_ownership_transfers' : ActorMethod<
+    [[] | [string], [] | [number]],
+    ResultOwnershipTransferList
   >,
   'ops_list_resource_budgets' : ActorMethod<
     [[] | [string], [] | [number]],
@@ -139,10 +386,28 @@ export interface _SERVICE {
     [[] | [string], [] | [number]],
     ResultTopUpRequestList
   >,
+  'ops_record_chain_receipt' : ActorMethod<
+    [ChainReadObservationInput, string],
+    ResultChainReadObservation
+  >,
+  'ops_record_chain_reorg' : ActorMethod<
+    [ChainReorgInput, string],
+    ResultChainReorgRecord
+  >,
+  'ops_reject_break_glass' : ActorMethod<[string, string], ResultBreakGlass>,
+  'ops_reject_ownership_transfer' : ActorMethod<
+    [string, string],
+    ResultOwnershipTransfer
+  >,
   'ops_reject_top_up' : ActorMethod<[string, string], ResultTopUpRequest>,
   'ops_request_top_up' : ActorMethod<
     [TopUpRequestInput, string],
     ResultTopUpRequest
+  >,
+  'ops_revoke_break_glass' : ActorMethod<[string, string], ResultBreakGlass>,
+  'ops_revoke_controller_policy' : ActorMethod<
+    [string, string],
+    ResultControllerPolicy
   >,
   'storage_state' : ActorMethod<[], StorageState>,
 }
