@@ -137,9 +137,12 @@ accompany each future formula port; this is not production rollback evidence.
 - Readiness classification:
   [metric readiness classification](../metric-readiness-classification.md)
   classifies all 137 keys (3 implemented, 110 source-record-present owner
-  metadata pending, 15 C1 and 9 C2 source-record gaps); owner selected flow
-  metrics (`103_flow_metrics.sql`) as first metadata family on 16 Dec 2026;
-  no new formula is implemented.
+  metadata pending, 15 C1 and 9 C2 source-record gaps); owner selected and
+  confirmed flow-family metadata in
+  [flow family metadata](../metric-flow-family-metadata.md) on 16 Dec 2026
+  (`first_time_through_yield_pct`, `governed_lead_time_days`,
+  `rework_rate_pct`); two flow formula ports remain pending; no new formula is
+  implemented yet.
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
   core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
   changes in this evidence PR.

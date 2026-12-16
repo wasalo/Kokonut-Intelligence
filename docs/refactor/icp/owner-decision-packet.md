@@ -81,10 +81,11 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-03 — Metrics 137-key authoritative metadata
 
-- **Status:** partially decided — owner selected flow metrics
-  (`schemas/seeds/103_flow_metrics.sql`) as the first metadata family on
-  16 Dec 2026; authoritative per-key metadata (scale/rounding/period/evidence/
-  consent/verification/retention) remains pending.
+- **Status:** flow-family metadata confirmed 16 Dec 2026 — owner confirmed
+  source-derived metadata for `first_time_through_yield_pct`,
+  `governed_lead_time_days` and `rework_rate_pct`; formula port for the two
+  unported flow keys and metadata confirmation for the remaining 134 keys
+  remain pending.
 - **Affected domain:** Metrics (with downstream analytics/reporting).
 - **Needed input per key:** canonical metric key, formula version, exact
   expression and source, source tables/records, source version, period
@@ -141,8 +142,12 @@ pending**. Blocking gap registers remain in each linked document.
 - **Status:** partially decided 16 Dec 2026 — map legacy role scopes to
   existing owner/member capabilities; add draft-edit for current core
   `FarmActivity` fields (`activity_type`, `activity_date`, `description`,
-  `evidence_refs`, `plot_id`, `crop_cycle_id`); custom selected additional
-  field set and remaining use-gate/relationship decisions remain pending.
+  `evidence_refs`, `plot_id`, `crop_cycle_id`); add selected fields:
+  `labor_hours`, `labor_cost`, `materials_used`, `notes`, `duration_minutes`,
+  `activity_end_date`, `farm_id`, `farm_task_id`, multi-plot
+  `farm_activity_plot` links and responsible staff; defer
+  outputs/reported metrics, `source_raw`/use-gate and other unlisted legacy
+  fields; implementation pending.
 - **Affected domain:** Farm operations.
 - **Observed crosswalk:** `tests/fixtures/icp/farm_operations_crosswalk.json`
   accounts for every legacy `farm_activity` column and core `FarmActivity`
@@ -366,18 +371,18 @@ without an agent filling them:
 | Domain decisions | pending | — | — |
 | OD-01 | pending | — | — |
 | OD-02 | pending | — | — |
-| OD-03 | Flow metrics (`103_flow_metrics.sql`) selected as first metadata family; per-key metadata confirmation pending | 16 Dec 2026 | [metric readiness classification](metric-readiness-classification.md) |
+| OD-03 | Flow-family metadata confirmed (source-derived proposal): FTTY v1 percent scale 2 half-even; lead-time v1 days scale 4 half-even; rework v1 percent scale 2 half-even; seed validation bounds; lineage/independent review/public gate/replay/retention per proposal; formula port pending | 16 Dec 2026 | [flow family metadata](metric-flow-family-metadata.md) |
 | OD-04 | pending | — | — |
 | OD-05 | Keep Green Paper canonical dictionary/order; reject legacy-only `material`/`health` for Forms import; no alias mapping | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_dictionary_parity.json` |
-| OD-06 | Map roles to current capabilities; add draft-edit for current core fields; custom selected field set pending | 16 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), `tests/fixtures/icp/farm_operations_crosswalk.json` |
+| OD-06 | Map roles to current capabilities; draft-edit current core fields; add labor/time/notes + relationship/staff fields; defer outputs/reported metrics/source_raw/use-gate; implementation pending | 16 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), `tests/fixtures/icp/farm_operations_crosswalk.json` |
 | OD-07 | Exact aliases only, no conversion; unknown units reject for owner review; `loss_unit` same mapping | 16 Dec 2026 | [inventory-harvest.md](retirement/inventory-harvest.md), `tests/fixtures/icp/inventory_unit_mapping.json` |
 | OD-08 | pending | — | — |
 | OD-09 | pending | — | — |
 | OD-10 | pending | — | — |
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
-| OD-12 | Posture: expand incrementally per domain; specific workflow/outbox fields pending | 16 Dec 2026 | [workflows-providers.md](retirement/workflows-providers.md) |
-| OD-13 | Posture: expand incrementally per domain; specific true-cost fields/tables pending | 16 Dec 2026 | [true-cost.md](retirement/true-cost.md) |
-| OD-14 | Posture: expand incrementally per domain; specific traceability fields/lifecycle pending | 16 Dec 2026 | [traceability.md](retirement/traceability.md) |
+| OD-12 | Posture: expand incrementally; prepare workflow/outbox incremental scope proposal first | 16 Dec 2026 | [workflows-providers.md](retirement/workflows-providers.md) |
+| OD-13 | Posture: expand incrementally; prepare true-cost incremental scope proposal first | 16 Dec 2026 | [true-cost.md](retirement/true-cost.md) |
+| OD-14 | Posture: expand incrementally; prepare traceability incremental scope proposal first | 16 Dec 2026 | [traceability.md](retirement/traceability.md) |
 
 ## 5. Non-claims
 

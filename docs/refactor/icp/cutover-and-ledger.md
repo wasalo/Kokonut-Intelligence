@@ -82,7 +82,7 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
 | Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox field/worker mapping owner decision (OD-12); observability; Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
-| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; classification A3/B110/C1 15/C2 9; flow metrics selected first (OD-03), per-formula metadata/scale/rounding/unknowns pending; calculators/helpers; reporting; Orca pass | pending |
+| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; classification A3/B110/C1 15/C2 9; flow-family metadata confirmed (OD-03), two formula ports pending; remaining per-key metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
 
 Owner decision values remain restricted to **proceed / repeat-evidence / defer
 / stop**; an agent never fills them. The Metrics scope decision (full coverage)
