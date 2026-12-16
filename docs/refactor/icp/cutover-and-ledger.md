@@ -66,7 +66,7 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
 | Traceability | [traceability.md](retirement/traceability.md) | Legacy status/field/chain/document/quality detail gaps; reporting/consumer cutover; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA fields; Gateway/analytics/report consumers; Orca pass | pending |
-| 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy owner decision (G6); legacy capital fields/reports/consumers; Orca pass | pending |
+| 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy owner decision (G6); capital accounting field/computation crosswalk owner decision (OD-11); legacy reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
 | Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox/provider mapping; observability; Orca pass | pending |

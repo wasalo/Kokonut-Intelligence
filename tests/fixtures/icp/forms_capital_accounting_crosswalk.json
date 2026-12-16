@@ -1,0 +1,413 @@
+{
+  "schema_version": 1,
+  "fixture_kind": "field-crosswalk",
+  "description": "Side-by-side legacy capital accounting vs kokonut-forms record/field/computation crosswalk; source parity metadata only, not pilot data.",
+  "sources": {
+    "legacy_schema": "schemas/postgres/330_capital_accounting.sql",
+    "legacy_capacity": "services/capital/capacity.py",
+    "legacy_diversion": "services/capital/diversion.py",
+    "legacy_capture": "services/capital/capture.py",
+    "legacy_report": "services/capital/accounting_report.py",
+    "forms_rust": "rust/crates/kokonut-forms/src/lib.rs",
+    "forms_did": "canisters/kokonut-forms/kokonut_forms.did"
+  },
+  "tables": {
+    "capital_capacity_assessment": {
+      "icp_record": "CapitalCapacityAssessment",
+      "legacy_columns": [
+        {
+          "legacy": "id",
+          "icp": "assessment_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID identity vs stable ICP assessment_key string; import mapping requires owner decision."
+        },
+        {
+          "legacy": "location_id",
+          "icp": "location_id",
+          "disposition": "mapped",
+          "note": "Location-scoped in both models."
+        },
+        {
+          "legacy": "capital_key",
+          "icp": "form",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Blocked by Forms G6/OD-05: legacy material/health keys vs canonical manufactured/spiritual."
+        },
+        {
+          "legacy": "period_start",
+          "icp": "period_start_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy DATE vs ICP nanoseconds; date-to-ns and timezone semantics require owner decision."
+        },
+        {
+          "legacy": "period_end",
+          "icp": "period_end_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy DATE vs ICP nanoseconds; period-end semantics require owner decision."
+        },
+        {
+          "legacy": "stock_estimate",
+          "icp": "stock_scaled",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(18,6) vs ICP i64 scaled integer; scale, unit and rounding require owner decision."
+        },
+        {
+          "legacy": "output_capacity_estimate",
+          "icp": "output_capacity_scaled",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(18,6) vs ICP i64 scaled integer; scale, unit and rounding require owner decision."
+        },
+        {
+          "legacy": "mobilization_pct",
+          "icp": "mobilization_pct_scaled",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(7,4) vs ICP optional scaled integer; derived formula, threshold and rounding require owner decision."
+        },
+        {
+          "legacy": "assessed_by",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "ICP creates use caller audit but the capacity record has no assessed_by field; owner decision required."
+        },
+        {
+          "legacy": "status",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Forms capacity records are create-only with no verify/reject/rework/publish lifecycle or status field."
+        },
+        {
+          "legacy": "notes",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP capacity notes field; owner decision required."
+        },
+        {
+          "legacy": "metadata",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP capacity metadata field; owner decision required."
+        },
+        {
+          "legacy": "created_at",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Record has no created_at field (audit event has time); owner decision required."
+        },
+        {
+          "legacy": "updated_at",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Capacity records are immutable with no update method or updated_at field; owner decision required."
+        }
+      ],
+      "icp_only_fields": [
+        {
+          "icp": "evidence_refs",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; evidence mapping requires owner decision."
+        },
+        {
+          "icp": "source_record",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; source lineage mapping requires owner decision."
+        },
+        {
+          "icp": "source_version",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; source version policy requires owner decision."
+        }
+      ],
+      "lifecycle": {
+        "legacy_statuses": ["draft", "verified", "published", "rejected"],
+        "icp_status_field": false,
+        "icp_lifecycle": "none (create-only capacity assessment)"
+      }
+    },
+    "capital_diversion_observation": {
+      "icp_record": "CapitalDiversionObservation",
+      "legacy_columns": [
+        {
+          "legacy": "id",
+          "icp": "observation_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID identity vs stable ICP observation_key string; import mapping requires owner decision."
+        },
+        {
+          "legacy": "location_id",
+          "icp": "location_id",
+          "disposition": "mapped",
+          "note": "Location-scoped in both models."
+        },
+        {
+          "legacy": "period_start",
+          "icp": "period_start_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy DATE vs ICP nanoseconds; date-to-ns and timezone semantics require owner decision."
+        },
+        {
+          "legacy": "period_end",
+          "icp": "period_end_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy DATE vs ICP nanoseconds; period-end semantics require owner decision."
+        },
+        {
+          "legacy": "consumption_value",
+          "icp": "consumption",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(18,6) vs UsdCents integer; currency/scale/rounding require owner decision."
+        },
+        {
+          "legacy": "reinvestment_value",
+          "icp": "reinvestment",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(18,6) vs UsdCents integer; currency/scale/rounding require owner decision."
+        },
+        {
+          "legacy": "diversion_index",
+          "icp": "diversion_index_scaled",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(7,4) vs ICP optional scaled integer; formula, threshold and rounding require owner decision."
+        },
+        {
+          "legacy": "shock_flag",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP shock_flag field or shock semantics; owner decision required."
+        },
+        {
+          "legacy": "source",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy source string (computed/reported/imported) is not the same as ICP source_record lineage; owner decision required."
+        },
+        {
+          "legacy": "notes",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP diversion notes field; owner decision required."
+        },
+        {
+          "legacy": "metadata",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP diversion metadata field; owner decision required."
+        },
+        {
+          "legacy": "created_at",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Record has no created_at field (audit event has time); owner decision required."
+        },
+        {
+          "legacy": "updated_at",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Diversion records are immutable with no update method or updated_at field; owner decision required."
+        }
+      ],
+      "icp_only_fields": [
+        {
+          "icp": "form",
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy capital_diversion_observation has no capital_key/form column; ICP record requires form, so assignment semantics require owner decision (and G6/OD-05 canonical key mapping)."
+        },
+        {
+          "icp": "evidence_refs",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; evidence mapping requires owner decision."
+        },
+        {
+          "icp": "source_record",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; source lineage mapping requires owner decision."
+        },
+        {
+          "icp": "source_version",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; source version policy requires owner decision."
+        }
+      ],
+      "lifecycle": {
+        "legacy_statuses": [],
+        "icp_status_field": false,
+        "icp_lifecycle": "none (create-only diversion observation)"
+      }
+    },
+    "capital_capture_risk": {
+      "icp_record": "CapitalCaptureRisk",
+      "legacy_columns": [
+        {
+          "legacy": "id",
+          "icp": "risk_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID identity vs stable ICP risk_key string; import mapping requires owner decision."
+        },
+        {
+          "legacy": "location_id",
+          "icp": "location_id",
+          "disposition": "mapped",
+          "note": "Location-scoped in both models."
+        },
+        {
+          "legacy": "capital_key",
+          "icp": "form",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Blocked by Forms G6/OD-05: legacy material/health keys vs canonical manufactured/spiritual."
+        },
+        {
+          "legacy": "concentration_metric",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP concentration_metric field; owner decision required."
+        },
+        {
+          "legacy": "leakage_signal",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP leakage_signal field; owner decision required."
+        },
+        {
+          "legacy": "capture_risk_level",
+          "icp": "level",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy CHECK vocabulary is low/medium/high/unknown; ICP level is a free bounded string with no closed vocabulary check; vocabulary/validation mapping requires owner decision."
+        },
+        {
+          "legacy": "mitigation_note",
+          "icp": "description",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy mitigation_note is nullable TEXT; ICP description is required bounded text; semantic/null mapping requires owner decision."
+        },
+        {
+          "legacy": "policy_scope",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP policy_scope field; owner decision required."
+        },
+        {
+          "legacy": "assessed_by",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "ICP creates use caller audit but the capture-risk record has no assessed_by field; owner decision required."
+        },
+        {
+          "legacy": "status",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Forms capture-risk records are create-only with no verify/reject/rework/publish lifecycle or status field."
+        },
+        {
+          "legacy": "metadata",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP capture-risk metadata field; owner decision required."
+        },
+        {
+          "legacy": "created_at",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Record has no created_at field (audit event has time); owner decision required."
+        },
+        {
+          "legacy": "updated_at",
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Capture-risk records are immutable with no update method or updated_at field; owner decision required."
+        }
+      ],
+      "icp_only_fields": [
+        {
+          "icp": "evidence_refs",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; evidence mapping requires owner decision."
+        },
+        {
+          "icp": "source_record",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; source lineage mapping requires owner decision."
+        },
+        {
+          "icp": "source_version",
+          "disposition": "icp-only-owner-decision",
+          "note": "No legacy column; source version policy requires owner decision."
+        }
+      ],
+      "lifecycle": {
+        "legacy_statuses": ["draft", "verified", "published", "rejected"],
+        "icp_status_field": false,
+        "icp_lifecycle": "none (create-only capture-risk record)"
+      }
+    }
+  },
+  "legacy_computations": {
+    "capacity": {
+      "module": "services/capital/capacity.py",
+      "function": "assess_capacity",
+      "source_facts": [
+        "_MOBILIZATION_LOW = 0.5",
+        "round(float(stock) / float(capacity), 4)",
+        "under_mobilized"
+      ],
+      "observed_behavior": "Reads the latest capital_capacity_assessment row per active form at a location; when mobilization_pct is null and stock is present with truthy capacity, derives round(stock/capacity, 4); marks under_mobilized when mobilization is below 0.5.",
+      "icp_parity": "not_computed",
+      "disposition": "owner-decision",
+      "note": "Forms stores optional mobilization_pct_scaled without deriving or validating it; formula, scale/rounding, threshold and derived-vs-stored semantics require owner decision."
+    },
+    "diversion": {
+      "module": "services/capital/diversion.py",
+      "function": "compute_diversion_index",
+      "source_facts": [
+        "_HIGH_DIVERSION_THRESHOLD = 0.5",
+        "COALESCE(is_capex, FALSE)",
+        "round(reinvestment / total, 4)",
+        "index >= _HIGH_DIVERSION_THRESHOLD"
+      ],
+      "observed_behavior": "Sums expense_event amounts by location/period and is_capex flag (false -> consumption, true -> reinvestment), then computes round(reinvestment / total, 4) when total is non-zero and marks healthy at >= 0.5.",
+      "icp_parity": "not_computed",
+      "disposition": "owner-decision",
+      "note": "Forms stores optional diversion_index_scaled without deriving or validating it; expense classification, formula, scale/rounding, threshold and healthy semantics require owner decision."
+    },
+    "capture_risk": {
+      "module": "services/capital/capture.py",
+      "function": "capture_risk",
+      "source_facts": [
+        "top_share >= 0.6",
+        "top_share >= 0.3",
+        "anti_capture_policies_in_effect",
+        "revenue_event",
+        "anti_capture_governance_policy"
+      ],
+      "observed_behavior": "For financial form, derives top counterparty revenue share from revenue_event and classifies high at >= 0.6, medium at >= 0.3, else low; other forms report unknown; counts published anti_capture_governance_policy rows for location scopes farm/network/other.",
+      "icp_parity": "not_computed",
+      "disposition": "owner-decision",
+      "note": "Forms capture-risk record has level and description only; concentration, leakage, policy count, thresholds, source queries and heuristics require owner decision."
+    },
+    "composite_report": {
+      "module": "services/capital/accounting_report.py",
+      "function": "build_capital_accounting",
+      "source_facts": [
+        "advisory_only",
+        "sections[\"capacity\"]",
+        "sections[\"diversion\"]",
+        "sections[\"capture_risk\"]",
+        "sections[\"credit_ledger\"]"
+      ],
+      "observed_behavior": "Assembles capacity, diversion, capture-risk and credit-ledger sections into an advisory composite report with per-section error isolation.",
+      "icp_parity": "not_mapped",
+      "disposition": "owner-decision",
+      "note": "Forms has bounded valuation/domain export manifests but no composite advisory report parity; credit-ledger section stays outside Forms scope."
+    }
+  },
+  "credit_ledger": {
+    "legacy_table": "regenerative_credit_ledger",
+    "source_fact": "CREATE TABLE IF NOT EXISTS regenerative_credit_ledger",
+    "icp_status": "intentionally-not-ported",
+    "rationale": "Forms canister has no credit, reward, token, payment or financial execution methods; the Forms boundary explicitly excludes credit/rewards and the legacy table is candidate-only unless a separate owner scope change approves a new domain model."
+  },
+  "owner_decisions": [
+    "OD-05/G6 canonical form key mapping for legacy material/health vs canonical manufactured/spiritual.",
+    "Forms G2/G3 legacy capacity/diversion/capture field mapping: UUID-to-key identity, period date-to-ns, numeric scale/rounding, status/lifecycle, assessed_by, notes, metadata, timestamps, legacy source/shock_flag, concentration/leakage/policy_scope fields and mitigation-required-description mapping.",
+    "Forms G2/G3 computation parity: mobilization formula/threshold, diversion expense classification/formula/threshold, capture-risk heuristics/thresholds/policy count and composite report semantics; no formulas or thresholds are invented here.",
+    "Credit ledger remains intentionally outside the Forms canister boundary unless a separate owner scope decision changes it."
+  ]
+}
