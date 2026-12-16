@@ -382,9 +382,24 @@ export const idlFactory = ({ IDL }) => {
     'gross_harvest' : IDL.Nat64,
     'net_harvest' : IDL.Nat64,
   });
+  const ReworkRateInput = IDL.Record({
+    'published' : IDL.Nat64,
+    'published_with_rejection' : IDL.Nat64,
+  });
+  const SoilCarbonDeltaInput = IDL.Record({
+    'baseline_scaled' : IDL.Int64,
+    'after_scaled' : IDL.Int64,
+  });
+  const GovernedLeadTimeInput = IDL.Record({
+    'total_elapsed_seconds' : IDL.Nat64,
+    'published_count' : IDL.Nat64,
+  });
   const MetricInputPayload = IDL.Variant({
     'FirstTimeThroughYield' : FirstTimeThroughYieldInput,
     'LossRate' : LossRateInput,
+    'ReworkRate' : ReworkRateInput,
+    'SoilCarbonDelta' : SoilCarbonDeltaInput,
+    'GovernedLeadTime' : GovernedLeadTimeInput,
   });
   const MetricInput = IDL.Record({
     'source_records' : IDL.Vec(SourceRecordRef),
@@ -406,7 +421,11 @@ export const idlFactory = ({ IDL }) => {
     'Rejected' : IDL.Null,
     'Verified' : IDL.Null,
   });
-  const MetricUnit = IDL.Variant({ 'Percent' : IDL.Null });
+  const MetricUnit = IDL.Variant({
+    'Days' : IDL.Null,
+    'Percent' : IDL.Null,
+    'TonnesPerHectare' : IDL.Null,
+  });
   const MetricValue = IDL.Record({
     'id' : IDL.Text,
     'location_id' : IDL.Text,
@@ -1514,7 +1533,10 @@ export const idlFactory = ({ IDL }) => {
   });
   const FormulaId = IDL.Variant({
     'LossRatePct' : IDL.Null,
+    'ReworkRatePct' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
+    'GovernedLeadTimeDays' : IDL.Null,
+    'SoilCarbonDelta' : IDL.Null,
   });
   const MetricDefinition = IDL.Record({
     'active' : IDL.Bool,

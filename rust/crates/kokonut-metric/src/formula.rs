@@ -1,8 +1,9 @@
 use crate::error::MetricError;
 use crate::model::{
     ComputationRun, FirstTimeThroughYieldInput, FormulaId, FormulaSpec, FormulaVersion,
-    LossRateInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue, PERCENT_SCALE,
-    PERCENT_SCALE_FACTOR,
+    GovernedLeadTimeInput, LossRateInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
+    ReworkRateInput, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR,
+    SECONDS_PER_DAY,
 };
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
@@ -29,6 +30,24 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         version: 1,
         formula: FormulaId::FirstTimeThroughYieldPct,
         display_name: "First-time-through yield",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "governed_lead_time_days",
+        version: 1,
+        formula: FormulaId::GovernedLeadTimeDays,
+        display_name: "Governed Lead Time (days)",
+        unit: MetricUnit::Days,
+        scale: LEAD_TIME_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "rework_rate_pct",
+        version: 1,
+        formula: FormulaId::ReworkRatePct,
+        display_name: "Rework Rate (%)",
         unit: MetricUnit::Percent,
         scale: PERCENT_SCALE,
         active: true,
@@ -77,6 +96,8 @@ pub fn compute(
         MetricInputPayload::LossRate(loss) => Some(compute_loss_rate(loss)?),
         MetricInputPayload::FirstTimeThroughYield(fty) => compute_first_time_through(fty)?,
         MetricInputPayload::SoilCarbonDelta(soil) => Some(compute_soil_carbon_delta(soil)?),
+        MetricInputPayload::GovernedLeadTime(lead) => compute_governed_lead_time(lead)?,
+        MetricInputPayload::ReworkRate(rework) => compute_rework_rate(rework)?,
     };
 
     let metric_value = MetricValue {
@@ -140,6 +161,37 @@ fn compute_first_time_through(
     ))
 }
 
+fn compute_governed_lead_time(input: &GovernedLeadTimeInput) -> Result<Option<i64>, MetricError> {
+    if input.published_count == 0 {
+        return Ok(None);
+    }
+    let numerator = u128::from(input.total_elapsed_seconds)
+        .checked_mul(LEAD_TIME_SCALE_FACTOR)
+        .ok_or(MetricError::Overflow)?;
+    let denominator = u128::from(input.published_count)
+        .checked_mul(u128::from(SECONDS_PER_DAY))
+        .ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(numerator, denominator)?;
+    Ok(Some(
+        i64::try_from(scaled).map_err(|_| MetricError::Overflow)?,
+    ))
+}
+
+fn compute_rework_rate(input: &ReworkRateInput) -> Result<Option<i64>, MetricError> {
+    if input.published == 0 {
+        return Ok(None);
+    }
+    let scaled = div_round_half_even(
+        u128::from(input.published_with_rejection)
+            .checked_mul(PERCENT_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.published),
+    )?;
+    Ok(Some(
+        i64::try_from(scaled).map_err(|_| MetricError::Overflow)?,
+    ))
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -187,10 +239,12 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 3);
+        assert_eq!(FORMULA_SPECS.len(), 5);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
+        assert!(formula_spec("governed_lead_time_days", 1).is_some());
+        assert!(formula_spec("rework_rate_pct", 1).is_some());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
     }
@@ -429,5 +483,115 @@ mod tests {
         assert!(matches!(mismatch, Err(MetricError::FormulaMismatch { .. })));
         let unknown = compute("soil_carbon_delta", 99, soil(0, 1), 1);
         assert!(matches!(unknown, Err(MetricError::UnknownFormula { .. })));
+    }
+    fn lead_time_input(published_count: u64, total_elapsed_seconds: u64) -> MetricInput {
+        MetricInput {
+            payload: MetricInputPayload::GovernedLeadTime(GovernedLeadTimeInput {
+                published_count,
+                total_elapsed_seconds,
+            }),
+            source_records: Vec::new(),
+        }
+    }
+
+    fn rework_input(published: u64, published_with_rejection: u64) -> MetricInput {
+        MetricInput {
+            payload: MetricInputPayload::ReworkRate(ReworkRateInput {
+                published,
+                published_with_rejection,
+            }),
+            source_records: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn governed_lead_time_uses_confirmed_days_scale_and_null_population() {
+        let run = compute("governed_lead_time_days", 1, lead_time_input(2, 172_800), 7)
+            .expect("two one-day entities compute");
+        assert_eq!(run.value.value, Some(10_000));
+        assert_eq!(run.value.unit, MetricUnit::Days);
+        assert_eq!(run.value.scale, 4);
+        assert_eq!(run.value.metric_key, "governed_lead_time_days");
+        assert_eq!(
+            compute("governed_lead_time_days", 1, lead_time_input(0, 0), 0)
+                .unwrap()
+                .value
+                .value,
+            None
+        );
+        // 1/32 day = 0.03125 rounds to 0.0312; 3/32 = 0.09375 rounds to 0.0938.
+        assert_eq!(
+            compute("governed_lead_time_days", 1, lead_time_input(1, 2_700), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(312)
+        );
+        assert_eq!(
+            compute("governed_lead_time_days", 1, lead_time_input(1, 8_100), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(938)
+        );
+        assert_eq!(
+            compute("governed_lead_time_days", 1, lead_time_input(3, 100_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(3_858)
+        );
+        assert_eq!(
+            compute("governed_lead_time_days", 1, lead_time_input(0, 1), 0),
+            Err(MetricError::InvalidInput(
+                "lead time total must be zero without published count".to_owned()
+            ))
+        );
+    }
+
+    #[test]
+    fn rework_rate_uses_confirmed_percent_scale_and_null_population() {
+        let run = compute("rework_rate_pct", 1, rework_input(10, 3), 11).unwrap();
+        assert_eq!(run.value.value, Some(3_000));
+        assert_eq!(run.value.unit, MetricUnit::Percent);
+        assert_eq!(run.value.scale, 2);
+        assert_eq!(
+            compute("rework_rate_pct", 1, rework_input(0, 0), 0)
+                .unwrap()
+                .value
+                .value,
+            None
+        );
+        assert_eq!(
+            compute("rework_rate_pct", 1, rework_input(32, 1), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(312)
+        );
+        assert_eq!(
+            compute("rework_rate_pct", 1, rework_input(32, 3), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(938)
+        );
+        assert_eq!(
+            compute("rework_rate_pct", 1, rework_input(5, 5), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(10_000)
+        );
+        assert_eq!(
+            compute("rework_rate_pct", 1, rework_input(10, 11), 0),
+            Err(MetricError::InvalidInput(
+                "rework count cannot exceed published count".to_owned()
+            ))
+        );
+        assert!(matches!(
+            compute("governed_lead_time_days", 1, rework_input(10, 3), 0),
+            Err(MetricError::FormulaMismatch { .. })
+        ));
     }
 }

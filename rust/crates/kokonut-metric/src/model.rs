@@ -9,6 +9,9 @@ use crate::error::MetricError;
 
 pub const PERCENT_SCALE: u8 = 2;
 pub const PERCENT_SCALE_FACTOR: u128 = 10_000;
+pub const LEAD_TIME_SCALE: u8 = 4;
+pub const LEAD_TIME_SCALE_FACTOR: u128 = 10_000;
+pub const SECONDS_PER_DAY: u64 = 86_400;
 pub const MAX_SOURCE_RECORDS: usize = 100;
 pub const MAX_SOURCE_KIND_BYTES: usize = 64;
 pub const MAX_SOURCE_ID_BYTES: usize = 128;
@@ -18,6 +21,8 @@ pub enum MetricUnit {
     Percent,
     /// Stock or stock-change per hectare; repository legacy unit `tonnes_per_ha`.
     TonnesPerHectare,
+    /// Elapsed days; repository legacy unit `days`.
+    Days,
 }
 
 impl MetricUnit {
@@ -25,6 +30,7 @@ impl MetricUnit {
         match self {
             Self::Percent => "percent",
             Self::TonnesPerHectare => "tonnes_per_ha",
+            Self::Days => "days",
         }
     }
 }
@@ -36,6 +42,12 @@ pub enum FormulaId {
     /// Repository `soil_carbon_delta`, v1:
     /// `after_measurement.carbon_tonnes_per_ha - baseline.carbon_tonnes_per_ha`.
     SoilCarbonDelta,
+    /// Repository `governed_lead_time_days`, v1:
+    /// `avg(draft->published elapsed seconds) / 86400`.
+    GovernedLeadTimeDays,
+    /// Repository `rework_rate_pct`, v1:
+    /// `published_with_rejection / published * 100`.
+    ReworkRatePct,
 }
 
 impl FormulaId {
@@ -44,6 +56,8 @@ impl FormulaId {
             Self::LossRatePct => "loss_rate_pct",
             Self::FirstTimeThroughYieldPct => "first_time_through_yield_pct",
             Self::SoilCarbonDelta => "soil_carbon_delta",
+            Self::GovernedLeadTimeDays => "governed_lead_time_days",
+            Self::ReworkRatePct => "rework_rate_pct",
         }
     }
 }
@@ -147,10 +161,27 @@ pub struct FirstTimeThroughYieldInput {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GovernedLeadTimeInput {
+    /// Number of eligible lifecycle entities reaching `published` in period.
+    pub published_count: u64,
+    /// Sum of elapsed whole seconds from each entity's first draft entry to
+    /// its published transition.
+    pub total_elapsed_seconds: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ReworkRateInput {
+    pub published: u64,
+    pub published_with_rejection: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
     FirstTimeThroughYield(FirstTimeThroughYieldInput),
     SoilCarbonDelta(SoilCarbonDeltaInput),
+    GovernedLeadTime(GovernedLeadTimeInput),
+    ReworkRate(ReworkRateInput),
 }
 
 impl MetricInputPayload {
@@ -159,6 +190,8 @@ impl MetricInputPayload {
             Self::LossRate(_) => FormulaId::LossRatePct,
             Self::FirstTimeThroughYield(_) => FormulaId::FirstTimeThroughYieldPct,
             Self::SoilCarbonDelta(_) => FormulaId::SoilCarbonDelta,
+            Self::GovernedLeadTime(_) => FormulaId::GovernedLeadTimeDays,
+            Self::ReworkRate(_) => FormulaId::ReworkRatePct,
         }
     }
 }
@@ -199,6 +232,20 @@ impl MetricInput {
                 }
             }
             MetricInputPayload::SoilCarbonDelta(_) => {}
+            MetricInputPayload::GovernedLeadTime(input) => {
+                if input.published_count == 0 && input.total_elapsed_seconds != 0 {
+                    return Err(MetricError::InvalidInput(
+                        "lead time total must be zero without published count".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ReworkRate(input) => {
+                if input.published_with_rejection > input.published {
+                    return Err(MetricError::InvalidInput(
+                        "rework count cannot exceed published count".to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -246,6 +293,23 @@ impl MetricInput {
                 input.insert(
                     "after_scaled",
                     Value::String(value.after_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::GovernedLeadTime(value) => {
+                input.insert(
+                    "published_count",
+                    Value::String(value.published_count.to_string()),
+                );
+                input.insert(
+                    "total_elapsed_seconds",
+                    Value::String(value.total_elapsed_seconds.to_string()),
+                );
+            }
+            MetricInputPayload::ReworkRate(value) => {
+                input.insert("published", Value::String(value.published.to_string()));
+                input.insert(
+                    "published_with_rejection",
+                    Value::String(value.published_with_rejection.to_string()),
                 );
             }
         }

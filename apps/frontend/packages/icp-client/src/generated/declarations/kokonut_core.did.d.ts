@@ -533,7 +533,10 @@ export interface FirstTimeThroughYieldInput {
   'published_without_rejection' : bigint,
 }
 export type FormulaId = { 'LossRatePct' : null } |
-  { 'FirstTimeThroughYieldPct' : null };
+  { 'ReworkRatePct' : null } |
+  { 'FirstTimeThroughYieldPct' : null } |
+  { 'GovernedLeadTimeDays' : null } |
+  { 'SoilCarbonDelta' : null };
 export interface GeoContainment {
   'x' : bigint,
   'y' : bigint,
@@ -712,6 +715,10 @@ export interface GovernanceWorkflowScheduleInput {
   'due_at_ns' : bigint,
   'run_id' : string,
   'definition_id' : string,
+}
+export interface GovernedLeadTimeInput {
+  'total_elapsed_seconds' : bigint,
+  'published_count' : bigint,
 }
 export interface Harvest {
   'location_id' : string,
@@ -992,8 +999,13 @@ export interface MetricInput {
 export type MetricInputPayload = {
     'FirstTimeThroughYield' : FirstTimeThroughYieldInput
   } |
-  { 'LossRate' : LossRateInput };
-export type MetricUnit = { 'Percent' : null };
+  { 'LossRate' : LossRateInput } |
+  { 'ReworkRate' : ReworkRateInput } |
+  { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
+  { 'GovernedLeadTime' : GovernedLeadTimeInput };
+export type MetricUnit = { 'Days' : null } |
+  { 'Percent' : null } |
+  { 'TonnesPerHectare' : null };
 export interface MetricValue {
   'id' : string,
   'location_id' : string,
@@ -1502,6 +1514,10 @@ export type ReviewType = { 'Harm' : null } |
   { 'Minority' : null } |
   { 'Process' : null } |
   { 'Other' : null };
+export interface ReworkRateInput {
+  'published' : bigint,
+  'published_with_rejection' : bigint,
+}
 export interface Role {
   'circle_key' : string,
   'status' : GovernanceRoleStatus,
@@ -1546,6 +1562,10 @@ export interface SignedAttestationTransaction {
   'signing_hash' : string,
   'max_fee_per_gas_wei' : bigint,
   'intent_id' : string,
+}
+export interface SoilCarbonDeltaInput {
+  'baseline_scaled' : bigint,
+  'after_scaled' : bigint,
 }
 export interface SourceRecordRef { 'id' : string, 'kind' : string }
 export interface StorageState {

@@ -32,13 +32,13 @@ use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
     AttestationChainConfig, AttestationChainConfigInput, AttestationIntentStatus,
     AttestationSignerView, AttestationSigningRequest, AttestationSubmission,
-    AttestationSubmissionStatus, CoreError, FarmPage, FarmSetupInput, FormulaId, LocationFarmSetup,
-    LocationFarmSetupInput, LocationPage, LossRateInput, Membership, MembershipPage,
-    MembershipRole, MetricAttestationIntent, MetricAttestationIntentPage, MetricAttestationRequest,
-    MetricComputationRequest, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
-    MetricValue, MetricValuePage, MetricValueStatus, Organization, OrganizationPage, Profile,
-    PublicMetricValue, SignedAttestationTransaction, SourceRecordRef, StorageState, VetKeyConfig,
-    VetKeyPolicyView,
+    AttestationSubmissionStatus, CoreError, FarmPage, FarmSetupInput, FormulaId,
+    GovernedLeadTimeInput, LocationFarmSetup, LocationFarmSetupInput, LocationPage, LossRateInput,
+    Membership, MembershipPage, MembershipRole, MetricAttestationIntent,
+    MetricAttestationIntentPage, MetricAttestationRequest, MetricComputationRequest,
+    MetricDefinition, MetricInput, MetricInputPayload, MetricUnit, MetricValue, MetricValuePage,
+    MetricValueStatus, Organization, OrganizationPage, Profile, PublicMetricValue, ReworkRateInput,
+    SignedAttestationTransaction, SourceRecordRef, StorageState, VetKeyConfig, VetKeyPolicyView,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -15286,4 +15286,190 @@ fn soil_carbon_delta_metric_draft_verify_reject_replay_period_evidence_and_indep
         encode_args((organization.id.clone(), rejected_value.id.clone())).unwrap(),
     )
     .unwrap_err();
+}
+
+#[test]
+fn flow_family_metrics_match_confirmed_metadata_and_public_gates() {
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, core_wasm());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"flow-family-owner",
+        "Kokonut Adelphi",
+        "flow-family",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"flow-family-reviewer",
+        &format!("flow-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"flow-family-controller");
+    let definitions = vec![
+        MetricDefinition {
+            metric_key: "governed_lead_time_days".to_owned(),
+            version: 1,
+            formula: FormulaId::GovernedLeadTimeDays,
+            display_name: "Governed Lead Time (days)".to_owned(),
+            unit: MetricUnit::Days,
+            scale: 4,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "rework_rate_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::ReworkRatePct,
+            display_name: "Rework Rate (%)".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+    ];
+    for definition in definitions {
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+    }
+
+    let lead_request = MetricComputationRequest {
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        metric_key: "governed_lead_time_days".to_owned(),
+        formula_version: 1,
+        period_start_ns: Some(1),
+        period_end_ns: Some(2),
+        input: MetricInput {
+            payload: MetricInputPayload::GovernedLeadTime(GovernedLeadTimeInput {
+                published_count: 2,
+                total_elapsed_seconds: 172_800,
+            }),
+            source_records: vec![
+                SourceRecordRef {
+                    kind: "lifecycle_entity".to_owned(),
+                    id: "entity-1".to_owned(),
+                },
+                SourceRecordRef {
+                    kind: "lifecycle_entity".to_owned(),
+                    id: "entity-2".to_owned(),
+                },
+            ],
+        },
+        public_consent: true,
+        public_summary: Some("Governed lead time in days.".to_owned()),
+    };
+    let lead_key = format!("flow-lead-{}", organization.id);
+    let lead_value =
+        compute_metric(&pic, canister, owner, lead_request.clone(), &lead_key).unwrap();
+    assert_eq!(lead_value.value, Some(10_000));
+    assert_eq!(lead_value.unit, MetricUnit::Days);
+    assert_eq!(lead_value.scale, 4);
+    assert_eq!(lead_value.status, MetricValueStatus::Draft);
+    assert_eq!(
+        compute_metric(&pic, canister, owner, lead_request.clone(), &lead_key).unwrap(),
+        lead_value
+    );
+    let mut changed_lead = lead_request;
+    changed_lead.public_summary = Some("changed".to_owned());
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed_lead, &lead_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let null_request = MetricComputationRequest {
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        metric_key: "governed_lead_time_days".to_owned(),
+        formula_version: 1,
+        period_start_ns: Some(1),
+        period_end_ns: Some(2),
+        input: MetricInput {
+            payload: MetricInputPayload::GovernedLeadTime(GovernedLeadTimeInput {
+                published_count: 0,
+                total_elapsed_seconds: 0,
+            }),
+            source_records: vec![],
+        },
+        public_consent: false,
+        public_summary: None,
+    };
+    let null_value = compute_metric(
+        &pic,
+        canister,
+        owner,
+        null_request,
+        &format!("flow-lead-null-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(null_value.value, None);
+    assert_eq!(null_value.unit, MetricUnit::Days);
+
+    let rework_request = MetricComputationRequest {
+        organization_id: organization.id.clone(),
+        location_id: location.id.clone(),
+        metric_key: "rework_rate_pct".to_owned(),
+        formula_version: 1,
+        period_start_ns: Some(1),
+        period_end_ns: Some(2),
+        input: MetricInput {
+            payload: MetricInputPayload::ReworkRate(ReworkRateInput {
+                published: 10,
+                published_with_rejection: 3,
+            }),
+            source_records: vec![
+                SourceRecordRef {
+                    kind: "lifecycle_entity".to_owned(),
+                    id: "entity-1".to_owned(),
+                },
+                SourceRecordRef {
+                    kind: "lifecycle_entity".to_owned(),
+                    id: "entity-2".to_owned(),
+                },
+            ],
+        },
+        public_consent: true,
+        public_summary: Some("Rework rate verified by review.".to_owned()),
+    };
+    let rework_value = compute_metric(
+        &pic,
+        canister,
+        owner,
+        rework_request,
+        &format!("flow-rework-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(rework_value.value, Some(3_000));
+    assert_eq!(rework_value.unit, MetricUnit::Percent);
+    assert_eq!(rework_value.scale, 2);
+    assert!(public_metric_value(&pic, canister, &organization.id, &rework_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &rework_value.id,
+            "self",
+            &format!("flow-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &rework_value.id,
+        "independently checked against lifecycle records",
+        &format!("flow-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public = public_metric_value(&pic, canister, &organization.id, &rework_value.id).unwrap();
+    assert_eq!(public.value, Some(3_000));
+    assert_eq!(public.unit, MetricUnit::Percent);
+    assert_eq!(public.scale, 2);
 }

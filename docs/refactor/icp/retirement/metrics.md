@@ -61,9 +61,9 @@ coverage in [metric-retirement-scope.md](../metric-retirement-scope.md).
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: only 3 of 137 seeded keys are `implemented`; 134 are `not_ported` under the owner's full-coverage decision |
+| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 5 of 137 seeded keys are `implemented` (including the confirmed flow family); 132 are `not_ported` under the owner's full-coverage decision |
 | Formula expression, source, period, inclusion/exclusion, evidence | partial | Source manifest captures seeded fields and unknowns; implemented formulas have explicit formula/unit/scale/source evidence | G2: per-formula scale/rounding is UNKNOWN unless explicit in source; 9 inclusion and 9 exclusion rules, 26 version/active/owner fields, and 17 validation_tests entries are unknown/empty in inventory; period/evidence/source-version/retention/aggregation rules require per-key review |
-| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 134 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
+| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 132 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
 | Independent review, reject/rework, replay, public consent | covered for implemented formulas | Core `compute_metric` draft, independent `verify_metric_value`/`reject_metric_value`, self-review denial, replay/conflict, paging, cross-tenant denial, public projection requires Verified + public consent + non-empty summary; tests cover; no formula invented; agents cannot verify/publish | — |
 | Legacy calculator/helper parity | partial | Manifest maps 20 legacy calculator modules and 221 ad hoc helpers; no automatic port claim | G3: 20 calculator modules and 221 ad hoc helpers require source-by-source disposition and explicit mapping; unknown formulas remain source-only |
 | Replay, idempotency, conflict | covered for implemented formulas | Core metric receipt replay/conflict and input-digest tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | G1: per-formula ports must carry replay/conflict fixtures |
@@ -114,7 +114,7 @@ accompany each future formula port; this is not production rollback evidence.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Full coverage decision leaves 134 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; per-formula family PRs pending |
+| G1: Full coverage decision leaves 132 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; per-formula family PRs pending |
 | G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | yes | open | Pending owner/domain metadata review and per-formula gap-fix PRs |
 | G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | yes | open | Pending gap-fix PRs and owner disposition |
 | G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Pending gap-fix PR and owner reporting scope |
@@ -130,22 +130,23 @@ accompany each future formula port; this is not production rollback evidence.
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build; optional
   `./scripts/measure-icp-metric-budget.sh`.
-- Artifact budget: 4096 KiB unchanged; core 4085.0 KiB (11.0 KiB headroom);
-  refresh at merged domain head and re-measure after each formula port.
+- Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
+  artifact 4067.3 KiB (28.7 KiB headroom at this PR head, after shared
+  capability guard refactor); refresh at merged domain head.
 - Browser/role evidence: rendered metric draft/review/public tests exist;
   signed-in Orca capture is open (G5).
 - Readiness classification:
   [metric readiness classification](../metric-readiness-classification.md)
-  classifies all 137 keys (3 implemented, 110 source-record-present owner
+  classifies all 137 keys (5 implemented, 108 source-record-present owner
   metadata pending, 15 C1 and 9 C2 source-record gaps); owner selected and
   confirmed flow-family metadata in
-  [flow family metadata](../metric-flow-family-metadata.md) on 16 Dec 2026
-  (`first_time_through_yield_pct`, `governed_lead_time_days`,
-  `rework_rate_pct`); two flow formula ports remain pending; no new formula is
-  implemented yet.
-- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
-  core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
-  changes in this evidence PR.
+  [flow family metadata](../metric-flow-family-metadata.md) on 16 Dec 2026 and
+  the registry now implements `first_time_through_yield_pct`,
+  `governed_lead_time_days` and `rework_rate_pct`; no other formula is
+  implemented.
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (186
+  core methods) and `npm run generate:icp-bindings` diff gate; this PR adds
+  metric unit/input Candid variants and generated bindings, no new method.
 
 ## Owner decision
 
