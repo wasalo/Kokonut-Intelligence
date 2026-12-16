@@ -93,7 +93,8 @@ pending**. Blocking gap registers remain in each linked document.
   are implemented and 134 remain `not_ported`; unknowns remain `UNKNOWN` and
   no metadata may be invented.
 - **References:** [metric retirement scope](metric-retirement-scope.md),
-  [metric formula manifest](metric-formula-manifest.md).
+  [metric formula manifest](metric-formula-manifest.md),
+  [metric readiness classification](metric-readiness-classification.md).
 
 ### OD-04 — Reporting, export, retention and artifact disposition
 

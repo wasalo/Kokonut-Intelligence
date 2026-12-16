@@ -134,6 +134,11 @@ accompany each future formula port; this is not production rollback evidence.
   refresh at merged domain head and re-measure after each formula port.
 - Browser/role evidence: rendered metric draft/review/public tests exist;
   signed-in Orca capture is open (G5).
+- Readiness classification:
+  [metric readiness classification](../metric-readiness-classification.md)
+  classifies all 137 keys (3 implemented, 110 source-record-present owner
+  metadata pending, 15 C1 and 9 C2 source-record gaps); no new formula is
+  implemented.
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
   core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
   changes in this evidence PR.
