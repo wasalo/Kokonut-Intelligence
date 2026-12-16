@@ -50,7 +50,7 @@
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
 | Field and record shape | partial | Core `InventoryItem`/`InventoryEvent` and `Harvest` records cover keys, location, unit, on-hand/reserved, append-only events, harvest quantity/loss/quality/destination/evidence/source/status; `inventory_harvest.rs` | G1: legacy inventory item type, unit cost/total cost, currency, supplier, storage location, notes, schema version, source system/raw, and workflow status are not mapped; G2: legacy harvest loss unit/estimated value, evidence hashes, notes, source system/raw, and post-harvest organic handling records are not mapped |
-| Conservation, units, reservation, no-negative, loss, reconciliation, allocation | covered | Core closed `QuantityUnit` vocabulary (no implicit conversion), conservation/reservation checks, loss/reconciliation/adjustment methods, append-only event history with compensating corrections; tests cover over-reserve, no-negative, overflow, reconciliation and loss | G3: legacy free-form unit strings need an owner-approved mapping to the closed unit vocabulary; no conversion is invented |
+| Conservation, units, reservation, no-negative, loss, reconciliation, allocation | covered | Core closed `QuantityUnit` vocabulary (no implicit conversion), conservation/reservation checks, loss/reconciliation/adjustment methods, append-only event history with compensating corrections; tests cover over-reserve, no-negative, overflow, reconciliation and loss; owner-approved exact alias mapping in `tests/fixtures/icp/inventory_unit_mapping.json` | — |
 | Lifecycle transitions | covered | Core inventory append-only events + adjustments; harvest Draft → Submitted → Verified → Published or Rejected, plus Draft/Submitted/Verified → Rejected, with independent human review; `inventory_harvest.rs` covers replay/conflict, draft and post-publication terminal rejection, self-review denial, publication, upgrade persistence | — |
 | Permissions and human gates | partial | Core authoring/harvest recording uses ManageRegistry (owner); harvest review/publication uses ReviewEvidence (owner/member); registered agents rejected; tests cover independent verification, publication and self-review denial | G5: legacy farmer/reviewer workflow roles and location-scoped grants need mapping to ICP capabilities and consumer cutover |
 | Evidence and consent | partial | Core bounds `evidence_refs`, source record/version and harvest evidence; tests cover evidence refs | G2: legacy evidence hashes/source raw and organic handling/compliance records are not represented; consent/use-gate semantics need owner/domain mapping |
@@ -107,7 +107,7 @@ prerequisites for cutover.
 |---|---|---|---|
 | G1: Legacy inventory item/business fields (item type, costs/currency, supplier, storage, notes, source raw, schema/workflow status) not mapped to core inventory records | yes | open | Pending gap-fix PR and owner scope decision |
 | G2: Legacy harvest fields (loss unit/estimated value, evidence hashes, notes, source system/raw) and post-harvest organic handling/compliance records not mapped | yes | open | Pending gap-fix PR and domain rules review |
-| G3: Legacy free-form unit vocabulary versus closed `QuantityUnit`; unit mapping/conversion policy needed without inventing conversions | yes | open | Owner/domain units decision before gap-fix PR |
+| G3: Legacy free-form unit vocabulary versus closed `QuantityUnit`; unit mapping/conversion policy needed without inventing conversions | no | closed | Owner decision OD-07 (16 Dec 2026): exact aliases only (`kg`→Kilogram, `tonnes`→Tonne, `bags`→Bag, `bunches`→Bunch, `liters`→Liter, `grams`→Gram, `unit`→Unit); unknown unit strings reject for owner review; `loss_unit` same mapping; no conversion/rounding; fixture/test `tests/fixtures/icp/inventory_unit_mapping.json` / `tests/test_icp_inventory_unit_mapping.py` |
 | G4: Legacy harvest Published state/reject transitions versus core `HarvestStatus` (Draft/Submitted/Verified/Rejected) | no | closed | Closed by harvest publication lifecycle gap-fix PR: `HarvestStatus::Published`, human `publish_harvest` gate, Draft/Submitted/Verified rejection paths, Published/Rejected terminal guards, Candid/bindings sync, and PocketIC tests |
 | G5: Legacy farmer/reviewer workflow roles and location-scoped grants need cap/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
 | G6: Reporting/export/dashboard/analytics consumer parity not mapped to ICP analytics/export manifests | yes | open | Pending gap-fix PR and owner reporting scope |
@@ -115,14 +115,18 @@ prerequisites for cutover.
 
 ## Evidence
 
-- Commands: `cargo test --locked -p kokonut_core --test inventory_harvest`
-  (2 passed); `cargo test --locked -p kokonut-farm` (8 passed);
+- Commands: `python3 -m pytest tests/test_icp_inventory_unit_mapping.py -q`;
+  `cargo test --locked -p kokonut_core --test inventory_harvest` (2 passed);
+  `cargo test --locked -p kokonut-farm` (8 passed);
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
   `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`;
   `python3 scripts/check_icp_contract.py --wasm <manifest>`;
   `python3 -m pytest tests/test_icp_contract.py tests/test_icp_retirement_evidence.py -q`;
   frontend `cd apps/frontend && npm run typecheck && npm run lint && npm test`.
+- Unit mapping fixture: `tests/fixtures/icp/inventory_unit_mapping.json`
+  records owner decision OD-07 exact aliases/no conversion; test verifies
+  coverage of the closed `QuantityUnit` vocabulary.
 - Artifact budget: 4096 KiB unchanged; refreshed core manifest 4088.7 KiB
   (7.3 KiB headroom), shrunk 4041.7 KiB, raw 4381.4 KiB; production
   restore/canary remain owner-gated.
@@ -134,5 +138,9 @@ prerequisites for cutover.
   bindings are included in this gap-fix PR.
 
 ## Owner decision
+
+Recorded owner scope input (16 Dec 2026): OD-07 exact unit aliases only, no
+conversion; unknown units reject for owner review; `loss_unit` uses same
+mapping.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

@@ -443,6 +443,7 @@
     "OD-06 farm field/relationship mapping: UUID-to-key, activity type vocabulary, time/duration/end-date, labor/material/cost fields, notes, evidence hashes, verified_at/updated_by/submitted_at, source system/raw/use-gate, farm_id/farm_task_id/multi-plot/staff/output/reported metrics.",
     "OD-06 draft edit: decide whether ICP core adds an edit-draft method/event and allowlisted changed fields or explicitly defers legacy draft-edit behavior.",
     "OD-06 consent/use-gate: decide whether Field Collector eligibility predicate/source_raw semantics are modeled in ICP core or stay Field Collector/import-layer owner scope.",
-    "OD-06 permissions/consumer cutover: map legacy per-operator farm_activity role scopes and Gateway routes/workflow to core owner/member capabilities, or record explicit cutover decision; reporting/export/analytics consumers remain owner reporting scope."
+    "OD-06 permissions/consumer cutover: map legacy per-operator farm_activity role scopes and Gateway routes/workflow to core owner/member capabilities, or record explicit cutover decision; reporting/export/analytics consumers remain owner reporting scope.",
+    "OD-06 decision 16 Dec 2026: add draft-edit for current core fields (activity_type, activity_date, description, evidence_refs, plot_id, crop_cycle_id) while Draft-only with reason/idempotency/audit and submitter/reviewer separation; add selected legacy fields labor_hours, labor_cost, materials_used, notes, duration_minutes, activity_end_date, farm_id, farm_task_id, multi-plot farm_activity_plot links and responsible staff; map legacy role scopes to existing owner/member capabilities; defer outputs/reported metrics/source_raw/use-gate and unlisted fields; implementation pending."
   ]
 }
