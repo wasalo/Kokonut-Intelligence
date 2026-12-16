@@ -321,7 +321,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
                 &organization_id,
                 "activity-draft-edit",
                 &edit_input.clone(),
-                &"member edit".to_owned(),
+                "member edit",
                 &format!("member-{edit_key}")
             )
         )
@@ -337,7 +337,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
             &organization_id,
             "activity-draft-edit",
             &edit_input.clone(),
-            &"fix draft".to_owned(),
+            "fix draft",
             &edit_key.clone(),
         ),
     )
@@ -361,7 +361,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
             &organization_id,
             "activity-draft-edit",
             &edit_input.clone(),
-            &"fix draft".to_owned(),
+            "fix draft",
             &edit_key.clone(),
         ),
     )
@@ -377,7 +377,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
                 &organization_id,
                 "activity-draft-edit",
                 &edit_input.clone(),
-                &"changed reason".to_owned(),
+                "changed reason",
                 &edit_key.clone()
             )
         )
@@ -396,7 +396,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
                 &organization_id,
                 "activity-draft-edit",
                 &bad_plot_edit,
-                &"bad plot".to_owned(),
+                "bad plot",
                 &format!("bad-plot-{organization_id}")
             )
         )
@@ -413,7 +413,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
                 &organization_id,
                 "activity-draft-edit",
                 &edit_input.clone(),
-                &"   ".to_owned(),
+                "   ",
                 &format!("empty-reason-{organization_id}")
             )
         )
@@ -430,7 +430,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
                 &organization_id,
                 "activity-draft-edit",
                 &edit_input.clone(),
-                &"no change".to_owned(),
+                "no change",
                 &format!("noop-{organization_id}")
             )
         )
@@ -463,7 +463,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
                 &organization_id,
                 "activity-draft-edit",
                 &late_edit.clone(),
-                &"late edit".to_owned(),
+                "late edit",
                 &format!("late-{organization_id}")
             )
         )
@@ -512,7 +512,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
             &organization_id,
             "activity-draft-edit",
             &late_edit,
-            &"rework edit".to_owned(),
+            "rework edit",
             &format!("rework-edit-{organization_id}"),
         ),
     )
@@ -1035,7 +1035,7 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
             &organization_id,
             "activity-draft-edit",
             &edit_input.clone(),
-            &"fix draft".to_owned(),
+            "fix draft",
             &edit_key.clone(),
         ),
     )
