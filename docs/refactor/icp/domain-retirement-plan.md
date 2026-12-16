@@ -226,5 +226,6 @@ When a domain inventory finds a real parity gap:
 - [Owner decision packet](owner-decision-packet.md)
 - [Candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md)
 - [Cutover, rollback, and evidence ledger](cutover-and-ledger.md)
+- [Production readiness evidence and independent review packets](production-readiness-evidence.md)
 - [Candidate import execution](candidate-import.md)
 - [Import canister](import-canister.md)
