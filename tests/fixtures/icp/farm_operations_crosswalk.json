@@ -395,7 +395,7 @@
       "read_published_detail"
     ],
     "observed_behavior": "Legacy role templates map farm_activity actions to per-operator scopes; Gateway routes call operator scope checks.",
-    "core_support": "owner ManageRegistry + ReviewEvidence / member ReviewEvidence with registered-agent denial; no per-action role templates or location-scoped operator grants; owner decision OD-06/G3 required."
+    "core_support": "owner ManageRegistry + ReviewEvidence / member ReviewEvidence with registered-agent denial; no per-action role templates or location-scoped operator grants; owner decision OD-06/G3 maps legacy scopes to existing owner/member capabilities in docs/refactor/icp/farm-role-capability-mapping.md."
   },
   "status_vocabularies": {
     "core_farm_activity_status": [
@@ -444,6 +444,7 @@
     "OD-06 draft edit: decide whether ICP core adds an edit-draft method/event and allowlisted changed fields or explicitly defers legacy draft-edit behavior.",
     "OD-06 consent/use-gate: decide whether Field Collector eligibility predicate/source_raw semantics are modeled in ICP core or stay Field Collector/import-layer owner scope.",
     "OD-06 permissions/consumer cutover: map legacy per-operator farm_activity role scopes and Gateway routes/workflow to core owner/member capabilities, or record explicit cutover decision; reporting/export/analytics consumers remain owner reporting scope.",
-    "OD-06 decision 16 Dec 2026: add draft-edit for current core fields (activity_type, activity_date, description, evidence_refs, plot_id, crop_cycle_id) while Draft-only with reason/idempotency/audit and submitter/reviewer separation; add selected legacy fields labor_hours, labor_cost, materials_used, notes, duration_minutes, activity_end_date, farm_id, farm_task_id, multi-plot farm_activity_plot links and responsible staff; map legacy role scopes to existing owner/member capabilities; defer outputs/reported metrics/source_raw/use-gate and unlisted fields; implementation pending."
+    "OD-06 decision 16 Dec 2026: add draft-edit for current core fields (activity_type, activity_date, description, evidence_refs, plot_id, crop_cycle_id) while Draft-only with reason/idempotency/audit and submitter/reviewer separation; add selected legacy fields labor_hours, labor_cost, materials_used, notes, duration_minutes, activity_end_date, farm_id, farm_task_id, multi-plot farm_activity_plot links and responsible staff; map legacy role scopes to existing owner/member capabilities; defer outputs/reported metrics/source_raw/use-gate and unlisted fields; implementation pending.",
+    "OD-06 role mapping 16 Dec 2026 recorded in docs/refactor/icp/farm-role-capability-mapping.md: field_worker/supervisor authoring maps to ManageRegistry (owner), manager review maps to ReviewEvidence (owner/member), read roles map to ReadRegistry (owner/member) with analyst published-only limitation recorded; no new role templates or legacy removal."
   ]
 }

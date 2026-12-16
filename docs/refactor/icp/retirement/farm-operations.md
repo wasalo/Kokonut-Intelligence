@@ -46,7 +46,7 @@
 |---|---|---|---|
 | Field and record shape | partial | Core `FarmActivity` covers activity key/type/date/status, location, optional plot/crop cycle, description, evidence refs, source record/version, actors/timestamps; `farm_operations.rs`; field/relationship crosswalk in `tests/fixtures/icp/farm_operations_crosswalk.json` | G1: owner decision OD-06 (16 Dec 2026) selected adding `labor_hours`, `labor_cost`, `materials_used`, `notes`, `duration_minutes`, `activity_end_date`, `farm_id`, `farm_task_id`, multi-plot `farm_activity_plot` links and responsible staff; outputs/reported metrics, `source_raw`/use-gate, `updated_by`, `submitted_at` and other unlisted fields deferred; implementation pending |
 | Lifecycle transitions | partial | Core Draft/Submitted/Verified/Published/Rejected, rework, close exception; tests cover transitions, replays, upgrade persistence; legacy `383`/`384` guards; draft-edit/operator-event crosswalk | G2: owner decision OD-06 (16 Dec 2026) adds draft-edit for current core `FarmActivity` fields (`activity_type`, `activity_date`, `description`, `evidence_refs`, `plot_id`, `crop_cycle_id`) while Draft-only with reason/idempotency/audit and submitter/reviewer separation preserved; implementation pending |
-| Permissions and human gates | partial | Core authoring uses ManageRegistry (owner) and independent review uses ReviewEvidence; registered agents rejected; tests cover owner/member/self-review/cross-tenant denial; role crosswalk records legacy per-action scopes | G3: owner decision OD-06 (16 Dec 2026) maps legacy role scopes/templates to existing ICP owner/member capabilities; mapping evidence pending |
+| Permissions and human gates | partial | Core authoring uses ManageRegistry (owner) and independent review uses ReviewEvidence; registered agents rejected; tests cover owner/member/self-review/cross-tenant denial; role crosswalk records legacy per-action scopes | G3: owner decision OD-06 (16 Dec 2026) maps legacy role scopes/templates to existing ICP owner/member capabilities; mapping recorded in [farm-role-capability-mapping.md](../farm-role-capability-mapping.md); legacy Gateway routes/roles remain under rollback until owner cutover |
 | Evidence and consent | partial | Core carries bounded `evidence_refs` and source record/version; tests cover evidence refs; use-gate crosswalk records legacy eligibility predicate | G4: legacy use-gate/consent eligibility (`386_farm_activity_consent_use_gate.sql`, `farm_activity_source_eligible_for_use`) remains unselected/deferred under OD-06 (not part of selected field subset); owner disposition pending |
 | Replay, idempotency, conflict | covered | Core create/transition receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | `list_farm_activity` cursor/limit tests including invalid limit and full pagination uniqueness | — |
@@ -102,7 +102,7 @@ actual cutover.
 |---|---|---|---|
 | G1: Legacy field/relationship parity (`farm_id`, `farm_task_id`, multi-plot links, responsible staff, outputs/reported metrics, `source_raw`, consent/use-gate fields) not mapped to core `FarmActivity` | yes | partially-decided | Owner OD-06 selected labor/time/notes + relationship/staff subset; outputs/reported metrics/`source_raw`/use-gate and unlisted fields deferred; implementation pending |
 | G2: Legacy draft edit events and Gateway draft PATCH route have no ICP edit-draft method/event evidence | yes | decided-implementation-pending | Owner OD-06 selected draft-edit for current core fields with Draft-only guard, reason/idempotency/audit and submitter/reviewer separation |
-| G3: Legacy per-operator action grants/role templates and Gateway route policy consumer cutover not mapped to ICP capabilities | yes | decided-implementation-pending | Owner OD-06 maps legacy role scopes to existing owner/member capabilities; mapping evidence pending |
+| G3: Legacy per-operator action grants/role templates and Gateway route policy consumer cutover not mapped to ICP capabilities | yes | mapped-owner-decision-recorded | Owner OD-06 mapping recorded in [farm-role-capability-mapping.md](../farm-role-capability-mapping.md); no new per-action templates; Gateway routes/legacy roles remain until owner cutover |
 | G4: Legacy use-gate/consent eligibility is not represented in core `FarmActivity` | yes | open | Unselected/deferred under OD-06; owner disposition pending |
 | G5: Reporting/export CSV, summary report, and analytics consumer parity not mapped to ICP export manifests | yes | open | Pending owner reporting/export scope and consumer parity PR (OD-04) |
 | G6: Signed-in Orca browser pass and `/ops/farm-operations`/legacy `/field/records` cutover acceptance remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
@@ -111,6 +111,7 @@ actual cutover.
 
 - Commands: `python3 -m pytest tests/test_icp_farm_operations_crosswalk.py -q`;
   `cargo test --locked -p kokonut-core --test farm_operations`;
+  `python3 -m pytest tests/test_icp_farm_role_capability_mapping.py -q`;
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
   `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
@@ -133,7 +134,8 @@ actual cutover.
 ## Owner decision
 
 Recorded owner scope input (16 Dec 2026):
-- Map legacy role scopes to existing owner/member capabilities.
+- Map legacy role scopes to existing owner/member capabilities (see
+  [farm-role-capability-mapping.md](../farm-role-capability-mapping.md)).
 - Add draft-edit for current core `FarmActivity` fields (`activity_type`,
   `activity_date`, `description`, `evidence_refs`, `plot_id`, `crop_cycle_id`)
   while Draft-only, with reason/idempotency/audit event and submitter/reviewer
