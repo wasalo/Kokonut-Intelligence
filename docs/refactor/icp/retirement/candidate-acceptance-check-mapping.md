@@ -76,6 +76,37 @@ legacy script:
   capture, isolated worker identity model, price-observation worker, EBF
   scorecard fields, quality-grade boundary, and thesaurus write authority.
 
+## Phase 8 port and owner-decision triage
+
+No disposition in the mapping table above changes in this triage; all legacy
+checks remain in place. Triage counts across the 30 checks: **12
+mapped-existing**, **9 partially-mapped**, **7 port-needed**, **2
+owner-decision**. The 18 non-mapped checks have the following exact next
+assertion/consumer and dependency. A check may be retired only after the ICP
+assertion or explicit owner disposition is accepted in a merged PR; deletion
+remains blocked for every row below.
+
+| Candidate check | Disposition | Missing assertion or consumer | Next step | Dependency | Deletion status |
+|---|---|---|---|---|---|
+| `check-analytics-event-aggregation-disposable.py` | port-needed | Deterministic event aggregation per scope is not implemented as an ICP projection builder | Port a bounded projection-builder/aggregation test after event-grouping/scope semantics are confirmed | Analytics-reporting G1/G2/G3; OD-04 reporting scope | blocked |
+| `check-clickhouse-retention-disposable.py` | partially-mapped | Global analytics/ClickHouse retention and legal-hold policy is not defined; field prune decisions cover only field evidence | Record owner retention/legal-hold policy then update disposable policy test; no automatic TTL pruning | OD-04; AGENTS.md ClickHouse TTL rule | blocked |
+| `check-extension-learning-writes-disposable.py` | port-needed | No ICP extension-learning record or authorization/workflow/location assertion | Record owner scope/deferral decision, then focused governance extension-learning PR or explicit candidate-only deferral | Governance+strategy G1/G3; OD-09 | blocked |
+| `check-farm-activity-operations-disposable.py` | partially-mapped | Legacy farm relationship, consent/use-gate and draft-edit assertions are crosswalked but not represented in core | Record OD-06 field/use-gate/draft-edit decisions, then add focused farm parity tests or explicit deferral | Farm operations G1–G4; OD-06 | blocked |
+| `check-farm-task-framework-step-scope-disposable.py` | port-needed | No ICP farm-task framework relationship model or step-scope/retry assertions | Record OD-06 farm-task relationship scope decision, then focused model PR or explicit deferral | Farm operations G1; OD-06 | blocked |
+| `check-forecast-resource-location-scope-disposable.py` | partially-mapped | Forecast/resource provider adapter is absent; location digests and deterministic provider records exist | Record OD-08 live-provider decision; keep deterministic provider/outbox assertions as current coverage | Workflows+providers G2; OD-08 | blocked |
+| `check-governance-tension-location-actions-disposable.py` | port-needed | Tension input has no location field or location-specific action authorization | Record owner domain schema/authorization decision, then focused governance PR or explicit deferral | Governance+strategy G1/G3; OD-09 | blocked |
+| `check-isolated-worker-runtime-write-boundary-disposable.py` | partially-mapped | No standalone external worker identity model; bounded core authority/outbox tests exist | Record OD-12 worker/operator mapping or explicit deferral; keep canister isolation assertions | Workflows+providers G4; OD-12 | blocked |
+| `check-landscape-capture-disposable.py` | partially-mapped | Landscape-specific capture record is absent; geospatial/observation/evidence primitives exist | Record owner landscape model scope decision, then focused observation/geospatial PR or deferral | Owner scope decision; geospatial/observation evidence | blocked |
+| `check-nutrient-input-cost-currency-disposable.py` | port-needed | No explicit nutrient unit/currency/conversion/rounding policy or model | Record OD-07 unit mapping and owner currency-conversion policy, then focused true-cost/input parity PR | OD-07; true-cost G1/G3 | blocked |
+| `check-price-observation-worker-disposable.py` | partially-mapped | Live price-observation worker/provider is absent; deterministic provider/outbox records exist | Record OD-08 live-provider decision; keep deterministic provider/outbox assertions as current coverage | Workflows+providers G2; OD-08 | blocked |
+| `check-prm-portfolio-metric-scope-disposable.py` | port-needed | Portfolio aggregation/reporting over authorized member scopes is absent; primitive scope/version provenance exists | Record owner reporting/scope decision, then focused analytics authorization/aggregation PR or deferral | Analytics-reporting G1/G2; OD-04 | blocked |
+| `check-procurement-supplier-comparison-disposable.py` | owner-decision | No ICP procurement/supplier model | Record owner OD-09 decision whether procurement comparison is in ICP scope or candidate-only | OD-09 | blocked |
+| `check-public-ebf-scorecard-runtime-boundary-disposable.py` | partially-mapped | EBF-specific scorecard schema/fields are absent; general public allowlist/consent/verified gates exist | Record owner reporting/domain scope, then focused EBF schema/projection/allowlist PR or deferral | Analytics-reporting G1/G3; OD-04 | blocked |
+| `check-quality-grade-runtime-boundary-disposable.py` | partially-mapped | Legacy quality-grade/runtime/public-boundary fields and reporting parity are absent; quality auth/evidence exists | Record OD-14 crosswalk decisions, then focused traceability field/lifecycle/reporting PR or deferral | Traceability G1/G2/G4; OD-14 | blocked |
+| `check-revenue-stream-location-join-disposable.py` | port-needed | Explicit revenue-stream/farm-location join model is absent | Record owner domain/reporting scope, then focused schema/analytics join PR or deferral | Analytics-reporting G1/G3; OD-04 | blocked |
+| `check-solution-lifecycle-runtime-boundary-disposable.py` | owner-decision | No ICP solution lifecycle model | Record owner OD-09 decision whether solution lifecycle is in ICP scope or candidate-only | OD-09 | blocked |
+| `check-thesaurus-runtime-boundary-disposable.py` | partially-mapped | Canonical Forms dictionary read is covered; thesaurus/vocabulary write-authority model is absent | Record owner Forms vocabulary scope decision, then focused write-authority PR or deferral | Forms G1/G6; OD-05 | blocked |
+
 ## Non-claims
 
 - No legacy acceptance script or evidence is deleted or retired by this

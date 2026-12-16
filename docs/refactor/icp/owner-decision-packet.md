@@ -207,7 +207,8 @@ pending**. Blocking gap registers remain in each linked document.
   partial gaps listed in the mapping).
 - **Decision rule:** no legacy script is deleted by the mapping or by this
   packet; every port/owner decision is recorded before cleanup.
-- **References:** [candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md).
+- **References:** [candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md)
+  and its Phase 8 port/owner-decision triage section.
 
 ### OD-10 — Production readiness, recovery and acceptance inputs
 
