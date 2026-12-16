@@ -1,9 +1,10 @@
 # Incremental scope proposal — True cost + controls (OD-13)
 
-**Status:** proposal for owner decision. **No field, table, formula, rounding,
-status mapping or reporting change is approved by this document; no code is
-implemented here, and the True cost + controls domain remains evidence-collection
-/ owner decision pending.**
+**Status:** owner selected T2+T3 mappings as the first slice (16 Dec 2026);
+see [true-cost status and amount mapping](true-cost-status-and-amount-mapping.md).
+**No field, table, formula, rounding, reporting or code change is implemented
+by this proposal; the True cost + controls domain remains evidence-collection /
+owner decision pending.**
 
 Source basis: [true-cost.md](retirement/true-cost.md),
 `tests/fixtures/icp/true_cost_crosswalk.json`,

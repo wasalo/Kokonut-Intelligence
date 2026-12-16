@@ -107,6 +107,7 @@ prerequisites for cutover.
   `cargo test --locked -p kokonut-core --test true_cost_controls`;
   `cargo test --locked -p kokonut-true-cost`;
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
+  T2/T3 mapping: [true-cost-status-and-amount-mapping.md](../true-cost-status-and-amount-mapping.md);
   `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build.
@@ -124,5 +125,13 @@ prerequisites for cutover.
   changes in this evidence PR.
 
 ## Owner decision
+
+Recorded owner scope input (16 Dec 2026):
+- OD-13 first incremental slice: T2+T3 mapping decisions recorded in
+  [true-cost-status-and-amount-mapping.md](../true-cost-status-and-amount-mapping.md)
+  (legacy draft/verified/published status mapping; core Rejected is core-only;
+  exact NUMERIC(12,2) USD → integer UsdCents mapping with precision/overflow
+  rejection for owner review; legacy float analytics remain G3/T6 reporting
+  scope). T1/T4/T5/T6 remain pending/owner-deferred.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>
