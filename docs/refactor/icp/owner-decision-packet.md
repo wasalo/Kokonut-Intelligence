@@ -301,6 +301,33 @@ pending**. Blocking gap registers remain in each linked document.
   `tests/fixtures/icp/true_cost_crosswalk.json`,
   `tests/test_icp_true_cost_crosswalk.py`.
 
+### OD-14 — Traceability field, lifecycle and consumer parity (G1–G4)
+
+- **Status:** pending — owner/domain field, lifecycle, consumer and reporting decision required.
+- **Affected domain:** Traceability (and reporting/export/certificate/chain consumers).
+- **Observed crosswalk:** `tests/fixtures/icp/traceability_crosswalk.json`
+  accounts for every `produce_batch`, `chain_of_custody`,
+  `quality_inspection`, `certification_verify` and `provenance_event` column
+  and every core `Batch`, `Custody`, `Quality`, `Certificate` and
+  `ProvenanceLink` field, plus secondary `certification_type`, `quality_grade`
+  and `food_safety_record` tables, legacy views and status vocabularies.
+- **Observed gaps:** legacy UUID-to-key, actor names/types vs Principal,
+  closed unit/quantity conversion, origin GPS/farm/organic/grade/expiry/notes/
+  metadata/source lineage, quality scores/corrective action, certificate
+  type/scope/verification/chain/document fields, provenance actor/GPS/data/
+  immutable/chain fields and legacy evidence URLs need owner decisions.
+  Legacy batch/custody/quality/certificate/provenance status/review lifecycles
+  have no core representation; core events are append-only. Core has no
+  certification/quality-grade reference or food-safety record; legacy
+  reporting/export/certificate/analytics/chain consumers remain scope items.
+- **Needed input:** decide field/vocabulary/lifecycle mappings or deferrals,
+  secondary reference/food-safety table scope, reporting/export/certificate/
+  chain consumer disposition and Gateway/workflow role cutover; no new schema,
+  chain call, media evidence or report model is invented here.
+- **References:** [traceability.md](retirement/traceability.md) G1–G4,
+  `tests/fixtures/icp/traceability_crosswalk.json`,
+  `tests/test_icp_traceability_crosswalk.py`.
+
 ## 4. Owner response record
 
 The owner records responses here (or in a linked owner-authored record)
@@ -322,6 +349,7 @@ without an agent filling them:
 | OD-11 | pending | — | — |
 | OD-12 | pending | — | — |
 | OD-13 | pending | — | — |
+| OD-14 | pending | — | — |
 
 ## 5. Non-claims
 
