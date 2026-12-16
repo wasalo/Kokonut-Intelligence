@@ -45,7 +45,7 @@
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
 | Field and record shape | partial | Core `FarmActivity` covers activity key/type/date/status, location, optional plot/crop cycle, description, evidence refs, source record/version, actors/timestamps; `farm_operations.rs`; field/relationship crosswalk in `tests/fixtures/icp/farm_operations_crosswalk.json` | G1: owner decision OD-06 (16 Dec 2026) selected adding `labor_hours`, `labor_cost`, `materials_used`, `notes`, `duration_minutes`, `activity_end_date`, `farm_id`, `farm_task_id`, multi-plot `farm_activity_plot` links and responsible staff; outputs/reported metrics, `source_raw`/use-gate, `updated_by`, `submitted_at` and other unlisted fields deferred; implementation pending |
-| Lifecycle transitions | partial | Core Draft/Submitted/Verified/Published/Rejected, rework, close exception; tests cover transitions, replays, upgrade persistence; legacy `383`/`384` guards; draft-edit/operator-event crosswalk | G2: owner decision OD-06 (16 Dec 2026) adds draft-edit for current core `FarmActivity` fields (`activity_type`, `activity_date`, `description`, `evidence_refs`, `plot_id`, `crop_cycle_id`) while Draft-only with reason/idempotency/audit and submitter/reviewer separation preserved; implementation pending |
+| Lifecycle transitions | covered | Core Draft/Submitted/Verified/Published/Rejected, rework, close exception; Draft-only `edit_farm_activity` for current core `FarmActivity` fields (`activity_type`, `activity_date`, `description`, `evidence_refs`, `plot_id`, `crop_cycle_id`) with required reason, replay/conflict receipt, plot scope check and `draft_edited` audit action; tests cover transitions, draft edits, replays, upgrade persistence; legacy `383`/`384` guards; draft-edit/operator-event crosswalk | — (G2 closed for current core fields; selected additional legacy fields remain G1 and are not draft-editable until separately implemented) |
 | Permissions and human gates | partial | Core authoring uses ManageRegistry (owner) and independent review uses ReviewEvidence; registered agents rejected; tests cover owner/member/self-review/cross-tenant denial; role crosswalk records legacy per-action scopes | G3: owner decision OD-06 (16 Dec 2026) maps legacy role scopes/templates to existing ICP owner/member capabilities; mapping recorded in [farm-role-capability-mapping.md](../farm-role-capability-mapping.md); legacy Gateway routes/roles remain under rollback until owner cutover |
 | Evidence and consent | partial | Core carries bounded `evidence_refs` and source record/version; tests cover evidence refs; use-gate crosswalk records legacy eligibility predicate | G4: legacy use-gate/consent eligibility (`386_farm_activity_consent_use_gate.sql`, `farm_activity_source_eligible_for_use`) remains unselected/deferred under OD-06 (not part of selected field subset); owner disposition pending |
 | Replay, idempotency, conflict | covered | Core create/transition receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
@@ -101,7 +101,7 @@ actual cutover.
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
 | G1: Legacy field/relationship parity (`farm_id`, `farm_task_id`, multi-plot links, responsible staff, outputs/reported metrics, `source_raw`, consent/use-gate fields) not mapped to core `FarmActivity` | yes | partially-decided | Owner OD-06 selected labor/time/notes + relationship/staff subset; outputs/reported metrics/`source_raw`/use-gate and unlisted fields deferred; implementation pending |
-| G2: Legacy draft edit events and Gateway draft PATCH route have no ICP edit-draft method/event evidence | yes | decided-implementation-pending | Owner OD-06 selected draft-edit for current core fields with Draft-only guard, reason/idempotency/audit and submitter/reviewer separation |
+| G2: Legacy draft edit events and Gateway draft PATCH route have no ICP edit-draft method/event evidence | no | closed | Implemented `edit_farm_activity` for owner-selected current core fields (Draft-only, required reason, replay/conflict receipt, plot scope check, `draft_edited` audit event, creator/submitter/reviewer separation preserved); kernel `edit_draft` + PocketIC tests; no additional selected fields added yet |
 | G3: Legacy per-operator action grants/role templates and Gateway route policy consumer cutover not mapped to ICP capabilities | yes | mapped-owner-decision-recorded | Owner OD-06 mapping recorded in [farm-role-capability-mapping.md](../farm-role-capability-mapping.md); no new per-action templates; Gateway routes/legacy roles remain until owner cutover |
 | G4: Legacy use-gate/consent eligibility is not represented in core `FarmActivity` | yes | open | Unselected/deferred under OD-06; owner disposition pending |
 | G5: Reporting/export CSV, summary report, and analytics consumer parity not mapped to ICP export manifests | yes | open | Pending owner reporting/export scope and consumer parity PR (OD-04) |
@@ -121,15 +121,15 @@ actual cutover.
   secondary plot/staff/output/reported-metric/workflow/operator-event tables,
   draft-edit/use-gate/role source facts, status vocabularies and boundary
   notes; owner decision OD-06.
-- Artifact budget: 4096 KiB unchanged; current core manifest 4085.0 KiB
-  (11.0 KiB headroom) from the provider extraction acceptance ledger; refresh
-  at the merged domain head.
+- Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
+  artifact 4057.8 KiB (38.2 KiB headroom at this PR head after shared
+  capability guard refactor); refresh at the merged domain head.
 - Browser/role evidence: rendered role/action tests in
   `FarmOperationsScreen.test.tsx`; anonymous route captures do not include the
   signed-in owner/member workflow. Orca signed-in gate remains open (G6).
-- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
-  core methods) and `npm run generate:icp-bindings` diff gate; no new Candid
-  method in this evidence PR.
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
+  (187 core methods) and `npm run generate:icp-bindings` diff gate; this PR
+  adds `edit_farm_activity` and regenerated TS bindings/client wrapper.
 
 ## Owner decision
 
