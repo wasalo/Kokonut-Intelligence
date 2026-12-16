@@ -12772,6 +12772,7 @@ fn dispatcher_claim_lease_expiry_reclaim_and_stale_token() {
     .expect("matching dispatcher completes");
     assert_eq!(delivered.status, OutboxStatus::Delivered);
     assert_eq!(delivered.lease, None);
+    assert!(delivered.delivered_at_ns.is_some());
 }
 
 #[test]

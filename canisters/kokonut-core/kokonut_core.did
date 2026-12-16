@@ -1071,6 +1071,7 @@ type OutboxEvent = record {
   poisoned : bool;
   created_at_ns : nat64;
   updated_at_ns : nat64;
+  delivered_at_ns : opt nat64;
 };
 type WorkflowRun = record {
   run_id : text;

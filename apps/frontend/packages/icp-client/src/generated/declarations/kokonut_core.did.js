@@ -305,6 +305,7 @@ export const idlFactory = ({ IDL }) => {
     'created_at_ns' : IDL.Nat64,
     'schema_version' : IDL.Nat16,
     'poisoned' : IDL.Bool,
+    'delivered_at_ns' : IDL.Opt(IDL.Nat64),
     'retry_policy' : RetryPolicy,
     'event_id' : IDL.Text,
     'payload_digest' : IDL.Text,

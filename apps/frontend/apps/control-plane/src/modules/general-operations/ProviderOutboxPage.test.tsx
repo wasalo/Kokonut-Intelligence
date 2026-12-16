@@ -145,6 +145,7 @@ function outbox(status: "Leased" | "DeadLettered" | "Delivered"): OutboxEvent {
     poisoned: status === "DeadLettered",
     created_at_ns: 1n,
     updated_at_ns: 2n,
+  delivered_at_ns: [],
   };
 }
 
