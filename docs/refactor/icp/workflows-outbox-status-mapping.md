@@ -1,0 +1,63 @@
+# Workflows + outbox status mapping (OD-12 W2)
+
+**Status:** owner-selected W2 mapping recorded 16 Dec 2026 (paired with the
+focused W1 `delivered_at_ns` increment). **No scheduler/outbox schema,
+payload, worker/operator identity, sink, provider or live-delivery change is
+implemented by this document; Workflows + providers remains evidence-collection
+/ owner decision pending.**
+
+Source basis: [workflows-providers.md](retirement/workflows-providers.md),
+[incremental-scope-workflows-outbox.md](incremental-scope-workflows-outbox.md),
+`tests/fixtures/icp/workflows_outbox_crosswalk.json`,
+`schemas/postgres/` scheduler/outbox migrations,
+`rust/crates/kokonut-workflow/src/lib.rs`, and the core workflow/outbox methods.
+
+## Legacy outbox status → core `OutboxStatus`
+
+Applies to legacy `clickhouse_outbox.status` and `notification_outbox.status`:
+`pending`, `processing`, `retryable`, `succeeded`, `dead_letter`, `resolved`,
+`discarded`.
+
+| Legacy status | Core `OutboxStatus` | Notes |
+|---|---|---|
+| `pending` | `Pending` | Due/eligible time maps to core `due_at_ns`; attempts/lease fields remain existing core semantics. |
+| `processing` | `Leased` | An active processor claim maps to a bounded core `Lease`; no external worker identity is created. |
+| `retryable` | `RetryScheduled` | Core fixed retry policy/backoff and due time apply; legacy per-row retry settings are not silently copied. |
+| `succeeded` | `Delivered` | Terminal delivered state; W1 `delivered_at_ns` is set only on this transition. |
+| `dead_letter` | `DeadLettered` | Terminal dead-letter state; poisoned/human disposition remain existing core flags/transitions. |
+| `discarded` | `Discarded` | Terminal discarded state; terminal reason captured on core event/audit as applicable. |
+| `resolved` | `Discarded` with reason | Owner decision 16 Dec 2026: no new core `OutboxStatus` variant. Reason is recorded in `OutboxEvent.terminal_reason`; prior state/operator audit remains in legacy history until consumer cutover. |
+
+- Core authority remains caller-derived owner/member workflow governance
+  capability; no standalone external worker identity/role model is added.
+- Legacy arbitrary JSON `columns`/`rows`/`payload`, target tables/channels,
+  destination keys, credentials and live sink/provider effects remain outside
+  the core outbox target (W4/W5/W6 deferred).
+- No automatic migration of existing legacy rows is implied; this is mapping
+  evidence, not a data migration or public parity claim.
+
+## Legacy task-run status disposition
+
+Legacy `task_run` statuses are `running`, `completed`, `failed`, `timeout`,
+`cancelled`, and `scheduled_task.last_status` is unconstrained. Core
+`WorkflowRun` reuses `OutboxStatus` with `terminal_outcome` for bounded run
+state. These legacy task-run statuses are **not** silently mapped to core
+outbox states in W2; exact `WorkflowRun` status/`terminal_outcome` mapping
+remains pending owner confirmation under W3/W4 (no code or import mapping is
+claimed for them).
+
+## W1 `delivered_at_ns` contract (paired increment)
+
+- Add optional `delivered_at_ns: Option<u64>` to `OutboxEvent`, set to the
+  transition timestamp only when `mark_delivered` moves an event to
+  `Delivered`; preserve it on exact replay and clear/reset behavior follows
+  existing replay/discard transitions (no invented timestamp semantics).
+- Candid metadata/bindings, replay/conflict and upgrade tests are updated in
+  the focused W1 PR; no arbitrary payload/sink/credential fields are added.
+
+## Non-claims
+
+No live provider/sink, ClickHouse/notification worker migration, scheduler
+fields (W4), worker identity model (W5), observability (W6), legacy deletion,
+domain retirement, cutover or production acceptance is claimed or approved by
+this mapping.
