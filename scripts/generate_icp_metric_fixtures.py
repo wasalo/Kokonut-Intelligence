@@ -28,8 +28,14 @@ if str(ROOT) not in sys.path:
 from services.metrics.calculators.first_time_through_yield import (  # noqa: E402
     compute_first_time_through_yield,
 )
+from services.metrics.calculators.governed_lead_time import (  # noqa: E402
+    compute_governed_lead_time,
+)
 from services.metrics.calculators.loss_rate_pct import (  # noqa: E402
     compute_loss_rate_pct,
+)
+from services.metrics.calculators.rework_rate import (  # noqa: E402
+    compute_rework_rate,
 )
 
 DEFAULT_OUT = ROOT / "tests" / "fixtures" / "icp_metrics" / "cases.json"
@@ -73,11 +79,21 @@ def scaled_ratio(numerator: int, denominator: int) -> int:
     return int(value)
 
 
-def legacy_scaled(value: float | None) -> int | None:
+def scaled_lead_time(total_elapsed_seconds: int, published_count: int) -> int:
+    value = (
+        Decimal(total_elapsed_seconds)
+        * SCALE_FACTOR
+        / (Decimal(86_400) * Decimal(published_count))
+    ).quantize(Decimal("1"), rounding=ROUND_HALF_EVEN)
+    return int(value)
+
+
+def legacy_scaled(value: float | None, scale: int = 2) -> int | None:
     if value is None:
         return None
+    factor = Decimal(10) ** scale
     return int(
-        (Decimal(str(value)) * Decimal(100)).quantize(
+        (Decimal(str(value)) * factor).quantize(
             Decimal("1"), rounding=ROUND_HALF_EVEN
         )
     )
@@ -190,6 +206,120 @@ def first_time_through_case(
     }
 
 
+
+def governed_lead_time_case(
+    name: str,
+    published_count: int,
+    total_elapsed_seconds: int,
+    entity_ids: list[str],
+) -> dict[str, Any]:
+    records = source_records("lifecycle_entity", entity_ids)
+    avg_days = (
+        None
+        if published_count == 0
+        else total_elapsed_seconds / 86_400.0 / published_count
+    )
+    legacy = compute_governed_lead_time(
+        FakeConnection(
+            {
+                "avg_lead_days": avg_days,
+                "n": published_count,
+            }
+        ),
+        "location-1",
+    )["value"]
+    canonical = {
+        "formula": "governed_lead_time_days",
+        "formula_version": 1,
+        "metric_key": "governed_lead_time_days",
+        "scale": 4,
+        "unit": "days",
+        "input": {
+            "published_count": str(published_count),
+            "total_elapsed_seconds": str(total_elapsed_seconds),
+        },
+        "source_records": records,
+    }
+    return {
+        "name": name,
+        "metric_key": "governed_lead_time_days",
+        "formula_version": 1,
+        "scale": 4,
+        "input": {
+            "payload": {
+                "GovernedLeadTime": {
+                    "published_count": published_count,
+                    "total_elapsed_seconds": total_elapsed_seconds,
+                }
+            },
+            "source_records": records,
+        },
+        "canonical": canonical,
+        "input_digest": input_digest(canonical),
+        "expected_scaled": (
+            None
+            if published_count == 0
+            else scaled_lead_time(total_elapsed_seconds, published_count)
+        ),
+        "legacy_scaled": legacy_scaled(legacy, scale=4),
+    }
+
+
+def rework_rate_case(
+    name: str,
+    published: int,
+    published_with_rejection: int,
+    entity_ids: list[str],
+) -> dict[str, Any]:
+    records = source_records("lifecycle_entity", entity_ids)
+    legacy = compute_rework_rate(
+        FakeConnection(
+            {
+                "total": published,
+                "reworked": published_with_rejection,
+                "source_ids": [],
+                "reworked_source_ids": [],
+            }
+        ),
+        "location-1",
+    )["value"]
+    canonical = {
+        "formula": "rework_rate_pct",
+        "formula_version": 1,
+        "metric_key": "rework_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+            "published": str(published),
+            "published_with_rejection": str(published_with_rejection),
+        },
+        "source_records": records,
+    }
+    return {
+        "name": name,
+        "metric_key": "rework_rate_pct",
+        "formula_version": 1,
+        "scale": 2,
+        "input": {
+            "payload": {
+                "ReworkRate": {
+                    "published": published,
+                    "published_with_rejection": published_with_rejection,
+                }
+            },
+            "source_records": records,
+        },
+        "canonical": canonical,
+        "input_digest": input_digest(canonical),
+        "expected_scaled": (
+            None
+            if published == 0
+            else scaled_ratio(published_with_rejection, published)
+        ),
+        "legacy_scaled": legacy_scaled(legacy),
+    }
+
+
 def build_fixtures() -> dict[str, Any]:
     return {
         "_source": (
@@ -197,6 +327,7 @@ def build_fixtures() -> dict[str, Any]:
             "the existing Python calculators, never from the Rust kernel"
         ),
         "scale": 2,
+        "scales": {"percent": 2, "days": 4},
         "rounding": "half-even",
         "cases": [
             loss_case("loss_basic", [(1_000, 100), (500, 0)], ["harvest-1", "harvest-2"]),
@@ -220,6 +351,28 @@ def build_fixtures() -> dict[str, Any]:
             first_time_through_case("fty_half_even_up", 32, 3, []),
             first_time_through_case("fty_all_first_time", 5, 5, []),
             first_time_through_case("fty_repeating", 3, 1, []),
+            governed_lead_time_case(
+                "lead_time_basic",
+                2,
+                172_800,
+                ["entity-1", "entity-2"],
+            ),
+            governed_lead_time_case("lead_time_zero_denominator", 0, 0, []),
+            governed_lead_time_case("lead_time_zero_elapsed", 2, 0, []),
+            governed_lead_time_case("lead_time_half_even_down", 1, 2_700, []),
+            governed_lead_time_case("lead_time_half_even_up", 1, 8_100, []),
+            governed_lead_time_case("lead_time_repeating", 3, 100_000, []),
+            rework_rate_case(
+                "rework_basic",
+                10,
+                3,
+                ["entity-1", "entity-2"],
+            ),
+            rework_rate_case("rework_zero_denominator", 0, 0, []),
+            rework_rate_case("rework_half_even_down", 32, 1, []),
+            rework_rate_case("rework_half_even_up", 32, 3, []),
+            rework_rate_case("rework_all_reworked", 5, 5, []),
+            rework_rate_case("rework_repeating", 3, 1, []),
         ],
     }
 

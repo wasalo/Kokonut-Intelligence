@@ -1,6 +1,10 @@
 {
   "_source": "scripts/generate_icp_metric_fixtures.py — expected values come from the existing Python calculators, never from the Rust kernel",
   "scale": 2,
+  "scales": {
+    "percent": 2,
+    "days": 4
+  },
   "rounding": "half-even",
   "cases": [
     {
@@ -402,6 +406,402 @@
         "source_records": []
       },
       "input_digest": "50c247bb473656f918179347916cb310c5a69facf2db9590a8dba5d6c2b37428",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
+    },
+    {
+      "name": "lead_time_basic",
+      "metric_key": "governed_lead_time_days",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "GovernedLeadTime": {
+            "published_count": 2,
+            "total_elapsed_seconds": 172800
+          }
+        },
+        "source_records": [
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-1"
+          },
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "governed_lead_time_days",
+        "formula_version": 1,
+        "metric_key": "governed_lead_time_days",
+        "scale": 4,
+        "unit": "days",
+        "input": {
+          "published_count": "2",
+          "total_elapsed_seconds": "172800"
+        },
+        "source_records": [
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-1"
+          },
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-2"
+          }
+        ]
+      },
+      "input_digest": "3ad1f24ace57db471dcb796adf0ecde37caea39c3c2faa1f4f411ed76621754e",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "lead_time_zero_denominator",
+      "metric_key": "governed_lead_time_days",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "GovernedLeadTime": {
+            "published_count": 0,
+            "total_elapsed_seconds": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "governed_lead_time_days",
+        "formula_version": 1,
+        "metric_key": "governed_lead_time_days",
+        "scale": 4,
+        "unit": "days",
+        "input": {
+          "published_count": "0",
+          "total_elapsed_seconds": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "6bb2a1ceb16cc9117b20d26bae48c505d77a04ca4e39682cf9685b37c83c8061",
+      "expected_scaled": null,
+      "legacy_scaled": null
+    },
+    {
+      "name": "lead_time_zero_elapsed",
+      "metric_key": "governed_lead_time_days",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "GovernedLeadTime": {
+            "published_count": 2,
+            "total_elapsed_seconds": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "governed_lead_time_days",
+        "formula_version": 1,
+        "metric_key": "governed_lead_time_days",
+        "scale": 4,
+        "unit": "days",
+        "input": {
+          "published_count": "2",
+          "total_elapsed_seconds": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "21ad59f46237350c7538af98b0747db6bb0f592c4359e6bd572d5cf4f50936f6",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "lead_time_half_even_down",
+      "metric_key": "governed_lead_time_days",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "GovernedLeadTime": {
+            "published_count": 1,
+            "total_elapsed_seconds": 2700
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "governed_lead_time_days",
+        "formula_version": 1,
+        "metric_key": "governed_lead_time_days",
+        "scale": 4,
+        "unit": "days",
+        "input": {
+          "published_count": "1",
+          "total_elapsed_seconds": "2700"
+        },
+        "source_records": []
+      },
+      "input_digest": "9332902d9a52de66fdf1c98b0d1947d9f9033287608d4966576ba8e96ffad5b2",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "lead_time_half_even_up",
+      "metric_key": "governed_lead_time_days",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "GovernedLeadTime": {
+            "published_count": 1,
+            "total_elapsed_seconds": 8100
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "governed_lead_time_days",
+        "formula_version": 1,
+        "metric_key": "governed_lead_time_days",
+        "scale": 4,
+        "unit": "days",
+        "input": {
+          "published_count": "1",
+          "total_elapsed_seconds": "8100"
+        },
+        "source_records": []
+      },
+      "input_digest": "ec45ebeff25b2ea4561b45eadfe96fcee98378f9ba4a604bfb226c7e431a7717",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "lead_time_repeating",
+      "metric_key": "governed_lead_time_days",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "GovernedLeadTime": {
+            "published_count": 3,
+            "total_elapsed_seconds": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "governed_lead_time_days",
+        "formula_version": 1,
+        "metric_key": "governed_lead_time_days",
+        "scale": 4,
+        "unit": "days",
+        "input": {
+          "published_count": "3",
+          "total_elapsed_seconds": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "4f72ef9ff78fcfa13fcf9ec480dae5cf4d09dba9692cf8b8e3f23171340f3a36",
+      "expected_scaled": 3858,
+      "legacy_scaled": 3858
+    },
+    {
+      "name": "rework_basic",
+      "metric_key": "rework_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ReworkRate": {
+            "published": 10,
+            "published_with_rejection": 3
+          }
+        },
+        "source_records": [
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-1"
+          },
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "rework_rate_pct",
+        "formula_version": 1,
+        "metric_key": "rework_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "10",
+          "published_with_rejection": "3"
+        },
+        "source_records": [
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-1"
+          },
+          {
+            "kind": "lifecycle_entity",
+            "id": "entity-2"
+          }
+        ]
+      },
+      "input_digest": "bd0534bac9893f48720d7bba4a2d861157a56e15d674e839e3a81bd3dc6cdd0d",
+      "expected_scaled": 3000,
+      "legacy_scaled": 3000
+    },
+    {
+      "name": "rework_zero_denominator",
+      "metric_key": "rework_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ReworkRate": {
+            "published": 0,
+            "published_with_rejection": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "rework_rate_pct",
+        "formula_version": 1,
+        "metric_key": "rework_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "0",
+          "published_with_rejection": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "090f3b8b90b37cca23fb0e74b805a0b13a7e0d4fb4a4342bcfc07b3dd5ff0c2a",
+      "expected_scaled": null,
+      "legacy_scaled": null
+    },
+    {
+      "name": "rework_half_even_down",
+      "metric_key": "rework_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ReworkRate": {
+            "published": 32,
+            "published_with_rejection": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "rework_rate_pct",
+        "formula_version": 1,
+        "metric_key": "rework_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "32",
+          "published_with_rejection": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "47b5ae9b86808e01f6fd437efbebadf8fbb90796e4a78108981ac208bcb7b0e4",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "rework_half_even_up",
+      "metric_key": "rework_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ReworkRate": {
+            "published": 32,
+            "published_with_rejection": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "rework_rate_pct",
+        "formula_version": 1,
+        "metric_key": "rework_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "32",
+          "published_with_rejection": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "d8ff1ecb5692f43f3fef5256380051075d0fa244e61c97f13025e74e327f397c",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "rework_all_reworked",
+      "metric_key": "rework_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ReworkRate": {
+            "published": 5,
+            "published_with_rejection": 5
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "rework_rate_pct",
+        "formula_version": 1,
+        "metric_key": "rework_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "5",
+          "published_with_rejection": "5"
+        },
+        "source_records": []
+      },
+      "input_digest": "e08f073dcde92ef2a63c0530be14e9eff0b3d8601b69097aeddb0816792546c6",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "rework_repeating",
+      "metric_key": "rework_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ReworkRate": {
+            "published": 3,
+            "published_with_rejection": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "rework_rate_pct",
+        "formula_version": 1,
+        "metric_key": "rework_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published": "3",
+          "published_with_rejection": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "4fa963398c3c7c70a2705e9c6acc5275a917a0c24b1506586776e709de31e0fa",
       "expected_scaled": 3333,
       "legacy_scaled": 3333
     }

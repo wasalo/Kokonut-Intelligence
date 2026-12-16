@@ -472,8 +472,10 @@ type StorageState = record {
   migrated_through_sequence : opt nat64;
 };
 
-type MetricUnit = variant { Percent };
-type FormulaId = variant { LossRatePct; FirstTimeThroughYieldPct };
+type MetricUnit = variant { Percent; TonnesPerHectare; Days };
+type FormulaId = variant {
+  LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct
+};
 
 type MetricDefinition = record {
   metric_key : text;
@@ -500,9 +502,27 @@ type FirstTimeThroughYieldInput = record {
   published_without_rejection : nat64;
 };
 
+type SoilCarbonDeltaInput = record {
+  baseline_scaled : int64;
+  after_scaled : int64;
+};
+
+type GovernedLeadTimeInput = record {
+  published_count : nat64;
+  total_elapsed_seconds : nat64;
+};
+
+type ReworkRateInput = record {
+  published : nat64;
+  published_with_rejection : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
+  SoilCarbonDelta : SoilCarbonDeltaInput;
+  GovernedLeadTime : GovernedLeadTimeInput;
+  ReworkRate : ReworkRateInput;
 };
 
 type MetricInput = record {

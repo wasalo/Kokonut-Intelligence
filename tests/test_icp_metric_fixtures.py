@@ -27,6 +27,12 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "fty_zero_denominator",
         "fty_half_even_down",
         "fty_half_even_up",
+        "lead_time_zero_denominator",
+        "lead_time_half_even_down",
+        "lead_time_half_even_up",
+        "rework_zero_denominator",
+        "rework_half_even_down",
+        "rework_half_even_up",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

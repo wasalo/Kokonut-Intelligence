@@ -123,13 +123,16 @@ function toInputRecord(input: MetricInput): MetricInputRecord {
       sourceRecords,
     };
   }
-  return {
-    kind: "first_time_through_yield",
-    published: input.payload.FirstTimeThroughYield.published,
-    publishedWithoutRejection:
-      input.payload.FirstTimeThroughYield.published_without_rejection,
-    sourceRecords,
-  };
+  if ("FirstTimeThroughYield" in input.payload) {
+    return {
+      kind: "first_time_through_yield",
+      published: input.payload.FirstTimeThroughYield.published,
+      publishedWithoutRejection:
+        input.payload.FirstTimeThroughYield.published_without_rejection,
+      sourceRecords,
+    };
+  }
+  throw new Error("Unsupported metric input payload.");
 }
 
 function toCandidInput(input: MetricInputRecord): MetricInput {
