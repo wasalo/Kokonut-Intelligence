@@ -1127,6 +1127,7 @@ export interface OutboxEvent {
   'created_at_ns' : bigint,
   'schema_version' : number,
   'poisoned' : boolean,
+  'delivered_at_ns' : [] | [bigint],
   'retry_policy' : RetryPolicy,
   'event_id' : string,
   'payload_digest' : string,

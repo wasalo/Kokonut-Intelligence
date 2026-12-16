@@ -66,7 +66,7 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Durable schedules/outbox and leases | covered | Core schedule/outbox methods, timer recovery/missed-work sweep, claim/lease/deliver/fail/poison/requires-human/reclaim/replay/discard tests, atomic approved-proposal outbox intent, paging/cross-tenant/upgrade tests in `upgrade_persistence.rs`; field/status crosswalk in `tests/fixtures/icp/workflows_outbox_crosswalk.json` | G1: legacy scheduler/job graph/run-window/ownership and ClickHouse/notification outbox schemas/workers are crosswalked field by field; unmapped/conversion/worker-identity/status/retry/audit items require owner decision OD-12 |
+| Durable schedules/outbox and leases | covered | Core schedule/outbox methods, timer recovery/missed-work sweep, claim/lease/deliver/fail/poison/requires-human/reclaim/replay/discard tests, atomic approved-proposal outbox intent, paging/cross-tenant/upgrade tests in `upgrade_persistence.rs`; field/status crosswalk in `tests/fixtures/icp/workflows_outbox_crosswalk.json`; W1 `OutboxEvent.delivered_at_ns` set only on Delivered and preserved on exact replay; W2 legacy outbox status mapping recorded in [workflows outbox status mapping](../workflows-outbox-status-mapping.md) | G1: scheduler/task-run fields, worker identity/role mapping, observability and sink/provider adapters remain owner-deferred (W4–W6); W2 maps legacy outbox statuses including `resolved → Discarded` with reason; task-run status mapping remains owner-confirmation pending |
 | Retry, dead-letter, replay, idempotency, conflict | covered | Core bounded retry/dead-letter/replay/discard/requires-human transitions and replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Typed provider adapters and human disposition | partial | `kokonut-workflow` provider/provider_sandbox typed allowlist/request/response/retry rules; separate `kokonut_provider` configs/requests/deterministic sandbox receipts/independent disposition/reconciliation/audit/paging/upgrade tests | G2: legacy provider adapters (`services/core/providers.py`, ingestion/notification/remote-sensing/export workers) are not mapped to provider canister records or an owner-approved live adapter; live provider remains a separate owner gate |
 | Provider/outbox client workflow | covered | Control Plane `/ops/providers` exposes provider configs, deterministic sandbox requests/receipts, independent human disposition, and core outbox read/claim/deliver/fail/poison/requires-human/reclaim/discard/replay/dispatch actions; typed client wrapper + `providerOutboxData.test.ts` and rendered `ProviderOutboxPage.test.tsx` cover role boundaries, self-review denial, and sandbox-only labels | — |
@@ -123,7 +123,7 @@ window remain prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy scheduler/job graph/run windows/ownership and ClickHouse/notification outbox schemas/workers not mapped field-by-field to core workflow/outbox records | yes | open | Crosswalk fixture records every legacy column/core field and secondary table; remaining mapping/status/retry/worker/audit decisions in OD-12 |
+| G1: Legacy scheduler/job graph/run windows/ownership and ClickHouse/notification outbox schemas/workers not mapped field-by-field to core workflow/outbox records | yes | partially-decided | OD-12 W2 outbox status mapping recorded (including `resolved → Discarded` with reason) and W1 `delivered_at_ns` implemented; scheduler/task-run fields (W4), worker identity (W5), observability (W6) and sink/provider adapters remain deferred/owner-gated |
 | G2: Legacy provider adapters and credential/config references not mapped to `kokonut_provider`; live provider remains owner-gated | yes | open | Owner live-provider decision; no arbitrary URL/credential or invented adapter |
 | G3: No Control Plane provider/outbox reconciliation workflow route or browser evidence (typed client wrapper only) | no | closed | Closed by `/ops/providers` route (`ProviderOutboxPage.tsx`, `providerOutboxData.ts`) with rendered/data tests; signed-in browser capture remains G6 |
 | G4: Legacy Gateway scheduler/outbox operator scopes and worker identities need capability/consumer cutover mapping | yes | open | Crosswalk fixture records no standalone external worker identity model; owner mapping/cutover decision OD-12 |
@@ -146,23 +146,29 @@ window remain prerequisites for cutover.
 - Crosswalk fixture: `tests/fixtures/icp/workflows_outbox_crosswalk.json`
   accounts for every primary legacy column/core workflow field, secondary
   tables, status vocabularies and boundary notes; owner decision OD-12.
-- Artifact budget: 4096 KiB unchanged; provider 856.0 KiB, core 4088.7 KiB
-  (7.3 KiB headroom at #266); no canister change in this UI gap-fix PR.
+- W1/W2 evidence: `OutboxEvent.delivered_at_ns` tests in
+  `rust/crates/kokonut-workflow/src/lib.rs` and
+  `upgrade_persistence.rs`; mapping recorded in
+  [workflows outbox status mapping](../workflows-outbox-status-mapping.md).
+- Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
+  artifact 4067.5 KiB (28.5 KiB headroom at this PR head after shared auth
+  guard and flow-metric merge).
 - Browser/role evidence: `/ops/providers` rendered boundaries/config/request/
   disposition/outbox/dispatch states in `ProviderOutboxPage.test.tsx` and typed
   client behavior in `providerOutboxData.test.ts`; signed-in Orca capture open
   (G6).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for
-  core/provider and `npm run generate:icp-bindings` diff gate; no Candid method
-  changes in this evidence PR.
+  core/provider and `npm run generate:icp-bindings` diff gate; this PR adds the
+  `OutboxEvent.delivered_at_ns` Candid field and regenerated bindings.
 
 ## Owner decision
 
 Recorded owner scope input (16 Dec 2026):
-- OD-12 first incremental slice W2+W1: record legacy outbox status mapping
-  (`resolved` → `Discarded` with reason, no new core status) in
-  [workflows outbox status mapping](../workflows-outbox-status-mapping.md) and
-  add W1 `delivered_at_ns` in a focused PR; task-run/scheduler fields, worker
-  identity, observability and reporting remain deferred.
+- OD-12 first incremental slice W2+W1: legacy outbox status mapping
+  (`resolved` → `Discarded` with reason, no new core status) recorded in
+  [workflows outbox status mapping](../workflows-outbox-status-mapping.md); W1
+  `delivered_at_ns` implemented on `OutboxEvent` (set on Delivered, cleared on
+  replay); task-run/scheduler fields, worker identity, observability and
+  reporting remain deferred.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

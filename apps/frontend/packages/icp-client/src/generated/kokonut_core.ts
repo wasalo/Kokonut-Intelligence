@@ -1019,6 +1019,7 @@ export interface OutboxEvent {
     created_at_ns: bigint;
     schema_version: number;
     poisoned: boolean;
+    delivered_at_ns?: bigint;
     retry_policy: RetryPolicy;
     event_id: string;
     payload_digest: string;
@@ -5879,6 +5880,7 @@ function from_candid_record_n68(value: {
     created_at_ns: bigint;
     schema_version: number;
     poisoned: boolean;
+    delivered_at_ns: [] | [bigint];
     retry_policy: _RetryPolicy;
     event_id: string;
     payload_digest: string;
@@ -5896,6 +5898,7 @@ function from_candid_record_n68(value: {
     created_at_ns: bigint;
     schema_version: number;
     poisoned: boolean;
+    delivered_at_ns?: bigint;
     retry_policy: RetryPolicy;
     event_id: string;
     payload_digest: string;
@@ -5914,6 +5917,7 @@ function from_candid_record_n68(value: {
         created_at_ns: value.created_at_ns,
         schema_version: value.schema_version,
         poisoned: value.poisoned,
+        delivered_at_ns: record_opt_to_undefined(from_candid_opt_n15(value.delivered_at_ns)),
         retry_policy: value.retry_policy,
         event_id: value.event_id,
         payload_digest: value.payload_digest,

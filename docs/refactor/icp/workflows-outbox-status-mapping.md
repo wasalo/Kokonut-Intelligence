@@ -1,10 +1,10 @@
 # Workflows + outbox status mapping (OD-12 W2)
 
-**Status:** owner-selected W2 mapping recorded 16 Dec 2026 (paired with the
-focused W1 `delivered_at_ns` increment). **No scheduler/outbox schema,
-payload, worker/operator identity, sink, provider or live-delivery change is
-implemented by this document; Workflows + providers remains evidence-collection
-/ owner decision pending.**
+**Status:** owner-selected W2 mapping recorded 16 Dec 2026 and paired with
+the focused W1 `delivered_at_ns` increment (implemented on `OutboxEvent`).
+**No scheduler/payload/worker/operator identity/sink/provider or live-delivery
+change is implemented by this document; Workflows + providers remains
+evidence-collection / owner decision pending.**
 
 Source basis: [workflows-providers.md](retirement/workflows-providers.md),
 [incremental-scope-workflows-outbox.md](incremental-scope-workflows-outbox.md),
@@ -48,12 +48,15 @@ claimed for them).
 
 ## W1 `delivered_at_ns` contract (paired increment)
 
-- Add optional `delivered_at_ns: Option<u64>` to `OutboxEvent`, set to the
+- Added optional `delivered_at_ns: Option<u64>` to `OutboxEvent`, set to the
   transition timestamp only when `mark_delivered` moves an event to
-  `Delivered`; preserve it on exact replay and clear/reset behavior follows
-  existing replay/discard transitions (no invented timestamp semantics).
-- Candid metadata/bindings, replay/conflict and upgrade tests are updated in
-  the focused W1 PR; no arbitrary payload/sink/credential fields are added.
+  `Delivered`; preserved on exact replay; cleared by `replay` (only
+  DeadLettered/Discarded replay, never created from Delivered); `discard` only
+  accepts DeadLettered so delivered timestamp cannot originate there. Legacy
+  stored events without the field decode as `None` via serde default.
+- Candid metadata/bindings, workflow unit test, replay/conflict/upgrade test
+  assertions and crosswalk fixture are updated; no arbitrary payload/sink/
+  credential fields are added.
 
 ## Non-claims
 

@@ -264,6 +264,8 @@ pub struct OutboxEvent {
     pub poisoned: bool,
     pub created_at_ns: u64,
     pub updated_at_ns: u64,
+    #[serde(default)]
+    pub delivered_at_ns: Option<u64>,
 }
 
 impl OutboxEvent {
@@ -312,6 +314,7 @@ impl OutboxEvent {
             poisoned: false,
             created_at_ns,
             updated_at_ns: created_at_ns,
+            delivered_at_ns: None,
         })
     }
 
@@ -435,6 +438,7 @@ impl OutboxEvent {
         self.terminal_reason = None;
         self.last_error = None;
         self.updated_at_ns = now_ns;
+        self.delivered_at_ns = Some(now_ns);
         Ok(())
     }
 
@@ -593,6 +597,7 @@ impl OutboxEvent {
         self.last_error = None;
         self.due_at_ns = now_ns;
         self.updated_at_ns = now_ns;
+        self.delivered_at_ns = None;
         Ok(())
     }
 }
@@ -1096,5 +1101,24 @@ mod tests {
         assert_eq!(checked_id("  run-1  ", "run_id").unwrap(), "run-1");
         let too_long = "x".repeat(MAX_ID_BYTES + 1);
         assert!(checked_id(&too_long, "run_id").is_err());
+    }
+    #[test]
+    fn delivered_at_ns_is_set_only_by_delivery_and_preserved_on_delivered_replay() {
+        let mut event = mk_event(3, NOW);
+        assert_eq!(event.delivered_at_ns, None);
+        event.claim("w", "t", NOW, 100).unwrap();
+        event.mark_delivered("w", "t", NOW + 5).unwrap();
+        assert_eq!(event.status, OutboxStatus::Delivered);
+        assert_eq!(event.delivered_at_ns, Some(NOW + 5));
+        assert!(event.mark_delivered("w", "t", NOW + 6).is_err());
+        assert_eq!(event.delivered_at_ns, Some(NOW + 5));
+
+        let mut failed = mk_event(1, NOW);
+        failed.claim("w", "t", NOW, 100).unwrap();
+        failed.mark_failed("w", "t", "boom", NOW + 7).unwrap();
+        assert_eq!(failed.status, OutboxStatus::DeadLettered);
+        assert_eq!(failed.delivered_at_ns, None);
+        failed.replay(NOW + 8).unwrap();
+        assert_eq!(failed.delivered_at_ns, None);
     }
 }
