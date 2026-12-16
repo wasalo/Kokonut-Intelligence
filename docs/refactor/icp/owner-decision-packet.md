@@ -76,6 +76,7 @@ pending**. Blocking gap registers remain in each linked document.
   [browser-acceptance.md](browser-acceptance.md); the earlier local Firefox
   sign-in result is supplemental only and not Orca acceptance.
 - **References:** [browser-acceptance.md](browser-acceptance.md),
+  [browser acceptance runbook](browser-acceptance-runbook.md),
   [phase-7 acceptance package](phase-7-acceptance-package.md) §4.
 
 ### OD-03 — Metrics 137-key authoritative metadata

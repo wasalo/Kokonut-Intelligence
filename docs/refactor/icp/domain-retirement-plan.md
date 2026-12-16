@@ -217,6 +217,7 @@ When a domain inventory finds a real parity gap:
 - [Domain retirement and production-rollout package](domain-retirement.md)
 - [Phase 7 acceptance and owner decision package](phase-7-acceptance-package.md)
 - [Browser acceptance evidence](browser-acceptance.md)
+- [Browser acceptance runbook](browser-acceptance-runbook.md)
 - [Integration boundaries](integration-boundaries.md)
 - [Repository transition inventory](repository-transition-inventory.md)
 - [Metric formula manifest](metric-formula-manifest.md)

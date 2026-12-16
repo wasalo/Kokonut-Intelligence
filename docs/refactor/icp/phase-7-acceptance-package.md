@@ -128,7 +128,9 @@ ACID claim is made.
 
 ## 4. Browser evidence
 
-Partial evidence is recorded in [browser-acceptance.md](browser-acceptance.md):
+Partial evidence is recorded in [browser-acceptance.md](browser-acceptance.md);
+the owner-run route/role/evidence procedure is in
+[browser-acceptance-runbook.md](browser-acceptance-runbook.md):
 Orca Internal Browser rendered 12 routes at the exact head with zero console
 entries, including unauthenticated, configuration, and public/error states.
 Screenshots remain outside the repository (no binary media is committed) and

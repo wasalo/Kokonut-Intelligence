@@ -102,6 +102,9 @@ and captured results. No signed-in browser claim exists until that happens.
 
 ## How to complete the blocked pass
 
+The owner-run route/role/evidence checklist and completion/deferral template
+are in [browser-acceptance-runbook.md](browser-acceptance-runbook.md).
+
 1. Keep the local disposable replica running on `127.0.0.1:8000` and the
    localhost II proxy on `localhost:3001` (the proxy only serves the local II
    frontend canister; it does not expose production services).
