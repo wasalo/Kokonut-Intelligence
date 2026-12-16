@@ -42,10 +42,10 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Canonical names/order source | partial | `forms_list_capital_forms()` returns the canonical eight Forms of Capital in source order; `forms_registry.rs` proves order; side-by-side fixture `tests/fixtures/icp/forms_capital_dictionary_parity.json` and `tests/test_icp_forms_capital_dictionary_parity.py` lock Green Paper/Rust names and order against legacy seed/schema exact lists | G6: legacy seed/schema dictionary diverges from Green Paper canonical forms (legacy `material`/`health` vs canonical `manufactured`/`spiritual`, ` Capital` display names, and shared-key order); owner/domain mapping decision required before legacy cutover |
+| Canonical names/order source | covered | `forms_list_capital_forms()` returns the canonical eight Forms of Capital in source order; `forms_registry.rs` proves order; side-by-side fixture `tests/fixtures/icp/forms_capital_dictionary_parity.json` and `tests/test_icp_forms_capital_dictionary_parity.py` lock Green Paper/Rust names and order against legacy seed/schema exact lists; owner decision OD-05 (16 Dec 2026) keeps Green Paper/Rust canonical and rejects legacy-only `material`/`health` for Forms import | — |
 | Valuation lifecycle and permissions | covered | `kokonut_forms` valuation create/verify/reject/rework/publish; core delegation checks current organization/location authority before replay; creator cannot review own record; owner/member/outsider denial, revocation/regrant replay tests; docs [forms-canister.md](../forms-canister.md) | — |
-| Evidence and valuation fields | partial | Core valuation records bind form, period/evidence references, status, actors, timestamps, export JSON; no credit/reward; capacity/diversion/capture fields are crosswalked in `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` | G2: legacy capital accounting/valuation fields (legacy evidence/source fields, valuation metadata, status/workflow fields outside Forms records) need field-by-field mapping and explicit disposition; capacity/diversion/capture crosswalk records exact mapped, conversion-owner-decision and unmapped fields (assessed_by, status/lifecycle, notes/metadata, timestamps, legacy `source`, `shock_flag`, concentration/leakage/policy_scope, required-description mapping) |
-| Capacity, diversion, capture-risk | partial | `kokonut_forms` capacity/diversion/capture-risk records, paging, audit, and all-record export manifests; `forms_registry.rs`; field/computation crosswalk fixture | G3: legacy `330_capital_accounting.sql` columns/status/source fields and `services/capital/*` computations are crosswalked but computation/formula/threshold/scale parity remains owner decision (mobilization, diversion expense classification, capture heuristics/policy counts, composite report; credit ledger intentionally outside Forms) |
+| Evidence and valuation fields | partial | Core valuation records bind form, period/evidence references, status, actors, timestamps, export JSON; no credit/reward; capacity/diversion/capture fields are crosswalked in `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` | G2: owner-deferred legacy capital accounting/valuation fields (legacy evidence/source fields, valuation metadata, status/workflow fields outside Forms records) retained as legacy reference (OD-11) |
+| Capacity, diversion, capture-risk | partial | `kokonut_forms` capacity/diversion/capture-risk records, paging, audit, and all-record export manifests; `forms_registry.rs`; field/computation crosswalk fixture | G3: owner-deferred legacy `330_capital_accounting.sql` columns/status/source fields and `services/capital/*` computations/formulas/thresholds/composite report retained as legacy reference; `regenerative_credit_ledger` outside Forms scope (OD-11) |
 | No credit/rewards | covered | Forms canister has no credit, reward, token, payment, or financial execution method; docs and tests assert scope limits | — |
 | Replay, idempotency, conflict | covered | Forms create/lifecycle/export receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | Forms vector paging and all-record per-family export cursors; tests cover paging/replay/upgrade | — |
@@ -97,11 +97,11 @@ owner backup/restore and rollback window remain prerequisites for cutover.
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
 | G1: Canonical eight-forms names/order parity fixture against legacy seed/schema is not recorded | no | closed | Closed by `tests/fixtures/icp/forms_capital_dictionary_parity.json` and `tests/test_icp_forms_capital_dictionary_parity.py`; exact legacy and canonical dictionaries and divergences are recorded |
-| G2: Legacy capital accounting/valuation fields, evidence/source metadata, and status/workflow semantics not fully mapped to Forms records | yes | open | `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` records exact field dispositions; remaining field/lifecycle owner decision in OD-11 |
-| G3: Legacy capacity/diversion/capture-risk columns and `services/capital/*` computations not mapped/validated against Forms records | yes | open | Crosswalk records field/computation dispositions; formula/threshold/scale/composite-report/credit-scope parity requires owner decision OD-11 |
-| G4: Legacy capital accounting reports, analytics, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending gap-fix PR and owner reporting scope |
+| G2: Legacy capital accounting/valuation fields, evidence/source metadata, and status/workflow semantics not fully mapped to Forms records | no | owner-deferred | Owner decision OD-11 (16 Dec 2026): keep narrow Forms boundary; legacy extras stay legacy reference and are not ported; crosswalk fixture records exact dispositions |
+| G3: Legacy capacity/diversion/capture-risk columns and `services/capital/*` computations not mapped/validated against Forms records | no | owner-deferred | Owner decision OD-11 (16 Dec 2026): defer legacy fields/status/formulas/thresholds/composite report; credit ledger intentionally outside Forms scope |
+| G4: Legacy capital accounting reports, analytics, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending owner reporting/export scope (OD-04) |
 | G5: Signed-in Orca browser pass and `/ops/forms` owner/member workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
-| G6: Legacy seed/schema dictionary (`material`, `health`, ` Capital` names, order) diverges from Green Paper canonical dictionary (`manufactured`, `spiritual`, bare names, order) | yes | open | Owner/domain canonical mapping decision required before legacy cutover; no mapping is invented |
+| G6: Legacy seed/schema dictionary (`material`, `health`, ` Capital` names, order) diverges from Green Paper canonical dictionary (`manufactured`, `spiritual`, bare names, order) | no | closed | Owner decision OD-05 (16 Dec 2026): keep Green Paper/Rust canonical dictionary/order; reject legacy-only `material`/`health` for Forms import; no alias mapping; fixture/test updated |
 
 ## Evidence
 
@@ -128,5 +128,12 @@ owner backup/restore and rollback window remain prerequisites for cutover.
   changes in this evidence PR.
 
 ## Owner decision
+
+Recorded owner scope inputs (16 Dec 2026):
+- OD-05: canonical Green Paper/Rust dictionary/order authoritative; legacy-only
+  `material`/`health` rejected for Forms import; no alias mapping.
+- OD-11: keep narrow Forms boundary; defer legacy capacity/diversion/capture
+  fields, statuses, formulas/thresholds, composite report and credit ledger as
+  legacy reference.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

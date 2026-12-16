@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "fixture_kind": "owner-approved-unit-mapping",
+  "description": "Owner-approved exact-alias mapping for legacy inventory/harvest unit strings to closed ICP QuantityUnit values; no conversion.",
+  "decision_date": "2026-12-16",
+  "owner_decision": "OD-07",
+  "source_legacy": "schemas/postgres/003_operations.sql",
+  "source_icp": "rust/crates/kokonut-farm/src/lib.rs",
+  "aliases": {
+    "kg": { "unit": "Kilogram", "code": "kg" },
+    "tonnes": { "unit": "Tonne", "code": "tonnes" },
+    "bags": { "unit": "Bag", "code": "bags" },
+    "bunches": { "unit": "Bunch", "code": "bunches" },
+    "liters": { "unit": "Liter", "code": "liters" },
+    "grams": { "unit": "Gram", "code": "grams" },
+    "unit": { "unit": "Unit", "code": "unit" }
+  },
+  "loss_unit_same_mapping": true,
+  "unknown_unit_policy": "reject-for-owner-review",
+  "conversion_policy": "none; no factor or rounding is defined"
+}

@@ -150,5 +150,6 @@ def test_divergences_are_recorded_without_inventing_a_mapping() -> None:
         for key in shared
         if canonical_by_key[key]["sort_order"] != legacy_by_key[key]["sort_order"]
     ]
-    assert observations["mapping_status"] == "owner-decision-pending"
-    assert "No mapping" in observations["mapping_note"]
+    assert observations["mapping_status"] == "owner-decided-canonical-authoritative"
+    assert observations["legacy_only_keys_policy"] == "rejected-for-forms-import"
+    assert "legacy-only material/health keys are rejected" in observations["mapping_note"]

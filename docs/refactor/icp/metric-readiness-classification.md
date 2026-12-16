@@ -1,6 +1,6 @@
 # Metric readiness classification (Phase 8)
 
-**Status:** source-inventory classification only; **no formula is implemented, no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics.
+**Status:** source-inventory classification only; **no formula is implemented, no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics. **Owner update (16 Dec 2026):** flow metrics (`schemas/seeds/103_flow_metrics.sql`: `first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`) selected as the first metadata family; per-key metadata confirmation remains pending.
 
 **Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `84e5a2ed72a1ead24c58bafa20a8b436b39c429535921bd5273f81bc7a53c0cf`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
 

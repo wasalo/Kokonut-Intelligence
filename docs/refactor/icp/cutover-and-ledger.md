@@ -74,15 +74,15 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | Domain | Evidence document | Current blocker themes | Owner decision |
 |---|---|---|---|
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | Legacy field/relationship/draft-edit/use-gate/role mapping owner decision (OD-06); reporting/consumer cutover; signed-in Orca pass | pending |
-| Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
+| Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/organic handling; unit aliases owner-approved OD-07; reporting/consumer cutover; Orca pass | pending |
 | Traceability | [traceability.md](retirement/traceability.md) | Legacy status/field/chain/document/quality detail and lifecycle mapping owner decision (OD-14); reporting/consumer cutover; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA/table field and computation mapping owner decision (OD-13); Gateway/analytics/report consumers; Orca pass | pending |
-| 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy owner decision (G6); capital accounting field/computation crosswalk owner decision (OD-11); legacy reports/consumers; Orca pass | pending |
+| 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical Green Paper dictionary authoritative/legacy-only keys rejected (OD-05); legacy extras owner-deferred (OD-11); legacy reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
 | Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox field/worker mapping owner decision (OD-12); observability; Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
-| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; classification A3/B110/C1 15/C2 9; per-formula metadata/scale/rounding/unknowns (OD-03); calculators/helpers; reporting; Orca pass | pending |
+| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; classification A3/B110/C1 15/C2 9; flow metrics selected first (OD-03), per-formula metadata/scale/rounding/unknowns pending; calculators/helpers; reporting; Orca pass | pending |
 
 Owner decision values remain restricted to **proceed / repeat-evidence / defer
 / stop**; an agent never fills them. The Metrics scope decision (full coverage)
