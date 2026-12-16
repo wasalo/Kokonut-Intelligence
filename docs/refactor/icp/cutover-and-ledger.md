@@ -6,11 +6,13 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#264)
+## 1. Exact-commit evidence ledger (#249–#268)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
-successfully.
+successfully. The reviewed-head pull_request runs produced the recorded squash
+merge commits; separate post-merge push runs are noted below and are not
+substituted for reviewed-head evidence.
 
 | PR | Concern | Reviewed head | Merge commit | CI run | Security run | ICP foundation run |
 |---:|---|---|---|---:|---:|---:|
@@ -30,9 +32,28 @@ successfully.
 | #262 | Supervised agents evidence | `a722bd7c3f26de6116548f505ff77c11cddc04b9` | `0514c8d7c553365020ac8538e1f2fd0a017a7896` | `49643321787` | `49643321815` | `49643321869` |
 | #263 | Metrics evidence | `408f0413dcc384ea69d5d2e244c9b6d5408e1a1f` | `778559763a37d8325ac1426b1ac9925e6b7551a9` | `49646511930` | `49646511932` | `49646511936` |
 | #264 | Candidate acceptance check mapping | `ec6b81f3115a4f123e478ca40bbccfaeed1998eb` | `bf9fc2d074ca895b3d1b43de57661014e0ae7fba` | `49658171566` | `49658171528` | `49658171545` |
+| #265 | Cutover, rollback, and evidence ledger | `76b8c8ddc5c9dadedd8e03344e30570a3e186097` | `1d47cffe0a668287d9ffa877ed9409974920200d` | `49665120161` | `49665120107` | `49665120078` |
+| #266 | Harvest publish lifecycle gap fix | `7ef4f3c9a1e54865788d78c66863fba805320f37` | `9ac49a545852223d1085c8c9b8ca8c1988aa28d0` | `49677991450` | `49677991546` | `49677991511` |
+| #267 | Forms of Capital dictionary parity fixture | `0acfd6622fb38fbb6b3fabf8a05a04679cc3cc67` | `bb14a6403c9484237ee64ae9cfcf0a8cc359c478` | `49684014638` | `49684014478` | `49684014390` |
+| #268 | Provider and outbox client workflow gap fix | `ac02691e653f5ca1a7c5b6f791bf08ee3476f5c8` | `bdefbe0ae55a0724f902b50f28d3957dd91dd0f0` | `49693856808` | `49693856786` | `49693856790` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
+
+### Post-merge push-run observations
+
+This section records observed post-merge push runs without modifying or
+repointing any reviewed-head run ID:
+
+- **#251:** post-merge push Security run `49603316839` failed `gitleaks` on
+  synthetic fixture `record_key` lines added earlier. The reviewed PR-head
+  Security run `49598108442` succeeded, and #252 then added the narrow
+  `.gitleaks.toml` synthetic-fixture allowlist; later observed merge push
+  Security runs (`#253`, `#265`, `#266`, `#267`, `#268`) pass.
+- **#253:** post-merge push CI run `49614282872` completed `cancelled` with no
+  jobs recorded; reviewed PR-head CI run `49610992150` and post-merge push
+  Security/ICP runs `49614282807`/`49614282753` succeeded. No replacement run
+  is claimed for the cancelled push run.
 
 ## 2. Per-domain state and owner decision matrix
 
@@ -42,10 +63,10 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | Domain | Evidence document | Current blocker themes | Owner decision |
 |---|---|---|---|
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | Legacy relationships/consent/use-gate/draft-edit/reporting gaps; consumer cutover; signed-in Orca pass | pending |
-| Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling/published harvest lifecycle; reporting/consumer cutover; Orca pass | pending |
+| Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
 | Traceability | [traceability.md](retirement/traceability.md) | Legacy status/field/chain/document/quality detail gaps; reporting/consumer cutover; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA fields; Gateway/analytics/report consumers; Orca pass | pending |
-| 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical dictionary parity fixture; legacy capital fields/reports/consumers; Orca pass | pending |
+| 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy owner decision (G6); legacy capital fields/reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
 | Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox/provider mapping; observability; Orca pass | pending |
@@ -55,6 +76,14 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 Owner decision values remain restricted to **proceed / repeat-evidence / defer
 / stop**; an agent never fills them. The Metrics scope decision (full coverage)
 is recorded in [metric-retirement-scope.md](metric-retirement-scope.md).
+
+### Merged focused gap-fix PRs
+
+| PR | Domain | Closed gap | Remaining work |
+|---:|---|---|---|
+| #266 | Inventory + harvest | G4: `HarvestStatus::Published`, human `publish_harvest` gate, Draft/Submitted/Verified rejection, terminal guards, Candid/bindings sync, PocketIC test evidence | G1–G3, G5–G7 remain open; canonical source/units/reporting/browser/production owner inputs remain |
+| #267 | 8 Forms of Capital | G1: side-by-side canonical/legacy dictionary parity fixture and test recorded | G6 added for owner/domain reconciliation of `material`/`health` vs `manufactured`/`spiritual`, naming, and shared-key order; G2–G5 remain open |
+| #268 | Workflows + providers | G3: `/ops/providers` Control Plane provider config/sandbox request/receipt/independent disposition/outbox reconciliation route with data and rendered tests | G1, G2, G4–G6 remain open; live-provider decision and signed-in browser capture remain owner gates |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
