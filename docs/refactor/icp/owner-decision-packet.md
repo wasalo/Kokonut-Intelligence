@@ -307,8 +307,10 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-13 — True-cost field, table and computation parity (G1/G3)
 
-- **Status:** posture decided 16 Dec 2026 — expand incrementally per domain;
-  specific fields/tables/reporting additions remain pending.
+- **Status:** first slice decided 16 Dec 2026 — T2+T3 mappings recorded in
+  [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md);
+  T1 metadata fields, T4 CapitalFlow fields, T5 secondary tables and T6
+  reporting remain pending/owner-deferred.
 - **Affected domain:** True cost + controls (and reporting/analytics consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/true_cost_crosswalk.json` accounts
   for every legacy column and core `LedgerEntry`/`CapitalFlow` field across
