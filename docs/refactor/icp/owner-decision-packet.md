@@ -1,0 +1,246 @@
+# Owner decision packet — Phase 8
+
+**Status:** prepared for owner decisions; **all responses below are pending**.
+No agent may fill a domain retirement decision (`proceed / repeat-evidence /
+defer / stop`), approve a production gate, or record production acceptance.
+This packet consolidates the remaining owner inputs into one place; the linked
+domain evidence documents remain the source for exact gaps and evidence.
+
+**Baseline:** `develop` after Phase 7, the domain retirement evidence tranche
+(#249–#265), and the first focused gap-fix PRs (#266–#269). `kokonut-adelphi`
+remains canonical; no Kisumu source-of-truth restoration is included.
+
+## 1. How to use this packet
+
+1. Answer only the sections the owner is ready to decide; leave the rest
+   `pending`.
+2. For per-domain retirement decisions, use the existing allowed values:
+   `proceed`, `repeat-evidence`, `defer`, or `stop`.
+3. For required inputs (canonical source exports, browser pass, metadata,
+   review evidence), record the supplied artifact, decision or explicit
+   deferral with date and owner.
+4. Update the linked domain evidence document and the
+   [cutover and evidence ledger](cutover-and-ledger.md) in the same PR that
+   records the decision. Never repoint historical run IDs.
+5. No decision in this packet authorizes legacy deletion, hidden dual-write,
+   live provider/chain calls, production deployment, or controller transfer.
+
+## 2. Per-domain retirement decisions
+
+Current state for all ten domains: **evidence-collection / owner decision:
+pending**. Blocking gap registers remain in each linked document.
+
+| Domain | Evidence document | Current blocker themes | Owner decision |
+|---|---|---|---|
+| Farm operations | [farm-operations.md](retirement/farm-operations.md) | Legacy relationships/consent/use-gate/draft-edit/reporting gaps; consumer cutover; signed-in Orca pass | pending |
+| Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
+| Traceability | [traceability.md](retirement/traceability.md) | Legacy status/field/chain/document/quality detail gaps; reporting/consumer cutover; Orca pass | pending |
+| True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA fields; Gateway/analytics/report consumers; Orca pass | pending |
+| 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy (G6); legacy capital fields/reports/consumers; Orca pass | pending |
+| Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
+| Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
+| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox/provider mapping; observability; Orca pass | pending |
+| Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
+| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 `not_ported`; formula metadata/scale/rounding unknowns; calculators/helpers; reporting; Orca pass | pending |
+
+## 3. Cross-domain owner inputs
+
+### OD-01 — Canonical real-source exports and mappings
+
+- **Status:** pending — owner input required.
+- **Affected domains:** all ten.
+- **Needed input per domain/source:** authoritative source id, source version,
+  checksum, row count, tenant/location scope, field/target mapping, duplicate
+  and conflict handling, private-data boundary, and the owner-approved dry-run,
+  independent approval, apply, reconciliation, rollback/tombstone and replay
+  evidence required by the domain evidence documents.
+- **Current baseline:** synthetic Adelphi fixtures only under
+  `tests/fixtures/icp-retirement/adelphi/`; real source exports are not
+  present and must not be committed if private.
+- **References:** [retirement README](retirement/README.md),
+  [domain retirement plan](domain-retirement-plan.md) §2 and §6.
+
+### OD-02 — Signed-in Orca browser pass
+
+- **Status:** pending — human passkey/biometric assertion required.
+- **Affected domains:** all ten where browser/user workflow evidence remains
+  open (farm operations, inventory + harvest, traceability, true cost, Forms,
+  governance + strategy, analytics + reporting, workflows + providers,
+  supervised agents, metrics).
+- **Needed input:** the owner completes the signed-in route/role/workflow pass
+  in Orca Internal Browser at the recorded head, including owner/member,
+  review-separation, denial/error and relevant workflow states; or explicitly
+  records acceptance of the existing rendered/PocketIC coverage with the
+  browser gate left open.
+- **Current baseline:** partial anonymous/config/error Orca route evidence is in
+  [browser-acceptance.md](browser-acceptance.md); the earlier local Firefox
+  sign-in result is supplemental only and not Orca acceptance.
+- **References:** [browser-acceptance.md](browser-acceptance.md),
+  [phase-7 acceptance package](phase-7-acceptance-package.md) §4.
+
+### OD-03 — Metrics 137-key authoritative metadata
+
+- **Status:** pending — owner/domain metadata confirmation required for the
+  full-coverage decision.
+- **Affected domain:** Metrics (with downstream analytics/reporting).
+- **Needed input per key:** canonical metric key, formula version, exact
+  expression and source, source tables/records, source version, period
+  start/end semantics, aggregation, inclusion/exclusion rules, unit, scale,
+  rounding, data type, validation bounds, evidence/provenance, privacy/consent,
+  public-summary eligibility, verification, reject/rework, replay/conflict,
+  paging, cross-tenant isolation, publication and retention requirements.
+- **Current baseline:** owner selected Option A — full 137-key coverage; 3 keys
+  are implemented and 134 remain `not_ported`; unknowns remain `UNKNOWN` and
+  no metadata may be invented.
+- **References:** [metric retirement scope](metric-retirement-scope.md),
+  [metric formula manifest](metric-formula-manifest.md).
+
+### OD-04 — Reporting, export, retention and artifact disposition
+
+- **Status:** pending — owner reporting/export decision required.
+- **Affected domains:** analytics + reporting, metrics, farm operations,
+  inventory + harvest, traceability, true cost, Forms, workflows + providers,
+  supervised agents.
+- **Needed input:** which legacy reports/exports/dashboards remain reference
+  vs migrate; metadata-only ICP export-manifest boundaries for spreadsheet,
+  CSV, CID, R2/object and binary artifacts; global analytics/ClickHouse
+  retention and legal-hold policy; reporting-reader/consent/privacy mapping.
+- **Constraints:** no binary media, R2/object writes, automatic TTL pruning or
+  invented retention threshold is enabled by this packet.
+- **References:** [analytics-reporting.md](retirement/analytics-reporting.md)
+  G2/G3, [candidate acceptance mapping](retirement/candidate-acceptance-check-mapping.md)
+  (`check-clickhouse-retention-disposable.py`), AGENTS.md ClickHouse TTL rule.
+
+### OD-05 — 8 Forms of Capital canonical/legacy dictionary reconciliation (G6)
+
+- **Status:** pending — owner/domain mapping decision required.
+- **Affected domain:** 8 Forms of Capital.
+- **Observed divergence (recorded, not resolved):**
+  - canonical Green Paper/Rust keys: `natural`, `social`, `human`, `financial`,
+    `manufactured`, `intellectual`, `cultural`, `spiritual`;
+  - legacy seed/schema keys: `natural`, `financial`, `social`, `human`,
+    `material`, `intellectual`, `cultural`, `health`;
+  - legacy display names append ` Capital`; shared-key sort order differs for
+    `social`, `human`, `financial`;
+  - no mapping between legacy `material`/`health` and canonical
+    `manufactured`/`spiritual` is assumed.
+- **Needed input:** owner decision on canonical mapping/aliases/normalization,
+  display-name treatment and order semantics for legacy cutover/import.
+- **References:** [forms-capital.md](retirement/forms-capital.md) G6,
+  `tests/fixtures/icp/forms_capital_dictionary_parity.json`,
+  `tests/test_icp_forms_capital_dictionary_parity.py`.
+
+### OD-06 — Farm relationship, consent/use-gate and draft-edit scope
+
+- **Status:** pending — owner/domain field and rules decision required.
+- **Affected domain:** Farm operations.
+- **Needed input:** which legacy relationship fields (`farm_id`,
+  `farm_task_id`, multi-plot links, responsible staff, outputs/reported
+  metrics, `source_raw`), draft-edit event/route behavior, and
+  use-gate/consent eligibility fields belong in ICP core records; define exact
+  authorization, audit and consumer cutover semantics without inventing
+  consent or workflow rules.
+- **References:** [farm-operations.md](retirement/farm-operations.md) G1, G2,
+  G4.
+
+### OD-07 — Inventory unit vocabulary mapping
+
+- **Status:** pending — owner/domain units decision required.
+- **Affected domains:** Inventory + harvest (and downstream traceability/
+  metrics consumers).
+- **Observed baseline:** core `QuantityUnit` is closed to `Kilogram`, `Tonne`,
+  `Bag`, `Bunch`, `Liter`, `Gram`, `Unit`; legacy `harvest_event.unit` is
+  free-form `VARCHAR(50)` with comment examples `kg, tonnes, bags, bunches,
+  liters` and a separate `loss_unit`.
+- **Needed input:** approved mapping from legacy unit strings to the closed
+  vocabulary and explicit conversion policy where needed; no conversion is
+  invented.
+- **References:** [inventory-harvest.md](retirement/inventory-harvest.md) G3,
+  `rust/crates/kokonut-farm/src/lib.rs` `QuantityUnit`,
+  `schemas/postgres/003_operations.sql`.
+
+### OD-08 — Live-provider scope
+
+- **Status:** pending — owner live-provider decision required.
+- **Affected domain:** Workflows + providers (and supervised agents where
+  external effects may apply).
+- **Observed baseline:** deterministic sandbox only in `kokonut_provider`;
+  Control Plane `/ops/providers` exposes config references, sandbox requests/
+  receipts, independent disposition and client-mediated core outbox
+  reconciliation without network, URL fetching, credential values or external
+  effects.
+- **Needed input:** approve or reject live provider adapters, or explicitly
+  defer live providers; if pursuing live, provide provider/endpoint/credential
+  store/sandbox/data-processing-jurisdiction/reconciliation/human-disposition/
+  budget/incident/security review inputs.
+- **References:** [workflows-providers.md](retirement/workflows-providers.md)
+  G2, [provider-canister.md](provider-canister.md),
+  [provider-sandbox.md](provider-sandbox.md),
+  [provider-boundary-measurement.md](provider-boundary-measurement.md).
+
+### OD-09 — Candidate acceptance port/owner scope decisions
+
+- **Status:** pending — owner scope/deferral decisions required before
+  any legacy check is retired.
+- **Affected domains:** analytics + reporting, governance + strategy,
+  farm operations, metrics, Forms, supervised agents.
+- **Owner-decision rows:**
+  - `scripts/check-procurement-supplier-comparison-disposable.py` — decide
+    whether procurement/supplier comparison is in ICP scope or remains
+    candidate-only;
+  - `scripts/check-solution-lifecycle-runtime-boundary-disposable.py` — decide
+    whether solution lifecycle is in ICP scope or remains candidate-only.
+- **Port-needed rows requiring scope/deferral confirmation:** analytics event
+  aggregation, extension-learning writes, farm task framework step scope,
+  governance tension location actions, nutrient input cost/currency policy,
+  PRM portfolio metric scope, revenue-stream location join (plus tracked
+  partial gaps listed in the mapping).
+- **Decision rule:** no legacy script is deleted by the mapping or by this
+  packet; every port/owner decision is recorded before cleanup.
+- **References:** [candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md).
+
+### OD-10 — Production readiness, recovery and acceptance inputs
+
+- **Status:** pending — owner-only gates.
+- **Affected scope:** all domains before any production canary/cutover or
+  retirement.
+- **Needed input:** owner-selected production canary identity/location,
+  backup/restore rehearsal observed facts (no invented RPO/RTO), rollback
+  window and abort/incident ownership, monitoring/alert ownership, production
+  secrets through the approved store, cycles/controller/key custody ownership,
+  independent security/cryptography/domain/operations reviewers, and explicit
+  production acceptance. `DEPLOY_CONFIRM=yes` remains an owner-only deployment
+  action.
+- **References:** [phase-7 acceptance package](phase-7-acceptance-package.md),
+  [phase-7 canary/recovery](phase-7-canary-recovery.md),
+  [cycle operations](cycle-operations.md),
+  [controller recovery](controller-recovery.md),
+  [domain retirement](domain-retirement.md).
+
+## 4. Owner response record
+
+The owner records responses here (or in a linked owner-authored record)
+without an agent filling them:
+
+| ID | Owner response | Date | Linked evidence / decision record |
+|---|---|---|---|
+| Domain decisions | pending | — | — |
+| OD-01 | pending | — | — |
+| OD-02 | pending | — | — |
+| OD-03 | pending | — | — |
+| OD-04 | pending | — | — |
+| OD-05 | pending | — | — |
+| OD-06 | pending | — | — |
+| OD-07 | pending | — | — |
+| OD-08 | pending | — | — |
+| OD-09 | pending | — | — |
+| OD-10 | pending | — | — |
+
+## 5. Non-claims
+
+- No domain is retired, no legacy code/data/script/workflow/evidence is
+  deleted, and no production cutover, deployment, live provider/chain/import,
+  controller transfer, or production acceptance is claimed.
+- This packet records questions and references only; it does not invent
+  formulas, units, scales, rounding, consent, thresholds, SLA, RPO/RTO, or
+  approval.

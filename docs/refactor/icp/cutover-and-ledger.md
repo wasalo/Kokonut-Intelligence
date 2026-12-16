@@ -76,6 +76,8 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 Owner decision values remain restricted to **proceed / repeat-evidence / defer
 / stop**; an agent never fills them. The Metrics scope decision (full coverage)
 is recorded in [metric-retirement-scope.md](metric-retirement-scope.md).
+Remaining owner inputs and decisions are consolidated in the
+[owner decision packet](owner-decision-packet.md).
 
 ### Merged focused gap-fix PRs
 
