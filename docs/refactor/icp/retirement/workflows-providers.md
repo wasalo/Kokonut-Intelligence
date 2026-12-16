@@ -66,11 +66,11 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Durable schedules/outbox and leases | covered | Core schedule/outbox methods, timer recovery/missed-work sweep, claim/lease/deliver/fail/poison/requires-human/reclaim/replay/discard tests, atomic approved-proposal outbox intent, paging/cross-tenant/upgrade tests in `upgrade_persistence.rs` | G1: legacy scheduler/job graph/run-window/ownership and ClickHouse/notification outbox schemas/workers are not mapped field-by-field to core durable workflow records |
+| Durable schedules/outbox and leases | covered | Core schedule/outbox methods, timer recovery/missed-work sweep, claim/lease/deliver/fail/poison/requires-human/reclaim/replay/discard tests, atomic approved-proposal outbox intent, paging/cross-tenant/upgrade tests in `upgrade_persistence.rs`; field/status crosswalk in `tests/fixtures/icp/workflows_outbox_crosswalk.json` | G1: legacy scheduler/job graph/run-window/ownership and ClickHouse/notification outbox schemas/workers are crosswalked field by field; unmapped/conversion/worker-identity/status/retry/audit items require owner decision OD-12 |
 | Retry, dead-letter, replay, idempotency, conflict | covered | Core bounded retry/dead-letter/replay/discard/requires-human transitions and replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Typed provider adapters and human disposition | partial | `kokonut-workflow` provider/provider_sandbox typed allowlist/request/response/retry rules; separate `kokonut_provider` configs/requests/deterministic sandbox receipts/independent disposition/reconciliation/audit/paging/upgrade tests | G2: legacy provider adapters (`services/core/providers.py`, ingestion/notification/remote-sensing/export workers) are not mapped to provider canister records or an owner-approved live adapter; live provider remains a separate owner gate |
 | Provider/outbox client workflow | covered | Control Plane `/ops/providers` exposes provider configs, deterministic sandbox requests/receipts, independent human disposition, and core outbox read/claim/deliver/fail/poison/requires-human/reclaim/discard/replay/dispatch actions; typed client wrapper + `providerOutboxData.test.ts` and rendered `ProviderOutboxPage.test.tsx` cover role boundaries, self-review denial, and sandbox-only labels | — |
-| Permissions and human gates | partial | Core workflow/provider operations check current authorization; registered agents rejected; provider human disposition requires independent `ReviewGovernance` reviewer and rejects self-review/repeat dispositions; tests cover | G4: legacy Gateway scheduler/outbox operator route scopes, worker identities, and operator roles need mapping to ICP capabilities and consumer cutover |
+| Permissions and human gates | partial | Core workflow/provider operations check current authorization; registered agents rejected; provider human disposition requires independent `ReviewGovernance` reviewer and rejects self-review/repeat dispositions; tests cover; crosswalk records worker/operator-scope gaps | G4: legacy Gateway scheduler/outbox operator route scopes, worker identities, and operator roles need mapping to ICP capabilities and consumer cutover (OD-12)
 | Evidence and consent | partial | Provider sandbox references `sandbox://` only, no network/credentials/external effects; records bounded evidence refs and audit | G1/G2: legacy outbox/provider credential references and payload/evidence fields need explicit owner/data-policy mapping; no secrets or live credentials in canister |
 | Replay, idempotency, conflict | covered | Core workflow and provider receipt replay/conflict tests; synthetic import drill covers deterministic replay and changed-payload conflict | — |
 | Paging and bounded queries | covered | Core schedules/outbox and provider config/request/audit paging tests | — |
@@ -123,16 +123,17 @@ window remain prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy scheduler/job graph/run windows/ownership and ClickHouse/notification outbox schemas/workers not mapped field-by-field to core workflow/outbox records | yes | open | Pending parity inventory/gap-fix PRs |
+| G1: Legacy scheduler/job graph/run windows/ownership and ClickHouse/notification outbox schemas/workers not mapped field-by-field to core workflow/outbox records | yes | open | Crosswalk fixture records every legacy column/core field and secondary table; remaining mapping/status/retry/worker/audit decisions in OD-12 |
 | G2: Legacy provider adapters and credential/config references not mapped to `kokonut_provider`; live provider remains owner-gated | yes | open | Owner live-provider decision; no arbitrary URL/credential or invented adapter |
 | G3: No Control Plane provider/outbox reconciliation workflow route or browser evidence (typed client wrapper only) | no | closed | Closed by `/ops/providers` route (`ProviderOutboxPage.tsx`, `providerOutboxData.ts`) with rendered/data tests; signed-in browser capture remains G6 |
-| G4: Legacy Gateway scheduler/outbox operator scopes and worker identities need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
+| G4: Legacy Gateway scheduler/outbox operator scopes and worker identities need capability/consumer cutover mapping | yes | open | Crosswalk fixture records no standalone external worker identity model; owner mapping/cutover decision OD-12 |
 | G5: Legacy outbox/provider observability, retry/dead-letter/lease metrics, and dashboards not mapped to ICP monitoring/reporting evidence | yes | open | Pending owner operational evidence input/gap-fix PR |
 | G6: Signed-in Orca browser pass and workflow/provider UI evidence remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
 
 ## Evidence
 
-- Commands: `cd apps/frontend && npm test -- --run
+- Commands: `python3 -m pytest tests/test_icp_workflows_outbox_crosswalk.py -q`;
+  `cd apps/frontend && npm test -- --run
   apps/control-plane/src/modules/general-operations/ProviderOutboxPage.test.tsx
   apps/control-plane/src/modules/general-operations/providerOutboxData.test.ts`;
   `cargo test --locked -p kokonut-core --test upgrade_persistence`;
@@ -142,6 +143,9 @@ window remain prerequisites for cutover.
   `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build.
+- Crosswalk fixture: `tests/fixtures/icp/workflows_outbox_crosswalk.json`
+  accounts for every primary legacy column/core workflow field, secondary
+  tables, status vocabularies and boundary notes; owner decision OD-12.
 - Artifact budget: 4096 KiB unchanged; provider 856.0 KiB, core 4088.7 KiB
   (7.3 KiB headroom at #266); no canister change in this UI gap-fix PR.
 - Browser/role evidence: `/ops/providers` rendered boundaries/config/request/

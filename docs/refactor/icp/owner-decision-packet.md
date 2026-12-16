@@ -247,6 +247,33 @@ pending**. Blocking gap registers remain in each linked document.
   `tests/fixtures/icp/forms_capital_accounting_crosswalk.json`,
   `tests/test_icp_forms_capital_accounting_crosswalk.py`.
 
+### OD-12 — Workflows scheduler/outbox field and worker mapping (G1/G4)
+
+- **Status:** pending — owner/domain mapping and worker-identity decision required.
+- **Affected domain:** Workflows + providers (and candidate worker-boundary checks).
+- **Observed crosswalk:** `tests/fixtures/icp/workflows_outbox_crosswalk.json`
+  accounts for every primary `scheduled_task`, `task_run`,
+  `clickhouse_outbox` and `notification_outbox` column and every core
+  `WorkflowRun`/`OutboxEvent` field, plus secondary resource/reconciliation/
+  attempt/audit/receipt tables and status vocabularies.
+- **Observed gaps:** legacy schedule definition fields (`module_path`,
+  `cron_expression`, `priority`, `timeout_seconds`, `max_retries`,
+  `retry_delay_seconds`, `depends_on`, `is_enabled`, `command_args`,
+  `allow_overlap`, `dependency_mode`, `run_window_at`), task-run logs/timing/
+  overlap/heartbeat fields, outbox raw JSON payloads, sink/channel/destination
+  fields, `resolved` status, source/workflow lineage, idempotency/tenant/retry/
+  delivered/poison fields, and attempt/operator audit history have no direct
+  core equivalent or need semantic/scale conversions. Core has no standalone
+  external worker identity model; current authority is caller-derived
+  owner/member governance capability.
+- **Needed input:** decide field mapping/conversion, status vocabulary mapping,
+  payload-to-digest canonicalization, schedule/run/window/dependency scope,
+  retry/attempt/audit history disposition and worker/operator identity mapping,
+  or explicitly defer; live sinks/providers remain under OD-08.
+- **References:** [workflows-providers.md](retirement/workflows-providers.md)
+  G1/G4, `tests/fixtures/icp/workflows_outbox_crosswalk.json`,
+  `tests/test_icp_workflows_outbox_crosswalk.py`.
+
 ## 4. Owner response record
 
 The owner records responses here (or in a linked owner-authored record)
@@ -266,6 +293,7 @@ without an agent filling them:
 | OD-09 | pending | — | — |
 | OD-10 | pending | — | — |
 | OD-11 | pending | — | — |
+| OD-12 | pending | — | — |
 
 ## 5. Non-claims
 
