@@ -3,9 +3,9 @@
 **Status:** separate `kokonut_provider` canister + core-delegated authorization +
 owner-configurable provider configs, typed requests, deterministic sandbox
 receipts, reconciliation, independent human disposition, idempotency, audit,
-paging, and upgrade tests. **No live provider, network call, arbitrary URL or
-headers, credential value, external effect, frontend route, or production
-claim.**
+paging, upgrade tests, and Control Plane `/ops/providers` client workflow.
+**No live provider, network call, arbitrary URL or headers, credential value,
+external effect, or production claim.**
 
 ## Boundary and authority
 
@@ -85,6 +85,28 @@ before insertion.
 - `provider_list_audit(after_sequence, limit)`: controller-only audit.
 - `provider_storage_state()`: record version bounds.
 
+## Control-plane route
+
+- `/ops/providers` is registered in General Operations. It lists provider
+  configs, deterministic sandbox requests/receipts and recorded human
+  dispositions, and core workflow outbox events; it exposes owner config
+  register/update, sandbox request submission, independent reviewer
+  disposition, and explicit outbox claim/delivered/failed/poisoned/
+  requires-human/reclaim/discard/replay/deterministic-dispatch actions.
+- `VITE_KOKONUT_PROVIDER_CANISTER_ID` configures the provider canister. The
+  page reuses the authenticated core agent for the provider actor; there is no
+  second identity or session.
+- Credential and endpoint fields are references only; the page never fetches a
+  URL, opens a network call, stores a credential value, or mutates core outbox
+  state from provider records. Outbox reconciliation is client-mediated with
+  current core governance authorization and independent reviewer separation.
+- `providerOutboxData.test.ts` covers typed pagination/routing/outbox actions
+  and `ProviderOutboxPage.test.tsx` covers rendered role boundaries,
+  sandbox-only labels, configs, receipts, independent disposition, outbox
+  transitions, deterministic dispatch, and route registration. Full frontend
+  typecheck/lint/test/build gates the slice. Signed-in browser screenshots are
+  not claimed here.
+
 ## Evidence
 
 - Manifest artifact: `kokonut_provider` **856.0 KiB < 4096 KiB**; raw
@@ -121,7 +143,7 @@ before insertion.
   provider + endpoint + credential store + sandbox + data
   processing/jurisdiction + reconciliation + human disposition + budget +
   incident + security review.
-- No frontend workflow or browser screenshot claim yet; provider records have a
-  typed `icp-client` actor wrapper only. Phase 7 browser evidence remains
-  partial and signed-in Orca capture is still required.
+- No frontend browser screenshot or signed-in Orca capture claim yet; the
+  `/ops/providers` route has rendered/data tests only. Phase 7 browser evidence
+  remains partial and signed-in Orca capture is still required.
 - No production acceptance, production deployment, or legacy retirement.
