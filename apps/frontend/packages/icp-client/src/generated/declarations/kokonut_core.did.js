@@ -2148,6 +2148,22 @@ export const idlFactory = ({ IDL }) => {
         [ResultWorkflowAdapterDispatch],
         [],
       ),
+    'edit_farm_activity' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          FarmActivityType,
+          IDL.Text,
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+          IDL.Text,
+        ],
+        [ResultFarmActivity],
+        [],
+      ),
     'forms_authorize' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Principal],
         [ResultMembershipRole],

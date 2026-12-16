@@ -1303,6 +1303,7 @@ service : {
   get_harvest : (text, text) -> (ResultHarvest) query;
   list_harvest : (text, opt text, opt nat16) -> (ResultHarvestPage) query;
   create_farm_activity : (FarmActivityInput, text) -> (ResultFarmActivity);
+  edit_farm_activity : (text, text, opt text, opt text, FarmActivityType, text, opt text, vec text, text, text) -> (ResultFarmActivity);
   submit_farm_activity : (text, text, opt text, text) -> (ResultFarmActivity);
   verify_farm_activity : (text, text, opt text, text) -> (ResultFarmActivity);
   reject_farm_activity : (text, text, text, text) -> (ResultFarmActivity);

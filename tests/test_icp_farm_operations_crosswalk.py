@@ -131,9 +131,12 @@ def test_draft_edit_use_gate_and_role_facts_match_source() -> None:
     for fact in draft["legacy_facts"]:
         assert fact in draft_source, f"draft-edit fact missing: {fact}"
     did = CORE_DID.read_text(encoding="utf-8")
-    assert "edit_farm_activity" not in did
-    assert "draft_edited" not in did
-    assert "no edit-draft method/event" in draft["core_support"]
+    assert "edit_farm_activity" in did
+    assert "DraftEdited" in KERNEL_RUST.read_text(encoding="utf-8")
+    assert "edit_draft" in KERNEL_RUST.read_text(encoding="utf-8")
+    assert "edit_farm_activity" in draft["core_support"]
+    assert "Draft-only" in draft["core_support"]
+    assert "submitter/reviewer separation" in draft["core_support"]
 
     use_gate = fixture["use_gate"]
     gate_source = (ROOT / use_gate["legacy_source"]).read_text(encoding="utf-8")

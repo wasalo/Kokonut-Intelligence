@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
-use kokonut_core::registry::{Location, LocationInput};
+use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
     CoreError, FarmActivity, FarmActivityInput, FarmActivityPage, FarmActivityStatus,
     FarmActivityType, MembershipRole, Organization,
@@ -145,6 +145,38 @@ fn input(organization_id: &str, location_id: &str, activity_key: &str) -> FarmAc
     }
 }
 
+#[derive(Clone)]
+struct EditFields {
+    plot_id: Option<String>,
+    crop_cycle_id: Option<String>,
+    activity_type: FarmActivityType,
+    activity_date: String,
+    description: Option<String>,
+    evidence_refs: Vec<String>,
+}
+
+fn edit_activity_args(
+    organization_id: &str,
+    activity_key: &str,
+    input: &EditFields,
+    reason: &str,
+    idempotency_key: &str,
+) -> Vec<u8> {
+    encode_args((
+        organization_id.to_owned(),
+        activity_key.to_owned(),
+        input.plot_id.clone(),
+        input.crop_cycle_id.clone(),
+        input.activity_type,
+        input.activity_date.clone(),
+        input.description.clone(),
+        input.evidence_refs.clone(),
+        reason.to_owned(),
+        idempotency_key.to_owned(),
+    ))
+    .unwrap()
+}
+
 fn list(
     pic: &PocketIc,
     canister: Principal,
@@ -176,6 +208,23 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
     let organization_id = org.id.clone();
     let other_org = create_org(&pic, canister, foreign, "org-b");
     let location = create_location(&pic, canister, owner, &organization_id);
+    let farm = update::<ApiResult<Farm>>(
+        &pic,
+        canister,
+        owner,
+        "create_my_farm",
+        encode_args((
+            FarmInput {
+                organization_id: organization_id.clone(),
+                location_id: location.id.clone(),
+                name: "Adelphi Plot Farm".into(),
+                slug: format!("adelphi-plot-{organization_id}"),
+            },
+            format!("farm-{organization_id}"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
 
     update::<ApiResult<kokonut_core::Membership>>(
         &pic,
@@ -238,6 +287,269 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
     );
     assert_eq!(created.source_version, Some(1));
     assert_eq!(created.created_by, owner);
+
+    // OD-06 draft edit: owner-selected current core fields while Draft-only;
+    // reason + replay/conflict + audit; no actor/submitter/reviewer rewrite.
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((
+            input(&organization_id, &location.id, "activity-draft-edit"),
+            format!("create-{organization_id}-draft-edit"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let edit_input = EditFields {
+        plot_id: Some(farm.id.clone()),
+        crop_cycle_id: Some("cycle-2".into()),
+        activity_type: FarmActivityType::Weeding,
+        activity_date: "2026-12-10".into(),
+        description: Some("Corrected draft.".into()),
+        evidence_refs: vec!["evidence-2".into()],
+    };
+    let edit_key = format!("edit-{organization_id}-draft");
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            member,
+            "edit_farm_activity",
+            edit_activity_args(
+                &organization_id,
+                "activity-draft-edit",
+                &edit_input.clone(),
+                &"member edit".to_owned(),
+                &format!("member-{edit_key}")
+            )
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let edited = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "edit_farm_activity",
+        edit_activity_args(
+            &organization_id,
+            "activity-draft-edit",
+            &edit_input.clone(),
+            &"fix draft".to_owned(),
+            &edit_key.clone(),
+        ),
+    )
+    .unwrap();
+    assert_eq!(edited.status, FarmActivityStatus::Draft);
+    assert_eq!(edited.plot_id.as_deref(), Some(farm.id.as_str()));
+    assert_eq!(edited.crop_cycle_id.as_deref(), Some("cycle-2"));
+    assert_eq!(edited.activity_type, FarmActivityType::Weeding);
+    assert_eq!(edited.activity_date, "2026-12-10");
+    assert_eq!(edited.description.as_deref(), Some("Corrected draft."));
+    assert_eq!(edited.evidence_refs, vec!["evidence-2".to_owned()]);
+    assert_eq!(edited.created_by, owner);
+    assert_eq!(edited.submitted_by, None);
+    assert_eq!(edited.reviewed_by, None);
+    let edit_replay = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "edit_farm_activity",
+        edit_activity_args(
+            &organization_id,
+            "activity-draft-edit",
+            &edit_input.clone(),
+            &"fix draft".to_owned(),
+            &edit_key.clone(),
+        ),
+    )
+    .unwrap();
+    assert_eq!(edit_replay, edited);
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "edit_farm_activity",
+            edit_activity_args(
+                &organization_id,
+                "activity-draft-edit",
+                &edit_input.clone(),
+                &"changed reason".to_owned(),
+                &edit_key.clone()
+            )
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let mut bad_plot_edit = edit_input.clone();
+    bad_plot_edit.plot_id = Some("farm-nope".into());
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "edit_farm_activity",
+            edit_activity_args(
+                &organization_id,
+                "activity-draft-edit",
+                &bad_plot_edit,
+                &"bad plot".to_owned(),
+                &format!("bad-plot-{organization_id}")
+            )
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "edit_farm_activity",
+            edit_activity_args(
+                &organization_id,
+                "activity-draft-edit",
+                &edit_input.clone(),
+                &"   ".to_owned(),
+                &format!("empty-reason-{organization_id}")
+            )
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("reason must not be empty".to_owned())
+    );
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "edit_farm_activity",
+            edit_activity_args(
+                &organization_id,
+                "activity-draft-edit",
+                &edit_input.clone(),
+                &"no change".to_owned(),
+                &format!("noop-{organization_id}")
+            )
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("draft edit must change at least one field".to_owned())
+    );
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "submit_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-draft-edit".to_owned(),
+            None::<String>,
+            format!("submit-{organization_id}-draft-edit-1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut late_edit = edit_input.clone();
+    late_edit.activity_date = "2026-12-11".into();
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "edit_farm_activity",
+            edit_activity_args(
+                &organization_id,
+                "activity-draft-edit",
+                &late_edit.clone(),
+                &"late edit".to_owned(),
+                &format!("late-{organization_id}")
+            )
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "farm transition from submitted to draft is not allowed".to_owned()
+        )
+    );
+    let draft_edit_rejected = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "reject_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-draft-edit".to_owned(),
+            "needs fix".to_owned(),
+            format!("reject-{organization_id}-draft-edit"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(draft_edit_rejected.status, FarmActivityStatus::Rejected);
+    let draft_edit_reworked = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "request_farm_activity_rework",
+        encode_args((
+            organization_id.clone(),
+            "activity-draft-edit".to_owned(),
+            "fix it".to_owned(),
+            format!("rework-{organization_id}-draft-edit"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(draft_edit_reworked.status, FarmActivityStatus::Draft);
+    assert_eq!(draft_edit_reworked.submitted_by, None);
+    let reworked_edit = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "edit_farm_activity",
+        edit_activity_args(
+            &organization_id,
+            "activity-draft-edit",
+            &late_edit,
+            &"rework edit".to_owned(),
+            &format!("rework-edit-{organization_id}"),
+        ),
+    )
+    .unwrap();
+    assert_eq!(reworked_edit.activity_date, "2026-12-11");
+    assert_eq!(reworked_edit.reviewed_by, Some(member));
+    assert_eq!(reworked_edit.review_reason.as_deref(), Some("fix it"));
+    update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "submit_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-draft-edit".to_owned(),
+            None::<String>,
+            format!("submit-{organization_id}-draft-edit-2"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let draft_edit_verified = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        member,
+        "verify_farm_activity",
+        encode_args((
+            organization_id.clone(),
+            "activity-draft-edit".to_owned(),
+            Some("checked".to_owned()),
+            format!("verify-{organization_id}-draft-edit"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(draft_edit_verified.status, FarmActivityStatus::Verified);
+    assert_eq!(draft_edit_verified.reviewed_by, Some(member));
 
     // Exact replay returns original snapshot; changed replay conflicts; fresh
     // duplicate + foreign scope cannot overwrite.
@@ -714,6 +1026,21 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
     )
     .unwrap();
     assert_eq!(transition_replay_after_upgrade, published);
+    let edit_replay_after_upgrade = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "edit_farm_activity",
+        edit_activity_args(
+            &organization_id,
+            "activity-draft-edit",
+            &edit_input.clone(),
+            &"fix draft".to_owned(),
+            &edit_key.clone(),
+        ),
+    )
+    .unwrap();
+    assert_eq!(edit_replay_after_upgrade, edited);
 
     let mut audit_entries = Vec::new();
     let mut audit_after = None;
