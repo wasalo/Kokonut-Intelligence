@@ -225,6 +225,38 @@ export async function createFarmActivity(
     ),
   );
 }
+export interface FarmActivityEditFields {
+  plotId: string | null;
+  cropCycleId: string | null;
+  activityType: FarmActivityType;
+  activityDate: string;
+  description: string | null;
+  evidenceRefs: string[];
+}
+
+export async function editFarmActivity(
+  actor: KokonutCoreActor,
+  organizationId: string,
+  activityKey: string,
+  input: FarmActivityEditFields,
+  reason: string,
+  idempotencyKey: string,
+): Promise<FarmActivity> {
+  return unwrap(
+    await actor.edit_farm_activity(
+      organizationId,
+      activityKey,
+      toCandidOpt(input.plotId),
+      toCandidOpt(input.cropCycleId),
+      input.activityType,
+      input.activityDate,
+      toCandidOpt(input.description),
+      input.evidenceRefs,
+      reason,
+      idempotencyKey,
+    ),
+  );
+}
 export async function submitFarmActivity(
   actor: KokonutCoreActor,
   organizationId: string,

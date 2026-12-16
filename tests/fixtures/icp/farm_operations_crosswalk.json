@@ -363,7 +363,7 @@
       "content_sha256"
     ],
     "observed_behavior": "Legacy native draft edit event requires draft status, allowlisted changed_fields and content sha256, matching operator grant edit_draft; Gateway exposes PATCH draft route.",
-    "core_support": "none \u2014 core FarmActivity has no edit-draft method/event; owner decision OD-06/G2 required."
+    "core_support": "core edit_farm_activity method + draft_edited audit event support allowlisted current core fields (activity_type, activity_date, description, evidence_refs, plot_id, crop_cycle_id) while Draft-only with reason/idempotency/conflict and submitter/reviewer separation preserved; additional selected fields remain pending."
   },
   "use_gate": {
     "legacy_source": "schemas/postgres/386_farm_activity_consent_use_gate.sql",

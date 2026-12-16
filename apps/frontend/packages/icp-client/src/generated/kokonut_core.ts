@@ -2383,6 +2383,7 @@ export interface kokonut_coreInterface {
     derive_recovery_payload_key(arg0: string, arg1: string, arg2: Uint8Array): Promise<ResultBlob>;
     discard_workflow_outbox_event(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultOutboxEvent>;
     dispatch_workflow_outbox_once(arg0: string, arg1: string, arg2: string, arg3: bigint): Promise<ResultWorkflowAdapterDispatch>;
+    edit_farm_activity(arg0: string, arg1: string, arg2: string | null, arg3: string | null, arg4: FarmActivityType, arg5: string, arg6: string | null, arg7: Array<string>, arg8: string, arg9: string): Promise<ResultFarmActivity>;
     forms_authorize(arg0: string, arg1: string, arg2: Principal): Promise<ResultMembershipRole>;
     geo_polygon_contains(arg0: string, arg1: string, arg2: bigint, arg3: bigint): Promise<ResultGeoContainment>;
     geo_polygon_covers(arg0: string, arg1: string, arg2: bigint, arg3: bigint): Promise<ResultGeoContainment>;
@@ -2701,6 +2702,10 @@ export class Kokonut_core implements kokonut_coreInterface {
     async dispatch_workflow_outbox_once(arg0: string, arg1: string, arg2: string, arg3: bigint): Promise<ResultWorkflowAdapterDispatch> {
         const result = await this.actor.dispatch_workflow_outbox_once(arg0, arg1, arg2, arg3);
         return from_candid_ResultWorkflowAdapterDispatch_n208(result);
+    }
+    async edit_farm_activity(arg0: string, arg1: string, arg2: string | null, arg3: string | null, arg4: FarmActivityType, arg5: string, arg6: string | null, arg7: Array<string>, arg8: string, arg9: string): Promise<ResultFarmActivity> {
+        const result = await this.actor.edit_farm_activity(arg0, arg1, to_candid_opt_n25(arg2), to_candid_opt_n25(arg3), to_candid_FarmActivityType_n120(arg4), arg5, to_candid_opt_n25(arg6), arg7, arg8, arg9);
+        return from_candid_ResultFarmActivity_n73(result);
     }
     async forms_authorize(arg0: string, arg1: string, arg2: Principal): Promise<ResultMembershipRole> {
         const result = await this.actor.forms_authorize(arg0, arg1, arg2);

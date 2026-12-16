@@ -138,6 +138,7 @@ impl FarmActivityStatus {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
 pub enum FarmEventType {
     Created,
+    DraftEdited,
     Submitted,
     Verified,
     Rejected,
@@ -155,6 +156,7 @@ impl FarmEventType {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Created => "created",
+            Self::DraftEdited => "draft_edited",
             Self::Submitted => "submitted",
             Self::Verified => "verified",
             Self::Rejected => "rejected",
@@ -294,6 +296,72 @@ impl FarmActivity {
             created_at_ns,
             updated_at_ns: created_at_ns,
         })
+    }
+
+    /// Owner-selected draft edit for current core fields only. The record must
+    /// remain `Draft`; at least one field must change; reason is validated and
+    /// audit-persisted by the canister. Lifecycle actors are preserved so
+    /// submitter/reviewer separation is unchanged.
+    #[allow(clippy::too_many_arguments)]
+    pub fn edit_draft(
+        &mut self,
+        plot_id: Option<String>,
+        crop_cycle_id: Option<String>,
+        activity_type: FarmActivityType,
+        activity_date: impl Into<String>,
+        description: Option<String>,
+        evidence_refs: Vec<String>,
+        reason: &str,
+        now_ns: u64,
+    ) -> Result<(), FarmError> {
+        if self.status != FarmActivityStatus::Draft {
+            return Err(FarmError::InvalidTransition {
+                from: self.status.as_str(),
+                to: FarmActivityStatus::Draft.as_str(),
+            });
+        }
+        checked(reason, "reason", MAX_TEXT_BYTES)?;
+        let plot_id = checked_optional(plot_id, "plot_id")?;
+        let crop_cycle_id = checked_optional(crop_cycle_id, "crop_cycle_id")?;
+        let activity_date = checked_id(&activity_date.into(), "activity_date")?;
+        if activity_date.len() != 10
+            || activity_date.as_bytes().get(4) != Some(&b'-')
+            || activity_date.as_bytes().get(7) != Some(&b'-')
+        {
+            return Err(FarmError::InvalidInput(
+                "activity_date must be YYYY-MM-DD".to_owned(),
+            ));
+        }
+        let description = match description {
+            Some(value) => Some(checked(&value, "description", MAX_TEXT_BYTES)?),
+            None => None,
+        };
+        if evidence_refs.len() > MAX_EVIDENCE_REFS {
+            return Err(FarmError::InvalidInput("too many evidence refs".to_owned()));
+        }
+        let mut checked_evidence = Vec::with_capacity(evidence_refs.len());
+        for reference in evidence_refs {
+            checked_evidence.push(checked_id(&reference, "evidence_ref")?);
+        }
+        if self.plot_id == plot_id
+            && self.crop_cycle_id == crop_cycle_id
+            && self.activity_type == activity_type
+            && self.activity_date == activity_date
+            && self.description == description
+            && self.evidence_refs == checked_evidence
+        {
+            return Err(FarmError::InvalidInput(
+                "draft edit must change at least one field".to_owned(),
+            ));
+        }
+        self.plot_id = plot_id;
+        self.crop_cycle_id = crop_cycle_id;
+        self.activity_type = activity_type;
+        self.activity_date = activity_date;
+        self.description = description;
+        self.evidence_refs = checked_evidence;
+        self.updated_at_ns = now_ns;
+        Ok(())
     }
 
     fn step(
@@ -875,5 +943,92 @@ mod tests {
         assert_eq!(harvest.unit, QuantityUnit::Kilogram);
         assert_eq!(harvest.loss_quantity.unwrap().minor_units, 5);
         // `checked` doesn't convert kilograms to grams etc.; no invented conversion.
+    }
+    #[test]
+    fn draft_edit_is_draft_only_changes_fields_requires_reason_and_preserves_actors() {
+        let mut a = activity();
+        let before = a.clone();
+        assert!(a
+            .edit_draft(
+                Some("plot-2".into()),
+                Some("cycle-2".into()),
+                FarmActivityType::Weeding,
+                "2026-12-10",
+                Some("Corrected.".into()),
+                vec!["evidence-2".into()],
+                "",
+                NOW + 1,
+            )
+            .is_err());
+        assert_eq!(a, before);
+        assert!(a
+            .edit_draft(
+                Some("plot-1".into()),
+                Some("cycle-1".into()),
+                FarmActivityType::Irrigation,
+                "2026-12-09",
+                Some("Irrigated field.".into()),
+                vec!["evidence-1".into()],
+                "no change",
+                NOW + 1,
+            )
+            .is_err());
+        assert_eq!(a, before);
+        assert!(a
+            .edit_draft(
+                Some("plot-2".into()),
+                Some("cycle-2".into()),
+                FarmActivityType::Weeding,
+                "20261210",
+                Some("Corrected.".into()),
+                vec!["evidence-2".into()],
+                "fix date",
+                NOW + 1,
+            )
+            .is_err());
+        assert_eq!(a, before);
+        a.edit_draft(
+            Some("plot-2".into()),
+            Some("cycle-2".into()),
+            FarmActivityType::Weeding,
+            "2026-12-10",
+            Some("Corrected.".into()),
+            vec!["evidence-2".into()],
+            "fix draft",
+            NOW + 1,
+        )
+        .unwrap();
+        assert_eq!(a.status, FarmActivityStatus::Draft);
+        assert_eq!(a.plot_id.as_deref(), Some("plot-2"));
+        assert_eq!(a.crop_cycle_id.as_deref(), Some("cycle-2"));
+        assert_eq!(a.activity_type, FarmActivityType::Weeding);
+        assert_eq!(a.activity_date, "2026-12-10");
+        assert_eq!(a.description.as_deref(), Some("Corrected."));
+        assert_eq!(a.evidence_refs, vec!["evidence-2".to_owned()]);
+        assert_eq!(a.updated_at_ns, NOW + 1);
+        assert_eq!(a.created_by, before.created_by);
+        assert_eq!(a.submitted_by, before.submitted_by);
+        assert_eq!(a.reviewed_by, before.reviewed_by);
+
+        let submitter = human("creator");
+        a.submit(&submitter, None, NOW + 2).unwrap();
+        let submitted = a.clone();
+        assert!(matches!(
+            a.edit_draft(
+                None,
+                None,
+                FarmActivityType::Other,
+                "2026-12-11",
+                None,
+                vec![],
+                "late edit",
+                NOW + 3,
+            ),
+            Err(FarmError::InvalidTransition {
+                from: "submitted",
+                to: "draft"
+            })
+        ));
+        assert_eq!(a, submitted);
     }
 }

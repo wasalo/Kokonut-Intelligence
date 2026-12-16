@@ -11137,6 +11137,8 @@ struct FarmActivityTransitionReceipt {
     organization_id: String,
     activity_key: String,
     reason: Option<String>,
+    #[serde(default)]
+    input_digest: Option<String>,
     result: FarmActivity,
 }
 
@@ -11315,25 +11317,11 @@ fn create_farm_activity(
 
     // `kernel` trims/checks ids; verify scope against canonical records after
     // pure validation. `NotFound`, not `Unauthorized`, hides foreign scope.
-    let location_storage_key = location_key(&organization_id, &kernel.location_id);
-    let location = LOCATIONS
-        .with(|locations| locations.borrow().get(&location_storage_key))
-        .ok_or(CoreError::NotFound)?;
-    let location: registry::Location = decode(&location.0)?;
-    if location.organization_id != organization_id {
-        return Err(CoreError::NotFound);
-    }
-
-    if let Some(plot_id) = &kernel.plot_id {
-        let farm_storage_key = farm_key(&organization_id, plot_id);
-        let farm = FARMS
-            .with(|farms| farms.borrow().get(&farm_storage_key))
-            .ok_or(CoreError::NotFound)?;
-        let farm: registry::Farm = decode(&farm.0)?;
-        if farm.organization_id != organization_id || farm.location_id != kernel.location_id {
-            return Err(CoreError::NotFound);
-        }
-    }
+    check_farm_location(
+        &organization_id,
+        &kernel.location_id,
+        kernel.plot_id.as_deref(),
+    )?;
 
     let result = from_farm_kernel(&organization_id, kernel)?;
     // Recompute key with validated `activity_key`, in case leading/trailing
@@ -11372,6 +11360,123 @@ fn create_farm_activity(
         phase6_stable_pages_before,
     );
 
+    Ok(result)
+}
+
+fn farm_activity_edit_digest(
+    plot_id: &Option<String>,
+    crop_cycle_id: &Option<String>,
+    activity_type: FarmActivityType,
+    activity_date: &str,
+    description: &Option<String>,
+    evidence_refs: &[String],
+) -> String {
+    fn push_opt(bytes: &mut Vec<u8>, value: &Option<String>) {
+        match value {
+            Some(value) => {
+                bytes.push(1);
+                bytes.extend((value.len() as u32).to_be_bytes());
+                bytes.extend(value.as_bytes());
+            }
+            None => bytes.push(0),
+        }
+    }
+    let mut bytes = Vec::new();
+    push_opt(&mut bytes, plot_id);
+    push_opt(&mut bytes, crop_cycle_id);
+    let activity_type = activity_type.as_str().as_bytes();
+    bytes.extend((activity_type.len() as u32).to_be_bytes());
+    bytes.extend(activity_type);
+    bytes.extend((activity_date.len() as u32).to_be_bytes());
+    bytes.extend(activity_date.as_bytes());
+    push_opt(&mut bytes, description);
+    bytes.extend((evidence_refs.len() as u32).to_be_bytes());
+    for reference in evidence_refs {
+        bytes.extend((reference.len() as u32).to_be_bytes());
+        bytes.extend(reference.as_bytes());
+    }
+    sha256_hex(&bytes)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn edit_farm_activity(
+    organization_id: String,
+    activity_key: String,
+    plot_id: Option<String>,
+    crop_cycle_id: Option<String>,
+    activity_type: FarmActivityType,
+    activity_date: String,
+    description: Option<String>,
+    evidence_refs: Vec<String>,
+    reason: String,
+    idempotency_key: String,
+) -> ApiResult<FarmActivity> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(&idempotency_key)?;
+    require_capability(caller, &organization_id, Capability::ManageRegistry)?;
+    let input_digest = farm_activity_edit_digest(
+        &plot_id,
+        &crop_cycle_id,
+        activity_type,
+        &activity_date,
+        &description,
+        &evidence_refs,
+    );
+    let receipt_key = receipt_key("farm_activity_edit", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.activity_key != activity_key
+            || receipt.reason.as_deref() != Some(reason.as_str())
+            || receipt.input_digest.as_deref() != Some(input_digest.as_str())
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+
+    let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
+    let now = api::time();
+    kernel
+        .edit_draft(
+            plot_id,
+            crop_cycle_id,
+            activity_type,
+            activity_date,
+            description,
+            evidence_refs,
+            &reason,
+            now,
+        )
+        .map_err(farm_input_error)?;
+    check_farm_location(
+        &organization_id,
+        &kernel.location_id,
+        kernel.plot_id.as_deref(),
+    )?;
+    let result = from_farm_kernel(&organization_id, kernel)?;
+    save_farm_activity(&result)?;
+    store_farm_transition_receipt(
+        "farm_activity_edit",
+        caller,
+        &idempotency_key,
+        FarmActivityTransitionReceipt {
+            organization_id: organization_id.clone(),
+            activity_key: activity_key.clone(),
+            reason: Some(reason),
+            input_digest: Some(input_digest),
+            result: result.clone(),
+        },
+    )?;
+    record_farm_audit(
+        caller,
+        kokonut_farm::FarmEventType::DraftEdited.as_str(),
+        &organization_id,
+        &result.activity_key,
+        now,
+    )?;
     Ok(result)
 }
 
@@ -11414,6 +11519,7 @@ fn submit_farm_activity(
             organization_id: organization_id.clone(),
             activity_key: activity_key.clone(),
             reason: reason.clone(),
+            input_digest: None,
             result: result.clone(),
         },
     )?;
@@ -11466,6 +11572,7 @@ fn verify_farm_activity(
             organization_id: organization_id.clone(),
             activity_key: activity_key.clone(),
             reason: reason.clone(),
+            input_digest: None,
             result: result.clone(),
         },
     )?;
@@ -11518,6 +11625,7 @@ fn reject_farm_activity(
             organization_id: organization_id.clone(),
             activity_key: activity_key.clone(),
             reason: Some(reason.clone()),
+            input_digest: None,
             result: result.clone(),
         },
     )?;
@@ -11570,6 +11678,7 @@ fn request_farm_activity_rework(
             organization_id: organization_id.clone(),
             activity_key: activity_key.clone(),
             reason: Some(reason.clone()),
+            input_digest: None,
             result: result.clone(),
         },
     )?;
@@ -11628,6 +11737,7 @@ fn publish_farm_activity(
             organization_id: organization_id.clone(),
             activity_key: activity_key.clone(),
             reason: reason.clone(),
+            input_digest: None,
             result: result.clone(),
         },
     )?;
@@ -11681,6 +11791,7 @@ fn close_farm_activity_exception(
             organization_id: organization_id.clone(),
             activity_key: activity_key.clone(),
             reason: Some(reason.clone()),
+            input_digest: None,
             result: result.clone(),
         },
     )?;

@@ -1907,6 +1907,21 @@ export interface _SERVICE {
     [string, string, string, bigint],
     ResultWorkflowAdapterDispatch
   >,
+  'edit_farm_activity' : ActorMethod<
+    [
+      string,
+      string,
+      [] | [string],
+      [] | [string],
+      FarmActivityType,
+      string,
+      [] | [string],
+      Array<string>,
+      string,
+      string,
+    ],
+    ResultFarmActivity
+  >,
   'forms_authorize' : ActorMethod<
     [string, string, Principal],
     ResultMembershipRole
