@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 pub const MAX_ID_BYTES: usize = 120;
 pub const MAX_TEXT_BYTES: usize = 4_096;
 pub const MAX_EVIDENCE_REFS: usize = 32;
+pub const MAX_COLLECTION_ITEMS: usize = 32;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FarmError {
@@ -205,6 +206,103 @@ impl FarmEvent {
     }
 }
 
+/// Owner-selected additional FarmActivity fields (OD-06).
+///
+/// `labor_hours_hundredths` is `NUMERIC(8,2)` hours in integer hundredths;
+/// `labor_cost_hundredths` is `NUMERIC(12,2)` in integer hundredths with no
+/// currency conversion; `materials_used` is bounded text entries (never raw
+/// JSON); whole minutes and `YYYY-MM-DD` end date are source-derived.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub struct FarmActivityDetails {
+    #[serde(default)]
+    pub labor_hours_hundredths: Option<u32>,
+    #[serde(default)]
+    pub labor_cost_hundredths: Option<u64>,
+    #[serde(default)]
+    pub materials_used: Vec<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
+    #[serde(default)]
+    pub duration_minutes: Option<u32>,
+    #[serde(default)]
+    pub activity_end_date: Option<String>,
+    #[serde(default)]
+    pub farm_id: Option<String>,
+    #[serde(default)]
+    pub farm_task_id: Option<String>,
+    #[serde(default)]
+    pub plot_ids: Vec<String>,
+    #[serde(default)]
+    pub responsible_staff_ids: Vec<String>,
+}
+
+fn checked_date_shape(value: &str, field: &str) -> Result<String, FarmError> {
+    let checked = checked_id(value, field)?;
+    if checked.len() != 10
+        || checked.as_bytes().get(4) != Some(&b'-')
+        || checked.as_bytes().get(7) != Some(&b'-')
+    {
+        return Err(FarmError::InvalidInput(format!(
+            "{field} must be YYYY-MM-DD"
+        )));
+    }
+    Ok(checked)
+}
+
+fn checked_text_items(values: Vec<String>, field: &str) -> Result<Vec<String>, FarmError> {
+    if values.len() > MAX_COLLECTION_ITEMS {
+        return Err(FarmError::InvalidInput(format!(
+            "{field} must have at most {MAX_COLLECTION_ITEMS} items"
+        )));
+    }
+    let mut checked_items = Vec::with_capacity(values.len());
+    for value in values {
+        checked_items.push(checked(&value, field, MAX_TEXT_BYTES)?);
+    }
+    Ok(checked_items)
+}
+
+fn checked_id_items(values: Vec<String>, field: &str) -> Result<Vec<String>, FarmError> {
+    if values.len() > MAX_COLLECTION_ITEMS {
+        return Err(FarmError::InvalidInput(format!(
+            "{field} must have at most {MAX_COLLECTION_ITEMS} items"
+        )));
+    }
+    let mut checked_items = Vec::with_capacity(values.len());
+    for value in values {
+        checked_items.push(checked_id(&value, field)?);
+    }
+    Ok(checked_items)
+}
+
+impl FarmActivityDetails {
+    pub fn checked(mut self, activity_date: &str) -> Result<Self, FarmError> {
+        self.materials_used = checked_text_items(self.materials_used, "materials_used")?;
+        self.notes = match self.notes {
+            Some(value) => Some(checked(&value, "notes", MAX_TEXT_BYTES)?),
+            None => None,
+        };
+        self.activity_end_date = match self.activity_end_date {
+            Some(value) => {
+                let end_date = checked_date_shape(&value, "activity_end_date")?;
+                if end_date.as_str() < activity_date {
+                    return Err(FarmError::InvalidInput(
+                        "activity_end_date must not precede activity_date".to_owned(),
+                    ));
+                }
+                Some(end_date)
+            }
+            None => None,
+        };
+        self.farm_id = checked_optional(self.farm_id, "farm_id")?;
+        self.farm_task_id = checked_optional(self.farm_task_id, "farm_task_id")?;
+        self.plot_ids = checked_id_items(self.plot_ids, "plot_ids")?;
+        self.responsible_staff_ids =
+            checked_id_items(self.responsible_staff_ids, "responsible_staff_ids")?;
+        Ok(self)
+    }
+}
+
 /// Governed farm activity. Created `Draft`. Source + version + evidence +
 /// `location_id`, optional `plot_id`, `crop_cycle_id`, `activity_date`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
@@ -219,6 +317,8 @@ pub struct FarmActivity {
     pub evidence_refs: Vec<String>,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
+    #[serde(default)]
+    pub details: FarmActivityDetails,
     pub status: FarmActivityStatus,
     pub created_by: String,
     pub submitted_by: Option<String>,
@@ -241,6 +341,7 @@ impl FarmActivity {
         evidence_refs: Vec<String>,
         source_record: Option<String>,
         source_version: Option<u32>,
+        details: FarmActivityDetails,
         created_by: impl Into<String>,
         created_at_ns: u64,
     ) -> Result<Self, FarmError> {
@@ -248,16 +349,7 @@ impl FarmActivity {
         let location_id = checked_id(&location_id.into(), "location_id")?;
         let plot_id = checked_optional(plot_id, "plot_id")?;
         let crop_cycle_id = checked_optional(crop_cycle_id, "crop_cycle_id")?;
-        let activity_date = checked_id(&activity_date.into(), "activity_date")?;
-        // Cheap `YYYY-MM-DD` shape check; full calendar validation canister-side.
-        if activity_date.len() != 10
-            || activity_date.as_bytes().get(4) != Some(&b'-')
-            || activity_date.as_bytes().get(7) != Some(&b'-')
-        {
-            return Err(FarmError::InvalidInput(
-                "activity_date must be YYYY-MM-DD".to_owned(),
-            ));
-        }
+        let activity_date = checked_date_shape(&activity_date.into(), "activity_date")?;
         let description = match description {
             Some(value) => Some(checked(&value, "description", MAX_TEXT_BYTES)?),
             None => None,
@@ -270,6 +362,7 @@ impl FarmActivity {
             checked_evidence.push(checked_id(&reference, "evidence_ref")?);
         }
         let source_record = checked_optional(source_record, "source_record")?;
+        let details = details.checked(&activity_date)?;
         let created_by = checked_id(&created_by.into(), "created_by")?;
         if source_version == Some(0) {
             return Err(FarmError::InvalidInput(
@@ -288,6 +381,7 @@ impl FarmActivity {
             evidence_refs: checked_evidence,
             source_record,
             source_version,
+            details,
             status: FarmActivityStatus::Draft,
             created_by,
             submitted_by: None,
@@ -311,6 +405,7 @@ impl FarmActivity {
         activity_date: impl Into<String>,
         description: Option<String>,
         evidence_refs: Vec<String>,
+        details: Option<FarmActivityDetails>,
         reason: &str,
         now_ns: u64,
     ) -> Result<(), FarmError> {
@@ -323,15 +418,11 @@ impl FarmActivity {
         checked(reason, "reason", MAX_TEXT_BYTES)?;
         let plot_id = checked_optional(plot_id, "plot_id")?;
         let crop_cycle_id = checked_optional(crop_cycle_id, "crop_cycle_id")?;
-        let activity_date = checked_id(&activity_date.into(), "activity_date")?;
-        if activity_date.len() != 10
-            || activity_date.as_bytes().get(4) != Some(&b'-')
-            || activity_date.as_bytes().get(7) != Some(&b'-')
-        {
-            return Err(FarmError::InvalidInput(
-                "activity_date must be YYYY-MM-DD".to_owned(),
-            ));
-        }
+        let activity_date = checked_date_shape(&activity_date.into(), "activity_date")?;
+        let checked_details = match details {
+            Some(details) => Some(details.checked(&activity_date)?),
+            None => None,
+        };
         let description = match description {
             Some(value) => Some(checked(&value, "description", MAX_TEXT_BYTES)?),
             None => None,
@@ -349,6 +440,9 @@ impl FarmActivity {
             && self.activity_date == activity_date
             && self.description == description
             && self.evidence_refs == checked_evidence
+            && checked_details
+                .as_ref()
+                .is_none_or(|details| *details == self.details)
         {
             return Err(FarmError::InvalidInput(
                 "draft edit must change at least one field".to_owned(),
@@ -360,6 +454,9 @@ impl FarmActivity {
         self.activity_date = activity_date;
         self.description = description;
         self.evidence_refs = checked_evidence;
+        if let Some(details) = checked_details {
+            self.details = details;
+        }
         self.updated_at_ns = now_ns;
         Ok(())
     }
@@ -731,6 +828,7 @@ mod tests {
             vec!["evidence-1".to_owned()],
             Some("legacy-farm-activity".to_owned()),
             Some(1),
+            FarmActivityDetails::default(),
             human("creator"),
             NOW,
         )
@@ -754,6 +852,7 @@ mod tests {
             vec![],
             None,
             None,
+            FarmActivityDetails::default(),
             human("c"),
             NOW
         )
@@ -769,6 +868,7 @@ mod tests {
             vec![],
             None,
             None,
+            FarmActivityDetails::default(),
             human("c"),
             NOW
         )
@@ -784,6 +884,7 @@ mod tests {
             vec!["x".repeat(MAX_ID_BYTES + 1)],
             None,
             None,
+            FarmActivityDetails::default(),
             human("c"),
             NOW
         )
@@ -956,6 +1057,7 @@ mod tests {
                 "2026-12-10",
                 Some("Corrected.".into()),
                 vec!["evidence-2".into()],
+                None,
                 "",
                 NOW + 1,
             )
@@ -969,6 +1071,7 @@ mod tests {
                 "2026-12-09",
                 Some("Irrigated field.".into()),
                 vec!["evidence-1".into()],
+                None,
                 "no change",
                 NOW + 1,
             )
@@ -982,6 +1085,7 @@ mod tests {
                 "20261210",
                 Some("Corrected.".into()),
                 vec!["evidence-2".into()],
+                None,
                 "fix date",
                 NOW + 1,
             )
@@ -994,6 +1098,7 @@ mod tests {
             "2026-12-10",
             Some("Corrected.".into()),
             vec!["evidence-2".into()],
+            None,
             "fix draft",
             NOW + 1,
         )
@@ -1021,6 +1126,7 @@ mod tests {
                 "2026-12-11",
                 None,
                 vec![],
+                None,
                 "late edit",
                 NOW + 3,
             ),
@@ -1030,5 +1136,66 @@ mod tests {
             })
         ));
         assert_eq!(a, submitted);
+    }
+    #[test]
+    fn selected_details_validate_bounds_dates_and_edit_extension() {
+        let details = FarmActivityDetails {
+            labor_hours_hundredths: Some(125),
+            labor_cost_hundredths: Some(1_500),
+            materials_used: vec!["Seed".into()],
+            notes: Some("  note  ".into()),
+            duration_minutes: Some(90),
+            activity_end_date: Some("2026-12-10".into()),
+            farm_id: Some("farm-1".into()),
+            farm_task_id: Some("task-1".into()),
+            plot_ids: vec!["plot-1".into()],
+            responsible_staff_ids: vec!["staff-1".into()],
+        }
+        .checked("2026-12-09")
+        .unwrap();
+        assert_eq!(details.notes.as_deref(), Some("note"));
+        assert_eq!(details.labor_hours_hundredths, Some(125));
+        assert_eq!(details.labor_cost_hundredths, Some(1_500));
+        let before_date = FarmActivityDetails {
+            activity_end_date: Some("2026-12-08".into()),
+            ..FarmActivityDetails::default()
+        };
+        assert!(before_date.checked("2026-12-09").is_err());
+        let too_many = FarmActivityDetails {
+            plot_ids: (0..=MAX_COLLECTION_ITEMS)
+                .map(|i| format!("plot-{i}"))
+                .collect(),
+            ..FarmActivityDetails::default()
+        };
+        assert!(too_many.checked("2026-12-09").is_err());
+        let mut a = activity();
+        a.edit_draft(
+            Some("plot-1".into()),
+            Some("cycle-1".into()),
+            FarmActivityType::Irrigation,
+            "2026-12-09",
+            Some("Irrigated field.".into()),
+            vec!["evidence-1".into()],
+            Some(details.clone()),
+            "update details",
+            NOW + 1,
+        )
+        .unwrap();
+        assert_eq!(a.details, details);
+        let unchanged = a.clone();
+        assert!(a
+            .edit_draft(
+                a.plot_id.clone(),
+                a.crop_cycle_id.clone(),
+                a.activity_type,
+                a.activity_date.clone(),
+                a.description.clone(),
+                a.evidence_refs.clone(),
+                Some(details.clone()),
+                "no change",
+                NOW + 2,
+            )
+            .is_err());
+        assert_eq!(a, unchanged);
     }
 }

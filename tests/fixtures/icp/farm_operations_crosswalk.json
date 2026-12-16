@@ -63,19 +63,19 @@
           "note": "Legacy TEXT vs optional bounded ICP description; bounds/requiredness mapping requires owner decision."
         },
         "labor_hours": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP FarmActivity labor_hours field; owner decision required."
+          "icp": "details.labor_hours_hundredths",
+          "disposition": "mapped",
+          "note": "Owner OD-06 16 Dec 2026: selected integer hundredths Option<u32> (source NUMERIC(8,2)); no float/rounding conversion."
         },
         "labor_cost": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP FarmActivity labor_cost field; owner decision required."
+          "icp": "details.labor_cost_hundredths",
+          "disposition": "mapped",
+          "note": "Owner OD-06 16 Dec 2026: selected integer hundredths Option<u64> with no currency conversion (legacy schema has no currency label)."
         },
         "materials_used": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP FarmActivity materials_used field/raw JSON is not accepted; owner decision required."
+          "icp": "details.materials_used",
+          "disposition": "mapped",
+          "note": "Owner OD-06 16 Dec 2026: selected bounded Vec<String> text entries (32-item/4096-byte bounds); no arbitrary JSON accepted."
         },
         "evidence_urls": {
           "icp": "evidence_refs",
@@ -88,9 +88,9 @@
           "note": "No separate ICP evidence_hashes field; merging with evidence_refs requires owner decision."
         },
         "notes": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP FarmActivity notes field; owner decision required."
+          "icp": "details.notes",
+          "disposition": "mapped",
+          "note": "Owner OD-06 16 Dec 2026: selected bounded optional text (4096 bytes), trimmed."
         },
         "status": {
           "icp": "status",
@@ -158,24 +158,24 @@
           "note": "No ICP submitted_at field; core has submitted_by actor but no submit timestamp; owner decision required."
         },
         "farm_id": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP FarmActivity farm_id field; relationship mapping requires owner decision OD-06."
+          "icp": "details.farm_id",
+          "disposition": "mapped",
+          "note": "Owner OD-06 16 Dec 2026: selected bounded ID validated against core Farm same organization/location."
         },
         "farm_task_id": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP FarmActivity farm_task_id/task framework field; relationship mapping requires owner decision OD-06."
+          "icp": "details.farm_task_id",
+          "disposition": "mapped",
+          "note": "Owner OD-06 16 Dec 2026: selected bounded ID reference; core has no farm_task registry so existence is not locally validated."
         },
         "duration_minutes": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP FarmActivity duration_minutes field; owner decision required."
+          "icp": "details.duration_minutes",
+          "disposition": "mapped",
+          "note": "Owner OD-06 16 Dec 2026: selected whole non-negative minutes Option<u32> matching legacy CHECK >= 0."
         },
         "activity_end_date": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP FarmActivity activity_end_date field; owner decision required."
+          "icp": "details.activity_end_date",
+          "disposition": "mapped",
+          "note": "Owner OD-06 16 Dec 2026: selected YYYY-MM-DD date string, required >= activity_date."
         }
       },
       "icp_only_fields": {
@@ -218,9 +218,9 @@
         "source_related_row_id",
         "created_at"
       ],
-      "target": "none in core FarmActivity",
-      "disposition": "unmapped-owner-decision",
-      "note": "Legacy multi-plot link table with source edges; core FarmActivity supports one plot_id only; mapping requires owner decision OD-06."
+      "target": "details.plot_ids",
+      "disposition": "mapped",
+      "note": "Owner OD-06 16 Dec 2026: bounded plot_ids list (32-item/120-byte bounds) validated against core Farm same organization/location; legacy source edge columns remain import fields only."
     },
     "farm_activity_responsible_staff": {
       "columns": [
@@ -235,9 +235,9 @@
         "source_related_row_id",
         "created_at"
       ],
-      "target": "none in core FarmActivity",
-      "disposition": "unmapped-owner-decision",
-      "note": "Legacy responsible staff link table; no ICP FarmActivity staff field; owner decision OD-06 required."
+      "target": "details.responsible_staff_ids",
+      "disposition": "mapped",
+      "note": "Owner OD-06 16 Dec 2026: bounded responsible_staff_ids list (32-item/120-byte bounds); core has no staff registry so existence is not locally validated; legacy source edges remain import fields only."
     },
     "farm_activity_output": {
       "columns": [
@@ -363,7 +363,7 @@
       "content_sha256"
     ],
     "observed_behavior": "Legacy native draft edit event requires draft status, allowlisted changed_fields and content sha256, matching operator grant edit_draft; Gateway exposes PATCH draft route.",
-    "core_support": "core edit_farm_activity method + draft_edited audit event support allowlisted current core fields (activity_type, activity_date, description, evidence_refs, plot_id, crop_cycle_id) while Draft-only with reason/idempotency/conflict and submitter/reviewer separation preserved; additional selected fields remain pending."
+    "core_support": "core edit_farm_activity method + draft_edited audit event support Draft-only edits of allowlisted current core fields (activity_type, activity_date, description, evidence_refs, plot_id, crop_cycle_id) plus optional FarmActivityDetails snapshot (labor_hours_hundredths, labor_cost_hundredths, materials_used, notes, duration_minutes, activity_end_date, farm_id, farm_task_id, plot_ids, responsible_staff_ids) with reason/idempotency/conflict and submitter/reviewer separation preserved; deferred legacy fields remain out of scope."
   },
   "use_gate": {
     "legacy_source": "schemas/postgres/386_farm_activity_consent_use_gate.sql",
@@ -445,6 +445,7 @@
     "OD-06 consent/use-gate: decide whether Field Collector eligibility predicate/source_raw semantics are modeled in ICP core or stay Field Collector/import-layer owner scope.",
     "OD-06 permissions/consumer cutover: map legacy per-operator farm_activity role scopes and Gateway routes/workflow to core owner/member capabilities, or record explicit cutover decision; reporting/export/analytics consumers remain owner reporting scope.",
     "OD-06 decision 16 Dec 2026: add draft-edit for current core fields (activity_type, activity_date, description, evidence_refs, plot_id, crop_cycle_id) while Draft-only with reason/idempotency/audit and submitter/reviewer separation; add selected legacy fields labor_hours, labor_cost, materials_used, notes, duration_minutes, activity_end_date, farm_id, farm_task_id, multi-plot farm_activity_plot links and responsible staff; map legacy role scopes to existing owner/member capabilities; defer outputs/reported metrics/source_raw/use-gate and unlisted fields; implementation pending.",
-    "OD-06 role mapping 16 Dec 2026 recorded in docs/refactor/icp/farm-role-capability-mapping.md: field_worker/supervisor authoring maps to ManageRegistry (owner), manager review maps to ReviewEvidence (owner/member), read roles map to ReadRegistry (owner/member) with analyst published-only limitation recorded; no new role templates or legacy removal."
+    "OD-06 role mapping 16 Dec 2026 recorded in docs/refactor/icp/farm-role-capability-mapping.md: field_worker/supervisor authoring maps to ManageRegistry (owner), manager review maps to ReviewEvidence (owner/member), read roles map to ReadRegistry (owner/member) with analyst published-only limitation recorded; no new role templates or legacy removal.",
+    "OD-06 field representation 16 Dec 2026: implement selected fields as FarmActivityDetails with integer hundredths (labor_hours_hundredths Option<u32>, labor_cost_hundredths Option<u64> no currency conversion), bounded materials_used Vec<String>, notes, duration_minutes, activity_end_date YYYY-MM-DD >= activity_date, farm_id validated core Farm same org/location, farm_task_id/plot_ids/responsible_staff_ids bounded ID refs (plots validated core Farm same org/location), 32-item/120-byte/4096-byte bounds; extend Draft-only edit_farm_activity allowlist to the new fields; outputs/reported metrics/source_raw/use-gate remain deferred."
   ]
 }

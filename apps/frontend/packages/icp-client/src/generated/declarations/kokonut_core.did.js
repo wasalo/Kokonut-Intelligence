@@ -350,6 +350,18 @@ export const idlFactory = ({ IDL }) => {
     'Transport' : IDL.Null,
     'Expense' : IDL.Null,
   });
+  const FarmActivityDetails = IDL.Record({
+    'activity_end_date' : IDL.Opt(IDL.Text),
+    'labor_hours_hundredths' : IDL.Opt(IDL.Nat32),
+    'labor_cost_hundredths' : IDL.Opt(IDL.Nat64),
+    'duration_minutes' : IDL.Opt(IDL.Nat32),
+    'farm_id' : IDL.Opt(IDL.Text),
+    'materials_used' : IDL.Vec(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'responsible_staff_ids' : IDL.Vec(IDL.Text),
+    'farm_task_id' : IDL.Opt(IDL.Text),
+    'plot_ids' : IDL.Vec(IDL.Text),
+  });
   const FarmActivity = IDL.Record({
     'location_id' : IDL.Text,
     'status' : FarmActivityStatus,
@@ -365,6 +377,7 @@ export const idlFactory = ({ IDL }) => {
     'created_at_ns' : IDL.Nat64,
     'review_reason' : IDL.Opt(IDL.Text),
     'plot_id' : IDL.Opt(IDL.Text),
+    'details' : FarmActivityDetails,
     'organization_id' : IDL.Text,
     'source_record' : IDL.Opt(IDL.Text),
     'submitted_by' : IDL.Opt(IDL.Principal),
@@ -603,6 +616,7 @@ export const idlFactory = ({ IDL }) => {
     'description' : IDL.Opt(IDL.Text),
     'source_version' : IDL.Opt(IDL.Nat32),
     'plot_id' : IDL.Opt(IDL.Text),
+    'details' : FarmActivityDetails,
     'organization_id' : IDL.Text,
     'source_record' : IDL.Opt(IDL.Text),
     'activity_date' : IDL.Text,
@@ -2159,6 +2173,7 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
           IDL.Opt(IDL.Text),
           IDL.Vec(IDL.Text),
+          IDL.Opt(FarmActivityDetails),
           IDL.Text,
           IDL.Text,
         ],

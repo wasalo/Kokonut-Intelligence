@@ -146,6 +146,7 @@ fn phase6_budget_probe() {
                 evidence_refs: vec!["evidence-1".into()],
                 source_record: Some("source".into()),
                 source_version: Some(1),
+                details: kokonut_core::FarmActivityDetails::default(),
             },
             key("farm"),
         ))

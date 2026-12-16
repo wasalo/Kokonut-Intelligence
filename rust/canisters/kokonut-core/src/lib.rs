@@ -59,9 +59,7 @@ use kokonut_identity::recovery::RecoveryPolicy;
 pub use kokonut_identity::registry;
 pub use kokonut_identity::MembershipRole;
 use kokonut_policy::{
-    may_access_organization, may_manage_governance, may_manage_members, may_manage_registry,
-    may_publish_attestation, may_read_governance, may_read_organization, may_read_registry,
-    may_review_evidence, may_review_governance, Capability,
+    may_access_organization, may_manage_members, may_read_organization, Capability,
 };
 use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
@@ -948,6 +946,19 @@ fn whoami() -> Principal {
     api::msg_caller()
 }
 
+fn authenticated_human_update_caller(idempotency_key: &str) -> ApiResult<Principal> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    validate_idempotency_key(idempotency_key)?;
+    Ok(caller)
+}
+
+fn authenticated_update_caller(idempotency_key: &str) -> ApiResult<Principal> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(idempotency_key)?;
+    Ok(caller)
+}
+
 fn require_capability(
     caller: Principal,
     organization_id: &str,
@@ -1552,30 +1563,10 @@ fn list_organization_audit(
     let caller = authenticated_caller()?;
     let limit = resolve_page_limit(limit)?;
 
-    let organization_bytes = ORGANIZATIONS
-        .with(|organizations| organizations.borrow().get(&organization_id))
-        .ok_or(CoreError::NotFound)?;
-    let organization: StoredOrganization = decode(&organization_bytes.0)?;
-    let membership_bytes = MEMBERSHIPS.with(|memberships| {
-        memberships
-            .borrow()
-            .get(&membership_key(&organization_id, caller))
-    });
-    let membership = membership_bytes
-        .as_ref()
-        .map(|bytes| decode::<StoredMembership>(&bytes.0))
-        .transpose()?;
     // Not `may_read_organization`: reading an organization's audit is its own
     // capability, so a caller allowed to read the organization is not thereby
     // allowed to read what happened inside it.
-    if !may_access_organization(
-        caller,
-        &organization,
-        membership.as_ref(),
-        Capability::ReadOrganizationAudit,
-    ) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadOrganizationAudit)?;
 
     scan_audit(after_sequence, limit, |event| {
         event_concerns_organization(event, &organization_id)
@@ -1723,15 +1714,10 @@ fn create_governance_circle(
     input: GovernanceCircleInput,
     idempotency_key: String,
 ) -> ApiResult<Circle> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&input.organization_id)?;
-    let membership = load_membership(&input.organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        // NotFound, not Unauthorized: a caller outside the tenant learns nothing
-        // about whether the circle exists.
-        return Err(CoreError::NotFound);
-    }
+    let caller = authenticated_update_caller(&idempotency_key)?;
+    // NotFound, not Unauthorized: a caller outside the tenant learns nothing
+    // about whether the circle exists.
+    require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_circle", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -1867,8 +1853,7 @@ fn list_governance_circles(
 
 #[update]
 fn create_governance_role(input: GovernanceRoleInput, idempotency_key: String) -> ApiResult<Role> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
     let stored = GOVERNANCE_CIRCLES
         .with(|circles| {
@@ -2034,8 +2019,7 @@ fn submit_governance_tension(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Tension> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_tension_submit", caller, &idempotency_key);
@@ -2092,8 +2076,7 @@ fn triage_governance_tension(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Tension> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_tension_triage", caller, &idempotency_key);
@@ -2247,13 +2230,8 @@ fn create_governance_assignment(
     input: GovernanceAssignmentInput,
     idempotency_key: String,
 ) -> ApiResult<Assignment> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&input.organization_id)?;
-    let membership = load_membership(&input.organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    let caller = authenticated_update_caller(&idempotency_key)?;
+    require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     if input.principal == Principal::anonymous() {
         return Err(CoreError::InvalidInput(
@@ -2432,8 +2410,7 @@ fn activate_governance_assignment(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Assignment> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_assignment_activation", caller, &idempotency_key);
@@ -2517,8 +2494,7 @@ fn create_governance_authority_domain(
     input: GovernanceAuthorityDomainInput,
     idempotency_key: String,
 ) -> ApiResult<AuthorityDomain> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_authority_domain", caller, &idempotency_key);
@@ -2703,8 +2679,7 @@ fn create_governance_tension(
     input: GovernanceTensionInput,
     idempotency_key: String,
 ) -> ApiResult<Tension> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_tension", caller, &idempotency_key);
@@ -3192,8 +3167,7 @@ fn create_governance_proposal(
     input: GovernanceProposalInput,
     idempotency_key: String,
 ) -> ApiResult<Proposal> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
     checked_evidence(&[])?;
 
@@ -3343,8 +3317,7 @@ fn submit_governance_proposal(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Proposal> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_submit", caller, &idempotency_key);
@@ -3404,8 +3377,7 @@ fn start_governance_proposal_review(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Proposal> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_start_review", caller, &idempotency_key);
@@ -3470,8 +3442,7 @@ fn approve_governance_proposal(
     let __phase5_instr_before = phase5_instructions_before();
     #[cfg(feature = "budget-instrumentation")]
     let __phase5_stable_before = phase5_stable_pages_before();
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
     checked_evidence(&evidence)?;
 
@@ -3553,8 +3524,7 @@ fn reject_governance_proposal(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Proposal> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_reject", caller, &idempotency_key);
@@ -3616,8 +3586,7 @@ fn implement_governance_proposal(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Proposal> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_implement", caller, &idempotency_key);
@@ -3690,8 +3659,7 @@ fn supersede_governance_proposal(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Proposal> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_supersede", caller, &idempotency_key);
@@ -3751,8 +3719,7 @@ fn cancel_governance_proposal(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Proposal> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_cancel", caller, &idempotency_key);
@@ -3810,13 +3777,8 @@ fn raise_governance_objection(
     input: GovernanceObjectionInput,
     idempotency_key: String,
 ) -> ApiResult<ProposalObjection> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&input.organization_id)?;
-    let membership = load_membership(&input.organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    let caller = authenticated_update_caller(&idempotency_key)?;
+    require_capability(caller, &input.organization_id, Capability::ReviewGovernance)?;
     checked_evidence(&input.evidence)?;
 
     // Proposal must exist in this organization; objections attach to it.
@@ -3960,8 +3922,7 @@ fn resolve_governance_objection(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<ProposalObjection> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_objection_resolve", caller, &idempotency_key);
@@ -4040,8 +4001,7 @@ fn withdraw_governance_objection(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<ProposalObjection> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_objection_withdraw", caller, &idempotency_key);
@@ -4108,8 +4068,7 @@ fn record_governance_review(
     input: GovernanceReviewInput,
     idempotency_key: String,
 ) -> ApiResult<ProposalReview> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &input.organization_id, Capability::ReviewGovernance)?;
     checked_evidence(&input.evidence)?;
     if input.status == ReviewStatus::Pending {
@@ -4412,8 +4371,7 @@ fn schedule_workflow_run(
     input: GovernanceWorkflowScheduleInput,
     idempotency_key: String,
 ) -> ApiResult<kokonut_workflow::WorkflowRun> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let run_id = checked_workflow_id(&input.run_id, "run_id")?;
@@ -4879,8 +4837,7 @@ fn mark_workflow_outbox_delivered(
     lease_token: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
@@ -4935,8 +4892,7 @@ fn mark_workflow_outbox_failed(
     error: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
@@ -4994,8 +4950,7 @@ fn mark_workflow_outbox_poisoned(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
@@ -5051,8 +5006,7 @@ fn mark_workflow_outbox_requires_human(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
@@ -5105,8 +5059,7 @@ fn reclaim_workflow_outbox_lease(
     event_id: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
 
@@ -5136,8 +5089,7 @@ fn discard_workflow_outbox_event(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let reason = checked_workflow_id(&reason, "reason")?;
@@ -5195,8 +5147,7 @@ fn replay_workflow_outbox_event(
     let __phase5_instr_before = phase5_instructions_before();
     #[cfg(feature = "budget-instrumentation")]
     let __phase5_stable_before = phase5_stable_pages_before();
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let reason = checked_workflow_id(&reason, "reason")?;
@@ -5480,8 +5431,7 @@ fn register_agent(
     manifest: kokonut_agent::AgentManifest,
     idempotency_key: String,
 ) -> ApiResult<kokonut_agent::AgentRegistration> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     // Controller-only registration. Agent cannot register/control itself; no
     // caller-supplied name; principal must not be anonymous; `caller` becomes
     // `controller`.
@@ -5630,8 +5580,7 @@ fn revoke_agent_registration(
     agent_principal: Principal,
     idempotency_key: String,
 ) -> ApiResult<kokonut_agent::AgentRegistration> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let key = agent_key(agent_principal);
     let stored = AGENT_REGISTRATIONS
         .with(|registrations| registrations.borrow().get(&key))
@@ -5683,8 +5632,7 @@ fn delegate_agent_capabilities(
     expires_at_ns: u64,
     idempotency_key: String,
 ) -> ApiResult<kokonut_agent::AgentDelegation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let organization = load_organization(&organization_id)?;
     if organization.owner != caller {
         return Err(CoreError::NotFound);
@@ -5777,8 +5725,7 @@ fn revoke_agent_delegation(
     delegation_key: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_agent::AgentDelegation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let organization = load_organization(&organization_id)?;
     if organization.owner != caller || caller == Principal::anonymous() {
         return Err(CoreError::NotFound);
@@ -6154,10 +6101,8 @@ fn create_agent_task(
     let __phase5_instr_before = phase5_instructions_before();
     #[cfg(feature = "budget-instrumentation")]
     let __phase5_stable_before = phase5_stable_pages_before();
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?; // org scope check
-    let _ = organization;
+    let caller = authenticated_update_caller(&idempotency_key)?;
+    let _ = load_organization(&organization_id)?; // org scope check
 
     let task_id = kokonut_agent::checked_task_id(&task_id).map_err(agent_error)?;
     let task_definition =
@@ -6299,11 +6244,8 @@ fn get_agent_task(organization_id: String, task_id: String) -> ApiResult<kokonut
         .with(|tasks| tasks.borrow().get(&key))
         .ok_or(CoreError::NotFound)?;
     let task: kokonut_agent::AgentTask = decode(&stored.0)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    let human_can_read = may_read_governance(caller, &organization, membership.as_ref());
-    if task.agent_identity != caller && !human_can_read {
-        return Err(CoreError::NotFound);
+    if task.agent_identity != caller {
+        require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     }
     Ok(task)
 }
@@ -6357,8 +6299,7 @@ fn submit_agent_task(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<kokonut_agent::AgentTask> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let task_id = checked_workflow_id(&task_id, "task_id")?;
     let reason = kokonut_agent::checked_reason(&reason).map_err(agent_error)?;
 
@@ -6427,8 +6368,7 @@ fn human_review_agent_task(
     idempotency_key: String,
     accepted: bool,
 ) -> ApiResult<kokonut_agent::AgentTask> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let task_id = checked_workflow_id(&task_id, "task_id")?;
     let reason = kokonut_agent::checked_reason(&reason).map_err(agent_error)?;
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
@@ -6684,17 +6624,12 @@ fn record_audit(
 
 #[update]
 fn create_my_location(input: LocationInput, idempotency_key: String) -> ApiResult<Location> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
 
     let organization_id = input.organization_id.clone();
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        // NotFound, not Unauthorized: a caller outside the tenant learns nothing about
-        // whether the organization exists.
-        return Err(CoreError::NotFound);
-    }
+    // NotFound, not Unauthorized: a caller outside the tenant learns nothing about
+    // whether the organization exists.
+    require_capability(caller, &organization_id, Capability::ManageRegistry)?;
 
     let request = NewLocation::validate(
         &input.name,
@@ -6780,11 +6715,7 @@ fn create_my_location(input: LocationInput, idempotency_key: String) -> ApiResul
 #[update]
 fn get_my_location(organization_id: String, location_id: String) -> ApiResult<Location> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     // Scoped by organization, so a location id belonging to another tenant is absent
     // from this key space rather than being fetched and then rejected.
     let bytes = LOCATIONS
@@ -6799,16 +6730,11 @@ fn get_my_location(organization_id: String, location_id: String) -> ApiResult<Lo
 
 #[update]
 fn create_my_farm(input: FarmInput, idempotency_key: String) -> ApiResult<Farm> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
 
     let organization_id = input.organization_id.clone();
     let location_id = input.location_id.clone();
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageRegistry)?;
 
     let request = NewFarm::validate(&input.name, &input.slug)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
@@ -6902,8 +6828,7 @@ fn create_my_location_with_farm(
     input: LocationFarmSetupInput,
     idempotency_key: String,
 ) -> ApiResult<LocationFarmSetup> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
 
     let organization_id = input.location.organization_id.clone();
     require_capability(caller, &organization_id, Capability::ManageRegistry)?;
@@ -7326,8 +7251,7 @@ fn add_member(
     role: MembershipRole,
     idempotency_key: String,
 ) -> ApiResult<Membership> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
 
     if principal == Principal::anonymous() {
         return Err(CoreError::InvalidInput(
@@ -7347,13 +7271,9 @@ fn add_member(
         ));
     }
 
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_members(caller, &organization, membership.as_ref()) {
-        // NotFound, as everywhere else: a caller outside the tenant learns nothing about
-        // whether the organization exists.
-        return Err(CoreError::NotFound);
-    }
+    // NotFound, as everywhere else: a caller outside the tenant learns nothing about
+    // whether the organization exists.
+    require_capability(caller, &organization_id, Capability::ManageMembers)?;
 
     let receipt_key = receipt_key("member", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -7425,11 +7345,7 @@ fn list_organization_members(
 ) -> ApiResult<MembershipPage> {
     let caller = authenticated_caller()?;
     let limit = resolve_page_limit(limit)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_members(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageMembers)?;
 
     let prefix = format!("{organization_id}:");
     let start = match after_principal {
@@ -7480,8 +7396,7 @@ fn revoke_membership(
     principal: Principal,
     idempotency_key: String,
 ) -> ApiResult<Membership> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
 
     let organization = load_organization(&organization_id)?;
     let caller_membership = load_membership(&organization_id, caller)?;
@@ -7700,8 +7615,7 @@ fn load_encrypted_payload(
 /// field is a conflict rather than a silent return of the first request.
 #[update]
 fn create_observation(input: ObservationInput, idempotency_key: String) -> ApiResult<Observation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
 
     let organization_id = input.organization_id.clone();
     require_capability(caller, &organization_id, Capability::ManageRegistry)?;
@@ -7828,8 +7742,7 @@ fn create_encrypted_observation(
     input: EncryptedObservationInput,
     idempotency_key: String,
 ) -> ApiResult<Observation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     validate_payload_id(&input.payload_id)?;
     validate_sha256_hex(&input.plaintext_digest, "plaintext_digest")?;
     validate_ciphertext(&input.ciphertext)?;
@@ -8115,11 +8028,7 @@ async fn derive_observation_payload_key_for_upload(
     let caller = authenticated_caller()?;
     validate_payload_id(&payload_id)?;
     validate_transport_public_key(&transport_public_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageRegistry)?;
     // A reserved payload id means the upload already exists. Reusing it is a
     // read/recovery operation, so a ManageRegistry-only caller must not turn
     // this into a key oracle that bypasses ReadRegistry.
@@ -8127,9 +8036,7 @@ async fn derive_observation_payload_key_for_upload(
     if let Some(bytes) =
         OBSERVATION_PAYLOAD_IDS.with(|payloads| payloads.borrow().get(&payload_index_key))
     {
-        if !may_read_registry(caller, &organization, membership.as_ref()) {
-            return Err(CoreError::NotFound);
-        }
+        require_capability(caller, &organization_id, Capability::ReadRegistry)?;
         let observation_id: String = decode(&bytes.0)?;
         let _ = load_encrypted_payload(&organization_id, &observation_id)?;
     }
@@ -8309,8 +8216,7 @@ fn rework_observation(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Observation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let reason = validate_review_reason(&reason)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
     let mut observation = load_rework_target(caller, &organization_id, &observation_id)?;
@@ -8376,8 +8282,7 @@ fn rework_encrypted_observation(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Observation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     validate_payload_id(&input.payload_id)?;
     validate_sha256_hex(&input.plaintext_digest, "plaintext_digest")?;
     validate_ciphertext(&input.ciphertext)?;
@@ -8505,16 +8410,12 @@ fn transition_observation(
         ),
     };
 
-    let organization = load_organization(organization_id)?;
-    let membership = load_membership(organization_id, caller)?;
-    let allowed = if next_status == ObservationStatus::Submitted {
-        may_manage_registry(caller, &organization, membership.as_ref())
+    let capability = if next_status == ObservationStatus::Submitted {
+        Capability::ManageRegistry
     } else {
-        may_review_evidence(caller, &organization, membership.as_ref())
+        Capability::ReviewEvidence
     };
-    if !allowed {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, organization_id, capability)?;
 
     let receipt_key = receipt_key(operation, caller, idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -8609,8 +8510,7 @@ fn submit_observation(
     observation_id: String,
     idempotency_key: String,
 ) -> ApiResult<Observation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     transition_observation(
         &organization_id,
         &observation_id,
@@ -8627,8 +8527,7 @@ fn verify_observation(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Observation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let reason = validate_review_reason(&reason)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
     transition_observation(
@@ -8647,8 +8546,7 @@ fn reject_observation(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Observation> {
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let reason = validate_review_reason(&reason)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
     transition_observation(
@@ -9821,8 +9719,7 @@ fn compute_metric(
     let budget_instructions = ic_cdk::api::performance_counter(0);
     #[cfg(feature = "budget-instrumentation")]
     let budget_stable_pages = ic_cdk::api::stable_size();
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     require_capability(caller, &request.organization_id, Capability::ManageRegistry)?;
     let location_bytes = LOCATIONS
         .with(|locations| {
@@ -10010,8 +9907,7 @@ fn verify_metric_value(
 ) -> ApiResult<MetricValue> {
     #[cfg(feature = "budget-instrumentation")]
     let budget_instructions = ic_cdk::api::performance_counter(0);
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_update_caller(&idempotency_key)?;
     let reason = validate_review_reason(&reason)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
     require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
@@ -10095,9 +9991,7 @@ fn reject_metric_value(
     #[cfg(feature = "budget-instrumentation")]
     let phase6_stable_pages_before = phase6_stable_pages_before();
 
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let reason = validate_review_reason(&reason)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
     require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
@@ -10205,13 +10099,12 @@ fn request_metric_attestation(
     let budget_instructions = ic_cdk::api::performance_counter(0);
     #[cfg(feature = "budget-instrumentation")]
     let budget_stable_pages = ic_cdk::api::stable_size();
-    let caller = authenticated_caller()?;
-    validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&request.organization_id)?;
-    let membership = load_membership(&request.organization_id, caller)?;
-    if !may_publish_attestation(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    let caller = authenticated_update_caller(&idempotency_key)?;
+    require_capability(
+        caller,
+        &request.organization_id,
+        Capability::PublishAttestation,
+    )?;
 
     let metric = load_metric_value(&request.organization_id, &request.value_id)?;
     if metric.status != MetricValueStatus::Verified {
@@ -11080,7 +10973,7 @@ fn get_my_attestation_submission(
 use kokonut_farm::{
     FarmActivity as FarmActivityKernel, FarmError, Harvest as HarvestKernel, Quantity,
 };
-pub use kokonut_farm::{FarmActivityStatus, FarmActivityType, QuantityUnit};
+pub use kokonut_farm::{FarmActivityDetails, FarmActivityStatus, FarmActivityType, QuantityUnit};
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct FarmActivityInput {
@@ -11095,6 +10988,8 @@ pub struct FarmActivityInput {
     pub evidence_refs: Vec<String>,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
+    #[serde(default)]
+    pub details: FarmActivityDetails,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -11110,6 +11005,8 @@ pub struct FarmActivity {
     pub evidence_refs: Vec<String>,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
+    #[serde(default)]
+    pub details: FarmActivityDetails,
     pub status: FarmActivityStatus,
     pub created_by: Principal,
     pub submitted_by: Option<Principal>,
@@ -11170,6 +11067,7 @@ fn to_farm_kernel(record: &FarmActivity) -> FarmActivityKernel {
         evidence_refs: record.evidence_refs.clone(),
         source_record: record.source_record.clone(),
         source_version: record.source_version,
+        details: record.details.clone(),
         status: record.status,
         created_by: record.created_by.to_text(),
         submitted_by: record.submitted_by.map(|principal| principal.to_text()),
@@ -11193,6 +11091,7 @@ fn from_farm_kernel(organization_id: &str, kernel: FarmActivityKernel) -> ApiRes
         evidence_refs: kernel.evidence_refs,
         source_record: kernel.source_record,
         source_version: kernel.source_version,
+        details: kernel.details,
         status: kernel.status,
         created_by: principal_from_kernel(&kernel.created_by)?,
         submitted_by: match kernel.submitted_by {
@@ -11262,6 +11161,30 @@ fn store_farm_transition_receipt(
     Ok(())
 }
 
+fn farm_activity_transition_replay(
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    organization_id: &str,
+    activity_key: &str,
+    reason: Option<&str>,
+    input_digest: Option<&str>,
+) -> ApiResult<Option<FarmActivity>> {
+    let key = receipt_key(operation, caller, idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&key)) {
+        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
+        if receipt.organization_id != organization_id
+            || receipt.activity_key != activity_key
+            || receipt.reason.as_deref() != reason
+            || receipt.input_digest.as_deref() != input_digest
+        {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(Some(receipt.result));
+    }
+    Ok(None)
+}
+
 #[update]
 fn create_farm_activity(
     input: FarmActivityInput,
@@ -11272,9 +11195,7 @@ fn create_farm_activity(
     #[cfg(feature = "budget-instrumentation")]
     let phase6_stable_pages_before = phase6_stable_pages_before();
 
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
 
     let organization_id = input.organization_id.clone();
     require_capability(caller, &organization_id, Capability::ManageRegistry)?;
@@ -11310,6 +11231,7 @@ fn create_farm_activity(
         input.evidence_refs.clone(),
         input.source_record.clone(),
         input.source_version,
+        input.details.clone(),
         caller.to_text(),
         created_at_ns,
     )
@@ -11322,6 +11244,7 @@ fn create_farm_activity(
         &kernel.location_id,
         kernel.plot_id.as_deref(),
     )?;
+    check_farm_activity_details_scope(&organization_id, &kernel.location_id, &kernel.details)?;
 
     let result = from_farm_kernel(&organization_id, kernel)?;
     // Recompute key with validated `activity_key`, in case leading/trailing
@@ -11370,32 +11293,18 @@ fn farm_activity_edit_digest(
     activity_date: &str,
     description: &Option<String>,
     evidence_refs: &[String],
-) -> String {
-    fn push_opt(bytes: &mut Vec<u8>, value: &Option<String>) {
-        match value {
-            Some(value) => {
-                bytes.push(1);
-                bytes.extend((value.len() as u32).to_be_bytes());
-                bytes.extend(value.as_bytes());
-            }
-            None => bytes.push(0),
-        }
-    }
-    let mut bytes = Vec::new();
-    push_opt(&mut bytes, plot_id);
-    push_opt(&mut bytes, crop_cycle_id);
-    let activity_type = activity_type.as_str().as_bytes();
-    bytes.extend((activity_type.len() as u32).to_be_bytes());
-    bytes.extend(activity_type);
-    bytes.extend((activity_date.len() as u32).to_be_bytes());
-    bytes.extend(activity_date.as_bytes());
-    push_opt(&mut bytes, description);
-    bytes.extend((evidence_refs.len() as u32).to_be_bytes());
-    for reference in evidence_refs {
-        bytes.extend((reference.len() as u32).to_be_bytes());
-        bytes.extend(reference.as_bytes());
-    }
-    sha256_hex(&bytes)
+    details: &Option<FarmActivityDetails>,
+) -> ApiResult<String> {
+    let encoded = encode_record(&(
+        plot_id,
+        crop_cycle_id,
+        activity_type,
+        activity_date,
+        description,
+        evidence_refs,
+        details,
+    ))?;
+    Ok(sha256_hex(&encoded))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -11409,12 +11318,11 @@ fn edit_farm_activity(
     activity_date: String,
     description: Option<String>,
     evidence_refs: Vec<String>,
+    details: Option<FarmActivityDetails>,
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<FarmActivity> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageRegistry)?;
     let input_digest = farm_activity_edit_digest(
         &plot_id,
@@ -11423,18 +11331,18 @@ fn edit_farm_activity(
         &activity_date,
         &description,
         &evidence_refs,
-    );
-    let receipt_key = receipt_key("farm_activity_edit", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
-        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
-        if receipt.organization_id != organization_id
-            || receipt.activity_key != activity_key
-            || receipt.reason.as_deref() != Some(reason.as_str())
-            || receipt.input_digest.as_deref() != Some(input_digest.as_str())
-        {
-            return Err(CoreError::IdempotencyConflict);
-        }
-        return Ok(receipt.result);
+        &details,
+    )?;
+    if let Some(result) = farm_activity_transition_replay(
+        "farm_activity_edit",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &activity_key,
+        Some(reason.as_str()),
+        Some(input_digest.as_str()),
+    )? {
+        return Ok(result);
     }
 
     let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
@@ -11447,6 +11355,7 @@ fn edit_farm_activity(
             activity_date,
             description,
             evidence_refs,
+            details,
             &reason,
             now,
         )
@@ -11456,6 +11365,7 @@ fn edit_farm_activity(
         &kernel.location_id,
         kernel.plot_id.as_deref(),
     )?;
+    check_farm_activity_details_scope(&organization_id, &kernel.location_id, &kernel.details)?;
     let result = from_farm_kernel(&organization_id, kernel)?;
     save_farm_activity(&result)?;
     store_farm_transition_receipt(
@@ -11487,21 +11397,19 @@ fn submit_farm_activity(
     reason: Option<String>,
     idempotency_key: String,
 ) -> ApiResult<FarmActivity> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ManageRegistry)?;
 
-    let receipt_key = receipt_key("farm_activity_submit", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
-        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
-        if receipt.organization_id != organization_id
-            || receipt.activity_key != activity_key
-            || receipt.reason != reason
-        {
-            return Err(CoreError::IdempotencyConflict);
-        }
-        return Ok(receipt.result);
+    if let Some(result) = farm_activity_transition_replay(
+        "farm_activity_submit",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &activity_key,
+        reason.as_deref(),
+        None,
+    )? {
+        return Ok(result);
     }
 
     let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
@@ -11540,21 +11448,19 @@ fn verify_farm_activity(
     reason: Option<String>,
     idempotency_key: String,
 ) -> ApiResult<FarmActivity> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
-    let receipt_key = receipt_key("farm_activity_verify", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
-        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
-        if receipt.organization_id != organization_id
-            || receipt.activity_key != activity_key
-            || receipt.reason != reason
-        {
-            return Err(CoreError::IdempotencyConflict);
-        }
-        return Ok(receipt.result);
+    if let Some(result) = farm_activity_transition_replay(
+        "farm_activity_verify",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &activity_key,
+        reason.as_deref(),
+        None,
+    )? {
+        return Ok(result);
     }
 
     let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
@@ -11593,21 +11499,19 @@ fn reject_farm_activity(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<FarmActivity> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
-    let receipt_key = receipt_key("farm_activity_reject", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
-        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
-        if receipt.organization_id != organization_id
-            || receipt.activity_key != activity_key
-            || receipt.reason.as_deref() != Some(reason.as_str())
-        {
-            return Err(CoreError::IdempotencyConflict);
-        }
-        return Ok(receipt.result);
+    if let Some(result) = farm_activity_transition_replay(
+        "farm_activity_reject",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &activity_key,
+        Some(reason.as_str()),
+        None,
+    )? {
+        return Ok(result);
     }
 
     let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
@@ -11646,21 +11550,19 @@ fn request_farm_activity_rework(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<FarmActivity> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
-    let receipt_key = receipt_key("farm_activity_rework", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
-        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
-        if receipt.organization_id != organization_id
-            || receipt.activity_key != activity_key
-            || receipt.reason.as_deref() != Some(reason.as_str())
-        {
-            return Err(CoreError::IdempotencyConflict);
-        }
-        return Ok(receipt.result);
+    if let Some(result) = farm_activity_transition_replay(
+        "farm_activity_rework",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &activity_key,
+        Some(reason.as_str()),
+        None,
+    )? {
+        return Ok(result);
     }
 
     let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
@@ -11699,27 +11601,21 @@ fn publish_farm_activity(
     reason: Option<String>,
     idempotency_key: String,
 ) -> ApiResult<FarmActivity> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     // Publication is a separate human review operation but intentionally no
     // public projection is emitted; `Verified` is required by the pure kernel.
-    if !may_review_evidence(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
-    let receipt_key = receipt_key("farm_activity_publish", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
-        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
-        if receipt.organization_id != organization_id
-            || receipt.activity_key != activity_key
-            || receipt.reason != reason
-        {
-            return Err(CoreError::IdempotencyConflict);
-        }
-        return Ok(receipt.result);
+    if let Some(result) = farm_activity_transition_replay(
+        "farm_activity_publish",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &activity_key,
+        reason.as_deref(),
+        None,
+    )? {
+        return Ok(result);
     }
 
     let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
@@ -11758,21 +11654,19 @@ fn close_farm_activity_exception(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<FarmActivity> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
-    let receipt_key = receipt_key("farm_activity_close_exception", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
-        let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
-        if receipt.organization_id != organization_id
-            || receipt.activity_key != activity_key
-            || receipt.reason.as_deref() != Some(reason.as_str())
-        {
-            return Err(CoreError::IdempotencyConflict);
-        }
-        return Ok(receipt.result);
+    if let Some(result) = farm_activity_transition_replay(
+        "farm_activity_close_exception",
+        caller,
+        &idempotency_key,
+        &organization_id,
+        &activity_key,
+        Some(reason.as_str()),
+        None,
+    )? {
+        return Ok(result);
     }
 
     let mut kernel = to_farm_kernel(&load_farm_activity(&organization_id, &activity_key)?);
@@ -12212,6 +12106,29 @@ fn check_farm_location(
     Ok(())
 }
 
+fn check_farm_activity_details_scope(
+    organization_id: &str,
+    location_id: &str,
+    details: &FarmActivityDetails,
+) -> ApiResult<()> {
+    let mut references = Vec::new();
+    if let Some(farm_id) = &details.farm_id {
+        references.push(farm_id.as_str());
+    }
+    references.extend(details.plot_ids.iter().map(String::as_str));
+    for reference in references {
+        let storage_key = farm_key(organization_id, reference);
+        let farm = FARMS
+            .with(|farms| farms.borrow().get(&storage_key))
+            .ok_or(CoreError::NotFound)?;
+        let farm: registry::Farm = decode(&farm.0)?;
+        if farm.organization_id != organization_id || farm.location_id != location_id {
+            return Err(CoreError::NotFound);
+        }
+    }
+    Ok(())
+}
+
 fn pure_inventory(record: &InventoryItem) -> kokonut_farm::InventoryItem {
     kokonut_farm::InventoryItem {
         item_key: record.item_key.clone(),
@@ -12323,9 +12240,7 @@ fn create_inventory_item(
     #[cfg(feature = "budget-instrumentation")]
     let phase6_stable_pages_before = phase6_stable_pages_before();
 
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
 
     let receipt_key = receipt_key("inventory_create", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -12893,9 +12808,7 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
     #[cfg(feature = "budget-instrumentation")]
     let phase6_stable_pages_before = phase6_stable_pages_before();
 
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let receipt_key = receipt_key("harvest_create", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: HarvestCreateReceipt = decode(&bytes.0)?;
@@ -13003,9 +12916,7 @@ fn submit_harvest(
     reason: Option<String>,
     idempotency_key: String,
 ) -> ApiResult<Harvest> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_manage_access(&organization_id, caller)?;
     let checked_reason = checked_inventory_reason(reason.clone())?;
     let receipt_key = receipt_key("harvest_submit", caller, &idempotency_key);
@@ -13059,9 +12970,7 @@ fn verify_harvest(
     reason: Option<String>,
     idempotency_key: String,
 ) -> ApiResult<Harvest> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     let checked_reason = checked_inventory_reason(reason.clone())?;
     let receipt_key = receipt_key("harvest_verify", caller, &idempotency_key);
@@ -13120,9 +13029,7 @@ fn reject_harvest(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Harvest> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
     let receipt_key = receipt_key("harvest_reject", caller, &idempotency_key);
@@ -13186,9 +13093,7 @@ fn publish_harvest(
     reason: Option<String>,
     idempotency_key: String,
 ) -> ApiResult<Harvest> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     let _ = checked_inventory_reason(reason.clone())?;
     let receipt_key = receipt_key("harvest_publish", caller, &idempotency_key);
@@ -13574,9 +13479,7 @@ fn commit_traceability_event(
 
 #[update]
 fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let receipt_key = receipt_key("traceability_batch_create", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: BatchCreateReceipt = decode(&bytes.0)?;
@@ -13708,9 +13611,7 @@ fn transfer_custody(
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_manage_access(&organization_id, caller)?;
     let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
     let to_location = checked_inventory_id(&to_location, "to_location")?;
@@ -13775,9 +13676,7 @@ fn record_quality(
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
     let inspection_point = checked_inventory_id(&inspection_point, "inspection_point")?;
@@ -13834,9 +13733,7 @@ fn record_certificate(
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
     let certificate_key = checked_inventory_id(&certificate_key, "certificate_key")?;
@@ -13900,9 +13797,7 @@ fn record_shipment(
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_manage_access(&organization_id, caller)?;
     let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
     let shipment_key = checked_inventory_id(&shipment_key, "shipment_key")?;
@@ -13969,9 +13864,7 @@ fn add_provenance_link(
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_manage_access(&organization_id, caller)?;
     let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
     let provenance_key = checked_inventory_id(&provenance_key, "provenance_key")?;
@@ -14288,9 +14181,7 @@ fn record_true_cost_entry(
     #[cfg(feature = "budget-instrumentation")]
     let phase6_stable_pages_before = phase6_stable_pages_before();
 
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
     let entry_key = checked_inventory_id(&input.entry_key, "entry_key")?;
     let location_id = checked_inventory_id(&input.location_id, "location_id")?;
@@ -14430,9 +14321,7 @@ fn verify_true_cost_entry(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<TrueCostEntry> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     true_cost_transition(
         "true_cost_verify",
@@ -14452,9 +14341,7 @@ fn reject_true_cost_entry(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<TrueCostEntry> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     true_cost_transition(
         "true_cost_reject",
@@ -14474,9 +14361,7 @@ fn rework_true_cost_entry(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<TrueCostEntry> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     true_cost_transition(
         "true_cost_rework",
@@ -14496,9 +14381,7 @@ fn publish_true_cost_entry(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<TrueCostEntry> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_review_access(&organization_id, caller)?;
     true_cost_transition(
         "true_cost_publish",
@@ -14615,9 +14498,7 @@ fn record_cost_allocation(
     #[cfg(feature = "budget-instrumentation")]
     let phase6_stable_pages_before = phase6_stable_pages_before();
 
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
     let allocation_key = checked_inventory_id(&input.allocation_key, "allocation_key")?;
     let source_entry_key = checked_inventory_id(&input.source_entry_key, "source_entry_key")?;
@@ -14713,9 +14594,7 @@ fn record_cost_allocation(
 
 #[update]
 fn record_capital_flow(input: CapitalFlowInput, idempotency_key: String) -> ApiResult<CapitalFlow> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
     let flow_key = checked_inventory_id(&input.flow_key, "flow_key")?;
     let from = checked_inventory_id(&input.from, "from")?;
@@ -14767,9 +14646,7 @@ fn record_capital_flow(input: CapitalFlowInput, idempotency_key: String) -> ApiR
 
 #[update]
 fn record_true_cost_budget(input: BudgetInput, idempotency_key: String) -> ApiResult<Budget> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
     let budget_key = checked_inventory_id(&input.budget_key, "budget_key")?;
     let reason =
@@ -14818,9 +14695,7 @@ fn record_true_cost_budget(input: BudgetInput, idempotency_key: String) -> ApiRe
 
 #[update]
 fn propose_true_cost_reserve(input: ReserveInput, idempotency_key: String) -> ApiResult<Reserve> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
     let reserve_key = checked_inventory_id(&input.reserve_key, "reserve_key")?;
     let reason =
@@ -14869,9 +14744,7 @@ fn approve_true_cost_reserve(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Reserve> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let reserve_key = checked_inventory_id(&reserve_key, "reserve_key")?;
     let reason = checked_inventory_text(&reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
     let request_json = inventory_request_json(
@@ -14919,9 +14792,7 @@ fn reject_true_cost_reserve(
     reason: String,
     idempotency_key: String,
 ) -> ApiResult<Reserve> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let reserve_key = checked_inventory_id(&reserve_key, "reserve_key")?;
     let reason = checked_inventory_text(&reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
     let request_json = inventory_request_json(
@@ -14966,9 +14837,7 @@ fn reconcile_true_cost(
     input: ReconciliationInput,
     idempotency_key: String,
 ) -> ApiResult<Reconciliation> {
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
     let reconciliation_key = checked_inventory_id(&input.reconciliation_key, "reconciliation_key")?;
     let reason =
@@ -15110,9 +14979,7 @@ fn create_geo_polygon(
     #[cfg(feature = "budget-instrumentation")]
     let phase7_stable_pages_before = phase7_stable_pages_before();
 
-    let caller = authenticated_caller()?;
-    reject_registered_agent(caller)?;
-    validate_idempotency_key(&idempotency_key)?;
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
     let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
     let polygon_key = checked_inventory_id(&input.polygon_key, "polygon_key")?;
     farm_manage_access(&organization_id, caller)?;
@@ -15354,23 +15221,7 @@ fn forms_authorize(
     }
     let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
     let location_id = checked_inventory_id(&location_id, "location_id")?;
-    let organization = load_organization(&organization_id)?;
-    if !LOCATIONS.with(|locations| {
-        locations
-            .borrow()
-            .contains_key(&location_key(&organization_id, &location_id))
-    }) {
-        return Err(CoreError::NotFound);
-    }
-    if organization.owner == principal {
-        return Ok(MembershipRole::Owner);
-    }
-    let membership = load_membership(&organization_id, principal)?.ok_or(CoreError::NotFound)?;
-    if membership.organization_id == organization_id && membership.principal == principal {
-        Ok(membership.role)
-    } else {
-        Err(CoreError::NotFound)
-    }
+    authorized_membership_role(&organization_id, &location_id, principal)
 }
 
 /// Controller-only configuration of the canister allowed to request
@@ -15433,18 +15284,26 @@ fn integration_authorize(
     }
     let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
     let location_id = checked_inventory_id(&location_id, "location_id")?;
-    let organization = load_organization(&organization_id)?;
+    authorized_membership_role(&organization_id, &location_id, principal)
+}
+
+fn authorized_membership_role(
+    organization_id: &str,
+    location_id: &str,
+    principal: Principal,
+) -> ApiResult<MembershipRole> {
+    let organization = load_organization(organization_id)?;
     if !LOCATIONS.with(|locations| {
         locations
             .borrow()
-            .contains_key(&location_key(&organization_id, &location_id))
+            .contains_key(&location_key(organization_id, location_id))
     }) {
         return Err(CoreError::NotFound);
     }
     if organization.owner == principal {
         return Ok(MembershipRole::Owner);
     }
-    let membership = load_membership(&organization_id, principal)?.ok_or(CoreError::NotFound)?;
+    let membership = load_membership(organization_id, principal)?.ok_or(CoreError::NotFound)?;
     if membership.organization_id == organization_id && membership.principal == principal {
         Ok(membership.role)
     } else {

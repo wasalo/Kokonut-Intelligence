@@ -280,6 +280,7 @@ export {
   type Custody,
   type Farm,
   type FarmActivity,
+  type FarmActivityDetails,
   type FarmActivityInput,
   type FarmActivityPage,
   type FarmActivityStatus,

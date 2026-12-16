@@ -100,6 +100,18 @@ Planting;Weeding;Irrigation;Pruning;Spraying;Harvesting;Transport;
 Storage;Maintenance;Input;Loss;Sales;Expense;Labor;Other
 };
 type FarmActivityStatus=variant{Draft;Submitted;Verified;Published;Rejected};
+type FarmActivityDetails=record{
+labor_hours_hundredths:opt nat32;
+labor_cost_hundredths:opt nat64;
+materials_used:vec text;
+notes:opt text;
+duration_minutes:opt nat32;
+activity_end_date:opt text;
+farm_id:opt text;
+farm_task_id:opt text;
+plot_ids:vec text;
+responsible_staff_ids:vec text;
+};
 type FarmActivityInput=record{
 organization_id:text;
 activity_key:text;
@@ -112,6 +124,7 @@ description:opt text;
 evidence_refs:vec text;
 source_record:opt text;
 source_version:opt nat32;
+details:FarmActivityDetails;
 };
 type FarmActivity=record{
 organization_id:text;
@@ -125,6 +138,7 @@ description:opt text;
 evidence_refs:vec text;
 source_record:opt text;
 source_version:opt nat32;
+details:FarmActivityDetails;
 status:FarmActivityStatus;
 created_by:principal;
 submitted_by:opt principal;
@@ -1179,7 +1193,7 @@ publish_harvest:(text,text,opt text,text)->(ResultHarvest);
 get_harvest:(text,text)->(ResultHarvest)query;
 list_harvest:(text,opt text,opt nat16)->(ResultHarvestPage)query;
 create_farm_activity:(FarmActivityInput,text)->(ResultFarmActivity);
-edit_farm_activity:(text,text,opt text,opt text,FarmActivityType,text,opt text,vec text,text,text)->(ResultFarmActivity);
+edit_farm_activity:(text,text,opt text,opt text,FarmActivityType,text,opt text,vec text,opt FarmActivityDetails,text,text)->(ResultFarmActivity);
 submit_farm_activity:(text,text,opt text,text)->(ResultFarmActivity);
 verify_farm_activity:(text,text,opt text,text)->(ResultFarmActivity);
 reject_farm_activity:(text,text,text,text)->(ResultFarmActivity);

@@ -8,8 +8,8 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
-    CoreError, FarmActivity, FarmActivityInput, FarmActivityPage, FarmActivityStatus,
-    FarmActivityType, MembershipRole, Organization,
+    CoreError, FarmActivity, FarmActivityDetails, FarmActivityInput, FarmActivityPage,
+    FarmActivityStatus, FarmActivityType, MembershipRole, Organization,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -142,6 +142,7 @@ fn input(organization_id: &str, location_id: &str, activity_key: &str) -> FarmAc
         evidence_refs: vec!["evidence-1".into()],
         source_record: Some("legacy-farm-activity".into()),
         source_version: Some(1),
+        details: FarmActivityDetails::default(),
     }
 }
 
@@ -162,6 +163,24 @@ fn edit_activity_args(
     reason: &str,
     idempotency_key: &str,
 ) -> Vec<u8> {
+    edit_activity_args_with_details(
+        organization_id,
+        activity_key,
+        input,
+        None,
+        reason,
+        idempotency_key,
+    )
+}
+
+fn edit_activity_args_with_details(
+    organization_id: &str,
+    activity_key: &str,
+    input: &EditFields,
+    details: Option<FarmActivityDetails>,
+    reason: &str,
+    idempotency_key: &str,
+) -> Vec<u8> {
     encode_args((
         organization_id.to_owned(),
         activity_key.to_owned(),
@@ -171,6 +190,7 @@ fn edit_activity_args(
         input.activity_date.clone(),
         input.description.clone(),
         input.evidence_refs.clone(),
+        details,
         reason.to_owned(),
         idempotency_key.to_owned(),
     ))
@@ -550,6 +570,158 @@ fn farm_operations_authorization_replay_lifecycle_evidence_paging_isolation_and_
     .unwrap();
     assert_eq!(draft_edit_verified.status, FarmActivityStatus::Verified);
     assert_eq!(draft_edit_verified.reviewed_by, Some(member));
+
+    // OD-06 selected details fields: integer hundredths, bounded entries,
+    // reference scope checks, create/edit/replay/conflict.
+    let mut details_create = input(&organization_id, &location.id, "activity-details");
+    details_create.details = FarmActivityDetails {
+        labor_hours_hundredths: Some(125),
+        labor_cost_hundredths: Some(1_500),
+        materials_used: vec!["Seed".into()],
+        notes: Some("  first note  ".into()),
+        duration_minutes: Some(90),
+        activity_end_date: Some("2026-12-10".into()),
+        farm_id: Some(farm.id.clone()),
+        farm_task_id: Some("task-1".into()),
+        plot_ids: vec![farm.id.clone()],
+        responsible_staff_ids: vec!["staff-1".into()],
+    };
+    let details_created = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "create_farm_activity",
+        encode_args((
+            details_create.clone(),
+            format!("details-create-{organization_id}"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(details_created.details.labor_hours_hundredths, Some(125));
+    assert_eq!(details_created.details.labor_cost_hundredths, Some(1_500));
+    assert_eq!(
+        details_created.details.materials_used,
+        vec!["Seed".to_owned()]
+    );
+    assert_eq!(details_created.details.notes.as_deref(), Some("first note"));
+    assert_eq!(details_created.details.duration_minutes, Some(90));
+    assert_eq!(
+        details_created.details.activity_end_date.as_deref(),
+        Some("2026-12-10")
+    );
+    assert_eq!(
+        details_created.details.farm_id.as_deref(),
+        Some(farm.id.as_str())
+    );
+    assert_eq!(
+        details_created.details.responsible_staff_ids,
+        vec!["staff-1".to_owned()]
+    );
+    let mut bad_details_input = input(&organization_id, &location.id, "activity-bad-details");
+    bad_details_input.details.activity_end_date = Some("2026-12-08".into());
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "create_farm_activity",
+            encode_args((
+                bad_details_input,
+                format!("details-bad-date-{organization_id}")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("activity_end_date must not precede activity_date".to_owned())
+    );
+    let mut bad_farm_input = input(&organization_id, &location.id, "activity-bad-farm");
+    bad_farm_input.details.farm_id = Some("farm-nope".into());
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "create_farm_activity",
+            encode_args((
+                bad_farm_input,
+                format!("details-bad-farm-{organization_id}")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let details_edit_fields = EditFields {
+        plot_id: details_created.plot_id.clone(),
+        crop_cycle_id: details_created.crop_cycle_id.clone(),
+        activity_type: details_created.activity_type,
+        activity_date: details_created.activity_date.clone(),
+        description: details_created.description.clone(),
+        evidence_refs: details_created.evidence_refs.clone(),
+    };
+    let mut details_edit = details_created.details.clone();
+    details_edit.notes = Some("updated note".into());
+    details_edit.duration_minutes = Some(120);
+    let details_edit_key = format!("details-edit-{organization_id}");
+    let details_edited = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "edit_farm_activity",
+        edit_activity_args_with_details(
+            &organization_id,
+            "activity-details",
+            &details_edit_fields,
+            Some(details_edit.clone()),
+            "update details",
+            &details_edit_key,
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        details_edited.details.notes.as_deref(),
+        Some("updated note")
+    );
+    assert_eq!(details_edited.details.duration_minutes, Some(120));
+    let details_replay = update::<ApiResult<FarmActivity>>(
+        &pic,
+        canister,
+        owner,
+        "edit_farm_activity",
+        edit_activity_args_with_details(
+            &organization_id,
+            "activity-details",
+            &details_edit_fields,
+            Some(details_edit.clone()),
+            "update details",
+            &details_edit_key,
+        ),
+    )
+    .unwrap();
+    assert_eq!(details_replay, details_edited);
+    let mut changed_details_edit = details_edit.clone();
+    changed_details_edit
+        .materials_used
+        .push("Fertilizer".into());
+    assert_eq!(
+        update::<ApiResult<FarmActivity>>(
+            &pic,
+            canister,
+            owner,
+            "edit_farm_activity",
+            edit_activity_args_with_details(
+                &organization_id,
+                "activity-details",
+                &details_edit_fields,
+                Some(changed_details_edit),
+                "update details",
+                &details_edit_key,
+            )
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
 
     // Exact replay returns original snapshot; changed replay conflicts; fresh
     // duplicate + foreign scope cannot overwrite.

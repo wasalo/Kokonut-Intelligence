@@ -140,14 +140,16 @@ pending**. Blocking gap registers remain in each linked document.
 ### OD-06 — Farm field, relationship, draft-edit, consent/use-gate and role/consumer scope
 
 - **Status:** partially decided 16 Dec 2026 — map legacy role scopes to
-  existing owner/member capabilities; add draft-edit for current core
-  `FarmActivity` fields (`activity_type`, `activity_date`, `description`,
-  `evidence_refs`, `plot_id`, `crop_cycle_id`); add selected fields:
-  `labor_hours`, `labor_cost`, `materials_used`, `notes`, `duration_minutes`,
-  `activity_end_date`, `farm_id`, `farm_task_id`, multi-plot
-  `farm_activity_plot` links and responsible staff; defer
-  outputs/reported metrics, `source_raw`/use-gate and other unlisted legacy
-  fields; implementation pending.
+  existing owner/member capabilities (mapping recorded); draft-edit for current
+  core fields implemented and extended to selected fields with the same
+  Draft-only reason/replay/audit rules; selected fields implemented via
+  `FarmActivityDetails` with confirmed integer-hundredths/bounded-ref
+  representation (`labor_hours_hundredths`, `labor_cost_hundredths` no currency
+  conversion, bounded `materials_used` text entries, `notes`,
+  `duration_minutes`, `activity_end_date`, `farm_id`, `farm_task_id`,
+  `plot_ids`, `responsible_staff_ids`; 32-item/120-byte/4096-byte bounds);
+  defer outputs/reported metrics, `source_raw`/use-gate and other unlisted
+  legacy fields.
 - **Affected domain:** Farm operations.
 - **Observed crosswalk:** `tests/fixtures/icp/farm_operations_crosswalk.json`
   accounts for every legacy `farm_activity` column and core `FarmActivity`
