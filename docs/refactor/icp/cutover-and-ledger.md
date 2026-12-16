@@ -48,7 +48,7 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical dictionary parity fixture; legacy capital fields/reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
-| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox/provider mapping; provider UI/client reconciliation; observability; Orca pass | pending |
+| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox/provider mapping; observability; Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
 | Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; per-formula metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
 

@@ -117,7 +117,7 @@ used.
 | Candidate import | import | `/ops/import` | general operations | signed-in browser pass; live source is a separate owner decision |
 | Controller recovery | ops | `/ops/recovery` | general operations | signed-in browser pass; owner procedure and key custody |
 | Chain observations | chain-ops + core | read-only `/ops` records (no write UI) | operations | client reconciliation; live chain is owner-gated |
-| Provider/outbox | workflow sandbox + provider | `kokonut_provider` records (no frontend route yet) | typed `icp-client` actor only | live provider is owner-gated; browser pass; production |
+| Provider/outbox | workflow sandbox + provider | `kokonut_provider` records + `/ops/providers` reconciliation | control plane | live provider is owner-gated; signed-in browser pass; production |
 | Metrics, attestations, governance and durable workflows/agents | core | existing control-plane and operations routes | control plane | browser capture for remaining signed-in routes; production |
 
 All domains preserve append-only stable IDs, idempotency/replay/conflict

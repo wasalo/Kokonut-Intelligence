@@ -68,7 +68,15 @@ export type {
   AttestationSubmissionStatus,
   AuditEntry,
   AuditPage,
+  AdapterKind,
+  AdapterRecord,
   CoreError,
+  Lease,
+  OutboxEvent,
+  OutboxStatus,
+  RetryPolicy,
+  WorkflowAdapterDispatch,
+  WorkflowOutboxPage,
   // `Farm`, `Location`, `MembershipRole` and their `Result*` wrappers were added to the
   // canister in increments 4 and 4c and never re-exported here. Nothing noticed because no
   // consumer named them yet; a UI that calls `get_my_location` cannot be written without

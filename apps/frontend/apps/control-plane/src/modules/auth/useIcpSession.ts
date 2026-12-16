@@ -30,6 +30,7 @@ export interface IcpSessionConfig {
   analyticsCanisterId?: string;
   fieldCanisterId?: string;
   importCanisterId?: string;
+  providerCanisterId?: string;
   // The replica the canister lives on. Required in practice for anything but mainnet: the
   // agent defaults to https://icp-api.io, where a local canister answers 404.
   host?: string;

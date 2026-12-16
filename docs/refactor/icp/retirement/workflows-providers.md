@@ -46,6 +46,11 @@
   `provider_sandbox`); separate `kokonut_provider` canister (12 methods) for
   configs, typed requests, deterministic sandbox receipts, independent human
   disposition, reconciliation, idempotency, audit, paging, and upgrade tests;
+  Control Plane `/ops/providers` (`ProviderOutboxPage.tsx`,
+  `providerOutboxData.ts`, `providerOutboxData.test.ts`,
+  `ProviderOutboxPage.test.tsx`) for provider configs, sandbox requests,
+  receipts, independent dispositions, and client-mediated core outbox
+  reconciliation;
   tests in `rust/canisters/kokonut-core/tests/upgrade_persistence.rs`
   (`workflow_*` tests) and
   `rust/canisters/kokonut-provider/tests/provider_registry.rs`; docs
@@ -64,15 +69,15 @@
 | Durable schedules/outbox and leases | covered | Core schedule/outbox methods, timer recovery/missed-work sweep, claim/lease/deliver/fail/poison/requires-human/reclaim/replay/discard tests, atomic approved-proposal outbox intent, paging/cross-tenant/upgrade tests in `upgrade_persistence.rs` | G1: legacy scheduler/job graph/run-window/ownership and ClickHouse/notification outbox schemas/workers are not mapped field-by-field to core durable workflow records |
 | Retry, dead-letter, replay, idempotency, conflict | covered | Core bounded retry/dead-letter/replay/discard/requires-human transitions and replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Typed provider adapters and human disposition | partial | `kokonut-workflow` provider/provider_sandbox typed allowlist/request/response/retry rules; separate `kokonut_provider` configs/requests/deterministic sandbox receipts/independent disposition/reconciliation/audit/paging/upgrade tests | G2: legacy provider adapters (`services/core/providers.py`, ingestion/notification/remote-sensing/export workers) are not mapped to provider canister records or an owner-approved live adapter; live provider remains a separate owner gate |
-| Provider/outbox client workflow | partial | Core outbox remains unchanged; `kokonut_provider` is client-mediated and has a typed `icp-client` wrapper only | G3: no Control Plane route/UI exposes provider configs, requests, receipts, disposition, or outbox reconciliation; no interactive client reconciliation workflow evidence |
+| Provider/outbox client workflow | covered | Control Plane `/ops/providers` exposes provider configs, deterministic sandbox requests/receipts, independent human disposition, and core outbox read/claim/deliver/fail/poison/requires-human/reclaim/discard/replay/dispatch actions; typed client wrapper + `providerOutboxData.test.ts` and rendered `ProviderOutboxPage.test.tsx` cover role boundaries, self-review denial, and sandbox-only labels | — |
 | Permissions and human gates | partial | Core workflow/provider operations check current authorization; registered agents rejected; provider human disposition requires independent `ReviewGovernance` reviewer and rejects self-review/repeat dispositions; tests cover | G4: legacy Gateway scheduler/outbox operator route scopes, worker identities, and operator roles need mapping to ICP capabilities and consumer cutover |
 | Evidence and consent | partial | Provider sandbox references `sandbox://` only, no network/credentials/external effects; records bounded evidence refs and audit | G1/G2: legacy outbox/provider credential references and payload/evidence fields need explicit owner/data-policy mapping; no secrets or live credentials in canister |
 | Replay, idempotency, conflict | covered | Core workflow and provider receipt replay/conflict tests; synthetic import drill covers deterministic replay and changed-payload conflict | — |
 | Paging and bounded queries | covered | Core schedules/outbox and provider config/request/audit paging tests | — |
 | Audit and cross-tenant denial | covered | Core workflow/provider audit and cross-tenant/outsider denial paired with positive controls; provider controller-only audit; upgrade persistence tests | — |
 | Reporting/observability | partial | Core audit/outbox states and provider reconciliation metadata; no telemetry pipeline claim | G5: legacy outbox lease age/retry/dead-letter/provider metrics and dashboards are not mapped to ICP monitoring/reporting evidence |
-| Upgrade, recovery, and budget | covered | Core workflow/provider upgrade persistence and timer recovery tests; `kokonut_provider` 856.0 KiB, core 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
-| Browser/user workflow | partial | Provider has no frontend route; core workflow tests cover source behavior | G6: signed-in Orca browser pass and workflow/provider UI evidence remain open |
+| Upgrade, recovery, and budget | covered | Core workflow/provider upgrade persistence and timer recovery tests; `kokonut_provider` 856.0 KiB, core 4088.7 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Browser/user workflow | partial | `/ops/providers` rendered config/request/disposition/outbox/dispatch tests in `ProviderOutboxPage.test.tsx` | G6: signed-in Orca browser pass and workflow/provider UI capture remain open |
 
 ## Consumer inventory
 
@@ -84,7 +89,7 @@
 | ClickHouse outbox (`services/ingestion/clickhouse_outbox*.py`, `services/gateway/clickhouse_outbox_operator.py`) | PostgreSQL ClickHouse outbox and optional analytics projection | Optional analytical projection; core workflow outbox for owned orchestration | owner decision | Retain optional worker/operator until analytics disposition |
 | Workflow specs (`services/workflow_specs/*`) | Legacy workflow definitions and worker renderers | Core durable workflow/outbox and state-machine tests | migrate | Retain specs as reference until all spec dispositions are mapped |
 | Provider adapters (`services/core/providers.py`, ingestion/EAS/RPC/notification/remote-sensing/export providers) | Legacy provider HTTP/RPC/notification adapters and credentials | `kokonut_provider` deterministic sandbox records; live adapter only if separately owner-approved | owner decision | Retain existing providers/worker identities until live-provider or retirement decision |
-| Gateway scheduler/outbox operator routes and `operator_auth.py` scopes | OIDC route-scoped scheduler/outbox actions | Core workflow methods and future provider route | migrate | Preserve legacy routes/scopes under rollback checkpoint |
+| Gateway scheduler/outbox operator routes and `operator_auth.py` scopes | OIDC route-scoped scheduler/outbox actions | Core workflow methods and `/ops/providers`/provider route | migrate | Preserve legacy routes/scopes under rollback checkpoint |
 | Directus hooks/dashboards (`extensions/kokonut-hooks/src/*`, `dashboards/directus/*`) | Directus workflow/provider integration views | Core/Provider routes and audit | owner decision | Optional compatibility layer; retain reference |
 | Metabase dashboards (`dashboards/metabase/*` workflow/outbox/status joins) | PostgreSQL workflow/outbox reads | Analytics projections/monitoring evidence | owner decision | Retain reference until reporting/observability parity |
 | Candidate tests (`tests/test_scheduler_*.py`, `tests/test_clickhouse_outbox*.py`, `tests/test_notification_*.py`, `tests/test_workflow_spec*.py`, provider/worker tests) | PostgreSQL/Gateway/worker acceptance checks | Rust/PocketIC workflow/provider tests, synthetic retirement drill | retain as reference | Do not delete until the 30-check mapping PR records disposition |
@@ -120,24 +125,29 @@ window remain prerequisites for cutover.
 |---|---|---|---|
 | G1: Legacy scheduler/job graph/run windows/ownership and ClickHouse/notification outbox schemas/workers not mapped field-by-field to core workflow/outbox records | yes | open | Pending parity inventory/gap-fix PRs |
 | G2: Legacy provider adapters and credential/config references not mapped to `kokonut_provider`; live provider remains owner-gated | yes | open | Owner live-provider decision; no arbitrary URL/credential or invented adapter |
-| G3: No Control Plane provider/outbox reconciliation workflow route or browser evidence (typed client wrapper only) | yes | open | Pending gap-fix PR or owner disposition of UI scope |
+| G3: No Control Plane provider/outbox reconciliation workflow route or browser evidence (typed client wrapper only) | no | closed | Closed by `/ops/providers` route (`ProviderOutboxPage.tsx`, `providerOutboxData.ts`) with rendered/data tests; signed-in browser capture remains G6 |
 | G4: Legacy Gateway scheduler/outbox operator scopes and worker identities need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
 | G5: Legacy outbox/provider observability, retry/dead-letter/lease metrics, and dashboards not mapped to ICP monitoring/reporting evidence | yes | open | Pending owner operational evidence input/gap-fix PR |
 | G6: Signed-in Orca browser pass and workflow/provider UI evidence remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
 
 ## Evidence
 
-- Commands: `cargo test --locked -p kokonut-core --test upgrade_persistence`;
+- Commands: `cd apps/frontend && npm test -- --run
+  apps/control-plane/src/modules/general-operations/ProviderOutboxPage.test.tsx
+  apps/control-plane/src/modules/general-operations/providerOutboxData.test.ts`;
+  `cargo test --locked -p kokonut-core --test upgrade_persistence`;
   `cargo test --locked -p kokonut_provider_canister --test provider_registry`;
   `cargo test --locked -p kokonut-workflow`;
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
-  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build.
-- Artifact budget: 4096 KiB unchanged; provider 856.0 KiB, core 4085.0 KiB
-  (11.0 KiB headroom); refresh at merged domain head.
-- Browser/role evidence: no provider frontend route yet; signed-in Orca
-  capture open (G6).
+- Artifact budget: 4096 KiB unchanged; provider 856.0 KiB, core 4088.7 KiB
+  (7.3 KiB headroom at #266); no canister change in this UI gap-fix PR.
+- Browser/role evidence: `/ops/providers` rendered boundaries/config/request/
+  disposition/outbox/dispatch states in `ProviderOutboxPage.test.tsx` and typed
+  client behavior in `providerOutboxData.test.ts`; signed-in Orca capture open
+  (G6).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for
   core/provider and `npm run generate:icp-bindings` diff gate; no Candid method
   changes in this evidence PR.

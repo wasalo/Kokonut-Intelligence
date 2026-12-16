@@ -18,6 +18,7 @@ import { TrueCostPage } from "./TrueCostPage";
 import { GeoPage } from "./GeoPage";
 import { AnalyticsPage } from "./AnalyticsPage";
 import { ImportPage } from "./ImportPage";
+import { ProviderOutboxPage } from "./ProviderOutboxPage";
 import { OpsRecoveryPage } from "./OpsRecoveryPage";
 import "./app.css";
 
@@ -42,6 +43,7 @@ const navigation: NavigationItem[] = [
   { to: "/ops/geospatial", label: "Geospatial" },
   { to: "/ops/analytics", label: "Analytics" },
   { to: "/ops/import", label: "Candidate import" },
+  { to: "/ops/providers", label: "Providers and outbox" },
   { to: "/ops/recovery", label: "Controller recovery" },
 ];
 
@@ -172,6 +174,7 @@ export function GeneralOperationsModule() {
         <Route path="geospatial" element={<GeoPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="import" element={<ImportPage />} />
+        <Route path="providers" element={<ProviderOutboxPage />} />
         <Route path="recovery" element={<OpsRecoveryPage />} />
         <Route
           path="*"
