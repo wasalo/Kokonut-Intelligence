@@ -948,6 +948,19 @@ fn whoami() -> Principal {
     api::msg_caller()
 }
 
+fn require_capability(
+    caller: Principal,
+    organization_id: &str,
+    capability: Capability,
+) -> ApiResult<()> {
+    let organization = load_organization(organization_id)?;
+    let membership = load_membership(organization_id, caller)?;
+    if !may_access_organization(caller, &organization, membership.as_ref(), capability) {
+        return Err(CoreError::NotFound);
+    }
+    Ok(())
+}
+
 #[update]
 fn create_my_profile() -> ApiResult<Profile> {
     let caller = authenticated_caller()?;
@@ -1799,11 +1812,7 @@ fn create_governance_circle(
 #[query]
 fn get_governance_circle(organization_id: String, circle_key: String) -> ApiResult<Circle> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let stored = GOVERNANCE_CIRCLES
         .with(|circles| {
             circles
@@ -1821,11 +1830,7 @@ fn list_governance_circles(
     limit: Option<u16>,
 ) -> ApiResult<GovernanceCirclePage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("govcircle:{organization_id}:");
     let start = match after_circle_key.as_deref() {
@@ -1864,11 +1869,7 @@ fn list_governance_circles(
 fn create_governance_role(input: GovernanceRoleInput, idempotency_key: String) -> ApiResult<Role> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&input.organization_id)?;
-    let membership = load_membership(&input.organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
     let stored = GOVERNANCE_CIRCLES
         .with(|circles| {
             circles.borrow().get(&governance_circle_key(
@@ -1960,11 +1961,7 @@ fn get_governance_role(
     role_key: String,
 ) -> ApiResult<Role> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let stored = GOVERNANCE_ROLES
         .with(|roles| {
             roles.borrow().get(&governance_role_key(
@@ -1985,11 +1982,7 @@ fn list_governance_roles(
     limit: Option<u16>,
 ) -> ApiResult<GovernanceRolePage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("govrole:{organization_id}:{circle_key}:");
     let start = match after_role_key.as_deref() {
@@ -2043,11 +2036,7 @@ fn submit_governance_tension(
 ) -> ApiResult<Tension> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_tension_submit", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -2105,11 +2094,7 @@ fn triage_governance_tension(
 ) -> ApiResult<Tension> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_tension_triage", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -2379,11 +2364,7 @@ fn get_governance_assignment(
     assignment_key: String,
 ) -> ApiResult<Assignment> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let stored = GOVERNANCE_ASSIGNMENTS
         .with(|assignments| {
             assignments.borrow().get(&governance_assignment_key(
@@ -2403,11 +2384,7 @@ fn list_governance_assignments(
     limit: Option<u16>,
 ) -> ApiResult<GovernanceAssignmentPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("govassign:{organization_id}:");
     let start = match after_assignment_key.as_deref() {
@@ -2457,11 +2434,7 @@ fn activate_governance_assignment(
 ) -> ApiResult<Assignment> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_assignment_activation", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -2546,11 +2519,7 @@ fn create_governance_authority_domain(
 ) -> ApiResult<AuthorityDomain> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&input.organization_id)?;
-    let membership = load_membership(&input.organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_authority_domain", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -2623,11 +2592,7 @@ fn get_governance_authority_domain(
     domain_key: String,
 ) -> ApiResult<AuthorityDomain> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let stored = GOVERNANCE_AUTHORITY_DOMAINS
         .with(|domains| {
             domains.borrow().get(&governance_authority_domain_key(
@@ -2646,11 +2611,7 @@ fn list_governance_authority_domains(
     limit: Option<u16>,
 ) -> ApiResult<GovernanceAuthorityDomainPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("govdomain:{organization_id}:");
     let start = match after_domain_key.as_deref() {
@@ -2744,11 +2705,7 @@ fn create_governance_tension(
 ) -> ApiResult<Tension> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&input.organization_id)?;
-    let membership = load_membership(&input.organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_tension", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -2833,11 +2790,7 @@ fn create_governance_tension(
 #[query]
 fn get_governance_tension(organization_id: String, tension_key: String) -> ApiResult<Tension> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let stored = GOVERNANCE_TENSIONS
         .with(|tensions| {
             tensions
@@ -2855,11 +2808,7 @@ fn list_governance_tensions(
     limit: Option<u16>,
 ) -> ApiResult<GovernanceTensionPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("govtension:{organization_id}:");
     let start = match after_tension_key.as_deref() {
@@ -3245,11 +3194,7 @@ fn create_governance_proposal(
 ) -> ApiResult<Proposal> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&input.organization_id)?;
-    let membership = load_membership(&input.organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
     checked_evidence(&[])?;
 
     let receipt_key = receipt_key("governance_proposal", caller, &idempotency_key);
@@ -3335,11 +3280,7 @@ fn create_governance_proposal(
 #[query]
 fn get_governance_proposal(organization_id: String, proposal_key: String) -> ApiResult<Proposal> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     load_governance_proposal(&organization_id, &proposal_key)
 }
 
@@ -3354,11 +3295,7 @@ fn list_governance_proposals(
     #[cfg(feature = "budget-instrumentation")]
     let __phase5_stable_before = phase5_stable_pages_before();
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("govproposal:{organization_id}:");
     let start = match after_proposal_key.as_deref() {
@@ -3408,11 +3345,7 @@ fn submit_governance_proposal(
 ) -> ApiResult<Proposal> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_submit", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -3473,11 +3406,7 @@ fn start_governance_proposal_review(
 ) -> ApiResult<Proposal> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_start_review", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -3543,11 +3472,7 @@ fn approve_governance_proposal(
     let __phase5_stable_before = phase5_stable_pages_before();
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
     checked_evidence(&evidence)?;
 
     let receipt_key = receipt_key("governance_proposal_approve", caller, &idempotency_key);
@@ -3630,11 +3555,7 @@ fn reject_governance_proposal(
 ) -> ApiResult<Proposal> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_reject", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -3697,11 +3618,7 @@ fn implement_governance_proposal(
 ) -> ApiResult<Proposal> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_implement", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -3775,11 +3692,7 @@ fn supersede_governance_proposal(
 ) -> ApiResult<Proposal> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_supersede", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -3840,11 +3753,7 @@ fn cancel_governance_proposal(
 ) -> ApiResult<Proposal> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_cancel", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -3999,11 +3908,7 @@ fn list_governance_objections(
     limit: Option<u16>,
 ) -> ApiResult<GovernanceObjectionPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     // Proposal scope check + missing==foreign hiding.
     let _proposal = load_governance_proposal(&organization_id, &proposal_key)?;
     let limit = resolve_page_limit(limit)?;
@@ -4057,11 +3962,7 @@ fn resolve_governance_objection(
 ) -> ApiResult<ProposalObjection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_objection_resolve", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -4141,11 +4042,7 @@ fn withdraw_governance_objection(
 ) -> ApiResult<ProposalObjection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_objection_withdraw", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -4213,11 +4110,7 @@ fn record_governance_review(
 ) -> ApiResult<ProposalReview> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&input.organization_id)?;
-    let membership = load_membership(&input.organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &input.organization_id, Capability::ReviewGovernance)?;
     checked_evidence(&input.evidence)?;
     if input.status == ReviewStatus::Pending {
         return Err(CoreError::InvalidInput(
@@ -4319,11 +4212,7 @@ fn list_governance_reviews(
     limit: Option<u16>,
 ) -> ApiResult<GovernanceReviewPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let _proposal = load_governance_proposal(&organization_id, &proposal_key)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = governance_review_prefix(&organization_id, &proposal_key);
@@ -4371,11 +4260,7 @@ fn list_governance_decisions(
     limit: Option<u16>,
 ) -> ApiResult<GovernanceDecisionPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let _proposal = load_governance_proposal(&organization_id, &proposal_key)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = governance_decision_prefix(&organization_id, &proposal_key);
@@ -4529,11 +4414,7 @@ fn schedule_workflow_run(
 ) -> ApiResult<kokonut_workflow::WorkflowRun> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let run_id = checked_workflow_id(&input.run_id, "run_id")?;
     let definition_id = checked_workflow_id(&input.definition_id, "definition_id")?;
@@ -4611,11 +4492,7 @@ fn list_workflow_schedules(
     limit: Option<u16>,
 ) -> ApiResult<WorkflowSchedulePage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("workflowschedule:{organization_id}:");
     let start = match after_run_id.as_deref() {
@@ -4657,11 +4534,7 @@ fn list_workflow_outbox(
     limit: Option<u16>,
 ) -> ApiResult<WorkflowOutboxPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("workflowoutbox:{organization_id}:");
     let start = match after_event_id.as_deref() {
@@ -4939,11 +4812,7 @@ fn claim_workflow_outbox(
     limit: Option<u16>,
 ) -> ApiResult<Vec<kokonut_workflow::OutboxEvent>> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
     let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
     if lease_duration_ns == 0 {
@@ -5012,11 +4881,7 @@ fn mark_workflow_outbox_delivered(
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
     let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
@@ -5072,11 +4937,7 @@ fn mark_workflow_outbox_failed(
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
     let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
@@ -5135,11 +4996,7 @@ fn mark_workflow_outbox_poisoned(
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
     let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
@@ -5196,11 +5053,7 @@ fn mark_workflow_outbox_requires_human(
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
     let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
@@ -5254,11 +5107,7 @@ fn reclaim_workflow_outbox_lease(
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
 
     let (key, mut event) = workflow_outbox_find(&organization_id, &event_id)?;
@@ -5289,11 +5138,7 @@ fn discard_workflow_outbox_event(
 ) -> ApiResult<kokonut_workflow::OutboxEvent> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let reason = checked_workflow_id(&reason, "reason")?;
 
@@ -5352,11 +5197,7 @@ fn replay_workflow_outbox_event(
     let __phase5_stable_before = phase5_stable_pages_before();
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let event_id = checked_workflow_id(&event_id, "event_id")?;
     let reason = checked_workflow_id(&reason, "reason")?;
 
@@ -5435,11 +5276,7 @@ fn dispatch_workflow_outbox_once(
     lease_duration_ns: u64,
 ) -> ApiResult<WorkflowAdapterDispatch> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageGovernance)?;
     let lease_owner = checked_workflow_id(&lease_owner, "lease_owner")?;
     let lease_token = checked_workflow_id(&lease_token, "lease_token")?;
     if lease_duration_ns == 0 {
@@ -6478,11 +6315,7 @@ fn list_agent_tasks(
     limit: Option<u16>,
 ) -> ApiResult<AgentTaskPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("agenttask:{organization_id}:");
     let start = match after_task_id.as_deref() {
@@ -6598,11 +6431,7 @@ fn human_review_agent_task(
     validate_idempotency_key(&idempotency_key)?;
     let task_id = checked_workflow_id(&task_id, "task_id")?;
     let reason = kokonut_agent::checked_reason(&reason).map_err(agent_error)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let action_name = if accepted { "accept" } else { "reject" };
     let receipt_action = if accepted {
@@ -6705,11 +6534,7 @@ fn list_agent_actions(
     limit: Option<u16>,
 ) -> ApiResult<AgentActionPage> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_governance(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadGovernance)?;
     let limit = resolve_page_limit(limit)?;
     let prefix = agent_action_prefix(&organization_id, &task_id);
     let start = match after_action_key.as_deref() {
@@ -7081,11 +6906,7 @@ fn create_my_location_with_farm(
     validate_idempotency_key(&idempotency_key)?;
 
     let organization_id = input.location.organization_id.clone();
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageRegistry)?;
 
     let location_request = NewLocation::validate(
         &input.location.name,
@@ -7262,11 +7083,7 @@ fn create_my_location_with_farm(
 #[update]
 fn get_my_farm(organization_id: String, farm_id: String) -> ApiResult<Farm> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     let bytes = FARMS
         .with(|farms| farms.borrow().get(&farm_key(&organization_id, &farm_id)))
         .ok_or(CoreError::NotFound)?;
@@ -7435,11 +7252,7 @@ fn list_my_locations(
 ) -> ApiResult<LocationPage> {
     let caller = authenticated_caller()?;
     let limit = resolve_page_limit(limit)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     location_page(&organization_id, after_location_id.as_deref(), limit)
 }
 
@@ -7497,11 +7310,7 @@ fn list_my_farms(
 ) -> ApiResult<FarmPage> {
     let caller = authenticated_caller()?;
     let limit = resolve_page_limit(limit)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     farm_page(&organization_id, after_farm_id.as_deref(), limit)
 }
 
@@ -7785,11 +7594,7 @@ fn validate_observation_scope(
     location_id: &str,
     farm_id: &str,
 ) -> ApiResult<()> {
-    let organization = load_organization(organization_id)?;
-    let membership = load_membership(organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, organization_id, Capability::ManageRegistry)?;
     if LOCATIONS
         .with(|locations| {
             locations
@@ -7899,11 +7704,7 @@ fn create_observation(input: ObservationInput, idempotency_key: String) -> ApiRe
     validate_idempotency_key(&idempotency_key)?;
 
     let organization_id = input.organization_id.clone();
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageRegistry)?;
 
     let request = NewObservation::validate(
         &input.source,
@@ -8169,11 +7970,7 @@ fn get_my_encrypted_observation_payload(
     observation_id: String,
 ) -> ApiResult<EncryptedObservationPayload> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     let observation = load_observation(&organization_id, &observation_id)?;
     let payload = load_encrypted_payload(&organization_id, &observation_id)?;
     if payload.algorithm != ENCRYPTED_OBSERVATION_ALGORITHM {
@@ -8349,11 +8146,7 @@ async fn derive_observation_payload_key(
     transport_public_key: Vec<u8>,
 ) -> ApiResult<Vec<u8>> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     let _observation = load_observation(&organization_id, &observation_id)?;
     let payload = load_encrypted_payload(&organization_id, &observation_id)?;
     derive_payload_key(&organization_id, &payload.payload_id, &transport_public_key).await
@@ -8372,11 +8165,7 @@ fn load_rework_target(
     organization_id: &str,
     observation_id: &str,
 ) -> ApiResult<Observation> {
-    let organization = load_organization(organization_id)?;
-    let membership = load_membership(organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, organization_id, Capability::ManageRegistry)?;
     let observation = load_observation(organization_id, observation_id)?;
     if observation.created_by != caller {
         return Err(CoreError::InvalidInput(
@@ -8668,11 +8457,7 @@ fn get_my_observation_rework(
     observation_id: String,
 ) -> ApiResult<ObservationRework> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     let bytes = OBSERVATION_REWORK
         .with(|rework| {
             rework
@@ -8878,11 +8663,7 @@ fn reject_observation(
 #[update]
 fn get_my_observation(organization_id: String, observation_id: String) -> ApiResult<Observation> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     load_observation(&organization_id, &observation_id)
 }
 
@@ -8894,11 +8675,7 @@ fn list_my_observations(
 ) -> ApiResult<ObservationPage> {
     let caller = authenticated_caller()?;
     let limit = resolve_page_limit(limit)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     observation_page(&organization_id, after_observation_id, limit)
 }
 
@@ -10046,11 +9823,7 @@ fn compute_metric(
     let budget_stable_pages = ic_cdk::api::stable_size();
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&request.organization_id)?;
-    let membership = load_membership(&request.organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &request.organization_id, Capability::ManageRegistry)?;
     let location_bytes = LOCATIONS
         .with(|locations| {
             locations.borrow().get(&location_key(
@@ -10177,11 +9950,7 @@ fn compute_metric(
 #[update]
 fn get_my_metric_value(organization_id: String, value_id: String) -> ApiResult<MetricValue> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     load_metric_value(&organization_id, &value_id)
 }
 
@@ -10193,11 +9962,7 @@ fn list_my_metric_values(
 ) -> ApiResult<MetricValuePage> {
     let caller = authenticated_caller()?;
     let limit = resolve_page_limit(limit)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
 
     let prefix = format!("{organization_id}/");
     let start = match after_value_id {
@@ -10249,11 +10014,7 @@ fn verify_metric_value(
     validate_idempotency_key(&idempotency_key)?;
     let reason = validate_review_reason(&reason)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_evidence(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
     let mut metric_value = load_metric_value(&organization_id, &value_id)?;
     if metric_value.computed_by == caller {
         return Err(CoreError::InvalidInput(
@@ -10339,11 +10100,7 @@ fn reject_metric_value(
     validate_idempotency_key(&idempotency_key)?;
     let reason = validate_review_reason(&reason)
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_evidence(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
     let mut metric_value = load_metric_value(&organization_id, &value_id)?;
     if metric_value.computed_by == caller {
         return Err(CoreError::InvalidInput(
@@ -10613,11 +10370,7 @@ fn get_my_attestation_intent(
     intent_id: String,
 ) -> ApiResult<MetricAttestationIntent> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     load_attestation_intent(&organization_id, &intent_id)
 }
 
@@ -10629,11 +10382,7 @@ fn list_my_attestation_intents(
 ) -> ApiResult<MetricAttestationIntentPage> {
     let caller = authenticated_caller()?;
     let limit = resolve_page_limit(limit)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
 
     let prefix = format!("{organization_id}/");
     let start = match after_intent_id {
@@ -10997,11 +10746,7 @@ fn get_my_attestation_signature(
     intent_id: String,
 ) -> ApiResult<SignedAttestationTransaction> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     load_signed_attestation_transaction(&organization_id, &intent_id)?.ok_or(CoreError::NotFound)
 }
 
@@ -11323,11 +11068,7 @@ fn get_my_attestation_submission(
     intent_id: String,
 ) -> ApiResult<AttestationSubmission> {
     let caller = authenticated_caller()?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     load_attestation_submission(&organization_id, &intent_id)?.ok_or(CoreError::NotFound)
 }
 
@@ -11534,11 +11275,7 @@ fn create_farm_activity(
     validate_idempotency_key(&idempotency_key)?;
 
     let organization_id = input.organization_id.clone();
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageRegistry)?;
 
     let receipt_key = receipt_key("farm_activity_create", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -11648,11 +11385,7 @@ fn submit_farm_activity(
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ManageRegistry)?;
 
     let receipt_key = receipt_key("farm_activity_submit", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -11704,11 +11437,7 @@ fn verify_farm_activity(
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_evidence(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
     let receipt_key = receipt_key("farm_activity_verify", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -11760,11 +11489,7 @@ fn reject_farm_activity(
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_evidence(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
     let receipt_key = receipt_key("farm_activity_reject", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -11816,11 +11541,7 @@ fn request_farm_activity_rework(
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_evidence(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
     let receipt_key = receipt_key("farm_activity_rework", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -11930,11 +11651,7 @@ fn close_farm_activity_exception(
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
     validate_idempotency_key(&idempotency_key)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_review_evidence(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReviewEvidence)?;
 
     let receipt_key = receipt_key("farm_activity_close_exception", caller, &idempotency_key);
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
@@ -11981,11 +11698,7 @@ fn close_farm_activity_exception(
 fn get_farm_activity(organization_id: String, activity_key: String) -> ApiResult<FarmActivity> {
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
     load_farm_activity(&organization_id, &activity_key)
 }
 
@@ -11997,11 +11710,7 @@ fn list_farm_activity(
 ) -> ApiResult<FarmActivityPage> {
     let caller = authenticated_caller()?;
     reject_registered_agent(caller)?;
-    let organization = load_organization(&organization_id)?;
-    let membership = load_membership(&organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, &organization_id, Capability::ReadRegistry)?;
 
     let limit = resolve_page_limit(limit)?;
     let prefix = format!("farmactivity:{organization_id}:");
@@ -12354,27 +12063,15 @@ fn append_inventory_event(organization_id: &str, event: InventoryEvent) -> ApiRe
 }
 
 fn farm_manage_access(organization_id: &str, caller: Principal) -> ApiResult<()> {
-    let organization = load_organization(organization_id)?;
-    let membership = load_membership(organization_id, caller)?;
-    if !may_manage_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, organization_id, Capability::ManageRegistry)?;
     Ok(())
 }
 fn farm_review_access(organization_id: &str, caller: Principal) -> ApiResult<()> {
-    let organization = load_organization(organization_id)?;
-    let membership = load_membership(organization_id, caller)?;
-    if !may_review_evidence(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, organization_id, Capability::ReviewEvidence)?;
     Ok(())
 }
 fn farm_read_access(organization_id: &str, caller: Principal) -> ApiResult<()> {
-    let organization = load_organization(organization_id)?;
-    let membership = load_membership(organization_id, caller)?;
-    if !may_read_registry(caller, &organization, membership.as_ref()) {
-        return Err(CoreError::NotFound);
-    }
+    require_capability(caller, organization_id, Capability::ReadRegistry)?;
     Ok(())
 }
 
