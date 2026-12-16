@@ -218,6 +218,35 @@ pending**. Blocking gap registers remain in each linked document.
   [controller recovery](controller-recovery.md),
   [domain retirement](domain-retirement.md).
 
+### OD-11 — Forms capital accounting field/computation parity (G2/G3)
+
+- **Status:** pending — owner/domain field and computation decision required.
+- **Affected domain:** 8 Forms of Capital.
+- **Observed crosswalk:** `tests/fixtures/icp/forms_capital_accounting_crosswalk.json`
+  accounts for every legacy column and Forms record field across capacity,
+  diversion and capture-risk. Only `location_id` is directly mapped; identity,
+  period, numeric scale/rounding and form-key conversions require owner
+  decisions. Legacy fields with no Forms equivalent include `assessed_by`,
+  `status`/lifecycle, `notes`, `metadata`, timestamps, legacy diversion
+  `source`/`shock_flag`, and capture `concentration_metric`,
+  `leakage_signal` and `policy_scope`; diversion has no legacy form column
+  while ICP requires `form`; legacy nullable `mitigation_note` maps to
+  required ICP `description` only by owner semantic decision.
+- **Observed computations:** `services/capital/capacity.py` derives
+  `round(stock/capacity, 4)` with threshold `0.5`; `diversion.py` derives
+  `round(reinvestment/total, 4)` from `is_capex` expense splits with threshold
+  `0.5`; `capture.py` classifies financial top-counterparty share at `0.6`/
+  `0.3` and counts location-scoped published policies; `accounting_report.py`
+  assembles an advisory composite report. Forms currently stores optional
+  scaled values/level/description without deriving/validating those formulas.
+- **Needed input:** decide exact field mapping, lifecycle/status semantics,
+  numeric units/scales/rounding, formula/threshold/derived-vs-stored parity,
+  composite report scope, and confirm that `regenerative_credit_ledger`
+  remains outside Forms scope unless separately approved.
+- **References:** [forms-capital.md](retirement/forms-capital.md) G2/G3,
+  `tests/fixtures/icp/forms_capital_accounting_crosswalk.json`,
+  `tests/test_icp_forms_capital_accounting_crosswalk.py`.
+
 ## 4. Owner response record
 
 The owner records responses here (or in a linked owner-authored record)
@@ -236,6 +265,7 @@ without an agent filling them:
 | OD-08 | pending | — | — |
 | OD-09 | pending | — | — |
 | OD-10 | pending | — | — |
+| OD-11 | pending | — | — |
 
 ## 5. Non-claims
 
