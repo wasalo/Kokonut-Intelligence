@@ -146,6 +146,9 @@ passkey flow in Orca and update the evidence with the exact head and results.
 
 ## 5. Owner decisions still required
 
+The consolidated questions and response record are in the
+[owner decision packet](owner-decision-packet.md).
+
 1. Complete the blocked signed-in Orca browser pass with a human passkey
    assertion, or explicitly accept the recorded test/PocketIC coverage for
    those signed-in states with the browser gate left open.
