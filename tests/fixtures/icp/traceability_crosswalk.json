@@ -1,0 +1,863 @@
+{
+  "schema_version": 1,
+  "fixture_kind": "field-crosswalk",
+  "description": "Side-by-side legacy traceability schema vs core traceability records crosswalk; source parity metadata only, not pilot data.",
+  "sources": {
+    "legacy_schema": "schemas/postgres/143_traceability.sql",
+    "legacy_gateway": "services/gateway/traceability.py, services/gateway/traceability_models.py, services/gateway/traceability_routes.py",
+    "legacy_analytics": "services/analytics/traceability.py, services/analytics/cli_traceability.py",
+    "legacy_workflow": "services/workflow_specs/traceability_batch.py",
+    "legacy_certificates": "services/certificates",
+    "core_rust": "rust/canisters/kokonut-core/src/lib.rs",
+    "core_did": "canisters/kokonut-core/kokonut_core.did"
+  },
+  "tables": {
+    "produce_batch": {
+      "target_record": "Batch",
+      "legacy_columns": {
+        "id": {
+          "icp": "batch_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP batch_key string; identity mapping requires owner decision."
+        },
+        "location_id": {
+          "icp": "location_id",
+          "disposition": "mapped",
+          "note": "Location scope field exists in both models; legacy UUID to ICP location_id import mapping remains an import concern."
+        },
+        "harvest_observation_id": {
+          "icp": "harvest_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy harvest_yield_observation UUID vs ICP harvest_key string; mapping requires owner decision."
+        },
+        "batch_number": {
+          "icp": "name",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy unique batch_number vs core Batch.name; semantic mapping/bounds require owner decision."
+        },
+        "crop_name": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core Batch has no crop_name field; candidate mapping to name conflicts with batch_number and requires owner decision."
+        },
+        "variety": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Batch variety field; owner decision required."
+        },
+        "quantity_kg": {
+          "icp": "quantity",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(12,4) kg vs ICP u64 quantity plus closed unit; scale/unit mapping requires owner decision."
+        },
+        "quantity_unit": {
+          "icp": "unit",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy free-form VARCHAR(50) default kg vs core closed QuantityUnit; unit mapping requires owner decision."
+        },
+        "harvest_date": {
+          "icp": "harvest_date",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy DATE vs ICP YYYY-MM-DD string; date semantics/validation require owner decision."
+        },
+        "grade": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core Batch has no grade field; quality record has grade; mapping requires owner decision."
+        },
+        "origin_plot_id": {
+          "icp": "plot_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID plot id vs ICP plot_id string; mapping requires owner decision."
+        },
+        "origin_latitude": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Batch origin GPS latitude field; owner decision required."
+        },
+        "origin_longitude": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Batch origin GPS longitude field; owner decision required."
+        },
+        "origin_farm_name": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Batch origin_farm_name field; owner decision required."
+        },
+        "organic": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Batch organic flag; owner decision required."
+        },
+        "status": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy produce_batch status lifecycle has no ICP Batch status; lifecycle gap G2 requires owner decision."
+        },
+        "expiry_date": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Batch expiry_date field; owner decision required."
+        },
+        "notes": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Batch notes field; owner decision required."
+        },
+        "source_system": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy source_system/source_id vs ICP source_record/source_version; source lineage mapping requires owner decision."
+        },
+        "source_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy source_system/source_id vs ICP source_record/source_version; source lineage mapping requires owner decision."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Batch metadata field; owner decision required."
+        },
+        "created_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "updated_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core Batch has no updated_at field; owner decision required."
+        },
+        "created_by": {
+          "icp": "created_by",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID actor vs ICP Principal; actor mapping requires owner decision."
+        },
+        "updated_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core Batch has no updated_by field; owner decision required."
+        }
+      },
+      "icp_only_fields": {
+        "organization_id": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy produce_batch has no organization_id; tenant scoping mapping requires owner decision."
+        },
+        "crop_cycle_id": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy produce_batch has no crop_cycle_id; owner decision required."
+        },
+        "source_record": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy source_system/source_id map to ICP source_record only by owner decision."
+        },
+        "source_version": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no source_version; version policy requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": false,
+        "note": "Legacy produce_batch status lifecycle active/in_transit/delivered/consumed/rejected/expired has no core Batch status field; core batches are created with event history rather than status transitions."
+      }
+    },
+    "chain_of_custody": {
+      "target_record": "Custody",
+      "legacy_columns": {
+        "id": {
+          "icp": "custody_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP custody_key string; identity mapping requires owner decision."
+        },
+        "batch_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy batch UUID vs ICP TraceabilityEvent.batch_key envelope; mapping requires owner decision."
+        },
+        "sequence_num": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP sequence_num on Custody; ordering mapping requires owner decision."
+        },
+        "from_actor_name": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody actor name field; core from is Principal; mapping requires owner decision."
+        },
+        "from_actor_type": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody actor type field; owner decision required."
+        },
+        "from_actor_id": {
+          "icp": "from",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID actor id vs ICP Principal from; actor identity mapping requires owner decision."
+        },
+        "to_actor_name": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody actor name field; owner decision required."
+        },
+        "to_actor_type": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody actor type field; owner decision required."
+        },
+        "to_actor_id": {
+          "icp": "to",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID actor id vs ICP Principal to; actor identity mapping requires owner decision."
+        },
+        "transfer_date": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody transfer_date; event envelope occurred_at_ns mapping requires owner decision."
+        },
+        "received_date": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody received_date field; owner decision required."
+        },
+        "quantity_kg": {
+          "icp": "quantity",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(12,4) vs ICP u64 quantity/unit; scale/unit mapping requires owner decision."
+        },
+        "quantity_unit": {
+          "icp": "unit",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy free-form VARCHAR(50) vs closed ICP QuantityUnit; unit mapping requires owner decision."
+        },
+        "transfer_method": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody transfer_method field; owner decision required."
+        },
+        "vehicle_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody vehicle_id field; owner decision required."
+        },
+        "gps_latitude": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody GPS latitude field; owner decision required."
+        },
+        "gps_longitude": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody GPS longitude field; owner decision required."
+        },
+        "temperature_at_transfer_c": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody temperature field; owner decision required."
+        },
+        "status": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy chain_of_custody status lifecycle has no ICP Custody status; lifecycle gap G2 requires owner decision."
+        },
+        "rejection_reason": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy rejection_reason has no direct ICP field; core reason is transfer reason; mapping requires owner decision."
+        },
+        "notes": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody notes field; owner decision required."
+        },
+        "source_system": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody source lineage fields; owner decision required."
+        },
+        "source_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody source lineage fields; owner decision required."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody metadata field; owner decision required."
+        },
+        "created_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody created_at field; event envelope occurred_at_ns mapping requires owner decision."
+        },
+        "updated_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody updated_at field; owner decision required."
+        },
+        "created_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Custody created_by field; event actor mapping requires owner decision."
+        }
+      },
+      "icp_only_fields": {
+        "from_location": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has actor names/types but no structured from_location; ICP field mapping requires owner decision."
+        },
+        "to_location": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no structured to_location; ICP field requires owner decision."
+        },
+        "reason": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has rejection_reason/notes; ICP reason string mapping requires owner decision."
+        },
+        "evidence_refs": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy chain_of_custody has no evidence field; ICP evidence_refs mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": false,
+        "note": "Legacy custody status pending/in_transit/received/rejected/cancelled and updated_at lifecycle has no core Custody status/update field; core custody events are append-only."
+      }
+    },
+    "quality_inspection": {
+      "target_record": "Quality",
+      "legacy_columns": {
+        "id": {
+          "icp": "quality_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP quality_key string; identity mapping requires owner decision."
+        },
+        "batch_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy batch UUID vs ICP event batch_key envelope; mapping requires owner decision."
+        },
+        "custody_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality custody_id field; owner decision required."
+        },
+        "inspection_date": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality inspection_date; event envelope occurred_at_ns mapping requires owner decision."
+        },
+        "inspector_name": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality inspector name field; owner decision required."
+        },
+        "inspector_org": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality inspector org field; owner decision required."
+        },
+        "inspection_point": {
+          "icp": "inspection_point",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy CHECK vocabulary (harvest/receiving/processing/pre_dispatch/delivery/retail) vs ICP bounded text; vocabulary mapping requires owner decision."
+        },
+        "overall_grade": {
+          "icp": "grade",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy grade string vs optional ICP grade; bounds/semantics require owner decision."
+        },
+        "score": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality score field; owner decision required."
+        },
+        "moisture_pct": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality moisture field; owner decision required."
+        },
+        "foreign_material_pct": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality foreign material field; owner decision required."
+        },
+        "temperature_c": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality temperature field; owner decision required."
+        },
+        "appearance_score": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality appearance score field; owner decision required."
+        },
+        "freshness_score": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality freshness score field; owner decision required."
+        },
+        "size_uniformity": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality size uniformity field; owner decision required."
+        },
+        "defect_count": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality defect count field; owner decision required."
+        },
+        "defect_notes": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality defect notes field; owner decision required."
+        },
+        "passed": {
+          "icp": "passed",
+          "disposition": "mapped",
+          "note": "Boolean quality pass field exists in both models."
+        },
+        "rejection_reason": {
+          "icp": "reason",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy rejection_reason TEXT vs optional ICP reason; semantics/bounds require owner decision."
+        },
+        "corrective_action": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality corrective_action field; owner decision required."
+        },
+        "evidence_urls": {
+          "icp": "evidence_refs",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy JSONB evidence_urls vs bounded ICP evidence_refs; URL/media handling and mapping require owner decision."
+        },
+        "status": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy quality_inspection status lifecycle (recorded/reviewed/escalated/closed) has no ICP Quality status; lifecycle gap G2 requires owner decision."
+        },
+        "notes": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality notes field; owner decision required."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality metadata field; owner decision required."
+        },
+        "created_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality created_at field; owner decision required."
+        },
+        "updated_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Quality updated_at field; owner decision required."
+        }
+      },
+      "icp_only_fields": {},
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": false,
+        "note": "Legacy quality status recorded/reviewed/escalated/closed has no core Quality status; core quality events are append-only."
+      }
+    },
+    "certification_verify": {
+      "target_record": "Certificate",
+      "legacy_columns": {
+        "id": {
+          "icp": "certificate_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP certificate_key string; identity mapping requires owner decision."
+        },
+        "location_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core Certificate has no location_id field; owner decision required."
+        },
+        "certification_type_id": {
+          "icp": "name",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy certification_type reference UUID vs ICP name; reference resolution/mapping requires owner decision."
+        },
+        "batch_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy batch_id vs ICP TraceabilityEvent.batch_key envelope; mapping requires owner decision."
+        },
+        "certificate_number": {
+          "icp": "certificate_number",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Field exists in both; legacy VARCHAR(200) vs bounded optional ICP text; bounds require owner decision."
+        },
+        "issuing_body": {
+          "icp": "issuing_body",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Field exists in both; legacy VARCHAR(200) NOT NULL vs bounded ICP text; bounds require owner decision."
+        },
+        "issued_date": {
+          "icp": "issued_date",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy DATE vs ICP YYYY-MM-DD string; date semantics/validation require owner decision."
+        },
+        "expiry_date": {
+          "icp": "expiry_date",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy DATE vs optional ICP YYYY-MM-DD string; date semantics/validation require owner decision."
+        },
+        "scope": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate scope field; owner decision required."
+        },
+        "scope_areas": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate scope_areas field; owner decision required."
+        },
+        "verified": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate verified flag/status; owner decision required."
+        },
+        "verified_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate verifier field; owner decision required."
+        },
+        "verified_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate verified_at field; owner decision required."
+        },
+        "chain_verified": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate chain_verified field; chain semantics are separate owner gate."
+        },
+        "onchain_tx_hash": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate onchain transaction field; chain metadata is not stored/invented."
+        },
+        "onchain_schema_uid": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate onchain schema field; chain metadata is not stored/invented."
+        },
+        "document_url": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate document URL/media field; owner decision required."
+        },
+        "status": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy certification_verify status lifecycle (pending/verified/expired/revoked/suspended) has no ICP Certificate status; lifecycle gap G2 requires owner decision."
+        },
+        "notes": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate notes field; owner decision required."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate metadata field; owner decision required."
+        },
+        "created_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate created_at field; owner decision required."
+        },
+        "updated_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP Certificate updated_at field; owner decision required."
+        }
+      },
+      "icp_only_fields": {
+        "evidence_refs": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has document_url only; ICP evidence_refs mapping requires owner decision."
+        },
+        "created_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy certificate_verify has no created_by column; verified_by is distinct; owner decision required."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": false,
+        "note": "Legacy certification status pending/verified/expired/revoked/suspended has no core Certificate status/lifecycle field; core certificate event is append-only."
+      }
+    },
+    "provenance_event": {
+      "target_record": "ProvenanceLink",
+      "legacy_columns": {
+        "id": {
+          "icp": "provenance_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP provenance_key string; identity mapping requires owner decision."
+        },
+        "batch_id": {
+          "icp": "linked_batch_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy provenance_event.batch_id is the subject batch; core ProvenanceLink.linked_batch_key is a linked batch; semantic mapping requires owner decision."
+        },
+        "event_type": {
+          "icp": "relationship",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy event_type string vs ICP relationship field; vocabulary mapping requires owner decision."
+        },
+        "event_time": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink event_time; event envelope occurred_at_ns mapping requires owner decision."
+        },
+        "actor_name": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink actor name; owner decision required."
+        },
+        "actor_type": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink actor type; owner decision required."
+        },
+        "location_name": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink location name; owner decision required."
+        },
+        "gps_latitude": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink GPS latitude; owner decision required."
+        },
+        "gps_longitude": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink GPS longitude; owner decision required."
+        },
+        "description": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink description field; reason mapping requires owner decision."
+        },
+        "data": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink arbitrary data field; raw JSON is not accepted."
+        },
+        "evidence_urls": {
+          "icp": "evidence_refs",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy JSONB evidence_urls vs bounded ICP evidence_refs; URL/media mapping requires owner decision."
+        },
+        "chain_verified": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink chain_verified field; chain semantics owner gate."
+        },
+        "onchain_tx_hash": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink onchain tx field; chain metadata not stored/invented."
+        },
+        "immutable": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink immutable flag; core events are append-only, flag semantics require owner decision."
+        },
+        "status": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy provenance_event status (recorded/verified/disputed) has no ICP ProvenanceLink status; lifecycle gap G2 requires owner decision."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink metadata field; owner decision required."
+        },
+        "created_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ProvenanceLink created_at field; event envelope occurred_at_ns mapping requires owner decision."
+        }
+      },
+      "icp_only_fields": {
+        "reason": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has description only; optional ICP reason mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": false,
+        "note": "Legacy provenance status recorded/verified/disputed has no core ProvenanceLink status; core provenance events are append-only."
+      }
+    }
+  },
+  "secondary_tables": {
+    "certification_type": {
+      "columns": [
+        "id",
+        "name",
+        "category",
+        "issuing_body",
+        "validity_months",
+        "description",
+        "metadata",
+        "created_at"
+      ],
+      "target": "none in core traceability detail records",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy certification standard reference table has no ICP reference canister/record; certificate name mapping/reference owner decision."
+    },
+    "quality_grade": {
+      "columns": [
+        "id",
+        "name",
+        "category",
+        "min_score",
+        "max_score",
+        "description",
+        "metadata",
+        "created_at"
+      ],
+      "target": "none in core traceability detail records",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy quality grade reference table has no ICP reference canister/record; grade string mapping/reference owner decision."
+    },
+    "food_safety_record": {
+      "columns": [
+        "id",
+        "batch_id",
+        "custody_id",
+        "record_type",
+        "record_time",
+        "recorded_by",
+        "location_name",
+        "temperature_c",
+        "temperature_min_c",
+        "temperature_max_c",
+        "within_range",
+        "humidity_pct",
+        "ph_level",
+        "hygiene_score",
+        "hand_wash_ok",
+        "protective_gear_ok",
+        "pest_detected",
+        "corrective_action",
+        "passed",
+        "violation_notes",
+        "evidence_urls",
+        "status",
+        "notes",
+        "metadata",
+        "created_at"
+      ],
+      "target": "none in core traceability detail records",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy food safety incident/log record (temperature/hygiene/HACCP/etc) has no direct core traceability event/detail; owner decision required."
+    }
+  },
+  "views": [
+    {
+      "view": "v_batch_provenance",
+      "disposition": "owner-decision",
+      "note": "Legacy traceability reporting/public view; reporting/export/certificate/analytics consumer parity remains G4 owner decision."
+    },
+    {
+      "view": "v_certification_status",
+      "disposition": "owner-decision",
+      "note": "Legacy traceability reporting/public view; reporting/export/certificate/analytics consumer parity remains G4 owner decision."
+    },
+    {
+      "view": "v_cold_chain_log",
+      "disposition": "owner-decision",
+      "note": "Legacy traceability reporting/public view; reporting/export/certificate/analytics consumer parity remains G4 owner decision."
+    }
+  ],
+  "status_vocabularies": {
+    "core_traceability_event_types": [
+      "Custody",
+      "Quality",
+      "Certificate",
+      "Shipment",
+      "Provenance"
+    ],
+    "legacy_batch_statuses": [
+      "active",
+      "in_transit",
+      "delivered",
+      "consumed",
+      "rejected",
+      "expired"
+    ],
+    "legacy_custody_statuses": [
+      "pending",
+      "in_transit",
+      "received",
+      "rejected",
+      "cancelled"
+    ],
+    "legacy_quality_statuses": [
+      "recorded",
+      "reviewed",
+      "escalated",
+      "closed"
+    ],
+    "legacy_certificate_statuses": [
+      "pending",
+      "verified",
+      "expired",
+      "revoked",
+      "suspended"
+    ],
+    "legacy_provenance_statuses": [
+      "recorded",
+      "verified",
+      "disputed"
+    ],
+    "legacy_food_safety_statuses": [
+      "recorded",
+      "reviewed",
+      "escalated",
+      "closed"
+    ]
+  },
+  "boundary_notes": [
+    "Core traceability detail records (Batch/Custody/Quality/Certificate/Shipment/ProvenanceLink) carry stable keys, bounded strings/evidence refs, closed QuantityUnit and typed event details; legacy tables carry UUIDs, actor names/types, GPS/temperature/chain/document fields, free-form statuses, notes/metadata/source_raw and JSONB evidence_urls.",
+    "Core traceability events are append-only and have no review/status lifecycle; legacy batch/custody/quality/certificate/provenance status transitions and review states have no direct core representation.",
+    "Core has no table/record for legacy certification_type, quality_grade or food_safety_record; no new reference/food-safety model is invented here.",
+    "Core has no public traceability projection; legacy views v_batch_provenance, v_certification_status and v_cold_chain_log are reporting/export/analytics scope (G4).",
+    "Chain metadata (chain_verified/onchain_tx_hash/onchain_schema_uid/onchain_tx_hash) is not stored in core traceability records; no chain call or transaction hash is invented.",
+    "Core Shipment event detail has no matching table in 143_traceability.sql; legacy logistics shipment/export/certificate consumers remain owner-decision reporting scope."
+  ],
+  "owner_decisions": [
+    "OD-14 Traceability field mapping: UUID-to-key, actor names/types vs Principal, quantity/unit closed vocabulary, origin GPS/farm/organic/grade/expiry/notes/metadata/source lineage, quality scores/corrective action, certificate type/scope/verification/chain/document fields and provenance actor/GPS/data/immutable fields.",
+    "OD-14 Traceability lifecycle: legacy batch/custody/quality/certificate/provenance status and review transitions require owner decision for append-only event representation or explicit deferral.",
+    "OD-14 Traceability secondary records: certification_type, quality_grade, food_safety_record and legacy views/analytics/certificate/export consumers require owner scope/defer/retirement and reporting disposition.",
+    "OD-14 Permissions/consumer cutover: legacy Gateway traceability route scopes/operator roles and workflow spec transitions require mapping to ICP owner/member capabilities and consumer cutover."
+  ]
+}
