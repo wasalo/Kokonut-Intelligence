@@ -1,9 +1,10 @@
 # Incremental scope proposal — Workflows + outbox (OD-12)
 
-**Status:** proposal for owner decision. **No field, status, method, worker
-identity or provider mapping is approved by this document; no code is
-implemented here, and the Workflows + providers domain remains
-evidence-collection / owner decision pending.**
+**Status:** owner selected W2 + W1 (delivered_at_ns) as first slice (16 Dec
+2026); see [workflows outbox status mapping](workflows-outbox-status-mapping.md).
+**No field, worker identity or provider mapping is implemented by this
+proposal; the Workflows + providers domain remains evidence-collection / owner
+decision pending.**
 
 Source basis: [workflows-providers.md](retirement/workflows-providers.md),
 `tests/fixtures/icp/workflows_outbox_crosswalk.json`,

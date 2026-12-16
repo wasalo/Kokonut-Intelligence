@@ -279,8 +279,11 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-12 — Workflows scheduler/outbox field and worker mapping (G1/G4)
 
-- **Status:** posture decided 16 Dec 2026 — expand incrementally per domain;
-  specific fields/statuses/tables to add per domain remain pending.
+- **Status:** first slice decided 16 Dec 2026 — W2 outbox status mapping
+  recorded (including `resolved` → `Discarded` with reason) in
+  [workflows outbox status mapping](workflows-outbox-status-mapping.md); pair
+  with W1 `delivered_at_ns` in a focused code PR; task-run/scheduler fields,
+  worker identity, observability and reporting remain deferred.
 - **Affected domain:** Workflows + providers (and candidate worker-boundary checks).
 - **Observed crosswalk:** `tests/fixtures/icp/workflows_outbox_crosswalk.json`
   accounts for every primary `scheduled_task`, `task_run`,

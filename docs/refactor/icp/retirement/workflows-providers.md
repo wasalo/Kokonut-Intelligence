@@ -158,4 +158,11 @@ window remain prerequisites for cutover.
 
 ## Owner decision
 
+Recorded owner scope input (16 Dec 2026):
+- OD-12 first incremental slice W2+W1: record legacy outbox status mapping
+  (`resolved` → `Discarded` with reason, no new core status) in
+  [workflows outbox status mapping](../workflows-outbox-status-mapping.md) and
+  add W1 `delivered_at_ns` in a focused PR; task-run/scheduler fields, worker
+  identity, observability and reporting remain deferred.
+
 <pending: proceed / repeat-evidence / defer / stop — owner only>
