@@ -1,0 +1,448 @@
+{
+  "schema_version": 1,
+  "fixture_kind": "field-crosswalk",
+  "description": "Side-by-side legacy farm_activity schema/services vs core FarmActivity crosswalk; source parity metadata only, not pilot data.",
+  "sources": {
+    "legacy_schemas": [
+      "schemas/postgres/003_operations.sql",
+      "schemas/postgres/009_operations_ux.sql",
+      "schemas/postgres/015_constraints.sql",
+      "schemas/postgres/359_activity_scope_and_outputs.sql",
+      "schemas/postgres/364_reported_activity_output_metrics.sql",
+      "schemas/postgres/383_farm_activity_workflow_events.sql",
+      "schemas/postgres/384_farm_activity_lifecycle_guards.sql",
+      "schemas/postgres/385_farm_activity_draft_edit_events.sql",
+      "schemas/postgres/386_farm_activity_consent_use_gate.sql",
+      "schemas/postgres/404_gateway_farm_activity_operations.sql",
+      "schemas/postgres/728_farm_activity_operator_event_signed_location_rls.sql",
+      "schemas/postgres/734_runtime_farm_activity_workflow_event_append_only.sql"
+    ],
+    "legacy_gateway": "services/gateway/farm_activity_routes.py, farm_activity_lifecycle.py, farm_activity_records.py, farm_activity_roles.py, farm_activity_workflow.py, operator_auth.py",
+    "legacy_workflow": "services/workflow_specs/farm_activity.py",
+    "core_kernel_rust": "rust/crates/kokonut-farm/src/lib.rs",
+    "core_canister_rust": "rust/canisters/kokonut-core/src/lib.rs",
+    "core_did": "canisters/kokonut-core/kokonut_core.did"
+  },
+  "tables": {
+    "farm_activity": {
+      "target_record": "FarmActivity",
+      "legacy_columns": {
+        "id": {
+          "icp": "activity_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP activity_key string; identity mapping requires owner decision."
+        },
+        "plot_id": {
+          "icp": "plot_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID plot id vs ICP plot_id string; mapping requires owner decision."
+        },
+        "crop_cycle_id": {
+          "icp": "crop_cycle_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID crop cycle id vs ICP crop_cycle_id string; mapping requires owner decision."
+        },
+        "location_id": {
+          "icp": "location_id",
+          "disposition": "mapped",
+          "note": "Location scope field exists in both models; legacy UUID to ICP location_id import mapping remains an import concern."
+        },
+        "activity_type": {
+          "icp": "activity_type",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy free-form VARCHAR activity_type vs closed ICP FarmActivityType; vocabulary mapping requires owner decision."
+        },
+        "activity_date": {
+          "icp": "activity_date",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy DATE vs ICP YYYY-MM-DD string; date semantics/validation require owner decision."
+        },
+        "description": {
+          "icp": "description",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TEXT vs optional bounded ICP description; bounds/requiredness mapping requires owner decision."
+        },
+        "labor_hours": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity labor_hours field; owner decision required."
+        },
+        "labor_cost": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity labor_cost field; owner decision required."
+        },
+        "materials_used": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity materials_used field/raw JSON is not accepted; owner decision required."
+        },
+        "evidence_urls": {
+          "icp": "evidence_refs",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TEXT[] evidence_urls vs bounded ICP evidence_refs; URL/media handling and mapping require owner decision."
+        },
+        "evidence_hashes": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No separate ICP evidence_hashes field; merging with evidence_refs requires owner decision."
+        },
+        "notes": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity notes field; owner decision required."
+        },
+        "status": {
+          "icp": "status",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy lifecycle status draft/submitted/verified/published/rejected vs core FarmActivityStatus plus rework/exception transitions; lifecycle mapping requires owner decision."
+        },
+        "verified_by": {
+          "icp": "reviewed_by",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID verifier vs ICP Principal reviewed_by; actor mapping requires owner decision."
+        },
+        "verified_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP verified_at field; audit mapping requires owner decision."
+        },
+        "rejection_reason": {
+          "icp": "review_reason",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy rejection_reason vs optional ICP review_reason used for rejection/rework; bounds/semantics require owner decision."
+        },
+        "schema_version": {
+          "icp": "source_version",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy VARCHAR(20) schema_version vs optional u32 source_version; parsing/version policy requires owner decision."
+        },
+        "source_system": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy source_system/source_id/source_raw vs ICP source_record/source_version; source_raw and consent use-gate ownership require owner decision."
+        },
+        "source_id": {
+          "icp": "source_record",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy source_id vs ICP source_record; lineage mapping requires owner decision."
+        },
+        "source_raw": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity raw JSON field; legacy use-gate and draft-edit evidence rely on source_raw; owner decision required."
+        },
+        "created_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "updated_at": {
+          "icp": "updated_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "created_by": {
+          "icp": "created_by",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID actor vs ICP Principal created_by; actor mapping requires owner decision."
+        },
+        "updated_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP updated_by field; owner decision required."
+        },
+        "submitted_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP submitted_at field; core has submitted_by actor but no submit timestamp; owner decision required."
+        },
+        "farm_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity farm_id field; relationship mapping requires owner decision OD-06."
+        },
+        "farm_task_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity farm_task_id/task framework field; relationship mapping requires owner decision OD-06."
+        },
+        "duration_minutes": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity duration_minutes field; owner decision required."
+        },
+        "activity_end_date": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP FarmActivity activity_end_date field; owner decision required."
+        }
+      },
+      "icp_only_fields": {
+        "organization_id": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy farm_activity has no organization_id; tenant scoping mapping requires owner decision."
+        },
+        "submitted_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy farm_activity has submitted_at but no submitted_by column; actor mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "icp_status_field": true,
+        "legacy_statuses": [
+          "draft",
+          "submitted",
+          "verified",
+          "published",
+          "rejected"
+        ],
+        "icp_status_vocabulary": "FarmActivityStatus (Draft, Submitted, Verified, Published, Rejected)",
+        "note": "Core FarmActivity lifecycle adds independent review, rework and close_exception; transitions tested in farm_operations.rs and reviewed_by/review_reason fields are present."
+      }
+    }
+  },
+  "secondary_tables": {
+    "farm_activity_plot": {
+      "columns": [
+        "activity_id",
+        "plot_id",
+        "source_system",
+        "source_database_id",
+        "source_table_id",
+        "source_field_id",
+        "source_row_id",
+        "source_related_table_id",
+        "source_related_row_id",
+        "created_at"
+      ],
+      "target": "none in core FarmActivity",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy multi-plot link table with source edges; core FarmActivity supports one plot_id only; mapping requires owner decision OD-06."
+    },
+    "farm_activity_responsible_staff": {
+      "columns": [
+        "activity_id",
+        "staff_id",
+        "source_system",
+        "source_database_id",
+        "source_table_id",
+        "source_field_id",
+        "source_row_id",
+        "source_related_table_id",
+        "source_related_row_id",
+        "created_at"
+      ],
+      "target": "none in core FarmActivity",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy responsible staff link table; no ICP FarmActivity staff field; owner decision OD-06 required."
+    },
+    "farm_activity_output": {
+      "columns": [
+        "id",
+        "output_name",
+        "description",
+        "proof_url",
+        "source_system",
+        "source_database_id",
+        "source_table_id",
+        "source_row_id",
+        "created_at",
+        "updated_at"
+      ],
+      "target": "none in core FarmActivity",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy activity output records; no ICP FarmActivity output model; owner decision OD-06 required."
+    },
+    "farm_activity_output_activity": {
+      "columns": [
+        "output_id",
+        "activity_id",
+        "source_system",
+        "source_database_id",
+        "source_table_id",
+        "source_field_id",
+        "source_row_id",
+        "source_related_table_id",
+        "source_related_row_id",
+        "created_at"
+      ],
+      "target": "none in core FarmActivity",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy output-activity link with source edges; no ICP output relationship model; owner decision OD-06 required."
+    },
+    "farm_activity_reported_metric": {
+      "columns": [
+        "id",
+        "indicator_label",
+        "reported_value",
+        "reported_unit",
+        "period_start",
+        "period_end",
+        "reported_description",
+        "source_system",
+        "source_database_id",
+        "source_table_id",
+        "source_row_id",
+        "created_at",
+        "updated_at"
+      ],
+      "target": "none in core FarmActivity",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy source-reported unverified indicators (explicitly not governed metrics); no ICP FarmActivity reported-metric field; owner decision OD-06 required."
+    },
+    "farm_activity_reported_metric_output": {
+      "columns": [
+        "reported_metric_id",
+        "output_id",
+        "source_system",
+        "source_database_id",
+        "source_table_id",
+        "source_field_id",
+        "source_row_id",
+        "source_related_table_id",
+        "source_related_row_id",
+        "created_at"
+      ],
+      "target": "none in core FarmActivity",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy reported-metric to output link with source edges; no ICP reported-metric/output relationship; owner decision OD-06 required."
+    },
+    "farm_activity_workflow_event": {
+      "columns": [
+        "id",
+        "farm_activity_id",
+        "location_id",
+        "source_collection_id",
+        "actor_operator_id",
+        "action",
+        "from_status",
+        "to_status",
+        "reason",
+        "metadata",
+        "created_at"
+      ],
+      "target": "core append-only audit + FarmActivity transitions (partial)",
+      "disposition": "partially-mapped",
+      "note": "Legacy append-only Field Collector workflow event ledger with source_collection_id/operator actor/action/from/to/reason/metadata; core audit/method transitions cover actions partially but no separate event reason/from/to/source collection fields; owner decision OD-06/G2."
+    },
+    "farm_activity_operator_event": {
+      "columns": [
+        "id",
+        "farm_activity_id",
+        "location_id",
+        "actor_operator_id",
+        "action",
+        "from_status",
+        "to_status",
+        "reason",
+        "metadata",
+        "created_at"
+      ],
+      "target": "core append-only audit + FarmActivity transitions (partial)",
+      "disposition": "partially-mapped",
+      "note": "Legacy append-only native operator event ledger including draft_edited; core audit/method transitions cover base actions partially but no draft-edit event/source operator metadata; owner decision OD-06/G2."
+    }
+  },
+  "draft_edit": {
+    "legacy_sources": [
+      "schemas/postgres/385_farm_activity_draft_edit_events.sql",
+      "schemas/postgres/404_gateway_farm_activity_operations.sql",
+      "services/gateway/farm_activity_records.py"
+    ],
+    "legacy_facts": [
+      "draft_edited",
+      "changed_fields",
+      "activity_type",
+      "activity_date",
+      "description",
+      "labor_hours",
+      "notes",
+      "content_sha256"
+    ],
+    "observed_behavior": "Legacy native draft edit event requires draft status, allowlisted changed_fields and content sha256, matching operator grant edit_draft; Gateway exposes PATCH draft route.",
+    "core_support": "none \u2014 core FarmActivity has no edit-draft method/event; owner decision OD-06/G2 required."
+  },
+  "use_gate": {
+    "legacy_source": "schemas/postgres/386_farm_activity_consent_use_gate.sql",
+    "legacy_facts": [
+      "farm_activity_source_eligible_for_use",
+      "field_collector",
+      "farm_activity_v1",
+      "offline_collection_id",
+      "v_mobile_collection_use_eligibility",
+      "eligible_for_use IS TRUE",
+      "collection.sync_status = 'synced'",
+      "form_review_required = FALSE",
+      "guard_farm_activity_use_eligibility_update"
+    ],
+    "observed_behavior": "Legacy Field Collector rows are eligible for use only when source form/version, offline collection sync/review, active form revision, participant/consent eligibility all hold; non-mobile rows return TRUE; updates that change content or productive status are blocked when ineligible.",
+    "core_support": "none \u2014 core FarmActivity has no source_raw/use-gate field or eligibility predicate; owner decision OD-06/G4 required."
+  },
+  "roles": {
+    "legacy_source": "services/gateway/farm_activity_roles.py",
+    "legacy_facts": [
+      "create_draft",
+      "edit_draft",
+      "submit",
+      "verify",
+      "reject",
+      "rework",
+      "publish",
+      "close_exception",
+      "read_published_detail"
+    ],
+    "observed_behavior": "Legacy role templates map farm_activity actions to per-operator scopes; Gateway routes call operator scope checks.",
+    "core_support": "owner ManageRegistry + ReviewEvidence / member ReviewEvidence with registered-agent denial; no per-action role templates or location-scoped operator grants; owner decision OD-06/G3 required."
+  },
+  "status_vocabularies": {
+    "core_farm_activity_status": [
+      "Draft",
+      "Submitted",
+      "Verified",
+      "Published",
+      "Rejected"
+    ],
+    "legacy_farm_activity_statuses": [
+      "draft",
+      "submitted",
+      "verified",
+      "published",
+      "rejected"
+    ],
+    "legacy_workflow_actions": [
+      "draft_created",
+      "submitted",
+      "verified",
+      "published",
+      "rejected",
+      "rework_requested",
+      "exception_closed"
+    ],
+    "legacy_operator_event_actions": [
+      "draft_created",
+      "draft_edited",
+      "submitted",
+      "verified",
+      "published",
+      "rejected",
+      "rework_requested",
+      "exception_closed"
+    ]
+  },
+  "boundary_notes": [
+    "Core FarmActivity stores one optional plot_id, optional crop_cycle_id, source_record/source_version, evidence_refs and lifecycle actors/review; it has no farm_id, farm_task_id, multi-plot, responsible staff, outputs/reported metrics, labor/material fields, source_raw, updated_by, submitted_at, duration/end-date, consent/use-gate or draft-edit fields.",
+    "Legacy multi-plot/staff/output/reported-metric tables and source-edge identifiers are owner-decision relationships, not silently merged into core records.",
+    "Legacy Field Collector use-gate eligibility depends on source_raw, offline collection, mobile form revision and participant/consent views; core has no equivalent predicate or public projection; no private evidence/consent semantics are invented.",
+    "Legacy Gateway operator roles are per-action/location scopes; core uses owner/member capabilities and registered-agent denial with no per-operator grant model.",
+    "Core farm activity publish is an independent human operation but intentionally emits no public projection; legacy published read routes/export/analytics consumers remain G5 owner reporting decision."
+  ],
+  "owner_decisions": [
+    "OD-06 farm field/relationship mapping: UUID-to-key, activity type vocabulary, time/duration/end-date, labor/material/cost fields, notes, evidence hashes, verified_at/updated_by/submitted_at, source system/raw/use-gate, farm_id/farm_task_id/multi-plot/staff/output/reported metrics.",
+    "OD-06 draft edit: decide whether ICP core adds an edit-draft method/event and allowlisted changed fields or explicitly defers legacy draft-edit behavior.",
+    "OD-06 consent/use-gate: decide whether Field Collector eligibility predicate/source_raw semantics are modeled in ICP core or stay Field Collector/import-layer owner scope.",
+    "OD-06 permissions/consumer cutover: map legacy per-operator farm_activity role scopes and Gateway routes/workflow to core owner/member capabilities, or record explicit cutover decision; reporting/export/analytics consumers remain owner reporting scope."
+  ]
+}
