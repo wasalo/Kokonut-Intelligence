@@ -2105,6 +2105,7 @@ export enum HarvestStatus {
     Draft = "Draft",
     Rejected = "Rejected",
     Submitted = "Submitted",
+    Published = "Published",
     Verified = "Verified"
 }
 export enum HumanDisposition {
@@ -2435,6 +2436,7 @@ export interface kokonut_coreInterface {
     mark_workflow_outbox_requires_human(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string): Promise<ResultOutboxEvent>;
     propose_true_cost_reserve(arg0: ReserveInput, arg1: string): Promise<ResultReserve>;
     publish_farm_activity(arg0: string, arg1: string, arg2: string | null, arg3: string): Promise<ResultFarmActivity>;
+    publish_harvest(arg0: string, arg1: string, arg2: string | null, arg3: string): Promise<ResultHarvest>;
     publish_true_cost_entry(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTrueCostEntry>;
     raise_governance_objection(arg0: GovernanceObjectionInput, arg1: string): Promise<ResultProposalObjection>;
     reclaim_workflow_outbox_lease(arg0: string, arg1: string, arg2: string): Promise<ResultOutboxEvent>;
@@ -2993,6 +2995,10 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.publish_farm_activity(arg0, arg1, to_candid_opt_n25(arg2), arg3);
         return from_candid_ResultFarmActivity_n73(result);
     }
+    async publish_harvest(arg0: string, arg1: string, arg2: string | null, arg3: string): Promise<ResultHarvest> {
+        const result = await this.actor.publish_harvest(arg0, arg1, to_candid_opt_n25(arg2), arg3);
+        return from_candid_ResultHarvest_n235(result);
+    }
     async publish_true_cost_entry(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTrueCostEntry> {
         const result = await this.actor.publish_true_cost_entry(arg0, arg1, arg2, arg3);
         return from_candid_ResultTrueCostEntry_n451(result);
@@ -3408,7 +3414,7 @@ function from_candid_HarvestPage_n363(value: _HarvestPage): HarvestPage {
     return from_candid_record_n364(value);
 }
 function from_candid_HarvestStatus_n239(value: _HarvestStatus): HarvestStatus {
-    return "Draft" in value ? HarvestStatus.Draft : "Rejected" in value ? HarvestStatus.Rejected : "Submitted" in value ? HarvestStatus.Submitted : "Verified" in value ? HarvestStatus.Verified : value;
+    return "Draft" in value ? HarvestStatus.Draft : "Rejected" in value ? HarvestStatus.Rejected : "Submitted" in value ? HarvestStatus.Submitted : "Published" in value ? HarvestStatus.Published : "Verified" in value ? HarvestStatus.Verified : value;
 }
 function from_candid_Harvest_n237(value: _Harvest): Harvest {
     return from_candid_record_n238(value);

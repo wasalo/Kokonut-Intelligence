@@ -788,6 +788,23 @@ fn harvest_provenance_lifecycle_independent_verification_replay_rejection_paging
         .unwrap_err(),
         CoreError::InvalidInput("harvest verify requires Submitted".to_owned())
     );
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            member,
+            "publish_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                None::<String>,
+                key("publish-early")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("harvest publish requires Verified".to_owned())
+    );
     let submitted = update::<ApiResult<Harvest>>(
         &pic,
         canister,
@@ -898,6 +915,88 @@ fn harvest_provenance_lifecycle_independent_verification_replay_rejection_paging
         .unwrap_err(),
         CoreError::IdempotencyConflict
     );
+    assert!(matches!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "publish_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                Some("publish self".to_owned()),
+                key("publish-self-created")
+            ))
+            .unwrap()
+        ),
+        Err(CoreError::InvalidInput(_))
+    ));
+    let published = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        member,
+        "publish_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-1".to_owned(),
+            Some("published".to_owned()),
+            key("harvest-publish"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(published.status, HarvestStatus::Published);
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            member,
+            "publish_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                Some("published".to_owned()),
+                key("harvest-publish"),
+            ))
+            .unwrap(),
+        )
+        .unwrap(),
+        published
+    );
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            member,
+            "publish_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                Some("changed".to_owned()),
+                key("harvest-publish")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            member,
+            "reject_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                "too late".to_owned(),
+                key("reject-published")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("harvest reject requires Draft, Submitted, or Verified".to_owned())
+    );
     let rejected_input = harvest_input(&organization_id, &location.id, "harvest-rejected");
     update::<ApiResult<Harvest>>(
         &pic,
@@ -951,6 +1050,51 @@ fn harvest_provenance_lifecycle_independent_verification_replay_rejection_paging
     )
     .unwrap();
     assert_eq!(reject_replay, rejected);
+    let draft_rejected_input =
+        harvest_input(&organization_id, &location.id, "harvest-draft-rejected");
+    update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((draft_rejected_input, key("harvest-draft-rejected-create"))).unwrap(),
+    )
+    .unwrap();
+    assert!(matches!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "reject_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-draft-rejected".to_owned(),
+                "withdraw own draft".to_owned(),
+                key("harvest-draft-reject-self")
+            ))
+            .unwrap()
+        ),
+        Err(CoreError::InvalidInput(_))
+    ));
+    let draft_rejected = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        member,
+        "reject_harvest",
+        encode_args((
+            organization_id.clone(),
+            "harvest-draft-rejected".to_owned(),
+            "withdrawn before submission".to_owned(),
+            key("harvest-draft-rejected-reject"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(draft_rejected.status, HarvestStatus::Rejected);
+    assert_eq!(
+        draft_rejected.review_reason.as_deref(),
+        Some("withdrawn before submission")
+    );
     let mut harvests = Vec::new();
     let mut after = None;
     loop {
@@ -997,7 +1141,7 @@ fn harvest_provenance_lifecycle_independent_verification_replay_rejection_paging
         encode_args((organization_id.clone(), "harvest-1".to_owned())).unwrap(),
     )
     .unwrap();
-    assert_eq!(persisted, verified);
+    assert_eq!(persisted, published);
     let replay_after_upgrade = update::<ApiResult<Harvest>>(
         &pic,
         canister,
@@ -1022,4 +1166,21 @@ fn harvest_provenance_lifecycle_independent_verification_replay_rejection_paging
     )
     .unwrap();
     assert_eq!(verify_replay_after_upgrade, verified);
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            member,
+            "publish_harvest",
+            encode_args((
+                organization_id.clone(),
+                "harvest-1".to_owned(),
+                Some("published".to_owned()),
+                key("harvest-publish"),
+            ))
+            .unwrap(),
+        )
+        .unwrap(),
+        published
+    );
 }

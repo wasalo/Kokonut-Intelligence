@@ -1040,6 +1040,7 @@ export const idlFactory = ({ IDL }) => {
     'Draft' : IDL.Null,
     'Rejected' : IDL.Null,
     'Submitted' : IDL.Null,
+    'Published' : IDL.Null,
     'Verified' : IDL.Null,
   });
   const Harvest = IDL.Record({
@@ -2479,6 +2480,11 @@ export const idlFactory = ({ IDL }) => {
     'publish_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
         [ResultFarmActivity],
+        [],
+      ),
+    'publish_harvest' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
+        [ResultHarvest],
         [],
       ),
     'publish_true_cost_entry' : IDL.Func(
