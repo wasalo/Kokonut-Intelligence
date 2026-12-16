@@ -130,6 +130,7 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "get_harvest": "query",
         "list_harvest": "query",
         "create_farm_activity": "update",
+        "edit_farm_activity": "update",
         "submit_farm_activity": "update",
         "verify_farm_activity": "update",
         "reject_farm_activity": "update",
