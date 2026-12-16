@@ -1,11 +1,11 @@
 # Flow metrics family metadata (owner-confirmed OD-03)
 
 **Status:** owner-confirmed source-derived metadata for the first OD-03 family
-(`schemas/seeds/103_flow_metrics.sql`) on 16 Dec 2026. **No new formula is
-implemented by this document.** `governed_lead_time_days` and `rework_rate_pct`
-are ready for a focused formula-family PR; `first_time_through_yield_pct`
-remains the existing implemented v1 formula. The other 134 seeded keys still
-require OD-03 metadata confirmation.
+(`schemas/seeds/103_flow_metrics.sql`) on 16 Dec 2026 and implemented in
+focused `kokonut-metric` formula-family PR. `governed_lead_time_days` and
+`rework_rate_pct` are now registered v1 formulas alongside the existing
+`first_time_through_yield_pct`; the other 134 seeded keys still require OD-03
+metadata confirmation. No domain retirement or public metric claim is made.
 
 Source references: `schemas/seeds/103_flow_metrics.sql`,
 `services/metrics/calculators/{first_time_through_yield,governed_lead_time,rework_rate}.py`,
@@ -31,19 +31,37 @@ Source references: `schemas/seeds/103_flow_metrics.sql`,
 | Replay / idempotency / conflict | Existing metric receipt replay/conflict and input-digest rules | Same | Same |
 | Retention / deprecation | Retain historical values; seed deprecation policy (2 version increments with 90 days notice) | Same | Same |
 
-## Port acceptance gates for the flow-family PR
+## Implemented flow-family contract
 
-- Add `governed_lead_time_days` and `rework_rate_pct` to
-  `rust/crates/kokonut-metric` with exact fixed-point/integer input schemas and
-  version 1 specs; keep `first_time_through_yield_pct` behavior/tests intact.
-- Preserve per-key unit, scale, half-even rounding, null behavior, validation
-  bounds, period boundary, source-record/digest determinism, replay/conflict,
-  independent review/reject/rework, public gate, and upgrade persistence.
-- Add focused Python/Rust differential fixtures against the legacy calculators
-  and measure the unchanged 4096 KiB per-canister artifact budget.
-- Do not infer metadata for any other metric key from this family decision.
+- `governed_lead_time_days`: v1 formula `GovernedLeadTimeDays`, `days` unit,
+  scale 4 half-even, input `GovernedLeadTimeInput { published_count: u64,
+  total_elapsed_seconds: u64 }`; computes
+  `round_half_even(total_elapsed_seconds * 10_000 / (published_count * 86_400))`;
+  returns `null` when `published_count == 0`; rejects nonzero elapsed without
+  published count; value non-negative checked.
+- `rework_rate_pct`: v1 formula `ReworkRatePct`, `percent` unit, scale 2
+  half-even, input `ReworkRateInput { published: u64,
+  published_with_rejection: u64 }`; computes
+  `round_half_even(published_with_rejection * 10_000 / published)`; returns
+  `null` when `published == 0`; rejects rework count above published.
+- `first_time_through_yield_pct` v1 formula/tests remain unchanged.
+- Canonical JSON input keys, SHA-256 input digests, source-record bounds,
+  source-record determinism, replay/conflict receipts, independent
+  verify/reject/rework, public verified+consent+summary gate, paging,
+  cross-tenant isolation, upgrade persistence and existing period/evidence
+  record shapes are preserved; `MetricInputPayload` has
+  `GovernedLeadTime`/`ReworkRate` variants and `MetricUnit` adds `Days`.
+- Python-reference differential fixture has 24 cases covering basic, empty
+  null, zero elapsed, half-even down/up and repeating cases; Candid metadata +
+  generated bindings are synced; core canister test covers replay/conflict,
+  null population, independent verification and public gate for the flow keys.
+- Port acceptance gates completed for this family: kernel registry/version,
+  fixed-point integer schemas, unit/scale/rounding/null/validation tests,
+  source differential fixtures, replay/review/public/upgrade checks, and
+  manifest-equivalent wasm measurement within the unchanged 4096 KiB budget.
+- Metadata for no other metric key is inferred from this family decision.
 
 ## Non-claims
 
-No new formula is ported here; no public metric claim, domain retirement,
-production cutover, or production acceptance is made.
+No public metric claim, domain retirement, production cutover, or production
+acceptance is made.

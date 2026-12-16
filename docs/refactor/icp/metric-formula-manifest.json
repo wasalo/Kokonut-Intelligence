@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 3,
+    "implemented_icp_formulas": 5,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -3008,11 +3008,11 @@
         "compute_governed_lead_time"
       ],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "days",
+      "icp_scale": 4,
+      "icp_formula": "total_elapsed_seconds * 10000 / (published_count * 86400); scale 4 half-even; null when published_count == 0"
     },
     {
       "metric_key": "grant_dependency_pct",
@@ -5070,11 +5070,11 @@
         "compute_rework_rate"
       ],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "published_with_rejection / published * 100; scale 2 half-even; null when published == 0"
     },
     {
       "metric_key": "risk_mitigation_coverage_pct",
@@ -5767,7 +5767,7 @@
     },
     {
       "metric_key": "water_use_efficiency_kg_m3",
-      "display_name": "Water Use Efficiency (kg/m\u00b3)",
+      "display_name": "Water Use Efficiency (kg/m³)",
       "description": null,
       "formula": "harvest_yield_kg / total_water_m3",
       "source_tables": [
@@ -5776,7 +5776,7 @@
       ],
       "inclusion_rules": null,
       "exclusion_rules": null,
-      "unit": "kg/m\u00b3",
+      "unit": "kg/m³",
       "data_type": "numeric",
       "update_frequency": "seasonal",
       "version": null,
@@ -5979,7 +5979,7 @@
       "compute_functions": [
         "compute_crop_noi"
       ],
-      "docstring": "Crop NOI Calculator (location-level aggregate)\n\nFormula: net_crop_revenue - direct_crop_cost - allocated_shared_cost\nDefinition: Net crop revenue minus direct crop costs minus allocated shared operating costs\n\nNote: this is the per-location aggregate metric (``metric_value`` rows). The\nper-crop-cycle NOI formula lives in the shared PostgreSQL view\n``v_crop_cycle_noi`` (migration 353), which the Directus hook\n(``extensions/kokonut-hooks/src/metrics-calculator.ts``) reads \u2014 do not\nre-implement the crop-cycle SQL here.",
+      "docstring": "Crop NOI Calculator (location-level aggregate)\n\nFormula: net_crop_revenue - direct_crop_cost - allocated_shared_cost\nDefinition: Net crop revenue minus direct crop costs minus allocated shared operating costs\n\nNote: this is the per-location aggregate metric (``metric_value`` rows). The\nper-crop-cycle NOI formula lives in the shared PostgreSQL view\n``v_crop_cycle_noi`` (migration 353), which the Directus hook\n(``extensions/kokonut-hooks/src/metrics-calculator.ts``) reads — do not\nre-implement the crop-cycle SQL here.",
       "formula_lines": [
         "Formula: net_crop_revenue - direct_crop_cost - allocated_shared_cost",
         "Definition: Net crop revenue minus direct crop costs minus allocated shared operating costs",
@@ -6659,7 +6659,7 @@
       "source_file": "services/analytics/gap_closures.py",
       "name": "compute_weather_growth_correlation",
       "doc_formula_lines": [
-        "Formula: biomass_yield_kg_daily / (temperature_c \u00d7 humidity_percent)"
+        "Formula: biomass_yield_kg_daily / (temperature_c × humidity_percent)"
       ],
       "line": 331,
       "kind": "ad_hoc_compute_helper"
@@ -6668,7 +6668,7 @@
       "source_file": "services/analytics/gap_closures.py",
       "name": "compute_endangered_species_survival",
       "doc_formula_lines": [
-        "Formula: survivors_count / total_reintroduced_count \u00d7 100"
+        "Formula: survivors_count / total_reintroduced_count × 100"
       ],
       "line": 441,
       "kind": "ad_hoc_compute_helper"
