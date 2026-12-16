@@ -1,0 +1,791 @@
+{
+  "schema_version": 1,
+  "fixture_kind": "field-crosswalk",
+  "description": "Side-by-side legacy true-cost accounting schema/services vs core true-cost/controls crosswalk; source parity metadata only, not pilot data.",
+  "sources": {
+    "legacy_schema": "schemas/postgres/062_true_cost_accounting.sql",
+    "legacy_analytics": "services/analytics/true_cost_accounting.py",
+    "legacy_gateway": "services/gateway/true_cost.py, services/gateway/true_cost_routes.py",
+    "core_true_cost_rust": "rust/crates/kokonut-true-cost/src/lib.rs",
+    "core_canister": "rust/canisters/kokonut-core/src/lib.rs",
+    "core_did": "canisters/kokonut-core/kokonut_core.did"
+  },
+  "tables": {
+    "hidden_cost_observation": {
+      "target_record": "LedgerEntry",
+      "legacy_columns": {
+        "id": {
+          "icp": "entry_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP entry_key string; identity mapping requires owner decision."
+        },
+        "location_id": {
+          "icp": "location_id",
+          "disposition": "mapped",
+          "note": "Location scope field exists in both models; legacy UUID to ICP location_id import mapping remains an import concern."
+        },
+        "observation_date": {
+          "icp": "period_start_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Single legacy observation_date DATE vs ICP period_start_ns/period_end_ns; date-to-ns and period semantics require owner decision."
+        },
+        "cost_category": {
+          "icp": "cost_category",
+          "disposition": "mapped",
+          "note": "Legacy seven categories match core CostCategory names exactly; enum wire conversion is applied by canister boundary."
+        },
+        "cost_subcategory": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ledger field for cost_subcategory; owner decision required."
+        },
+        "description": {
+          "icp": "description",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NOT NULL TEXT vs ICP optional bounded description; bounds/requiredness mapping requires owner decision."
+        },
+        "affected_population": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ledger field for affected_population; owner decision required."
+        },
+        "monetary_estimate_usd": {
+          "icp": "amount",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(12,2) vs ICP UsdCents integer cents; currency/scale/rounding require owner decision."
+        },
+        "valuation_method": {
+          "icp": "valuation_method",
+          "disposition": "mapped",
+          "note": "Legacy eight valuation methods match core ValuationMethod names exactly for hidden costs."
+        },
+        "uncertainty_level": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP uncertainty field; owner decision required."
+        },
+        "source_evidence": {
+          "icp": "evidence_refs",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy JSONB source_evidence vs bounded ICP evidence_refs; mapping/ref extraction requires owner decision."
+        },
+        "status": {
+          "icp": "status",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy draft/verified/published vs core Draft/Verified/Published/Rejected lifecycle; rejection/rework mapping requires owner decision."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP metadata field; owner decision required."
+        },
+        "source_system": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No direct ICP field; source lineage mapping to source_record/source_version requires owner decision."
+        },
+        "source_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No direct ICP field; source lineage mapping to source_record/source_version requires owner decision."
+        },
+        "source_raw": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP raw source storage; raw source is not accepted by ledger records."
+        },
+        "created_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "updated_at": {
+          "icp": "updated_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "created_by": {
+          "icp": "created_by",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID actor vs ICP creator string/principal; actor mapping requires owner decision."
+        },
+        "updated_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP updated_by field; owner decision required."
+        }
+      },
+      "icp_only_fields": {
+        "kind": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy table has no kind column; table maps to HiddenCost, assignment semantics require owner decision."
+        },
+        "period_end_ns": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no period end column; single observation_date to period start/end requires owner decision."
+        },
+        "source_record": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy source_system/source_id have no direct ICP mapping; source_record lineage requires owner decision."
+        },
+        "source_version": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no source version column; version policy requires owner decision."
+        },
+        "submitted_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no submitter tracking beyond created_by/updated_by; lifecycle mapping requires owner decision."
+        },
+        "reviewed_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy status has no reviewer field; independent review mapping requires owner decision."
+        },
+        "review_reason": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy status has no review reason field; review/rework mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": true,
+        "note": "Legacy status draft/verified/published; core LedgerEntry lifecycle adds Draft/Verified/Rejected/Published with independent review/rework."
+      }
+    },
+    "natural_capital_valuation": {
+      "target_record": "LedgerEntry",
+      "legacy_columns": {
+        "id": {
+          "icp": "entry_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP entry_key string; identity mapping requires owner decision."
+        },
+        "location_id": {
+          "icp": "location_id",
+          "disposition": "mapped",
+          "note": "Location scope field exists in both models; legacy UUID to ICP location_id import mapping remains an import concern."
+        },
+        "valuation_date": {
+          "icp": "period_start_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Single legacy valuation_date DATE vs ICP period_start_ns/period_end_ns; date-to-ns and period semantics require owner decision."
+        },
+        "capital_type": {
+          "icp": "cost_category",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy capital_type vocabulary (carbon/biodiversity/water/soil/pollination/watershed/air_quality/other) does not match core CostCategory; mapping requires owner decision."
+        },
+        "service_description": {
+          "icp": "description",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy text vs bounded ICP description; bounds/semantics require owner decision."
+        },
+        "quantity": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP quantity field on LedgerEntry; valuation quantity is not mapped to a core ledger field."
+        },
+        "unit": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP unit field on LedgerEntry; legacy unit requires owner decision."
+        },
+        "price_per_unit_usd": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP per-unit price field; legacy total_value_usd maps to amount only; owner decision required."
+        },
+        "total_value_usd": {
+          "icp": "amount",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy generated NUMERIC(12,2) total vs ICP UsdCents integer cents; scale/rounding require owner decision."
+        },
+        "valuation_method": {
+          "icp": "valuation_method",
+          "disposition": "mapped",
+          "note": "Legacy method subset (market_price/replacement_cost/benefit_transfer/integrated_valuation/other) matches core ValuationMethod names."
+        },
+        "source_record_ids": {
+          "icp": "evidence_refs",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy JSONB source_record_ids vs bounded ICP evidence_refs; mapping/ref extraction requires owner decision."
+        },
+        "status": {
+          "icp": "status",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy draft/verified/published vs core Draft/Verified/Published/Rejected lifecycle; rejection/rework mapping requires owner decision."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP metadata field; owner decision required."
+        },
+        "source_system": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No direct ICP field; source lineage mapping to source_record/source_version requires owner decision."
+        },
+        "source_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No direct ICP field; source lineage mapping requires owner decision."
+        },
+        "source_raw": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP raw source storage; raw source is not accepted by ledger records."
+        },
+        "created_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "updated_at": {
+          "icp": "updated_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "created_by": {
+          "icp": "created_by",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID actor vs ICP creator string/principal; actor mapping requires owner decision."
+        },
+        "updated_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP updated_by field; owner decision required."
+        }
+      },
+      "icp_only_fields": {
+        "kind": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy table has no kind column; table maps to NaturalCapital, assignment semantics require owner decision."
+        },
+        "period_end_ns": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no period end column; valuation_date to period start/end requires owner decision."
+        },
+        "source_record": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy source_record_ids/source_system/source_id have no direct source_record mapping; owner decision required."
+        },
+        "source_version": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no source version column; version policy requires owner decision."
+        },
+        "submitted_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no submitter field; lifecycle mapping requires owner decision."
+        },
+        "reviewed_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy status has no reviewer field; independent review mapping requires owner decision."
+        },
+        "review_reason": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy status has no review reason field; review/rework mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": true,
+        "note": "Legacy status draft/verified/published; core LedgerEntry lifecycle adds Draft/Verified/Rejected/Published with independent review/rework."
+      }
+    },
+    "social_impact_valuation": {
+      "target_record": "LedgerEntry",
+      "legacy_columns": {
+        "id": {
+          "icp": "entry_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP entry_key string; identity mapping requires owner decision."
+        },
+        "location_id": {
+          "icp": "location_id",
+          "disposition": "mapped",
+          "note": "Location scope field exists in both models; legacy UUID to ICP location_id import mapping remains an import concern."
+        },
+        "valuation_date": {
+          "icp": "period_start_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Single legacy valuation_date DATE vs ICP period_start_ns/period_end_ns; date-to-ns and period semantics require owner decision."
+        },
+        "impact_category": {
+          "icp": "cost_category",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy impact_category vocabulary (training/governance/cultural_preservation/health/community/gender_equity/education/other) does not match core CostCategory; mapping requires owner decision."
+        },
+        "impact_description": {
+          "icp": "description",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy text vs bounded ICP description; bounds/semantics require owner decision."
+        },
+        "beneficiaries_count": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP ledger field for beneficiaries_count; owner decision required."
+        },
+        "monetary_value_usd": {
+          "icp": "amount",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(12,2) vs ICP UsdCents integer cents; scale/rounding require owner decision."
+        },
+        "valuation_method": {
+          "icp": "valuation_method",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy includes stated_preference/cost_avoidance/human_capital_method which are absent from core ValuationMethod; mapping requires owner decision."
+        },
+        "source_record_ids": {
+          "icp": "evidence_refs",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy JSONB source_record_ids vs bounded ICP evidence_refs; mapping/ref extraction requires owner decision."
+        },
+        "status": {
+          "icp": "status",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy draft/verified/published vs core Draft/Verified/Published/Rejected lifecycle; rejection/rework mapping requires owner decision."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP metadata field; owner decision required."
+        },
+        "source_system": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No direct ICP field; source lineage mapping requires owner decision."
+        },
+        "source_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No direct ICP field; source lineage mapping requires owner decision."
+        },
+        "source_raw": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP raw source storage; raw source is not accepted by ledger records."
+        },
+        "created_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "updated_at": {
+          "icp": "updated_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "created_by": {
+          "icp": "created_by",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID actor vs ICP creator string/principal; actor mapping requires owner decision."
+        },
+        "updated_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP updated_by field; owner decision required."
+        }
+      },
+      "icp_only_fields": {
+        "kind": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy table has no kind column; table maps to SocialCapital, assignment semantics require owner decision."
+        },
+        "period_end_ns": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no period end column; valuation_date to period start/end requires owner decision."
+        },
+        "source_record": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy source_record_ids/source_system/source_id have no direct source_record mapping; owner decision required."
+        },
+        "source_version": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no source version column; version policy requires owner decision."
+        },
+        "submitted_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no submitter field; lifecycle mapping requires owner decision."
+        },
+        "reviewed_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy status has no reviewer field; independent review mapping requires owner decision."
+        },
+        "review_reason": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy status has no review reason field; review/rework mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": true,
+        "note": "Legacy status draft/verified/published; core LedgerEntry lifecycle adds Draft/Verified/Rejected/Published with independent review/rework."
+      }
+    },
+    "capital_flow_observation": {
+      "target_record": "CapitalFlow",
+      "legacy_columns": {
+        "id": {
+          "icp": "flow_key",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP flow_key string; identity mapping requires owner decision."
+        },
+        "location_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no location_id field; owner decision required."
+        },
+        "observation_date": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no period/date field; owner decision required."
+        },
+        "from_capital": {
+          "icp": "from",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy capital vocabulary (natural/human/social/produced/financial) vs core from string; mapping/validation requires owner decision."
+        },
+        "to_capital": {
+          "icp": "to",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy capital vocabulary (natural/human/social/produced/financial) vs core to string; mapping/validation requires owner decision."
+        },
+        "flow_description": {
+          "icp": "reason",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy flow_description TEXT vs core reason string; semantic mapping/bounds require owner decision."
+        },
+        "flow_value_usd": {
+          "icp": "amount",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy NUMERIC(12,2) vs ICP UsdCents integer cents; scale/rounding require owner decision."
+        },
+        "flow_type": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no flow_type field; owner decision required."
+        },
+        "source_record_ids": {
+          "icp": "evidence_refs",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy JSONB source_record_ids vs bounded ICP evidence_refs; mapping requires owner decision."
+        },
+        "status": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no status/lifecycle field; owner decision required."
+        },
+        "metadata": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP metadata field; owner decision required."
+        },
+        "source_system": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no source_record/source_version fields; owner decision required."
+        },
+        "source_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no source lineage fields; owner decision required."
+        },
+        "source_raw": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No raw source storage; owner decision required."
+        },
+        "created_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no created/updated timestamp fields; audit mapping requires owner decision."
+        },
+        "updated_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no timestamp fields; audit mapping requires owner decision."
+        },
+        "created_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has approved_by but no created_by; actor/approval mapping requires owner decision."
+        },
+        "updated_by": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core CapitalFlow has no updater field; owner decision required."
+        }
+      },
+      "icp_only_fields": {
+        "approved_by": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has no approver field; core approved_by maps approval/actor semantics requiring owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": null,
+        "icp_status_field": true,
+        "note": "Legacy status draft/verified/published vs core CapitalFlow has no status/lifecycle field; approval semantics require owner decision."
+      }
+    }
+  },
+  "secondary_tables": {
+    "worker_safety_observation": {
+      "columns": [
+        "id",
+        "location_id",
+        "observation_date",
+        "incident_type",
+        "severity",
+        "description",
+        "affected_worker",
+        "root_cause",
+        "corrective_action",
+        "days_lost",
+        "medical_cost_usd",
+        "status",
+        "metadata",
+        "source_system",
+        "source_id",
+        "source_raw",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by"
+      ],
+      "target": "none in core true-cost ledger",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy worker safety incident tracking (severity/days_lost/medical_cost/status open/investigating/resolved/closed) has no direct core true-cost record; candidate HiddenCost/Health mapping requires owner decision."
+    },
+    "living_wage_benchmark": {
+      "columns": [
+        "id",
+        "location_id",
+        "benchmark_date",
+        "country",
+        "living_wage_hourly_usd",
+        "minimum_wage_hourly_usd",
+        "source",
+        "status",
+        "metadata",
+        "source_system",
+        "source_id",
+        "source_raw",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by"
+      ],
+      "target": "none in core true-cost ledger",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy living wage benchmark (hourly wages/country/source/status active/superseded) has no direct core true-cost record; owner decision required."
+    },
+    "lca_assessment": {
+      "columns": [
+        "id",
+        "location_id",
+        "crop_cycle_id",
+        "assessment_date",
+        "lifecycle_stage",
+        "input_type",
+        "quantity",
+        "unit",
+        "carbon_footprint_kg_co2e",
+        "water_footprint_liters",
+        "energy_footprint_kwh",
+        "waste_generated_kg",
+        "source_record_ids",
+        "status",
+        "metadata",
+        "source_system",
+        "source_id",
+        "source_raw",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by"
+      ],
+      "target": "none in core true-cost ledger",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy LCA assessment (lifecycle stages, quantity/unit, carbon/water/energy/waste footprints, source ids, status draft/verified/published) has no direct core true-cost record; owner decision required."
+    },
+    "gri_indicator": {
+      "columns": [
+        "id",
+        "gri_code",
+        "gri_standard",
+        "indicator_name",
+        "description",
+        "platform_metric_key",
+        "platform_table",
+        "platform_field",
+        "data_type",
+        "status",
+        "metadata",
+        "created_at",
+        "updated_at"
+      ],
+      "target": "none in core true-cost ledger",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy GRI indicator mapping/reporting reference has no core true-cost ledger record; reporting scope is owner decision."
+    },
+    "materiality_assessment": {
+      "columns": [
+        "id",
+        "location_id",
+        "assessment_date",
+        "stakeholder_group",
+        "material_topic",
+        "topic_category",
+        "importance_to_stakeholder",
+        "importance_to_business",
+        "current_performance",
+        "priority_level",
+        "notes",
+        "status",
+        "metadata",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by"
+      ],
+      "target": "none in core true-cost ledger",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy stakeholder materiality assessment/priority computation has no core true-cost ledger record; reporting scope/priority formula owner decision."
+    }
+  },
+  "views": [
+    {
+      "view": "v_public_hidden_costs",
+      "disposition": "owner-decision",
+      "note": "Legacy reporting/public view (reporting G3); no ICP public/report parity claim."
+    },
+    {
+      "view": "v_public_natural_capital_valuation",
+      "disposition": "owner-decision",
+      "note": "Legacy reporting/public view (reporting G3); no ICP public/report parity claim."
+    },
+    {
+      "view": "v_public_social_impact_valuation",
+      "disposition": "owner-decision",
+      "note": "Legacy reporting/public view (reporting G3); no ICP public/report parity claim."
+    },
+    {
+      "view": "v_true_cost_statement",
+      "disposition": "owner-decision",
+      "note": "Legacy reporting/public view (reporting G3); no ICP public/report parity claim."
+    }
+  ],
+  "computations": {
+    "true_cost_statement": {
+      "legacy_source": "services/analytics/true_cost_accounting.py",
+      "legacy_facts": [
+        "market_profit = market_revenue - market_costs",
+        "true_profit = market_profit - hidden_costs + natural_capital + social_capital",
+        "status IN ('verified', 'published')",
+        "hidden_cost_observation",
+        "natural_capital_valuation",
+        "social_impact_valuation"
+      ],
+      "core_source": "rust/crates/kokonut-true-cost/src/lib.rs",
+      "core_facts": [
+        "let market_profit = market_revenue",
+        ".checked_sub(market_cost)",
+        "let true_profit = market_profit",
+        ".checked_sub(hidden_costs)",
+        ".checked_add(natural_capital)",
+        ".checked_add(social_capital)"
+      ],
+      "observed_behavior": "Legacy analytic query sums verified/published hidden cost, natural capital and social impact values plus market cost/revenue, uses float and round(...,2), and computes market_profit = revenue - costs and true_profit = market_profit - hidden + natural + social. Core uses checked integer cents and includes verified or published entries.",
+      "parity_status": "partial-owner-decision",
+      "note": "Legacy float/rounding, source query/status filters, market cost/revenue source tables and report fields (true_profit_margin_pct/hidden_cost_ratio_pct, summaries) are not fully mapped to core statements; report/consumer parity is owner decision G3 and numeric scale/rounding requires owner decision."
+    }
+  },
+  "status_vocabularies": {
+    "core_ledger_entry_status": [
+      "Draft",
+      "Verified",
+      "Published",
+      "Rejected"
+    ],
+    "core_cost_categories": [
+      "Pollution",
+      "Health",
+      "Social",
+      "Environmental",
+      "Knowledge",
+      "Intergenerational",
+      "Other"
+    ],
+    "core_valuation_methods": [
+      "MarketPrice",
+      "ReplacementCost",
+      "DamageCost",
+      "WillingnessToPay",
+      "SocialCostOfCarbon",
+      "BenefitTransfer",
+      "IntegratedValuation",
+      "Other"
+    ],
+    "legacy_ledger_statuses": [
+      "draft",
+      "verified",
+      "published"
+    ],
+    "legacy_social_valuation_methods": [
+      "replacement_cost",
+      "benefit_transfer",
+      "stated_preference",
+      "cost_avoidance",
+      "human_capital_method",
+      "other"
+    ],
+    "legacy_safety_statuses": [
+      "open",
+      "investigating",
+      "resolved",
+      "closed"
+    ],
+    "legacy_living_wage_statuses": [
+      "active",
+      "superseded"
+    ],
+    "legacy_materiality_statuses": [
+      "draft",
+      "published"
+    ]
+  },
+  "boundary_notes": [
+    "Legacy true-cost schema uses UUID IDs, NUMERIC/USD floats, TIMESTAMPTZ dates, free-text metadata/source_raw and table-specific status sets; core uses stable string keys, integer UsdCents, nanoseconds, bounded text/evidence refs and typed enums.",
+    "Legacy worker safety, living wage, LCA, GRI indicator and materiality tables have no direct core true-cost ledger/control record; no new schema or report model is invented here.",
+    "Legacy public views and analytics summaries/report consumers remain reporting G3 owner-decision scope; no public/report parity is claimed.",
+    "Core true-cost controls (allocations, budgets, capital flows, reserves, reconciliation) exist separately; legacy capital_flow_observation maps only partially to core CapitalFlow and lacks location/date/status/source fields."
+  ],
+  "owner_decisions": [
+    "OD-13 True-cost field mapping: UUID-to-key, TIMESTAMPTZ-to-ns, NUMERIC/float-to-UsdCents scale/rounding, source metadata/source_raw mapping, category/method vocabularies, status lifecycle/review/rework and updated_by/approver fields.",
+    "OD-13 True-cost unmapped tables: worker safety, living wage benchmark, LCA assessment, GRI indicator and materiality assessment require owner scope/defer/retirement decision; no core records exist today.",
+    "OD-13 True-cost reporting/analytics: legacy views, summary functions, report outputs/margins/denominators and public projections require owner reporting/export disposition and formula/rounding confirmation.",
+    "OD-13 CapitalFlow parity: location/date/flow_type/status/source/timestamps/created_by fields plus approved_by mapping require owner decision; no credit/payment execution is added."
+  ]
+}

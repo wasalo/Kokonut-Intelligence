@@ -41,7 +41,7 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Field and record shape | partial | Core ledger entries cover market cost/revenue, hidden cost, natural capital, social capital, verification/rejection/rework/publication, allocations, budgets, capital flows, reserves, and reconciliation; `true_cost_accounting.rs` and `true_cost_controls.rs` | G1: legacy tables contain categories, valuation methods, uncertainty, worker safety, living-wage benchmarks, LCA stages, metadata/source system/id/raw, and observation fields not all mapped to core records |
+| Field and record shape | partial | Core ledger entries cover market cost/revenue, hidden cost, natural capital, social capital, verification/rejection/rework/publication, allocations, budgets, capital flows, reserves, and reconciliation; `true_cost_accounting.rs` and `true_cost_controls.rs`; field/computation crosswalk in `tests/fixtures/icp/true_cost_crosswalk.json` | G1: legacy tables contain categories, valuation methods, uncertainty, worker safety, living-wage benchmarks, LCA stages, GRI/materiality records, metadata/source system/id/raw, and observation fields not all mapped to core records; crosswalk records exact field dispositions and unmapped tables requiring owner decision OD-13 |
 | Lifecycle transitions | covered | Core Draft → Verified/Rejected → Rework → Published ledger transitions, independent review rules, replay/conflict, and upgrade tests | — |
 | Permissions and human gates | partial | Core authoring uses organization management capability; review uses independent review capability; reserve approval/rejection requires independent review; tests cover replay/denial/independent approval | G2: legacy Gateway `true_cost_accounting` route scope and operator roles need mapping to ICP capabilities and consumer cutover |
 | Evidence and consent | partial | Core evidence refs and source record/version fields; tests cover evidence behavior | G1/G3: legacy source evidence blobs, metadata, and valuation methodology/uncertainty fields are not mapped; no private leakage claim beyond bounded references |
@@ -50,7 +50,7 @@
 | Replay, idempotency, conflict | covered | Core receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | `list_true_cost_entries` cursor/limit tests and statement bounded reads | — |
 | Audit and cross-tenant denial | covered | Core audit and cross-tenant denial paired with positive controls in true-cost tests | — |
-| Source lineage and reporting/export | partial | Core source record/version fields and statement calculation tests; synthetic import fixture/drill | G3: legacy Gateway summary, analytics true-cost accounting, export/report/dashboard consumers are not mapped to ICP analytics/export-manifest parity evidence |
+| Source lineage and reporting/export | partial | Core source record/version fields and statement calculation tests; synthetic import fixture/drill; crosswalk records legacy statement/analytics/views behavior | G3: legacy Gateway summary, analytics true-cost accounting, export/report/dashboard/public-view consumers are crosswalked but float/rounding/status filters, report fields/margins/denominators and report consumer parity require owner decision OD-13 and reporting scope |
 | Upgrade, recovery, and budget | covered | Upgrade persistence in true-cost tests; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/true-cost` rendered states in frontend tests; `TrueCostControls.tsx` covers controls | G4: signed-in Orca browser pass and true-cost workflow capture remain open |
 
@@ -95,20 +95,26 @@ prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy hidden/natural/social cost, worker safety, living-wage, LCA, valuation method/uncertainty, metadata, and source-raw fields not all mapped to core true-cost records | yes | open | Pending gap-fix PR and owner/domain field scope review |
+| G1: Legacy hidden/natural/social cost, worker safety, living-wage, LCA, valuation method/uncertainty, metadata, and source-raw fields not all mapped to core true-cost records | yes | open | Crosswalk fixture records every primary column/core field and secondary table; remaining field/vocab/lifecycle/table decisions in OD-13 |
 | G2: Legacy Gateway `true_cost_accounting` route scope, operator roles, and workflow consumers need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
-| G3: Legacy summary/analytics/export/report/dashboard parity not mapped to ICP analytics/export-manifest evidence | yes | open | Pending gap-fix PR and owner reporting scope |
+| G3: Legacy summary/analytics/export/report/dashboard parity not mapped to ICP analytics/export-manifest evidence | yes | open | Crosswalk records statement/view facts; formula/rounding/report fields/consumers require owner decision OD-13 and reporting scope |
 | G4: Signed-in Orca browser pass and true-cost workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
 
 ## Evidence
 
-- Commands: `cargo test --locked -p kokonut-core --test true_cost_accounting`;
+- Commands: `python3 -m pytest tests/test_icp_true_cost_crosswalk.py -q`;
+  `cargo test --locked -p kokonut-core --test true_cost_accounting`;
   `cargo test --locked -p kokonut-core --test true_cost_controls`;
   `cargo test --locked -p kokonut-true-cost`;
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
-  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build.
+- Crosswalk fixture: `tests/fixtures/icp/true_cost_crosswalk.json`
+  accounts for every legacy hidden/natural/social/capital-flow column and
+  core `LedgerEntry`/`CapitalFlow` field, secondary safety/wage/LCA/GRI/
+  materiality tables, views, vocabularies and statement facts; owner decision
+  OD-13.
 - Artifact budget: 4096 KiB unchanged; current core manifest 4085.0 KiB
   (11.0 KiB headroom); refresh at the merged domain head.
 - Browser/role evidence: rendered true-cost states and controls tests; no
