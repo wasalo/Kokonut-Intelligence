@@ -42,7 +42,7 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Canonical names/order source | partial | `forms_list_capital_forms()` returns the canonical eight Forms of Capital in source order; `forms_registry.rs` proves order | G1: side-by-side parity fixture against legacy `023_impact_frameworks.sql` / `330_capital_accounting.sql` naming and order is not recorded |
+| Canonical names/order source | partial | `forms_list_capital_forms()` returns the canonical eight Forms of Capital in source order; `forms_registry.rs` proves order; side-by-side fixture `tests/fixtures/icp/forms_capital_dictionary_parity.json` and `tests/test_icp_forms_capital_dictionary_parity.py` lock Green Paper/Rust names and order against legacy seed/schema exact lists | G6: legacy seed/schema dictionary diverges from Green Paper canonical forms (legacy `material`/`health` vs canonical `manufactured`/`spiritual`, ` Capital` display names, and shared-key order); owner/domain mapping decision required before legacy cutover |
 | Valuation lifecycle and permissions | covered | `kokonut_forms` valuation create/verify/reject/rework/publish; core delegation checks current organization/location authority before replay; creator cannot review own record; owner/member/outsider denial, revocation/regrant replay tests; docs [forms-canister.md](../forms-canister.md) | — |
 | Evidence and valuation fields | partial | Core valuation records bind form, period/evidence references, status, actors, timestamps, export JSON; no credit/reward | G2: legacy capital accounting/valuation fields (legacy evidence/source fields, valuation metadata, status/workflow fields outside Forms records) need field-by-field mapping and explicit disposition |
 | Capacity, diversion, capture-risk | partial | `kokonut_forms` capacity/diversion/capture-risk records, paging, audit, and all-record export manifests; `forms_registry.rs` | G3: legacy `330_capital_accounting.sql` columns/status/source fields and `services/capital/*` computations are not yet mapped to Forms capacity/diversion/capture-risk parity evidence |
@@ -96,20 +96,25 @@ owner backup/restore and rollback window remain prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Canonical eight-forms names/order parity fixture against legacy seed/schema is not recorded | yes | open | Pending parity fixture/gap-fix PR |
+| G1: Canonical eight-forms names/order parity fixture against legacy seed/schema is not recorded | no | closed | Closed by `tests/fixtures/icp/forms_capital_dictionary_parity.json` and `tests/test_icp_forms_capital_dictionary_parity.py`; exact legacy and canonical dictionaries and divergences are recorded |
 | G2: Legacy capital accounting/valuation fields, evidence/source metadata, and status/workflow semantics not fully mapped to Forms records | yes | open | Pending gap-fix PR and owner/domain rules review |
 | G3: Legacy capacity/diversion/capture-risk columns and `services/capital/*` computations not mapped/validated against Forms records | yes | open | Pending gap-fix PR |
 | G4: Legacy capital accounting reports, analytics, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending gap-fix PR and owner reporting scope |
 | G5: Signed-in Orca browser pass and `/ops/forms` owner/member workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+| G6: Legacy seed/schema dictionary (`material`, `health`, ` Capital` names, order) diverges from Green Paper canonical dictionary (`manufactured`, `spiritual`, bare names, order) | yes | open | Owner/domain canonical mapping decision required before legacy cutover; no mapping is invented |
 
 ## Evidence
 
-- Commands: `cargo test --locked -p kokonut_forms_canister --test forms_registry`;
+- Commands: `python3 -m pytest tests/test_icp_forms_capital_dictionary_parity.py -q`;
+  `cargo test --locked -p kokonut_forms_canister --test forms_registry`;
   `cargo test --locked -p kokonut-forms`;
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
-  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build.
+- Parity fixture: `tests/fixtures/icp/forms_capital_dictionary_parity.json`
+  records canonical Green Paper/Rust dictionary and legacy seed/schema
+  dictionary side by side; divergences remain owner decision G6.
 - Artifact budget: 4096 KiB unchanged; `kokonut_forms` 1029.3 KiB, core
   4085.0 KiB (11.0 KiB headroom); refresh at merged domain head.
 - Browser/role evidence: rendered Forms tests exist; signed-in Orca route
