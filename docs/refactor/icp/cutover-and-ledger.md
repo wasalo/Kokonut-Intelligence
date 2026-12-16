@@ -149,7 +149,9 @@ by evidence-collection PRs.
 Existing disposable rehearsal evidence and owner-gated canary/rollback details
 are in [phase-7-canary-recovery.md](phase-7-canary-recovery.md) and
 [domain-retirement.md](domain-retirement.md); they are not production
-backup or acceptance evidence.
+backup or acceptance evidence. Owner-run evidence and independent review
+templates are in
+[production-readiness-evidence.md](production-readiness-evidence.md).
 
 ## 4. No-legacy-writer checklist
 

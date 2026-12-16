@@ -228,3 +228,4 @@ Stop the canary and start the owner rollback runbook for any of:
 - [Domain retirement + production rollout package](domain-retirement.md)
 - [Candidate import execution](candidate-import.md)
 - [Controller custody and recovery records](controller-recovery.md)
+- [Production readiness evidence and independent review packets](production-readiness-evidence.md)

@@ -225,6 +225,7 @@ pending**. Blocking gap registers remain in each linked document.
   action.
 - **References:** [phase-7 acceptance package](phase-7-acceptance-package.md),
   [phase-7 canary/recovery](phase-7-canary-recovery.md),
+  [production readiness evidence](production-readiness-evidence.md),
   [cycle operations](cycle-operations.md),
   [controller recovery](controller-recovery.md),
   [domain retirement](domain-retirement.md).
