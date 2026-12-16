@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#268)
+## 1. Exact-commit evidence ledger (#249–#279)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -36,6 +36,17 @@ substituted for reviewed-head evidence.
 | #266 | Harvest publish lifecycle gap fix | `7ef4f3c9a1e54865788d78c66863fba805320f37` | `9ac49a545852223d1085c8c9b8ca8c1988aa28d0` | `49677991450` | `49677991546` | `49677991511` |
 | #267 | Forms of Capital dictionary parity fixture | `0acfd6622fb38fbb6b3fabf8a05a04679cc3cc67` | `bb14a6403c9484237ee64ae9cfcf0a8cc359c478` | `49684014638` | `49684014478` | `49684014390` |
 | #268 | Provider and outbox client workflow gap fix | `ac02691e653f5ca1a7c5b6f791bf08ee3476f5c8` | `bdefbe0ae55a0724f902b50f28d3957dd91dd0f0` | `49693856808` | `49693856786` | `49693856790` |
+| #269 | Retirement ledger refresh after gap fixes | `f47b174b00ede076eac0a1c3d10b7c04227ebefa` | `3988712960d1227f539f9955aebc96c930b1f3b7` | `49696637028` | `49696637111` | `49696636949` |
+| #270 | Consolidated owner decision packet | `a22237aac7f7a0874053026ea7fb5f24218d3714` | `746102f444979ac1adf04a99e0ff3bafbd2f63f9` | `49705517634` | `49705517637` | `49705517620` |
+| #271 | Metrics readiness classification | `c6ca2d5603862c83793f69bee5fa3e24da93e895` | `09908ff4b599d1f6336f761325e6fd45eb6e08f8` | `49707885574` | `49707885526` | `49707885695` |
+| #272 | Forms capital accounting crosswalk | `c663bee3321b3d64b30e7eca124fecf75f857831` | `9bb0957ee076025cddc0ee38b50c050ef27c6676` | `49710477503` | `49710477460` | `49710477451` |
+| #273 | Workflows and outbox crosswalk | `a169aadfec156c059d398a51413bb21622b800d9` | `d7d1e67f948c9d7be80973e55d026683d944eb62` | `49717155467` | `49717155412` | `49717155421` |
+| #274 | True cost crosswalk | `9875c573d57c0f0e1b9846772b3d9bfe67cb7e17` | `a3642e0e008d8337a002418b15f78eca714ce8d9` | `49721890252` | `49721890238` | `49721890340` |
+| #275 | Traceability crosswalk | `3fde89b24aca01cb906fda0484bb0ca18cf0253b` | `667ae671a74dfb57df6870363cdde22c12c36bee` | `49728643145` | `49728643109` | `49728643226` |
+| #276 | Farm operations crosswalk | `4d29e74d4c293b6fb69f794a54dbe25b06443e56` | `7c9234851f13255824e34610a0724294842c6537` | `49736395466` | `49736395439` | `49736395383` |
+| #277 | Candidate acceptance port triage | `c8abd9e6871a1ab222bae12f3ee3f0f87f96eb3f` | `71c9a970293f50950f60d596c897e931ba4ad667` | `49741096195` | `49741096128` | `49741096197` |
+| #278 | Owner-run browser acceptance runbook | `711d0f35efa24f400c360b6211dcf63f5e4f8108` | `e0b64f187bbc170f312f30feca8ce9cb363c886a` | `49830612823` | `49830612594` | `49830613213` |
+| #279 | Production readiness evidence templates | `ee8e4bbe15cfc2e5aa72040efb8e49924b06dc39` | `6ddae0272255b131a91e4cfc0629cab495ff4c1e` | `49845579438` | `49845579237` | `49845579094` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -71,7 +82,7 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
 | Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox field/worker mapping owner decision (OD-12); observability; Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
-| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; per-formula metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
+| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; classification A3/B110/C1 15/C2 9; per-formula metadata/scale/rounding/unknowns (OD-03); calculators/helpers; reporting; Orca pass | pending |
 
 Owner decision values remain restricted to **proceed / repeat-evidence / defer
 / stop**; an agent never fills them. The Metrics scope decision (full coverage)
@@ -86,6 +97,21 @@ Remaining owner inputs and decisions are consolidated in the
 | #266 | Inventory + harvest | G4: `HarvestStatus::Published`, human `publish_harvest` gate, Draft/Submitted/Verified rejection, terminal guards, Candid/bindings sync, PocketIC test evidence | G1–G3, G5–G7 remain open; canonical source/units/reporting/browser/production owner inputs remain |
 | #267 | 8 Forms of Capital | G1: side-by-side canonical/legacy dictionary parity fixture and test recorded | G6 added for owner/domain reconciliation of `material`/`health` vs `manufactured`/`spiritual`, naming, and shared-key order; G2–G5 remain open |
 | #268 | Workflows + providers | G3: `/ops/providers` Control Plane provider config/sandbox request/receipt/independent disposition/outbox reconciliation route with data and rendered tests | G1, G2, G4–G6 remain open; live-provider decision and signed-in browser capture remain owner gates |
+
+### Phase 8 readiness and crosswalk tranche (#270–#279)
+
+| PR | Concern | Outcome / remaining dependency |
+|---:|---|---|
+| #270 | Consolidated owner decision packet | OD-01–OD-14 documented with owner-only response record; all responses pending |
+| #271 | Metrics readiness classification | 137 keys classified: 3 implemented, 110 source-record-present/OD-03 pending, 15 C1/9 C2 source gaps; no key ready to port |
+| #272 | Forms capital accounting crosswalk | G2/G3 field/computation facts recorded; owner decision OD-11 for field/lifecycle/computation parity; credit ledger intentionally outside Forms scope |
+| #273 | Workflows/outbox crosswalk | G1/G4 columns/fields/status/secondary tables recorded; owner decision OD-12 for mappings/status/worker/audit |
+| #274 | True cost crosswalk | G1/G3 field/table/computation/views recorded; owner decision OD-13 for mappings/unmapped tables/reporting/CapitalFlow |
+| #275 | Traceability crosswalk | G1–G4 fields/lifecycle/secondary tables/views recorded; owner decision OD-14 for mappings/lifecycle/consumers |
+| #276 | Farm operations crosswalk | G1–G4 fields/draft-edit/use-gate/role facts recorded; OD-06 broadened for field/relationship/draft-edit/use-gate/role/consumer decisions |
+| #277 | Candidate acceptance port triage | 18 non-mapped checks triaged (12 mapped-existing, 9 partially-mapped, 7 port-needed, 2 owner-decision); deletion blocked |
+| #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
+| #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
