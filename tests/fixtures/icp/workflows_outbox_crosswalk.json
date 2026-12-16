@@ -1,0 +1,729 @@
+{
+  "schema_version": 1,
+  "fixture_kind": "field-crosswalk",
+  "description": "Side-by-side legacy scheduler/outbox schema vs core workflow/outbox record crosswalk; source parity metadata only, not pilot data.",
+  "sources": {
+    "legacy_schemas": [
+      "schemas/postgres/117_task_scheduler.sql",
+      "schemas/postgres/164_scheduler_durability.sql",
+      "schemas/postgres/337_scheduler_ownership.sql",
+      "schemas/postgres/371_scheduler_run_windows.sql",
+      "schemas/postgres/335_clickhouse_outbox.sql",
+      "schemas/postgres/374_clickhouse_outbox_operator_audit.sql",
+      "schemas/postgres/375_notification_outbox.sql",
+      "schemas/postgres/747_scheduler_run_event_boundary.sql"
+    ],
+    "legacy_scheduler": "services/scheduler",
+    "legacy_gateway_scopes": "services/gateway/scheduler_operator.py, services/gateway/clickhouse_outbox_operator.py, services/gateway/operator_auth.py",
+    "legacy_workers": "services/events/notification_outbox.py, services/ingestion/clickhouse_outbox*.py",
+    "core_workflow_rust": "rust/crates/kokonut-workflow/src/lib.rs",
+    "core_workflow_methods": "rust/canisters/kokonut-core/src/lib.rs",
+    "core_did": "canisters/kokonut-core/kokonut_core.did"
+  },
+  "tables": {
+    "scheduled_task": {
+      "target_record": "WorkflowRun",
+      "legacy_columns": {
+        "id": {
+          "icp": "run_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy scheduled_task id UUID vs stable ICP run_id string; task definition vs run instance identity mapping requires owner decision."
+        },
+        "name": {
+          "icp": "definition_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy task name vs ICP definition_id; mapping/normalization requires owner decision."
+        },
+        "module_path": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP field for executable module path; core schedules definition_id only and never loads arbitrary code paths."
+        },
+        "cron_expression": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core schedule_workflow_run takes due_at_ns only; cron parsing/next-run semantics require owner decision."
+        },
+        "priority": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP workflow priority field; owner decision required."
+        },
+        "timeout_seconds": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP WorkflowRun timeout field; owner decision required."
+        },
+        "max_retries": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Core outbox retry policy is fixed source behavior; legacy per-task max_retries mapping requires owner decision."
+        },
+        "retry_delay_seconds": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy retry delay vs core retry policy/backoff; mapping requires owner decision."
+        },
+        "depends_on": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP dependency graph or job-graph field; owner decision required."
+        },
+        "is_enabled": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP schedule enable/disable state field; owner decision required."
+        },
+        "last_run_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP last_run_at field; owner decision required."
+        },
+        "next_run_at": {
+          "icp": "due_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ next_run_at vs ICP nanoseconds due_at_ns; time conversion/period semantics require owner decision."
+        },
+        "last_status": {
+          "icp": "status",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy last_status values are not constrained in schema; core status is closed OutboxStatus vocabulary; mapping requires owner decision."
+        },
+        "last_duration_ms": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP schedule last_duration field; owner decision required."
+        },
+        "consecutive_failures": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP consecutive_failures field; owner decision required."
+        },
+        "created_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "updated_at": {
+          "icp": "updated_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "command_args": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP command_args field; arbitrary JSON args are not accepted by core schedule input."
+        },
+        "allow_overlap": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP overlap policy field; owner decision required."
+        },
+        "lease_owner": {
+          "icp": "lease.owner",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy scheduler lease_owner vs core WorkflowRun lease owner; lease authority semantics require owner decision."
+        },
+        "lease_expires_at": {
+          "icp": "lease.expires_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; lease expiry conversion requires owner decision."
+        },
+        "retry_attempt": {
+          "icp": "attempts",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy retry_attempt vs core attempts counter; reset/retry semantics require owner decision."
+        },
+        "retry_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No separate ICP retry_at field; core uses retry_policy and due_at_ns; precedence with next_run_at requires owner decision."
+        },
+        "lease_token": {
+          "icp": "lease.token",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID token vs core bounded string lease token; conversion requires owner decision."
+        },
+        "dependency_mode": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy last_completed/same_window dependency mode has no ICP field; owner decision required."
+        },
+        "run_window_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy run_window_at windowing has no ICP schedule field; owner decision required."
+        }
+      },
+      "icp_only_fields": {
+        "tenant_scope": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy scheduled_task has no explicit tenant/organization scope column; mapping from legacy ownership tables requires owner decision."
+        },
+        "terminal_outcome": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy scheduled_task has no terminal outcome field; owner decision required."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": [
+          "unconstrained last_status VARCHAR(20)"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "OutboxStatus (Pending, Leased, RetryScheduled, Delivered, DeadLettered, Discarded)",
+        "note": "Legacy scheduled_task combines schedule definition and last-run state; core separates definition_id and WorkflowRun execution state."
+      }
+    },
+    "task_run": {
+      "target_record": "WorkflowRun",
+      "legacy_columns": {
+        "id": {
+          "icp": "run_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy run UUID vs stable ICP run_id string; identity mapping requires owner decision."
+        },
+        "task_id": {
+          "icp": "definition_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy task_id refers to scheduled_task UUID vs ICP definition_id string; mapping requires owner decision."
+        },
+        "status": {
+          "icp": "status",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy running/completed/failed/timeout/cancelled vs core OutboxStatus vocabulary; state mapping requires owner decision."
+        },
+        "started_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Run start vs record creation semantics and TIMESTAMPTZ-to-ns conversion require owner decision."
+        },
+        "completed_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP completed_at field on WorkflowRun; terminal_outcome/updated_at semantics require owner decision."
+        },
+        "duration_ms": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP duration_ms field; owner decision required."
+        },
+        "error_message": {
+          "icp": "terminal_outcome",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy raw error_message vs bounded ICP terminal_outcome; redaction/bounds/semantics require owner decision."
+        },
+        "retry_count": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No separate ICP retry_count field; attempts is the only counter; mapping requires owner decision."
+        },
+        "worker_id": {
+          "icp": "lease.owner",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy worker_id vs core lease.owner; worker identity/authority mapping requires owner decision."
+        },
+        "stdout": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP stdout/log output field; owner decision required."
+        },
+        "stderr": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP stderr/log output field; owner decision required."
+        },
+        "attempt_count": {
+          "icp": "attempts",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy attempt_count vs core attempts counter; mapping/reset semantics require owner decision."
+        },
+        "allow_overlap": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP overlap policy field; owner decision required."
+        },
+        "lease_token": {
+          "icp": "lease.token",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID token vs core bounded string lease token; conversion requires owner decision."
+        },
+        "heartbeat_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP heartbeat field; lease expiry semantics require owner decision."
+        },
+        "scheduled_for": {
+          "icp": "due_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ scheduled_for vs ICP nanoseconds due_at_ns; conversion requires owner decision."
+        }
+      },
+      "icp_only_fields": {
+        "tenant_scope": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy task_run has no tenant_scope column; mapping from organization/location scope requires owner decision."
+        },
+        "updated_at_ns": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy task_run has no updated_at column; mapping from completion/heartbeat requires owner decision."
+        },
+        "lease.expires_at_ns": {
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy task_run has heartbeat_at but no lease_expires_at column; core Lease requires expires_at_ns and mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": [
+          "running",
+          "completed",
+          "failed",
+          "timeout",
+          "cancelled"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "OutboxStatus (Pending, Leased, RetryScheduled, Delivered, DeadLettered, Discarded)",
+        "note": "Legacy task_run has attempt history/worker logs; core WorkflowRun stores bounded run state only."
+      }
+    },
+    "clickhouse_outbox": {
+      "target_record": "OutboxEvent",
+      "legacy_columns": {
+        "id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy UUID id is not the core event_id; identity mapping requires owner decision."
+        },
+        "event_key": {
+          "icp": "event_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy unique event_key vs core event_id; identity mapping requires owner decision."
+        },
+        "source_table": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No core field for source table; candidate originating_workflow/source lineage mapping requires owner decision."
+        },
+        "source_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No core field for source row id; candidate originating_workflow/source lineage mapping requires owner decision."
+        },
+        "target_table": {
+          "icp": null,
+          "disposition": "outside-current-target",
+          "note": "ClickHouse target table is a replaceable external sink detail; ICP core outbox has no SQL sink field."
+        },
+        "columns": {
+          "icp": null,
+          "disposition": "outside-current-target",
+          "note": "Legacy JSONB column list is arbitrary structured payload; core outbox accepts bounded digest only."
+        },
+        "rows": {
+          "icp": null,
+          "disposition": "outside-current-target",
+          "note": "Legacy JSONB rows are arbitrary structured payload; core outbox accepts bounded digest only."
+        },
+        "payload_hash": {
+          "icp": "payload_digest",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy payload_hash Varchar(64) vs core bounded payload_digest; hash input/algorithm/canonicalization require owner decision."
+        },
+        "status": {
+          "icp": "status",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy pending/processing/succeeded/retryable/dead_letter/resolved/discarded vs core OutboxStatus; state mapping requires owner decision."
+        },
+        "attempt_count": {
+          "icp": "attempts",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy attempt_count vs core attempts; non-negative/bounds/reset semantics require owner decision."
+        },
+        "available_at": {
+          "icp": "due_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ available_at vs ICP nanoseconds due_at_ns; conversion requires owner decision."
+        },
+        "lease_owner": {
+          "icp": "lease.owner",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy lease_owner vs core lease.owner; operator/worker identity mapping requires owner decision."
+        },
+        "lease_token": {
+          "icp": "lease.token",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID token vs core bounded string lease token; conversion requires owner decision."
+        },
+        "lease_expires_at": {
+          "icp": "lease.expires_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "last_error": {
+          "icp": "last_error",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy unbounded TEXT vs bounded ICP last_error; redaction/truncation requires owner decision."
+        },
+        "created_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "delivered_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP delivered_at field on OutboxEvent; terminal state/time representation requires owner decision."
+        },
+        "updated_at": {
+          "icp": "updated_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        }
+      },
+      "icp_only_fields": {
+        "tenant_scope": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy clickhouse_outbox has no tenant_scope column; organization scope mapping requires owner decision."
+        },
+        "idempotency_key": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy event_key is unique but core separates idempotency_key; derivation/mapping requires owner decision."
+        },
+        "schema_version": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy schema_version not present on clickhouse_outbox; version policy requires owner decision."
+        },
+        "originating_workflow": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy has source_table/source_id only; workflow lineage mapping requires owner decision."
+        },
+        "retry_policy": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy retry settings not stored on outbox row; core RetryPolicy mapping requires owner decision."
+        },
+        "terminal_reason": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy resolved/discarded operator audit has reason; OutboxEvent terminal_reason mapping requires owner decision."
+        },
+        "poisoned": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy dead_letter status only; core poisoned isolation flag mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": [
+          "pending",
+          "processing",
+          "succeeded",
+          "retryable",
+          "dead_letter",
+          "resolved",
+          "discarded"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "OutboxStatus (Pending, Leased, RetryScheduled, Delivered, DeadLettered, Discarded)",
+        "note": "Legacy resolved status has no direct core OutboxStatus variant; operator audit records prior state/reason."
+      }
+    },
+    "notification_outbox": {
+      "target_record": "OutboxEvent",
+      "legacy_columns": {
+        "id": {
+          "icp": "event_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID id vs stable ICP event_id string; identity mapping requires owner decision."
+        },
+        "source_event_id": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No core field for source platform event id; source lineage mapping requires owner decision."
+        },
+        "event_type": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No core field for platform event_type; adapter/payload typing requires owner decision."
+        },
+        "channel": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy webhook/directus channel is a live-provider/sink detail; core deterministic outbox has no arbitrary channel field."
+        },
+        "destination_key": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "Legacy destination key is a provider/sink detail; core outbox/provider config separation requires owner decision."
+        },
+        "payload": {
+          "icp": "payload_digest",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy JSONB payload vs core bounded payload_digest; canonicalization/hash/bounds require owner decision; raw JSON is not accepted."
+        },
+        "status": {
+          "icp": "status",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy pending/processing/retryable/succeeded/dead_letter/resolved/discarded vs core OutboxStatus; state mapping requires owner decision."
+        },
+        "attempt_count": {
+          "icp": "attempts",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy attempt_count vs core attempts; mapping/reset semantics require owner decision."
+        },
+        "retry_cycle_attempts": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP retry_cycle_attempts field; retry policy/cycle semantics require owner decision."
+        },
+        "replay_count": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP replay_count field on OutboxEvent; replay audit/history requires owner decision."
+        },
+        "available_at": {
+          "icp": "due_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ available_at vs ICP nanoseconds due_at_ns; conversion requires owner decision."
+        },
+        "lease_owner": {
+          "icp": "lease.owner",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy lease_owner vs core lease.owner; worker/operator identity mapping requires owner decision."
+        },
+        "lease_token": {
+          "icp": "lease.token",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy UUID token vs core bounded string lease token; conversion requires owner decision."
+        },
+        "lease_expires_at": {
+          "icp": "lease.expires_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "last_error_class": {
+          "icp": "last_error",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy error class vs bounded ICP last_error; redaction/content mapping requires owner decision."
+        },
+        "created_at": {
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "updated_at": {
+          "icp": "updated_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Legacy TIMESTAMPTZ vs ICP nanoseconds; conversion requires owner decision."
+        },
+        "delivered_at": {
+          "icp": null,
+          "disposition": "unmapped-owner-decision",
+          "note": "No ICP delivered_at field on OutboxEvent; terminal state/time representation requires owner decision."
+        }
+      },
+      "icp_only_fields": {
+        "tenant_scope": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy notification_outbox has no tenant_scope column; organization scope mapping requires owner decision."
+        },
+        "idempotency_key": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy unique(source_event_id, channel, destination_key) could derive idempotency_key; derivation requires owner decision."
+        },
+        "schema_version": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy schema_version not present on notification_outbox; version policy requires owner decision."
+        },
+        "originating_workflow": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy source_event_id/event_type only; workflow lineage mapping requires owner decision."
+        },
+        "retry_policy": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy retry settings not stored on outbox row; core RetryPolicy mapping requires owner decision."
+        },
+        "terminal_reason": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy resolved/discarded operator audit has reason; OutboxEvent terminal_reason mapping requires owner decision."
+        },
+        "poisoned": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy dead_letter status only; core poisoned isolation flag mapping requires owner decision."
+        }
+      },
+      "lifecycle": {
+        "legacy_statuses": [
+          "pending",
+          "processing",
+          "retryable",
+          "succeeded",
+          "dead_letter",
+          "resolved",
+          "discarded"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "OutboxStatus (Pending, Leased, RetryScheduled, Delivered, DeadLettered, Discarded)",
+        "note": "Legacy notification channel/provider destination is outside the deterministic outbox model; operator audit records prior state/reason."
+      }
+    }
+  },
+  "secondary_tables": {
+    "task_resource": {
+      "columns": [
+        "id",
+        "resource_name",
+        "resource_type",
+        "max_concurrent",
+        "current_running",
+        "max_wait_seconds",
+        "created_at"
+      ],
+      "target": "none in core workflow records",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy resource concurrency/waiting model has no core WorkflowRun/OutboxEvent equivalent; owner decision required."
+    },
+    "clickhouse_reconciliation_run": {
+      "columns": [
+        "id",
+        "source_table",
+        "target_table",
+        "cursor_key",
+        "rows_scanned",
+        "missing_rows",
+        "mismatched_rows",
+        "status",
+        "error_message",
+        "started_at",
+        "completed_at"
+      ],
+      "target": "kokonut_analytics reconciliation (different surface)",
+      "disposition": "unmapped-owner-decision",
+      "note": "Legacy ClickHouse outbox reconciliation history is not stored on OutboxEvent; analytics reconciliation is a separate canister surface; owner decision required."
+    },
+    "notification_outbox_attempt": {
+      "columns": [
+        "id",
+        "outbox_id",
+        "attempt_number",
+        "lease_owner",
+        "lease_token",
+        "status",
+        "error_class",
+        "started_at",
+        "finished_at"
+      ],
+      "target": "OutboxEvent.attempts/last_error summary only",
+      "disposition": "partially-mapped",
+      "note": "Core OutboxEvent stores attempts count and last_error, not per-attempt history; owner decision required for attempt history/observability."
+    },
+    "notification_outbox_operator_audit": {
+      "columns": [
+        "id",
+        "outbox_id",
+        "action",
+        "actor",
+        "reason",
+        "prior_status",
+        "prior_attempt_count",
+        "replay_count",
+        "created_at"
+      ],
+      "target": "core append-only audit entry",
+      "disposition": "partially-mapped",
+      "note": "Core append-only audit records actor/action/subject/time; prior status/attempt/replay counts are not stored on the audit entry; owner decision required."
+    },
+    "clickhouse_outbox_operator_audit": {
+      "columns": [
+        "id",
+        "outbox_id",
+        "event_key",
+        "action",
+        "actor",
+        "reason",
+        "prior_attempt_count",
+        "payload_hash",
+        "created_at"
+      ],
+      "target": "core append-only audit entry",
+      "disposition": "partially-mapped",
+      "note": "Core append-only audit records actor/action/subject/time; event_key/prior attempt count/payload hash are not stored on the audit entry; owner decision required."
+    },
+    "scheduler_run_event_receipt": {
+      "columns": [
+        "run_id",
+        "event_id"
+      ],
+      "target": "workflow schedule/outbox idempotency keys",
+      "disposition": "mapped-requires-owner-decision",
+      "note": "Legacy dedupe receipt run_id/event_id vs core workflow schedule/outbox keys; exact receipt/role mapping requires owner decision."
+    }
+  },
+  "status_vocabularies": {
+    "core_workflow_outbox_status": [
+      "Pending",
+      "Leased",
+      "RetryScheduled",
+      "Delivered",
+      "DeadLettered",
+      "Discarded"
+    ],
+    "legacy_clickhouse_outbox_statuses": [
+      "pending",
+      "processing",
+      "succeeded",
+      "retryable",
+      "dead_letter",
+      "resolved",
+      "discarded"
+    ],
+    "legacy_notification_outbox_statuses": [
+      "pending",
+      "processing",
+      "retryable",
+      "succeeded",
+      "dead_letter",
+      "resolved",
+      "discarded"
+    ],
+    "legacy_task_run_statuses": [
+      "running",
+      "completed",
+      "failed",
+      "timeout",
+      "cancelled"
+    ],
+    "legacy_notification_attempt_statuses": [
+      "processing",
+      "succeeded",
+      "failed",
+      "lease_lost"
+    ]
+  },
+  "boundary_notes": [
+    "Legacy scheduler keeps task definitions, cron/priority/dependency/overlap/resource/window fields and raw worker logs; core WorkflowRun is a bounded schedule/run record and core OutboxEvent is a bounded event record.",
+    "Legacy ClickHouse/notification outbox tables carry arbitrary JSON payloads, target/sink/channel details and live worker/operator scopes; core outbox records carry bounded payload_digest and deterministic adapter records only.",
+    "Core worker/operator authority is caller-derived owner/member governance capability; there is no standalone external worker identity model in ICP; live workers remain owner-gated.",
+    "Core retry policy is fixed source behavior (max_attempts=3, initial_backoff_ns=1s, max_backoff_ns=60s in workflow_retry_policy); legacy per-row retry/delay fields cannot be mapped without owner decision."
+  ],
+  "owner_decisions": [
+    "OD-12 scheduler/outbox field mapping: schedule identity/definition/due-window/cron/priority/dependency/overlap/resource/timeout/enable fields, task_run worker logs/heartbeat/completion/timing fields and status vocabulary mapping.",
+    "OD-12 outbox field mapping: ClickHouse/notification status mapping (including resolved), payload-to-digest canonicalization, source/workflow lineage, idempotency derivation, tenant scope, retry policy/counters, delivered timestamps and poisoned flag.",
+    "OD-12 worker identity/operator scope and attempt/audit history: map legacy worker_id/lease_owner/operator roles and attempt/operator audit fields to ICP core capabilities/audit or explicitly defer; no external worker model exists today.",
+    "Legacy ClickHouse/notification sinks and arbitrary JSON payloads remain outside core outbox target; any sink/provider adapter requires separate owner-approved scope/live-provider decision."
+  ]
+}
