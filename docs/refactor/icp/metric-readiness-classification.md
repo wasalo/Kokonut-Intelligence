@@ -1,0 +1,247 @@
+# Metric readiness classification (Phase 8)
+
+**Status:** source-inventory classification only; **no formula is implemented, no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics.
+
+**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `84e5a2ed72a1ead24c58bafa20a8b436b39c429535921bd5273f81bc7a53c0cf`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
+
+## 1. Classification rules
+
+Each of the 137 unique seeded metric keys is assigned exactly one class from the committed manifest:
+
+| Class | Definition | Count | Legacy calculator keys |
+|---|---|---:|---:|
+| **A — implemented** | Manifest `icp_status` is `implemented`; existing ICP formula registry/tests cover the key. | 3 | 3 |
+| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 110 | 2 |
+| **C1 — source-record gaps (governance/validation fields missing)** | `not_ported`; description, formula, source tables, inclusion/exclusion rules, unit, data type and update frequency are present, but `version`, `active`, `validation_tests`, `owner`, `report_usage` and `deprecation_policy` are missing. | 15 | 15 |
+| **C2 — source-record gaps (description/rules/governance missing)** | `not_ported`; formula, source tables, unit, data type, update frequency and `validation_tests` are present, but `description`, `inclusion_rules`, `exclusion_rules`, `version`, `active`, `owner`, `report_usage` and `deprecation_policy` are missing. | 9 | 0 |
+| **Total** | | **137** | **20** |
+
+**No key is currently classified “ready to port.”** All 134 `not_ported` keys lack explicit ICP formula metadata (`icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` are `null` in the manifest) and need owner-confirmed OD-03 metadata before a formula-family PR. Class B keys have the richest source record; classes C1/C2 need both source-record gap disposition and OD-03 metadata confirmation.
+
+## 2. Manifest-wide field unknowns
+
+Across all 137 rows, the manifest retains these missing source fields (including missing fields on some implemented rows; nothing is inferred):
+
+| Field | Rows with null/missing value |
+|---|---:|
+| `description` | 9 |
+| `inclusion_rules` | 9 |
+| `exclusion_rules` | 9 |
+| `version` | 26 |
+| `active` | 26 |
+| `validation_tests` | 17 |
+| `owner` | 26 |
+| `report_usage` | 26 |
+| `deprecation_policy` | 26 |
+
+The manifest also records these cross-cutting unknowns:
+- Per-formula rounding/scale not recorded in metric_definition; UNKNOWN unless explicit in formula + source.
+- Per-formula consent + independent verification + rejected + replay + rework requirements not inferred from presence.
+- Per-formula evidence requirements + period semantic + source version + publication + retention + aggregation details require review.
+- Some formula expressions + source tables + units + inclusion/exclusion + owner + active + version + validation + report + deprecation fields may be NULL in source; preserved as null.
+- Legacy ad hoc helper formulas require source-by-source review; not automatically canonical.
+- Web search unavailable HTTP 402; external methodology not inferred.
+
+## 3. Legacy calculators and helpers
+
+- **20 legacy calculator modules / 20 compute functions** map one-to-one to 20 seeded keys: 3 class A, 2 class B, 15 class C1, 0 class C2.
+- **221 ad hoc `compute_*` / `calculate_*` helpers** are listed in the manifest for source-by-source disposition; none is canonical or automatically ported.
+- No calculator or helper is deleted, rewritten or assumed equivalent by this classification.
+
+## 4. Owner review slices (OD-03)
+
+The owner can confirm metadata per key or per coherent source family; no family order or priority is assumed here. Once metadata is supplied, update this classification to mark keys ready/blocked and open focused formula-family PRs with exact source fixture, unit/scale/rounding tests, replay/conflict, review and public gates, and budget measurement.
+
+| Seed source file | Keys | A | B | C1 | C2 |
+|---|---:|---:|---:|---:|---:|
+| `schemas/seeds/000_metric_definitions.sql` | 17 | 2 | 0 | 15 | 0 |
+| `schemas/seeds/032_ebf_rubric.sql` | 4 | 0 | 4 | 0 | 0 |
+| `schemas/seeds/035_holistic_wellbeing.sql` | 7 | 0 | 7 | 0 | 0 |
+| `schemas/seeds/036_financial_resilience_and_scaling.sql` | 6 | 0 | 6 | 0 | 0 |
+| `schemas/seeds/037_capital_efficiency_and_utility.sql` | 6 | 0 | 6 | 0 | 0 |
+| `schemas/seeds/038_commons_liberation_and_stewardship.sql` | 8 | 0 | 8 | 0 | 0 |
+| `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | 8 | 0 | 8 | 0 | 0 |
+| `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | 7 | 0 | 7 | 0 | 0 |
+| `schemas/seeds/041_open_source_capitalist_scaling.sql` | 8 | 0 | 8 | 0 | 0 |
+| `schemas/seeds/042_kokonut_commons_governance.sql` | 8 | 0 | 8 | 0 | 0 |
+| `schemas/seeds/044_bio_factory_operations.sql` | 6 | 0 | 6 | 0 | 0 |
+| `schemas/seeds/046_ecological_modeling.sql` | 4 | 0 | 4 | 0 | 0 |
+| `schemas/seeds/047_ecological_modeling_v2.sql` | 4 | 0 | 4 | 0 | 0 |
+| `schemas/seeds/048_economic_social_enhancement.sql` | 2 | 0 | 2 | 0 | 0 |
+| `schemas/seeds/049_model_validation.sql` | 2 | 0 | 2 | 0 | 0 |
+| `schemas/seeds/050_remaining_gaps.sql` | 6 | 0 | 6 | 0 | 0 |
+| `schemas/seeds/051_gap_closures.sql` | 3 | 0 | 3 | 0 | 0 |
+| `schemas/seeds/053_configurable_containers.sql` | 2 | 0 | 2 | 0 | 0 |
+| `schemas/seeds/054_grant_network.sql` | 2 | 0 | 2 | 0 | 0 |
+| `schemas/seeds/055_organic_certification.sql` | 2 | 0 | 2 | 0 | 0 |
+| `schemas/seeds/056_emergency_response.sql` | 1 | 0 | 1 | 0 | 0 |
+| `schemas/seeds/057_tree_tracking.sql` | 1 | 0 | 1 | 0 | 0 |
+| `schemas/seeds/069_demand_analysis.sql` | 7 | 0 | 7 | 0 | 0 |
+| `schemas/seeds/070_financial_enhancements.sql` | 4 | 0 | 4 | 0 | 0 |
+| `schemas/seeds/092_if_efficiency_metrics.sql` | 9 | 0 | 0 | 0 | 9 |
+| `schemas/seeds/103_flow_metrics.sql` | 3 | 1 | 2 | 0 | 0 |
+
+## 5. Appendix — all 137 keys
+
+### Class A — implemented (3)
+
+| Metric key | Source file | Legacy calculator |
+|---|---|---|
+| `first_time_through_yield_pct` | `schemas/seeds/103_flow_metrics.sql` | `services/metrics/calculators/first_time_through_yield.py` |
+| `loss_rate_pct` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/loss_rate_pct.py` |
+| `soil_carbon_delta` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/soil_carbon_delta.py` |
+
+### Class B — source record present; owner metadata pending (110)
+
+| Metric key | Source file | Legacy calculator |
+|---|---|---|
+| `adaptive_stewardship_action_completion_pct` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
+| `adoption_barrier_resolution_pct` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `aligned_capital_share_pct` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
+| `anti_capture_policy_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
+| `benefit_distribution_transparency` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
+| `bio_batch_yield_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_distribution_recipient_count` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_input_provenance_rate_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_lac_input_share_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_quality_test_pass_rate_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_recipe_reuse_count` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `biocontrol_effectiveness_pct` | `schemas/seeds/047_ecological_modeling_v2.sql` | — |
+| `buyer_diversification_score` | `schemas/seeds/069_demand_analysis.sql` | — |
+| `buyer_pipeline_value` | `schemas/seeds/069_demand_analysis.sql` | — |
+| `buyer_retention_rate` | `schemas/seeds/069_demand_analysis.sql` | — |
+| `capital_efficiency_usd_per_output` | `schemas/seeds/037_capital_efficiency_and_utility.sql` | — |
+| `capital_leverage_ratio` | `schemas/seeds/037_capital_efficiency_and_utility.sql` | — |
+| `capital_provider_utility_score` | `schemas/seeds/037_capital_efficiency_and_utility.sql` | — |
+| `commons_redistribution_pct` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
+| `community_governance_participation_pct` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
+| `community_trust_signal` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
+| `community_veto_enabled` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
+| `cost_per_beneficiary_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `cost_per_hectare_restored_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `cost_per_planned_farm_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `cultural_capital_activity_count` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
+| `cultural_preservation_activity_count` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
+| `decomposition_rate_pct_per_day` | `schemas/seeds/050_remaining_gaps.sql` | — |
+| `demand_coverage_pct` | `schemas/seeds/069_demand_analysis.sql` | — |
+| `demand_seasonality_index` | `schemas/seeds/069_demand_analysis.sql` | — |
+| `demand_supply_gap_tonnes` | `schemas/seeds/069_demand_analysis.sql` | — |
+| `discount_rate_pct` | `schemas/seeds/070_financial_enhancements.sql` | — |
+| `downside_runway_months` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `ebf_air_quality_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
+| `ebf_biodiversity_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
+| `ebf_soil_health_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
+| `ebf_water_management_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
+| `ecological_interaction_count` | `schemas/seeds/046_ecological_modeling.sql` | — |
+| `emergency_response_time_days` | `schemas/seeds/056_emergency_response.sql` | — |
+| `energy_flow_efficiency_pct` | `schemas/seeds/046_ecological_modeling.sql` | — |
+| `extractive_capital_risk_count` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
+| `farm_launch_cost_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `federation_protocol_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
+| `feed_conversion_ratio` | `schemas/seeds/050_remaining_gaps.sql` | — |
+| `field_reporting_burden_reduction_pct` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
+| `forecast_accuracy_pct` | `schemas/seeds/049_model_validation.sql` | — |
+| `forecast_mae` | `schemas/seeds/049_model_validation.sql` | — |
+| `fossil_energy_displacement_estimate` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
+| `foundational_wellbeing_score` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
+| `gnh_alignment_score` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
+| `governance_decision_latency_days` | `schemas/seeds/037_capital_efficiency_and_utility.sql` | — |
+| `governance_representation_coverage_pct` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
+| `governed_lead_time_days` | `schemas/seeds/103_flow_metrics.sql` | `services/metrics/calculators/governed_lead_time.py` |
+| `grant_dependency_pct` | `schemas/seeds/036_financial_resilience_and_scaling.sql` | — |
+| `grant_funding_rate` | `schemas/seeds/054_grant_network.sql` | — |
+| `hectares_restored` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
+| `irr_pct` | `schemas/seeds/070_financial_enhancements.sql` | — |
+| `labor_efficiency_kg_per_hour` | `schemas/seeds/047_ecological_modeling_v2.sql` | — |
+| `land_stewardship_commitment_count` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
+| `landlord_dependency_risk_level` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
+| `leaf_litter_rate_kg_per_day` | `schemas/seeds/050_remaining_gaps.sql` | — |
+| `local_language_access_coverage_pct` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
+| `local_language_reporting_coverage` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
+| `market_penetration_pct` | `schemas/seeds/069_demand_analysis.sql` | — |
+| `modified_irr_pct` | `schemas/seeds/070_financial_enhancements.sql` | — |
+| `mutual_aid_support_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
+| `needs_resolution_rate` | `schemas/seeds/053_configurable_containers.sql` | — |
+| `network_species_diversity` | `schemas/seeds/054_grant_network.sql` | — |
+| `npv_usd` | `schemas/seeds/070_financial_enhancements.sql` | — |
+| `objective_completion_pct` | `schemas/seeds/053_configurable_containers.sql` | — |
+| `open_source_artifact_reuse_count` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `operator_capability_score` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
+| `operator_or_community_allocation_pct` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
+| `operator_time_reclaimed_hours` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
+| `organic_input_compliance_pct` | `schemas/seeds/055_organic_certification.sql` | — |
+| `organic_readiness_score` | `schemas/seeds/055_organic_certification.sql` | — |
+| `participatory_signal_experiment_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
+| `peace_and_safety_signal` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
+| `pest_outbreak_probability` | `schemas/seeds/047_ecological_modeling_v2.sql` | — |
+| `population_stability_index` | `schemas/seeds/046_ecological_modeling.sql` | — |
+| `practice_payback_months` | `schemas/seeds/037_capital_efficiency_and_utility.sql` | — |
+| `predation_rate_per_day` | `schemas/seeds/050_remaining_gaps.sql` | — |
+| `projected_roi_pct` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `pseudonymous_participation_enabled` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
+| `public_goods_allocation_pct` | `schemas/seeds/036_financial_resilience_and_scaling.sql` | — |
+| `rainfall_irrigation_delta_mm` | `schemas/seeds/051_gap_closures.sql` | — |
+| `redistribution_mechanism_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
+| `regenerative_cost_savings_pct` | `schemas/seeds/037_capital_efficiency_and_utility.sql` | — |
+| `reinvestment_rate_pct` | `schemas/seeds/036_financial_resilience_and_scaling.sql` | — |
+| `renewable_energy_share_pct` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
+| `replication_readiness_score` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
+| `resource_intensity_index` | `schemas/seeds/047_ecological_modeling_v2.sql` | — |
+| `revenue_per_acre_usd` | `schemas/seeds/048_economic_social_enhancement.sql` | — |
+| `reward_calibration_score` | `schemas/seeds/050_remaining_gaps.sql` | — |
+| `rework_rate_pct` | `schemas/seeds/103_flow_metrics.sql` | `services/metrics/calculators/rework_rate.py` |
+| `risk_mitigation_coverage_pct` | `schemas/seeds/036_financial_resilience_and_scaling.sql` | — |
+| `scaling_readiness_score` | `schemas/seeds/036_financial_resilience_and_scaling.sql` | — |
+| `soil_carbon_delta_t_ha` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
+| `species_diversity_delta` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
+| `species_richness_per_ha` | `schemas/seeds/051_gap_closures.sql` | — |
+| `sustainability_runway_months` | `schemas/seeds/036_financial_resilience_and_scaling.sql` | — |
+| `token_rewards_per_epoch` | `schemas/seeds/050_remaining_gaps.sql` | — |
+| `training_access_hours` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
+| `training_improvement_pct` | `schemas/seeds/048_economic_social_enhancement.sql` | — |
+| `tree_density_per_ha` | `schemas/seeds/057_tree_tracking.sql` | — |
+| `tree_survival_rate_pct` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
+| `trophic_balance_index` | `schemas/seeds/046_ecological_modeling.sql` | — |
+| `vulnerable_group_access_coverage_pct` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
+| `worker_safety_signal` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
+| `yield_delta_kg` | `schemas/seeds/051_gap_closures.sql` | — |
+
+### Class C1 — governance/validation source-record gaps (15)
+
+| Metric key | Source file | Legacy calculator |
+|---|---|---|
+| `allocated_shared_cost` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/allocated_shared_cost.py` |
+| `attestation_coverage` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/attestation_coverage.py` |
+| `baseline_asset_value` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/baseline_asset_value.py` |
+| `baseline_cash_flow` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/baseline_cash_flow.py` |
+| `baseline_cost` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/baseline_cost.py` |
+| `baseline_revenue` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/baseline_revenue.py` |
+| `biodiversity_delta` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/biodiversity_delta.py` |
+| `crop_noi` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/crop_noi.py` |
+| `crop_revenue` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/crop_revenue.py` |
+| `digital_lego_usage` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/digital_lego.py` |
+| `direct_crop_cost` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/direct_crop_cost.py` |
+| `net_crop_revenue` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/net_crop_revenue.py` |
+| `operating_margin_pct` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/operating_margin.py` |
+| `value_flowed` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/value_flowed.py` |
+| `wallet_retention` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/wallet_retention.py` |
+
+### Class C2 — description/rules/governance source-record gaps (9)
+
+| Metric key | Source file | Legacy calculator |
+|---|---|---|
+| `biological_control_pct` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `chemical_use_reduction_pct` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `energy_use_efficiency_kg_kwh` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `fertilizer_use_efficiency_kg_kg` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `ipm_compliance_score` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `land_productivity_usd_ha` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `nutrient_use_efficiency_pct` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `pesticide_intensity_kg_ha` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `water_use_efficiency_kg_m3` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+
+## 6. Non-claims
+
+- This classification does not implement, verify, publish, retire or delete any metric, calculator, helper, schema, seed, report or consumer.
+- It does not infer units, scale, rounding, periods, evidence, consent, verification, retention, aggregation or thresholds where the source is `UNKNOWN`/null.
+- The owner decision remains `pending`; no agent records a Metrics `proceed` decision or production acceptance.

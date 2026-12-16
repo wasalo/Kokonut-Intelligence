@@ -221,6 +221,7 @@ When a domain inventory finds a real parity gap:
 - [Repository transition inventory](repository-transition-inventory.md)
 - [Metric formula manifest](metric-formula-manifest.md)
 - [Metric retirement scope decision](metric-retirement-scope.md)
+- [Metric readiness classification](metric-readiness-classification.md)
 - [Owner decision packet](owner-decision-packet.md)
 - [Candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md)
 - [Cutover, rollback, and evidence ledger](cutover-and-ledger.md)
