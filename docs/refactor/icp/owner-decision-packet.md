@@ -274,6 +274,33 @@ pending**. Blocking gap registers remain in each linked document.
   G1/G4, `tests/fixtures/icp/workflows_outbox_crosswalk.json`,
   `tests/test_icp_workflows_outbox_crosswalk.py`.
 
+### OD-13 — True-cost field, table and computation parity (G1/G3)
+
+- **Status:** pending — owner/domain field, table-scope and reporting decision required.
+- **Affected domain:** True cost + controls (and reporting/analytics consumers).
+- **Observed crosswalk:** `tests/fixtures/icp/true_cost_crosswalk.json` accounts
+  for every legacy column and core `LedgerEntry`/`CapitalFlow` field across
+  `hidden_cost_observation`, `natural_capital_valuation`,
+  `social_impact_valuation` and `capital_flow_observation`, plus secondary
+  worker-safety, living-wage, LCA, GRI and materiality tables and public views.
+- **Observed gaps:** UUID-to-key, date-to-period/nanoseconds, NUMERIC/float-to-
+  `UsdCents` scale/rounding, legacy `capital_type`/`impact_category` vs
+  `CostCategory`, social valuation methods absent from core, source
+  system/id/raw/evidence mapping, `uncertainty_level`, notes/metadata,
+  `updated_by`, and review lifecycle/reason/reviewer fields remain owner
+  decisions. Worker safety, living wage, LCA, GRI and materiality have no core
+  true-cost ledger record. `capital_flow_observation` lacks core location/date/
+  flow-type/status/source/timestamps/creator fields, while core `approved_by`
+  has no legacy field. Legacy statement uses verified/published sums with
+  float/rounding and extra report fields; core uses checked cents and includes
+  verified/published ledger entries.
+- **Needed input:** decide field/vocabulary/lifecycle mappings, scope/deferral
+  for unmapped tables, statement/report/view parity and rounding/scale rules;
+  no new table, formula, conversion or report parity is invented here.
+- **References:** [true-cost.md](retirement/true-cost.md) G1/G3,
+  `tests/fixtures/icp/true_cost_crosswalk.json`,
+  `tests/test_icp_true_cost_crosswalk.py`.
+
 ## 4. Owner response record
 
 The owner records responses here (or in a linked owner-authored record)
@@ -294,6 +321,7 @@ without an agent filling them:
 | OD-10 | pending | — | — |
 | OD-11 | pending | — | — |
 | OD-12 | pending | — | — |
+| OD-13 | pending | — | — |
 
 ## 5. Non-claims
 
