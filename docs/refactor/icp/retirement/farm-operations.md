@@ -44,10 +44,10 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Field and record shape | partial | Core `FarmActivity` covers activity key/type/date/status, location, optional plot/crop cycle, description, evidence refs, source record/version, actors/timestamps; `farm_operations.rs` | G1: legacy `farm_id`, `farm_task_id`, multi-plot `farm_activity_plot`, responsible staff, outputs/reported metrics, consent/use-gate and `source_raw` fields are not mapped |
-| Lifecycle transitions | partial | Core Draft/Submitted/Verified/Published/Rejected, rework, close exception; tests cover transitions, replays, upgrade persistence; legacy `383`/`384` guards | G2: legacy draft-edit events/route (`385`, Gateway PATCH draft) have no ICP edit-draft method/event evidence |
-| Permissions and human gates | partial | Core authoring uses ManageRegistry (owner) and independent review uses ReviewEvidence; registered agents rejected; tests cover owner/member/self-review/cross-tenant denial | G3: legacy per-operator action scopes/role templates (`farm_activity_roles.py`, `operator_auth.py`) need cutover mapping to ICP roles/capabilities |
-| Evidence and consent | partial | Core carries bounded `evidence_refs` and source record/version; tests cover evidence refs | G4: legacy use-gate/consent eligibility (`386_farm_activity_consent_use_gate.sql`, `farm_activity_source_eligible_for_use`) is not represented in core FarmActivity |
+| Field and record shape | partial | Core `FarmActivity` covers activity key/type/date/status, location, optional plot/crop cycle, description, evidence refs, source record/version, actors/timestamps; `farm_operations.rs`; field/relationship crosswalk in `tests/fixtures/icp/farm_operations_crosswalk.json` | G1: legacy `farm_id`, `farm_task_id`, multi-plot `farm_activity_plot`, responsible staff, outputs/reported metrics, labor/material fields, `source_raw`, `updated_by`, `submitted_at`, duration/end-date and consent/use-gate fields are crosswalked field by field; remaining dispositions require owner decision OD-06 |
+| Lifecycle transitions | partial | Core Draft/Submitted/Verified/Published/Rejected, rework, close exception; tests cover transitions, replays, upgrade persistence; legacy `383`/`384` guards; draft-edit/operator-event crosswalk | G2: legacy draft-edit events/route (`385`, Gateway PATCH draft) have no ICP edit-draft method/event; crosswalk records draft-edit source facts and requires owner decision OD-06 |
+| Permissions and human gates | partial | Core authoring uses ManageRegistry (owner) and independent review uses ReviewEvidence; registered agents rejected; tests cover owner/member/self-review/cross-tenant denial; role crosswalk records legacy per-action scopes | G3: legacy per-operator action scopes/role templates (`farm_activity_roles.py`, `operator_auth.py`) need cutover mapping to ICP roles/capabilities; owner decision OD-06 |
+| Evidence and consent | partial | Core carries bounded `evidence_refs` and source record/version; tests cover evidence refs; use-gate crosswalk records legacy eligibility predicate | G4: legacy use-gate/consent eligibility (`386_farm_activity_consent_use_gate.sql`, `farm_activity_source_eligible_for_use`) has no core FarmActivity representation; owner decision OD-06 |
 | Replay, idempotency, conflict | covered | Core create/transition receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | `list_farm_activity` cursor/limit tests including invalid limit and full pagination uniqueness | — |
 | Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial tests paired with positive owner/member reads | — |
@@ -100,20 +100,26 @@ actual cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy field/relationship parity (`farm_id`, `farm_task_id`, multi-plot links, responsible staff, outputs/reported metrics, `source_raw`, consent/use-gate fields) not mapped to core `FarmActivity` | yes | open | Pending gap-fix PR; do not invent relationship or consent semantics |
-| G2: Legacy draft edit events and Gateway draft PATCH route have no ICP edit-draft method/event evidence | yes | open | Pending gap-fix PR or explicit scope decision |
-| G3: Legacy per-operator action grants/role templates and Gateway route policy consumer cutover not mapped to ICP capabilities | yes | open | Pending consumer cutover mapping |
-| G4: Legacy use-gate/consent eligibility is not represented in core `FarmActivity` | yes | open | Pending owner/domain rules and gap-fix PR |
-| G5: Reporting/export CSV, summary report, and analytics consumer parity not mapped to ICP export manifests | yes | open | Pending gap-fix PR and owner reporting scope |
+| G1: Legacy field/relationship parity (`farm_id`, `farm_task_id`, multi-plot links, responsible staff, outputs/reported metrics, `source_raw`, consent/use-gate fields) not mapped to core `FarmActivity` | yes | open | Crosswalk fixture records every primary column/core field and secondary table; remaining field/relationship/vocab/table decisions in OD-06 |
+| G2: Legacy draft edit events and Gateway draft PATCH route have no ICP edit-draft method/event evidence | yes | open | Crosswalk records draft-edit source facts; core has no edit-draft method/event; owner decision OD-06 |
+| G3: Legacy per-operator action grants/role templates and Gateway route policy consumer cutover not mapped to ICP capabilities | yes | open | Crosswalk records legacy role action scopes; owner mapping/cutover decision OD-06 |
+| G4: Legacy use-gate/consent eligibility is not represented in core `FarmActivity` | yes | open | Crosswalk records eligibility predicate/source facts; owner decision OD-06 |
+| G5: Reporting/export CSV, summary report, and analytics consumer parity not mapped to ICP export manifests | yes | open | Pending owner reporting/export scope and consumer parity PR (OD-04) |
 | G6: Signed-in Orca browser pass and `/ops/farm-operations`/legacy `/field/records` cutover acceptance remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
 
 ## Evidence
 
-- Commands: `cargo test --locked -p kokonut-core --test farm_operations`;
+- Commands: `python3 -m pytest tests/test_icp_farm_operations_crosswalk.py -q`;
+  `cargo test --locked -p kokonut-core --test farm_operations`;
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
-  `python3 scripts/check_icp_retirement_evidence.py`;
+  `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build.
+- Crosswalk fixture: `tests/fixtures/icp/farm_operations_crosswalk.json`
+  accounts for every farm_activity column and core FarmActivity field,
+  secondary plot/staff/output/reported-metric/workflow/operator-event tables,
+  draft-edit/use-gate/role source facts, status vocabularies and boundary
+  notes; owner decision OD-06.
 - Artifact budget: 4096 KiB unchanged; current core manifest 4085.0 KiB
   (11.0 KiB headroom) from the provider extraction acceptance ledger; refresh
   at the merged domain head.

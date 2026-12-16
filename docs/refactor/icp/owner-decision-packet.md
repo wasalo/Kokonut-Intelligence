@@ -131,18 +131,27 @@ pending**. Blocking gap registers remain in each linked document.
   `tests/fixtures/icp/forms_capital_dictionary_parity.json`,
   `tests/test_icp_forms_capital_dictionary_parity.py`.
 
-### OD-06 — Farm relationship, consent/use-gate and draft-edit scope
+### OD-06 — Farm field, relationship, draft-edit, consent/use-gate and role/consumer scope
 
-- **Status:** pending — owner/domain field and rules decision required.
+- **Status:** pending — owner/domain field, rules and consumer decision required.
 - **Affected domain:** Farm operations.
-- **Needed input:** which legacy relationship fields (`farm_id`,
+- **Observed crosswalk:** `tests/fixtures/icp/farm_operations_crosswalk.json`
+  accounts for every legacy `farm_activity` column and core `FarmActivity`
+  field, secondary plot/staff/output/reported-metric/workflow/operator-event
+  tables, draft-edit source facts (allowlisted changed fields/content digest),
+  Field Collector use-gate eligibility facts and legacy per-action role scopes.
+- **Needed input:** decide which legacy fields/relationships (`farm_id`,
   `farm_task_id`, multi-plot links, responsible staff, outputs/reported
-  metrics, `source_raw`), draft-edit event/route behavior, and
-  use-gate/consent eligibility fields belong in ICP core records; define exact
-  authorization, audit and consumer cutover semantics without inventing
-  consent or workflow rules.
-- **References:** [farm-operations.md](retirement/farm-operations.md) G1, G2,
-  G4.
+  metrics, labor/material/cost/duration/end-date, notes/evidence hashes,
+  `source_raw`, `updated_by`, `submitted_at`) belong in ICP core records;
+  whether an edit-draft method/event is added or deferred; how
+  consent/use-gate eligibility is represented or kept Field Collector/import
+  scope; and how per-operator role scopes/Gateway route/workflow consumers map
+  to ICP owner/member capabilities or explicit cutover decisions. Do not invent
+  consent, workflow or relationship semantics.
+- **References:** [farm-operations.md](retirement/farm-operations.md) G1–G4,
+  `tests/fixtures/icp/farm_operations_crosswalk.json`,
+  `tests/test_icp_farm_operations_crosswalk.py`.
 
 ### OD-07 — Inventory unit vocabulary mapping
 

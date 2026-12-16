@@ -62,7 +62,7 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 
 | Domain | Evidence document | Current blocker themes | Owner decision |
 |---|---|---|---|
-| Farm operations | [farm-operations.md](retirement/farm-operations.md) | Legacy relationships/consent/use-gate/draft-edit/reporting gaps; consumer cutover; signed-in Orca pass | pending |
+| Farm operations | [farm-operations.md](retirement/farm-operations.md) | Legacy field/relationship/draft-edit/use-gate/role mapping owner decision (OD-06); reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
 | Traceability | [traceability.md](retirement/traceability.md) | Legacy status/field/chain/document/quality detail and lifecycle mapping owner decision (OD-14); reporting/consumer cutover; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA/table field and computation mapping owner decision (OD-13); Gateway/analytics/report consumers; Orca pass | pending |
