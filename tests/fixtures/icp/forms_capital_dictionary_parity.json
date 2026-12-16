@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "fixture_kind": "canonical-dictionary-parity",
+  "description": "Side-by-side 8 Forms of Capital dictionary parity fixture; source parity metadata only, not pilot data.",
+  "sources": {
+    "canonical_green_paper": "docs/green-paper.md",
+    "canonical_rust": "rust/crates/kokonut-forms/src/lib.rs",
+    "legacy_seed": "schemas/seeds/023_impact_frameworks.sql",
+    "legacy_schema": "schemas/postgres/330_capital_accounting.sql"
+  },
+  "canonical": [
+    { "key": "natural", "name": "Natural", "sort_order": 1 },
+    { "key": "social", "name": "Social", "sort_order": 2 },
+    { "key": "human", "name": "Human", "sort_order": 3 },
+    { "key": "financial", "name": "Financial", "sort_order": 4 },
+    { "key": "manufactured", "name": "Manufactured", "sort_order": 5 },
+    { "key": "intellectual", "name": "Intellectual", "sort_order": 6 },
+    { "key": "cultural", "name": "Cultural", "sort_order": 7 },
+    { "key": "spiritual", "name": "Spiritual", "sort_order": 8 }
+  ],
+  "legacy_seed": [
+    { "key": "natural", "name": "Natural Capital", "sort_order": 1 },
+    { "key": "financial", "name": "Financial Capital", "sort_order": 2 },
+    { "key": "social", "name": "Social Capital", "sort_order": 3 },
+    { "key": "human", "name": "Human Capital", "sort_order": 4 },
+    { "key": "material", "name": "Material Capital", "sort_order": 5 },
+    { "key": "intellectual", "name": "Intellectual Capital", "sort_order": 6 },
+    { "key": "cultural", "name": "Cultural Capital", "sort_order": 7 },
+    { "key": "health", "name": "Health Capital", "sort_order": 8 }
+  ],
+  "legacy_schema_keys": [
+    "natural",
+    "financial",
+    "social",
+    "human",
+    "material",
+    "intellectual",
+    "cultural",
+    "health"
+  ],
+  "observations": {
+    "shared_keys": [
+      "natural",
+      "social",
+      "human",
+      "financial",
+      "intellectual",
+      "cultural"
+    ],
+    "canonical_only_keys": ["manufactured", "spiritual"],
+    "legacy_only_keys": ["material", "health"],
+    "shared_order_differences": [
+      { "key": "social", "canonical_sort_order": 2, "legacy_sort_order": 3 },
+      { "key": "human", "canonical_sort_order": 3, "legacy_sort_order": 4 },
+      { "key": "financial", "canonical_sort_order": 4, "legacy_sort_order": 2 }
+    ],
+    "name_difference": "Legacy seed appends ' Capital' to every display name; ICP display names are the bare form names.",
+    "mapping_status": "owner-decision-pending",
+    "mapping_note": "No mapping between legacy material/health and canonical manufactured/spiritual is assumed; owner/domain decision required before legacy cutover."
+  }
+}
