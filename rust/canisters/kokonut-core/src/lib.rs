@@ -12929,6 +12929,16 @@ pub struct Batch {
     pub unit: QuantityUnit,
     pub harvest_date: String,
     #[serde(default)]
+    pub crop_name: Option<String>,
+    #[serde(default)]
+    pub variety: Option<String>,
+    #[serde(default)]
+    pub organic: Option<bool>,
+    #[serde(default)]
+    pub expiry_date: Option<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
+    #[serde(default)]
     pub status: BatchStatus,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
@@ -12947,6 +12957,16 @@ pub struct BatchInput {
     pub quantity: u64,
     pub unit: QuantityUnit,
     pub harvest_date: String,
+    #[serde(default)]
+    pub crop_name: Option<String>,
+    #[serde(default)]
+    pub variety: Option<String>,
+    #[serde(default)]
+    pub organic: Option<bool>,
+    #[serde(default)]
+    pub expiry_date: Option<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
 }
@@ -13221,6 +13241,26 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
             "harvest_date must be YYYY-MM-DD".to_owned(),
         ));
     }
+    let crop_name = match input.crop_name.clone() {
+        Some(value) => Some(checked_inventory_text(&value, "crop_name", 200)?),
+        None => None,
+    };
+    let variety = match input.variety.clone() {
+        Some(value) => Some(checked_inventory_text(&value, "variety", 200)?),
+        None => None,
+    };
+    let expiry_date = match input.expiry_date.clone() {
+        Some(value) => checked_certificate_date(&value, "expiry_date", true)?,
+        None => None,
+    };
+    let notes = match input.notes.clone() {
+        Some(value) => Some(checked_inventory_text(
+            &value,
+            "notes",
+            kokonut_farm::MAX_TEXT_BYTES,
+        )?),
+        None => None,
+    };
     checked_amount(input.quantity, "quantity")?;
     farm_manage_access(&organization_id, caller)?;
     check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
@@ -13240,6 +13280,11 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
         quantity: input.quantity,
         unit: input.unit,
         harvest_date,
+        crop_name,
+        variety,
+        organic: input.organic,
+        expiry_date,
+        notes,
         status: BatchStatus::Active,
         source_record,
         source_version,

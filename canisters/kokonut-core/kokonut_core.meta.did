@@ -218,12 +218,15 @@ type BatchStatus=variant{Active;InTransit;Delivered;Consumed;Rejected;Expired};
 type BatchStatusDetail=record{from:BatchStatus;to:BatchStatus};
 type Batch=record{
 organization_id:text;batch_key:text;name:text;location_id:text;plot_id:opt text;crop_cycle_id:opt text;
-harvest_key:opt text;quantity:nat64;unit:QuantityUnit;harvest_date:text;status:BatchStatus;source_record:opt text;
-source_version:opt nat32;created_by:principal;created_at_ns:nat64;
+harvest_key:opt text;quantity:nat64;unit:QuantityUnit;harvest_date:text;
+crop_name:opt text;variety:opt text;organic:opt bool;expiry_date:opt text;notes:opt text;
+status:BatchStatus;source_record:opt text;source_version:opt nat32;created_by:principal;created_at_ns:nat64;
 };
 type BatchInput=record{
 organization_id:text;batch_key:text;name:text;location_id:text;plot_id:opt text;crop_cycle_id:opt text;
-harvest_key:opt text;quantity:nat64;unit:QuantityUnit;harvest_date:text;source_record:opt text;source_version:opt nat32;
+harvest_key:opt text;quantity:nat64;unit:QuantityUnit;harvest_date:text;
+crop_name:opt text;variety:opt text;organic:opt bool;expiry_date:opt text;notes:opt text;
+source_record:opt text;source_version:opt nat32;
 };
 type ResultBatch=variant{Ok:Batch;Err:CoreError};
 type BatchPage=record{entries:vec Batch;next_after_batch_key:opt text;scanned:nat32};
