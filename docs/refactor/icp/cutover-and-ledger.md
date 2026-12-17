@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#304)
+## 1. Exact-commit evidence ledger (#249–#307)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -69,6 +69,9 @@ substituted for reviewed-head evidence.
 | #302 | Solution lifecycle scope proposal | `809a9ba1ef5463f19fec7914b25ca41b8254f791` | `d3a9e9ee4b2b718ad434dfa1da0738cd5e00c577` | `50101181778` | `50101181826` | `50101181747` |
 | #303 | Ledger refresh through #302 | `5cd942bdeb3cca6be7ac0d75b9b025e9d528b6b8` | `0a667e7d920fd23428bc8dedb208e6eab04b14f8` | `50106878115` | `50106878102` | `50106877679` |
 | #304 | Traceability R2 custody fields (OD-14) | `22f24b831f55966ace310486ff31510552ec5b0b` | `134182b299884bafe04d4adbf654f5f6b49cda0d` | `50119933217` | `50119933033` | `50119933109` |
+| #305 | Ledger refresh through #304 | `a900eb00e56b2675698802bdd834b61e87c711c9` | `8b093910e6ca5abb42ea36103a673ee3ddf7c118` | `50145906506` | `50145906275` | `50145906637` |
+| #306 | Pinned Binaryen wasm-opt packaging pass | `f4a08dddccf74681972194bed9ba09de8ef87f4c` | `f3fa4865700df78d4ad337103054066af94d61f5` | `50163414014` | `50163414047` | `50163413977` |
+| #307 | Record owner-selected first slices | `eaf52f372630e076dba0f667f81ae08325e8f769` | `142d70bba578a0b7168c75aa5805139fc2b15fd2` | `50172832740` | `50172832591` | `50172832573` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -141,7 +144,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#304)
+### Owner-decision implementation tranche (#281–#307)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -167,6 +170,9 @@ Remaining owner inputs and decisions are consolidated in the
 | #302 | Solution lifecycle proposal | Documentation-only source inventory, runtime read-only boundary facts and owner questions for solution lifecycle; no port/deletion |
 | #303 | Ledger refresh through #302 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #297–#302; no evidence repointed |
 | #304 | Traceability R2 custody fields | Optional bounded `transfer_method`/`vehicle_id` (100 bytes) and `notes` (4096 bytes) on `Custody`/`transfer_custody` with validation/replay/upgrade tests; manifest-equivalent wasm 4095.6 KiB (0.4 KiB headroom); R3–R5/R7 pending |
+| #305 | Ledger refresh through #304 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #303–#304; no evidence repointed |
+| #306 | Pinned Binaryen 132 wasm-opt packaging | Checked-in pinned recipe and CI artifact path; all 8 manifest-equivalent artifacts validated; core 3624.6 KiB (471.4 KiB headroom); budget 4096 KiB unchanged; contract/endpoints/upgrade verified |
+| #307 | Owner-selected first slices recorded | OD-13 T5 living-wage bounded record and OD-09 procurement/supplier comparison + solution lifecycle first slices recorded; selected candidate checks moved to port-needed; true-cost artifact refreshed; no code/schema/port/deletion or retirement |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
