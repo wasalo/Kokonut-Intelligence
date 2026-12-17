@@ -247,6 +247,33 @@ fn true_cost_ledger_verified_only_statement_allocation_budget_capital_flow_reser
         verified_metadata.cost_subcategory,
         metadata_entry.cost_subcategory
     );
+    let rejected_metadata = update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        reviewer,
+        "reject_true_cost_entry",
+        encode_args((
+            organization_id.clone(),
+            "meta-cost-1".to_owned(),
+            "metadata check complete".to_owned(),
+            key("meta-cost-reject"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(rejected_metadata.status, LedgerEntryStatus::Rejected);
+    assert_eq!(
+        rejected_metadata.cost_subcategory,
+        metadata_entry.cost_subcategory
+    );
+    assert_eq!(
+        rejected_metadata.affected_population,
+        metadata_entry.affected_population
+    );
+    assert_eq!(
+        rejected_metadata.uncertainty_level,
+        metadata_entry.uncertainty_level
+    );
     let mut bad_subcategory = metadata_input.clone();
     bad_subcategory.entry_key = "meta-bad-subcategory".into();
     bad_subcategory.cost_subcategory = Some("not_a_legacy_subcategory".into());

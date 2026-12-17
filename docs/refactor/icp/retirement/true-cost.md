@@ -51,7 +51,7 @@
 | Paging and bounded queries | covered | `list_true_cost_entries` cursor/limit tests and statement bounded reads | — |
 | Audit and cross-tenant denial | covered | Core audit and cross-tenant denial paired with positive controls in true-cost tests | — |
 | Source lineage and reporting/export | partial | Core source record/version fields and statement calculation tests; synthetic import fixture/drill; crosswalk records legacy statement/analytics/views behavior | G3: legacy Gateway summary, analytics true-cost accounting, export/report/dashboard/public-view consumers are crosswalked but float/rounding/status filters, report fields/margins/denominators and report consumer parity require owner decision OD-13 and reporting scope |
-| Upgrade, recovery, and budget | covered | Upgrade persistence in true-cost tests; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Upgrade persistence in true-cost tests; core manifest-equivalent artifact 4093.2 KiB < 4096 KiB (2.8 KiB headroom); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/true-cost` rendered states in frontend tests; `TrueCostControls.tsx` covers controls | G4: signed-in Orca browser pass and true-cost workflow capture remain open |
 
 ## Consumer inventory
@@ -116,8 +116,9 @@ prerequisites for cutover.
   core `LedgerEntry`/`CapitalFlow` field, secondary safety/wage/LCA/GRI/
   materiality tables, views, vocabularies and statement facts; owner decision
   OD-13.
-- Artifact budget: 4096 KiB unchanged; current core manifest 4085.0 KiB
-  (11.0 KiB headroom); refresh at the merged domain head.
+- Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
+  artifact 4093.2 KiB (2.8 KiB headroom at this PR head including predecessor
+  receipt helpers); refresh at the merged domain head.
 - Browser/role evidence: rendered true-cost states and controls tests; no
   signed-in Orca capture yet (G4).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
