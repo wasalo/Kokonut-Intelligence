@@ -3,7 +3,16 @@
 **Status:** historical PR5 measurement + proposal for ADR-ICP-004. **No
 split, no new canister, no production, no owner acceptance, no threshold
 invented.** Later integrations changed artifact sizes and stable IDs; current
-budget evidence is in [cycle-operations.md](cycle-operations.md).
+packaging evidence is in [wasm-opt-packaging.md](wasm-opt-packaging.md), and
+earlier extraction-era budget evidence is in
+[cycle-operations.md](cycle-operations.md).
+
+## Packaging update (17 December 2026)
+
+The owner-selected pinned Binaryen 132 `wasm-opt -Oz` packaging pass is
+implemented in [wasm-opt-packaging.md](wasm-opt-packaging.md). `kokonut_core`
+now measures **3624.6 KiB** with **471.4 KiB** headroom; the **4096 KiB** budget
+is unchanged. The measurements below are historical and are not repointed.
 
 ## Measurements
 

@@ -1,6 +1,6 @@
 name: kokonut_ops
 recipe:
-  type: "@dfinity/rust@v3.4.0"
+  type: file://recipes/rust-wasm-opt.hbs
   configuration:
     package: kokonut_ops_canister
     shrink: true

@@ -57,6 +57,18 @@ def test_ic_wasm_is_installed_before_the_build() -> None:
     assert wasm < build
 
 
+def test_pinned_binaryen_is_installed_before_the_build() -> None:
+    steps = _job()["steps"]
+    names = [step.get("name", "") for step in steps]
+    binaryen = next(i for i, n in enumerate(names) if "Binaryen" in n or "wasm-opt" in n)
+    build = next(i for i, n in enumerate(names) if "manifest" in n)
+    run = steps[binaryen].get("run", "")
+    assert "scripts/install-binaryen.sh" in run
+    assert "GITHUB_PATH" in run, "the installed wasm-opt must be on PATH for the recipe"
+    assert '$bin/wasm-opt" --version' in run
+    assert binaryen < build
+
+
 def test_the_build_runs_the_declared_manifest() -> None:
     # `_steps_text` collects run bodies, so the command stands alone on its line.
     assert re.search(r"^\s*icp build\s*$", _steps_text(), re.MULTILINE)

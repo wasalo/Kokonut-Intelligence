@@ -41,7 +41,8 @@ more than a Rust toolchain, and the failure modes are not obvious:
 | Tool | Why | Missing means |
 |---|---|---|
 | `icp` 1.9.0 (`dfinity/icp-cli`) | Reads `icp.yaml` and runs the canister recipes | commands do not exist |
-| `ic-wasm` (`cargo install ic-wasm`) | Both recipes post-process the built module | `ic-wasm not found`, build fails at step 1 |
+| `ic-wasm` (`cargo install ic-wasm`) | Every Rust recipe post-processes the built module | `ic-wasm not found`, build fails at step 1 |
+| `wasm-opt` (Binaryen **132**) | The checked-in Rust recipe runs a pinned `wasm-opt -Oz` pass after Candid metadata and shrink | `wasm-opt not found` or a version-mismatch failure; no artifact is produced |
 
 Install `icp` from the [official releases](https://github.com/dfinity/icp-cli/releases).
 Prebuilt archives ship for `linux-x64`, `linux-arm64`, `darwin-arm64` and
@@ -54,10 +55,20 @@ git clone --depth 1 https://github.com/dfinity/icp-cli
 cd icp-cli && cargo build --release --locked   # binary at target/release/icp
 ```
 
+Install the pinned Binaryen 132 archive and put its `bin` directory on
+`PATH`. The installer verifies the platform archive checksum and caches it under
+`target/binaryen-version_132`:
+
+```bash
+bin="$(scripts/install-binaryen.sh)"
+export PATH="$bin:$PATH"
+wasm-opt --version   # wasm-opt version 132 (version_132)
+```
+
 Verify the foundation end to end:
 
 ```bash
-icp build       # both canisters; exit 0 is the acceptance
+icp build       # all canisters; exit 0 is the acceptance
 icp environment list
 ```
 
@@ -69,6 +80,23 @@ lockfile, and reports `npm error The npm ci command can only install with an
 existing package-lock.json` while the same command succeeds when run by hand
 from the root. Paths inside `canisters/*/canister.yaml` are therefore relative
 to that file, and `tests/test_icp_frontend_recipe.py` pins them.
+
+### Rust canisters use the pinned local wasm-opt recipe
+
+All eight Rust canister manifests reference
+`file://recipes/rust-wasm-opt.hbs`. The recipe is a checked-in copy of the
+official `@dfinity/rust@v3.4.0` steps plus a pinned Binaryen 132
+`wasm-opt -Oz` pass after Candid metadata and `ic-wasm shrink`. It requires
+exactly `wasm-opt version 132 (version_132)`; a missing or different version
+fails the build. The frontend keeps the static-site recipe. Local recipe
+templates resolve from the project root even though their commands run from the
+canister directory.
+
+`scripts/ci-icp-pocket-ic.sh` installs the same pinned Binaryen archive and
+applies the same optimization before endpoint and contract checks, so the
+PocketIC artifact matches the manifest artifact. See
+[pinned wasm-opt packaging](wasm-opt-packaging.md) for checksums, measured
+sizes and the unchanged budget.
 
 ## Decisions that need live validation
 
@@ -87,9 +115,10 @@ to that file, and `tests/test_icp_frontend_recipe.py` pins them.
   remain unverified. PocketIC acceptance does not depend on the CLI:
   `scripts/ci-icp-pocket-ic.sh` downloads the pinned PocketIC server, builds the
   wasm and runs the canister tests without the ICP CLI. The script validates
-  and tests the manifest-equivalent `ic-wasm shrink` artifact, matching
-  `canisters/kokonut-core/canister.yaml` `shrink: true`; it does not lower the
-  4096 KiB budget or rely on the unshrunk Cargo output.
+  and tests the manifest-equivalent Candid-metadata, `ic-wasm shrink` and pinned
+  Binaryen 132 `wasm-opt -Oz` artifact, matching the checked-in Rust recipe; it
+  does not lower the 4096 KiB budget or rely on the unshrunk Cargo output. See
+  [pinned wasm-opt packaging](wasm-opt-packaging.md).
 
 ## Progress
 
@@ -468,9 +497,10 @@ one pending nonce lineage and upgrade persistence. |
 | Frontend tests | 134 Vitest tests: `icp-client` configuration/derivation-origin rules (including the AuthClient agent's loopback host and root-key policy), the ICP session state machine (anonymous and principal-mismatch refusal, restore, actor lifecycle), the location-setup data layer (pagination, error mapping, request mapping, idempotency keys, farm counts), the organization administration data layer (organization/membership reads, principal-cursor paging, grant/revoke payloads, role labels), the farm registry data layer (location creation, sub-region encoding, canister errors), the observation data layer (UI-ready nullable lifecycle records, create/submit/review payloads, cursor pagination, public projection, reviewer controls), and the field capture suite (real IndexedDB persistence, principal isolation, stable create/submit keys, create/submit retry boundaries, final local-write failure, owner-only capture, JSON-safe registry caching, passphrase-vault verification, encrypted source/summary round trips, context binding, and legacy plaintext migration), the encrypted payload suite (authenticated associated data, tenant/payload mismatch, digest verification, algorithm rejection, prepared-payload retry identity and payload mapping), and the rework suite (state and attribution mapping, missing rework records and request trimming), the vetKey production-policy data layer (configuration and usage mapping), and the recovery data layer (policy mapping, recovery observation pagination, and ownership recovery), the metric data layer (closed formula mapping, typed loss/first-time-through inputs, cursor pagination, review-reason trimming, public projection mapping, exact scaled-value formatting and bigint idempotency fingerprints), and the attestation data layer (chain/signer/intent/signing/submission/reconciliation mapping, cursor paging, exact claim canonicalization and ABI re-encoding against all Python fixtures, digest-only and substituted-payload tamper rejection), and the deployed SPA fallback rules. Typecheck, `oxlint` and the production build are gated. |
 | Deployment procedure | `tests/test_icp_deployment_procedure.py` holds the document to the CLI surface and to `icp.yaml`: every command uses a real subcommand, the interactive-prompt trap is recorded with the way past it, recorded canister IDs are marked disposable, the verified and unverified paths stay separated, and the Phase 0 deviation stays written down. |
 
-`scripts/ci-icp-pocket-ic.sh` provisions the PocketIC server binary and the
-wasm, then runs the whole suite. It needs `cargo`, `curl` and `gzip` only; no
-ICP CLI, `dfx` or Docker.
+`scripts/ci-icp-pocket-ic.sh` provisions the PocketIC server binary, the pinned
+Binaryen 132 `wasm-opt` archive and the wasm, then runs the whole suite. It
+needs `cargo`, `curl`, `gzip`, `tar` and `sha256sum`/`shasum`; no ICP CLI, `dfx`
+or Docker.
 
 ### Deliberate test gaps
 

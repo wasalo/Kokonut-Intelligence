@@ -156,11 +156,21 @@ jobs:
           "$HOME/.local/bin/icp" --version
 
       - name: Install ic-wasm
-        # Both recipes post-process the module. Without this the build fails at
-        # step 1 with "ic-wasm not found", which is how the first real build failed.
+        # Every Rust recipe post-processes the module. Without this the build
+        # fails at step 1 with "ic-wasm not found", which is how the first real
+        # build failed.
         uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: ic-wasm
+
+      - name: Install pinned Binaryen wasm-opt
+        # The checked-in Rust recipe requires Binaryen 132 and verifies the
+        # version. The installer pins the archive SHA-256 by platform.
+        run: |
+          set -euo pipefail
+          bin="$(scripts/install-binaryen.sh)"
+          echo "$bin" >> "$GITHUB_PATH"
+          "$bin/wasm-opt" --version
 
       - name: Build every canister through the declared manifest
         run: icp build

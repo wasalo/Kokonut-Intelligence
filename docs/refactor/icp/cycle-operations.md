@@ -147,6 +147,10 @@ These records are not an execution path.
 
 ### Artifact evidence
 
+- The 17 December 2026 pinned Binaryen 132 `wasm-opt -Oz` packaging pass moved
+  `kokonut_core` to **3624.6 KiB** (**471.4 KiB** headroom) with the budget
+  unchanged. The extraction-era measurements below are historical; see
+  [wasm-opt-packaging.md](wasm-opt-packaging.md).
 - `kokonut_ops` after the recovery record increment: raw Wasm **987.5 KiB**;
   shrink-only **909.3 KiB**; manifest artifact **916.4 KiB < 4096 KiB**.
 - `kokonut_core` after extraction: manifest artifact **4052.2 KiB**,
