@@ -440,9 +440,12 @@ export type CostCategory = { 'Pollution' : null } |
 export interface Custody {
   'to' : Principal,
   'evidence_refs' : Array<string>,
+  'vehicle_id' : [] | [string],
   'from' : Principal,
   'unit' : QuantityUnit,
   'custody_key' : string,
+  'transfer_method' : [] | [string],
+  'notes' : [] | [string],
   'quantity' : bigint,
   'to_location' : string,
   'reason' : string,
@@ -2455,7 +2458,19 @@ export interface _SERVICE {
     ResultProposal
   >,
   'transfer_custody' : ActorMethod<
-    [string, string, Principal, string, bigint, string, Array<string>, string],
+    [
+      string,
+      string,
+      Principal,
+      string,
+      bigint,
+      string,
+      [] | [string],
+      [] | [string],
+      [] | [string],
+      Array<string>,
+      string,
+    ],
     ResultTraceabilityEvent
   >,
   'transition_batch_status' : ActorMethod<

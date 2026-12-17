@@ -267,6 +267,9 @@ fn phase6_budget_probe() {
             "storage".to_owned(),
             30u64,
             "custody".to_owned(),
+            None::<String>,
+            None::<String>,
+            None::<String>,
             vec!["evidence-1".to_owned()],
             key("custody"),
         ))

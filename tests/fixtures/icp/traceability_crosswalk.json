@@ -246,14 +246,14 @@
           "note": "Legacy free-form VARCHAR(50) vs closed ICP QuantityUnit; unit mapping requires owner decision."
         },
         "transfer_method": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Custody transfer_method field; owner decision required."
+          "icp": "transfer_method",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R2 17 Dec 2026: optional bounded Custody.transfer_method (max 100 UTF-8 bytes)."
         },
         "vehicle_id": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Custody vehicle_id field; owner decision required."
+          "icp": "vehicle_id",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R2 17 Dec 2026: optional bounded Custody.vehicle_id (max 100 UTF-8 bytes)."
         },
         "gps_latitude": {
           "icp": null,
@@ -281,9 +281,9 @@
           "note": "Legacy rejection_reason has no direct ICP field; core reason is transfer reason; mapping requires owner decision."
         },
         "notes": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Custody notes field; owner decision required."
+          "icp": "notes",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-14 R2 17 Dec 2026: optional bounded Custody.notes max 4096 UTF-8 bytes; legacy TEXT is unbounded."
         },
         "source_system": {
           "icp": null,
@@ -869,6 +869,7 @@
     "OD-14 Traceability secondary records: certification_type, quality_grade, food_safety_record and legacy views/analytics/certificate/export consumers require owner scope/defer/retirement and reporting disposition.",
     "OD-14 Permissions/consumer cutover: legacy Gateway traceability route scopes/operator roles and workflow spec transitions require mapping to ICP owner/member capabilities and consumer cutover.",
     "OD-14 R6 decision 17 Dec 2026: append-only linear owner batch lifecycle contract recorded (BatchStatus + BatchStatus TraceabilityEvent detail; exact transitions/terminal states; owner ManageRegistry writer; reason required; no extra independent review gate); R1-R5/R7 deferred.",
-    "OD-14 R1 decision 17 Dec 2026: implement optional bounded Batch fields crop_name (max 200 bytes), variety (max 200 bytes), organic (optional bool), expiry_date (YYYY-MM-DD), notes (max 4096 bytes); defer GPS, source lineage, updated_at/updated_by and metadata."
+    "OD-14 R1 decision 17 Dec 2026: implement optional bounded Batch fields crop_name (max 200 bytes), variety (max 200 bytes), organic (optional bool), expiry_date (YYYY-MM-DD), notes (max 4096 bytes); defer GPS, source lineage, updated_at/updated_by and metadata.",
+    "OD-14 R2 decision 17 Dec 2026: implement optional bounded Custody fields transfer_method (max 100 bytes), vehicle_id (max 100 bytes), notes (max 4096 bytes); defer GPS, temperature, received/transfer dates, actor names/types, sequence_num, status and source lineage."
   ]
 }

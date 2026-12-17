@@ -34,7 +34,7 @@ pending**. Blocking gap registers remain in each linked document.
 |---|---|---|---|
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields/draft-edit/role mapping implemented; Field Collector use-gate kept import owner scope (G4 closed); remaining deferred extras, reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
-| Traceability | [traceability.md](retirement/traceability.md) | R6 batch lifecycle and R1 bounded batch fields implemented; R2–R5 field/lifecycle/chain/document/quality detail and R7 reporting/consumer gaps; Orca pass | pending |
+| Traceability | [traceability.md](retirement/traceability.md) | R6 batch lifecycle, R1 bounded batch fields and R2 bounded custody fields implemented; R3–R5 field/lifecycle/chain/document/quality detail and R7 reporting/consumer gaps; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA fields; Gateway/analytics/report consumers; Orca pass | pending |
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy (G6); legacy capital fields/reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
@@ -354,7 +354,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-14 — Traceability field, lifecycle and consumer parity (G1–G4)
 
-- **Status:** owner contract recorded and implemented 17 Dec 2026 — R6 append-only linear owner lifecycle in [traceability-batch-lifecycle.md](traceability-batch-lifecycle.md) (BatchStatus + append-only BatchStatus TraceabilityEvent detail, exact transitions/terminal states, owner ManageRegistry writer, no extra review gate); R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) implemented in [traceability-batch-fields.md](traceability-batch-fields.md); R2–R5/R7 remain deferred/pending.
+- **Status:** owner contract recorded and implemented 17 Dec 2026 — R6 append-only linear owner lifecycle in [traceability-batch-lifecycle.md](traceability-batch-lifecycle.md) (BatchStatus + append-only BatchStatus TraceabilityEvent detail, exact transitions/terminal states, owner ManageRegistry writer, no extra review gate); R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) in [traceability-batch-fields.md](traceability-batch-fields.md); R2 bounded custody fields (`transfer_method`, `vehicle_id`, `notes`) in [traceability-custody-fields.md](traceability-custody-fields.md); R3–R5/R7 remain deferred/pending.
 - **Affected domain:** Traceability (and reporting/export/certificate/chain consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/traceability_crosswalk.json`
   accounts for every `produce_batch`, `chain_of_custody`,
@@ -362,10 +362,12 @@ pending**. Blocking gap registers remain in each linked document.
   and every core `Batch`, `Custody`, `Quality`, `Certificate` and
   `ProvenanceLink` field, plus secondary `certification_type`, `quality_grade`
   and `food_safety_record` tables, legacy views and status vocabularies.
-- **Observed gaps:** R1 `crop_name`/`variety`/`organic`/`expiry_date`/`notes`
-  are implemented; legacy UUID-to-key, actor names/types vs Principal, closed
-  unit/quantity conversion, origin GPS/farm/grade, metadata/source lineage,
-  updated_at/updated_by, quality scores/corrective action, certificate
+- **Observed gaps:** R1 batch text/date/bool fields and R2 custody
+  `transfer_method`/`vehicle_id`/`notes` are implemented; legacy UUID-to-key,
+  actor names/types vs Principal, closed unit/quantity conversion, origin
+  GPS/farm/grade, metadata/source lineage, updated_at/updated_by, remaining
+  custody fields (actor metadata, sequence, dates/timestamps, GPS, temperature,
+  status, rejection reason), quality scores/corrective action, certificate
   type/scope/verification/chain/document fields, provenance actor/GPS/data/
   immutable/chain fields and legacy evidence URLs/statuses need owner
   decisions. Batch status lifecycle is implemented (R6); custody/quality/
@@ -401,7 +403,7 @@ without an agent filling them:
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
 | OD-12 | W2 outbox status mapping (incl. `resolved`→`Discarded` with reason), task-run status mapping recorded, W1 `delivered_at_ns` implemented; W4/W5/W6 deferred | 16-17 Dec 2026 | [workflows outbox status mapping](workflows-outbox-status-mapping.md) |
 | OD-13 | T2+T3 mapping recorded; T1 three-field subset and T4 CapitalFlow fields selected for separate storage-layout PRs; T5 all five scoped later; T6 docs-only mapping | 16-17 Dec 2026 | [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md), [T5/T6 dispositions](true-cost-t5-t6-disposition.md) |
-| OD-14 | R6 batch lifecycle implemented; R1 optional bounded `crop_name`/`variety`/`organic`/`expiry_date`/`notes` implemented; R2–R5/R7 deferred | 17 Dec 2026 | [traceability batch lifecycle](traceability-batch-lifecycle.md), [traceability R1 fields](traceability-batch-fields.md) |
+| OD-14 | R6 batch lifecycle implemented; R1 optional bounded `crop_name`/`variety`/`organic`/`expiry_date`/`notes` and R2 optional bounded `transfer_method`/`vehicle_id`/`notes` implemented; R3–R5/R7 deferred | 17 Dec 2026 | [traceability batch lifecycle](traceability-batch-lifecycle.md), [R1 batch fields](traceability-batch-fields.md), [R2 custody fields](traceability-custody-fields.md) |
 
 ## 5. Non-claims
 

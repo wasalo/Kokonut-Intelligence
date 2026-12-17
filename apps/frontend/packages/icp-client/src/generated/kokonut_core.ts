@@ -434,9 +434,12 @@ export interface CostAllocationInput {
 export interface Custody {
     to: Principal;
     evidence_refs: Array<string>;
+    vehicle_id?: string;
     from: Principal;
     unit: QuantityUnit;
     custody_key: string;
+    transfer_method?: string;
+    notes?: string;
     quantity: bigint;
     to_location: string;
     reason: string;
@@ -2579,7 +2582,7 @@ export interface kokonut_coreInterface {
     submit_harvest(arg0: string, arg1: string, arg2: string | null, arg3: string): Promise<ResultHarvest>;
     submit_observation(arg0: string, arg1: string, arg2: string): Promise<ResultObservation>;
     supersede_governance_proposal(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultProposal>;
-    transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: Array<string>, arg7: string): Promise<ResultTraceabilityEvent>;
+    transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: string | null, arg7: string | null, arg8: string | null, arg9: Array<string>, arg10: string): Promise<ResultTraceabilityEvent>;
     transition_batch_status(arg0: string, arg1: string, arg2: BatchStatus, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultTraceabilityEvent>;
     triage_governance_tension(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTension>;
     verify_attestation_chain(): Promise<ResultAttestationChainConfig>;
@@ -3302,8 +3305,8 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.supersede_governance_proposal(arg0, arg1, arg2, arg3);
         return from_candid_ResultProposal_n53(result);
     }
-    async transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: Array<string>, arg7: string): Promise<ResultTraceabilityEvent> {
-        const result = await this.actor.transfer_custody(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+    async transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: string | null, arg7: string | null, arg8: string | null, arg9: Array<string>, arg10: string): Promise<ResultTraceabilityEvent> {
+        const result = await this.actor.transfer_custody(arg0, arg1, arg2, arg3, arg4, arg5, to_candid_opt_n25(arg6), to_candid_opt_n25(arg7), to_candid_opt_n25(arg8), arg9, arg10);
         return from_candid_ResultTraceabilityEvent_n26(result);
     }
     async transition_batch_status(arg0: string, arg1: string, arg2: BatchStatus, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultTraceabilityEvent> {
@@ -5258,9 +5261,12 @@ function from_candid_record_n358(value: {
 function from_candid_record_n36(value: {
     to: Principal;
     evidence_refs: Array<string>;
+    vehicle_id: [] | [string];
     from: Principal;
     unit: _QuantityUnit;
     custody_key: string;
+    transfer_method: [] | [string];
+    notes: [] | [string];
     quantity: bigint;
     to_location: string;
     reason: string;
@@ -5268,9 +5274,12 @@ function from_candid_record_n36(value: {
 }): {
     to: Principal;
     evidence_refs: Array<string>;
+    vehicle_id?: string;
     from: Principal;
     unit: QuantityUnit;
     custody_key: string;
+    transfer_method?: string;
+    notes?: string;
     quantity: bigint;
     to_location: string;
     reason: string;
@@ -5279,9 +5288,12 @@ function from_candid_record_n36(value: {
     return {
         to: value.to,
         evidence_refs: value.evidence_refs,
+        vehicle_id: record_opt_to_undefined(from_candid_opt_n14(value.vehicle_id)),
         from: value.from,
         unit: from_candid_QuantityUnit_n37(value.unit),
         custody_key: value.custody_key,
+        transfer_method: record_opt_to_undefined(from_candid_opt_n14(value.transfer_method)),
+        notes: record_opt_to_undefined(from_candid_opt_n14(value.notes)),
         quantity: value.quantity,
         to_location: value.to_location,
         reason: value.reason,

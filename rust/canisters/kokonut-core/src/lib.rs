@@ -11692,15 +11692,19 @@ fn checked_inventory_optional(value: Option<String>, field: &str) -> ApiResult<O
     }
 }
 
-fn checked_inventory_reason(reason: Option<String>) -> ApiResult<Option<String>> {
-    match reason {
-        Some(reason) => Ok(Some(checked_inventory_text(
-            &reason,
-            "reason",
-            kokonut_farm::MAX_TEXT_BYTES,
-        )?)),
+fn checked_inventory_optional_text(
+    value: Option<String>,
+    field: &str,
+    max: usize,
+) -> ApiResult<Option<String>> {
+    match value {
+        Some(value) => Ok(Some(checked_inventory_text(&value, field, max)?)),
         None => Ok(None),
     }
+}
+
+fn checked_inventory_reason(reason: Option<String>) -> ApiResult<Option<String>> {
+    checked_inventory_optional_text(reason, "reason", kokonut_farm::MAX_TEXT_BYTES)
 }
 
 fn checked_inventory_evidence(references: Vec<String>) -> ApiResult<Vec<String>> {
@@ -12987,6 +12991,12 @@ pub struct Custody {
     pub unit: QuantityUnit,
     pub reason: String,
     pub evidence_refs: Vec<String>,
+    #[serde(default)]
+    pub transfer_method: Option<String>,
+    #[serde(default)]
+    pub vehicle_id: Option<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Quality {
@@ -13241,26 +13251,17 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
             "harvest_date must be YYYY-MM-DD".to_owned(),
         ));
     }
-    let crop_name = match input.crop_name.clone() {
-        Some(value) => Some(checked_inventory_text(&value, "crop_name", 200)?),
-        None => None,
-    };
-    let variety = match input.variety.clone() {
-        Some(value) => Some(checked_inventory_text(&value, "variety", 200)?),
-        None => None,
-    };
+    let crop_name = checked_inventory_optional_text(input.crop_name.clone(), "crop_name", 200)?;
+    let variety = checked_inventory_optional_text(input.variety.clone(), "variety", 200)?;
     let expiry_date = match input.expiry_date.clone() {
         Some(value) => checked_certificate_date(&value, "expiry_date", true)?,
         None => None,
     };
-    let notes = match input.notes.clone() {
-        Some(value) => Some(checked_inventory_text(
-            &value,
-            "notes",
-            kokonut_farm::MAX_TEXT_BYTES,
-        )?),
-        None => None,
-    };
+    let notes = checked_inventory_optional_text(
+        input.notes.clone(),
+        "notes",
+        kokonut_farm::MAX_TEXT_BYTES,
+    )?;
     checked_amount(input.quantity, "quantity")?;
     farm_manage_access(&organization_id, caller)?;
     check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
@@ -13448,6 +13449,9 @@ fn transfer_custody(
     to_location: String,
     quantity: u64,
     reason: String,
+    transfer_method: Option<String>,
+    vehicle_id: Option<String>,
+    notes: Option<String>,
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
@@ -13456,10 +13460,13 @@ fn transfer_custody(
     let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
     let to_location = checked_inventory_id(&to_location, "to_location")?;
     let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let transfer_method = checked_inventory_optional_text(transfer_method, "transfer_method", 100)?;
+    let vehicle_id = checked_inventory_optional_text(vehicle_id, "vehicle_id", 100)?;
+    let notes = checked_inventory_optional_text(notes, "notes", kokonut_farm::MAX_TEXT_BYTES)?;
     let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
     checked_amount(quantity, "quantity")?;
     let request_json = inventory_request_json(
-        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"to":to.to_text(),"to_location":to_location,"quantity":quantity,"reason":reason,"evidence_refs":evidence_refs}),
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"to":to.to_text(),"to_location":to_location,"quantity":quantity,"reason":reason,"transfer_method":transfer_method,"vehicle_id":vehicle_id,"notes":notes,"evidence_refs":evidence_refs}),
     )?;
     if let Some(replay) = traceability_replay(
         "traceability_custody",
@@ -13488,6 +13495,9 @@ fn transfer_custody(
         unit: batch.unit,
         reason: checked_reason.clone(),
         evidence_refs: evidence_refs.clone(),
+        transfer_method,
+        vehicle_id,
+        notes,
     };
     commit_traceability_event(
         "traceability_custody",
@@ -14068,10 +14078,7 @@ fn record_true_cost_entry(
     let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
     let (source_record, source_version) =
         checked_inventory_source(input.source_record.clone(), input.source_version)?;
-    let description = match input.description.clone() {
-        Some(v) => Some(checked_inventory_id(&v, "description")?),
-        None => None,
-    };
+    let description = checked_inventory_optional(input.description.clone(), "description")?;
     const COST_SUBCATEGORIES: &[&str] = &[
         "water_pollution",
         "soil_degradation",
@@ -14095,10 +14102,11 @@ fn record_true_cost_entry(
         "cost_subcategory",
         COST_SUBCATEGORIES,
     )?;
-    let affected_population = match input.affected_population.clone() {
-        Some(v) => Some(checked_inventory_text(&v, "affected_population", 200)?),
-        None => None,
-    };
+    let affected_population = checked_inventory_optional_text(
+        input.affected_population.clone(),
+        "affected_population",
+        200,
+    )?;
     let uncertainty_level = checked_choice_option(
         input.uncertainty_level.clone(),
         "uncertainty_level",
