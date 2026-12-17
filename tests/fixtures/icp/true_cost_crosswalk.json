@@ -475,14 +475,14 @@
           "note": "Legacy UUID id vs stable ICP flow_key string; identity mapping requires owner decision."
         },
         "location_id": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Core CapitalFlow has no location_id field; owner decision required."
+          "icp": "location_id",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-13 T4 17 Dec 2026: optional bounded CapitalFlow.location_id selected; legacy column is NOT NULL and core validates an optional location against the organization registry when present."
         },
         "observation_date": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "Core CapitalFlow has no period/date field; owner decision required."
+          "note": "Owner OD-13 T4 17 Dec 2026 deferred observation_date; no date/period mapping is invented."
         },
         "from_capital": {
           "icp": "from",
@@ -505,9 +505,9 @@
           "note": "Legacy NUMERIC(12,2) vs ICP UsdCents integer cents; scale/rounding require owner decision."
         },
         "flow_type": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Core CapitalFlow has no flow_type field; owner decision required."
+          "icp": "flow_type",
+          "disposition": "mapped",
+          "note": "Owner OD-13 T4 17 Dec 2026: CapitalFlowType enum matches legacy CHECK values investment/depletion/regeneration/transfer; omitted input uses legacy default Transfer."
         },
         "source_record_ids": {
           "icp": "evidence_refs",
@@ -515,9 +515,9 @@
           "note": "Legacy JSONB source_record_ids vs bounded ICP evidence_refs; mapping requires owner decision."
         },
         "status": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Core CapitalFlow has no status/lifecycle field; owner decision required."
+          "icp": "status",
+          "disposition": "mapped",
+          "note": "Owner OD-13 T4 17 Dec 2026: existing LedgerEntryStatus Draft/Verified/Published/Rejected selected; legacy draft/verified/published map per T2, new records default Draft, Rejected is core-only, and no new CapitalFlow lifecycle transitions were added."
         },
         "metadata": {
           "icp": null,
@@ -527,12 +527,12 @@
         "source_system": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "Core CapitalFlow has no source_record/source_version fields; owner decision required."
+          "note": "Owner OD-13 T4 added bounded optional CapitalFlow.source_record; mapping legacy source_system/source_id into source_record remains unresolved and is not invented."
         },
         "source_id": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "Core CapitalFlow has no source lineage fields; owner decision required."
+          "note": "Owner OD-13 T4 added bounded optional CapitalFlow.source_record; mapping legacy source_system/source_id into source_record remains unresolved and is not invented."
         },
         "source_raw": {
           "icp": null,
@@ -540,9 +540,9 @@
           "note": "No raw source storage; owner decision required."
         },
         "created_at": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Core CapitalFlow has no created/updated timestamp fields; audit mapping requires owner decision."
+          "icp": "created_at_ns",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Owner OD-13 T4 selected server-set created_at_ns; legacy TIMESTAMPTZ to nanoseconds conversion remains a mapping policy decision."
         },
         "updated_at": {
           "icp": null,
@@ -550,9 +550,9 @@
           "note": "Core CapitalFlow has no timestamp fields; audit mapping requires owner decision."
         },
         "created_by": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Core CapitalFlow has approved_by but no created_by; actor/approval mapping requires owner decision."
+          "icp": "created_by",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Owner OD-13 T4 selected server-set created_by text from caller; legacy UUID actor conversion remains a mapping policy decision."
         },
         "updated_by": {
           "icp": null,
@@ -565,12 +565,17 @@
           "icp": null,
           "disposition": "icp-only-owner-decision",
           "note": "Legacy has no approver field; core approved_by maps approval/actor semantics requiring owner decision."
+        },
+        "source_record": {
+          "icp": null,
+          "disposition": "partially-mapped",
+          "note": "Owner OD-13 T4 selected bounded optional CapitalFlow.source_record; legacy has separate source_system/source_id columns with no direct one-to-one mapping."
         }
       },
       "lifecycle": {
         "legacy_statuses": null,
         "icp_status_field": true,
-        "note": "Legacy status draft/verified/published vs core CapitalFlow has no status/lifecycle field; approval semantics require owner decision."
+        "note": "Owner OD-13 T4 added CapitalFlow.status using existing LedgerEntryStatus with legacy draft/verified/published mapping and core-only Rejected; new records default Draft and no CapitalFlow review/transition methods were added."
       }
     }
   },
@@ -798,19 +803,25 @@
     "legacy_materiality_statuses": [
       "draft",
       "published"
+    ],
+    "core_capital_flow_types": [
+      "Investment",
+      "Depletion",
+      "Regeneration",
+      "Transfer"
     ]
   },
   "boundary_notes": [
     "Legacy true-cost schema uses UUID IDs, NUMERIC/USD floats, TIMESTAMPTZ dates, free-text metadata/source_raw and table-specific status sets; core uses stable string keys, integer UsdCents, nanoseconds, bounded text/evidence refs and typed enums.",
     "Legacy worker safety, living wage, LCA, GRI indicator and materiality tables have no direct core true-cost ledger/control record; no new schema or report model is invented here.",
     "Legacy public views and analytics summaries/report consumers remain reporting G3 owner-decision scope; no public/report parity is claimed.",
-    "Core true-cost controls (allocations, budgets, capital flows, reserves, reconciliation) exist separately; legacy capital_flow_observation maps only partially to core CapitalFlow and lacks location/date/status/source fields."
+    "Core true-cost controls (allocations, budgets, capital flows, reserves, reconciliation) exist separately; legacy capital_flow_observation maps partially to core CapitalFlow with T4 selected location/flow_type/status/source_record/created_by/created_at_ns fields; observation_date/updated_at/updated_by/metadata/source_raw and legacy source_system/source_id lineage mapping remain deferred."
   ],
   "owner_decisions": [
     "OD-13 True-cost field mapping: UUID-to-key, TIMESTAMPTZ-to-ns, NUMERIC/float-to-UsdCents scale/rounding, source metadata/source_raw mapping, category/method vocabularies, status lifecycle/review/rework and updated_by/approver fields.",
     "OD-13 True-cost unmapped tables: worker safety, living wage benchmark, LCA assessment, GRI indicator and materiality assessment require owner scope/defer/retirement decision; no core records exist today.",
     "OD-13 True-cost reporting/analytics: legacy views, summary functions, report outputs/margins/denominators and public projections require owner reporting/export disposition and formula/rounding confirmation.",
-    "OD-13 CapitalFlow parity: location/date/flow_type/status/source/timestamps/created_by fields plus approved_by mapping require owner decision; no credit/payment execution is added.",
-    "OD-13 T1 decision 17 Dec 2026: bounded three-field subset added to LedgerEntry (cost_subcategory validated legacy 16 values, affected_population max 200 bytes, uncertainty_level low/medium/high); updated_by/source lineage/metadata/source_raw/observation-date period deferred."
+    "OD-13 T1 decision 17 Dec 2026: bounded three-field subset added to LedgerEntry (cost_subcategory validated legacy 16 values, affected_population max 200 bytes, uncertainty_level low/medium/high); updated_by/source lineage/metadata/source_raw/observation-date period deferred.",
+    "OD-13 T4 decision 17 Dec 2026: added CapitalFlow optional location_id, flow_type (investment/depletion/regeneration/transfer), status (existing Draft/Verified/Published/Rejected), source_record, created_by, created_at_ns; observation_date/updated_at/updated_by/metadata/source_raw and legacy source lineage mapping deferred; no credit/payment/treasury execution."
   ]
 }

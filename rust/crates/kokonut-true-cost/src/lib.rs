@@ -114,8 +114,11 @@ impl LedgerEntryKind {
         }
     }
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+#[derive(
+    Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, candid::CandidType,
+)]
 pub enum LedgerEntryStatus {
+    #[default]
     Draft,
     Verified,
     Published,
@@ -538,6 +541,26 @@ impl Budget {
     }
 }
 
+#[derive(
+    Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, candid::CandidType,
+)]
+pub enum CapitalFlowType {
+    Investment,
+    Depletion,
+    Regeneration,
+    #[default]
+    Transfer,
+}
+impl CapitalFlowType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Investment => "investment",
+            Self::Depletion => "depletion",
+            Self::Regeneration => "regeneration",
+            Self::Transfer => "transfer",
+        }
+    }
+}
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
 pub struct CapitalFlow {
     pub flow_key: String,
@@ -546,6 +569,18 @@ pub struct CapitalFlow {
     pub amount: UsdCents,
     pub reason: String,
     pub evidence_refs: Vec<String>,
+    #[serde(default)]
+    pub location_id: Option<String>,
+    #[serde(default)]
+    pub flow_type: CapitalFlowType,
+    #[serde(default)]
+    pub status: LedgerEntryStatus,
+    #[serde(default)]
+    pub source_record: Option<String>,
+    #[serde(default)]
+    pub created_by: String,
+    #[serde(default)]
+    pub created_at_ns: u64,
     pub approved_by: String,
 }
 impl CapitalFlow {
@@ -555,6 +590,9 @@ impl CapitalFlow {
         self.to = id(&self.to, "to")?;
         self.reason = text(&self.reason, "reason", MAX_TEXT_BYTES)?;
         self.evidence_refs = evidence(self.evidence_refs)?;
+        self.location_id = optional_id(self.location_id, "location_id")?;
+        self.source_record = optional_id(self.source_record, "source_record")?;
+        self.created_by = id(&self.created_by, "created_by")?;
         self.approved_by = id(&self.approved_by, "approved_by")?;
         Ok(self)
     }
@@ -827,11 +865,21 @@ mod tests {
             amount: UsdCents(100),
             reason: "reinvest".into(),
             evidence_refs: vec!["e".into()],
+            location_id: Some("loc-1".into()),
+            flow_type: CapitalFlowType::Investment,
+            status: LedgerEntryStatus::Draft,
+            source_record: Some("source-1".into()),
+            created_by: "creator".into(),
+            created_at_ns: NOW,
             approved_by: "owner".into(),
         }
         .checked()
         .unwrap();
         assert_eq!(flow.amount, UsdCents(100));
+        assert_eq!(flow.flow_type, CapitalFlowType::Investment);
+        assert_eq!(flow.status, LedgerEntryStatus::Draft);
+        assert_eq!(flow.location_id.as_deref(), Some("loc-1"));
+        assert_eq!(flow.source_record.as_deref(), Some("source-1"));
         let reconciliation = Reconciliation {
             reconciliation_key: "r1".into(),
             expected: UsdCents(1_000),

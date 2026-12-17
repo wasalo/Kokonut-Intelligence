@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::ops::Bound as RangeBound;
+use std::thread::LocalKey;
 
 use candid::{CandidType, Principal};
 use evm_rpc_types::{ConsensusStrategy, MultiRpcResult, RpcApi, RpcConfig, RpcServices};
@@ -664,19 +665,19 @@ thread_local! {
         RefCell::new(MemoryManager::init(DefaultMemoryImpl::default()));
 
     static PROFILES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::PROFILES))))
+        new_record_map(memory_id::PROFILES)
     );
     static ORGANIZATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ORGANIZATIONS))))
+        new_record_map(memory_id::ORGANIZATIONS)
     );
     static MEMBERSHIPS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::MEMBERSHIPS))))
+        new_record_map(memory_id::MEMBERSHIPS)
     );
     static IDEMPOTENCY_RECEIPTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::IDEMPOTENCY_RECEIPTS))))
+        new_record_map(memory_id::IDEMPOTENCY_RECEIPTS)
     );
     static AUDIT_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AUDIT_EVENTS))))
+        new_record_map(memory_id::AUDIT_EVENTS)
     );
     static ORGANIZATION_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::ORGANIZATION_COUNTER)), 0))
@@ -694,19 +695,19 @@ thread_local! {
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::MIGRATION_TARGET_VERSION)), 0))
     );
     static LOCATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::LOCATIONS))))
+        new_record_map(memory_id::LOCATIONS)
     );
     static FARMS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::FARMS))))
+        new_record_map(memory_id::FARMS)
     );
     // Slug indexes exist so uniqueness is a key lookup rather than a scan. A scan would
     // make the cost of a create grow with the number of records already stored, which is
     // an unbounded update-message cost on a canister that is supposed to stay bounded.
     static LOCATION_SLUGS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::LOCATION_SLUGS))))
+        new_record_map(memory_id::LOCATION_SLUGS)
     );
     static FARM_SLUGS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::FARM_SLUGS))))
+        new_record_map(memory_id::FARM_SLUGS)
     );
     static LOCATION_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::LOCATION_COUNTER)), 0))
@@ -715,19 +716,19 @@ thread_local! {
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::FARM_COUNTER)), 0))
     );
     static OBSERVATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATIONS))))
+        new_record_map(memory_id::OBSERVATIONS)
     );
     static OBSERVATION_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_COUNTER)), 0))
     );
     static OBSERVATION_PAYLOADS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_PAYLOADS))))
+        new_record_map(memory_id::OBSERVATION_PAYLOADS)
     );
     static OBSERVATION_PAYLOAD_IDS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_PAYLOAD_IDS))))
+        new_record_map(memory_id::OBSERVATION_PAYLOAD_IDS)
     );
     static OBSERVATION_REWORK: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::OBSERVATION_REWORK))))
+        new_record_map(memory_id::OBSERVATION_REWORK)
     );
     static VETKEY_CONFIG: RefCell<StableCell<StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(
@@ -742,22 +743,22 @@ thread_local! {
         ))
     );
     static RECOVERY_POLICIES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::RECOVERY_POLICIES))))
+        new_record_map(memory_id::RECOVERY_POLICIES)
     );
     static METRIC_DEFINITIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_DEFINITIONS))))
+        new_record_map(memory_id::METRIC_DEFINITIONS)
     );
     static METRIC_RUNS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_RUNS))))
+        new_record_map(memory_id::METRIC_RUNS)
     );
     static METRIC_VALUES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_VALUES))))
+        new_record_map(memory_id::METRIC_VALUES)
     );
     static METRIC_VALUE_COUNTER: RefCell<StableCell<u64, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::METRIC_VALUE_COUNTER)), 0))
     );
     static ATTESTATION_INTENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_INTENTS))))
+        new_record_map(memory_id::ATTESTATION_INTENTS)
     );
     static ATTESTATION_CHAIN_CONFIG: RefCell<StableCell<StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_CHAIN_CONFIG)), StableBytes(Vec::new())))
@@ -766,107 +767,137 @@ thread_local! {
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SIGNER_STATE)), StableBytes(Vec::new())))
     );
     static ATTESTATION_SIGNED_TRANSACTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SIGNED_TRANSACTIONS))))
+        new_record_map(memory_id::ATTESTATION_SIGNED_TRANSACTIONS)
     );
     static ATTESTATION_SUBMISSIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::ATTESTATION_SUBMISSIONS))))
+        new_record_map(memory_id::ATTESTATION_SUBMISSIONS)
     );
     // Phase 5 durable governance circles and roles. Appended stable memory IDs.
     static GOVERNANCE_CIRCLES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_CIRCLES))))
+        new_record_map(memory_id::GOVERNANCE_CIRCLES)
     );
     static GOVERNANCE_ROLES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_ROLES))))
+        new_record_map(memory_id::GOVERNANCE_ROLES)
     );
     // Phase 5 durable governance assignments. Appended stable memory ID.
     static GOVERNANCE_ASSIGNMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_ASSIGNMENTS))))
+        new_record_map(memory_id::GOVERNANCE_ASSIGNMENTS)
     );
     // Phase 5 durable governance authority domains. Appended stable memory ID.
     static GOVERNANCE_AUTHORITY_DOMAINS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_AUTHORITY_DOMAINS))))
+        new_record_map(memory_id::GOVERNANCE_AUTHORITY_DOMAINS)
     );
     // Phase 5 durable governance tensions. Appended stable memory ID.
     static GOVERNANCE_TENSIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_TENSIONS))))
+        new_record_map(memory_id::GOVERNANCE_TENSIONS)
     );
     // Phase 5 durable governance proposals. Appended stable memory ID.
     static GOVERNANCE_PROPOSALS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_PROPOSALS))))
+        new_record_map(memory_id::GOVERNANCE_PROPOSALS)
     );
     // Phase 5 durable proposal objections. Appended stable memory ID.
     static GOVERNANCE_OBJECTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_OBJECTIONS))))
+        new_record_map(memory_id::GOVERNANCE_OBJECTIONS)
     );
     // Phase 5 durable proposal reviews. Appended stable memory ID.
     static GOVERNANCE_REVIEWS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_REVIEWS))))
+        new_record_map(memory_id::GOVERNANCE_REVIEWS)
     );
     // Phase 5 append-only proposal decision history. Appended stable memory ID.
     static GOVERNANCE_DECISIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GOVERNANCE_DECISIONS))))
+        new_record_map(memory_id::GOVERNANCE_DECISIONS)
     );
     // Phase 5 durable workflow schedules. Appended stable memory ID.
     static WORKFLOW_SCHEDULES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::WORKFLOW_SCHEDULES))))
+        new_record_map(memory_id::WORKFLOW_SCHEDULES)
     );
     // Phase 5 durable workflow outbox event intents. Appended stable memory ID.
     static WORKFLOW_OUTBOX: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::WORKFLOW_OUTBOX))))
+        new_record_map(memory_id::WORKFLOW_OUTBOX)
     );
     // Phase 5 supervised agent registrations. Appended stable memory ID.
     static AGENT_REGISTRATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_REGISTRATIONS))))
+        new_record_map(memory_id::AGENT_REGISTRATIONS)
     );
     // Phase 5 organization-scoped agent delegations. Appended stable memory ID.
     static AGENT_DELEGATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_DELEGATIONS))))
+        new_record_map(memory_id::AGENT_DELEGATIONS)
     );
     // Phase 5 supervised agent tasks. Appended stable memory ID.
     static AGENT_TASKS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_TASKS))))
+        new_record_map(memory_id::AGENT_TASKS)
     );
     // Phase 5 append-only agent action history. Appended stable memory ID.
     static AGENT_ACTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::AGENT_ACTIONS))))
+        new_record_map(memory_id::AGENT_ACTIONS)
     );
     // Phase 6 durable farm activity. Appended stable memory ID 47.
     static FARM_ACTIVITY: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::FARM_ACTIVITY))))
+        new_record_map(memory_id::FARM_ACTIVITY)
     );
     static INVENTORY_ITEMS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::INVENTORY_ITEMS))))
+        new_record_map(memory_id::INVENTORY_ITEMS)
     );
     static INVENTORY_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::INVENTORY_EVENTS))))
+        new_record_map(memory_id::INVENTORY_EVENTS)
     );
     static HARVEST: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::HARVEST))))
+        new_record_map(memory_id::HARVEST)
     );
     static TRACEABILITY_BATCHES: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRACEABILITY_BATCHES))))
+        new_record_map(memory_id::TRACEABILITY_BATCHES)
     );
     static TRACEABILITY_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRACEABILITY_EVENTS))))
+        new_record_map(memory_id::TRACEABILITY_EVENTS)
     );
     static TRUE_COST_LEDGER: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_LEDGER))))
+        new_record_map(memory_id::TRUE_COST_LEDGER)
     );
     static TRUE_COST_ALLOCATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_ALLOCATIONS))))
+        new_record_map(memory_id::TRUE_COST_ALLOCATIONS)
     );
     static TRUE_COST_CONTROLS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::TRUE_COST_CONTROLS))))
+        new_record_map(memory_id::TRUE_COST_CONTROLS)
     );
     static FORMS_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::FORMS_CANISTER)), Principal::anonymous()))
     );
     static GEO_POLYGONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::GEO_POLYGONS))))
+        new_record_map(memory_id::GEO_POLYGONS)
     );
     static INTEGRATION_CANISTERS: RefCell<StableBTreeMap<u8, Principal, Memory>> = RefCell::new(
-        MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::INTEGRATION_CANISTERS))))
+        new_principal_map(memory_id::INTEGRATION_CANISTERS)
     );
+}
+
+type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
+
+fn new_record_map(id: u8) -> StableBTreeMap<String, StableBytes, Memory> {
+    MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(id))))
+}
+
+fn new_principal_map(id: u8) -> StableBTreeMap<u8, Principal, Memory> {
+    MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(id))))
+}
+
+fn record_map_get(map: &'static LocalKey<StableRecordMap>, key: &String) -> Option<StableBytes> {
+    map.with(|map| map.borrow().get(key))
+}
+
+fn record_map_contains(map: &'static LocalKey<StableRecordMap>, key: &String) -> bool {
+    map.with(|map| map.borrow().contains_key(key))
+}
+
+fn record_map_put(map: &'static LocalKey<StableRecordMap>, key: String, bytes: Vec<u8>) {
+    map.with(|map| {
+        map.borrow_mut().insert(key, StableBytes(bytes));
+    });
+}
+
+fn record_map_remove(map: &'static LocalKey<StableRecordMap>, key: &str) {
+    map.with(|map| {
+        map.borrow_mut().remove(&key.to_owned());
+    });
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -976,7 +1007,7 @@ fn require_capability(
 fn create_my_profile() -> ApiResult<Profile> {
     let caller = authenticated_caller()?;
     let key = caller.to_text();
-    if PROFILES.with(|profiles| profiles.borrow().contains_key(&key)) {
+    if record_map_contains(&PROFILES, &key) {
         return Err(CoreError::AlreadyExists);
     }
     let now = api::time();
@@ -998,9 +1029,7 @@ fn create_my_profile() -> ApiResult<Profile> {
 
     // All fallible serialization and counter checks happen before the first map write.
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next));
-    PROFILES.with(|profiles| {
-        profiles.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&PROFILES, key, bytes);
     AUDIT_EVENTS.with(|events| {
         events
             .borrow_mut()
@@ -1013,9 +1042,7 @@ fn create_my_profile() -> ApiResult<Profile> {
 fn get_my_profile() -> ApiResult<Profile> {
     let caller = authenticated_caller()?;
     let key = caller.to_text();
-    let bytes = PROFILES
-        .with(|profiles| profiles.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let bytes = record_map_get(&PROFILES, &key).ok_or(CoreError::NotFound)?;
     decode::<StoredProfile>(&bytes.0).map(to_profile)
 }
 
@@ -1040,7 +1067,7 @@ fn create_organization(name: String, idempotency_key: String) -> ApiResult<Organ
     }
 
     let principal_key = caller.to_text();
-    if !PROFILES.with(|profiles| profiles.borrow().contains_key(&principal_key)) {
+    if !record_map_contains(&PROFILES, &principal_key) {
         return Err(CoreError::NotFound);
     }
     let receipt_key = format!("{}:{idempotency_key}", principal_key);
@@ -1113,9 +1140,7 @@ fn create_organization(name: String, idempotency_key: String) -> ApiResult<Organ
 #[update]
 fn get_my_organization(organization_id: String) -> ApiResult<Organization> {
     let caller = authenticated_caller()?;
-    let bytes = ORGANIZATIONS
-        .with(|organizations| organizations.borrow().get(&organization_id))
-        .ok_or(CoreError::NotFound)?;
+    let bytes = record_map_get(&ORGANIZATIONS, &organization_id).ok_or(CoreError::NotFound)?;
     let organization: StoredOrganization = decode(&bytes.0)?;
     let membership_bytes = MEMBERSHIPS.with(|memberships| {
         memberships
@@ -1136,15 +1161,12 @@ fn get_my_organization(organization_id: String) -> ApiResult<Organization> {
 fn get_my_membership(organization_id: String) -> ApiResult<Membership> {
     let caller = authenticated_caller()?;
     let key = membership_key(&organization_id, caller);
-    let bytes = MEMBERSHIPS
-        .with(|memberships| memberships.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let bytes = record_map_get(&MEMBERSHIPS, &key).ok_or(CoreError::NotFound)?;
     decode::<StoredMembership>(&bytes.0).map(to_membership)
 }
 
 fn get_organization_for_owner(organization_id: &str, caller: Principal) -> ApiResult<Organization> {
-    let bytes = ORGANIZATIONS
-        .with(|organizations| organizations.borrow().get(&organization_id.to_owned()))
+    let bytes = record_map_get(&ORGANIZATIONS, &organization_id.to_owned())
         .ok_or(CoreError::StorageError)?;
     let organization: StoredOrganization = decode(&bytes.0)?;
     if organization.owner != caller {
@@ -1580,7 +1602,7 @@ fn list_my_audit(after_sequence: Option<u64>, limit: Option<u16>) -> ApiResult<A
     // entries written by a predecessor controller. Non-controllers still see
     // only their own actor/profile history.
     let controller_ops_audit = ic_cdk::api::is_controller(&caller)
-        && !AGENT_REGISTRATIONS.with(|agents| agents.borrow().contains_key(&agent_key(caller)));
+        && !record_map_contains(&AGENT_REGISTRATIONS, &agent_key(caller));
 
     scan_audit(after_sequence, limit, |event| {
         event_concerns_principal(event, caller)
@@ -1741,7 +1763,7 @@ fn create_governance_circle(
     }
 
     let key = governance_circle_key(&input.organization_id, &input.circle_key);
-    if GOVERNANCE_CIRCLES.with(|circles| circles.borrow().contains_key(&key)) {
+    if record_map_contains(&GOVERNANCE_CIRCLES, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -1771,12 +1793,11 @@ fn create_governance_circle(
         scope_id: input.scope_id.clone(),
     })?;
 
-    GOVERNANCE_CIRCLES.with(|circles| {
-        circles.borrow_mut().insert(
-            governance_circle_key(&input.organization_id, &input.circle_key),
-            StableBytes(circle_bytes),
-        );
-    });
+    record_map_put(
+        &GOVERNANCE_CIRCLES,
+        governance_circle_key(&input.organization_id, &input.circle_key),
+        circle_bytes,
+    );
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -1883,7 +1904,7 @@ fn create_governance_role(input: GovernanceRoleInput, idempotency_key: String) -
     }
 
     let key = governance_role_key(&input.organization_id, &input.circle_key, &input.role_key);
-    if GOVERNANCE_ROLES.with(|roles| roles.borrow().contains_key(&key)) {
+    if record_map_contains(&GOVERNANCE_ROLES, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -1911,9 +1932,7 @@ fn create_governance_role(input: GovernanceRoleInput, idempotency_key: String) -
         effective_until_ns: input.effective_until_ns,
     })?;
 
-    GOVERNANCE_ROLES.with(|roles| {
-        roles.borrow_mut().insert(key, StableBytes(role_bytes));
-    });
+    record_map_put(&GOVERNANCE_ROLES, key, role_bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -2023,9 +2042,7 @@ fn submit_governance_tension(
     }
 
     let key = governance_tension_key(&organization_id, &tension_key);
-    let stored = GOVERNANCE_TENSIONS
-        .with(|tensions| tensions.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&GOVERNANCE_TENSIONS, &key).ok_or(CoreError::NotFound)?;
     let mut tension: Tension = decode(&stored.0)?;
     let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
     let now = api::time();
@@ -2034,9 +2051,7 @@ fn submit_governance_tension(
         .map_err(governance_transition_error)?;
     let result = tension.clone();
     let bytes = encode_record(&tension)?;
-    GOVERNANCE_TENSIONS.with(|tensions| {
-        tensions.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&GOVERNANCE_TENSIONS, key, bytes);
     let receipt_bytes = encode_record(&GovernanceTensionTransitionReceipt {
         organization_id: organization_id.clone(),
         tension_key: tension_key.clone(),
@@ -2076,9 +2091,7 @@ fn triage_governance_tension(
     }
 
     let key = governance_tension_key(&organization_id, &tension_key);
-    let stored = GOVERNANCE_TENSIONS
-        .with(|tensions| tensions.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&GOVERNANCE_TENSIONS, &key).ok_or(CoreError::NotFound)?;
     let mut tension: Tension = decode(&stored.0)?;
     let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
     let now = api::time();
@@ -2087,9 +2100,7 @@ fn triage_governance_tension(
         .map_err(governance_transition_error)?;
     let result = tension.clone();
     let bytes = encode_record(&tension)?;
-    GOVERNANCE_TENSIONS.with(|tensions| {
-        tensions.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&GOVERNANCE_TENSIONS, key, bytes);
     let receipt_bytes = encode_record(&GovernanceTensionTransitionReceipt {
         organization_id: organization_id.clone(),
         tension_key: tension_key.clone(),
@@ -2223,12 +2234,12 @@ fn create_governance_assignment(
     // named circle within this organization. Circle/role key reuse across
     // organizations or circles is disjoint.
     let circle_map_key = governance_circle_key(&input.organization_id, &input.circle_key);
-    if !GOVERNANCE_CIRCLES.with(|circles| circles.borrow().contains_key(&circle_map_key)) {
+    if !record_map_contains(&GOVERNANCE_CIRCLES, &circle_map_key) {
         return Err(CoreError::NotFound);
     }
     let role_map_key =
         governance_role_key(&input.organization_id, &input.circle_key, &input.role_key);
-    if !GOVERNANCE_ROLES.with(|roles| roles.borrow().contains_key(&role_map_key)) {
+    if !record_map_contains(&GOVERNANCE_ROLES, &role_map_key) {
         return Err(CoreError::NotFound);
     }
 
@@ -2260,7 +2271,7 @@ fn create_governance_assignment(
     }
 
     let key = governance_assignment_key(&input.organization_id, &input.assignment_key);
-    if GOVERNANCE_ASSIGNMENTS.with(|assignments| assignments.borrow().contains_key(&key)) {
+    if record_map_contains(&GOVERNANCE_ASSIGNMENTS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -2411,9 +2422,7 @@ fn activate_governance_assignment(
     }
 
     let key = governance_assignment_key(&organization_id, &assignment_key);
-    let stored_bytes = GOVERNANCE_ASSIGNMENTS
-        .with(|assignments| assignments.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored_bytes = record_map_get(&GOVERNANCE_ASSIGNMENTS, &key).ok_or(CoreError::NotFound)?;
     let mut stored: StoredGovernanceAssignment = decode(&stored_bytes.0)?;
 
     let role_map_key = governance_role_key(
@@ -2421,14 +2430,12 @@ fn activate_governance_assignment(
         &stored.circle_key,
         &stored.assignment.role_key,
     );
-    let stored_role = GOVERNANCE_ROLES
-        .with(|roles| roles.borrow().get(&role_map_key))
-        .ok_or(CoreError::NotFound)?;
+    let stored_role =
+        record_map_get(&GOVERNANCE_ROLES, &role_map_key).ok_or(CoreError::NotFound)?;
     let role: Role = decode(&stored_role.0)?;
     let circle_map_key = governance_circle_key(&organization_id, &stored.circle_key);
-    let stored_circle = GOVERNANCE_CIRCLES
-        .with(|circles| circles.borrow().get(&circle_map_key))
-        .ok_or(CoreError::NotFound)?;
+    let stored_circle =
+        record_map_get(&GOVERNANCE_CIRCLES, &circle_map_key).ok_or(CoreError::NotFound)?;
     let circle: Circle = decode(&stored_circle.0)?;
 
     let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
@@ -2493,7 +2500,7 @@ fn create_governance_authority_domain(
     }
 
     let key = governance_authority_domain_key(&input.organization_id, &input.domain_key);
-    if GOVERNANCE_AUTHORITY_DOMAINS.with(|domains| domains.borrow().contains_key(&key)) {
+    if record_map_contains(&GOVERNANCE_AUTHORITY_DOMAINS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -2517,9 +2524,7 @@ fn create_governance_authority_domain(
         requires_human_approval: input.requires_human_approval,
     })?;
 
-    GOVERNANCE_AUTHORITY_DOMAINS.with(|domains| {
-        domains.borrow_mut().insert(key, StableBytes(domain_bytes));
-    });
+    record_map_put(&GOVERNANCE_AUTHORITY_DOMAINS, key, domain_bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -2678,7 +2683,7 @@ fn create_governance_tension(
     }
 
     let key = governance_tension_key(&input.organization_id, &input.tension_key);
-    if GOVERNANCE_TENSIONS.with(|tensions| tensions.borrow().contains_key(&key)) {
+    if record_map_contains(&GOVERNANCE_TENSIONS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -3008,12 +3013,11 @@ fn save_governance_proposal(
     proposal: &Proposal,
 ) -> ApiResult<()> {
     let bytes = encode_record(proposal)?;
-    GOVERNANCE_PROPOSALS.with(|proposals| {
-        proposals.borrow_mut().insert(
-            governance_proposal_key(organization_id, proposal_key),
-            StableBytes(bytes),
-        );
-    });
+    record_map_put(
+        &GOVERNANCE_PROPOSALS,
+        governance_proposal_key(organization_id, proposal_key),
+        bytes,
+    );
     Ok(())
 }
 
@@ -3046,12 +3050,11 @@ fn append_proposal_decision(
         occurred_at_ns,
     };
     let bytes = encode_record(&record)?;
-    GOVERNANCE_DECISIONS.with(|decisions| {
-        decisions.borrow_mut().insert(
-            governance_decision_key(organization_id, proposal_key, sequence),
-            StableBytes(bytes),
-        );
-    });
+    record_map_put(
+        &GOVERNANCE_DECISIONS,
+        governance_decision_key(organization_id, proposal_key, sequence),
+        bytes,
+    );
     record_audit(
         actor,
         "governance_proposal_decision",
@@ -3154,7 +3157,7 @@ fn create_governance_proposal(
     }
 
     let key = governance_proposal_key(&input.organization_id, &input.proposal_key);
-    if GOVERNANCE_PROPOSALS.with(|proposals| proposals.borrow().contains_key(&key)) {
+    if record_map_contains(&GOVERNANCE_PROPOSALS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -3736,7 +3739,7 @@ fn raise_governance_objection(
         &input.proposal_key,
         &input.objection_key,
     );
-    if GOVERNANCE_OBJECTIONS.with(|objections| objections.borrow().contains_key(&key)) {
+    if record_map_contains(&GOVERNANCE_OBJECTIONS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -3869,9 +3872,7 @@ fn resolve_governance_objection(
 
     let proposal = load_governance_proposal(&organization_id, &proposal_key)?;
     let key = governance_objection_key(&organization_id, &proposal_key, &objection_key);
-    let stored = GOVERNANCE_OBJECTIONS
-        .with(|objections| objections.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&GOVERNANCE_OBJECTIONS, &key).ok_or(CoreError::NotFound)?;
     let mut objection: ProposalObjection = decode(&stored.0)?;
     let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
     let now = api::time();
@@ -3886,9 +3887,7 @@ fn resolve_governance_objection(
         .map_err(governance_transition_error)?;
     let result = objection.clone();
     let bytes = encode_record(&objection)?;
-    GOVERNANCE_OBJECTIONS.with(|objections| {
-        objections.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&GOVERNANCE_OBJECTIONS, key, bytes);
     let receipt_bytes = encode_record(&GovernanceObjectionResolveReceipt {
         organization_id: organization_id.clone(),
         proposal_key: proposal_key.clone(),
@@ -3942,9 +3941,7 @@ fn withdraw_governance_objection(
     }
 
     let key = governance_objection_key(&organization_id, &proposal_key, &objection_key);
-    let stored = GOVERNANCE_OBJECTIONS
-        .with(|objections| objections.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&GOVERNANCE_OBJECTIONS, &key).ok_or(CoreError::NotFound)?;
     let mut objection: ProposalObjection = decode(&stored.0)?;
     let actor = ActorContext::human(caller).map_err(governance_transition_error)?;
     let now = api::time();
@@ -3953,9 +3950,7 @@ fn withdraw_governance_objection(
         .map_err(governance_transition_error)?;
     let result = objection.clone();
     let bytes = encode_record(&objection)?;
-    GOVERNANCE_OBJECTIONS.with(|objections| {
-        objections.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&GOVERNANCE_OBJECTIONS, key, bytes);
     let receipt_bytes = encode_record(&GovernanceObjectionWithdrawReceipt {
         organization_id: organization_id.clone(),
         proposal_key: proposal_key.clone(),
@@ -4025,7 +4020,7 @@ fn record_governance_review(
         &input.proposal_key,
         &input.review_key,
     );
-    if GOVERNANCE_REVIEWS.with(|reviews| reviews.borrow().contains_key(&key)) {
+    if record_map_contains(&GOVERNANCE_REVIEWS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -4053,9 +4048,7 @@ fn record_governance_review(
         result: review.clone(),
     })?;
 
-    GOVERNANCE_REVIEWS.with(|reviews| {
-        reviews.borrow_mut().insert(key, StableBytes(review_bytes));
-    });
+    record_map_put(&GOVERNANCE_REVIEWS, key, review_bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!(
         "{}/{}/{}",
@@ -4255,7 +4248,7 @@ fn insert_workflow_outbox_event(
     created_at_ns: u64,
 ) -> ApiResult<bool> {
     let key = workflow_outbox_key(organization_id, event_id);
-    if WORKFLOW_OUTBOX.with(|outbox| outbox.borrow().contains_key(&key)) {
+    if record_map_contains(&WORKFLOW_OUTBOX, &key) {
         return Ok(false);
     }
     let event = kokonut_workflow::OutboxEvent::new(
@@ -4271,9 +4264,7 @@ fn insert_workflow_outbox_event(
     )
     .map_err(workflow_error_to_core)?;
     let bytes = encode_record(&event)?;
-    WORKFLOW_OUTBOX.with(|outbox| {
-        outbox.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&WORKFLOW_OUTBOX, key, bytes);
     Ok(true)
 }
 
@@ -4304,14 +4295,12 @@ fn schedule_workflow_run(
         {
             return Err(CoreError::IdempotencyConflict);
         }
-        let stored = WORKFLOW_SCHEDULES
-            .with(|schedules| schedules.borrow().get(&key))
-            .ok_or(CoreError::NotFound)?;
+        let stored = record_map_get(&WORKFLOW_SCHEDULES, &key).ok_or(CoreError::NotFound)?;
         let stored: StoredWorkflowSchedule = decode(&stored.0)?;
         return Ok(stored.run);
     }
 
-    if WORKFLOW_SCHEDULES.with(|schedules| schedules.borrow().contains_key(&key)) {
+    if record_map_contains(&WORKFLOW_SCHEDULES, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -4496,9 +4485,7 @@ pub fn process_due_workflow_schedules() -> u32 {
         });
         stored.run.updated_at_ns = now;
         if let Ok(bytes) = encode_record(&stored) {
-            WORKFLOW_SCHEDULES.with(|schedules| {
-                schedules.borrow_mut().insert(key, StableBytes(bytes));
-            });
+            record_map_put(&WORKFLOW_SCHEDULES, key, bytes);
         }
         if inserted {
             emitted += 1;
@@ -4604,18 +4591,14 @@ fn workflow_outbox_find(
     event_id: &str,
 ) -> ApiResult<(String, kokonut_workflow::OutboxEvent)> {
     let key = workflow_outbox_key(organization_id, event_id);
-    let stored = WORKFLOW_OUTBOX
-        .with(|outbox| outbox.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&WORKFLOW_OUTBOX, &key).ok_or(CoreError::NotFound)?;
     let event: kokonut_workflow::OutboxEvent = decode(&stored.0)?;
     Ok((key, event))
 }
 
 fn workflow_outbox_save(key: String, event: &kokonut_workflow::OutboxEvent) -> ApiResult<()> {
     let bytes = encode_record(event)?;
-    WORKFLOW_OUTBOX.with(|outbox| {
-        outbox.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&WORKFLOW_OUTBOX, key, bytes);
     Ok(())
 }
 
@@ -5361,14 +5344,13 @@ fn register_agent(
         {
             return Err(CoreError::IdempotencyConflict);
         }
-        let stored = AGENT_REGISTRATIONS
-            .with(|registrations| registrations.borrow().get(&agent_key(agent_principal)))
+        let stored = record_map_get(&AGENT_REGISTRATIONS, &agent_key(agent_principal))
             .ok_or(CoreError::NotFound)?;
         return decode(&stored.0);
     }
 
     let key = agent_key(agent_principal);
-    if AGENT_REGISTRATIONS.with(|registrations| registrations.borrow().contains_key(&key)) {
+    if record_map_contains(&AGENT_REGISTRATIONS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -5394,9 +5376,7 @@ fn register_agent(
         result_id: key.clone(),
     })?;
 
-    AGENT_REGISTRATIONS.with(|registrations| {
-        registrations.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&AGENT_REGISTRATIONS, key, bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -5410,8 +5390,7 @@ fn register_agent(
 #[query]
 fn get_agent(agent_principal: Principal) -> ApiResult<kokonut_agent::AgentRegistration> {
     let caller = authenticated_caller()?;
-    let stored = AGENT_REGISTRATIONS
-        .with(|registrations| registrations.borrow().get(&agent_key(agent_principal)))
+    let stored = record_map_get(&AGENT_REGISTRATIONS, &agent_key(agent_principal))
         .ok_or(CoreError::NotFound)?;
     let registration: kokonut_agent::AgentRegistration = decode(&stored.0)?;
     // Controller + registered agents + organization-independent registry reads
@@ -5486,9 +5465,7 @@ fn revoke_agent_registration(
 ) -> ApiResult<kokonut_agent::AgentRegistration> {
     let caller = authenticated_update_caller(&idempotency_key)?;
     let key = agent_key(agent_principal);
-    let stored = AGENT_REGISTRATIONS
-        .with(|registrations| registrations.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&AGENT_REGISTRATIONS, &key).ok_or(CoreError::NotFound)?;
     let mut registration: kokonut_agent::AgentRegistration = decode(&stored.0)?;
     if registration.controller != caller || caller == registration.agent_principal {
         return Err(CoreError::NotFound);
@@ -5509,9 +5486,7 @@ fn revoke_agent_registration(
         agent_principal,
         result_status: registration.status,
     })?;
-    AGENT_REGISTRATIONS.with(|registrations| {
-        registrations.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&AGENT_REGISTRATIONS, key, bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     let now = api::time();
     record_audit(
@@ -5544,8 +5519,7 @@ fn delegate_agent_capabilities(
     }
     let delegation_key = checked_workflow_id(&delegation_key, "delegation_key")?;
 
-    let registration_stored = AGENT_REGISTRATIONS
-        .with(|registrations| registrations.borrow().get(&agent_key(agent_principal)))
+    let registration_stored = record_map_get(&AGENT_REGISTRATIONS, &agent_key(agent_principal))
         .ok_or(CoreError::NotFound)?;
     let registration: kokonut_agent::AgentRegistration = decode(&registration_stored.0)?;
     if registration.controller == agent_principal {
@@ -5565,14 +5539,13 @@ fn delegate_agent_capabilities(
         {
             return Err(CoreError::IdempotencyConflict);
         }
-        let stored = AGENT_DELEGATIONS
-            .with(|delegations| delegations.borrow().get(&receipt.result_key))
-            .ok_or(CoreError::NotFound)?;
+        let stored =
+            record_map_get(&AGENT_DELEGATIONS, &receipt.result_key).ok_or(CoreError::NotFound)?;
         return decode(&stored.0);
     }
 
     let key = agent_delegation_key(&organization_id, &delegation_key);
-    if AGENT_DELEGATIONS.with(|delegations| delegations.borrow().contains_key(&key)) {
+    if record_map_contains(&AGENT_DELEGATIONS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -5627,9 +5600,7 @@ fn revoke_agent_delegation(
         return Err(CoreError::NotFound);
     }
     let key = agent_delegation_key(&organization_id, &delegation_key);
-    let stored = AGENT_DELEGATIONS
-        .with(|delegations| delegations.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&AGENT_DELEGATIONS, &key).ok_or(CoreError::NotFound)?;
     let mut delegation: kokonut_agent::AgentDelegation = decode(&stored.0)?;
     // Agent can't revoke/renew; org owner revocation.
     if caller == delegation.agent_principal {
@@ -5654,9 +5625,7 @@ fn revoke_agent_delegation(
         delegation_key: delegation_key.clone(),
         result_key: key.clone(),
     })?;
-    AGENT_DELEGATIONS.with(|delegations| {
-        delegations.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&AGENT_DELEGATIONS, key, bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -5725,12 +5694,11 @@ pub fn agent_capability_is_granted(
     agent_principal: Principal,
     capability: kokonut_agent::AgentCapability,
 ) -> bool {
-    let registration_stored = match AGENT_REGISTRATIONS
-        .with(|registrations| registrations.borrow().get(&agent_key(agent_principal)))
-    {
-        Some(stored) => stored,
-        None => return false,
-    };
+    let registration_stored =
+        match record_map_get(&AGENT_REGISTRATIONS, &agent_key(agent_principal)) {
+            Some(stored) => stored,
+            None => return false,
+        };
     let Ok(registration) = decode::<kokonut_agent::AgentRegistration>(&registration_stored.0)
     else {
         return false;
@@ -5952,12 +5920,11 @@ fn append_agent_action(
         occurred_at_ns,
     };
     let bytes = encode_record(&record)?;
-    AGENT_ACTIONS.with(|actions| {
-        actions.borrow_mut().insert(
-            agent_action_key(organization_id, task_id, sequence),
-            StableBytes(bytes),
-        );
-    });
+    record_map_put(
+        &AGENT_ACTIONS,
+        agent_action_key(organization_id, task_id, sequence),
+        bytes,
+    );
     record_audit(
         actor,
         kind.as_str(),
@@ -6027,7 +5994,7 @@ fn create_agent_task(
     }
 
     let key = agent_task_key(&organization_id, &task_id);
-    if AGENT_TASKS.with(|tasks| tasks.borrow().contains_key(&key)) {
+    if record_map_contains(&AGENT_TASKS, &key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -6086,9 +6053,7 @@ fn create_agent_task(
         originating_workflow,
         result: task.clone(),
     })?;
-    AGENT_TASKS.with(|tasks| {
-        tasks.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&AGENT_TASKS, key, bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
 
     let input_digest = task.input_digest.clone();
@@ -6128,9 +6093,7 @@ fn create_agent_task(
 fn get_agent_task(organization_id: String, task_id: String) -> ApiResult<kokonut_agent::AgentTask> {
     let caller = authenticated_caller()?;
     let key = agent_task_key(&organization_id, &task_id);
-    let stored = AGENT_TASKS
-        .with(|tasks| tasks.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&AGENT_TASKS, &key).ok_or(CoreError::NotFound)?;
     let task: kokonut_agent::AgentTask = decode(&stored.0)?;
     if task.agent_identity != caller {
         require_capability(caller, &organization_id, Capability::ReadGovernance)?;
@@ -6213,17 +6176,13 @@ fn submit_agent_task(
     }
 
     let key = agent_task_key(&organization_id, &task_id);
-    let stored = AGENT_TASKS
-        .with(|tasks| tasks.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&AGENT_TASKS, &key).ok_or(CoreError::NotFound)?;
     let mut task: kokonut_agent::AgentTask = decode(&stored.0)?;
     let now = api::time();
     kokonut_agent::submit_draft(&mut task, caller, now, &reason).map_err(agent_error)?;
     let result = task.clone();
     let bytes = encode_record(&task)?;
-    AGENT_TASKS.with(|tasks| {
-        tasks.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&AGENT_TASKS, key, bytes);
     let receipt_bytes = encode_record(&AgentTaskTransitionReceipt {
         organization_id: organization_id.clone(),
         task_id: task_id.clone(),
@@ -6277,9 +6236,7 @@ fn human_review_agent_task(
     }
 
     let key = agent_task_key(&organization_id, &task_id);
-    let stored = AGENT_TASKS
-        .with(|tasks| tasks.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&AGENT_TASKS, &key).ok_or(CoreError::NotFound)?;
     let mut task: kokonut_agent::AgentTask = decode(&stored.0)?;
     if caller == task.agent_identity {
         return Err(CoreError::InvalidInput(
@@ -6294,9 +6251,7 @@ fn human_review_agent_task(
     }
     let result = task.clone();
     let bytes = encode_record(&task)?;
-    AGENT_TASKS.with(|tasks| {
-        tasks.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&AGENT_TASKS, key, bytes);
     let receipt_bytes = encode_record(&AgentTaskTransitionReceipt {
         organization_id: organization_id.clone(),
         task_id: task_id.clone(),
@@ -6424,9 +6379,8 @@ pub extern "C" fn canister_global_timer() {
 /// naming one that does not exist get the same `NotFound`, so the read cannot be used
 /// to enumerate other tenants.
 fn load_organization(organization_id: &str) -> ApiResult<StoredOrganization> {
-    let bytes = ORGANIZATIONS
-        .with(|organizations| organizations.borrow().get(&organization_id.to_owned()))
-        .ok_or(CoreError::NotFound)?;
+    let bytes =
+        record_map_get(&ORGANIZATIONS, &organization_id.to_owned()).ok_or(CoreError::NotFound)?;
     decode(&bytes.0)
 }
 
@@ -6454,13 +6408,11 @@ fn load_membership(
 /// there is no live collision to fix, but a new method must not add a second writer to a
 /// namespace it does not own.
 fn idempotency_receipt_bytes(key: &String) -> Option<StableBytes> {
-    IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(key))
+    record_map_get(&IDEMPOTENCY_RECEIPTS, key)
 }
 
 fn insert_idempotency_receipt(key: String, bytes: Vec<u8>) {
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&IDEMPOTENCY_RECEIPTS, key, bytes);
 }
 
 fn receipt_key(operation: &str, principal: Principal, idempotency_key: &str) -> String {
@@ -6549,10 +6501,7 @@ fn create_my_location(input: LocationInput, idempotency_key: String) -> ApiResul
     }
 
     let slug_key = location_slug_key(&organization_id, &request.slug);
-    if LOCATION_SLUGS
-        .with(|slugs| slugs.borrow().get(&slug_key))
-        .is_some()
-    {
+    if record_map_get(&LOCATION_SLUGS, &slug_key).is_some() {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -6582,12 +6531,11 @@ fn create_my_location(input: LocationInput, idempotency_key: String) -> ApiResul
     let slug_id_bytes = encode_record(&id)?;
 
     LOCATION_COUNTER.with(|counter| counter.borrow_mut().set(next));
-    LOCATIONS.with(|locations| {
-        locations.borrow_mut().insert(
-            location_key(&organization_id, &id),
-            StableBytes(location_bytes),
-        );
-    });
+    record_map_put(
+        &LOCATIONS,
+        location_key(&organization_id, &id),
+        location_bytes,
+    );
     LOCATION_SLUGS.with(|slugs| {
         slugs
             .borrow_mut()
@@ -6655,10 +6603,7 @@ fn create_my_farm(input: FarmInput, idempotency_key: String) -> ApiResult<Farm> 
     }
 
     let slug_key = farm_slug_key(&organization_id, &location_id, &request.slug);
-    if FARM_SLUGS
-        .with(|slugs| slugs.borrow().get(&slug_key))
-        .is_some()
-    {
+    if record_map_get(&FARM_SLUGS, &slug_key).is_some() {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -6760,10 +6705,7 @@ fn create_my_location_with_farm(
     }
 
     let location_slug_key = location_slug_key(&organization_id, &location_request.slug);
-    if LOCATION_SLUGS
-        .with(|slugs| slugs.borrow().get(&location_slug_key))
-        .is_some()
-    {
+    if record_map_get(&LOCATION_SLUGS, &location_slug_key).is_some() {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -6812,10 +6754,7 @@ fn create_my_location_with_farm(
     let farm_slug_key = farm_slug_key(&organization_id, &location_id, &farm.slug);
     // The location id is new, so this key cannot exist yet. The check is kept
     // because a future id-allocation change must not silently overwrite a farm.
-    if FARM_SLUGS
-        .with(|slugs| slugs.borrow().get(&farm_slug_key))
-        .is_some()
-    {
+    if record_map_get(&FARM_SLUGS, &farm_slug_key).is_some() {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -6845,18 +6784,12 @@ fn create_my_location_with_farm(
     LOCATION_COUNTER.with(|counter| counter.borrow_mut().set(next_location_counter));
     FARM_COUNTER.with(|counter| counter.borrow_mut().set(next_farm_counter));
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_audit_sequence));
-    LOCATIONS.with(|locations| {
-        locations.borrow_mut().insert(
-            location_key(&organization_id, &location_id),
-            StableBytes(location_bytes),
-        );
-    });
-    FARMS.with(|farms| {
-        farms.borrow_mut().insert(
-            farm_key(&organization_id, &farm_id),
-            StableBytes(farm_bytes),
-        );
-    });
+    record_map_put(
+        &LOCATIONS,
+        location_key(&organization_id, &location_id),
+        location_bytes,
+    );
+    record_map_put(&FARMS, farm_key(&organization_id, &farm_id), farm_bytes);
     LOCATION_SLUGS.with(|slugs| {
         slugs
             .borrow_mut()
@@ -6887,9 +6820,8 @@ fn create_my_location_with_farm(
 fn get_my_farm(organization_id: String, farm_id: String) -> ApiResult<Farm> {
     let caller = authenticated_caller()?;
     require_capability(caller, &organization_id, Capability::ReadRegistry)?;
-    let bytes = FARMS
-        .with(|farms| farms.borrow().get(&farm_key(&organization_id, &farm_id)))
-        .ok_or(CoreError::NotFound)?;
+    let bytes =
+        record_map_get(&FARMS, &farm_key(&organization_id, &farm_id)).ok_or(CoreError::NotFound)?;
     decode(&bytes.0)
 }
 
@@ -7188,12 +7120,11 @@ fn add_member(
     let membership_bytes = encode_record(&granted)?;
     let receipt_bytes = encode_record(&receipt)?;
 
-    MEMBERSHIPS.with(|memberships| {
-        memberships.borrow_mut().insert(
-            membership_key(&organization_id, principal),
-            StableBytes(membership_bytes),
-        );
-    });
+    record_map_put(
+        &MEMBERSHIPS,
+        membership_key(&organization_id, principal),
+        membership_bytes,
+    );
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -7390,9 +7321,8 @@ fn validate_observation_scope(
     {
         return Err(CoreError::NotFound);
     }
-    let farm_bytes = FARMS
-        .with(|farms| farms.borrow().get(&farm_key(organization_id, farm_id)))
-        .ok_or(CoreError::NotFound)?;
+    let farm_bytes =
+        record_map_get(&FARMS, &farm_key(organization_id, farm_id)).ok_or(CoreError::NotFound)?;
     let farm: Farm = decode(&farm_bytes.0)?;
     if farm.location_id != location_id {
         return Err(CoreError::InvalidInput(
@@ -7583,12 +7513,11 @@ fn create_observation(input: ObservationInput, idempotency_key: String) -> ApiRe
     let receipt_bytes = encode_record(&receipt)?;
     let audit_bytes = encode_record(&audit)?;
     OBSERVATION_COUNTER.with(|counter| counter.borrow_mut().set(next));
-    OBSERVATIONS.with(|observations| {
-        observations.borrow_mut().insert(
-            observation_key(&organization_id, &id),
-            StableBytes(observation_bytes),
-        );
-    });
+    record_map_put(
+        &OBSERVATIONS,
+        observation_key(&organization_id, &id),
+        observation_bytes,
+    );
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
@@ -7654,10 +7583,7 @@ fn create_encrypted_observation(
 
     let payload_index_key =
         observation_payload_index_key(&input.organization_id, &input.payload_id);
-    if OBSERVATION_PAYLOAD_IDS
-        .with(|payloads| payloads.borrow().get(&payload_index_key))
-        .is_some()
-    {
+    if record_map_get(&OBSERVATION_PAYLOAD_IDS, &payload_index_key).is_some() {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -7712,18 +7638,16 @@ fn create_encrypted_observation(
     let audit_bytes = encode_record(&audit)?;
 
     OBSERVATION_COUNTER.with(|counter| counter.borrow_mut().set(next));
-    OBSERVATIONS.with(|observations| {
-        observations.borrow_mut().insert(
-            observation_key(&input.organization_id, &id),
-            StableBytes(observation_bytes),
-        );
-    });
-    OBSERVATION_PAYLOADS.with(|payloads| {
-        payloads.borrow_mut().insert(
-            observation_key(&input.organization_id, &id),
-            StableBytes(payload_bytes),
-        );
-    });
+    record_map_put(
+        &OBSERVATIONS,
+        observation_key(&input.organization_id, &id),
+        observation_bytes,
+    );
+    record_map_put(
+        &OBSERVATION_PAYLOADS,
+        observation_key(&input.organization_id, &id),
+        payload_bytes,
+    );
     OBSERVATION_PAYLOAD_IDS.with(|payloads| {
         payloads
             .borrow_mut()
@@ -7895,9 +7819,7 @@ async fn derive_observation_payload_key_for_upload(
     // read/recovery operation, so a ManageRegistry-only caller must not turn
     // this into a key oracle that bypasses ReadRegistry.
     let payload_index_key = observation_payload_index_key(&organization_id, &payload_id);
-    if let Some(bytes) =
-        OBSERVATION_PAYLOAD_IDS.with(|payloads| payloads.borrow().get(&payload_index_key))
-    {
+    if let Some(bytes) = record_map_get(&OBSERVATION_PAYLOAD_IDS, &payload_index_key) {
         require_capability(caller, &organization_id, Capability::ReadRegistry)?;
         let observation_id: String = decode(&bytes.0)?;
         let _ = load_encrypted_payload(&organization_id, &observation_id)?;
@@ -7989,10 +7911,7 @@ fn persist_observation_rework(
             &pending.observation.organization_id,
             &payload.payload_id,
         );
-        if OBSERVATION_PAYLOAD_IDS
-            .with(|payloads| payloads.borrow().get(&key))
-            .is_some()
-        {
+        if record_map_get(&OBSERVATION_PAYLOAD_IDS, &key).is_some() {
             return Err(CoreError::AlreadyExists);
         }
         payload_id_bytes = Some(encode_record(&pending.observation.id)?);
@@ -8021,40 +7940,36 @@ fn persist_observation_rework(
     };
     let audit_bytes = encode_record(&audit)?;
 
-    OBSERVATIONS.with(|observations| {
-        observations.borrow_mut().insert(
-            observation_key(
-                &pending.observation.organization_id,
-                &pending.observation.id,
-            ),
-            StableBytes(observation_bytes),
-        );
-    });
-    OBSERVATION_REWORK.with(|rework| {
-        rework.borrow_mut().insert(
-            observation_key(
-                &pending.observation.organization_id,
-                &pending.observation.id,
-            ),
-            StableBytes(rework_bytes),
-        );
-    });
+    record_map_put(
+        &OBSERVATIONS,
+        observation_key(
+            &pending.observation.organization_id,
+            &pending.observation.id,
+        ),
+        observation_bytes,
+    );
+    record_map_put(
+        &OBSERVATION_REWORK,
+        observation_key(
+            &pending.observation.organization_id,
+            &pending.observation.id,
+        ),
+        rework_bytes,
+    );
     if pending.encrypted_payload.is_some() {
-        OBSERVATION_PAYLOADS.with(|payloads| {
-            payloads.borrow_mut().insert(
-                observation_key(
-                    &pending.observation.organization_id,
-                    &pending.observation.id,
-                ),
-                StableBytes(payload_bytes.expect("payload encoded above")),
-            );
-        });
-        OBSERVATION_PAYLOAD_IDS.with(|payloads| {
-            payloads.borrow_mut().insert(
-                payload_index_key.expect("payload index key computed above"),
-                StableBytes(payload_id_bytes.expect("payload id encoded above")),
-            );
-        });
+        record_map_put(
+            &OBSERVATION_PAYLOADS,
+            observation_key(
+                &pending.observation.organization_id,
+                &pending.observation.id,
+            ),
+            payload_bytes.expect("payload encoded above"),
+        );
+        record_map_put(
+            &OBSERVATION_PAYLOAD_IDS,
+            payload_index_key.expect("payload index key computed above"),
+            payload_id_bytes.expect("payload id encoded above"),
+        );
     }
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
@@ -8342,12 +8257,11 @@ fn transition_observation(
     let observation_bytes = encode_record(&observation)?;
     let receipt_bytes = encode_record(&receipt)?;
     let audit_bytes = encode_record(&audit)?;
-    OBSERVATIONS.with(|observations| {
-        observations.borrow_mut().insert(
-            observation_key(organization_id, observation_id),
-            StableBytes(observation_bytes),
-        );
-    });
+    record_map_put(
+        &OBSERVATIONS,
+        observation_key(organization_id, observation_id),
+        observation_bytes,
+    );
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
@@ -8500,8 +8414,7 @@ fn get_public_observation(
 }
 
 fn load_recovery_policy(organization_id: &str) -> ApiResult<RecoveryPolicy> {
-    let bytes = RECOVERY_POLICIES
-        .with(|policies| policies.borrow().get(&organization_id.to_owned()))
+    let bytes = record_map_get(&RECOVERY_POLICIES, &organization_id.to_owned())
         .ok_or(CoreError::NotFound)?;
     decode(&bytes.0)
 }
@@ -8610,9 +8523,7 @@ fn clear_recovery_policy(organization_id: String) -> ApiResult<RecoveryPolicy> {
         occurred_at_ns: api::time(),
     };
     let audit_bytes = encode_record(&audit)?;
-    RECOVERY_POLICIES.with(|policies| {
-        policies.borrow_mut().remove(&organization_id);
-    });
+    record_map_remove(&RECOVERY_POLICIES, &organization_id);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -8717,10 +8628,7 @@ fn recover_organization_owner(
             "the new owner already owns this organization".to_owned(),
         ));
     }
-    if PROFILES
-        .with(|profiles| profiles.borrow().get(&new_owner.to_text()))
-        .is_none()
-    {
+    if record_map_get(&PROFILES, &new_owner.to_text()).is_none() {
         return Err(CoreError::InvalidInput(
             "the new owner must create a Kokonut profile first".to_owned(),
         ));
@@ -8765,15 +8673,12 @@ fn recover_organization_owner(
                 .remove(&membership_key(&organization_id, old_owner));
         });
     }
-    MEMBERSHIPS.with(|memberships| {
-        memberships.borrow_mut().insert(
-            membership_key(&organization_id, new_owner),
-            StableBytes(new_membership_bytes),
-        );
-    });
-    RECOVERY_POLICIES.with(|policies| {
-        policies.borrow_mut().remove(&organization_id);
-    });
+    record_map_put(
+        &MEMBERSHIPS,
+        membership_key(&organization_id, new_owner),
+        new_membership_bytes,
+    );
+    record_map_remove(&RECOVERY_POLICIES, &organization_id);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -8915,18 +8820,16 @@ fn persist_attestation_state(
     let submission_bytes = encode_record(submission)?;
     let intent_bytes = encode_record(intent)?;
     let signer_bytes = encode_record(signer_state)?;
-    ATTESTATION_SUBMISSIONS.with(|submissions| {
-        submissions.borrow_mut().insert(
-            attestation_submission_key(&submission.organization_id, &submission.intent_id),
-            StableBytes(submission_bytes),
-        );
-    });
-    ATTESTATION_INTENTS.with(|intents| {
-        intents.borrow_mut().insert(
-            attestation_intent_key(&intent.organization_id, &intent.id),
-            StableBytes(intent_bytes),
-        );
-    });
+    record_map_put(
+        &ATTESTATION_SUBMISSIONS,
+        attestation_submission_key(&submission.organization_id, &submission.intent_id),
+        submission_bytes,
+    );
+    record_map_put(
+        &ATTESTATION_INTENTS,
+        attestation_intent_key(&intent.organization_id, &intent.id),
+        intent_bytes,
+    );
     ATTESTATION_SIGNER_STATE.with(|state| {
         state.borrow_mut().set(StableBytes(signer_bytes));
     });
@@ -9531,7 +9434,7 @@ fn register_metric_definition(definition: MetricDefinition) -> ApiResult<MetricD
         ));
     }
     let key = metric_definition_key(&definition.metric_key, definition.version);
-    if let Some(bytes) = METRIC_DEFINITIONS.with(|definitions| definitions.borrow().get(&key)) {
+    if let Some(bytes) = record_map_get(&METRIC_DEFINITIONS, &key) {
         let existing: MetricDefinition = decode(&bytes.0)?;
         if existing == definition {
             return Ok(existing);
@@ -9539,9 +9442,7 @@ fn register_metric_definition(definition: MetricDefinition) -> ApiResult<MetricD
         return Err(CoreError::AlreadyExists);
     }
     let bytes = encode_record(&definition)?;
-    METRIC_DEFINITIONS.with(|definitions| {
-        definitions.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&METRIC_DEFINITIONS, key, bytes);
     Ok(definition)
 }
 
@@ -9665,18 +9566,16 @@ fn compute_metric(
     let audit_bytes = encode_record(&audit)?;
 
     METRIC_VALUE_COUNTER.with(|counter| counter.borrow_mut().set(next));
-    METRIC_VALUES.with(|values| {
-        values.borrow_mut().insert(
-            metric_value_key(&request.organization_id, &value_id),
-            StableBytes(value_bytes),
-        );
-    });
-    METRIC_RUNS.with(|runs| {
-        runs.borrow_mut().insert(
-            metric_value_key(&request.organization_id, &value_id),
-            StableBytes(run_bytes),
-        );
-    });
+    record_map_put(
+        &METRIC_VALUES,
+        metric_value_key(&request.organization_id, &value_id),
+        value_bytes,
+    );
+    record_map_put(
+        &METRIC_RUNS,
+        metric_value_key(&request.organization_id, &value_id),
+        run_bytes,
+    );
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
@@ -9804,12 +9703,11 @@ fn verify_metric_value(
     let receipt_bytes = encode_record(&receipt)?;
     let audit_bytes = encode_record(&audit)?;
 
-    METRIC_VALUES.with(|values| {
-        values.borrow_mut().insert(
-            metric_value_key(&organization_id, &value_id),
-            StableBytes(value_bytes),
-        );
-    });
+    record_map_put(
+        &METRIC_VALUES,
+        metric_value_key(&organization_id, &value_id),
+        value_bytes,
+    );
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
@@ -9870,12 +9768,11 @@ fn reject_metric_value(
         value_id: value_id.clone(),
         reason,
     })?;
-    METRIC_VALUES.with(|values| {
-        values.borrow_mut().insert(
-            metric_value_key(&organization_id, &value_id),
-            StableBytes(value_bytes),
-        );
-    });
+    record_map_put(
+        &METRIC_VALUES,
+        metric_value_key(&organization_id, &value_id),
+        value_bytes,
+    );
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -9984,7 +9881,7 @@ fn request_metric_attestation(
     // The metric's location must exist in the same organization. The key is
     // scoped, so a location id from another tenant is simply absent.
     let location_key = location_key(&request.organization_id, &metric.location_id);
-    if LOCATIONS.with(|locations| locations.borrow().get(&location_key).is_none()) {
+    if record_map_get(&LOCATIONS, &location_key).is_none() {
         return Err(CoreError::NotFound);
     }
 
@@ -10029,7 +9926,7 @@ fn request_metric_attestation(
     };
     let receipt_bytes = encode_record(&receipt)?;
 
-    if let Some(bytes) = ATTESTATION_INTENTS.with(|intents| intents.borrow().get(&intent_key)) {
+    if let Some(bytes) = record_map_get(&ATTESTATION_INTENTS, &intent_key) {
         let existing: MetricAttestationIntent = decode(&bytes.0)?;
         insert_idempotency_receipt(receipt_key, receipt_bytes);
         return Ok(existing);
@@ -10944,23 +10841,19 @@ fn from_farm_kernel(organization_id: &str, kernel: FarmActivityKernel) -> ApiRes
 
 fn load_farm_activity(organization_id: &str, activity_key: &str) -> ApiResult<FarmActivity> {
     let key = farm_activity_key(organization_id, activity_key);
-    let stored = FARM_ACTIVITY
-        .with(|activity| activity.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&FARM_ACTIVITY, &key).ok_or(CoreError::NotFound)?;
     decode(&stored.0)
 }
 
 fn save_farm_activity(record: &FarmActivity) -> ApiResult<()> {
     let key = farm_activity_key(&record.organization_id, &record.activity_key);
     let bytes = encode_record(record)?;
-    FARM_ACTIVITY.with(|activity| {
-        activity.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&FARM_ACTIVITY, key, bytes);
     Ok(())
 }
 
 fn reject_registered_agent(caller: Principal) -> ApiResult<()> {
-    if AGENT_REGISTRATIONS.with(|agents| agents.borrow().contains_key(&agent_key(caller))) {
+    if record_map_contains(&AGENT_REGISTRATIONS, &agent_key(caller)) {
         return Err(CoreError::NotFound);
     }
     Ok(())
@@ -11045,7 +10938,7 @@ fn create_farm_activity(
     // Reject collisions before validation returns a less precise error. The
     // actual replay was checked above; an existing record with a fresh key is
     // `AlreadyExists`, not an idempotent replay.
-    if FARM_ACTIVITY.with(|activity| activity.borrow().contains_key(&key)) {
+    if record_map_contains(&FARM_ACTIVITY, &key) {
         // Validate replay shape? No. Fresh `AlreadyExists`; changed idempotency
         // payloads were checked only when a receipt exists. No hidden overwrite.
         return Err(CoreError::AlreadyExists);
@@ -11082,9 +10975,7 @@ fn create_farm_activity(
     // Recompute key with validated `activity_key`, in case leading/trailing
     // whitespace was trimmed. Check collision on canonical key too.
     let canonical_key = farm_activity_key(&organization_id, &result.activity_key);
-    if canonical_key != key
-        && FARM_ACTIVITY.with(|activity| activity.borrow().contains_key(&canonical_key))
-    {
+    if canonical_key != key && record_map_contains(&FARM_ACTIVITY, &canonical_key) {
         return Err(CoreError::AlreadyExists);
     }
     let receipt_bytes = encode_record(&FarmActivityCreateReceipt {
@@ -11869,29 +11760,23 @@ fn harvest_audit_subject(organization_id: &str, harvest_key: &str) -> AuditSubje
 
 fn load_inventory_item(organization_id: &str, item_key: &str) -> ApiResult<InventoryItem> {
     let key = inventory_key(organization_id, item_key);
-    let stored = INVENTORY_ITEMS
-        .with(|items| items.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&INVENTORY_ITEMS, &key).ok_or(CoreError::NotFound)?;
     decode(&stored.0)
 }
 fn save_inventory_item(record: &InventoryItem) -> ApiResult<()> {
     let key = inventory_key(&record.organization_id, &record.item_key);
     let bytes = encode_record(record)?;
-    INVENTORY_ITEMS.with(|items| {
-        items.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&INVENTORY_ITEMS, key, bytes);
     Ok(())
 }
 
 fn append_inventory_event(organization_id: &str, event: InventoryEvent) -> ApiResult<()> {
     let key = inventory_event_storage_key(organization_id, &event.event_key);
-    if INVENTORY_EVENTS.with(|events| events.borrow().contains_key(&key)) {
+    if record_map_contains(&INVENTORY_EVENTS, &key) {
         return Err(CoreError::AlreadyExists);
     }
     let bytes = encode_record(&event)?;
-    INVENTORY_EVENTS.with(|events| {
-        events.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&INVENTORY_EVENTS, key, bytes);
     Ok(())
 }
 
@@ -11914,18 +11799,14 @@ fn check_farm_location(
     plot_id: Option<&str>,
 ) -> ApiResult<()> {
     let location_storage_key = location_key(organization_id, location_id);
-    let location = LOCATIONS
-        .with(|locations| locations.borrow().get(&location_storage_key))
-        .ok_or(CoreError::NotFound)?;
+    let location = record_map_get(&LOCATIONS, &location_storage_key).ok_or(CoreError::NotFound)?;
     let location: registry::Location = decode(&location.0)?;
     if location.organization_id != organization_id {
         return Err(CoreError::NotFound);
     }
     if let Some(plot_id) = plot_id {
         let farm_storage_key = farm_key(organization_id, plot_id);
-        let farm = FARMS
-            .with(|farms| farms.borrow().get(&farm_storage_key))
-            .ok_or(CoreError::NotFound)?;
+        let farm = record_map_get(&FARMS, &farm_storage_key).ok_or(CoreError::NotFound)?;
         let farm: registry::Farm = decode(&farm.0)?;
         if farm.organization_id != organization_id || farm.location_id != location_id {
             return Err(CoreError::NotFound);
@@ -11946,9 +11827,7 @@ fn check_farm_activity_details_scope(
     references.extend(details.plot_ids.iter().map(String::as_str));
     for reference in references {
         let storage_key = farm_key(organization_id, reference);
-        let farm = FARMS
-            .with(|farms| farms.borrow().get(&storage_key))
-            .ok_or(CoreError::NotFound)?;
+        let farm = record_map_get(&FARMS, &storage_key).ok_or(CoreError::NotFound)?;
         let farm: registry::Farm = decode(&farm.0)?;
         if farm.organization_id != organization_id || farm.location_id != location_id {
             return Err(CoreError::NotFound);
@@ -12097,7 +11976,7 @@ fn create_inventory_item(
     .map_err(farm_input_error)?;
 
     let storage_key = inventory_key(&organization_id, &item_key);
-    if INVENTORY_ITEMS.with(|items| items.borrow().contains_key(&storage_key)) {
+    if record_map_contains(&INVENTORY_ITEMS, &storage_key) {
         return Err(CoreError::AlreadyExists);
     }
 
@@ -12607,17 +12486,13 @@ fn list_inventory_events(
 
 fn load_harvest(organization_id: &str, harvest_key: &str) -> ApiResult<Harvest> {
     let key = harvest_storage_key(organization_id, harvest_key);
-    let stored = HARVEST
-        .with(|harvest| harvest.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&HARVEST, &key).ok_or(CoreError::NotFound)?;
     decode(&stored.0)
 }
 fn save_harvest(record: &Harvest) -> ApiResult<()> {
     let key = harvest_storage_key(&record.organization_id, &record.harvest_key);
     let bytes = encode_record(record)?;
-    HARVEST.with(|harvest| {
-        harvest.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&HARVEST, key, bytes);
     Ok(())
 }
 
@@ -12675,7 +12550,7 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
     .map_err(farm_input_error)?;
 
     let storage_key = harvest_storage_key(&organization_id, &harvest_key);
-    if HARVEST.with(|harvest| harvest.borrow().contains_key(&storage_key)) {
+    if record_map_contains(&HARVEST, &storage_key) {
         return Err(CoreError::AlreadyExists);
     }
     let created_at_ns = api::time();
@@ -13205,7 +13080,7 @@ fn checked_harvest_key(
     let harvest_key = checked_inventory_optional(harvest_key, "harvest_key")?;
     if let Some(harvest_key) = &harvest_key {
         let key = harvest_storage_key(organization_id, harvest_key);
-        if !HARVEST.with(|harvest| harvest.borrow().contains_key(&key)) {
+        if !record_map_contains(&HARVEST, &key) {
             return Err(CoreError::NotFound);
         }
     }
@@ -13233,20 +13108,16 @@ fn checked_certificate_date(value: &str, field: &str, required: bool) -> ApiResu
 
 fn load_batch(organization_id: &str, batch_key: &str) -> ApiResult<Batch> {
     let key = batch_storage_key(organization_id, batch_key);
-    let stored = TRACEABILITY_BATCHES
-        .with(|batches| batches.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&TRACEABILITY_BATCHES, &key).ok_or(CoreError::NotFound)?;
     decode(&stored.0)
 }
 fn append_traceability_event(organization_id: &str, event: TraceabilityEvent) -> ApiResult<()> {
     let key = traceability_event_storage_key(organization_id, &event.event_key);
-    if TRACEABILITY_EVENTS.with(|events| events.borrow().contains_key(&key)) {
+    if record_map_contains(&TRACEABILITY_EVENTS, &key) {
         return Err(CoreError::AlreadyExists);
     }
     let bytes = encode_record(&event)?;
-    TRACEABILITY_EVENTS.with(|events| {
-        events.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&TRACEABILITY_EVENTS, key, bytes);
     Ok(())
 }
 fn traceability_replay(
@@ -13354,7 +13225,7 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
     farm_manage_access(&organization_id, caller)?;
     check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
     let key = batch_storage_key(&organization_id, &batch_key);
-    if TRACEABILITY_BATCHES.with(|batches| batches.borrow().contains_key(&key)) {
+    if record_map_contains(&TRACEABILITY_BATCHES, &key) {
         return Err(CoreError::AlreadyExists);
     }
     let created_at_ns = api::time();
@@ -13380,9 +13251,7 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
         result: result.clone(),
     })?;
     let bytes = encode_record(&result)?;
-    TRACEABILITY_BATCHES.with(|batches| {
-        batches.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&TRACEABILITY_BATCHES, key, bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -13491,7 +13360,7 @@ fn transition_batch_status(
         detail: TraceabilityDetail::BatchStatus(BatchStatusDetail { from, to }),
     };
     let event_key = traceability_event_storage_key(&organization_id, &event.event_key);
-    if TRACEABILITY_EVENTS.with(|events| events.borrow().contains_key(&event_key)) {
+    if record_map_contains(&TRACEABILITY_EVENTS, &event_key) {
         return Err(CoreError::AlreadyExists);
     }
     let receipt = TraceabilityEventReceipt {
@@ -13501,23 +13370,21 @@ fn transition_batch_status(
     let batch_bytes = encode_record(&batch)?;
     let event_bytes = encode_record(&event)?;
     let receipt_bytes = encode_record(&receipt)?;
-    TRACEABILITY_BATCHES.with(|batches| {
-        batches.borrow_mut().insert(
-            batch_storage_key(&organization_id, &batch_key),
-            StableBytes(batch_bytes),
-        );
-    });
+    record_map_put(
+        &TRACEABILITY_BATCHES,
+        batch_storage_key(&organization_id, &batch_key),
+        batch_bytes,
+    );
     TRACEABILITY_EVENTS.with(|events| {
         events
             .borrow_mut()
             .insert(event_key, StableBytes(event_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts.borrow_mut().insert(
-            receipt_key("traceability_batch_status", caller, &idempotency_key),
-            StableBytes(receipt_bytes),
-        );
-    });
+    record_map_put(
+        &IDEMPOTENCY_RECEIPTS,
+        receipt_key("traceability_batch_status", caller, &idempotency_key),
+        receipt_bytes,
+    );
     record_audit(
         caller,
         "traceability_batch_status",
@@ -13888,8 +13755,9 @@ fn list_traceability_events(
 // statement, allocation, budget, capital flow, reserve, reconciliation.
 // Append-only where required; no credit; no payments; no 8 Forms.
 pub use kokonut_true_cost::{
-    Budget, CapitalFlow, CostAllocation, CostCategory, LedgerEntryKind, LedgerEntryStatus,
-    Reconciliation, Reserve, ReserveStatus, TrueCostStatement, UsdCents, ValuationMethod,
+    Budget, CapitalFlow, CapitalFlowType, CostAllocation, CostCategory, LedgerEntryKind,
+    LedgerEntryStatus, Reconciliation, Reserve, ReserveStatus, TrueCostStatement, UsdCents,
+    ValuationMethod,
 };
 use kokonut_true_cost::{
     LedgerEntry as TrueCostLedgerEntryKernel, LedgerEntryStatus as KernelLedgerStatus,
@@ -13999,6 +13867,12 @@ pub struct CapitalFlowInput {
     pub amount: i64,
     pub reason: String,
     pub evidence_refs: Vec<String>,
+    #[serde(default)]
+    pub location_id: Option<String>,
+    #[serde(default)]
+    pub flow_type: Option<CapitalFlowType>,
+    #[serde(default)]
+    pub source_record: Option<String>,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ReserveInput {
@@ -14123,17 +13997,13 @@ fn from_true_cost_kernel(
 }
 fn load_true_cost_entry(organization_id: &str, entry_key: &str) -> ApiResult<TrueCostEntry> {
     let key = true_cost_entry_key(organization_id, entry_key);
-    let stored = TRUE_COST_LEDGER
-        .with(|ledger| ledger.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&TRUE_COST_LEDGER, &key).ok_or(CoreError::NotFound)?;
     decode(&stored.0)
 }
 fn save_true_cost_entry(entry: &TrueCostEntry) -> ApiResult<()> {
     let key = true_cost_entry_key(&entry.organization_id, &entry.entry_key);
     let bytes = encode_record(entry)?;
-    TRUE_COST_LEDGER.with(|ledger| {
-        ledger.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&TRUE_COST_LEDGER, key, bytes);
     Ok(())
 }
 #[update]
@@ -14586,8 +14456,11 @@ fn record_capital_flow(input: CapitalFlowInput, idempotency_key: String) -> ApiR
     let reason =
         checked_inventory_text(&input.reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
     let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    let location_id = checked_inventory_optional(input.location_id.clone(), "location_id")?;
+    let source_record = checked_inventory_optional(input.source_record.clone(), "source_record")?;
+    let flow_type = input.flow_type.unwrap_or(CapitalFlowType::Transfer);
     let request_json = inventory_request_json(
-        &serde_json::json!({"organization_id":organization_id,"flow_key":flow_key,"from":from,"to":to,"amount":input.amount,"reason":reason,"evidence_refs":evidence_refs}),
+        &serde_json::json!({"organization_id":organization_id,"flow_key":flow_key,"from":from,"to":to,"amount":input.amount,"reason":reason,"evidence_refs":evidence_refs,"location_id":location_id,"flow_type":flow_type.as_str(),"source_record":source_record}),
     )?;
     if let Some(replay) = true_cost_control_replay::<CapitalFlow>(
         "true_cost_capital_flow",
@@ -14598,6 +14471,11 @@ fn record_capital_flow(input: CapitalFlowInput, idempotency_key: String) -> ApiR
         return Ok(replay);
     }
     farm_review_access(&organization_id, caller)?;
+    if let Some(location_id) = location_id.as_deref() {
+        check_farm_location(&organization_id, location_id, None)?;
+    }
+    let now = api::time();
+    let actor = caller.to_text();
     let flow = CapitalFlow {
         flow_key: flow_key.clone(),
         from,
@@ -14605,7 +14483,13 @@ fn record_capital_flow(input: CapitalFlowInput, idempotency_key: String) -> ApiR
         amount: UsdCents(input.amount),
         reason,
         evidence_refs,
-        approved_by: caller.to_text(),
+        location_id,
+        flow_type,
+        status: LedgerEntryStatus::Draft,
+        source_record,
+        created_by: actor.clone(),
+        created_at_ns: now,
+        approved_by: actor,
     }
     .checked()
     .map_err(true_cost_error)?;
@@ -14623,7 +14507,7 @@ fn record_capital_flow(input: CapitalFlowInput, idempotency_key: String) -> ApiR
         caller,
         "true_cost_capital_flow_recorded",
         true_cost_subject(&organization_id, &flow_key),
-        api::time(),
+        now,
     )?;
     Ok(result)
 }
@@ -14744,9 +14628,7 @@ fn approve_true_cost_reserve(
     }
     farm_review_access(&organization_id, caller)?;
     let storage_key = true_cost_control_key("reserve", &organization_id, &reserve_key);
-    let stored = TRUE_COST_CONTROLS
-        .with(|controls| controls.borrow().get(&storage_key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&TRUE_COST_CONTROLS, &storage_key).ok_or(CoreError::NotFound)?;
     let mut reserve: Reserve = decode(&stored.0)?;
     reserve
         .approve(&caller.to_text())
@@ -14792,9 +14674,7 @@ fn reject_true_cost_reserve(
     }
     farm_review_access(&organization_id, caller)?;
     let storage_key = true_cost_control_key("reserve", &organization_id, &reserve_key);
-    let stored = TRUE_COST_CONTROLS
-        .with(|controls| controls.borrow().get(&storage_key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&TRUE_COST_CONTROLS, &storage_key).ok_or(CoreError::NotFound)?;
     let mut reserve: Reserve = decode(&stored.0)?;
     reserve.reject(&caller.to_text()).map_err(true_cost_error)?;
     let result = save_true_cost_control(
@@ -14978,7 +14858,7 @@ fn create_geo_polygon(
     let polygon = GeoPolygon::new(input.polygon.outer.clone(), input.polygon.holes.clone())
         .map_err(geo_error)?;
     let key = geo_polygon_key(&organization_id, &polygon_key);
-    if GEO_POLYGONS.with(|polygons| polygons.borrow().contains_key(&key)) {
+    if record_map_contains(&GEO_POLYGONS, &key) {
         return Err(CoreError::AlreadyExists);
     }
     let created_at_ns = api::time();
@@ -14995,9 +14875,7 @@ fn create_geo_polygon(
         result: result.clone(),
     })?;
     let bytes = encode_record(&result)?;
-    GEO_POLYGONS.with(|polygons| {
-        polygons.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    record_map_put(&GEO_POLYGONS, key, bytes);
     insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
@@ -15021,9 +14899,7 @@ fn get_geo_polygon(organization_id: String, polygon_key: String) -> ApiResult<Ge
     reject_registered_agent(caller)?;
     farm_read_access(&organization_id, caller)?;
     let key = geo_polygon_key(&organization_id, &polygon_key);
-    let stored = GEO_POLYGONS
-        .with(|polygons| polygons.borrow().get(&key))
-        .ok_or(CoreError::NotFound)?;
+    let stored = record_map_get(&GEO_POLYGONS, &key).ok_or(CoreError::NotFound)?;
     decode(&stored.0)
 }
 
@@ -15259,7 +15135,7 @@ fn integration_authorize(
     }
     // Integration canisters must not turn a registered agent into a human
     // governance/registry actor through delegated authorization.
-    if AGENT_REGISTRATIONS.with(|agents| agents.borrow().contains_key(&agent_key(principal))) {
+    if record_map_contains(&AGENT_REGISTRATIONS, &agent_key(principal)) {
         return Err(CoreError::NotFound);
     }
     let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
@@ -15350,10 +15226,7 @@ mod tests {
             Ok(1),
             "the fixture must really be a version 1 record"
         );
-        AUDIT_EVENTS.with(|events| {
-            events.borrow_mut().insert(audit_key(0), StableBytes(v1));
-        });
-
+        record_map_put(&AUDIT_EVENTS, audit_key(0), v1);
         // A strict read refuses the old record: migration is not lazy.
         assert!(
             matches!(
@@ -15542,13 +15415,11 @@ mod tests {
 
     #[test]
     fn an_unmigrated_record_fails_the_read_instead_of_being_skipped() {
-        AUDIT_EVENTS.with(|events| {
-            events.borrow_mut().insert(
-                audit_key(0),
-                StableBytes(legacy_audit_bytes("profile_created", "abc")),
-            );
-        });
-
+        record_map_put(
+            &AUDIT_EVENTS,
+            audit_key(0),
+            legacy_audit_bytes("profile_created", "abc"),
+        );
         let result = scan_audit(None, 10, |_event| true);
 
         assert!(
@@ -15632,9 +15503,7 @@ mod tests {
         let mut tampered = payload;
         tampered.ciphertext[0] ^= 0xff;
         let tampered = encode_record(&tampered).expect("encode tampered payload");
-        OBSERVATION_PAYLOADS.with(|payloads| {
-            payloads.borrow_mut().insert(key, StableBytes(tampered));
-        });
+        record_map_put(&OBSERVATION_PAYLOADS, key, tampered);
         assert!(matches!(
             load_encrypted_payload("org-1", "obs-1"),
             Err(CoreError::InvalidInput(message)) if message == "encrypted payload digest mismatch"
@@ -15653,9 +15522,7 @@ mod tests {
         });
         assert_eq!(reject_registered_agent(agent), Err(CoreError::NotFound));
         assert_eq!(reject_registered_agent(human), Ok(()));
-        AGENT_REGISTRATIONS.with(|agents| {
-            agents.borrow_mut().remove(&key);
-        });
+        record_map_remove(&AGENT_REGISTRATIONS, &key);
     }
     #[test]
     fn batch_status_transition_matrix_is_closed_and_terminal() {

@@ -342,22 +342,35 @@ export interface BudgetInput {
 }
 export interface CapitalFlow {
   'to' : string,
+  'location_id' : [] | [string],
+  'status' : LedgerEntryStatus,
   'evidence_refs' : Array<string>,
   'from' : string,
   'approved_by' : string,
+  'created_by' : string,
   'flow_key' : string,
+  'created_at_ns' : bigint,
+  'flow_type' : CapitalFlowType,
   'amount' : UsdCents,
+  'source_record' : [] | [string],
   'reason' : string,
 }
 export interface CapitalFlowInput {
   'to' : string,
+  'location_id' : [] | [string],
   'evidence_refs' : Array<string>,
   'from' : string,
   'flow_key' : string,
   'organization_id' : string,
+  'flow_type' : [] | [CapitalFlowType],
   'amount' : bigint,
+  'source_record' : [] | [string],
   'reason' : string,
 }
+export type CapitalFlowType = { 'Regeneration' : null } |
+  { 'Investment' : null } |
+  { 'Depletion' : null } |
+  { 'Transfer' : null };
 export interface Certificate {
   'evidence_refs' : Array<string>,
   'issuing_body' : string,
