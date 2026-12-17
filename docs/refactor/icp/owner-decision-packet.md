@@ -320,7 +320,9 @@ pending**. Blocking gap registers remain in each linked document.
   T1 bounded three-field subset (`cost_subcategory`, `affected_population`,
   `uncertainty_level`) and T4 `CapitalFlow` fields implemented in separate
   storage-layout PRs; T5 all five secondary tables scoped for later focused
-  proposals; T6 documentation-only disposition recorded in
+  proposals with documentation-only source inventory/owner questions prepared
+  in [T5 secondary tables proposal](true-cost-t5-secondary-tables-proposal.md);
+  T6 documentation-only disposition recorded in
   [true-cost T5/T6 dispositions](true-cost-t5-t6-disposition.md).
 - **Affected domain:** True cost + controls (and reporting/analytics consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/true_cost_crosswalk.json` accounts
