@@ -132,6 +132,9 @@ fn entry(
         cost_category: category,
         valuation_method: ValuationMethod::MarketPrice,
         description: Some("row".into()),
+        cost_subcategory: None,
+        affected_population: None,
+        uncertainty_level: None,
     }
 }
 #[test]

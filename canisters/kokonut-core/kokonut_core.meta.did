@@ -248,11 +248,13 @@ type TrueCostEntryInput=record{
 organization_id:text;entry_key:text;kind:LedgerEntryKind;amount:int64;location_id:text;
 period_start_ns:nat64;period_end_ns:nat64;source_record:opt text;source_version:opt nat32;
 evidence_refs:vec text;cost_category:opt CostCategory;valuation_method:ValuationMethod;description:opt text;
+cost_subcategory:opt text;affected_population:opt text;uncertainty_level:opt text;
 };
 type TrueCostEntry=record{
 organization_id:text;entry_key:text;kind:LedgerEntryKind;amount:int64;location_id:text;
 period_start_ns:nat64;period_end_ns:nat64;source_record:opt text;source_version:opt nat32;
 evidence_refs:vec text;cost_category:opt CostCategory;valuation_method:ValuationMethod;description:opt text;
+cost_subcategory:opt text;affected_population:opt text;uncertainty_level:opt text;
 status:LedgerEntryStatus;created_by:principal;submitted_by:opt principal;reviewed_by:opt principal;
 review_reason:opt text;created_at_ns:nat64;updated_at_ns:nat64;
 };

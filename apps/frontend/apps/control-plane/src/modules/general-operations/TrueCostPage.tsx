@@ -251,6 +251,9 @@ export function TrueCostPage() {
         cost_category: market ? [] : [variant(costCategory)],
         valuation_method: variant(valuationMethod),
         description: descriptionValue ? [descriptionValue] : [],
+        cost_subcategory: [],
+        affected_population: [],
+        uncertainty_level: [],
       };
       await recordTrueCostEntry(
         actor,

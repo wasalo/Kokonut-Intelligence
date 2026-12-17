@@ -289,6 +289,9 @@ fn phase6_budget_probe() {
         cost_category: None,
         valuation_method: ValuationMethod::MarketPrice,
         description: Some("cost".into()),
+        cost_subcategory: None,
+        affected_population: None,
+        uncertainty_level: None,
     };
     let entry = update::<ApiResult<TrueCostEntry>>(
         &pic,

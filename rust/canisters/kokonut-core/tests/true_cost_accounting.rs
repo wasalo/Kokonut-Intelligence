@@ -143,6 +143,9 @@ fn entry_input(
         cost_category: category,
         valuation_method: ValuationMethod::MarketPrice,
         description: Some("true-cost row".into()),
+        cost_subcategory: None,
+        affected_population: None,
+        uncertainty_level: None,
     }
 }
 #[test]
@@ -199,6 +202,110 @@ fn true_cost_ledger_verified_only_statement_allocation_budget_capital_flow_reser
     )
     .unwrap();
     assert_eq!(replay, cost);
+    let mut metadata_input = entry_input(
+        &organization_id,
+        &location.id,
+        "meta-cost-1",
+        LedgerEntryKind::HiddenCost,
+        250,
+    );
+    metadata_input.cost_subcategory = Some("water_pollution".into());
+    metadata_input.affected_population = Some("downstream community".into());
+    metadata_input.uncertainty_level = Some("medium".into());
+    let metadata_entry = update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        owner,
+        "record_true_cost_entry",
+        encode_args((metadata_input.clone(), key("meta-cost"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        metadata_entry.cost_subcategory.as_deref(),
+        Some("water_pollution")
+    );
+    assert_eq!(
+        metadata_entry.affected_population.as_deref(),
+        Some("downstream community")
+    );
+    assert_eq!(metadata_entry.uncertainty_level.as_deref(), Some("medium"));
+    let verified_metadata = update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        reviewer,
+        "verify_true_cost_entry",
+        encode_args((
+            organization_id.clone(),
+            "meta-cost-1".to_owned(),
+            "checked".to_owned(),
+            key("meta-cost-verify"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        verified_metadata.cost_subcategory,
+        metadata_entry.cost_subcategory
+    );
+    let rejected_metadata = update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        reviewer,
+        "reject_true_cost_entry",
+        encode_args((
+            organization_id.clone(),
+            "meta-cost-1".to_owned(),
+            "metadata check complete".to_owned(),
+            key("meta-cost-reject"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(rejected_metadata.status, LedgerEntryStatus::Rejected);
+    assert_eq!(
+        rejected_metadata.cost_subcategory,
+        metadata_entry.cost_subcategory
+    );
+    assert_eq!(
+        rejected_metadata.affected_population,
+        metadata_entry.affected_population
+    );
+    assert_eq!(
+        rejected_metadata.uncertainty_level,
+        metadata_entry.uncertainty_level
+    );
+    let mut bad_subcategory = metadata_input.clone();
+    bad_subcategory.entry_key = "meta-bad-subcategory".into();
+    bad_subcategory.cost_subcategory = Some("not_a_legacy_subcategory".into());
+    assert_eq!(
+        update::<ApiResult<TrueCostEntry>>(
+            &pic,
+            canister,
+            owner,
+            "record_true_cost_entry",
+            encode_args((bad_subcategory, key("meta-bad-subcategory"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "cost_subcategory must be one of the source-defined values".to_owned()
+        )
+    );
+    let mut bad_uncertainty = metadata_input.clone();
+    bad_uncertainty.entry_key = "meta-bad-uncertainty".into();
+    bad_uncertainty.uncertainty_level = Some("extreme".into());
+    assert_eq!(
+        update::<ApiResult<TrueCostEntry>>(
+            &pic,
+            canister,
+            owner,
+            "record_true_cost_entry",
+            encode_args((bad_uncertainty, key("meta-bad-uncertainty"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "uncertainty_level must be one of the source-defined values".to_owned()
+        )
+    );
     let mut changed = cost_input.clone();
     changed.amount = 1_001;
     assert_eq!(
