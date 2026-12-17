@@ -113,6 +113,7 @@ const batchFixture: Batch = {
   quantity: 100n,
   unit: { Kilogram: null },
   harvest_date: "2026-12-09",
+  status: { Active: null },
   source_record: ["produce-batch"],
   source_version: [1],
   created_by: createdBy,

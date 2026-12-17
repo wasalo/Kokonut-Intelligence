@@ -1044,7 +1044,7 @@ fn create_organization(name: String, idempotency_key: String) -> ApiResult<Organ
         return Err(CoreError::NotFound);
     }
     let receipt_key = format!("{}:{idempotency_key}", principal_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: OrganizationCreatedReceipt = decode(&bytes.0)?;
         if receipt.request_name != name {
             return Err(CoreError::IdempotencyConflict);
@@ -1101,11 +1101,7 @@ fn create_organization(name: String, idempotency_key: String) -> ApiResult<Organ
             .borrow_mut()
             .insert(membership_key(&id, caller), StableBytes(membership_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_EVENTS.with(|events| {
         events
             .borrow_mut()
@@ -1720,7 +1716,7 @@ fn create_governance_circle(
     require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_circle", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceCircleReceipt = decode(&bytes.0)?;
         if receipt.organization_id != input.organization_id
             || receipt.circle_key != input.circle_key
@@ -1781,11 +1777,7 @@ fn create_governance_circle(
             StableBytes(circle_bytes),
         );
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "governance_circle_created",
@@ -1866,7 +1858,7 @@ fn create_governance_role(input: GovernanceRoleInput, idempotency_key: String) -
     let _circle: Circle = decode(&stored.0)?;
 
     let receipt_key = receipt_key("governance_role", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceRoleReceipt = decode(&bytes.0)?;
         if receipt.organization_id != input.organization_id
             || receipt.circle_key != input.circle_key
@@ -1922,11 +1914,7 @@ fn create_governance_role(input: GovernanceRoleInput, idempotency_key: String) -
     GOVERNANCE_ROLES.with(|roles| {
         roles.borrow_mut().insert(key, StableBytes(role_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "governance_role_created",
@@ -2023,7 +2011,7 @@ fn submit_governance_tension(
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_tension_submit", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceTensionTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.tension_key != tension_key
@@ -2055,11 +2043,7 @@ fn submit_governance_tension(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "governance_tension_submitted",
@@ -2080,7 +2064,7 @@ fn triage_governance_tension(
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_tension_triage", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceTensionTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.tension_key != tension_key
@@ -2112,11 +2096,7 @@ fn triage_governance_tension(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "governance_tension_triaged",
@@ -2253,7 +2233,7 @@ fn create_governance_assignment(
     }
 
     let receipt_key = receipt_key("governance_assignment", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceAssignmentReceipt = decode(&bytes.0)?;
         if receipt.organization_id != input.organization_id
             || receipt.assignment_key != input.assignment_key
@@ -2319,11 +2299,7 @@ fn create_governance_assignment(
             .borrow_mut()
             .insert(key, StableBytes(stored_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "governance_assignment_created",
@@ -2414,7 +2390,7 @@ fn activate_governance_assignment(
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_assignment_activation", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceAssignmentActivationReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.assignment_key != assignment_key
@@ -2475,11 +2451,7 @@ fn activate_governance_assignment(
             .borrow_mut()
             .insert(key, StableBytes(new_stored_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "governance_assignment_activated",
@@ -2498,7 +2470,7 @@ fn create_governance_authority_domain(
     require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_authority_domain", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceAuthorityDomainReceipt = decode(&bytes.0)?;
         if receipt.organization_id != input.organization_id
             || receipt.domain_key != input.domain_key
@@ -2548,11 +2520,7 @@ fn create_governance_authority_domain(
     GOVERNANCE_AUTHORITY_DOMAINS.with(|domains| {
         domains.borrow_mut().insert(key, StableBytes(domain_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "governance_authority_domain_created",
@@ -2683,7 +2651,7 @@ fn create_governance_tension(
     require_capability(caller, &input.organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_tension", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceTensionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != input.organization_id
             || receipt.tension_key != input.tension_key
@@ -2748,11 +2716,7 @@ fn create_governance_tension(
             .borrow_mut()
             .insert(key, StableBytes(tension_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "governance_tension_created",
@@ -3172,7 +3136,7 @@ fn create_governance_proposal(
     checked_evidence(&[])?;
 
     let receipt_key = receipt_key("governance_proposal", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceProposalReceipt = decode(&bytes.0)?;
         if receipt.organization_id != input.organization_id
             || receipt.proposal_key != input.proposal_key
@@ -3227,11 +3191,7 @@ fn create_governance_proposal(
             .borrow_mut()
             .insert(key, StableBytes(proposal_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let proposal_ref = format!("{}/{}", input.organization_id, input.proposal_key);
     record_audit(
         caller,
@@ -3321,7 +3281,7 @@ fn submit_governance_proposal(
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_submit", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -3346,11 +3306,7 @@ fn submit_governance_proposal(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}");
     record_audit(
         caller,
@@ -3381,7 +3337,7 @@ fn start_governance_proposal_review(
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_start_review", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -3406,11 +3362,7 @@ fn start_governance_proposal_review(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}");
     record_audit(
         caller,
@@ -3447,7 +3399,7 @@ fn approve_governance_proposal(
     checked_evidence(&evidence)?;
 
     let receipt_key = receipt_key("governance_proposal_approve", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceProposalApproveReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -3476,11 +3428,7 @@ fn approve_governance_proposal(
         evidence: evidence.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}");
     // Phase 5 PR9: atomic domain update + event intent. An approved proposal
     // writes a bounded notification/external-action intent in the same
@@ -3528,7 +3476,7 @@ fn reject_governance_proposal(
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_reject", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -3553,11 +3501,7 @@ fn reject_governance_proposal(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}");
     record_audit(
         caller,
@@ -3590,7 +3534,7 @@ fn implement_governance_proposal(
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_implement", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceProposalImplementReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -3628,11 +3572,7 @@ fn implement_governance_proposal(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}");
     record_audit(
         caller,
@@ -3663,7 +3603,7 @@ fn supersede_governance_proposal(
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_supersede", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -3688,11 +3628,7 @@ fn supersede_governance_proposal(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}");
     record_audit(
         caller,
@@ -3723,7 +3659,7 @@ fn cancel_governance_proposal(
     require_capability(caller, &organization_id, Capability::ManageGovernance)?;
 
     let receipt_key = receipt_key("governance_proposal_cancel", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceProposalTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -3748,11 +3684,7 @@ fn cancel_governance_proposal(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}");
     record_audit(
         caller,
@@ -3785,7 +3717,7 @@ fn raise_governance_objection(
     let _proposal = load_governance_proposal(&input.organization_id, &input.proposal_key)?;
 
     let receipt_key = receipt_key("governance_proposal_objection", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceObjectionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != input.organization_id
             || receipt.proposal_key != input.proposal_key
@@ -3835,11 +3767,7 @@ fn raise_governance_objection(
             .borrow_mut()
             .insert(key, StableBytes(objection_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!(
         "{}/{}/{}",
         input.organization_id, input.proposal_key, input.objection_key
@@ -3926,7 +3854,7 @@ fn resolve_governance_objection(
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_objection_resolve", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceObjectionResolveReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -3969,11 +3897,7 @@ fn resolve_governance_objection(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}/{objection_key}");
     record_audit(
         caller,
@@ -4005,7 +3929,7 @@ fn withdraw_governance_objection(
     require_capability(caller, &organization_id, Capability::ReviewGovernance)?;
 
     let receipt_key = receipt_key("governance_objection_withdraw", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceObjectionWithdrawReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.proposal_key != proposal_key
@@ -4039,11 +3963,7 @@ fn withdraw_governance_objection(
         reason: reason.clone(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!("{organization_id}/{proposal_key}/{objection_key}");
     record_audit(
         caller,
@@ -4085,7 +4005,7 @@ fn record_governance_review(
     }
 
     let receipt_key = receipt_key("governance_proposal_review", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GovernanceReviewReceipt = decode(&bytes.0)?;
         if receipt.organization_id != input.organization_id
             || receipt.proposal_key != input.proposal_key
@@ -4136,11 +4056,7 @@ fn record_governance_review(
     GOVERNANCE_REVIEWS.with(|reviews| {
         reviews.borrow_mut().insert(key, StableBytes(review_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let subject = format!(
         "{}/{}/{}",
         input.organization_id, input.proposal_key, input.review_key
@@ -4379,7 +4295,7 @@ fn schedule_workflow_run(
     let key = workflow_schedule_key(&organization_id, &run_id);
 
     let receipt_key = receipt_key("workflow_schedule", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: WorkflowScheduleReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.run_id != run_id
@@ -4428,11 +4344,7 @@ fn schedule_workflow_run(
             .borrow_mut()
             .insert(key, StableBytes(stored_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "workflow_schedule_created",
@@ -4716,7 +4628,7 @@ fn workflow_receipt_check(
     idempotency_key: &str,
 ) -> ApiResult<Option<kokonut_workflow::OutboxEvent>> {
     let receipt_key = receipt_key(action, caller, idempotency_key);
-    let stored = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key));
+    let stored = idempotency_receipt_bytes(&receipt_key);
     let Some(bytes) = stored else {
         return Ok(None);
     };
@@ -4748,11 +4660,7 @@ fn workflow_receipt_store(
         request_digest: request_digest.to_owned(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(bytes));
-    });
+    insert_idempotency_receipt(receipt_key, bytes);
     Ok(())
 }
 
@@ -5443,7 +5351,7 @@ fn register_agent(
     let manifest = manifest.checked().map_err(agent_error)?;
 
     let receipt_key = receipt_key("agent_registration", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: AgentRegistrationReceipt = decode(&bytes.0)?;
         let checked_manifest = manifest.clone();
         let _ = checked_manifest;
@@ -5489,11 +5397,7 @@ fn register_agent(
     AGENT_REGISTRATIONS.with(|registrations| {
         registrations.borrow_mut().insert(key, StableBytes(bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "agent_registered",
@@ -5591,7 +5495,7 @@ fn revoke_agent_registration(
     }
 
     let receipt_key = receipt_key("agent_revoke_registration", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: AgentRevokeReceipt = decode(&bytes.0)?;
         if receipt.agent_principal != agent_principal {
             return Err(CoreError::IdempotencyConflict);
@@ -5608,11 +5512,7 @@ fn revoke_agent_registration(
     AGENT_REGISTRATIONS.with(|registrations| {
         registrations.borrow_mut().insert(key, StableBytes(bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let now = api::time();
     record_audit(
         caller,
@@ -5655,7 +5555,7 @@ fn delegate_agent_capabilities(
     }
 
     let receipt_key = receipt_key("agent_delegation", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: AgentDelegationReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.delegation_key != delegation_key
@@ -5705,11 +5605,7 @@ fn delegate_agent_capabilities(
             .borrow_mut()
             .insert(key.clone(), StableBytes(bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "agent_delegation_granted",
@@ -5741,7 +5637,7 @@ fn revoke_agent_delegation(
     }
 
     let receipt_key = receipt_key("agent_revoke_delegation", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: AgentRevokeDelegationReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id || receipt.delegation_key != delegation_key {
             return Err(CoreError::IdempotencyConflict);
@@ -5761,11 +5657,7 @@ fn revoke_agent_delegation(
     AGENT_DELEGATIONS.with(|delegations| {
         delegations.borrow_mut().insert(key, StableBytes(bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "agent_delegation_revoked",
@@ -6122,7 +6014,7 @@ fn create_agent_task(
     }
 
     let receipt_key = receipt_key("agent_task_create", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: AgentTaskCreateReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.task_id != task_id
@@ -6197,11 +6089,7 @@ fn create_agent_task(
     AGENT_TASKS.with(|tasks| {
         tasks.borrow_mut().insert(key, StableBytes(bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
 
     let input_digest = task.input_digest.clone();
     let output_digest = task.output_digest.clone();
@@ -6312,7 +6200,7 @@ fn submit_agent_task(
     }
 
     let receipt_key = receipt_key("agent_task_submit", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: AgentTaskTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.task_id != task_id
@@ -6343,11 +6231,7 @@ fn submit_agent_task(
         action: "submit".to_owned(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     append_agent_action(
         &organization_id,
         &task_id,
@@ -6380,7 +6264,7 @@ fn human_review_agent_task(
         "agent_task_reject"
     };
     let receipt_key = receipt_key(receipt_action, caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: AgentTaskTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.task_id != task_id
@@ -6420,11 +6304,7 @@ fn human_review_agent_task(
         action: action_name.to_owned(),
         result: result.clone(),
     })?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     let action_reason = task
         .human_review
         .as_ref()
@@ -6573,6 +6453,16 @@ fn load_membership(
 /// predates this and is left as it is — nothing else writes into its namespace today, so
 /// there is no live collision to fix, but a new method must not add a second writer to a
 /// namespace it does not own.
+fn idempotency_receipt_bytes(key: &String) -> Option<StableBytes> {
+    IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(key))
+}
+
+fn insert_idempotency_receipt(key: String, bytes: Vec<u8>) {
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts.borrow_mut().insert(key, StableBytes(bytes));
+    });
+}
+
 fn receipt_key(operation: &str, principal: Principal, idempotency_key: &str) -> String {
     format!("{operation}:{}:{idempotency_key}", principal.to_text())
 }
@@ -6644,7 +6534,7 @@ fn create_my_location(input: LocationInput, idempotency_key: String) -> ApiResul
     .map_err(|error| CoreError::InvalidInput(error.message()))?;
 
     let receipt_key = receipt_key("location", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: LocationCreatedReceipt = decode(&bytes.0)?;
         if receipt.request_slug != request.slug {
             return Err(CoreError::IdempotencyConflict);
@@ -6703,11 +6593,7 @@ fn create_my_location(input: LocationInput, idempotency_key: String) -> ApiResul
             .borrow_mut()
             .insert(slug_key, StableBytes(slug_id_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(caller, "location_created", AuditSubject::location(id), now)?;
     Ok(location)
 }
@@ -6754,7 +6640,7 @@ fn create_my_farm(input: FarmInput, idempotency_key: String) -> ApiResult<Farm> 
     }
 
     let receipt_key = receipt_key("farm", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: FarmCreatedReceipt = decode(&bytes.0)?;
         if receipt.request_slug != request.slug {
             return Err(CoreError::IdempotencyConflict);
@@ -6807,11 +6693,7 @@ fn create_my_farm(input: FarmInput, idempotency_key: String) -> ApiResult<Farm> 
             .borrow_mut()
             .insert(slug_key, StableBytes(slug_id_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(caller, "farm_created", AuditSubject::farm(id), now)?;
     Ok(farm)
 }
@@ -6848,7 +6730,7 @@ fn create_my_location_with_farm(
         .map_err(|error| CoreError::InvalidInput(error.message()))?;
 
     let receipt_key = receipt_key("location_farm_setup", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: LocationFarmSetupReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.location_slug != location_request.slug
@@ -6985,11 +6867,7 @@ fn create_my_location_with_farm(
             .borrow_mut()
             .insert(farm_slug_key, StableBytes(farm_slug_id_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_EVENTS.with(|events| {
         let mut events = events.borrow_mut();
         events.insert(
@@ -7276,7 +7154,7 @@ fn add_member(
     require_capability(caller, &organization_id, Capability::ManageMembers)?;
 
     let receipt_key = receipt_key("member", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: MembershipGrantedReceipt = decode(&bytes.0)?;
         // All three parts are compared: a replay that changes the target or the role is a
         // different grant, and returning the first membership would discard the role the
@@ -7316,11 +7194,7 @@ fn add_member(
             StableBytes(membership_bytes),
         );
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "member_added",
@@ -7416,7 +7290,7 @@ fn revoke_membership(
     }
 
     let receipt_key = receipt_key("revoke_member", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: MembershipRevokedReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id || receipt.principal_id != principal {
             return Err(CoreError::IdempotencyConflict);
@@ -7455,11 +7329,7 @@ fn revoke_membership(
             .borrow_mut()
             .remove(&membership_key(&organization_id, principal));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -7663,7 +7533,7 @@ fn create_observation(input: ObservationInput, idempotency_key: String) -> ApiRe
         request.public_summary.as_deref(),
     );
     let receipt_key = receipt_key("observation", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: ObservationCreatedReceipt = decode(&bytes.0)?;
         if receipt.request_digest != request_digest {
             return Err(CoreError::IdempotencyConflict);
@@ -7719,11 +7589,7 @@ fn create_observation(input: ObservationInput, idempotency_key: String) -> ApiRe
             StableBytes(observation_bytes),
         );
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -7778,7 +7644,7 @@ fn create_encrypted_observation(
     );
 
     let receipt_key = receipt_key("observation", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: ObservationCreatedReceipt = decode(&bytes.0)?;
         if receipt.request_digest != receipt_token {
             return Err(CoreError::IdempotencyConflict);
@@ -7863,11 +7729,7 @@ fn create_encrypted_observation(
             .borrow_mut()
             .insert(payload_index_key, StableBytes(payload_id_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -8100,7 +7962,7 @@ fn persist_observation_rework(
     pending: PendingObservationRework,
 ) -> ApiResult<Observation> {
     let receipt_key = receipt_key("observation_rework", caller, idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: ObservationReworkReceipt = decode(&bytes.0)?;
         if receipt.organization_id != pending.observation.organization_id
             || receipt.observation_id != pending.observation.id
@@ -8194,11 +8056,7 @@ fn persist_observation_rework(
             );
         });
     }
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -8418,7 +8276,7 @@ fn transition_observation(
     require_capability(caller, organization_id, capability)?;
 
     let receipt_key = receipt_key(operation, caller, idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: ObservationLifecycleReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.observation_id != observation_id
@@ -8490,11 +8348,7 @@ fn transition_observation(
             StableBytes(observation_bytes),
         );
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -9751,7 +9605,7 @@ fn compute_metric(
     let input_digest = run.value.input_digest.clone();
     let request_digest = metric_request_digest(&request, public_summary.as_deref(), &input_digest);
     let receipt_key = receipt_key("metric_compute", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: MetricComputationReceipt = decode(&bytes.0)?;
         if receipt.request_digest != request_digest {
             return Err(CoreError::IdempotencyConflict);
@@ -9823,11 +9677,7 @@ fn compute_metric(
             StableBytes(run_bytes),
         );
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -9919,7 +9769,7 @@ fn verify_metric_value(
     }
 
     let receipt_key = receipt_key("metric_verify", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: MetricReviewReceipt = decode(&bytes.0)?;
         if receipt.value_id != value_id || receipt.reason != reason {
             return Err(CoreError::IdempotencyConflict);
@@ -9960,11 +9810,7 @@ fn verify_metric_value(
             StableBytes(value_bytes),
         );
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     AUDIT_COUNTER.with(|counter| counter.borrow_mut().set(next_sequence));
     AUDIT_EVENTS.with(|events| {
         events
@@ -10002,7 +9848,7 @@ fn reject_metric_value(
         ));
     }
     let receipt_key = receipt_key("metric_reject", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: MetricReviewReceipt = decode(&bytes.0)?;
         if receipt.value_id != value_id || receipt.reason != reason {
             return Err(CoreError::IdempotencyConflict);
@@ -10030,11 +9876,7 @@ fn reject_metric_value(
             StableBytes(value_bytes),
         );
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "metric_rejected",
@@ -10171,7 +10013,7 @@ fn request_metric_attestation(
     let request_digest = format!("metric-attestation-request-v1:{claim_digest}");
     let receipt_key = receipt_key("attestation_request", caller, &idempotency_key);
 
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: MetricAttestationReceipt = decode(&bytes.0)?;
         if receipt.request_digest != request_digest {
             return Err(CoreError::IdempotencyConflict);
@@ -10189,11 +10031,7 @@ fn request_metric_attestation(
 
     if let Some(bytes) = ATTESTATION_INTENTS.with(|intents| intents.borrow().get(&intent_key)) {
         let existing: MetricAttestationIntent = decode(&bytes.0)?;
-        IDEMPOTENCY_RECEIPTS.with(|receipts| {
-            receipts
-                .borrow_mut()
-                .insert(receipt_key, StableBytes(receipt_bytes));
-        });
+        insert_idempotency_receipt(receipt_key, receipt_bytes);
         return Ok(existing);
     }
 
@@ -10233,11 +10071,7 @@ fn request_metric_attestation(
             .borrow_mut()
             .insert(intent_key, StableBytes(intent_bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "attestation_intent_approved",
@@ -11155,9 +10989,7 @@ fn store_farm_transition_receipt(
 ) -> ApiResult<()> {
     let key = receipt_key(operation, caller, idempotency_key);
     let bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    insert_idempotency_receipt(key, bytes);
     Ok(())
 }
 
@@ -11171,7 +11003,7 @@ fn farm_activity_transition_replay(
     input_digest: Option<&str>,
 ) -> ApiResult<Option<FarmActivity>> {
     let key = receipt_key(operation, caller, idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&key) {
         let receipt: FarmActivityTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.activity_key != activity_key
@@ -11201,7 +11033,7 @@ fn create_farm_activity(
     require_capability(caller, &organization_id, Capability::ManageRegistry)?;
 
     let receipt_key = receipt_key("farm_activity_create", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: FarmActivityCreateReceipt = decode(&bytes.0)?;
         if receipt.input != input {
             return Err(CoreError::IdempotencyConflict);
@@ -11264,11 +11096,7 @@ fn create_farm_activity(
     // supplied whitespace, remove no other record; initial key check was a
     // conservative collision check. Nothing else has run.
     let _ = canonical_key;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_farm_audit(
         caller,
         "farm_activity_created",
@@ -12159,7 +11987,7 @@ fn inventory_replay(
     request_json: &str,
 ) -> ApiResult<Option<InventoryItem>> {
     let key = receipt_key(operation, caller, idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&key) {
         let receipt: InventoryMutationReceipt = decode(&bytes.0)?;
         if receipt.request_json != request_json {
             return Err(CoreError::IdempotencyConflict);
@@ -12186,11 +12014,7 @@ fn commit_inventory_mutation(
         result: result.clone(),
     };
     let receipt_bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(key, receipt_bytes);
     let action = event.kind.as_str();
     let subject = inventory_audit_subject(&result.organization_id, &result.item_key);
     append_inventory_event(&result.organization_id, event)?;
@@ -12243,7 +12067,7 @@ fn create_inventory_item(
     let caller = authenticated_human_update_caller(&idempotency_key)?;
 
     let receipt_key = receipt_key("inventory_create", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: InventoryCreateReceipt = decode(&bytes.0)?;
         if receipt.input != input {
             return Err(CoreError::IdempotencyConflict);
@@ -12313,11 +12137,7 @@ fn create_inventory_item(
     })?;
     save_inventory_item(&result)?;
     append_inventory_event(&organization_id, event.clone())?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         event.kind.as_str(),
@@ -12810,7 +12630,7 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
 
     let caller = authenticated_human_update_caller(&idempotency_key)?;
     let receipt_key = receipt_key("harvest_create", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: HarvestCreateReceipt = decode(&bytes.0)?;
         if receipt.input != input {
             return Err(CoreError::IdempotencyConflict);
@@ -12888,11 +12708,7 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
         result: result.clone(),
     })?;
     save_harvest(&result)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "harvest_created",
@@ -12920,7 +12736,7 @@ fn submit_harvest(
     farm_manage_access(&organization_id, caller)?;
     let checked_reason = checked_inventory_reason(reason.clone())?;
     let receipt_key = receipt_key("harvest_submit", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: HarvestTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.harvest_key != harvest_key
@@ -12949,11 +12765,7 @@ fn submit_harvest(
         result: record.clone(),
     };
     let bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(bytes));
-    });
+    insert_idempotency_receipt(receipt_key, bytes);
     record_audit(
         caller,
         "harvest_submitted",
@@ -12974,7 +12786,7 @@ fn verify_harvest(
     farm_review_access(&organization_id, caller)?;
     let checked_reason = checked_inventory_reason(reason.clone())?;
     let receipt_key = receipt_key("harvest_verify", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: HarvestTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.harvest_key != harvest_key
@@ -13008,11 +12820,7 @@ fn verify_harvest(
         result: record.clone(),
     };
     let bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(bytes));
-    });
+    insert_idempotency_receipt(receipt_key, bytes);
     record_audit(
         caller,
         "harvest_verified",
@@ -13033,7 +12841,7 @@ fn reject_harvest(
     farm_review_access(&organization_id, caller)?;
     let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
     let receipt_key = receipt_key("harvest_reject", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: HarvestTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.harvest_key != harvest_key
@@ -13070,11 +12878,7 @@ fn reject_harvest(
         result: record.clone(),
     };
     let bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(bytes));
-    });
+    insert_idempotency_receipt(receipt_key, bytes);
     record_audit(
         caller,
         "harvest_rejected",
@@ -13097,7 +12901,7 @@ fn publish_harvest(
     farm_review_access(&organization_id, caller)?;
     let _ = checked_inventory_reason(reason.clone())?;
     let receipt_key = receipt_key("harvest_publish", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: HarvestTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.harvest_key != harvest_key
@@ -13129,11 +12933,7 @@ fn publish_harvest(
         result: record.clone(),
     };
     let bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(bytes));
-    });
+    insert_idempotency_receipt(receipt_key, bytes);
     record_audit(
         caller,
         "harvest_published",
@@ -13197,6 +12997,50 @@ fn list_harvest(
 // Phase 6 PR4 traceability: Batch, Custody, Quality, Certificate, Shipment,
 // provenance links. Append-only; bounded; organization-scoped; replay;
 // independent verification where applicable; no external attestation.
+#[derive(CandidType, Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum BatchStatus {
+    #[default]
+    Active,
+    InTransit,
+    Delivered,
+    Consumed,
+    Rejected,
+    Expired,
+}
+impl BatchStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Active => "active",
+            Self::InTransit => "in_transit",
+            Self::Delivered => "delivered",
+            Self::Consumed => "consumed",
+            Self::Rejected => "rejected",
+            Self::Expired => "expired",
+        }
+    }
+    pub fn can_transition_to(self, to: Self) -> bool {
+        matches!(
+            (self, to),
+            (
+                Self::Active,
+                Self::InTransit | Self::Consumed | Self::Rejected | Self::Expired
+            ) | (
+                Self::InTransit,
+                Self::Delivered | Self::Rejected | Self::Expired
+            ) | (
+                Self::Delivered,
+                Self::Consumed | Self::Rejected | Self::Expired
+            )
+        )
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BatchStatusDetail {
+    pub from: BatchStatus,
+    pub to: BatchStatus,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Batch {
     pub organization_id: String,
@@ -13209,6 +13053,8 @@ pub struct Batch {
     pub quantity: u64,
     pub unit: QuantityUnit,
     pub harvest_date: String,
+    #[serde(default)]
+    pub status: BatchStatus,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
     pub created_by: Principal,
@@ -13292,6 +13138,7 @@ pub enum TraceabilityDetail {
     Certificate(Certificate),
     Shipment(Shipment),
     Provenance(ProvenanceLink),
+    BatchStatus(BatchStatusDetail),
 }
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum TraceabilityEventType {
@@ -13300,6 +13147,7 @@ pub enum TraceabilityEventType {
     Certificate,
     Shipment,
     Provenance,
+    BatchStatus,
 }
 impl TraceabilityEventType {
     pub fn as_str(self) -> &'static str {
@@ -13309,6 +13157,7 @@ impl TraceabilityEventType {
             Self::Certificate => "certificate",
             Self::Shipment => "shipment",
             Self::Provenance => "provenance",
+            Self::BatchStatus => "batch_status",
         }
     }
 }
@@ -13407,7 +13256,7 @@ fn traceability_replay(
     request_json: &str,
 ) -> ApiResult<Option<TraceabilityEvent>> {
     let key = receipt_key(operation, caller, idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&key) {
         let receipt: TraceabilityEventReceipt = decode(&bytes.0)?;
         if receipt.request_json != request_json {
             return Err(CoreError::IdempotencyConflict);
@@ -13458,9 +13307,7 @@ fn commit_traceability_event(
         result: event.clone(),
     };
     let bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts.borrow_mut().insert(key, StableBytes(bytes));
-    });
+    insert_idempotency_receipt(key, bytes);
     record_audit(
         caller,
         &format!("traceability_{}", kind.as_str()),
@@ -13481,7 +13328,7 @@ fn commit_traceability_event(
 fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> {
     let caller = authenticated_human_update_caller(&idempotency_key)?;
     let receipt_key = receipt_key("traceability_batch_create", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: BatchCreateReceipt = decode(&bytes.0)?;
         if receipt.input != input {
             return Err(CoreError::IdempotencyConflict);
@@ -13522,6 +13369,7 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
         quantity: input.quantity,
         unit: input.unit,
         harvest_date,
+        status: BatchStatus::Active,
         source_record,
         source_version,
         created_by: caller,
@@ -13535,11 +13383,7 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
     TRACEABILITY_BATCHES.with(|batches| {
         batches.borrow_mut().insert(key, StableBytes(bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "traceability_batch_created",
@@ -13597,6 +13441,90 @@ fn list_batches(
         next_after_batch_key,
         scanned,
     })
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn transition_batch_status(
+    organization_id: String,
+    batch_key: String,
+    to: BatchStatus,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"to":to.as_str(),"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_batch_status",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let mut batch = load_batch(&organization_id, &batch_key)?;
+    let from = batch.status;
+    if !from.can_transition_to(to) {
+        return Err(CoreError::InvalidInput(format!(
+            "batch status transition from {} to {} is not allowed",
+            from.as_str(),
+            to.as_str()
+        )));
+    }
+    let now = api::time();
+    batch.status = to;
+    let event = TraceabilityEvent {
+        event_key: format!("{batch_key}:batch_status:status:{idempotency_key}"),
+        batch_key: batch_key.clone(),
+        kind: TraceabilityEventType::BatchStatus,
+        actor: caller,
+        reason: Some(checked_reason),
+        evidence_refs,
+        occurred_at_ns: now,
+        detail: TraceabilityDetail::BatchStatus(BatchStatusDetail { from, to }),
+    };
+    let event_key = traceability_event_storage_key(&organization_id, &event.event_key);
+    if TRACEABILITY_EVENTS.with(|events| events.borrow().contains_key(&event_key)) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let receipt = TraceabilityEventReceipt {
+        request_json,
+        result: event.clone(),
+    };
+    let batch_bytes = encode_record(&batch)?;
+    let event_bytes = encode_record(&event)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    TRACEABILITY_BATCHES.with(|batches| {
+        batches.borrow_mut().insert(
+            batch_storage_key(&organization_id, &batch_key),
+            StableBytes(batch_bytes),
+        );
+    });
+    TRACEABILITY_EVENTS.with(|events| {
+        events
+            .borrow_mut()
+            .insert(event_key, StableBytes(event_bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts.borrow_mut().insert(
+            receipt_key("traceability_batch_status", caller, &idempotency_key),
+            StableBytes(receipt_bytes),
+        );
+    });
+    record_audit(
+        caller,
+        "traceability_batch_status",
+        traceability_subject(&organization_id, &batch_key),
+        now,
+    )?;
+    Ok(event)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -14193,7 +14121,7 @@ fn record_true_cost_entry(
         None => None,
     };
     let receipt_key = receipt_key("true_cost_entry", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: TrueCostEntryReceipt = decode(&bytes.0)?;
         if receipt.input != input {
             return Err(CoreError::IdempotencyConflict);
@@ -14231,11 +14159,7 @@ fn record_true_cost_entry(
         result: result.clone(),
     })?;
     save_true_cost_entry(&result)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "true_cost_entry_recorded",
@@ -14270,7 +14194,7 @@ fn true_cost_transition(
 
     let reason = checked_inventory_text(reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
     let receipt_key = receipt_key(operation, caller, idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: TrueCostEntryTransitionReceipt = decode(&bytes.0)?;
         if receipt.organization_id != organization_id
             || receipt.entry_key != entry_key
@@ -14293,11 +14217,7 @@ fn true_cost_transition(
     })?;
     let _ = &mut entry;
     save_true_cost_entry(&result)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         action,
@@ -14445,7 +14365,7 @@ fn true_cost_control_replay<T: DeserializeOwned>(
     request_json: &str,
 ) -> ApiResult<Option<T>> {
     let key = receipt_key(operation, caller, idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&key) {
         let receipt: TrueCostControlReceipt = decode(&bytes.0)?;
         if receipt.request_json != request_json {
             return Err(CoreError::IdempotencyConflict);
@@ -14480,11 +14400,7 @@ fn save_true_cost_control<T: Serialize + Clone>(
     };
     let receipt_key = receipt_key(operation, caller, idempotency_key);
     let receipt_bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     Ok(result.clone())
 }
 
@@ -14571,11 +14487,7 @@ fn record_cost_allocation(
     };
     let receipt_key = receipt_key("true_cost_allocation", caller, &idempotency_key);
     let receipt_bytes = encode_record(&receipt)?;
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "true_cost_allocation_recorded",
@@ -14984,7 +14896,7 @@ fn create_geo_polygon(
     let polygon_key = checked_inventory_id(&input.polygon_key, "polygon_key")?;
     farm_manage_access(&organization_id, caller)?;
     let receipt_key = receipt_key("geo_polygon_create", caller, &idempotency_key);
-    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: GeoPolygonReceipt = decode(&bytes.0)?;
         if receipt.input != input {
             return Err(CoreError::IdempotencyConflict);
@@ -15014,11 +14926,7 @@ fn create_geo_polygon(
     GEO_POLYGONS.with(|polygons| {
         polygons.borrow_mut().insert(key, StableBytes(bytes));
     });
-    IDEMPOTENCY_RECEIPTS.with(|receipts| {
-        receipts
-            .borrow_mut()
-            .insert(receipt_key, StableBytes(receipt_bytes));
-    });
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
     record_audit(
         caller,
         "geo_polygon_created",
@@ -15676,5 +15584,27 @@ mod tests {
         AGENT_REGISTRATIONS.with(|agents| {
             agents.borrow_mut().remove(&key);
         });
+    }
+    #[test]
+    fn batch_status_transition_matrix_is_closed_and_terminal() {
+        use BatchStatus::*;
+        let allowed = [
+            (Active, InTransit),
+            (Active, Consumed),
+            (Active, Rejected),
+            (Active, Expired),
+            (InTransit, Delivered),
+            (InTransit, Rejected),
+            (InTransit, Expired),
+            (Delivered, Consumed),
+            (Delivered, Rejected),
+            (Delivered, Expired),
+        ];
+        for from in [Active, InTransit, Delivered, Consumed, Rejected, Expired] {
+            for to in [Active, InTransit, Delivered, Consumed, Rejected, Expired] {
+                assert_eq!(from.can_transition_to(to), allowed.contains(&(from, to)));
+            }
+        }
+        assert_eq!(BatchStatus::default(), Active);
     }
 }

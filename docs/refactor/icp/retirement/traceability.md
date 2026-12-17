@@ -39,7 +39,7 @@
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
 | Field and record shape | partial | Core `Batch`, `Custody`, `Quality`, `Certificate`, `Shipment`, `ProvenanceLink`, and `TraceabilityEvent` records cover batch key/name/location/plot/crop cycle/harvest reference/quantity/unit/harvest date/source; events cover custody/quality/certificate/shipment/provenance with evidence refs; `traceability.rs`; field crosswalk in `tests/fixtures/icp/traceability_crosswalk.json` | G1: legacy batch fields (`crop_name`, variety, organic, expiry, notes, origin coordinates/farm, metadata, source system/id), custody fields (actor names/types/ids, sequence, received date, transfer method, vehicle, GPS, temperature, status, rejection reason, notes), quality score/metrics/corrective action, certificate scope/verification/chain/document fields, provenance actor/GPS/data/chain/status fields are crosswalked field by field; remaining dispositions require owner decision OD-14 |
-| Lifecycle transitions | partial | Core traceability events are append-only and linked to batches; tests cover replay/conflict, custody quantity bound, certificate/shipment/provenance, paging, upgrade | G2: legacy batch/custody/quality/certificate/provenance status lifecycles (`active`/`in_transit`/`delivered`/`consumed`/`rejected`/`expired`, `pending`/`verified`/`revoked`, `recorded`/`verified`/`disputed`) and review transitions are crosswalked but have no core representation; owner decision OD-14 |
+| Lifecycle transitions | partial | Core batch lifecycle implemented: closed `BatchStatus` on `Batch` (default Active), owner-only `transition_batch_status` with exact linear transitions/terminal states, required reason/evidence, append-only `BatchStatus` `TraceabilityEvent` detail and replay/conflict/upgrade tests; other traceability events remain append-only with no status lifecycle; tests cover custody quantity bound, certificate/shipment/provenance, paging, upgrade | G2: batch lifecycle closed for R6; legacy custody/quality/certificate/provenance statuses and review transitions (`pending`/`verified`/`revoked`, `recorded`/`verified`/`disputed`, etc.) remain deferred under OD-14 |
 | Permissions and human gates | partial | Core write methods use organization farm management access (`farm_manage_access`), registered agents rejected, reads use registry authorization; tests cover cross-tenant denial with positive controls | G3: legacy Gateway route scopes/operator roles and workflow transitions need mapping to ICP owner/member capabilities and consumer cutover |
 | Evidence and consent | partial | Core stores bounded evidence references (no binary media, URLs, or chain secrets in canister); tests cover evidence refs and cross-tenant isolation | G1/G2: legacy evidence URLs/hashes, document URL, GPS/notes/chain metadata require explicit owner/domain disposition; no private evidence leakage is claimed beyond current bounded references |
 | No private leakage | covered | Core traceability records have no public projection and protected reads are tenant-scoped; tests cover cross-tenant denial; no private evidence/binary media is exposed in test responses | — |
@@ -92,7 +92,7 @@ backup/restore and rollback window remain prerequisites for cutover.
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
 | G1: Legacy batch/custody/quality/certificate/provenance fields (origin/GPS, actor metadata, scores, scope, chain/document fields, notes, source raw, metadata) not mapped to core records | yes | open | Crosswalk fixture records every primary column/core field and secondary table; remaining field/vocab/disposition decisions in OD-14 |
-| G2: Legacy traceability status lifecycles and review/verification transitions not represented in core append-only records | yes | open | Crosswalk records legacy status vocabularies and absence of core status; owner decision OD-14 |
+| G2: Legacy traceability status lifecycles and review/verification transitions not represented in core append-only records | yes | partially-decided | R6 batch lifecycle implemented per owner contract (`BatchStatus` + `BatchStatus` events, owner writer, exact transitions/terminal states); custody/quality/certificate/provenance statuses remain deferred/pending |
 | G3: Legacy Gateway route scopes/operator roles and workflow transitions need consumer/capability cutover mapping | yes | open | Pending consumer cutover mapping (OD-14 includes consumer/permissions scope) |
 | G4: Reporting/export/certificate/analytics/chain consumer parity not mapped to ICP evidence | yes | open | Crosswalk records views/secondary tables; reporting/export/certificate/chain consumer scope owner decision OD-14 |
 | G5: Signed-in Orca browser pass and traceability workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
@@ -115,19 +115,19 @@ backup/restore and rollback window remain prerequisites for cutover.
   (11.0 KiB headroom); refresh at the merged domain head.
 - Browser/role evidence: rendered traceability states in
   `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G5).
-- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (185
-  core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
-  changes in this evidence PR.
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
+  (188 core methods) and `npm run generate:icp-bindings` diff gate; this PR
+  adds `BatchStatus`/`BatchStatusDetail`, status field/vocabularies and
+  `transition_batch_status` with regenerated bindings.
 
 ## Owner decision
 
 Recorded owner scope input (16 Dec 2026):
-- OD-14 R6 contract recorded 17 Dec 2026: append-only linear owner lifecycle
-  (BatchStatus + BatchStatus TraceabilityEvent detail, exact transitions and
-  terminal states, owner ManageRegistry writer only, reason required, no extra
-  independent reviewer gate) in
-  [traceability-batch-lifecycle.md](../traceability-batch-lifecycle.md);
-  separate implementation PR required. R1–R5 fields and R7 secondary/consumer/
-  reporting scope remain deferred/pending.
+- OD-14 R6 contract recorded and implemented 17 Dec 2026: append-only linear
+  owner lifecycle (BatchStatus + BatchStatus TraceabilityEvent detail, exact
+  transitions and terminal states, owner ManageRegistry writer only, reason
+  required, no extra independent reviewer gate) in
+  [traceability-batch-lifecycle.md](../traceability-batch-lifecycle.md); R1–R5
+  fields and R7 secondary/consumer/reporting scope remain deferred/pending.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

@@ -2,9 +2,9 @@
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
-    Batch, BatchInput, BatchPage, CoreError, Membership, MembershipRole, Organization, Profile,
-    QuantityUnit, TraceabilityDetail, TraceabilityEvent, TraceabilityEventPage,
-    TraceabilityEventType,
+    Batch, BatchInput, BatchPage, BatchStatus, BatchStatusDetail, CoreError, Membership,
+    MembershipRole, Organization, Profile, QuantityUnit, TraceabilityDetail, TraceabilityEvent,
+    TraceabilityEventPage, TraceabilityEventType,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -169,6 +169,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
     )
     .unwrap();
     assert_eq!(created.batch_key, "batch-1");
+    assert_eq!(created.status, BatchStatus::Active);
     assert_eq!(created.quantity, 100);
     assert_eq!(created.unit, QuantityUnit::Kilogram);
     assert_eq!(created.location_id, location.id);
@@ -235,7 +236,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         .unwrap_err(),
         CoreError::NotFound
     );
-    let _ = update::<ApiResult<Batch>>(
+    let batch2 = update::<ApiResult<Batch>>(
         &pic,
         canister,
         owner,
@@ -247,6 +248,177 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         .unwrap(),
     )
     .unwrap();
+    assert_eq!(batch2.status, BatchStatus::Active);
+    let status_idem = key("batch-2-status-1");
+    let status_args = (
+        organization_id.clone(),
+        "batch-2".to_owned(),
+        BatchStatus::InTransit,
+        "dispatch".to_owned(),
+        vec!["status-evidence".to_owned()],
+        status_idem.clone(),
+    );
+    let status_event = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_batch_status",
+        encode_args(status_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(status_event.kind, TraceabilityEventType::BatchStatus);
+    assert!(matches!(
+        &status_event.detail,
+        TraceabilityDetail::BatchStatus(BatchStatusDetail {
+            from: BatchStatus::Active,
+            to: BatchStatus::InTransit
+        })
+    ));
+    assert_eq!(status_event.actor, owner);
+    assert_eq!(status_event.reason.as_deref(), Some("dispatch"));
+    assert_eq!(
+        query::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "get_batch",
+            encode_args((organization_id.clone(), "batch-2".to_owned())).unwrap(),
+        )
+        .unwrap()
+        .status,
+        BatchStatus::InTransit
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_batch_status",
+            encode_args(status_args.clone()).unwrap(),
+        )
+        .unwrap(),
+        status_event
+    );
+    let mut changed_status = status_args.clone();
+    changed_status.3 = "changed".to_owned();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_batch_status",
+            encode_args(changed_status).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            member,
+            "transition_batch_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-2".to_owned(),
+                BatchStatus::Delivered,
+                "denied".to_owned(),
+                Vec::<String>::new(),
+                key("batch-2-status-member"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_batch_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-2".to_owned(),
+                BatchStatus::Consumed,
+                "not allowed".to_owned(),
+                Vec::<String>::new(),
+                key("batch-2-status-invalid"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "batch status transition from in_transit to consumed is not allowed".to_owned()
+        )
+    );
+    let delivered_event = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_batch_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-2".to_owned(),
+            BatchStatus::Delivered,
+            "delivered".to_owned(),
+            vec!["delivery-evidence".to_owned()],
+            key("batch-2-status-2"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(matches!(
+        &delivered_event.detail,
+        TraceabilityDetail::BatchStatus(BatchStatusDetail {
+            from: BatchStatus::InTransit,
+            to: BatchStatus::Delivered
+        })
+    ));
+    let expired_event = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_batch_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-2".to_owned(),
+            BatchStatus::Expired,
+            "expired".to_owned(),
+            Vec::<String>::new(),
+            key("batch-2-status-3"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(matches!(
+        &expired_event.detail,
+        TraceabilityDetail::BatchStatus(BatchStatusDetail {
+            from: BatchStatus::Delivered,
+            to: BatchStatus::Expired
+        })
+    ));
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_batch_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-2".to_owned(),
+                BatchStatus::Active,
+                "terminal".to_owned(),
+                Vec::<String>::new(),
+                key("batch-2-status-terminal"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "batch status transition from expired to active is not allowed".to_owned()
+        )
+    );
 
     let custody_idem = key("custody-1");
     let custody_args = (
@@ -615,6 +787,18 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
     )
     .unwrap();
     assert_eq!(persisted, created);
+    assert_eq!(
+        query::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "get_batch",
+            encode_args((organization_id.clone(), "batch-2".to_owned())).unwrap(),
+        )
+        .unwrap()
+        .status,
+        BatchStatus::Expired
+    );
     let history_after_upgrade = query::<ApiResult<TraceabilityEventPage>>(
         &pic,
         canister,

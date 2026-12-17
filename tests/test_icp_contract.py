@@ -114,6 +114,7 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "reject_true_cost_reserve": "update",
         "reconcile_true_cost": "update",
         "create_batch": "update",
+        "transition_batch_status": "update",
         "transfer_custody": "update",
         "record_quality": "update",
         "record_certificate": "update",
