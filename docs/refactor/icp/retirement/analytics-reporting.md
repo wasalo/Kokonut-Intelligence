@@ -121,4 +121,9 @@ remain prerequisites for cutover.
 
 ## Owner decision
 
+Recorded owner scope input (17 Dec 2026): OD-04 mapping docs only in
+[reporting/export/retention disposition](../reporting-export-retention-disposition.md);
+legacy reports/exports/dashboards remain reference; no reporting parity
+migration, TTL/retention/legal-hold threshold, binary media or R2/object write.
+
 <pending: proceed / repeat-evidence / defer / stop — owner only>
