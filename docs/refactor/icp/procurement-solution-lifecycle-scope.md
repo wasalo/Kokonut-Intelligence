@@ -14,7 +14,9 @@ own focused scope/implementation PR before any port or retirement:
    (`services/analytics/procurement.py` supplier comparison): move from
    candidate-only owner-decision row to planned ICP scope; require source
    inventory, exact fields/formulas/units/currency policy, authorization,
-   replay/paging, and a synthetic fixture before any port.
+   replay/paging, and a synthetic fixture before any port. Documentation-only
+   source inventory and owner questions: [procurement/supplier comparison
+   proposal](procurement-supplier-comparison-scope-proposal.md).
 2. `scripts/check-solution-lifecycle-runtime-boundary-disposable.py`
    (`schemas/postgres/727_runtime_solution_lifecycle_read_only.sql`,
    `solution` and `solution_lifecycle_event` runtime boundary): move from
