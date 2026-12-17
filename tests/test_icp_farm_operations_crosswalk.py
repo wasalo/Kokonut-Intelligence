@@ -137,6 +137,7 @@ def test_draft_edit_use_gate_and_role_facts_match_source() -> None:
     assert "edit_farm_activity" in draft["core_support"]
     assert "Draft-only" in draft["core_support"]
     assert "submitter/reviewer separation" in draft["core_support"]
+    assert "FarmActivityDetails" in draft["core_support"]
 
     use_gate = fixture["use_gate"]
     gate_source = (ROOT / use_gate["legacy_source"]).read_text(encoding="utf-8")

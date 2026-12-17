@@ -3,6 +3,7 @@ import type {
   AuditPage,
   Batch,
   FarmActivity,
+  FarmActivityDetails,
   FarmActivityType,
   Harvest,
   InventoryEvent,
@@ -25,6 +26,7 @@ export type {
   AuditPage,
   Batch,
   FarmActivity,
+  FarmActivityDetails,
   FarmActivityType,
   Harvest,
   InventoryEvent,
@@ -193,6 +195,21 @@ export async function listFarmAudit(
   return entries;
 }
 
+export function emptyFarmActivityDetails(): FarmActivityDetails {
+  return {
+    labor_hours_hundredths: [],
+    labor_cost_hundredths: [],
+    materials_used: [],
+    notes: [],
+    duration_minutes: [],
+    activity_end_date: [],
+    farm_id: [],
+    farm_task_id: [],
+    plot_ids: [],
+    responsible_staff_ids: [],
+  };
+}
+
 export async function createFarmActivity(
   actor: KokonutCoreActor,
   organizationId: string,
@@ -203,6 +220,7 @@ export async function createFarmActivity(
   description: string,
   evidenceRefs: string[],
   idempotencyKey: string,
+  details: FarmActivityDetails = emptyFarmActivityDetails(),
 ): Promise<FarmActivity> {
   return unwrap(
     await actor.create_farm_activity(
@@ -220,6 +238,7 @@ export async function createFarmActivity(
           .filter(Boolean),
         source_record: [],
         source_version: [],
+        details,
       },
       idempotencyKey,
     ),
@@ -239,6 +258,7 @@ export async function editFarmActivity(
   organizationId: string,
   activityKey: string,
   input: FarmActivityEditFields,
+  details: FarmActivityDetails | null,
   reason: string,
   idempotencyKey: string,
 ): Promise<FarmActivity> {
@@ -252,6 +272,7 @@ export async function editFarmActivity(
       input.activityDate,
       toCandidOpt(input.description),
       input.evidenceRefs,
+      toCandidOpt(details),
       reason,
       idempotencyKey,
     ),

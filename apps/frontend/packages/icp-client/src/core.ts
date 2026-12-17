@@ -90,6 +90,7 @@ export type {
   Custody,
   Farm,
   FarmActivity,
+  FarmActivityDetails,
   FarmActivityInput,
   FarmActivityPage,
   FarmActivityStatus,
