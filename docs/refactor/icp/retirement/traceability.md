@@ -121,4 +121,10 @@ backup/restore and rollback window remain prerequisites for cutover.
 
 ## Owner decision
 
+Recorded owner scope input (16 Dec 2026):
+- OD-14 first slice selected: R6 batch lifecycle only. **Exact allowed batch
+  status transitions, human review/approval gates, actor authority and
+  terminal-state rules were not supplied; owner-input pending.** R1–R5 fields
+  and R7 secondary/consumer/reporting scope remain deferred/pending.
+
 <pending: proceed / repeat-evidence / defer / stop — owner only>

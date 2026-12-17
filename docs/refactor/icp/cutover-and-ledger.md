@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#279)
+## 1. Exact-commit evidence ledger (#249–#290)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -47,6 +47,16 @@ substituted for reviewed-head evidence.
 | #277 | Candidate acceptance port triage | `c8abd9e6871a1ab222bae12f3ee3f0f87f96eb3f` | `71c9a970293f50950f60d596c897e931ba4ad667` | `49741096195` | `49741096128` | `49741096197` |
 | #278 | Owner-run browser acceptance runbook | `711d0f35efa24f400c360b6211dcf63f5e4f8108` | `e0b64f187bbc170f312f30feca8ce9cb363c886a` | `49830612823` | `49830612594` | `49830613213` |
 | #279 | Production readiness evidence templates | `ee8e4bbe15cfc2e5aa72040efb8e49924b06dc39` | `6ddae0272255b131a91e4cfc0629cab495ff4c1e` | `49845579438` | `49845579237` | `49845579094` |
+| #281 | First owner decisions, Forms/inventory evidence | `2780f5b9dc2fc128623c9d95fa3656ff92ccd450` | `836c73a233c2dd6d677826dcdca9f5e53c531cd2` | `49878005593` | `49878005681` | `49878005822` |
+| #282 | Incremental scope proposals (OD-12/13/14) | `903ce06820e9d1aed3fcdae7490024460d0d0a66` | `ec85b26cd28d75f62585b5a53793a6bdbf1408a4` | `49879159502` | `49879159414` | `49879159619` |
+| #283 | Shared core capability authorization guard | `28576208a96425795b3b904dda25e1dc8b14dddb` | `6d2557ec8ab2145c15a0559035d5f94ad1cac0e2` | `49899658030` | `49899657944` | `49899657916` |
+| #284 | Farm role capability mapping (OD-06/G3) | `99dbe1abd096722a819cd20408e62ee1b4a91fa0` | `8e308292ecb678abfafbb3ee584f313bf3b585b4` | `49900313744` | `49900313611` | `49900313623` |
+| #285 | Flow metric family implementation (OD-03) | `663b2f59764f4384eb6017b419a0bd57354c18d8` | `d84079fade92a5b01d646846f349883e5786209b` | `49902437514` | `49902437435` | `49902437436` |
+| #286 | Farm draft edit current core fields (OD-06/G2) | `5d83ce77fae77c281bcb75c46b6b9a522d755255` | `ca59ff340be536af099c5b5ff43a009b71d8d189` | `49931197187` | `49931197369` | `49931197207` |
+| #287 | True-cost status and USD amount mapping (OD-13 T2+T3) | `345d06d1f3d94ad471f5f253e996aa4f24a9b3fa` | `8d93e14e33c4ff16c0da27ab54227a8e2cffee9a` | `49920837592` | `49920837607` | `49920837571` |
+| #288 | Workflows outbox status mapping (OD-12 W2) | `a2b5fe9f80b46647fd66a5a79f3f958c5eafbbc9` | `548dd596e7cfb74239805ae694962cebd50ddce7` | `49921019223` | `49921019157` | `49921019235` |
+| #289 | Outbox delivered_at_ns (OD-12 W1) | `f91379ed55ca1f3e6204d2632ed80cbfd196e472` | `bb51d984e29789099e234f59b37ac0cd006c8540` | `49927852766` | `49927852758` | `49927852759` |
+| #290 | Farm selected fields via FarmActivityDetails | `d0aadc646c9e5790660bd276a1f288e91333a7a4` | `e31119aff7543d001b6d91f54a0804c1d1edc3f5` | `49936493491` | `49936493604` | `49936493472` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -73,16 +83,16 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 
 | Domain | Evidence document | Current blocker themes | Owner decision |
 |---|---|---|---|
-| Farm operations | [farm-operations.md](retirement/farm-operations.md) | Legacy field/relationship/draft-edit/use-gate/role mapping owner decision (OD-06); reporting/consumer cutover; signed-in Orca pass | pending |
+| Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields implemented (G1 selected subset; extras owner-deferred), draft-edit implemented (G2 closed), role mapping recorded (G3); use-gate G4 still deferred; reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/organic handling; unit aliases owner-approved OD-07; reporting/consumer cutover; Orca pass | pending |
-| Traceability | [traceability.md](retirement/traceability.md) | Legacy status/field/chain/document/quality detail and lifecycle mapping owner decision (OD-14); reporting/consumer cutover; Orca pass | pending |
-| True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA/table field and computation mapping owner decision (OD-13); Gateway/analytics/report consumers; Orca pass | pending |
+| Traceability | [traceability.md](retirement/traceability.md) | Legacy field/chain/document/quality detail (R1–R5) and secondary/consumer (R7) owner decision (OD-14); R6 batch lifecycle selected but exact transition map still owner-input pending; reporting/consumer cutover; Orca pass | pending |
+| True cost + controls | [true-cost.md](retirement/true-cost.md) | T2+T3 status/USD mapping recorded for OD-13; T1 metadata/T4 CapitalFlow/T5 secondary/T6 reporting owner-decision pending; Gateway/analytics/report consumers; Orca pass | pending |
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical Green Paper dictionary authoritative/legacy-only keys rejected (OD-05); legacy extras owner-deferred (OD-11); legacy reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
-| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox field/worker mapping owner decision (OD-12); observability; Orca pass | pending |
+| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | W2 status mapping and W1 delivered_at_ns implemented for OD-12; scheduler/task-run fields (W4), worker identity (W5), observability (W6), providers/live decision remain pending/deferred; Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
-| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 not_ported; classification A3/B110/C1 15/C2 9; flow-family metadata confirmed (OD-03), two formula ports pending; remaining per-key metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
+| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 5 implemented, 132 not_ported; classification A5/B108/C1 15/C2 9; flow family implemented (OD-03 confirmed); remaining per-key metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
 
 Owner decision values remain restricted to **proceed / repeat-evidence / defer
 / stop**; an agent never fills them. The Metrics scope decision (full coverage)
@@ -112,6 +122,21 @@ Remaining owner inputs and decisions are consolidated in the
 | #277 | Candidate acceptance port triage | 18 non-mapped checks triaged (12 mapped-existing, 9 partially-mapped, 7 port-needed, 2 owner-decision); deletion blocked |
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
+
+### Owner-decision implementation tranche (#281–#290)
+
+| PR | Concern | Outcome / remaining dependency |
+|---:|---|---|
+| #281 | First owner decisions + Forms/inventory evidence | OD-03 flow metadata confirmed, OD-05/07/11 recorded, OD-06 selected fields/draft-edit direction; Forms G6 closed, inventory G3 closed; all domains owner-decision pending |
+| #282 | Incremental scope proposals | OD-12/13/14 candidate slices/questions recorded for owner selection |
+| #283 | Shared core capability guard | 79 identical capability checks collapsed to helper; wasm reduced 40.6 KiB to preserve 4096 KiB budget |
+| #284 | Farm role capability mapping | OD-06/G3 mapping all legacy role templates to owner/member capabilities recorded |
+| #285 | Flow metric family implementation | `governed_lead_time_days` + `rework_rate_pct` implemented with differential fixtures/tests; manifest 5 implemented keys |
+| #286 | Farm draft edit | Draft-only current core field edit with reason/replay/conflict/plot scope/audit; G2 closed |
+| #287 | True-cost T2+T3 mapping | Legacy status mapping and exact NUMERIC(12,2) USD→UsdCents policy recorded; no field/report change |
+| #288 | Workflows W2 status mapping | Legacy outbox status mapping recorded including `resolved → Discarded` with reason; task-run mapping pending |
+| #289 | Workflows W1 delivered_at_ns | Optional delivered timestamp set on Delivered, cleared on replay; tests/bindings synced |
+| #290 | Farm selected fields | Owner-confirmed integer hundredths/bounded refs fields via `FarmActivityDetails`; draft-edit allowlist extended; combined wasm ≤4096 KiB |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
