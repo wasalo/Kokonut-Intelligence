@@ -281,6 +281,7 @@ export type AuthorityLevel = { 'Observe' : null } |
   { 'Recommend' : null };
 export interface Batch {
   'location_id' : string,
+  'status' : BatchStatus,
   'name' : string,
   'unit' : QuantityUnit,
   'crop_cycle_id' : [] | [string],
@@ -314,6 +315,13 @@ export interface BatchPage {
   'scanned' : number,
   'entries' : Array<Batch>,
 }
+export type BatchStatus = { 'InTransit' : null } |
+  { 'Active' : null } |
+  { 'Delivered' : null } |
+  { 'Consumed' : null } |
+  { 'Rejected' : null } |
+  { 'Expired' : null };
+export interface BatchStatusDetail { 'to' : BatchStatus, 'from' : BatchStatus }
 export interface Budget {
   'actual' : UsdCents,
   'approved_by' : string,
@@ -1630,6 +1638,7 @@ export type TensionType = { 'Technical' : null } |
 export type TraceabilityDetail = { 'Quality' : Quality } |
   { 'Custody' : Custody } |
   { 'Shipment' : Shipment } |
+  { 'BatchStatus' : BatchStatusDetail } |
   { 'Provenance' : ProvenanceLink } |
   { 'Certificate' : Certificate };
 export interface TraceabilityEvent {
@@ -1650,6 +1659,7 @@ export interface TraceabilityEventPage {
 export type TraceabilityEventType = { 'Quality' : null } |
   { 'Custody' : null } |
   { 'Shipment' : null } |
+  { 'BatchStatus' : null } |
   { 'Provenance' : null } |
   { 'Certificate' : null };
 export interface TrueCostEntry {
@@ -2417,6 +2427,10 @@ export interface _SERVICE {
   >,
   'transfer_custody' : ActorMethod<
     [string, string, Principal, string, bigint, string, Array<string>, string],
+    ResultTraceabilityEvent
+  >,
+  'transition_batch_status' : ActorMethod<
+    [string, string, BatchStatus, string, Array<string>, string],
     ResultTraceabilityEvent
   >,
   'triage_governance_tension' : ActorMethod<

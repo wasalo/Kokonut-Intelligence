@@ -89,7 +89,10 @@ def test_primary_tables_account_for_every_legacy_column_and_core_field() -> None
         assert sorted(set(targets)) == sorted(core_fields), (
             f"{table} core fields differ: {sorted(set(targets))} vs {sorted(core_fields)}"
         )
-        assert spec["lifecycle"]["icp_status_field"] is False
+        if table == "produce_batch":
+            assert spec["lifecycle"]["icp_status_field"] is True
+        else:
+            assert spec["lifecycle"]["icp_status_field"] is False
         assert spec["lifecycle"]["note"]
 
 

@@ -214,9 +214,11 @@ submitted_by:opt principal;reviewed_by:opt principal;review_reason:opt text;crea
 type ResultHarvest=variant{Ok:Harvest;Err:CoreError};
 type HarvestPage=record{entries:vec Harvest;next_after_harvest_key:opt text;scanned:nat32};
 type ResultHarvestPage=variant{Ok:HarvestPage;Err:CoreError};
+type BatchStatus=variant{Active;InTransit;Delivered;Consumed;Rejected;Expired};
+type BatchStatusDetail=record{from:BatchStatus;to:BatchStatus};
 type Batch=record{
 organization_id:text;batch_key:text;name:text;location_id:text;plot_id:opt text;crop_cycle_id:opt text;
-harvest_key:opt text;quantity:nat64;unit:QuantityUnit;harvest_date:text;source_record:opt text;
+harvest_key:opt text;quantity:nat64;unit:QuantityUnit;harvest_date:text;status:BatchStatus;source_record:opt text;
 source_version:opt nat32;created_by:principal;created_at_ns:nat64;
 };
 type BatchInput=record{
@@ -231,8 +233,8 @@ type Quality=record{quality_key:text;inspection_point:text;passed:bool;grade:opt
 type Certificate=record{certificate_key:text;name:text;issuing_body:text;certificate_number:opt text;issued_date:text;expiry_date:opt text;evidence_refs:vec text;created_by:principal};
 type Shipment=record{shipment_key:text;destination:text;quantity:nat64;unit:QuantityUnit;shipped_at_ns:nat64;received_at_ns:opt nat64;evidence_refs:vec text};
 type ProvenanceLink=record{provenance_key:text;linked_batch_key:text;relationship:text;reason:opt text;evidence_refs:vec text};
-type TraceabilityDetail=variant{Custody:Custody;Quality:Quality;Certificate:Certificate;Shipment:Shipment;Provenance:ProvenanceLink};
-type TraceabilityEventType=variant{Custody;Quality;Certificate;Shipment;Provenance};
+type TraceabilityDetail=variant{Custody:Custody;Quality:Quality;Certificate:Certificate;Shipment:Shipment;Provenance:ProvenanceLink;BatchStatus:BatchStatusDetail};
+type TraceabilityEventType=variant{Custody;Quality;Certificate;Shipment;Provenance;BatchStatus};
 type TraceabilityEvent=record{event_key:text;batch_key:text;kind:TraceabilityEventType;actor:principal;reason:opt text;evidence_refs:vec text;occurred_at_ns:nat64;detail:TraceabilityDetail};
 type ResultTraceabilityEvent=variant{Ok:TraceabilityEvent;Err:CoreError};
 type TraceabilityEventPage=record{entries:vec TraceabilityEvent;next_after_event_key:opt text;scanned:nat32};
@@ -1177,6 +1179,7 @@ approve_true_cost_reserve:(text,text,text,text)->(ResultReserve);
 reject_true_cost_reserve:(text,text,text,text)->(ResultReserve);
 reconcile_true_cost:(ReconciliationInput,text)->(ResultReconciliation);
 create_batch:(BatchInput,text)->(ResultBatch);
+transition_batch_status:(text,text,BatchStatus,text,vec text,text)->(ResultTraceabilityEvent);
 transfer_custody:(text,text,principal,text,nat64,text,vec text,text)->(ResultTraceabilityEvent);
 record_quality:(text,text,text,bool,opt text,opt text,vec text,text)->(ResultTraceabilityEvent);
 record_certificate:(text,text,text,text,text,opt text,text,opt text,vec text,text)->(ResultTraceabilityEvent);

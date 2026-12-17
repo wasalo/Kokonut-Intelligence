@@ -91,9 +91,9 @@
           "note": "No ICP Batch organic flag; owner decision required."
         },
         "status": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Legacy produce_batch status lifecycle has no ICP Batch status; lifecycle gap G2 requires owner decision."
+          "icp": "status",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R6 17 Dec 2026: BatchStatus closed enum (Active/InTransit/Delivered/Consumed/Rejected/Expired) stored on Batch, default Active; transitions append BatchStatus traceability events."
         },
         "expiry_date": {
           "icp": null,
@@ -164,9 +164,17 @@
         }
       },
       "lifecycle": {
-        "legacy_statuses": null,
-        "icp_status_field": false,
-        "note": "Legacy produce_batch status lifecycle active/in_transit/delivered/consumed/rejected/expired has no core Batch status field; core batches are created with event history rather than status transitions."
+        "legacy_statuses": [
+          "active",
+          "in_transit",
+          "delivered",
+          "consumed",
+          "rejected",
+          "expired"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "BatchStatus (Active, InTransit, Delivered, Consumed, Rejected, Expired)",
+        "note": "Owner OD-14 R6 linear owner lifecycle implemented for produce_batch only; other traceability record statuses remain deferred."
       }
     },
     "chain_of_custody": {
@@ -804,7 +812,8 @@
       "Quality",
       "Certificate",
       "Shipment",
-      "Provenance"
+      "Provenance",
+      "BatchStatus"
     ],
     "legacy_batch_statuses": [
       "active",
@@ -848,7 +857,7 @@
   },
   "boundary_notes": [
     "Core traceability detail records (Batch/Custody/Quality/Certificate/Shipment/ProvenanceLink) carry stable keys, bounded strings/evidence refs, closed QuantityUnit and typed event details; legacy tables carry UUIDs, actor names/types, GPS/temperature/chain/document fields, free-form statuses, notes/metadata/source_raw and JSONB evidence_urls.",
-    "Core traceability events are append-only and have no review/status lifecycle; legacy batch/custody/quality/certificate/provenance status transitions and review states have no direct core representation.",
+    "Core traceability events are append-only; batch status uses append-only BatchStatus events with owner lifecycle, while custody/quality/certificate/provenance have no review/status lifecycle.",
     "Core has no table/record for legacy certification_type, quality_grade or food_safety_record; no new reference/food-safety model is invented here.",
     "Core has no public traceability projection; legacy views v_batch_provenance, v_certification_status and v_cold_chain_log are reporting/export/analytics scope (G4).",
     "Chain metadata (chain_verified/onchain_tx_hash/onchain_schema_uid/onchain_tx_hash) is not stored in core traceability records; no chain call or transaction hash is invented.",
@@ -858,6 +867,7 @@
     "OD-14 Traceability field mapping: UUID-to-key, actor names/types vs Principal, quantity/unit closed vocabulary, origin GPS/farm/organic/grade/expiry/notes/metadata/source lineage, quality scores/corrective action, certificate type/scope/verification/chain/document fields and provenance actor/GPS/data/immutable fields.",
     "OD-14 Traceability lifecycle: legacy batch/custody/quality/certificate/provenance status and review transitions require owner decision for append-only event representation or explicit deferral.",
     "OD-14 Traceability secondary records: certification_type, quality_grade, food_safety_record and legacy views/analytics/certificate/export consumers require owner scope/defer/retirement and reporting disposition.",
-    "OD-14 Permissions/consumer cutover: legacy Gateway traceability route scopes/operator roles and workflow spec transitions require mapping to ICP owner/member capabilities and consumer cutover."
+    "OD-14 Permissions/consumer cutover: legacy Gateway traceability route scopes/operator roles and workflow spec transitions require mapping to ICP owner/member capabilities and consumer cutover.",
+    "OD-14 R6 decision 17 Dec 2026: append-only linear owner batch lifecycle contract recorded (BatchStatus + BatchStatus TraceabilityEvent detail; exact transitions/terminal states; owner ManageRegistry writer; reason required; no extra independent review gate); R1-R5/R7 deferred."
   ]
 }

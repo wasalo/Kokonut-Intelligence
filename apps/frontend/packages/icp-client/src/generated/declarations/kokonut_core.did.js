@@ -114,6 +114,7 @@ export const idlFactory = ({ IDL }) => {
     'Quality' : IDL.Null,
     'Custody' : IDL.Null,
     'Shipment' : IDL.Null,
+    'BatchStatus' : IDL.Null,
     'Provenance' : IDL.Null,
     'Certificate' : IDL.Null,
   });
@@ -154,6 +155,18 @@ export const idlFactory = ({ IDL }) => {
     'quantity' : IDL.Nat64,
     'shipment_key' : IDL.Text,
   });
+  const BatchStatus = IDL.Variant({
+    'InTransit' : IDL.Null,
+    'Active' : IDL.Null,
+    'Delivered' : IDL.Null,
+    'Consumed' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Expired' : IDL.Null,
+  });
+  const BatchStatusDetail = IDL.Record({
+    'to' : BatchStatus,
+    'from' : BatchStatus,
+  });
   const ProvenanceLink = IDL.Record({
     'evidence_refs' : IDL.Vec(IDL.Text),
     'relationship' : IDL.Text,
@@ -175,6 +188,7 @@ export const idlFactory = ({ IDL }) => {
     'Quality' : Quality,
     'Custody' : Custody,
     'Shipment' : Shipment,
+    'BatchStatus' : BatchStatusDetail,
     'Provenance' : ProvenanceLink,
     'Certificate' : Certificate,
   });
@@ -551,6 +565,7 @@ export const idlFactory = ({ IDL }) => {
   });
   const Batch = IDL.Record({
     'location_id' : IDL.Text,
+    'status' : BatchStatus,
     'name' : IDL.Text,
     'unit' : QuantityUnit,
     'crop_cycle_id' : IDL.Opt(IDL.Text),
@@ -2851,6 +2866,18 @@ export const idlFactory = ({ IDL }) => {
           IDL.Principal,
           IDL.Text,
           IDL.Nat64,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
+        [],
+      ),
+    'transition_batch_status' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          BatchStatus,
           IDL.Text,
           IDL.Vec(IDL.Text),
           IDL.Text,
