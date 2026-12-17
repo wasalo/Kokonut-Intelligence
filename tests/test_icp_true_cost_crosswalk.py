@@ -117,7 +117,10 @@ def test_status_and_vocabulary_snapshots_match_source() -> None:
     assert vocab["core_ledger_entry_status"] == _rust_enum_variants("LedgerEntryStatus")
     assert vocab["core_cost_categories"] == _rust_enum_variants("CostCategory")
     assert vocab["core_valuation_methods"] == _rust_enum_variants("ValuationMethod")
+    assert vocab["core_capital_flow_types"] == _rust_enum_variants("CapitalFlowType")
     schema_text = SCHEMA.read_text(encoding="utf-8")
+    for value in vocab["core_capital_flow_types"]:
+        assert f"'{value.lower()}'" in schema_text, f"legacy flow_type value missing from schema: {value}"
     for key in (
         "legacy_ledger_statuses",
         "legacy_social_valuation_methods",

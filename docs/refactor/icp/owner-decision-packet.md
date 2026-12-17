@@ -317,9 +317,9 @@ pending**. Blocking gap registers remain in each linked document.
 - **Status:** owner decisions recorded 17 Dec 2026 — T2+T3 recorded in
   [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md);
   T1 bounded three-field subset (`cost_subcategory`, `affected_population`,
-  `uncertainty_level`) and T4 proposed `CapitalFlow` fields selected for
-  separate storage-layout PRs; T5 all five secondary tables scoped for later
-  focused proposals; T6 documentation-only disposition recorded in
+  `uncertainty_level`) and T4 `CapitalFlow` fields implemented in separate
+  storage-layout PRs; T5 all five secondary tables scoped for later focused
+  proposals; T6 documentation-only disposition recorded in
   [true-cost T5/T6 dispositions](true-cost-t5-t6-disposition.md).
 - **Affected domain:** True cost + controls (and reporting/analytics consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/true_cost_crosswalk.json` accounts
@@ -327,20 +327,24 @@ pending**. Blocking gap registers remain in each linked document.
   `hidden_cost_observation`, `natural_capital_valuation`,
   `social_impact_valuation` and `capital_flow_observation`, plus secondary
   worker-safety, living-wage, LCA, GRI and materiality tables and public views.
-- **Observed gaps:** UUID-to-key, date-to-period/nanoseconds, NUMERIC/float-to-
-  `UsdCents` scale/rounding, legacy `capital_type`/`impact_category` vs
-  `CostCategory`, social valuation methods absent from core, source
-  system/id/raw/evidence mapping, `uncertainty_level`, notes/metadata,
-  `updated_by`, and review lifecycle/reason/reviewer fields remain owner
-  decisions. Worker safety, living wage, LCA, GRI and materiality have no core
-  true-cost ledger record. `capital_flow_observation` lacks core location/date/
-  flow-type/status/source/timestamps/creator fields, while core `approved_by`
-  has no legacy field. Legacy statement uses verified/published sums with
-  float/rounding and extra report fields; core uses checked cents and includes
-  verified/published ledger entries.
-- **Needed input:** decide field/vocabulary/lifecycle mappings, scope/deferral
-  for unmapped tables, statement/report/view parity and rounding/scale rules;
-  no new table, formula, conversion or report parity is invented here.
+- **Observed gaps:** T1 fields (`cost_subcategory`, `affected_population`,
+  `uncertainty_level`) and T4 fields (`location_id`, `flow_type`, `status`,
+  `source_record`, `created_by`, `created_at_ns`) are implemented; UUID-to-key,
+  date-to-period/nanoseconds, NUMERIC/float-to-`UsdCents` scale/rounding,
+  legacy `capital_type`/`impact_category` vs `CostCategory`, social valuation
+  methods absent from core, source system/id/raw/evidence lineage mapping
+  (including mapping legacy `source_system`/`source_id` into `source_record`),
+  `observation_date`, `updated_at`, `updated_by`, notes/metadata and review
+  lifecycle/reason/reviewer fields remain owner decisions. Worker safety,
+  living wage, LCA, GRI and materiality have no core true-cost ledger record
+  (T5 scoped later). Core `approved_by` has no legacy field. Legacy statement
+  uses verified/published sums with float/rounding and extra report fields;
+  core uses checked cents and includes verified/published ledger entries
+  (T6 docs-only).
+- **Needed input:** decide remaining field/vocabulary/lifecycle mappings,
+  T5 secondary-table field/lifecycle/formula proposals, and T6 statement/
+  report/view parity and rounding/scale rules; no new table, formula,
+  conversion or report parity is invented here.
 - **References:** [true-cost.md](retirement/true-cost.md) G1/G3,
   `tests/fixtures/icp/true_cost_crosswalk.json`,
   `tests/test_icp_true_cost_crosswalk.py`.

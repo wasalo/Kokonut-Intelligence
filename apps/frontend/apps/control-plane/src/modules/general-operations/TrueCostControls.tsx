@@ -163,6 +163,9 @@ export function TrueCostControls({
           amount: positiveCents(flowAmount),
           reason: flowReason.trim(),
           evidence_refs: evidenceRefs(flowEvidence),
+          location_id: [],
+          flow_type: [],
+          source_record: [],
         },
         `true-cost-flow-${crypto.randomUUID()}`,
       );

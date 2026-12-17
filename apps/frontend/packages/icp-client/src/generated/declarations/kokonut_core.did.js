@@ -1800,22 +1800,37 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Reconciliation,
     'Err' : CoreError,
   });
+  const CapitalFlowType = IDL.Variant({
+    'Regeneration' : IDL.Null,
+    'Investment' : IDL.Null,
+    'Depletion' : IDL.Null,
+    'Transfer' : IDL.Null,
+  });
   const CapitalFlowInput = IDL.Record({
     'to' : IDL.Text,
+    'location_id' : IDL.Opt(IDL.Text),
     'evidence_refs' : IDL.Vec(IDL.Text),
     'from' : IDL.Text,
     'flow_key' : IDL.Text,
     'organization_id' : IDL.Text,
+    'flow_type' : IDL.Opt(CapitalFlowType),
     'amount' : IDL.Int64,
+    'source_record' : IDL.Opt(IDL.Text),
     'reason' : IDL.Text,
   });
   const CapitalFlow = IDL.Record({
     'to' : IDL.Text,
+    'location_id' : IDL.Opt(IDL.Text),
+    'status' : LedgerEntryStatus,
     'evidence_refs' : IDL.Vec(IDL.Text),
     'from' : IDL.Text,
     'approved_by' : IDL.Text,
+    'created_by' : IDL.Text,
     'flow_key' : IDL.Text,
+    'created_at_ns' : IDL.Nat64,
+    'flow_type' : CapitalFlowType,
     'amount' : UsdCents,
+    'source_record' : IDL.Opt(IDL.Text),
     'reason' : IDL.Text,
   });
   const ResultCapitalFlow = IDL.Variant({

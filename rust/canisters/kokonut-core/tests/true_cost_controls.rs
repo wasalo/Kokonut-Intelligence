@@ -2,10 +2,10 @@
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
-    Budget, BudgetInput, CapitalFlow, CapitalFlowInput, CoreError, CostAllocation,
-    CostAllocationInput, CostCategory, LedgerEntryKind, Membership, MembershipRole, Organization,
-    Profile, Reconciliation, ReconciliationInput, Reserve, ReserveInput, ReserveStatus,
-    TrueCostEntry, TrueCostEntryInput, ValuationMethod,
+    Budget, BudgetInput, CapitalFlow, CapitalFlowInput, CapitalFlowType, CoreError, CostAllocation,
+    CostAllocationInput, CostCategory, LedgerEntryKind, LedgerEntryStatus, Membership,
+    MembershipRole, Organization, Profile, Reconciliation, ReconciliationInput, Reserve,
+    ReserveInput, ReserveStatus, TrueCostEntry, TrueCostEntryInput, ValuationMethod,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -284,6 +284,9 @@ fn true_cost_allocation_budget_flow_reserve_reconciliation_replay_independent_up
         amount: 100,
         reason: "reinvest".into(),
         evidence_refs: vec!["flow-evidence".into()],
+        location_id: Some(location.id.clone()),
+        flow_type: Some(CapitalFlowType::Investment),
+        source_record: Some("flow-source".into()),
     };
     let flow = update::<ApiResult<CapitalFlow>>(
         &pic,
@@ -294,15 +297,86 @@ fn true_cost_allocation_budget_flow_reserve_reconciliation_replay_independent_up
     )
     .unwrap();
     assert_eq!(flow.amount.0, 100);
+    assert_eq!(flow.location_id.as_deref(), Some(location.id.as_str()));
+    assert_eq!(flow.flow_type, CapitalFlowType::Investment);
+    assert_eq!(flow.status, LedgerEntryStatus::Draft);
+    assert_eq!(flow.source_record.as_deref(), Some("flow-source"));
+    assert_eq!(flow.created_by, reviewer.to_text());
+    assert_eq!(flow.approved_by, reviewer.to_text());
     let flow_replay = update::<ApiResult<CapitalFlow>>(
         &pic,
         canister,
         reviewer,
         "record_capital_flow",
-        encode_args((flow_input, key("flow"))).unwrap(),
+        encode_args((flow_input.clone(), key("flow"))).unwrap(),
     )
     .unwrap();
     assert_eq!(flow_replay, flow);
+    let mut flow_conflict = flow_input.clone();
+    flow_conflict.flow_type = Some(CapitalFlowType::Regeneration);
+    assert_eq!(
+        update::<ApiResult<CapitalFlow>>(
+            &pic,
+            canister,
+            reviewer,
+            "record_capital_flow",
+            encode_args((flow_conflict, key("flow"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let default_flow_input = CapitalFlowInput {
+        organization_id: organization_id.clone(),
+        flow_key: "flow-default".into(),
+        from: "produced".into(),
+        to: "human".into(),
+        amount: 50,
+        reason: "transfer".into(),
+        evidence_refs: vec!["flow-default-evidence".into()],
+        location_id: None,
+        flow_type: None,
+        source_record: None,
+    };
+    let default_flow = update::<ApiResult<CapitalFlow>>(
+        &pic,
+        canister,
+        reviewer,
+        "record_capital_flow",
+        encode_args((default_flow_input, key("flow-default"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(default_flow.flow_type, CapitalFlowType::Transfer);
+    assert_eq!(default_flow.status, LedgerEntryStatus::Draft);
+    assert_eq!(default_flow.location_id, None);
+    assert_eq!(default_flow.source_record, None);
+    let mut bad_location = flow_input.clone();
+    bad_location.flow_key = "flow-bad-location".into();
+    bad_location.location_id = Some("missing-location".into());
+    assert_eq!(
+        update::<ApiResult<CapitalFlow>>(
+            &pic,
+            canister,
+            reviewer,
+            "record_capital_flow",
+            encode_args((bad_location, key("flow-bad-location"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let mut bad_source = flow_input;
+    bad_source.flow_key = "flow-bad-source".into();
+    bad_source.source_record = Some(" ".into());
+    assert!(matches!(
+        update::<ApiResult<CapitalFlow>>(
+            &pic,
+            canister,
+            reviewer,
+            "record_capital_flow",
+            encode_args((bad_source, key("flow-bad-source"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
     let reserve_input = ReserveInput {
         organization_id: organization_id.clone(),
         reserve_key: "reserve-1".into(),
