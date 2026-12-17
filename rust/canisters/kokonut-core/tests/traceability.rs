@@ -496,6 +496,9 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         "storage".to_owned(),
         30u64,
         "custody transfer".to_owned(),
+        Some("refrigerated truck".to_owned()),
+        Some("TRK-9".to_owned()),
+        Some("custody notes".to_owned()),
         vec!["custody-evidence".to_owned()],
         custody_idem.clone(),
     );
@@ -509,7 +512,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
     .unwrap();
     assert_eq!(custody.kind, TraceabilityEventType::Custody);
     assert!(
-        matches!(&custody.detail,TraceabilityDetail::Custody(detail) if detail.from==owner && detail.to==member && detail.quantity==30 && detail.to_location=="storage")
+        matches!(&custody.detail,TraceabilityDetail::Custody(detail) if detail.from==owner && detail.to==member && detail.quantity==30 && detail.to_location=="storage" && detail.transfer_method.as_deref()==Some("refrigerated truck") && detail.vehicle_id.as_deref()==Some("TRK-9") && detail.notes.as_deref()==Some("custody notes"))
     );
     assert_eq!(custody.reason.as_deref(), Some("custody transfer"));
     let custody_replay = update::<ApiResult<TraceabilityEvent>>(
@@ -546,12 +549,87 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
             "x".to_owned(),
             101u64,
             "too much".to_owned(),
+            None::<String>,
+            None::<String>,
+            None::<String>,
             Vec::<String>::new(),
             key("custody-too-much")
         ))
         .unwrap()
     )
     .is_err());
+    assert!(matches!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transfer_custody",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                member,
+                "storage".to_owned(),
+                10u64,
+                "invalid method".to_owned(),
+                Some("x".repeat(101)),
+                None::<String>,
+                None::<String>,
+                Vec::<String>::new(),
+                key("custody-bad-method")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    assert!(matches!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transfer_custody",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                member,
+                "storage".to_owned(),
+                10u64,
+                "invalid vehicle".to_owned(),
+                None::<String>,
+                Some("v".repeat(101)),
+                None::<String>,
+                Vec::<String>::new(),
+                key("custody-bad-vehicle")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    assert!(matches!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transfer_custody",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                member,
+                "storage".to_owned(),
+                10u64,
+                "invalid notes".to_owned(),
+                None::<String>,
+                None::<String>,
+                Some(" ".to_owned()),
+                Vec::<String>::new(),
+                key("custody-bad-notes")
+            ))
+            .unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
 
     let quality_idem = key("quality-1");
     let quality_args = (
