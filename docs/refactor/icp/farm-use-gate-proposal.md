@@ -1,10 +1,11 @@
 # Field Collector farm activity use-gate proposal (OD-06/G4)
 
-**Status:** documentation-only proposal requested by owner 17 Dec 2026.
-**No code, schema, consent or use-gate semantics are implemented; Farm
-operations remains evidence-collection / owner decision pending.**
-`outputs`/reported metrics, `updated_by`/`submitted_at` and other unlisted
-legacy fields remain deferred.
+**Status:** owner disposition recorded 17 Dec 2026 — **Option 1: keep Field
+Collector/import-layer owner scope**. No core schema, use-gate fields,
+predicate, consent semantics or code are added; Farm operations remains
+evidence-collection / owner decision pending for other gaps. `outputs`/reported
+metrics, `updated_by`/`submitted_at` and other unlisted legacy fields remain
+deferred.
 
 ## Legacy source facts
 
@@ -27,22 +28,23 @@ location_id)`:
   eligibility is fail-closed while canonical records remain available to
   authorized private operator review/retention paths.
 
-## Decision requested
+## Decision recorded (17 Dec 2026)
 
-Choose one disposition before implementation:
+**Owner selected Option 1 — keep Field Collector/import-layer owner scope:**
 
-1. **Keep Field Collector/import-layer owner scope (recommended default if no
-   core model selected):** do not add `source_raw`/use-gate fields or predicate
-   to core `FarmActivity`; keep intake/eligibility in legacy Field Collector
-   and `kokonut_import`, with core retaining bounded source_record/evidence
-   refs only. Document consumer cutover/rollback prerequisites.
-2. **Model a bounded core gate:** owner specifies exact fields (for example
-   source_form_id/form_version, collection ref, eligibility state/reason),
-   who computes it, how consent/participant linkage is represented without
-   private data, and which read/use/export paths enforce it; requires bounded
-   representation, fail-closed tests, human review/consent rules and no raw
-   JSON.
-3. **Defer:** record no decision and leave gate open.
+- Do not add `source_raw`, use-gate fields, eligibility state/reason or the
+  legacy predicate to core `FarmActivity`.
+- Intake, Field Collector promotion and use-gate/consent eligibility remain in
+  legacy Field Collector and `kokonut_import`; core retains bounded
+  `source_record`/`source_version`/`evidence_refs` only.
+- `outputs`/reported metrics, `updated_by`/`submitted_at` and other unlisted
+  legacy fields remain deferred/unmodeled.
+- Consumer cutover prerequisite: before any legacy `/field/records` or intake
+  route retirement, the owner must record cutover/rollback prerequisites for
+  Field Collector/import-layer scope, including how eligible-use enforcement
+  stays on the legacy/import path and how authorized private operator
+  review/retention paths continue; no legacy route, hook, dashboard, predicate
+  or table is deleted by this decision.
 
-No option is selected by this proposal; no consent/privacy semantics or
-retention policy are invented.
+Options 2 (bounded core gate) and 3 (defer) were not selected; no consent,
+privacy or retention semantics are invented.

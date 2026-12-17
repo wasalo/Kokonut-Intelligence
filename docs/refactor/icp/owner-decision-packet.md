@@ -32,7 +32,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 | Domain | Evidence document | Current blocker themes | Owner decision |
 |---|---|---|---|
-| Farm operations | [farm-operations.md](retirement/farm-operations.md) | Legacy relationships/consent/use-gate/draft-edit/reporting gaps; consumer cutover; signed-in Orca pass | pending |
+| Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields/draft-edit/role mapping implemented; Field Collector use-gate kept import owner scope (G4 closed); remaining deferred extras, reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
 | Traceability | [traceability.md](retirement/traceability.md) | Legacy status/field/chain/document/quality detail gaps; reporting/consumer cutover; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | Legacy valuation/observation/LCA fields; Gateway/analytics/report consumers; Orca pass | pending |
@@ -148,10 +148,11 @@ pending**. Blocking gap registers remain in each linked document.
   conversion, bounded `materials_used` text entries, `notes`,
   `duration_minutes`, `activity_end_date`, `farm_id`, `farm_task_id`,
   `plot_ids`, `responsible_staff_ids`; 32-item/120-byte/4096-byte bounds);
-  defer outputs/reported metrics, `source_raw`/use-gate and other unlisted
-  legacy fields; owner disposition 17 Dec 2026: prepare separate
-  documentation-only Field Collector use-gate proposal
-  ([farm-use-gate-proposal.md](farm-use-gate-proposal.md)); other deferred
+  defer outputs/reported metrics, `source_raw` and other unlisted legacy
+  fields; owner disposition 17 Dec 2026: Field Collector use-gate disposition
+  recorded as Option 1 — keep Field Collector/import-layer owner scope, no
+  core gate fields/predicate, consumer cutover/rollback prerequisites in
+  [farm-use-gate-proposal.md](farm-use-gate-proposal.md); other deferred
   extras remain unmodeled.
 - **Affected domain:** Farm operations.
 - **Observed crosswalk:** `tests/fixtures/icp/farm_operations_crosswalk.json`
@@ -163,10 +164,10 @@ pending**. Blocking gap registers remain in each linked document.
   `farm_task_id`, multi-plot links, responsible staff, outputs/reported
   metrics, labor/material/cost/duration/end-date, notes/evidence hashes,
   `source_raw`, `updated_by`, `submitted_at`) belong in ICP core records;
-  whether an edit-draft method/event is added or deferred; how
-  consent/use-gate eligibility is represented or kept Field Collector/import
-  scope; and how per-operator role scopes/Gateway route/workflow consumers map
-  to ICP owner/member capabilities or explicit cutover decisions. Do not invent
+  whether an edit-draft method/event is added or deferred; use-gate/consent
+  eligibility is resolved to Field Collector/import-layer owner scope; and how
+  per-operator role scopes/Gateway route/workflow consumers map to ICP
+  owner/member capabilities or explicit cutover decisions. Do not invent
   consent, workflow or relationship semantics.
 - **References:** [farm-operations.md](retirement/farm-operations.md) G1–G4,
   `tests/fixtures/icp/farm_operations_crosswalk.json`,
@@ -389,7 +390,7 @@ without an agent filling them:
 | OD-03 | Flow-family metadata confirmed and implemented (`first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`); remaining 132 keys left pending; no next family in this batch | 16-17 Dec 2026 | [flow family metadata](metric-flow-family-metadata.md) |
 | OD-04 | Mapping docs only; legacy reports/exports/dashboards reference; no reporting parity, TTL/retention/legal-hold threshold, binary media or R2/object write | 17 Dec 2026 | [reporting/export/retention disposition](reporting-export-retention-disposition.md) |
 | OD-05 | Keep Green Paper canonical dictionary/order; reject legacy-only `material`/`health` for Forms import; no alias mapping | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_dictionary_parity.json` |
-| OD-06 | Roles mapped, draft-edit and selected fields implemented; prepare field-collector use-gate proposal; other deferred extras remain unmodeled | 16-17 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), [farm use-gate proposal](farm-use-gate-proposal.md) |
+| OD-06 | Roles mapped, draft-edit and selected fields implemented; field-collector use-gate kept Field Collector/import owner scope (Option 1, no core gate/predicate); other deferred extras remain unmodeled | 16-17 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), [farm use-gate disposition](farm-use-gate-proposal.md) |
 | OD-07 | Exact aliases only, no conversion; unknown units reject for owner review; `loss_unit` same mapping | 16 Dec 2026 | [inventory-harvest.md](retirement/inventory-harvest.md), `tests/fixtures/icp/inventory_unit_mapping.json` |
 | OD-08 | Prepare live-provider proposal; no live integration/credentials/network effects until owner approval; sandbox-only remains | 17 Dec 2026 | [live-provider proposal](live-provider-proposal.md) |
 | OD-09 | Include both procurement/supplier comparison and solution lifecycle in ICP scope; separate focused scope/implementation PRs required; no retirement/deletion | 17 Dec 2026 | [procurement/solution scope](procurement-solution-lifecycle-scope.md) |
