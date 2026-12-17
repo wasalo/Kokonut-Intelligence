@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#302)
+## 1. Exact-commit evidence ledger (#249–#304)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -67,6 +67,8 @@ substituted for reviewed-head evidence.
 | #300 | True-cost T5 secondary-table proposals | `3a240f8782d38d3a424e961c2f5e88d396a7591d` | `7462ab70b531cfcbce5aa98542eb6464852644d7` | `50100359266` | `50100359390` | `50100358798` |
 | #301 | Procurement/supplier comparison scope proposal | `dc5bcba46aafbb837399cba7f7e951f0209d5948` | `40c935f84218fba1de47d1c8d5b797874fb56c2b` | `50100870886` | `50100871313` | `50100871179` |
 | #302 | Solution lifecycle scope proposal | `809a9ba1ef5463f19fec7914b25ca41b8254f791` | `d3a9e9ee4b2b718ad434dfa1da0738cd5e00c577` | `50101181778` | `50101181826` | `50101181747` |
+| #303 | Ledger refresh through #302 | `5cd942bdeb3cca6be7ac0d75b9b025e9d528b6b8` | `0a667e7d920fd23428bc8dedb208e6eab04b14f8` | `50106878115` | `50106878102` | `50106877679` |
+| #304 | Traceability R2 custody fields (OD-14) | `22f24b831f55966ace310486ff31510552ec5b0b` | `134182b299884bafe04d4adbf654f5f6b49cda0d` | `50119933217` | `50119933033` | `50119933109` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -95,7 +97,7 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 |---|---|---|---|
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields implemented (G1 selected subset; extras owner-deferred), draft-edit implemented (G2 closed), role mapping recorded (G3), Field Collector use-gate kept Field Collector/import owner scope (G4 closed); reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/organic handling; unit aliases owner-approved OD-07; reporting/consumer cutover; Orca pass | pending |
-| Traceability | [traceability.md](retirement/traceability.md) | OD-14 R6 batch lifecycle implemented (`BatchStatus`, owner-only `transition_batch_status`, append-only `BatchStatus` events, exact transitions/terminal states); R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) implemented; legacy field/chain/document/quality detail (R2–R5) and secondary/consumer (R7) owner decision pending; reporting/consumer cutover; Orca pass | pending |
+| Traceability | [traceability.md](retirement/traceability.md) | OD-14 R6 batch lifecycle implemented (`BatchStatus`, owner-only `transition_batch_status`, append-only `BatchStatus` events, exact transitions/terminal states); R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) and R2 bounded custody fields (`transfer_method`, `vehicle_id`, `notes`) implemented; legacy field/chain/document/quality detail (R3–R5) and secondary/consumer (R7) owner decision pending; reporting/consumer cutover; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | OD-13 T2+T3 status/USD mapping, T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 `CapitalFlow` fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 documentation-only proposals prepared for all five secondary tables; T6 reporting owner-decision pending; Gateway/analytics/report consumers; Orca pass | pending |
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical Green Paper dictionary authoritative/legacy-only keys rejected (OD-05); legacy extras owner-deferred (OD-11); legacy reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
@@ -133,7 +135,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#302)
+### Owner-decision implementation tranche (#281–#304)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -157,6 +159,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #300 | True-cost T5 proposals | Documentation-only source inventory, legacy formula facts and owner questions for all five secondary true-cost tables; no schema/formula/port |
 | #301 | Procurement/supplier comparison proposal | Documentation-only source inventory, legacy formula facts and owner questions for procurement/supplier comparison; no port/deletion |
 | #302 | Solution lifecycle proposal | Documentation-only source inventory, runtime read-only boundary facts and owner questions for solution lifecycle; no port/deletion |
+| #303 | Ledger refresh through #302 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #297–#302; no evidence repointed |
+| #304 | Traceability R2 custody fields | Optional bounded `transfer_method`/`vehicle_id` (100 bytes) and `notes` (4096 bytes) on `Custody`/`transfer_custody` with validation/replay/upgrade tests; manifest-equivalent wasm 4095.6 KiB (0.4 KiB headroom); R3–R5/R7 pending |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
