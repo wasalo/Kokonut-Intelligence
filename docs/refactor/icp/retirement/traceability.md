@@ -38,16 +38,16 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Field and record shape | partial | Core `Batch`, `Custody`, `Quality`, `Certificate`, `Shipment`, `ProvenanceLink`, and `TraceabilityEvent` records cover batch key/name/location/plot/crop cycle/harvest reference/quantity/unit/harvest date/source; events cover custody/quality/certificate/shipment/provenance with evidence refs; `traceability.rs`; field crosswalk in `tests/fixtures/icp/traceability_crosswalk.json` | G1: legacy batch fields (`crop_name`, variety, organic, expiry, notes, origin coordinates/farm, metadata, source system/id), custody fields (actor names/types/ids, sequence, received date, transfer method, vehicle, GPS, temperature, status, rejection reason, notes), quality score/metrics/corrective action, certificate scope/verification/chain/document fields, provenance actor/GPS/data/chain/status fields are crosswalked field by field; remaining dispositions require owner decision OD-14 |
+| Field and record shape | partial | Core `Batch`, `Custody`, `Quality`, `Certificate`, `Shipment`, `ProvenanceLink`, and `TraceabilityEvent` records cover batch key/name/location/plot/crop cycle/harvest reference/quantity/unit/harvest date/source, plus owner-selected R1 optional batch fields (`crop_name` max 200 bytes, `variety` max 200 bytes, `organic` optional bool, `expiry_date` YYYY-MM-DD, `notes` max 4096 bytes); events cover custody/quality/certificate/shipment/provenance with evidence refs; `traceability.rs`; field crosswalk in `tests/fixtures/icp/traceability_crosswalk.json` | G1: R1 batch fields implemented; legacy batch origin coordinates/farm, grade, metadata, source system/id, updated_at/updated_by, custody fields (actor names/types/ids, sequence, received date, transfer method, vehicle, GPS, temperature, status, rejection reason, notes), quality score/metrics/corrective action, certificate scope/verification/chain/document fields, provenance actor/GPS/data/chain/status fields remain crosswalked field by field; remaining dispositions require owner decision OD-14 |
 | Lifecycle transitions | partial | Core batch lifecycle implemented: closed `BatchStatus` on `Batch` (default Active), owner-only `transition_batch_status` with exact linear transitions/terminal states, required reason/evidence, append-only `BatchStatus` `TraceabilityEvent` detail and replay/conflict/upgrade tests; other traceability events remain append-only with no status lifecycle; tests cover custody quantity bound, certificate/shipment/provenance, paging, upgrade | G2: batch lifecycle closed for R6; legacy custody/quality/certificate/provenance statuses and review transitions (`pending`/`verified`/`revoked`, `recorded`/`verified`/`disputed`, etc.) remain deferred under OD-14 |
 | Permissions and human gates | partial | Core write methods use organization farm management access (`farm_manage_access`), registered agents rejected, reads use registry authorization; tests cover cross-tenant denial with positive controls | G3: legacy Gateway route scopes/operator roles and workflow transitions need mapping to ICP owner/member capabilities and consumer cutover |
-| Evidence and consent | partial | Core stores bounded evidence references (no binary media, URLs, or chain secrets in canister); tests cover evidence refs and cross-tenant isolation | G1/G2: legacy evidence URLs/hashes, document URL, GPS/notes/chain metadata require explicit owner/domain disposition; no private evidence leakage is claimed beyond current bounded references |
+| Evidence and consent | partial | Core stores bounded evidence references and bounded R1 batch notes (no binary media, URLs, or chain secrets in canister); tests cover evidence refs, metadata bounds and cross-tenant isolation | G1/G2: legacy evidence URLs/hashes, document URL, GPS/chain metadata and remaining fields require explicit owner/domain disposition; no private evidence leakage is claimed beyond current bounded references |
 | No private leakage | covered | Core traceability records have no public projection and protected reads are tenant-scoped; tests cover cross-tenant denial; no private evidence/binary media is exposed in test responses | — |
 | Replay, idempotency, conflict | covered | Core create/event receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | `list_batches` / `list_traceability_events` cursor/limit tests cover bounded paging and unique traversal | — |
 | Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial paired with positive owner/member reads in `traceability.rs` | — |
 | Source lineage and reporting/export | partial | Core source record/version on batches; synthetic import fixture/drill; crosswalk records legacy views/reference tables | G4: legacy analytics traceability, export/report, certificate generation, food-safety/reference tables, and chain/shipment consumers are recorded but require owner reporting/export scope decision OD-14 |
-| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence; phase-6 budget measurement; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence; phase-6 budget measurement; core manifest-equivalent artifact 4092.2 KiB < 4096 KiB (3.8 KiB headroom); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/farm-operations` renders traceability batches/events; `FarmOperationsScreen.test.tsx` covers rendered states | G5: signed-in Orca browser pass and traceability workflow capture remain open |
 
 ## Consumer inventory
@@ -91,7 +91,7 @@ backup/restore and rollback window remain prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy batch/custody/quality/certificate/provenance fields (origin/GPS, actor metadata, scores, scope, chain/document fields, notes, source raw, metadata) not mapped to core records | yes | open | Crosswalk fixture records every primary column/core field and secondary table; remaining field/vocab/disposition decisions in OD-14 |
+| G1: Legacy batch/custody/quality/certificate/provenance fields (origin/GPS, actor metadata, scores, scope, chain/document fields, notes, source raw, metadata) not mapped to core records | yes | partially-decided | R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) implemented per [traceability-batch-fields.md](../traceability-batch-fields.md); remaining batch origin/metadata/lineage and R2–R5 fields pending under OD-14 |
 | G2: Legacy traceability status lifecycles and review/verification transitions not represented in core append-only records | yes | partially-decided | R6 batch lifecycle implemented per owner contract (`BatchStatus` + `BatchStatus` events, owner writer, exact transitions/terminal states); custody/quality/certificate/provenance statuses remain deferred/pending |
 | G3: Legacy Gateway route scopes/operator roles and workflow transitions need consumer/capability cutover mapping | yes | open | Pending consumer cutover mapping (OD-14 includes consumer/permissions scope) |
 | G4: Reporting/export/certificate/analytics/chain consumer parity not mapped to ICP evidence | yes | open | Crosswalk records views/secondary tables; reporting/export/certificate/chain consumer scope owner decision OD-14 |
@@ -111,14 +111,17 @@ backup/restore and rollback window remain prerequisites for cutover.
   Certificate/ProvenanceLink field, secondary certification_type/quality_grade/
   food_safety_record tables, views, status vocabularies and boundary notes;
   owner decision OD-14.
-- Artifact budget: 4096 KiB unchanged; current core manifest 4085.0 KiB
-  (11.0 KiB headroom); refresh at the merged domain head.
+- Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
+  artifact 4092.2 KiB (3.8 KiB headroom at this PR head including R1 fields);
+  refresh at the merged domain head.
 - Browser/role evidence: rendered traceability states in
   `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G5).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
-  (188 core methods) and `npm run generate:icp-bindings` diff gate; this PR
-  adds `BatchStatus`/`BatchStatusDetail`, status field/vocabularies and
-  `transition_batch_status` with regenerated bindings.
+  (188 core methods) and `npm run generate:icp-bindings` diff gate; R6 added
+  `BatchStatus`/`BatchStatusDetail`, status field/vocabularies and
+  `transition_batch_status`; R1 adds optional `crop_name`, `variety`,
+  `organic`, `expiry_date`, `notes` to `BatchInput`/`Batch`, with regenerated
+  bindings.
 
 ## Owner decision
 
@@ -129,5 +132,10 @@ Recorded owner scope input (16 Dec 2026):
   required, no extra independent reviewer gate) in
   [traceability-batch-lifecycle.md](../traceability-batch-lifecycle.md); R1–R5
   fields and R7 secondary/consumer/reporting scope remain deferred/pending.
+- OD-14 R1 bounded batch fields selected and implemented 17 Dec 2026:
+  optional `crop_name`, `variety`, `organic`, `expiry_date`, `notes` with
+  explicit bounds in [traceability-batch-fields.md](../traceability-batch-fields.md);
+  GPS, source lineage, updated_at/updated_by, metadata and R2–R5/R7 remain
+  deferred/pending.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

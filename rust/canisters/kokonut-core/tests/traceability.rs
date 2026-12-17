@@ -126,6 +126,11 @@ fn batch_input(organization_id: &str, location_id: &str, batch_key: &str) -> Bat
         quantity: 100,
         unit: QuantityUnit::Kilogram,
         harvest_date: "2026-12-09".into(),
+        crop_name: Some("Maize".into()),
+        variety: Some("Yellow".into()),
+        organic: Some(true),
+        expiry_date: Some("2027-01-01".into()),
+        notes: Some("bounded batch note".into()),
         source_record: Some("legacy-produce-batch".into()),
         source_version: Some(1),
     }
@@ -173,6 +178,11 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
     assert_eq!(created.quantity, 100);
     assert_eq!(created.unit, QuantityUnit::Kilogram);
     assert_eq!(created.location_id, location.id);
+    assert_eq!(created.crop_name.as_deref(), Some("Maize"));
+    assert_eq!(created.variety.as_deref(), Some("Yellow"));
+    assert_eq!(created.organic, Some(true));
+    assert_eq!(created.expiry_date.as_deref(), Some("2027-01-01"));
+    assert_eq!(created.notes.as_deref(), Some("bounded batch note"));
     assert_eq!(
         created.source_record.as_deref(),
         Some("legacy-produce-batch")
@@ -236,6 +246,64 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         .unwrap_err(),
         CoreError::NotFound
     );
+    let mut bad_crop = batch_input(&organization_id, &location.id, "bad-crop");
+    bad_crop.crop_name = Some("x".repeat(201));
+    assert!(matches!(
+        update::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "create_batch",
+            encode_args((bad_crop, key("bad-crop"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    let mut bad_expiry = batch_input(&organization_id, &location.id, "bad-expiry");
+    bad_expiry.expiry_date = Some("2027-1-1".into());
+    assert_eq!(
+        update::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "create_batch",
+            encode_args((bad_expiry, key("bad-expiry"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("expiry_date must be YYYY-MM-DD".to_owned())
+    );
+    let mut bad_notes = batch_input(&organization_id, &location.id, "bad-notes");
+    bad_notes.notes = Some(" ".into());
+    assert!(matches!(
+        update::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "create_batch",
+            encode_args((bad_notes, key("bad-notes"))).unwrap()
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    let mut minimal = batch_input(&organization_id, &location.id, "batch-minimal");
+    minimal.crop_name = None;
+    minimal.variety = None;
+    minimal.organic = None;
+    minimal.expiry_date = None;
+    minimal.notes = None;
+    let minimal_batch = update::<ApiResult<Batch>>(
+        &pic,
+        canister,
+        owner,
+        "create_batch",
+        encode_args((minimal, key("batch-minimal"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(minimal_batch.crop_name, None);
+    assert_eq!(minimal_batch.variety, None);
+    assert_eq!(minimal_batch.organic, None);
+    assert_eq!(minimal_batch.expiry_date, None);
+    assert_eq!(minimal_batch.notes, None);
     let batch2 = update::<ApiResult<Batch>>(
         &pic,
         canister,

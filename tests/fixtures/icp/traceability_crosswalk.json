@@ -36,14 +36,14 @@
           "note": "Legacy unique batch_number vs core Batch.name; semantic mapping/bounds require owner decision."
         },
         "crop_name": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Core Batch has no crop_name field; candidate mapping to name conflicts with batch_number and requires owner decision."
+          "icp": "crop_name",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R1 17 Dec 2026: optional bounded Batch.crop_name (max 200 UTF-8 bytes); no longer mapped to name."
         },
         "variety": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Batch variety field; owner decision required."
+          "icp": "variety",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R1 17 Dec 2026: optional bounded Batch.variety (max 200 UTF-8 bytes)."
         },
         "quantity_kg": {
           "icp": "quantity",
@@ -86,9 +86,9 @@
           "note": "No ICP Batch origin_farm_name field; owner decision required."
         },
         "organic": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Batch organic flag; owner decision required."
+          "icp": "organic",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R1 17 Dec 2026: optional boolean Batch.organic preserves unset vs true/false; legacy nullable default false."
         },
         "status": {
           "icp": "status",
@@ -96,14 +96,14 @@
           "note": "Owner OD-14 R6 17 Dec 2026: BatchStatus closed enum (Active/InTransit/Delivered/Consumed/Rejected/Expired) stored on Batch, default Active; transitions append BatchStatus traceability events."
         },
         "expiry_date": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Batch expiry_date field; owner decision required."
+          "icp": "expiry_date",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R1 17 Dec 2026: optional bounded YYYY-MM-DD Batch.expiry_date."
         },
         "notes": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Batch notes field; owner decision required."
+          "icp": "notes",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-14 R1 17 Dec 2026: optional bounded Batch.notes max 4096 UTF-8 bytes; legacy TEXT is unbounded."
         },
         "source_system": {
           "icp": null,
@@ -868,6 +868,7 @@
     "OD-14 Traceability lifecycle: legacy batch/custody/quality/certificate/provenance status and review transitions require owner decision for append-only event representation or explicit deferral.",
     "OD-14 Traceability secondary records: certification_type, quality_grade, food_safety_record and legacy views/analytics/certificate/export consumers require owner scope/defer/retirement and reporting disposition.",
     "OD-14 Permissions/consumer cutover: legacy Gateway traceability route scopes/operator roles and workflow spec transitions require mapping to ICP owner/member capabilities and consumer cutover.",
-    "OD-14 R6 decision 17 Dec 2026: append-only linear owner batch lifecycle contract recorded (BatchStatus + BatchStatus TraceabilityEvent detail; exact transitions/terminal states; owner ManageRegistry writer; reason required; no extra independent review gate); R1-R5/R7 deferred."
+    "OD-14 R6 decision 17 Dec 2026: append-only linear owner batch lifecycle contract recorded (BatchStatus + BatchStatus TraceabilityEvent detail; exact transitions/terminal states; owner ManageRegistry writer; reason required; no extra independent review gate); R1-R5/R7 deferred.",
+    "OD-14 R1 decision 17 Dec 2026: implement optional bounded Batch fields crop_name (max 200 bytes), variety (max 200 bytes), organic (optional bool), expiry_date (YYYY-MM-DD), notes (max 4096 bytes); defer GPS, source lineage, updated_at/updated_by and metadata."
   ]
 }
