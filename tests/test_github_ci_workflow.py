@@ -105,6 +105,8 @@ def test_icp_only_changes_skip_the_candidate_database_and_image_gates() -> None:
         ["docs/refactor/icp/repository-rules-assessment.md"],
         [".github/workflows/icp-foundation.yml"],
         ["scripts/ci-icp-pocket-ic.sh"],
+        ["scripts/install-binaryen.sh"],
+        ["recipes/rust-wasm-opt.hbs"],
     ]:
         assert not should_run_expensive_gates(icp_only), icp_only
 
@@ -789,7 +791,9 @@ def test_the_icp_gates_run_for_every_foundation_input() -> None:
         ["scripts/check_icp_contract.py"],
         ["scripts/ci-icp-pocket-ic.sh"],
         ["scripts/icp_candid_metadata.py"],
+        ["scripts/install-binaryen.sh"],
         ["scripts/normalize-generated-bindings.py"],
+        ["recipes/rust-wasm-opt.hbs"],
     ]:
         assert should_run_icp_gates(inside), inside
 

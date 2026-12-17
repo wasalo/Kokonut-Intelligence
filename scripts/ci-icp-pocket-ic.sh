@@ -6,7 +6,9 @@
 # target/, then runs the Rust test suite. CI calls it; developers can run it
 # directly.
 #
-# Requirements: cargo, curl, gzip. No ICP CLI, dfx or Docker is needed.
+# Requirements: cargo, curl, gzip, tar and either sha256sum or shasum. The
+# script installs the pinned Binaryen 132 wasm-opt tool through
+# scripts/install-binaryen.sh. No ICP CLI, dfx or Docker is needed.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -59,6 +61,18 @@ log() {
     echo "ci-icp-pocket-ic: $*"
 }
 
+wasm_opt() {
+    local wasm="$1" optimized="${1}.wasm-opt"
+    wasm-opt "$wasm" -Oz \
+        --enable-bulk-memory \
+        --enable-sign-ext \
+        --enable-mutable-globals \
+        --enable-multivalue \
+        --enable-reference-types \
+        -o "$optimized"
+    mv "$optimized" "$wasm"
+}
+
 pocket_ic_asset() {
     local os arch
     case "$(uname -s)" in
@@ -104,6 +118,11 @@ ensure_pocket_ic() {
 }
 
 ensure_wasm() {
+    local binaryen_bin
+    binaryen_bin="$("$SCRIPT_DIR/install-binaryen.sh")"
+    export PATH="$binaryen_bin:$PATH"
+    log "using $(wasm-opt --version) for manifest-equivalent optimization"
+
     log "building kokonut_core for wasm32-unknown-unknown (release)"
     command -v ic-wasm >/dev/null 2>&1 ||
         die "ic-wasm is required to validate the manifest's shrink:true artifact"
@@ -114,9 +133,10 @@ ensure_wasm() {
     [ -f "$KOKONUT_CORE_WASM_SHRINK" ] ||
         die "expected shrunk wasm not found at $KOKONUT_CORE_WASM_SHRINK"
 
-    # `@dfinity/rust@v3.4.0` embeds cargo:version, template:type and the
-    # public candid:service metadata after shrinking. Reproduce that artifact
-    # locally so the size gate cannot pass a Wasm the manifest would reject.
+    # The Rust canister recipe embeds cargo:version, template:type and the
+    # public candid:service metadata, shrinks with ic-wasm and then runs pinned
+    # Binaryen 132 wasm-opt -Oz. Reproduce that artifact locally so the size
+    # gate cannot pass a Wasm the manifest would reject.
     local metadata_stage1 metadata_stage2
     metadata_stage1="${KOKONUT_CORE_WASM_MANIFEST%.wasm}.meta1.wasm"
     metadata_stage2="${KOKONUT_CORE_WASM_MANIFEST%.wasm}.meta2.wasm"
@@ -127,6 +147,7 @@ ensure_wasm() {
     ic-wasm "$metadata_stage2" -o "$KOKONUT_CORE_WASM_MANIFEST" \
         metadata candid:service --file "$KOKONUT_CORE_CANDID_METADATA" --visibility public
     rm -f "$metadata_stage1" "$metadata_stage2"
+    wasm_opt "$KOKONUT_CORE_WASM_MANIFEST"
     [ -f "$KOKONUT_CORE_WASM_MANIFEST" ] ||
         die "expected manifest-equivalent wasm not found at $KOKONUT_CORE_WASM_MANIFEST"
     local hidden_endpoints candid_file
@@ -160,6 +181,7 @@ ensure_wasm() {
     ic-wasm "$ops_stage2" -o "$KOKONUT_OPS_WASM_MANIFEST" \
         metadata candid:service --file "$KOKONUT_OPS_CANDID" --visibility public
     rm -f "$ops_stage1" "$ops_stage2"
+    wasm_opt "$KOKONUT_OPS_WASM_MANIFEST"
     [ -f "$KOKONUT_OPS_WASM_MANIFEST" ] ||
         die "expected ops wasm not found at $KOKONUT_OPS_WASM_MANIFEST"
     ic-wasm "$KOKONUT_OPS_WASM_MANIFEST" check-endpoints \
@@ -184,6 +206,7 @@ ensure_wasm() {
     ic-wasm "$forms_stage2" -o "$KOKONUT_FORMS_WASM_MANIFEST" \
         metadata candid:service --file "$KOKONUT_FORMS_CANDID" --visibility public
     rm -f "$forms_stage1" "$forms_stage2"
+    wasm_opt "$KOKONUT_FORMS_WASM_MANIFEST"
     [ -f "$KOKONUT_FORMS_WASM_MANIFEST" ] ||
         die "expected forms wasm not found at $KOKONUT_FORMS_WASM_MANIFEST"
     ic-wasm "$KOKONUT_FORMS_WASM_MANIFEST" check-endpoints \
@@ -208,6 +231,7 @@ ensure_wasm() {
     ic-wasm "$analytics_stage2" -o "$KOKONUT_ANALYTICS_WASM_MANIFEST" \
         metadata candid:service --file "$KOKONUT_ANALYTICS_CANDID" --visibility public
     rm -f "$analytics_stage1" "$analytics_stage2"
+    wasm_opt "$KOKONUT_ANALYTICS_WASM_MANIFEST"
     [ -f "$KOKONUT_ANALYTICS_WASM_MANIFEST" ] ||
         die "expected analytics wasm not found at $KOKONUT_ANALYTICS_WASM_MANIFEST"
     ic-wasm "$KOKONUT_ANALYTICS_WASM_MANIFEST" check-endpoints \
@@ -232,6 +256,7 @@ ensure_wasm() {
     ic-wasm "$strategy_stage2" -o "$KOKONUT_STRATEGY_WASM_MANIFEST" \
         metadata candid:service --file "$KOKONUT_STRATEGY_CANDID" --visibility public
     rm -f "$strategy_stage1" "$strategy_stage2"
+    wasm_opt "$KOKONUT_STRATEGY_WASM_MANIFEST"
     [ -f "$KOKONUT_STRATEGY_WASM_MANIFEST" ] ||
         die "expected strategy wasm not found at $KOKONUT_STRATEGY_WASM_MANIFEST"
     ic-wasm "$KOKONUT_STRATEGY_WASM_MANIFEST" check-endpoints \
@@ -256,6 +281,7 @@ ensure_wasm() {
     ic-wasm "$field_stage2" -o "$KOKONUT_FIELD_WASM_MANIFEST" \
         metadata candid:service --file "$KOKONUT_FIELD_CANDID" --visibility public
     rm -f "$field_stage1" "$field_stage2"
+    wasm_opt "$KOKONUT_FIELD_WASM_MANIFEST"
     [ -f "$KOKONUT_FIELD_WASM_MANIFEST" ] ||
         die "expected field wasm not found at $KOKONUT_FIELD_WASM_MANIFEST"
     ic-wasm "$KOKONUT_FIELD_WASM_MANIFEST" check-endpoints \
@@ -280,6 +306,7 @@ ensure_wasm() {
     ic-wasm "$import_stage2" -o "$KOKONUT_IMPORT_WASM_MANIFEST" \
         metadata candid:service --file "$KOKONUT_IMPORT_CANDID" --visibility public
     rm -f "$import_stage1" "$import_stage2"
+    wasm_opt "$KOKONUT_IMPORT_WASM_MANIFEST"
     [ -f "$KOKONUT_IMPORT_WASM_MANIFEST" ] ||
         die "expected import wasm not found at $KOKONUT_IMPORT_WASM_MANIFEST"
     ic-wasm "$KOKONUT_IMPORT_WASM_MANIFEST" check-endpoints \
@@ -304,6 +331,7 @@ ensure_wasm() {
     ic-wasm "$provider_stage2" -o "$KOKONUT_PROVIDER_WASM_MANIFEST" \
         metadata candid:service --file "$KOKONUT_PROVIDER_CANDID" --visibility public
     rm -f "$provider_stage1" "$provider_stage2"
+    wasm_opt "$KOKONUT_PROVIDER_WASM_MANIFEST"
     [ -f "$KOKONUT_PROVIDER_WASM_MANIFEST" ] ||
         die "expected provider wasm not found at $KOKONUT_PROVIDER_WASM_MANIFEST"
     ic-wasm "$KOKONUT_PROVIDER_WASM_MANIFEST" check-endpoints \

@@ -389,6 +389,7 @@ without an agent filling them:
 
 | ID | Owner response | Date | Linked evidence / decision record |
 |---|---|---|---|
+| Packaging | Adopt the measured pinned Binaryen 132 `wasm-opt -Oz` packaging pass across the Rust recipe and CI artifact path; keep the 4096 KiB budget unchanged and verify contract/endpoint/upgrade behavior | 17 Dec 2026 | [wasm-opt-packaging.md](wasm-opt-packaging.md) |
 | Domain decisions | All ten domain documents remain evidence-collection / owner decision pending; no domain retired | 17 Dec 2026 | [domain-retirement-plan.md](domain-retirement-plan.md) |
 | OD-01 | Keep synthetic Adelphi fixtures only; real exports/checksums/mappings remain owner-gated/private | 17 Dec 2026 | [retirement README](retirement/README.md) |
 | OD-02 | Keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim | 17 Dec 2026 | [browser-acceptance-runbook.md](browser-acceptance-runbook.md) |

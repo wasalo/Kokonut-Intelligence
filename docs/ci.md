@@ -140,9 +140,10 @@ change therefore paid the full 63 minutes for gates it could not affect.
 
 The classifier now treats these as candidate-neutral:
 
-- `rust/`, `canisters/`, `apps/frontend/packages/icp-client/`, `docs/refactor/icp/`
+- `rust/`, `canisters/`, `recipes/`, `apps/frontend/packages/icp-client/`, `docs/refactor/icp/`
 - `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `icp.yaml`
-- `.github/workflows/icp-foundation.yml`, `scripts/ci-icp-pocket-ic.sh`
+- `.github/workflows/icp-foundation.yml`, `scripts/ci-icp-pocket-ic.sh`,
+  `scripts/install-binaryen.sh`
 - the canonical status document (unchanged behaviour)
 
 Documentation is neutral as well: the `docs/` tree and root-level Markdown. A

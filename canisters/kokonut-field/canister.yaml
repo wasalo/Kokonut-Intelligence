@@ -1,6 +1,6 @@
 name: kokonut_field
 recipe:
-  type: "@dfinity/rust@v3.4.0"
+  type: file://recipes/rust-wasm-opt.hbs
   configuration:
     package: kokonut_field_canister
     shrink: true
