@@ -909,6 +909,36 @@ export type LedgerEntryStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Published' : null } |
   { 'Verified' : null };
+export interface LivingWageBenchmark {
+  'location_id' : string,
+  'status' : LivingWageBenchmarkStatus,
+  'country' : string,
+  'living_wage_hourly_usd' : bigint,
+  'source' : [] | [string],
+  'minimum_wage_hourly_usd' : [] | [bigint],
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'benchmark_key' : string,
+  'organization_id' : string,
+  'benchmark_date' : string,
+}
+export interface LivingWageBenchmarkInput {
+  'location_id' : string,
+  'country' : string,
+  'living_wage_hourly_usd' : bigint,
+  'source' : [] | [string],
+  'minimum_wage_hourly_usd' : [] | [bigint],
+  'benchmark_key' : string,
+  'organization_id' : string,
+  'benchmark_date' : string,
+}
+export interface LivingWageBenchmarkPage {
+  'scanned' : number,
+  'entries' : Array<LivingWageBenchmark>,
+  'next_after_benchmark_key' : [] | [string],
+}
+export type LivingWageBenchmarkStatus = { 'Superseded' : null } |
+  { 'Active' : null };
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -1460,6 +1490,10 @@ export type ResultInventoryItem = { 'Ok' : InventoryItem } |
   { 'Err' : CoreError };
 export type ResultInventoryItemPage = { 'Ok' : InventoryItemPage } |
   { 'Err' : CoreError };
+export type ResultLivingWageBenchmark = { 'Ok' : LivingWageBenchmark } |
+  { 'Err' : CoreError };
+export type ResultLivingWageBenchmarkPage = { 'Ok' : LivingWageBenchmarkPage } |
+  { 'Err' : CoreError };
 export type ResultLocation = { 'Ok' : Location } |
   { 'Err' : CoreError };
 export type ResultLocationFarmSetup = { 'Ok' : LocationFarmSetup } |
@@ -1927,6 +1961,10 @@ export interface _SERVICE {
     [InventoryItemInput, string],
     ResultInventoryItem
   >,
+  'create_living_wage_benchmark' : ActorMethod<
+    [LivingWageBenchmarkInput, string],
+    ResultLivingWageBenchmark
+  >,
   'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
   'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
   'create_my_location_with_farm' : ActorMethod<
@@ -2013,6 +2051,10 @@ export interface _SERVICE {
   'get_governance_tension' : ActorMethod<[string, string], ResultTension>,
   'get_harvest' : ActorMethod<[string, string], ResultHarvest>,
   'get_inventory_item' : ActorMethod<[string, string], ResultInventoryItem>,
+  'get_living_wage_benchmark' : ActorMethod<
+    [string, string],
+    ResultLivingWageBenchmark
+  >,
   'get_my_attestation_intent' : ActorMethod<
     [string, string],
     ResultMetricAttestationIntent
@@ -2142,6 +2184,10 @@ export interface _SERVICE {
   'list_inventory_items' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultInventoryItemPage
+  >,
+  'list_living_wage_benchmarks' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultLivingWageBenchmarkPage
   >,
   'list_metric_definitions' : ActorMethod<[], ResultMetricDefinitionList>,
   'list_my_attestation_intents' : ActorMethod<
@@ -2456,6 +2502,10 @@ export interface _SERVICE {
   'supersede_governance_proposal' : ActorMethod<
     [string, string, string, string],
     ResultProposal
+  >,
+  'supersede_living_wage_benchmark' : ActorMethod<
+    [string, string, string, Array<string>, string],
+    ResultLivingWageBenchmark
   >,
   'transfer_custody' : ActorMethod<
     [

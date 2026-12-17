@@ -868,6 +868,37 @@ export const idlFactory = ({ IDL }) => {
     'organization_id' : IDL.Text,
     'source_record' : IDL.Opt(IDL.Text),
   });
+  const LivingWageBenchmarkInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'country' : IDL.Text,
+    'living_wage_hourly_usd' : IDL.Int64,
+    'source' : IDL.Opt(IDL.Text),
+    'minimum_wage_hourly_usd' : IDL.Opt(IDL.Int64),
+    'benchmark_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'benchmark_date' : IDL.Text,
+  });
+  const LivingWageBenchmarkStatus = IDL.Variant({
+    'Superseded' : IDL.Null,
+    'Active' : IDL.Null,
+  });
+  const LivingWageBenchmark = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : LivingWageBenchmarkStatus,
+    'country' : IDL.Text,
+    'living_wage_hourly_usd' : IDL.Int64,
+    'source' : IDL.Opt(IDL.Text),
+    'minimum_wage_hourly_usd' : IDL.Opt(IDL.Int64),
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'benchmark_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'benchmark_date' : IDL.Text,
+  });
+  const ResultLivingWageBenchmark = IDL.Variant({
+    'Ok' : LivingWageBenchmark,
+    'Err' : CoreError,
+  });
   const FarmInput = IDL.Record({
     'location_id' : IDL.Text,
     'name' : IDL.Text,
@@ -1574,6 +1605,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : InventoryItemPage,
     'Err' : CoreError,
   });
+  const LivingWageBenchmarkPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(LivingWageBenchmark),
+    'next_after_benchmark_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultLivingWageBenchmarkPage = IDL.Variant({
+    'Ok' : LivingWageBenchmarkPage,
+    'Err' : CoreError,
+  });
   const FormulaId = IDL.Variant({
     'LossRatePct' : IDL.Null,
     'ReworkRatePct' : IDL.Null,
@@ -2153,6 +2193,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultInventoryItem],
         [],
       ),
+    'create_living_wage_benchmark' : IDL.Func(
+        [LivingWageBenchmarkInput, IDL.Text],
+        [ResultLivingWageBenchmark],
+        [],
+      ),
     'create_my_farm' : IDL.Func([FarmInput, IDL.Text], [ResultFarm], []),
     'create_my_location' : IDL.Func(
         [LocationInput, IDL.Text],
@@ -2310,6 +2355,11 @@ export const idlFactory = ({ IDL }) => {
     'get_inventory_item' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultInventoryItem],
+        ['query'],
+      ),
+    'get_living_wage_benchmark' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultLivingWageBenchmark],
         ['query'],
       ),
     'get_my_attestation_intent' : IDL.Func(
@@ -2478,6 +2528,11 @@ export const idlFactory = ({ IDL }) => {
     'list_inventory_items' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultInventoryItemPage],
+        ['query'],
+      ),
+    'list_living_wage_benchmarks' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultLivingWageBenchmarkPage],
         ['query'],
       ),
     'list_metric_definitions' : IDL.Func(
@@ -2891,6 +2946,11 @@ export const idlFactory = ({ IDL }) => {
     'supersede_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
+        [],
+      ),
+    'supersede_living_wage_benchmark' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
+        [ResultLivingWageBenchmark],
         [],
       ),
     'transfer_custody' : IDL.Func(

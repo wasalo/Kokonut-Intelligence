@@ -207,6 +207,9 @@ mod memory_id {
     pub const FORMS_CANISTER: u8 = 58;
     // Phase 7 Completion integration-canister delegation. Appended.
     pub const INTEGRATION_CANISTERS: u8 = 59;
+    // Phase 8 T5 living-wage benchmarks and one-active-per-location index.
+    pub const LIVING_WAGE_BENCHMARKS: u8 = 60;
+    pub const LIVING_WAGE_ACTIVE_LOCATIONS: u8 = 61;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -868,6 +871,10 @@ thread_local! {
     static INTEGRATION_CANISTERS: RefCell<StableBTreeMap<u8, Principal, Memory>> = RefCell::new(
         new_principal_map(memory_id::INTEGRATION_CANISTERS)
     );
+    static LIVING_WAGE_BENCHMARKS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::LIVING_WAGE_BENCHMARKS));
+    static LIVING_WAGE_ACTIVE_LOCATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::LIVING_WAGE_ACTIVE_LOCATIONS));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -14836,6 +14843,282 @@ fn get_true_cost_statement(
             .collect::<Vec<_>>()
     });
     TrueCostStatement::from_entries(entries.iter()).map_err(true_cost_error)
+}
+
+// Phase 8 T5 living-wage benchmark: bounded owner-managed record with one
+// active row per location. Legacy 5.0 fallback, first-row selection and
+// wage-score formulas remain reporting-only and are not ported.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum LivingWageBenchmarkStatus {
+    Active,
+    Superseded,
+}
+impl LivingWageBenchmarkStatus {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Active => "active",
+            Self::Superseded => "superseded",
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LivingWageBenchmarkInput {
+    pub organization_id: String,
+    pub benchmark_key: String,
+    pub location_id: String,
+    pub benchmark_date: String,
+    pub country: String,
+    pub living_wage_hourly_usd: i64,
+    pub minimum_wage_hourly_usd: Option<i64>,
+    pub source: Option<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LivingWageBenchmark {
+    pub organization_id: String,
+    pub benchmark_key: String,
+    pub location_id: String,
+    pub benchmark_date: String,
+    pub country: String,
+    pub living_wage_hourly_usd: i64,
+    pub minimum_wage_hourly_usd: Option<i64>,
+    pub source: Option<String>,
+    pub status: LivingWageBenchmarkStatus,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LivingWageBenchmarkPage {
+    pub entries: Vec<LivingWageBenchmark>,
+    pub next_after_benchmark_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct LivingWageBenchmarkCreateReceipt {
+    input: LivingWageBenchmarkInput,
+    result: LivingWageBenchmark,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct LivingWageBenchmarkTransitionReceipt {
+    request_json: String,
+    result: LivingWageBenchmark,
+}
+fn living_wage_benchmark_storage_key(organization_id: &str, benchmark_key: &str) -> String {
+    format!("livingwagebenchmark:{organization_id}:{benchmark_key}")
+}
+fn living_wage_active_storage_key(organization_id: &str, location_id: &str) -> String {
+    format!("livingwageactive:{organization_id}:{location_id}")
+}
+fn living_wage_subject(organization_id: &str, benchmark_key: &str) -> AuditSubject {
+    true_cost_subject(organization_id, &format!("living_wage/{benchmark_key}"))
+}
+fn load_living_wage_benchmark(
+    organization_id: &str,
+    benchmark_key: &str,
+) -> ApiResult<LivingWageBenchmark> {
+    let key = living_wage_benchmark_storage_key(organization_id, benchmark_key);
+    let stored = record_map_get(&LIVING_WAGE_BENCHMARKS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_living_wage_benchmark(
+    input: LivingWageBenchmarkInput,
+    idempotency_key: String,
+) -> ApiResult<LivingWageBenchmark> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("living_wage_benchmark_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: LivingWageBenchmarkCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let benchmark_key = checked_inventory_id(&input.benchmark_key, "benchmark_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let benchmark_date = checked_certificate_date(&input.benchmark_date, "benchmark_date", true)?
+        .ok_or_else(|| {
+        CoreError::InvalidInput("benchmark_date must not be empty".to_owned())
+    })?;
+    let country = checked_inventory_text(&input.country, "country", 100)?;
+    let source = checked_inventory_optional_text(input.source.clone(), "source", 200)?;
+    if input.living_wage_hourly_usd <= 0 {
+        return Err(CoreError::InvalidInput(
+            "living_wage_hourly_usd must be positive".to_owned(),
+        ));
+    }
+    if let Some(minimum) = input.minimum_wage_hourly_usd {
+        if minimum <= 0 {
+            return Err(CoreError::InvalidInput(
+                "minimum_wage_hourly_usd must be positive".to_owned(),
+            ));
+        }
+    }
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    let key = living_wage_benchmark_storage_key(&organization_id, &benchmark_key);
+    if record_map_contains(&LIVING_WAGE_BENCHMARKS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let active_key = living_wage_active_storage_key(&organization_id, &location_id);
+    if record_map_contains(&LIVING_WAGE_ACTIVE_LOCATIONS, &active_key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = LivingWageBenchmark {
+        organization_id: organization_id.clone(),
+        benchmark_key,
+        location_id,
+        benchmark_date,
+        country,
+        living_wage_hourly_usd: input.living_wage_hourly_usd,
+        minimum_wage_hourly_usd: input.minimum_wage_hourly_usd,
+        source,
+        status: LivingWageBenchmarkStatus::Active,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&LivingWageBenchmarkCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    let active_bytes = encode_record(&result.benchmark_key)?;
+    record_map_put(
+        &LIVING_WAGE_BENCHMARKS,
+        living_wage_benchmark_storage_key(&result.organization_id, &result.benchmark_key),
+        record_bytes,
+    );
+    record_map_put(&LIVING_WAGE_ACTIVE_LOCATIONS, active_key, active_bytes);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "living_wage_benchmark_created",
+        living_wage_subject(&result.organization_id, &result.benchmark_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn supersede_living_wage_benchmark(
+    organization_id: String,
+    benchmark_key: String,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<LivingWageBenchmark> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let benchmark_key = checked_inventory_id(&benchmark_key, "benchmark_key")?;
+    let reason = checked_inventory_text(&reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs)?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"benchmark_key":benchmark_key,"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    let receipt_key = receipt_key("living_wage_benchmark_supersede", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: LivingWageBenchmarkTransitionReceipt = decode(&bytes.0)?;
+        if receipt.request_json != request_json {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    farm_manage_access(&organization_id, caller)?;
+    let mut benchmark = load_living_wage_benchmark(&organization_id, &benchmark_key)?;
+    if benchmark.status != LivingWageBenchmarkStatus::Active {
+        return Err(CoreError::InvalidInput(format!(
+            "living-wage benchmark transition from {} to superseded is not allowed",
+            benchmark.status.as_str()
+        )));
+    }
+    let active_key = living_wage_active_storage_key(&organization_id, &benchmark.location_id);
+    let stored_active = record_map_get(&LIVING_WAGE_ACTIVE_LOCATIONS, &active_key)
+        .ok_or(CoreError::StorageError)?;
+    let active_benchmark_key: String = decode(&stored_active.0)?;
+    if active_benchmark_key != benchmark_key {
+        return Err(CoreError::StorageError);
+    }
+    benchmark.status = LivingWageBenchmarkStatus::Superseded;
+    let record_bytes = encode_record(&benchmark)?;
+    let receipt_bytes = encode_record(&LivingWageBenchmarkTransitionReceipt {
+        request_json,
+        result: benchmark.clone(),
+    })?;
+    record_map_put(
+        &LIVING_WAGE_BENCHMARKS,
+        living_wage_benchmark_storage_key(&organization_id, &benchmark_key),
+        record_bytes,
+    );
+    record_map_remove(&LIVING_WAGE_ACTIVE_LOCATIONS, &active_key);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "living_wage_benchmark_superseded",
+        living_wage_subject(&organization_id, &benchmark_key),
+        api::time(),
+    )?;
+    Ok(benchmark)
+}
+
+#[query]
+fn get_living_wage_benchmark(
+    organization_id: String,
+    benchmark_key: String,
+) -> ApiResult<LivingWageBenchmark> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let benchmark_key = checked_inventory_id(&benchmark_key, "benchmark_key")?;
+    load_living_wage_benchmark(&organization_id, &benchmark_key)
+}
+
+#[query]
+fn list_living_wage_benchmarks(
+    organization_id: String,
+    after_benchmark_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<LivingWageBenchmarkPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("livingwagebenchmark:{organization_id}:");
+    let start = match after_benchmark_key.as_deref() {
+        Some(after) => {
+            RangeBound::Excluded(living_wage_benchmark_storage_key(&organization_id, after))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = LIVING_WAGE_BENCHMARKS.with(|benchmarks| {
+        let benchmarks = benchmarks.borrow();
+        benchmarks
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<LivingWageBenchmark>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_benchmark_key = if has_more {
+        entries.last().map(|entry| entry.benchmark_key.clone())
+    } else {
+        None
+    };
+    Ok(LivingWageBenchmarkPage {
+        entries,
+        next_after_benchmark_key,
+        scanned,
+    })
 }
 
 // Phase 7 geospatial canister: deterministic fixed-point polygon storage.
