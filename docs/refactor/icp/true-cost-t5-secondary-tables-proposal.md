@@ -1,12 +1,15 @@
 # True-cost T5 secondary tables — source inventory and owner questions
 
 **Status:** documentation-only source-inventory proposal prepared 17 Dec 2026
-in response to the OD-13 T5 scope decision. **No core record, schema, field,
-formula, unit/scale/rounding, lifecycle, human gate, report or legacy
-retirement is approved or implemented by this document; True cost + controls
-remains evidence-collection / owner decision pending.** Each table requires a
-separate owner-selected focused proposal/implementation PR with explicit
-field and formula input.
+in response to the OD-13 T5 scope decision. Owner selected the
+`living_wage_benchmark` bounded core record first slice on 17 Dec 2026
+(recorded under §2; implementation requires a separate focused PR with its own
+storage-layout, Candid/bindings and test evidence). The other four tables
+`worker_safety_observation`, `lca_assessment`, `gri_indicator` and
+`materiality_assessment` remain owner-decision pending. **This document itself
+implements no core record, schema, field, formula, unit/scale/rounding,
+lifecycle, human gate, report or legacy retirement; True cost + controls
+remains evidence-collection / owner decision pending.**
 
 Source basis: `schemas/postgres/062_true_cost_accounting.sql`,
 `schemas/seeds/062_true_cost_accounting.sql`,
@@ -94,6 +97,24 @@ Owner questions:
 4. Whether the `5.0` fallback, first-row selection and wage-score formula are
    rejected/reporting-only or explicitly port declined; reporting/consumer
    prerequisites.
+
+### Owner selection (17 Dec 2026)
+
+Owner selected a **bounded core living-wage benchmark record** as the first
+T5 implementation slice:
+
+- Stable `benchmark_key`; required `location_id`, `benchmark_date`, `country`
+  (max 100 bytes), hourly wage in integer USD cents, optional minimum wage in
+  integer USD cents, optional `source` (max 200 bytes); status
+  `Active`/`Superseded`; server-set `created_by` and `created_at_ns`.
+- One active row per location; owner-managed create/supersede with
+  `ManageRegistry` writers and registered agents rejected; explicit
+  `Active -> Superseded` terminal transition with reason, bounded evidence
+  refs, replay/conflict, audit, paging and cross-tenant isolation.
+- The legacy `5.0` fallback, first-active-row selection and wage-score
+  formulas remain reporting-only and are not ported.
+- Implementation requires a separate focused PR (storage layout,
+  Candid/bindings and tests); no schema or formula is implemented here.
 
 ## 3. `lca_assessment`
 

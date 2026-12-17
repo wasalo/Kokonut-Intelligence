@@ -212,15 +212,20 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-09 — Candidate acceptance port/owner scope decisions
 
-- **Status:** partially decided 17 Dec 2026 — include both procurement/supplier comparison and solution lifecycle in ICP scope ([procurement-solution-lifecycle-scope.md](procurement-solution-lifecycle-scope.md)); separate focused scope/implementation PRs required; no port/deletion yet; remaining owner-decision/port-needed rows stay pending.
+- **Status:** partially decided 17 Dec 2026 — include both procurement/supplier comparison and solution lifecycle in ICP scope ([procurement-solution-lifecycle-scope.md](procurement-solution-lifecycle-scope.md)); first implementation slices selected in [procurement/supplier comparison proposal](procurement-supplier-comparison-scope-proposal.md) (`supplier_profile` + `supplier_quality_assessment` only) and [solution lifecycle scope proposal](solution-lifecycle-scope-proposal.md) (canonical solution identity + append-only `discovered` lifecycle events only); separate focused implementation PRs required; other tables/graphs/links/formulas deferred/reporting-only; no port/deletion yet; remaining owner-decision/port-needed rows stay pending.
 - **Affected domains:** analytics + reporting, governance + strategy,
   farm operations, metrics, Forms, supervised agents.
-- **Owner-decision rows:**
-  - `scripts/check-procurement-supplier-comparison-disposable.py` — decide
-    whether procurement/supplier comparison is in ICP scope or remains
-    candidate-only;
-  - `scripts/check-solution-lifecycle-runtime-boundary-disposable.py` — decide
-    whether solution lifecycle is in ICP scope or remains candidate-only.
+- **Owner-decision rows:** both scope decisions recorded 17 Dec 2026 as ICP
+  scope and a first bounded slice selected for each; no legacy script is
+  deleted or retired.
+  - `scripts/check-procurement-supplier-comparison-disposable.py` —
+    procurement/supplier comparison included in ICP scope; first slice
+    `supplier_profile` + `supplier_quality_assessment` only; other tables and
+    formulas deferred/reporting-only;
+  - `scripts/check-solution-lifecycle-runtime-boundary-disposable.py` —
+    solution lifecycle included in ICP scope; first slice canonical solution
+    identity + append-only `discovered` lifecycle events only; transition
+    graph, links, gates/evaluations and downstream operations deferred.
 - **Port-needed rows requiring scope/deferral confirmation:** analytics event
   aggregation, extension-learning writes, farm task framework step scope,
   governance tension location actions, nutrient input cost/currency policy,
@@ -229,7 +234,9 @@ pending**. Blocking gap registers remain in each linked document.
 - **Decision rule:** no legacy script is deleted by the mapping or by this
   packet; every port/owner decision is recorded before cleanup.
 - **References:** [candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md)
-  and its Phase 8 port/owner-decision triage section.
+  and its Phase 8 port/owner-decision triage section,
+  [procurement/supplier comparison proposal](procurement-supplier-comparison-scope-proposal.md),
+  [solution lifecycle scope proposal](solution-lifecycle-scope-proposal.md).
 
 ### OD-10 — Production readiness, recovery and acceptance inputs
 
@@ -322,7 +329,15 @@ pending**. Blocking gap registers remain in each linked document.
   storage-layout PRs; T5 all five secondary tables scoped for later focused
   proposals with documentation-only source inventory/owner questions prepared
   in [T5 secondary tables proposal](true-cost-t5-secondary-tables-proposal.md);
-  T6 documentation-only disposition recorded in
+  T5 living-wage bounded core record selected 17 Dec 2026 (stable
+  `benchmark_key`, `location_id`, `benchmark_date`, `country` max 100 bytes,
+  hourly USD integer cents, optional minimum wage cents, optional `source`
+  max 200 bytes, `Active`/`Superseded`, server `created_by`/`created_at_ns`,
+  one active row per location, owner-managed create/supersede, explicit
+  `Active -> Superseded` terminal transition with reason/evidence/replay/audit;
+  legacy `5.0` fallback, first-active-row selection and wage-score formulas
+  reporting-only) for a separate focused PR; the other four T5 tables remain
+  pending; T6 documentation-only disposition recorded in
   [true-cost T5/T6 dispositions](true-cost-t5-t6-disposition.md).
 - **Affected domain:** True cost + controls (and reporting/analytics consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/true_cost_crosswalk.json` accounts
@@ -339,13 +354,15 @@ pending**. Blocking gap registers remain in each linked document.
   (including mapping legacy `source_system`/`source_id` into `source_record`),
   `observation_date`, `updated_at`, `updated_by`, notes/metadata and review
   lifecycle/reason/reviewer fields remain owner decisions. Worker safety,
-  living wage, LCA, GRI and materiality have no core true-cost ledger record
-  (T5 scoped later). Core `approved_by` has no legacy field. Legacy statement
+  LCA, GRI and materiality have no core true-cost ledger record (T5 pending);
+  living-wage bounded core record selected (T5 first slice, separate focused
+  PR). Core `approved_by` has no legacy field. Legacy statement
   uses verified/published sums with float/rounding and extra report fields;
   core uses checked cents and includes verified/published ledger entries
   (T6 docs-only).
 - **Needed input:** decide remaining field/vocabulary/lifecycle mappings,
-  T5 secondary-table field/lifecycle/formula proposals, and T6 statement/
+  remaining T5 secondary-table field/lifecycle/formula inputs (living-wage
+  slice selected; worker-safety/LCA/GRI/materiality pending), and T6 statement/
   report/view parity and rounding/scale rules; no new table, formula,
   conversion or report parity is invented here.
 - **References:** [true-cost.md](retirement/true-cost.md) G1/G3,
@@ -399,11 +416,11 @@ without an agent filling them:
 | OD-06 | Roles mapped, draft-edit and selected fields implemented; field-collector use-gate kept Field Collector/import owner scope (Option 1, no core gate/predicate); other deferred extras remain unmodeled | 16-17 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), [farm use-gate disposition](farm-use-gate-proposal.md) |
 | OD-07 | Exact aliases only, no conversion; unknown units reject for owner review; `loss_unit` same mapping | 16 Dec 2026 | [inventory-harvest.md](retirement/inventory-harvest.md), `tests/fixtures/icp/inventory_unit_mapping.json` |
 | OD-08 | Keep deterministic sandbox-only and defer live providers; no live integration/credentials/network/external effects unless separately owner-approved with supplied inputs | 17 Dec 2026 | [live-provider proposal](live-provider-proposal.md) |
-| OD-09 | Include both procurement/supplier comparison and solution lifecycle in ICP scope; separate focused scope/implementation PRs required; no retirement/deletion | 17 Dec 2026 | [procurement/solution scope](procurement-solution-lifecycle-scope.md) |
+| OD-09 | Include both procurement/supplier comparison and solution lifecycle in ICP scope; first slices selected (`supplier_profile` + `supplier_quality_assessment`; solution identity + append-only `discovered` lifecycle events); other tables/graphs/formulas deferred/reporting-only; separate focused implementation PRs required; no retirement/deletion | 17 Dec 2026 | [procurement/solution scope](procurement-solution-lifecycle-scope.md), [procurement proposal](procurement-supplier-comparison-scope-proposal.md), [solution lifecycle proposal](solution-lifecycle-scope-proposal.md) |
 | OD-10 | Production-readiness templates documentation-only; production canary/restore/rollback/reviewers/secrets/cycles/custody/acceptance remain separate owner gates | 17 Dec 2026 | [production-readiness-evidence.md](production-readiness-evidence.md) |
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
 | OD-12 | W2 outbox status mapping (incl. `resolved`→`Discarded` with reason), task-run status mapping recorded, W1 `delivered_at_ns` implemented; W4/W5/W6 deferred | 16-17 Dec 2026 | [workflows outbox status mapping](workflows-outbox-status-mapping.md) |
-| OD-13 | T2+T3 mapping recorded; T1 three-field subset and T4 CapitalFlow fields selected for separate storage-layout PRs; T5 all five scoped later; T6 docs-only mapping | 16-17 Dec 2026 | [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md), [T5/T6 dispositions](true-cost-t5-t6-disposition.md) |
+| OD-13 | T2+T3 mapping recorded; T1 three-field subset and T4 CapitalFlow fields selected for separate storage-layout PRs; T5 living-wage bounded core record selected (separate focused PR), other four tables pending; T6 docs-only mapping | 16-17 Dec 2026 | [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md), [T5/T6 dispositions](true-cost-t5-t6-disposition.md), [T5 proposal](true-cost-t5-secondary-tables-proposal.md) |
 | OD-14 | R6 batch lifecycle implemented; R1 optional bounded `crop_name`/`variety`/`organic`/`expiry_date`/`notes` and R2 optional bounded `transfer_method`/`vehicle_id`/`notes` implemented; R3–R5/R7 deferred | 17 Dec 2026 | [traceability batch lifecycle](traceability-batch-lifecycle.md), [R1 batch fields](traceability-batch-fields.md), [R2 custody fields](traceability-custody-fields.md) |
 
 ## 5. Non-claims

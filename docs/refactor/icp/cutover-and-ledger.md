@@ -98,13 +98,19 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields implemented (G1 selected subset; extras owner-deferred), draft-edit implemented (G2 closed), role mapping recorded (G3), Field Collector use-gate kept Field Collector/import owner scope (G4 closed); reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/organic handling; unit aliases owner-approved OD-07; reporting/consumer cutover; Orca pass | pending |
 | Traceability | [traceability.md](retirement/traceability.md) | OD-14 R6 batch lifecycle implemented (`BatchStatus`, owner-only `transition_batch_status`, append-only `BatchStatus` events, exact transitions/terminal states); R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) and R2 bounded custody fields (`transfer_method`, `vehicle_id`, `notes`) implemented; legacy field/chain/document/quality detail (R3–R5) and secondary/consumer (R7) owner decision pending; reporting/consumer cutover; Orca pass | pending |
-| True cost + controls | [true-cost.md](retirement/true-cost.md) | OD-13 T2+T3 status/USD mapping, T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 `CapitalFlow` fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 documentation-only proposals prepared for all five secondary tables; T6 reporting owner-decision pending; Gateway/analytics/report consumers; Orca pass | pending |
+| True cost + controls | [true-cost.md](retirement/true-cost.md) | OD-13 T2+T3 status/USD mapping, T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 `CapitalFlow` fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 living-wage bounded core record selected (separate focused PR), other four secondary tables pending; T6 reporting owner-decision pending; Gateway/analytics/report consumers; Orca pass | pending |
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical Green Paper dictionary authoritative/legacy-only keys rejected (OD-05); legacy extras owner-deferred (OD-11); legacy reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
 | Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | W2 status mapping and W1 delivered_at_ns implemented for OD-12; scheduler/task-run fields (W4), worker identity (W5), observability (W6) deferred; live providers explicitly deferred (sandbox-only); Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
 | Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 5 implemented, 132 not_ported; classification A5/B108/C1 15/C2 9; flow family implemented (OD-03 confirmed); remaining per-key metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
+
+Owner-selected next slices recorded 17 Dec 2026 (implementation pending in
+separate focused PRs, no domain retired): OD-13 T5 bounded living-wage
+benchmark record; OD-09 bounded `supplier_profile` +
+`supplier_quality_assessment` procurement slice; OD-09 canonical solution
+identity + append-only `discovered` lifecycle event slice.
 
 Owner decision values remain restricted to **proceed / repeat-evidence / defer
 / stop**; an agent never fills them. The Metrics scope decision (full coverage)

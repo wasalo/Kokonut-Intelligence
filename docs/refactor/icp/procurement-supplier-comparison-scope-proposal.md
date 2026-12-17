@@ -2,11 +2,14 @@
 
 **Status:** documentation-only source inventory and owner questions prepared
 17 Dec 2026 in response to the OD-09 scope decision that procurement/supplier
-comparison is in ICP scope. **No port, core schema, formula, currency
-conversion, field mapping, candidate-script change, legacy deletion or script
-retirement is approved or implemented by this document.** A separate focused
-implementation PR requires owner-supplied field/formula/units/currency/
-authorization decisions below.
+comparison is in ICP scope. **Owner selected the first slice on 17 Dec 2026:
+`supplier_profile` + `supplier_quality_assessment` only (recorded below); the
+other five tables, public views and computation formulas are deferred /
+reporting-only. No port, core schema, field mapping, formula, currency
+conversion, candidate-script change, legacy deletion or script retirement is
+implemented by this document.** The selected slice requires a separate focused
+implementation PR with storage-layout, authorization, Candid/bindings and test
+evidence.
 
 Source basis: `schemas/postgres/082_procurement.sql`,
 `services/analytics/procurement.py`,
@@ -66,6 +69,34 @@ ICP by this proposal.
 - Disposable check `check-procurement-supplier-comparison-disposable.py`
   exercises the supplier-comparison query against a disposable PostgreSQL
   fixture; no ICP equivalent exists today.
+
+## Owner selection (17 Dec 2026)
+
+Owner selected a **first bounded implementation slice** limited to
+`supplier_profile` + `supplier_quality_assessment`:
+
+- **Scope:** `supplier_profile` and `supplier_quality_assessment` only.
+  `supply_agreement`, `purchase_order`, `purchase_order_item`, `group_buy`,
+  `group_buy_participation`, legacy views and consumers are deferred / out of
+  the first slice.
+- **Supplier fields:** stable key, `name` (max 255 bytes), optional
+  `supplier_type` (max 100 bytes), bounded `product_categories`,
+  `quality_rating` and `reliability_score` as integer basis points `0–10000`,
+  `delivery_lead_time_days`, `payment_terms` (max 100 bytes), and status
+  `Active`/`Inactive`/`Suspended`/`Blacklisted`. Contact, address, metadata,
+  source-raw, minimum-order and partner-reference fields are not selected.
+- **Assessment fields:** stable key, supplier key, assessment date, five
+  optional scores as integer basis points (`delivery_timeliness_score`,
+  `product_quality_score`, `pricing_fairness_score`, `communication_score`,
+  `overall_score`), `notes` (max 4096 bytes), actor and timestamp.
+- **Authorization and behavior:** writes require `ManageRegistry`; registered
+  agents are rejected; replay/conflict, audit, paging and cross-tenant
+  isolation are required.
+- **Formulas:** supplier comparison, procurement efficiency and bulk-savings
+  computations remain reporting-only and are not ported.
+- Implementation requires a separate focused PR (storage layout,
+  Candid/bindings and synthetic-fixture tests); no schema or formula is
+  implemented here.
 
 ## Owner questions before a focused port/implementation PR
 
