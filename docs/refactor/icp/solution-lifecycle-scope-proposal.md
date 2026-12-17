@@ -2,11 +2,15 @@
 
 **Status:** documentation-only source inventory and owner questions prepared
 17 Dec 2026 in response to the OD-09 scope decision that solution lifecycle is
-in ICP scope. **No port, core schema, field/lifecycle mapping, function/
-authorization rewrite, grant change, candidate-script change, legacy deletion
-or retirement is approved or implemented by this document.** A separate focused
-implementation PR requires owner-supplied field/lifecycle/human-gate/read-only
-boundary/authorization decisions below.
+in ICP scope. **Owner selected the first slice on 17 Dec 2026: canonical
+solution identity + append-only lifecycle event creation only (recorded
+below), with initial stage `discovered` only; transition graph, links, gates/
+evaluations, experiments, funding, adoption, replication/learning/retirement
+and operation receipts are deferred. No port, core schema, field/lifecycle
+mapping, function/authorization rewrite, grant change, candidate-script change,
+legacy deletion or retirement is implemented by this document.** The selected
+slice requires a separate focused implementation PR with storage-layout,
+authorization, Candid/bindings and test evidence.
 
 Source basis: `schemas/postgres/288_solution_lifecycle.sql`,
 `schemas/postgres/727_runtime_solution_lifecycle_read_only.sql`,
@@ -50,6 +54,31 @@ inventory before a port.
 - No upstream computation formulas, units, currency or rounding are approved
   by this inventory; the source surface is identity, links, stage gates,
   evaluations, lifecycle events, signed human operations and audit/receipts.
+
+## Owner selection (17 Dec 2026)
+
+Owner selected a **first bounded implementation slice** limited to canonical
+solution identity + append-only lifecycle event creation:
+
+- **Identity fields:** stable `solution_key`, `canonical_key` (max 160 bytes),
+  `name` (max 255 bytes), `solution_type`, `problem_statement`,
+  optional `theory_of_change`, optional `baseline_alternative` (each max 4096
+  bytes), `current_stage` fixed at `discovered`, `reversibility`, `risk_class`,
+  status `Active`, optional `supersedes_solution_key`, creator and owner from
+  the caller `Principal`, and server timestamps.
+- **Lifecycle events:** append-only records with `event_key`, `solution_key`,
+  `to_stage` fixed at `discovered`, `rationale` (max 4096 bytes) and bounded
+  `evidence_refs`.
+- **Explicitly deferred:** transition graph, `solution_link`, stage gates and
+  gate evaluations, experiments, funding, adoption, replication/learning/
+  retirement, operation receipts and legacy runtime/function writes. The
+  legacy runtime SELECT-only boundary is unchanged.
+- **Authorization and behavior:** writes require `ManageRegistry`; registered
+  agents are rejected; replay/conflict, audit, paging and cross-tenant
+  isolation are required; lifecycle events are append-only.
+- Implementation requires a separate focused PR (storage layout,
+  Candid/bindings and synthetic-fixture tests); no schema, graph or
+  authorization rewrite is implemented here.
 
 ## Owner questions before a focused port/implementation PR
 
