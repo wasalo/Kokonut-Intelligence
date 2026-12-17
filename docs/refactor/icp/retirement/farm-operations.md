@@ -154,6 +154,9 @@ Recorded owner scope input (16 Dec 2026):
 - Draft-edit allowlist extended to the new selected fields under the same
   Draft-only reason/replay/audit rules.
 - Defer outputs/reported metrics, `source_raw`/use-gate and other unlisted
-  legacy fields.
+  legacy fields; 17 Dec 2026: prepare separate documentation-only Field
+  Collector use-gate proposal in
+  [farm-use-gate-proposal.md](../farm-use-gate-proposal.md); other deferred
+  extras remain unmodeled.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

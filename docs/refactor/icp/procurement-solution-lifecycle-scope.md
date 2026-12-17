@@ -1,0 +1,28 @@
+# Procurement and solution lifecycle ICP scope (OD-09)
+
+**Status:** owner scope decision recorded 17 Dec 2026 — **include both**
+procurement/supplier comparison and solution lifecycle in ICP scope. **No
+port, implementation, legacy deletion, script retirement or candidate check
+change is made by this decision record.**
+
+## Owner decision
+
+Both candidate-only surfaces are confirmed in ICP scope, each requiring its
+own focused scope/implementation PR before any port or retirement:
+
+1. `scripts/check-procurement-supplier-comparison-disposable.py`
+   (`services/analytics/procurement.py` supplier comparison): move from
+   candidate-only owner-decision row to planned ICP scope; require source
+   inventory, exact fields/formulas/units/currency policy, authorization,
+   replay/paging, and a synthetic fixture before any port.
+2. `scripts/check-solution-lifecycle-runtime-boundary-disposable.py`
+   (`schemas/postgres/727_runtime_solution_lifecycle_read_only.sql`,
+   `solution` and `solution_lifecycle_event` runtime boundary): move from
+   candidate-only owner-decision row to planned ICP scope; require field/
+   lifecycle/human-gate/authorization/audit and read-only boundary mapping
+   before any port.
+
+The remaining port-needed/partially-mapped OD-09 rows are unchanged and stay
+owner-decision pending. No legacy script/table/evidence is deleted by this
+scope record; candidate acceptance mapping remains reference until each
+focused port is merged and verified.

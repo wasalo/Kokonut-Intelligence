@@ -36,15 +36,23 @@ Applies to legacy `clickhouse_outbox.status` and `notification_outbox.status`:
 - No automatic migration of existing legacy rows is implied; this is mapping
   evidence, not a data migration or public parity claim.
 
-## Legacy task-run status disposition
+## Legacy task-run status mapping (owner-confirmed 17 Dec 2026)
 
-Legacy `task_run` statuses are `running`, `completed`, `failed`, `timeout`,
-`cancelled`, and `scheduled_task.last_status` is unconstrained. Core
-`WorkflowRun` reuses `OutboxStatus` with `terminal_outcome` for bounded run
-state. These legacy task-run statuses are **not** silently mapped to core
-outbox states in W2; exact `WorkflowRun` status/`terminal_outcome` mapping
-remains pending owner confirmation under W3/W4 (no code or import mapping is
-claimed for them).
+Legacy `task_run` statuses map to core workflow/outbox states as confirmed by
+the owner:
+
+| Legacy task-run status | Core `OutboxStatus` |
+|---|---|
+| `running` | `Leased` |
+| `completed` | `Delivered` |
+| `failed` | `DeadLettered` |
+| `timeout` | `DeadLettered` |
+| `cancelled` | `Discarded` |
+
+The unconstrained legacy `scheduled_task.last_status` uses the same mapping.
+No scheduler/task-run fields (W4), worker identity model (W5), observability
+(W6), or automatic migration of existing rows is implemented by this mapping;
+those remain owner-deferred and no code/import mapping is claimed.
 
 ## W1 `delivered_at_ns` contract (paired increment)
 

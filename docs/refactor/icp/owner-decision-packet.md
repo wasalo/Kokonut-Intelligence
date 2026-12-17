@@ -1,6 +1,6 @@
 # Owner decision packet — Phase 8
 
-**Status:** prepared for owner decisions; **all responses below are pending**.
+**Status:** owner responses recorded through 17 Dec 2026; domain retirement decisions remain pending / owner-only.
 No agent may fill a domain retirement decision (`proceed / repeat-evidence /
 defer / stop`), approve a production gate, or record production acceptance.
 This packet consolidates the remaining owner inputs into one place; the linked
@@ -47,7 +47,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-01 — Canonical real-source exports and mappings
 
-- **Status:** pending — owner input required.
+- **Status:** owner disposition recorded 17 Dec 2026 — keep synthetic Adelphi fixtures only for this batch; real canonical source exports/checksums/mappings/dry-run evidence remain owner-gated/private; no private data committed.
 - **Affected domains:** all ten.
 - **Needed input per domain/source:** authoritative source id, source version,
   checksum, row count, tenant/location scope, field/target mapping, duplicate
@@ -62,7 +62,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-02 — Signed-in Orca browser pass
 
-- **Status:** pending — human passkey/biometric assertion required.
+- **Status:** owner disposition recorded 17 Dec 2026 — keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim; human passkey/biometric pass remains open.
 - **Affected domains:** all ten where browser/user workflow evidence remains
   open (farm operations, inventory + harvest, traceability, true cost, Forms,
   governance + strategy, analytics + reporting, workflows + providers,
@@ -81,11 +81,11 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-03 — Metrics 137-key authoritative metadata
 
-- **Status:** flow-family metadata confirmed 16 Dec 2026 — owner confirmed
-  source-derived metadata for `first_time_through_yield_pct`,
-  `governed_lead_time_days` and `rework_rate_pct`; formula port for the two
-  unported flow keys and metadata confirmation for the remaining 134 keys
-  remain pending.
+- **Status:** flow-family metadata confirmed 16 Dec 2026 and implemented
+  (`first_time_through_yield_pct`, `governed_lead_time_days`,
+  `rework_rate_pct`); owner disposition 17 Dec 2026 — leave remaining 132
+  canonical keys pending; no next metric family or formula port in this
+  batch.
 - **Affected domain:** Metrics (with downstream analytics/reporting).
 - **Needed input per key:** canonical metric key, formula version, exact
   expression and source, source tables/records, source version, period
@@ -102,7 +102,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-04 — Reporting, export, retention and artifact disposition
 
-- **Status:** pending — owner reporting/export decision required.
+- **Status:** owner disposition recorded 17 Dec 2026 — mapping docs only for reporting/export/artifact disposition; legacy reports/exports/dashboards remain reference, no reporting parity migration, TTL/retention/legal-hold threshold, binary media or R2/object write.
 - **Affected domains:** analytics + reporting, metrics, farm operations,
   inventory + harvest, traceability, true cost, Forms, workflows + providers,
   supervised agents.
@@ -149,7 +149,10 @@ pending**. Blocking gap registers remain in each linked document.
   `duration_minutes`, `activity_end_date`, `farm_id`, `farm_task_id`,
   `plot_ids`, `responsible_staff_ids`; 32-item/120-byte/4096-byte bounds);
   defer outputs/reported metrics, `source_raw`/use-gate and other unlisted
-  legacy fields.
+  legacy fields; owner disposition 17 Dec 2026: prepare separate
+  documentation-only Field Collector use-gate proposal
+  ([farm-use-gate-proposal.md](farm-use-gate-proposal.md)); other deferred
+  extras remain unmodeled.
 - **Affected domain:** Farm operations.
 - **Observed crosswalk:** `tests/fixtures/icp/farm_operations_crosswalk.json`
   accounts for every legacy `farm_activity` column and core `FarmActivity`
@@ -189,7 +192,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-08 — Live-provider scope
 
-- **Status:** pending — owner live-provider decision required.
+- **Status:** owner disposition recorded 17 Dec 2026 — prepare separate live-provider proposal ([live-provider-proposal.md](live-provider-proposal.md)); no live integration/credentials/network effects until owner approval; sandbox remains only provider mode.
 - **Affected domain:** Workflows + providers (and supervised agents where
   external effects may apply).
 - **Observed baseline:** deterministic sandbox only in `kokonut_provider`;
@@ -208,8 +211,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-09 — Candidate acceptance port/owner scope decisions
 
-- **Status:** pending — owner scope/deferral decisions required before
-  any legacy check is retired.
+- **Status:** partially decided 17 Dec 2026 — include both procurement/supplier comparison and solution lifecycle in ICP scope ([procurement-solution-lifecycle-scope.md](procurement-solution-lifecycle-scope.md)); separate focused scope/implementation PRs required; no port/deletion yet; remaining owner-decision/port-needed rows stay pending.
 - **Affected domains:** analytics + reporting, governance + strategy,
   farm operations, metrics, Forms, supervised agents.
 - **Owner-decision rows:**
@@ -230,7 +232,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-10 — Production readiness, recovery and acceptance inputs
 
-- **Status:** pending — owner-only gates.
+- **Status:** owner disposition recorded 17 Dec 2026 — keep production-readiness templates documentation-only; production canary/restore/rollback/reviewers/secrets/cycles/controller custody/production acceptance remain separate owner gates; `DEPLOY_CONFIRM=yes` remains owner-only.
 - **Affected scope:** all domains before any production canary/cutover or
   retirement.
 - **Needed input:** owner-selected production canary identity/location,
@@ -281,11 +283,11 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-12 — Workflows scheduler/outbox field and worker mapping (G1/G4)
 
-- **Status:** first slice decided 16 Dec 2026 — W2 outbox status mapping
-  recorded (including `resolved` → `Discarded` with reason) in
-  [workflows outbox status mapping](workflows-outbox-status-mapping.md); pair
-  with W1 `delivered_at_ns` in a focused code PR; task-run/scheduler fields,
-  worker identity, observability and reporting remain deferred.
+- **Status:** owner decisions recorded 17 Dec 2026 — W2 outbox status mapping
+  (including `resolved` → `Discarded` with reason) and task-run status mapping
+  recorded in [workflows outbox status mapping](workflows-outbox-status-mapping.md);
+  W1 `delivered_at_ns` implemented; W4/W5/W6 remain deferred; live-provider
+  proposal scoped in [live-provider-proposal.md](live-provider-proposal.md).
 - **Affected domain:** Workflows + providers (and candidate worker-boundary checks).
 - **Observed crosswalk:** `tests/fixtures/icp/workflows_outbox_crosswalk.json`
   accounts for every primary `scheduled_task`, `task_run`,
@@ -312,10 +314,13 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-13 — True-cost field, table and computation parity (G1/G3)
 
-- **Status:** first slice decided 16 Dec 2026 — T2+T3 mappings recorded in
+- **Status:** owner decisions recorded 17 Dec 2026 — T2+T3 recorded in
   [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md);
-  T1 metadata fields, T4 CapitalFlow fields, T5 secondary tables and T6
-  reporting remain pending/owner-deferred.
+  T1 bounded three-field subset (`cost_subcategory`, `affected_population`,
+  `uncertainty_level`) and T4 proposed `CapitalFlow` fields selected for
+  separate storage-layout PRs; T5 all five secondary tables scoped for later
+  focused proposals; T6 documentation-only disposition recorded in
+  [true-cost T5/T6 dispositions](true-cost-t5-t6-disposition.md).
 - **Affected domain:** True cost + controls (and reporting/analytics consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/true_cost_crosswalk.json` accounts
   for every legacy column and core `LedgerEntry`/`CapitalFlow` field across
@@ -342,10 +347,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-14 — Traceability field, lifecycle and consumer parity (G1–G4)
 
-- **Status:** first slice selected 16 Dec 2026 — R6 batch lifecycle only
-  chosen, but exact transition map/human gates were not supplied and remain
-  owner-input pending; R1–R5 fields and R7 secondary/consumer scope remain
-  deferred/pending. No core lifecycle change is implemented.
+- **Status:** owner contract recorded 17 Dec 2026 — R6 append-only linear owner lifecycle selected in [traceability-batch-lifecycle.md](traceability-batch-lifecycle.md) (BatchStatus + append-only BatchStatus TraceabilityEvent detail, exact transitions/terminal states, owner ManageRegistry writer, no extra review gate); implementation in separate focused PR; R1–R5/R7 remain deferred/pending.
 - **Affected domain:** Traceability (and reporting/export/certificate/chain consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/traceability_crosswalk.json`
   accounts for every `produce_batch`, `chain_of_custody`,
@@ -377,21 +379,21 @@ without an agent filling them:
 
 | ID | Owner response | Date | Linked evidence / decision record |
 |---|---|---|---|
-| Domain decisions | pending | — | — |
-| OD-01 | pending | — | — |
-| OD-02 | pending | — | — |
-| OD-03 | Flow-family metadata confirmed (source-derived proposal): FTTY v1 percent scale 2 half-even; lead-time v1 days scale 4 half-even; rework v1 percent scale 2 half-even; seed validation bounds; lineage/independent review/public gate/replay/retention per proposal; formula port pending | 16 Dec 2026 | [flow family metadata](metric-flow-family-metadata.md) |
-| OD-04 | pending | — | — |
+| Domain decisions | All ten domain documents remain evidence-collection / owner decision pending; no domain retired | 17 Dec 2026 | [domain-retirement-plan.md](domain-retirement-plan.md) |
+| OD-01 | Keep synthetic Adelphi fixtures only; real exports/checksums/mappings remain owner-gated/private | 17 Dec 2026 | [retirement README](retirement/README.md) |
+| OD-02 | Keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim | 17 Dec 2026 | [browser-acceptance-runbook.md](browser-acceptance-runbook.md) |
+| OD-03 | Flow-family metadata confirmed and implemented (`first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`); remaining 132 keys left pending; no next family in this batch | 16-17 Dec 2026 | [flow family metadata](metric-flow-family-metadata.md) |
+| OD-04 | Mapping docs only; legacy reports/exports/dashboards reference; no reporting parity, TTL/retention/legal-hold threshold, binary media or R2/object write | 17 Dec 2026 | [reporting/export/retention disposition](reporting-export-retention-disposition.md) |
 | OD-05 | Keep Green Paper canonical dictionary/order; reject legacy-only `material`/`health` for Forms import; no alias mapping | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_dictionary_parity.json` |
-| OD-06 | Map roles to current capabilities; draft-edit current core fields; add labor/time/notes + relationship/staff fields; defer outputs/reported metrics/source_raw/use-gate; implementation pending | 16 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), `tests/fixtures/icp/farm_operations_crosswalk.json` |
+| OD-06 | Roles mapped, draft-edit and selected fields implemented; prepare field-collector use-gate proposal; other deferred extras remain unmodeled | 16-17 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), [farm use-gate proposal](farm-use-gate-proposal.md) |
 | OD-07 | Exact aliases only, no conversion; unknown units reject for owner review; `loss_unit` same mapping | 16 Dec 2026 | [inventory-harvest.md](retirement/inventory-harvest.md), `tests/fixtures/icp/inventory_unit_mapping.json` |
-| OD-08 | pending | — | — |
-| OD-09 | pending | — | — |
-| OD-10 | pending | — | — |
+| OD-08 | Prepare live-provider proposal; no live integration/credentials/network effects until owner approval; sandbox-only remains | 17 Dec 2026 | [live-provider proposal](live-provider-proposal.md) |
+| OD-09 | Include both procurement/supplier comparison and solution lifecycle in ICP scope; separate focused scope/implementation PRs required; no retirement/deletion | 17 Dec 2026 | [procurement/solution scope](procurement-solution-lifecycle-scope.md) |
+| OD-10 | Production-readiness templates documentation-only; production canary/restore/rollback/reviewers/secrets/cycles/custody/acceptance remain separate owner gates | 17 Dec 2026 | [production-readiness-evidence.md](production-readiness-evidence.md) |
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
-| OD-12 | Posture: expand incrementally; prepare workflow/outbox incremental scope proposal first | 16 Dec 2026 | [workflows-providers.md](retirement/workflows-providers.md) |
-| OD-13 | Posture: expand incrementally; prepare true-cost incremental scope proposal first | 16 Dec 2026 | [true-cost.md](retirement/true-cost.md) |
-| OD-14 | R6 batch lifecycle selected; exact transition map/human gates owner-input pending; R1–R5/R7 deferred | 16 Dec 2026 | [traceability.md](retirement/traceability.md) |
+| OD-12 | W2 outbox status mapping (incl. `resolved`→`Discarded` with reason), task-run status mapping recorded, W1 `delivered_at_ns` implemented; W4/W5/W6 deferred | 16-17 Dec 2026 | [workflows outbox status mapping](workflows-outbox-status-mapping.md) |
+| OD-13 | T2+T3 mapping recorded; T1 three-field subset and T4 CapitalFlow fields selected for separate storage-layout PRs; T5 all five scoped later; T6 docs-only mapping | 16-17 Dec 2026 | [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md), [T5/T6 dispositions](true-cost-t5-t6-disposition.md) |
+| OD-14 | R6 append-only linear owner lifecycle contract recorded; implementation in separate PR; R1–R5/R7 deferred | 17 Dec 2026 | [traceability batch lifecycle](traceability-batch-lifecycle.md) |
 
 ## 5. Non-claims
 

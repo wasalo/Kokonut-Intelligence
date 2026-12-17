@@ -132,6 +132,12 @@ Recorded owner scope input (16 Dec 2026):
   (legacy draft/verified/published status mapping; core Rejected is core-only;
   exact NUMERIC(12,2) USD → integer UsdCents mapping with precision/overflow
   rejection for owner review; legacy float analytics remain G3/T6 reporting
-  scope). T1/T4/T5/T6 remain pending/owner-deferred.
+  scope).
+- OD-13 decisions 17 Dec 2026: T1 bounded three-field subset
+  (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4
+  proposed `CapitalFlow` fields selected for separate storage-layout PRs; T5
+  all five secondary tables scoped for later focused proposals; T6
+  documentation-only mapping in
+  [true-cost T5/T6 dispositions](../true-cost-t5-t6-disposition.md).
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

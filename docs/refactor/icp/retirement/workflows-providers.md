@@ -168,7 +168,11 @@ Recorded owner scope input (16 Dec 2026):
   (`resolved` → `Discarded` with reason, no new core status) recorded in
   [workflows outbox status mapping](../workflows-outbox-status-mapping.md); W1
   `delivered_at_ns` implemented on `OutboxEvent` (set on Delivered, cleared on
-  replay); task-run/scheduler fields, worker identity, observability and
-  reporting remain deferred.
+  replay); task-run status mapping recorded 17 Dec 2026
+  (`running→Leased`, `completed→Delivered`, `failed/timeout→DeadLettered`,
+  `cancelled→Discarded`, same for `scheduled_task.last_status`); W4/W5/W6
+  remain deferred; live-provider proposal scoped in
+  [live-provider-proposal.md](../live-provider-proposal.md) with no live
+  integration until owner approval.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

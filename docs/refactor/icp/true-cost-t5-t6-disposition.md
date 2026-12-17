@@ -1,0 +1,43 @@
+# True-cost T5/T6 dispositions (OD-13)
+
+**Status:** owner-selected dispositions recorded 17 Dec 2026. **No core record,
+formula, view, dashboard, export or reporting parity is implemented by this
+document; True cost + controls remains evidence-collection / owner decision
+pending.**
+
+## T5 — secondary legacy tables scoped for later proposals
+
+Owner selected **all five** secondary tables for later focused proposals with
+explicit field/lifecycle/formula input; no code in this batch:
+
+- `worker_safety_observation` (incident type/severity/medical cost/status
+  `open`/`investigating`/`resolved`/`closed`)
+- `living_wage_benchmark` (hourly wages/country/source/status
+  `active`/`superseded`)
+- `lca_assessment` (lifecycle stages/quantity/unit/carbon-water-energy-waste
+  footprints/source ids/status `draft`/`verified`/`published`)
+- `gri_indicator` (indicator mapping/data type/status `active`/`deprecated`)
+- `materiality_assessment` (stakeholder/importance/performance/status
+  `draft`/`published`)
+
+Each future proposal must supply exact fields, units/scales/rounding,
+thresholds/formulas, lifecycle/human gates, status mapping and bounded
+representations before implementation; none is approved or invented here.
+
+## T6 — documentation-only reporting/views mapping
+
+Owner selected **record T6 mapping docs only**. Legacy views
+(`v_public_hidden_costs`, `v_public_natural_capital_valuation`,
+`v_public_social_impact_valuation`, `v_true_cost_statement`) and consumers in
+`services/analytics/true_cost_accounting.py` / `services/export/*` remain
+legacy reference:
+
+- statement facts recorded: `market_profit = market_revenue - market_costs`;
+  `true_profit = market_profit - hidden_costs + natural_capital + social_capital`;
+  legacy status filter `verified`/`published`; Python/Oracle floats and
+  `round(..., 2)`; margins/ratios use `round(...,1)` with zero/positive guards.
+- Core statement continues existing checked integer-cent/verified-or-published
+  behavior; no float/rounding formula port, view, dashboard, export or reporting
+  parity is approved or changed.
+- T6 remains reporting/analytics owner-scope and overlaps OD-04; no public
+  projection or legacy report deletion is claimed.
