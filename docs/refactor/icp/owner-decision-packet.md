@@ -39,7 +39,7 @@ pending**. Blocking gap registers remain in each linked document.
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy (G6); legacy capital fields/reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
-| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | Legacy scheduler/outbox/provider mapping; observability; Orca pass | pending |
+| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | W2 status mapping and W1 delivered_at_ns implemented for OD-12; scheduler/task-run fields (W4), worker identity (W5), observability (W6) remain deferred; live providers explicitly deferred (sandbox-only); Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
 | Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 134 `not_ported`; formula metadata/scale/rounding unknowns; calculators/helpers; reporting; Orca pass | pending |
 
@@ -192,7 +192,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-08 — Live-provider scope
 
-- **Status:** owner disposition recorded 17 Dec 2026 — prepare separate live-provider proposal ([live-provider-proposal.md](live-provider-proposal.md)); no live integration/credentials/network effects until owner approval; sandbox remains only provider mode.
+- **Status:** owner disposition recorded 17 Dec 2026 — live-provider proposal prepared; **keep deterministic sandbox-only and defer live providers** ([live-provider-proposal.md](live-provider-proposal.md)); no live integration/credentials/network effects without a separate owner-approved PR; sandbox remains only provider mode.
 - **Affected domain:** Workflows + providers (and supervised agents where
   external effects may apply).
 - **Observed baseline:** deterministic sandbox only in `kokonut_provider`;
@@ -200,10 +200,10 @@ pending**. Blocking gap registers remain in each linked document.
   receipts, independent disposition and client-mediated core outbox
   reconciliation without network, URL fetching, credential values or external
   effects.
-- **Needed input:** approve or reject live provider adapters, or explicitly
-  defer live providers; if pursuing live, provide provider/endpoint/credential
-  store/sandbox/data-processing-jurisdiction/reconciliation/human-disposition/
-  budget/incident/security review inputs.
+- **Needed input:** live-provider integration is explicitly deferred; if
+  later pursued, a separate owner-approved PR must supply provider/endpoint/
+  credential store/sandbox/data-processing-jurisdiction/reconciliation/
+  human-disposition/budget/incident/security review inputs.
 - **References:** [workflows-providers.md](retirement/workflows-providers.md)
   G2, [provider-canister.md](provider-canister.md),
   [provider-sandbox.md](provider-sandbox.md),
@@ -391,7 +391,7 @@ without an agent filling them:
 | OD-05 | Keep Green Paper canonical dictionary/order; reject legacy-only `material`/`health` for Forms import; no alias mapping | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_dictionary_parity.json` |
 | OD-06 | Roles mapped, draft-edit and selected fields implemented; prepare field-collector use-gate proposal; other deferred extras remain unmodeled | 16-17 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), [farm use-gate proposal](farm-use-gate-proposal.md) |
 | OD-07 | Exact aliases only, no conversion; unknown units reject for owner review; `loss_unit` same mapping | 16 Dec 2026 | [inventory-harvest.md](retirement/inventory-harvest.md), `tests/fixtures/icp/inventory_unit_mapping.json` |
-| OD-08 | Prepare live-provider proposal; no live integration/credentials/network effects until owner approval; sandbox-only remains | 17 Dec 2026 | [live-provider proposal](live-provider-proposal.md) |
+| OD-08 | Keep deterministic sandbox-only and defer live providers; no live integration/credentials/network/external effects unless separately owner-approved with supplied inputs | 17 Dec 2026 | [live-provider proposal](live-provider-proposal.md) |
 | OD-09 | Include both procurement/supplier comparison and solution lifecycle in ICP scope; separate focused scope/implementation PRs required; no retirement/deletion | 17 Dec 2026 | [procurement/solution scope](procurement-solution-lifecycle-scope.md) |
 | OD-10 | Production-readiness templates documentation-only; production canary/restore/rollback/reviewers/secrets/cycles/custody/acceptance remain separate owner gates | 17 Dec 2026 | [production-readiness-evidence.md](production-readiness-evidence.md) |
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
