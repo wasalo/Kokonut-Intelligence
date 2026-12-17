@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#295)
+## 1. Exact-commit evidence ledger (#249–#302)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -61,6 +61,12 @@ substituted for reviewed-head evidence.
 | #293 | Traceability batch lifecycle (OD-14 R6) | `d994338ef0a48c7ebf340dda4e3aa8a672eb13ed` | `5642d10d81d5fac71f43eddf5a4ed7e8678adce6` | `49987138147` | `49987138079` | `49987138141` |
 | #294 | True-cost ledger metadata fields (OD-13 T1) | `90097651069276f081101a7ecda050b50840336b` | `cab0e6a62d68a1af498bfe6154bfc869c5507311` | `49993481548` | `49993481387` | `49993481573` |
 | #295 | True-cost CapitalFlow parity fields (OD-13 T4) | `997cb121097e9ac1546a9ee1b58d6ac2f97e4fa2` | `a80109db039b0944e8d25c1075ab8ad0b9c29941` | `50000113973` | `50000113670` | `50000113716` |
+| #297 | Traceability R1 batch fields (OD-14) | `458ee6f78902946e65fc576a882de8b252d2da38` | `a038f3c228d49cfb02699e562bbda746c2b94975` | `50096366763` | `50096367377` | `50096367142` |
+| #298 | Field Collector use-gate disposition (OD-06/G4) | `5072a61f7835bdb5b01114ef890433a696d1600a` | `2eab8f5ab1e6738d7d1d54dc6d0ec201aa7deac7` | `50096718199` | `50096718104` | `50096718247` |
+| #299 | Live-provider deferral (OD-08) | `1cd34e6d1888c0f9bc82779bc6670e99852371af` | `4a99b46d4be5a4e1e3cda7c7f7985af8d1cabbef` | `50099852898` | `50099853003` | `50099853894` |
+| #300 | True-cost T5 secondary-table proposals | `3a240f8782d38d3a424e961c2f5e88d396a7591d` | `7462ab70b531cfcbce5aa98542eb6464852644d7` | `50100359266` | `50100359390` | `50100358798` |
+| #301 | Procurement/supplier comparison scope proposal | `dc5bcba46aafbb837399cba7f7e951f0209d5948` | `40c935f84218fba1de47d1c8d5b797874fb56c2b` | `50100870886` | `50100871313` | `50100871179` |
+| #302 | Solution lifecycle scope proposal | `809a9ba1ef5463f19fec7914b25ca41b8254f791` | `d3a9e9ee4b2b718ad434dfa1da0738cd5e00c577` | `50101181778` | `50101181826` | `50101181747` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -89,8 +95,8 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 |---|---|---|---|
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields implemented (G1 selected subset; extras owner-deferred), draft-edit implemented (G2 closed), role mapping recorded (G3), Field Collector use-gate kept Field Collector/import owner scope (G4 closed); reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/organic handling; unit aliases owner-approved OD-07; reporting/consumer cutover; Orca pass | pending |
-| Traceability | [traceability.md](retirement/traceability.md) | OD-14 R6 batch lifecycle implemented (`BatchStatus`, owner-only `transition_batch_status`, append-only `BatchStatus` events, exact transitions/terminal states); legacy field/chain/document/quality detail (R1–R5) and secondary/consumer (R7) owner decision pending; reporting/consumer cutover; Orca pass | pending |
-| True cost + controls | [true-cost.md](retirement/true-cost.md) | OD-13 T2+T3 status/USD mapping, T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 `CapitalFlow` fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 secondary/T6 reporting owner-decision pending; Gateway/analytics/report consumers; Orca pass | pending |
+| Traceability | [traceability.md](retirement/traceability.md) | OD-14 R6 batch lifecycle implemented (`BatchStatus`, owner-only `transition_batch_status`, append-only `BatchStatus` events, exact transitions/terminal states); R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) implemented; legacy field/chain/document/quality detail (R2–R5) and secondary/consumer (R7) owner decision pending; reporting/consumer cutover; Orca pass | pending |
+| True cost + controls | [true-cost.md](retirement/true-cost.md) | OD-13 T2+T3 status/USD mapping, T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 `CapitalFlow` fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 documentation-only proposals prepared for all five secondary tables; T6 reporting owner-decision pending; Gateway/analytics/report consumers; Orca pass | pending |
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical Green Paper dictionary authoritative/legacy-only keys rejected (OD-05); legacy extras owner-deferred (OD-11); legacy reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
@@ -127,7 +133,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#295)
+### Owner-decision implementation tranche (#281–#302)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -145,6 +151,12 @@ Remaining owner inputs and decisions are consolidated in the
 | #293 | Traceability R6 batch lifecycle | `BatchStatus` on `Batch` default Active, owner-only `transition_batch_status`, exact transitions/terminal states, reason/evidence/replay/audit and append-only `BatchStatus` events; wasm 4085.5 KiB; R1–R5/R7 pending |
 | #294 | True-cost T1 metadata | Bounded `cost_subcategory`/`affected_population`/`uncertainty_level` on ledger entries across kernel/core/Candid/bindings/tests/crosswalk; wasm 4093.2 KiB; other T1 extras deferred |
 | #295 | True-cost T4 CapitalFlow fields | Optional `location_id`, `flow_type`, existing `status`, `source_record`, server-set `created_by`/`created_at_ns` with legacy defaults; date/updater/lineage deferred; storage map helpers reclaim budget to 4079.7 KiB |
+| #297 | Traceability R1 batch fields | Optional bounded `crop_name`/`variety` (200 bytes), `organic` (`Option<bool>`), `expiry_date` (YYYY-MM-DD), `notes` (4096 bytes) on `BatchInput`/`Batch` with validation/replay/upgrade tests; wasm 4092.2 KiB; R2–R5/R7 pending |
+| #298 | Field Collector use-gate disposition | OD-06/G4: keep Field Collector/import-layer owner scope; no core gate fields or predicate; consumer cutover/rollback prerequisites recorded; G4 closed |
+| #299 | Live-provider deferral | OD-08: keep deterministic sandbox-only; live adapters/credentials/network/external effects deferred until separate owner-approved inputs; legacy adapters remain reference |
+| #300 | True-cost T5 proposals | Documentation-only source inventory, legacy formula facts and owner questions for all five secondary true-cost tables; no schema/formula/port |
+| #301 | Procurement/supplier comparison proposal | Documentation-only source inventory, legacy formula facts and owner questions for procurement/supplier comparison; no port/deletion |
+| #302 | Solution lifecycle proposal | Documentation-only source inventory, runtime read-only boundary facts and owner questions for solution lifecycle; no port/deletion |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
