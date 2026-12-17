@@ -1,7 +1,8 @@
 # Traceability batch lifecycle contract (OD-14 R6)
 
-**Status:** owner-selected R6 contract recorded 17 Dec 2026. Core implementation
-is a separate focused PR; Traceability remains evidence-collection / owner
+**Status:** owner-selected R6 contract recorded and implemented in core
+(`Batch.status`, `transition_batch_status`, append-only `BatchStatus`
+traceability events); Traceability remains evidence-collection / owner
 decision pending. R1–R5 fields and R7 secondary/consumer/reporting scope remain
 deferred/pending.
 
