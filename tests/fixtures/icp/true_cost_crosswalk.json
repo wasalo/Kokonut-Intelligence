@@ -35,9 +35,9 @@
           "note": "Legacy seven categories match core CostCategory names exactly; enum wire conversion is applied by canister boundary."
         },
         "cost_subcategory": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP ledger field for cost_subcategory; owner decision required."
+          "icp": "cost_subcategory",
+          "disposition": "mapped",
+          "note": "Owner OD-13 T1 17 Dec 2026: bounded optional LedgerEntry metadata field (cost_subcategory validated against legacy 16-value CHECK; affected_population max 200 bytes; uncertainty_level low/medium/high)."
         },
         "description": {
           "icp": "description",
@@ -45,9 +45,9 @@
           "note": "Legacy NOT NULL TEXT vs ICP optional bounded description; bounds/requiredness mapping requires owner decision."
         },
         "affected_population": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP ledger field for affected_population; owner decision required."
+          "icp": "affected_population",
+          "disposition": "mapped",
+          "note": "Owner OD-13 T1 17 Dec 2026: bounded optional LedgerEntry metadata field (cost_subcategory validated against legacy 16-value CHECK; affected_population max 200 bytes; uncertainty_level low/medium/high)."
         },
         "monetary_estimate_usd": {
           "icp": "amount",
@@ -60,9 +60,9 @@
           "note": "Legacy eight valuation methods match core ValuationMethod names exactly for hidden costs."
         },
         "uncertainty_level": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP uncertainty field; owner decision required."
+          "icp": "uncertainty_level",
+          "disposition": "mapped",
+          "note": "Owner OD-13 T1 17 Dec 2026: bounded optional LedgerEntry metadata field (cost_subcategory validated against legacy 16-value CHECK; affected_population max 200 bytes; uncertainty_level low/medium/high)."
         },
         "source_evidence": {
           "icp": "evidence_refs",
@@ -297,6 +297,18 @@
           "icp": null,
           "disposition": "icp-only-owner-decision",
           "note": "Legacy status has no review reason field; review/rework mapping requires owner decision."
+        },
+        "cost_subcategory": {
+          "disposition": "icp-only-owner-decision",
+          "note": "Core optional LedgerEntry T1 metadata field available for all ledger kinds; legacy table has no such column so remains unset for this source."
+        },
+        "affected_population": {
+          "disposition": "icp-only-owner-decision",
+          "note": "Core optional LedgerEntry T1 metadata field available for all ledger kinds; legacy table has no such column so remains unset for this source."
+        },
+        "uncertainty_level": {
+          "disposition": "icp-only-owner-decision",
+          "note": "Core optional LedgerEntry T1 metadata field available for all ledger kinds; legacy table has no such column so remains unset for this source."
         }
       },
       "lifecycle": {
@@ -434,6 +446,18 @@
           "icp": null,
           "disposition": "icp-only-owner-decision",
           "note": "Legacy status has no review reason field; review/rework mapping requires owner decision."
+        },
+        "cost_subcategory": {
+          "disposition": "icp-only-owner-decision",
+          "note": "Core optional LedgerEntry T1 metadata field available for all ledger kinds; legacy table has no such column so remains unset for this source."
+        },
+        "affected_population": {
+          "disposition": "icp-only-owner-decision",
+          "note": "Core optional LedgerEntry T1 metadata field available for all ledger kinds; legacy table has no such column so remains unset for this source."
+        },
+        "uncertainty_level": {
+          "disposition": "icp-only-owner-decision",
+          "note": "Core optional LedgerEntry T1 metadata field available for all ledger kinds; legacy table has no such column so remains unset for this source."
         }
       },
       "lifecycle": {
@@ -786,6 +810,7 @@
     "OD-13 True-cost field mapping: UUID-to-key, TIMESTAMPTZ-to-ns, NUMERIC/float-to-UsdCents scale/rounding, source metadata/source_raw mapping, category/method vocabularies, status lifecycle/review/rework and updated_by/approver fields.",
     "OD-13 True-cost unmapped tables: worker safety, living wage benchmark, LCA assessment, GRI indicator and materiality assessment require owner scope/defer/retirement decision; no core records exist today.",
     "OD-13 True-cost reporting/analytics: legacy views, summary functions, report outputs/margins/denominators and public projections require owner reporting/export disposition and formula/rounding confirmation.",
-    "OD-13 CapitalFlow parity: location/date/flow_type/status/source/timestamps/created_by fields plus approved_by mapping require owner decision; no credit/payment execution is added."
+    "OD-13 CapitalFlow parity: location/date/flow_type/status/source/timestamps/created_by fields plus approved_by mapping require owner decision; no credit/payment execution is added.",
+    "OD-13 T1 decision 17 Dec 2026: bounded three-field subset added to LedgerEntry (cost_subcategory validated legacy 16 values, affected_population max 200 bytes, uncertainty_level low/medium/high); updated_by/source lineage/metadata/source_raw/observation-date period deferred."
   ]
 }

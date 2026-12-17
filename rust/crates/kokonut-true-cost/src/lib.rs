@@ -184,6 +184,12 @@ pub struct LedgerEntry {
     pub cost_category: Option<CostCategory>,
     pub valuation_method: ValuationMethod,
     pub description: Option<String>,
+    #[serde(default)]
+    pub cost_subcategory: Option<String>,
+    #[serde(default)]
+    pub affected_population: Option<String>,
+    #[serde(default)]
+    pub uncertainty_level: Option<String>,
     pub status: LedgerEntryStatus,
     pub created_by: String,
     pub submitted_by: Option<String>,
@@ -249,6 +255,9 @@ impl LedgerEntry {
             cost_category,
             valuation_method,
             description,
+            cost_subcategory: None,
+            affected_population: None,
+            uncertainty_level: None,
             status: LedgerEntryStatus::Draft,
             created_by,
             submitted_by: None,

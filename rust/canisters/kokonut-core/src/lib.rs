@@ -13911,6 +13911,12 @@ pub struct TrueCostEntryInput {
     pub cost_category: Option<CostCategory>,
     pub valuation_method: ValuationMethod,
     pub description: Option<String>,
+    #[serde(default)]
+    pub cost_subcategory: Option<String>,
+    #[serde(default)]
+    pub affected_population: Option<String>,
+    #[serde(default)]
+    pub uncertainty_level: Option<String>,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TrueCostEntry {
@@ -13927,6 +13933,12 @@ pub struct TrueCostEntry {
     pub cost_category: Option<CostCategory>,
     pub valuation_method: ValuationMethod,
     pub description: Option<String>,
+    #[serde(default)]
+    pub cost_subcategory: Option<String>,
+    #[serde(default)]
+    pub affected_population: Option<String>,
+    #[serde(default)]
+    pub uncertainty_level: Option<String>,
     pub status: LedgerEntryStatus,
     pub created_by: Principal,
     pub submitted_by: Option<Principal>,
@@ -14012,6 +14024,25 @@ fn true_cost_allocation_key(organization_id: &str, key: &str) -> String {
 fn true_cost_control_key(prefix: &str, organization_id: &str, key: &str) -> String {
     format!("truecost{prefix}:{organization_id}:{key}")
 }
+fn checked_choice_option(
+    value: Option<String>,
+    field: &str,
+    allowed: &[&str],
+) -> ApiResult<Option<String>> {
+    match value {
+        Some(value) => {
+            let value = checked_inventory_id(&value, field)?;
+            if !allowed.contains(&value.as_str()) {
+                return Err(CoreError::InvalidInput(format!(
+                    "{field} must be one of the source-defined values"
+                )));
+            }
+            Ok(Some(value))
+        }
+        None => Ok(None),
+    }
+}
+
 fn true_cost_error(error: TrueCostError) -> CoreError {
     CoreError::InvalidInput(error.message())
 }
@@ -14032,6 +14063,9 @@ fn to_true_cost_kernel(entry: &TrueCostEntry) -> TrueCostLedgerEntryKernel {
         cost_category: entry.cost_category,
         valuation_method: entry.valuation_method,
         description: entry.description.clone(),
+        cost_subcategory: entry.cost_subcategory.clone(),
+        affected_population: entry.affected_population.clone(),
+        uncertainty_level: entry.uncertainty_level.clone(),
         status: match entry.status {
             LedgerEntryStatus::Draft => KernelLedgerStatus::Draft,
             LedgerEntryStatus::Verified => KernelLedgerStatus::Verified,
@@ -14064,6 +14098,9 @@ fn from_true_cost_kernel(
         cost_category: kernel.cost_category,
         valuation_method: kernel.valuation_method,
         description: kernel.description,
+        cost_subcategory: kernel.cost_subcategory,
+        affected_population: kernel.affected_population,
+        uncertainty_level: kernel.uncertainty_level,
         status: match kernel.status {
             KernelLedgerStatus::Draft => LedgerEntryStatus::Draft,
             KernelLedgerStatus::Verified => LedgerEntryStatus::Verified,
@@ -14120,6 +14157,38 @@ fn record_true_cost_entry(
         Some(v) => Some(checked_inventory_id(&v, "description")?),
         None => None,
     };
+    const COST_SUBCATEGORIES: &[&str] = &[
+        "water_pollution",
+        "soil_degradation",
+        "pesticide_exposure",
+        "cultural_erosion",
+        "biodiversity_loss",
+        "habitat_fragmentation",
+        "air_pollution",
+        "noise_pollution",
+        "waste_disposal",
+        "healthcare_cost",
+        "lost_labor_days",
+        "social_displacement",
+        "knowledge_loss",
+        "resource_depletion",
+        "climate_damage",
+        "other",
+    ];
+    let cost_subcategory = checked_choice_option(
+        input.cost_subcategory.clone(),
+        "cost_subcategory",
+        COST_SUBCATEGORIES,
+    )?;
+    let affected_population = match input.affected_population.clone() {
+        Some(v) => Some(checked_inventory_text(&v, "affected_population", 200)?),
+        None => None,
+    };
+    let uncertainty_level = checked_choice_option(
+        input.uncertainty_level.clone(),
+        "uncertainty_level",
+        &["low", "medium", "high"],
+    )?;
     let receipt_key = receipt_key("true_cost_entry", caller, &idempotency_key);
     if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: TrueCostEntryReceipt = decode(&bytes.0)?;
@@ -14136,7 +14205,7 @@ fn record_true_cost_entry(
         ));
     }
     let now = api::time();
-    let kernel = TrueCostLedgerEntryKernel::new(
+    let mut kernel = TrueCostLedgerEntryKernel::new(
         entry_key.clone(),
         input.kind,
         UsdCents(input.amount),
@@ -14153,6 +14222,9 @@ fn record_true_cost_entry(
         now,
     )
     .map_err(true_cost_error)?;
+    kernel.cost_subcategory = cost_subcategory;
+    kernel.affected_population = affected_population;
+    kernel.uncertainty_level = uncertainty_level;
     let result = from_true_cost_kernel(&organization_id, kernel)?;
     let receipt_bytes = encode_record(&TrueCostEntryReceipt {
         input,
