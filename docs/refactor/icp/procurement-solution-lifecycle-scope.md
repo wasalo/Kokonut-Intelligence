@@ -22,7 +22,8 @@ own focused scope/implementation PR before any port or retirement:
    `solution` and `solution_lifecycle_event` runtime boundary): move from
    candidate-only owner-decision row to planned ICP scope; require field/
    lifecycle/human-gate/authorization/audit and read-only boundary mapping
-   before any port.
+   before any port. Documentation-only source inventory and owner questions:
+   [solution lifecycle scope proposal](solution-lifecycle-scope-proposal.md).
 
 The remaining port-needed/partially-mapped OD-09 rows are unchanged and stay
 owner-decision pending. No legacy script/table/evidence is deleted by this
