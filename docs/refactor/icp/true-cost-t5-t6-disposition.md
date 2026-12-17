@@ -23,6 +23,8 @@ explicit field/lifecycle/formula input; no code in this batch:
 Each future proposal must supply exact fields, units/scales/rounding,
 thresholds/formulas, lifecycle/human gates, status mapping and bounded
 representations before implementation; none is approved or invented here.
+The documentation-only source inventory and per-table owner questions are in
+[true-cost T5 secondary tables proposal](true-cost-t5-secondary-tables-proposal.md).
 
 ## T6 — documentation-only reporting/views mapping
 
