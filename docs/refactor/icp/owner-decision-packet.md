@@ -342,8 +342,10 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-14 — Traceability field, lifecycle and consumer parity (G1–G4)
 
-- **Status:** posture decided 16 Dec 2026 — expand incrementally per domain;
-  specific fields/lifecycle/consumer additions remain pending.
+- **Status:** first slice selected 16 Dec 2026 — R6 batch lifecycle only
+  chosen, but exact transition map/human gates were not supplied and remain
+  owner-input pending; R1–R5 fields and R7 secondary/consumer scope remain
+  deferred/pending. No core lifecycle change is implemented.
 - **Affected domain:** Traceability (and reporting/export/certificate/chain consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/traceability_crosswalk.json`
   accounts for every `produce_batch`, `chain_of_custody`,
@@ -389,7 +391,7 @@ without an agent filling them:
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
 | OD-12 | Posture: expand incrementally; prepare workflow/outbox incremental scope proposal first | 16 Dec 2026 | [workflows-providers.md](retirement/workflows-providers.md) |
 | OD-13 | Posture: expand incrementally; prepare true-cost incremental scope proposal first | 16 Dec 2026 | [true-cost.md](retirement/true-cost.md) |
-| OD-14 | Posture: expand incrementally; prepare traceability incremental scope proposal first | 16 Dec 2026 | [traceability.md](retirement/traceability.md) |
+| OD-14 | R6 batch lifecycle selected; exact transition map/human gates owner-input pending; R1–R5/R7 deferred | 16 Dec 2026 | [traceability.md](retirement/traceability.md) |
 
 ## 5. Non-claims
 
