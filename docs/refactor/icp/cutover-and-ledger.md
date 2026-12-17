@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#290)
+## 1. Exact-commit evidence ledger (#249–#295)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -57,6 +57,10 @@ substituted for reviewed-head evidence.
 | #288 | Workflows outbox status mapping (OD-12 W2) | `a2b5fe9f80b46647fd66a5a79f3f958c5eafbbc9` | `548dd596e7cfb74239805ae694962cebd50ddce7` | `49921019223` | `49921019157` | `49921019235` |
 | #289 | Outbox delivered_at_ns (OD-12 W1) | `f91379ed55ca1f3e6204d2632ed80cbfd196e472` | `bb51d984e29789099e234f59b37ac0cd006c8540` | `49927852766` | `49927852758` | `49927852759` |
 | #290 | Farm selected fields via FarmActivityDetails | `d0aadc646c9e5790660bd276a1f288e91333a7a4` | `e31119aff7543d001b6d91f54a0804c1d1edc3f5` | `49936493491` | `49936493604` | `49936493472` |
+| #292 | Remaining owner decision docs | `261d9e3cef13bc45b54677209c00caf75383ead5` | `c217c9ad918cfab4d75777f95aa7f7af7360217d` | `49984726394` | `49984726455` | `49984726373` |
+| #293 | Traceability batch lifecycle (OD-14 R6) | `d994338ef0a48c7ebf340dda4e3aa8a672eb13ed` | `5642d10d81d5fac71f43eddf5a4ed7e8678adce6` | `49987138147` | `49987138079` | `49987138141` |
+| #294 | True-cost ledger metadata fields (OD-13 T1) | `90097651069276f081101a7ecda050b50840336b` | `cab0e6a62d68a1af498bfe6154bfc869c5507311` | `49993481548` | `49993481387` | `49993481573` |
+| #295 | True-cost CapitalFlow parity fields (OD-13 T4) | `997cb121097e9ac1546a9ee1b58d6ac2f97e4fa2` | `a80109db039b0944e8d25c1075ab8ad0b9c29941` | `50000113973` | `50000113670` | `50000113716` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -85,8 +89,8 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 |---|---|---|---|
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields implemented (G1 selected subset; extras owner-deferred), draft-edit implemented (G2 closed), role mapping recorded (G3); use-gate G4 still deferred; reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/organic handling; unit aliases owner-approved OD-07; reporting/consumer cutover; Orca pass | pending |
-| Traceability | [traceability.md](retirement/traceability.md) | Legacy field/chain/document/quality detail (R1–R5) and secondary/consumer (R7) owner decision (OD-14); R6 batch lifecycle selected but exact transition map still owner-input pending; reporting/consumer cutover; Orca pass | pending |
-| True cost + controls | [true-cost.md](retirement/true-cost.md) | T2+T3 status/USD mapping recorded for OD-13; T1 metadata/T4 CapitalFlow/T5 secondary/T6 reporting owner-decision pending; Gateway/analytics/report consumers; Orca pass | pending |
+| Traceability | [traceability.md](retirement/traceability.md) | OD-14 R6 batch lifecycle implemented (`BatchStatus`, owner-only `transition_batch_status`, append-only `BatchStatus` events, exact transitions/terminal states); legacy field/chain/document/quality detail (R1–R5) and secondary/consumer (R7) owner decision pending; reporting/consumer cutover; Orca pass | pending |
+| True cost + controls | [true-cost.md](retirement/true-cost.md) | OD-13 T2+T3 status/USD mapping, T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 `CapitalFlow` fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 secondary/T6 reporting owner-decision pending; Gateway/analytics/report consumers; Orca pass | pending |
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical Green Paper dictionary authoritative/legacy-only keys rejected (OD-05); legacy extras owner-deferred (OD-11); legacy reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
@@ -123,7 +127,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#290)
+### Owner-decision implementation tranche (#281–#295)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -137,6 +141,10 @@ Remaining owner inputs and decisions are consolidated in the
 | #288 | Workflows W2 status mapping | Legacy outbox status mapping recorded including `resolved → Discarded` with reason; task-run mapping pending |
 | #289 | Workflows W1 delivered_at_ns | Optional delivered timestamp set on Delivered, cleared on replay; tests/bindings synced |
 | #290 | Farm selected fields | Owner-confirmed integer hundredths/bounded refs fields via `FarmActivityDetails`; draft-edit allowlist extended; combined wasm ≤4096 KiB |
+| #292 | Remaining owner decisions | Latest OD-12/13/14/04/06/08/09/10/01/02/03 decisions and docs-only proposals recorded; no domain retired or legacy deleted |
+| #293 | Traceability R6 batch lifecycle | `BatchStatus` on `Batch` default Active, owner-only `transition_batch_status`, exact transitions/terminal states, reason/evidence/replay/audit and append-only `BatchStatus` events; wasm 4085.5 KiB; R1–R5/R7 pending |
+| #294 | True-cost T1 metadata | Bounded `cost_subcategory`/`affected_population`/`uncertainty_level` on ledger entries across kernel/core/Candid/bindings/tests/crosswalk; wasm 4093.2 KiB; other T1 extras deferred |
+| #295 | True-cost T4 CapitalFlow fields | Optional `location_id`, `flow_type`, existing `status`, `source_record`, server-set `created_by`/`created_at_ns` with legacy defaults; date/updater/lineage deferred; storage map helpers reclaim budget to 4079.7 KiB |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
