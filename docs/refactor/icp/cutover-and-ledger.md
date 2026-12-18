@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#309)
+## 1. Exact-commit evidence ledger (#249–#311)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -74,6 +74,8 @@ substituted for reviewed-head evidence.
 | #307 | Record owner-selected first slices | `eaf52f372630e076dba0f667f81ae08325e8f769` | `142d70bba578a0b7168c75aa5805139fc2b15fd2` | `50172832740` | `50172832591` | `50172832573` |
 | #308 | Ledger refresh through #307 | `bec66ab03f39e8d612d568073f84a204a80ec891` | `6dafa63701cc5d15e801adb5a716d570f71d492a` | `50179121712` | `50179121741` | `50179121773` |
 | #309 | Living-wage benchmark core record (OD-13 T5) | `3c0a4ff5c4318c0f6be7d7723148d13faedb7bd1` | `72507f88ec0dc59b84c5856f4f237753d588a6f8` | `50189187854` | `50189187953` | `50189187809` |
+| #310 | Ledger refresh through #309 | `0467bfba95c2a68236b64f1b15ef8295752f2251` | `1acde41e131899fb6b8259b9c3560371461c81ba` | `50219455781` | `50219455712` | `50219455938` |
+| #311 | Procurement supplier slice (OD-09) | `121ea3755297a4ff2728e5c1ecdc00384686f8e4` | `b11b8bafef87270c2e313e8fea9a32c352bf7347` | `50226446845` | `50226446904` | `50226446803` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -146,7 +148,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#309)
+### Owner-decision implementation tranche (#281–#311)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -177,6 +179,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #307 | Owner-selected first slices recorded | OD-13 T5 living-wage bounded record and OD-09 procurement/supplier comparison + solution lifecycle first slices recorded; selected candidate checks moved to port-needed; true-cost artifact refreshed; no code/schema/port/deletion or retirement |
 | #308 | Ledger refresh through #307 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #305–#307; no evidence repointed |
 | #309 | Living-wage benchmark core record | OD-13 T5 bounded `LivingWageBenchmark` maps 60/61, create/supersede/get/list, one active row per location, `ManageRegistry` writes/agent rejection, terminal `Active -> Superseded` reason/evidence/replay/audit/paging/tenant isolation; 192 core methods; manifest-equivalent wasm 3683.5 KiB (412.5 KiB headroom); legacy fallback/formulas reporting-only |
+| #310 | Ledger refresh through #309 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #308–#309; no evidence repointed |
+| #311 | Procurement supplier slice | OD-09 bounded `SupplierProfile`/`SupplierQualityAssessment`, maps 62–64, create/get/list, legacy defaults, optional supplier-filtered assessment index, `ManageRegistry`/agent rejection, replay/audit/paging/tenant isolation; 198 core methods; manifest-equivalent wasm 3779.2 KiB (316.8 KiB headroom); comparison/efficiency/bulk-savings formulas reporting-only |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
