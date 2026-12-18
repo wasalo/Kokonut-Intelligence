@@ -113,7 +113,7 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
 | Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | W2 status mapping and W1 delivered_at_ns implemented for OD-12; scheduler/task-run fields (W4), worker identity (W5), observability (W6) deferred; live providers explicitly deferred (sandbox-only); Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
-| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 5 implemented, 132 not_ported; classification A5/B108/C1 15/C2 9; flow family implemented (OD-03 confirmed); remaining per-key metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
+| Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 5 implemented, 132 not_ported; classification A5/B108/C1 15/C2 9; flow family implemented (OD-03 confirmed); bio-factory family (6 keys + 5 minimal source records) confirmed 18 Dec 2026, implementation pending; remaining per-key metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
 
 Owner-selected slices recorded 17-18 Dec 2026 (no domain retired): OD-13 T5
 bounded living-wage benchmark record, OD-09 bounded `supplier_profile` +
