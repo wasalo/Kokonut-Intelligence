@@ -616,6 +616,60 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : BioFactoryBatch,
     'Err' : CoreError,
   });
+  const BioRecipientType = IDL.Variant({
+    'Research' : IDL.Null,
+    'Commercial' : IDL.Null,
+    'PublicAgency' : IDL.Null,
+    'FarmInternal' : IDL.Null,
+    'SmallholderNetwork' : IDL.Null,
+    'Cooperative' : IDL.Null,
+    'Other' : IDL.Null,
+    'CommunitySeedbank' : IDL.Null,
+  });
+  const BioFactoryDistributionInput = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'distribution_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'recipient_ref' : IDL.Opt(IDL.Text),
+    'recipient_type' : BioRecipientType,
+  });
+  const BioFactoryDistribution = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'distribution_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'recipient_ref' : IDL.Opt(IDL.Text),
+    'recipient_type' : BioRecipientType,
+  });
+  const ResultBioFactoryDistribution = IDL.Variant({
+    'Ok' : BioFactoryDistribution,
+    'Err' : CoreError,
+  });
+  const BioQualityTestResult = IDL.Variant({
+    'Marginal' : IDL.Null,
+    'Fail' : IDL.Null,
+    'Pass' : IDL.Null,
+    'Pending' : IDL.Null,
+  });
+  const BioFactoryQualityTestInput = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'test_key' : IDL.Text,
+    'pass_fail' : BioQualityTestResult,
+    'organization_id' : IDL.Text,
+  });
+  const BioFactoryQualityTest = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'test_key' : IDL.Text,
+    'pass_fail' : BioQualityTestResult,
+    'organization_id' : IDL.Text,
+  });
+  const ResultBioFactoryQualityTest = IDL.Variant({
+    'Ok' : BioFactoryQualityTest,
+    'Err' : CoreError,
+  });
   const BioOriginRegion = IDL.Variant({
     'Caribbean' : IDL.Null,
     'Mexico' : IDL.Null,
@@ -1582,6 +1636,24 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : BioFactoryBatchPage,
     'Err' : CoreError,
   });
+  const BioFactoryDistributionPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(BioFactoryDistribution),
+    'next_after_distribution_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultBioFactoryDistributionPage = IDL.Variant({
+    'Ok' : BioFactoryDistributionPage,
+    'Err' : CoreError,
+  });
+  const BioFactoryQualityTestPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(BioFactoryQualityTest),
+    'next_after_test_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultBioFactoryQualityTestPage = IDL.Variant({
+    'Ok' : BioFactoryQualityTestPage,
+    'Err' : CoreError,
+  });
   const BioInputProvenancePage = IDL.Record({
     'next_after_input_key' : IDL.Opt(IDL.Text),
     'scanned' : IDL.Nat32,
@@ -2420,6 +2492,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultBioFactoryBatch],
         [],
       ),
+    'create_bio_factory_distribution' : IDL.Func(
+        [BioFactoryDistributionInput, IDL.Text],
+        [ResultBioFactoryDistribution],
+        [],
+      ),
+    'create_bio_factory_quality_test' : IDL.Func(
+        [BioFactoryQualityTestInput, IDL.Text],
+        [ResultBioFactoryQualityTest],
+        [],
+      ),
     'create_bio_input_provenance' : IDL.Func(
         [BioInputProvenanceInput, IDL.Text],
         [ResultBioInputProvenance],
@@ -2613,6 +2695,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultBioFactoryBatch],
         ['query'],
       ),
+    'get_bio_factory_distribution' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBioFactoryDistribution],
+        ['query'],
+      ),
+    'get_bio_factory_quality_test' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBioFactoryQualityTest],
+        ['query'],
+      ),
     'get_bio_input_provenance' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultBioInputProvenance],
@@ -2795,6 +2887,16 @@ export const idlFactory = ({ IDL }) => {
     'list_bio_factory_batches' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultBioFactoryBatchPage],
+        ['query'],
+      ),
+    'list_bio_factory_distributions' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultBioFactoryDistributionPage],
+        ['query'],
+      ),
+    'list_bio_factory_quality_tests' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultBioFactoryQualityTestPage],
         ['query'],
       ),
     'list_bio_input_provenance' : IDL.Func(

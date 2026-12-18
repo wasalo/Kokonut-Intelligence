@@ -4,9 +4,9 @@
 (all 137 seeded metric keys in scope)** on 15 December 2026. Next bio-factory
 family selection and metadata/source-record scope recorded 18 December 2026 in
 [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md);
-implementation is pending focused PRs. This document records the scope and
-inventory; it does not implement a formula, invent unknown fields, or mark the
-Metrics domain retired.
+all five minimal source records are implemented and the six formula ports are
+pending focused PRs. This document records the scope and inventory; it does not
+implement a formula, invent unknown fields, or mark the Metrics domain retired.
 
 **Source manifest:** [metric-formula-manifest.md](metric-formula-manifest.md) /
 [metric-formula-manifest.json](metric-formula-manifest.json). Re-scan

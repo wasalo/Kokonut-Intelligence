@@ -223,6 +223,9 @@ mod memory_id {
     pub const BIO_RECIPES: u8 = 69;
     pub const BIO_FACTORY_BATCHES: u8 = 70;
     pub const BIO_INPUT_PROVENANCE: u8 = 71;
+    // Phase 8 OD-03 bio-factory phase 2 source records.
+    pub const BIO_FACTORY_DISTRIBUTIONS: u8 = 72;
+    pub const BIO_FACTORY_QUALITY_TESTS: u8 = 73;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -908,6 +911,10 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::BIO_FACTORY_BATCHES));
     static BIO_INPUT_PROVENANCE: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::BIO_INPUT_PROVENANCE));
+    static BIO_FACTORY_DISTRIBUTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::BIO_FACTORY_DISTRIBUTIONS));
+    static BIO_FACTORY_QUALITY_TESTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::BIO_FACTORY_QUALITY_TESTS));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -16480,6 +16487,281 @@ fn list_bio_input_provenance(
     Ok(BioInputProvenancePage {
         entries,
         next_after_input_key,
+        scanned,
+    })
+}
+
+// Phase 8 OD-03 bio-factory source records (phase 2: distribution, quality
+// test). Minimal immutable records; metric formulas remain a separate slice.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum BioRecipientType {
+    FarmInternal,
+    SmallholderNetwork,
+    Cooperative,
+    PublicAgency,
+    Research,
+    Commercial,
+    CommunitySeedbank,
+    Other,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum BioQualityTestResult {
+    Pass,
+    Fail,
+    Marginal,
+    Pending,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryDistributionInput {
+    pub organization_id: String,
+    pub distribution_key: String,
+    pub location_id: Option<String>,
+    pub recipient_ref: Option<String>,
+    pub recipient_type: BioRecipientType,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryDistribution {
+    pub organization_id: String,
+    pub distribution_key: String,
+    pub location_id: Option<String>,
+    pub recipient_ref: Option<String>,
+    pub recipient_type: BioRecipientType,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryDistributionPage {
+    pub entries: Vec<BioFactoryDistribution>,
+    pub next_after_distribution_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryQualityTestInput {
+    pub organization_id: String,
+    pub test_key: String,
+    pub location_id: Option<String>,
+    pub pass_fail: BioQualityTestResult,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryQualityTest {
+    pub organization_id: String,
+    pub test_key: String,
+    pub location_id: Option<String>,
+    pub pass_fail: BioQualityTestResult,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryQualityTestPage {
+    pub entries: Vec<BioFactoryQualityTest>,
+    pub next_after_test_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct BioFactoryDistributionCreateReceipt {
+    input: BioFactoryDistributionInput,
+    result: BioFactoryDistribution,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct BioFactoryQualityTestCreateReceipt {
+    input: BioFactoryQualityTestInput,
+    result: BioFactoryQualityTest,
+}
+fn bio_distribution_storage_key(organization_id: &str, distribution_key: &str) -> String {
+    format!("biofactorydistribution:{organization_id}:{distribution_key}")
+}
+fn bio_quality_test_storage_key(organization_id: &str, test_key: &str) -> String {
+    format!("biofactoryqualitytest:{organization_id}:{test_key}")
+}
+
+#[update]
+fn create_bio_factory_distribution(
+    input: BioFactoryDistributionInput,
+    idempotency_key: String,
+) -> ApiResult<BioFactoryDistribution> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("bio_factory_distribution_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: BioFactoryDistributionCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let distribution_key = checked_inventory_id(&input.distribution_key, "distribution_key")?;
+    let location_id = checked_inventory_optional(input.location_id.clone(), "location_id")?;
+    let recipient_ref = checked_inventory_optional(input.recipient_ref.clone(), "recipient_ref")?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_bio_location(&organization_id, location_id.as_deref())?;
+    let key = bio_distribution_storage_key(&organization_id, &distribution_key);
+    if record_map_contains(&BIO_FACTORY_DISTRIBUTIONS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let result = BioFactoryDistribution {
+        organization_id: organization_id.clone(),
+        distribution_key,
+        location_id,
+        recipient_ref,
+        recipient_type: input.recipient_type,
+        evidence_refs,
+    };
+    let receipt_bytes = encode_record(&BioFactoryDistributionCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(&BIO_FACTORY_DISTRIBUTIONS, key, record_bytes);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "bio_factory_distribution_created",
+        bio_subject(&organization_id, "distribution", &result.distribution_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_bio_factory_distribution(
+    organization_id: String,
+    distribution_key: String,
+) -> ApiResult<BioFactoryDistribution> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let distribution_key = checked_inventory_id(&distribution_key, "distribution_key")?;
+    let key = bio_distribution_storage_key(&organization_id, &distribution_key);
+    let stored = record_map_get(&BIO_FACTORY_DISTRIBUTIONS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_bio_factory_distributions(
+    organization_id: String,
+    after_distribution_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<BioFactoryDistributionPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("biofactorydistribution:{organization_id}:");
+    let start = match after_distribution_key.as_deref() {
+        Some(after) => RangeBound::Excluded(bio_distribution_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = BIO_FACTORY_DISTRIBUTIONS.with(|distributions| {
+        let distributions = distributions.borrow();
+        distributions
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let (entries, next_after_distribution_key, scanned) =
+        bio_page::<BioFactoryDistribution>(batch, limit, |entry| entry.distribution_key.clone())?;
+    Ok(BioFactoryDistributionPage {
+        entries,
+        next_after_distribution_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_bio_factory_quality_test(
+    input: BioFactoryQualityTestInput,
+    idempotency_key: String,
+) -> ApiResult<BioFactoryQualityTest> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("bio_factory_quality_test_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: BioFactoryQualityTestCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let test_key = checked_inventory_id(&input.test_key, "test_key")?;
+    let location_id = checked_inventory_optional(input.location_id.clone(), "location_id")?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_bio_location(&organization_id, location_id.as_deref())?;
+    let key = bio_quality_test_storage_key(&organization_id, &test_key);
+    if record_map_contains(&BIO_FACTORY_QUALITY_TESTS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let result = BioFactoryQualityTest {
+        organization_id: organization_id.clone(),
+        test_key,
+        location_id,
+        pass_fail: input.pass_fail,
+        evidence_refs,
+    };
+    let receipt_bytes = encode_record(&BioFactoryQualityTestCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(&BIO_FACTORY_QUALITY_TESTS, key, record_bytes);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "bio_factory_quality_test_created",
+        bio_subject(&organization_id, "quality_test", &result.test_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_bio_factory_quality_test(
+    organization_id: String,
+    test_key: String,
+) -> ApiResult<BioFactoryQualityTest> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let test_key = checked_inventory_id(&test_key, "test_key")?;
+    let key = bio_quality_test_storage_key(&organization_id, &test_key);
+    let stored = record_map_get(&BIO_FACTORY_QUALITY_TESTS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_bio_factory_quality_tests(
+    organization_id: String,
+    after_test_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<BioFactoryQualityTestPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("biofactoryqualitytest:{organization_id}:");
+    let start = match after_test_key.as_deref() {
+        Some(after) => RangeBound::Excluded(bio_quality_test_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = BIO_FACTORY_QUALITY_TESTS.with(|tests| {
+        let tests = tests.borrow();
+        tests
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let (entries, next_after_test_key, scanned) =
+        bio_page::<BioFactoryQualityTest>(batch, limit, |entry| entry.test_key.clone())?;
+    Ok(BioFactoryQualityTestPage {
+        entries,
+        next_after_test_key,
         scanned,
     })
 }
