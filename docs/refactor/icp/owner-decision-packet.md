@@ -86,9 +86,11 @@ pending**. Blocking gap registers remain in each linked document.
   `rework_rate_pct`); bio-factory family selected and metadata/source-record
   scope confirmed 18 Dec 2026 in
   [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md)
-  for six formulas and five phased minimal source records; implementation
-  pending separate focused PRs; other remaining canonical keys stay pending;
-  no formula port beyond the confirmed flow family is implemented yet.
+  for six formulas and five phased minimal source records; phase 1 source
+  records (`BioRecipe`, `BioFactoryBatch`, `BioInputProvenance`) implemented
+  18 Dec 2026; phase 2 records and six formulas pending separate focused PRs;
+  other remaining canonical keys stay pending; no formula port beyond the
+  confirmed flow family is implemented yet.
 - **Affected domain:** Metrics (with downstream analytics/reporting).
 - **Needed input per key:** canonical metric key, formula version, exact
   expression and source, source tables/records, source version, period
@@ -98,8 +100,8 @@ pending**. Blocking gap registers remain in each linked document.
   paging, cross-tenant isolation, publication and retention requirements.
 - **Current baseline:** owner selected Option A — full 137-key coverage; 5 keys
   are implemented, 132 remain `not_ported` (six bio-factory keys have
-  confirmed metadata/scope pending implementation); unknowns remain `UNKNOWN`
-  and no metadata may be invented.
+  confirmed metadata/scope pending implementation; phase 1 source records
+  implemented); unknowns remain `UNKNOWN` and no metadata may be invented.
 - **References:** [metric retirement scope](metric-retirement-scope.md),
   [metric formula manifest](metric-formula-manifest.md),
   [metric readiness classification](metric-readiness-classification.md),

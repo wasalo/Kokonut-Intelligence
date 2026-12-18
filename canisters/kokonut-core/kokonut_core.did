@@ -359,6 +359,23 @@ type ResultSolutionLifecycleEvent = variant { Ok : SolutionLifecycleEvent; Err :
 type SolutionLifecycleEventPage = record { entries : vec SolutionLifecycleEvent; next_after_event_key : opt text; scanned : nat32 };
 type ResultSolutionLifecycleEventPage = variant { Ok : SolutionLifecycleEventPage; Err : CoreError };
 
+type BioOriginRegion = variant { Caribbean; CentralAmerica; SouthAmerica; LatinAmericaGeneral; Mexico; Other };
+type BioRecipeInput = record { organization_id : text; recipe_key : text; location_id : opt text; evidence_refs : vec text };
+type BioRecipe = record { organization_id : text; recipe_key : text; location_id : opt text; evidence_refs : vec text };
+type ResultBioRecipe = variant { Ok : BioRecipe; Err : CoreError };
+type BioRecipePage = record { entries : vec BioRecipe; next_after_recipe_key : opt text; scanned : nat32 };
+type ResultBioRecipePage = variant { Ok : BioRecipePage; Err : CoreError };
+type BioFactoryBatchInput = record { organization_id : text; batch_key : text; location_id : opt text; input_kg_hundredths : nat64; output_kg_hundredths : nat64; recipe_key : opt text; evidence_refs : vec text };
+type BioFactoryBatch = record { organization_id : text; batch_key : text; location_id : opt text; input_kg_hundredths : nat64; output_kg_hundredths : nat64; recipe_key : opt text; evidence_refs : vec text };
+type ResultBioFactoryBatch = variant { Ok : BioFactoryBatch; Err : CoreError };
+type BioFactoryBatchPage = record { entries : vec BioFactoryBatch; next_after_batch_key : opt text; scanned : nat32 };
+type ResultBioFactoryBatchPage = variant { Ok : BioFactoryBatchPage; Err : CoreError };
+type BioInputProvenanceInput = record { organization_id : text; input_key : text; location_id : opt text; supplier_verified : bool; origin_country : opt text; origin_region : opt BioOriginRegion; evidence_refs : vec text };
+type BioInputProvenance = record { organization_id : text; input_key : text; location_id : opt text; supplier_verified : bool; origin_country : opt text; origin_region : opt BioOriginRegion; evidence_refs : vec text };
+type ResultBioInputProvenance = variant { Ok : BioInputProvenance; Err : CoreError };
+type BioInputProvenancePage = record { entries : vec BioInputProvenance; next_after_input_key : opt text; scanned : nat32 };
+type ResultBioInputProvenancePage = variant { Ok : BioInputProvenancePage; Err : CoreError };
+
 type GeoPoint = record { x : int64; y : int64 };
 type GeoPolygon = record { outer : vec GeoPoint; holes : vec vec GeoPoint };
 type GeoPolygonInput = record { organization_id : text; polygon_key : text; polygon : GeoPolygon };
@@ -1358,6 +1375,15 @@ service : {
   list_solutions : (text, opt text, opt nat16) -> (ResultSolutionPage) query;
   record_solution_lifecycle_event : (SolutionLifecycleEventInput, text) -> (ResultSolutionLifecycleEvent);
   list_solution_lifecycle_events : (text, opt text, opt text, opt nat16) -> (ResultSolutionLifecycleEventPage) query;
+  create_bio_recipe : (BioRecipeInput, text) -> (ResultBioRecipe);
+  get_bio_recipe : (text, text) -> (ResultBioRecipe) query;
+  list_bio_recipes : (text, opt text, opt nat16) -> (ResultBioRecipePage) query;
+  create_bio_factory_batch : (BioFactoryBatchInput, text) -> (ResultBioFactoryBatch);
+  get_bio_factory_batch : (text, text) -> (ResultBioFactoryBatch) query;
+  list_bio_factory_batches : (text, opt text, opt nat16) -> (ResultBioFactoryBatchPage) query;
+  create_bio_input_provenance : (BioInputProvenanceInput, text) -> (ResultBioInputProvenance);
+  get_bio_input_provenance : (text, text) -> (ResultBioInputProvenance) query;
+  list_bio_input_provenance : (text, opt text, opt nat16) -> (ResultBioInputProvenancePage) query;
 
   create_batch : (BatchInput, text) -> (ResultBatch);
   transition_batch_status : (text, text, BatchStatus, text, vec text, text) -> (ResultTraceabilityEvent);

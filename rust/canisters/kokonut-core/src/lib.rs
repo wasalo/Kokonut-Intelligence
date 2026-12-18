@@ -219,6 +219,10 @@ mod memory_id {
     pub const SOLUTION_CANONICAL_KEYS: u8 = 66;
     pub const SOLUTION_LIFECYCLE_EVENTS: u8 = 67;
     pub const SOLUTION_EVENTS_BY_SOLUTION: u8 = 68;
+    // Phase 8 OD-03 bio-factory phase 1 source records.
+    pub const BIO_RECIPES: u8 = 69;
+    pub const BIO_FACTORY_BATCHES: u8 = 70;
+    pub const BIO_INPUT_PROVENANCE: u8 = 71;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -898,6 +902,12 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::SOLUTION_LIFECYCLE_EVENTS));
     static SOLUTION_EVENTS_BY_SOLUTION: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::SOLUTION_EVENTS_BY_SOLUTION));
+    static BIO_RECIPES: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::BIO_RECIPES));
+    static BIO_FACTORY_BATCHES: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::BIO_FACTORY_BATCHES));
+    static BIO_INPUT_PROVENANCE: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::BIO_INPUT_PROVENANCE));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -16043,6 +16053,433 @@ fn list_solution_lifecycle_events(
     Ok(SolutionLifecycleEventPage {
         entries,
         next_after_event_key,
+        scanned,
+    })
+}
+
+// Phase 8 OD-03 bio-factory source records (phase 1: recipe, batch,
+// input provenance). Minimal immutable records; lifecycle/metric formulas are
+// separate confirmed scope slices.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum BioOriginRegion {
+    Caribbean,
+    CentralAmerica,
+    SouthAmerica,
+    LatinAmericaGeneral,
+    Mexico,
+    Other,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioRecipeInput {
+    pub organization_id: String,
+    pub recipe_key: String,
+    pub location_id: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioRecipe {
+    pub organization_id: String,
+    pub recipe_key: String,
+    pub location_id: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioRecipePage {
+    pub entries: Vec<BioRecipe>,
+    pub next_after_recipe_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryBatchInput {
+    pub organization_id: String,
+    pub batch_key: String,
+    pub location_id: Option<String>,
+    pub input_kg_hundredths: u64,
+    pub output_kg_hundredths: u64,
+    pub recipe_key: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryBatch {
+    pub organization_id: String,
+    pub batch_key: String,
+    pub location_id: Option<String>,
+    pub input_kg_hundredths: u64,
+    pub output_kg_hundredths: u64,
+    pub recipe_key: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioFactoryBatchPage {
+    pub entries: Vec<BioFactoryBatch>,
+    pub next_after_batch_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioInputProvenanceInput {
+    pub organization_id: String,
+    pub input_key: String,
+    pub location_id: Option<String>,
+    pub supplier_verified: bool,
+    pub origin_country: Option<String>,
+    pub origin_region: Option<BioOriginRegion>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioInputProvenance {
+    pub organization_id: String,
+    pub input_key: String,
+    pub location_id: Option<String>,
+    pub supplier_verified: bool,
+    pub origin_country: Option<String>,
+    pub origin_region: Option<BioOriginRegion>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioInputProvenancePage {
+    pub entries: Vec<BioInputProvenance>,
+    pub next_after_input_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct BioRecipeCreateReceipt {
+    input: BioRecipeInput,
+    result: BioRecipe,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct BioFactoryBatchCreateReceipt {
+    input: BioFactoryBatchInput,
+    result: BioFactoryBatch,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct BioInputProvenanceCreateReceipt {
+    input: BioInputProvenanceInput,
+    result: BioInputProvenance,
+}
+fn bio_recipe_storage_key(organization_id: &str, recipe_key: &str) -> String {
+    format!("biorecipe:{organization_id}:{recipe_key}")
+}
+fn bio_batch_storage_key(organization_id: &str, batch_key: &str) -> String {
+    format!("biofactorybatch:{organization_id}:{batch_key}")
+}
+fn bio_input_storage_key(organization_id: &str, input_key: &str) -> String {
+    format!("bioinputprovenance:{organization_id}:{input_key}")
+}
+fn bio_subject(organization_id: &str, kind: &str, key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/bio_factory/{kind}/{key}"))
+}
+fn check_bio_location(organization_id: &str, location_id: Option<&str>) -> ApiResult<()> {
+    if let Some(location_id) = location_id {
+        check_farm_location(organization_id, location_id, None)?;
+    }
+    Ok(())
+}
+fn bio_page<T: DeserializeOwned>(
+    batch: Vec<StableBytes>,
+    limit: usize,
+    next_key: impl Fn(&T) -> String,
+) -> ApiResult<(Vec<T>, Option<String>, u32)> {
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<T>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after = if has_more {
+        entries.last().map(next_key)
+    } else {
+        None
+    };
+    Ok((entries, next_after, scanned))
+}
+
+#[update]
+fn create_bio_recipe(input: BioRecipeInput, idempotency_key: String) -> ApiResult<BioRecipe> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("bio_recipe_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: BioRecipeCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let recipe_key = checked_inventory_id(&input.recipe_key, "recipe_key")?;
+    let location_id = checked_inventory_optional(input.location_id.clone(), "location_id")?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_bio_location(&organization_id, location_id.as_deref())?;
+    let key = bio_recipe_storage_key(&organization_id, &recipe_key);
+    if record_map_contains(&BIO_RECIPES, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let result = BioRecipe {
+        organization_id: organization_id.clone(),
+        recipe_key,
+        location_id,
+        evidence_refs,
+    };
+    let receipt_bytes = encode_record(&BioRecipeCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(&BIO_RECIPES, key, record_bytes);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "bio_recipe_created",
+        bio_subject(&organization_id, "recipe", &result.recipe_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_bio_recipe(organization_id: String, recipe_key: String) -> ApiResult<BioRecipe> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let recipe_key = checked_inventory_id(&recipe_key, "recipe_key")?;
+    let key = bio_recipe_storage_key(&organization_id, &recipe_key);
+    let stored = record_map_get(&BIO_RECIPES, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_bio_recipes(
+    organization_id: String,
+    after_recipe_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<BioRecipePage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("biorecipe:{organization_id}:");
+    let start = match after_recipe_key.as_deref() {
+        Some(after) => RangeBound::Excluded(bio_recipe_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = BIO_RECIPES.with(|recipes| {
+        let recipes = recipes.borrow();
+        recipes
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let (entries, next_after_recipe_key, scanned) =
+        bio_page::<BioRecipe>(batch, limit, |entry| entry.recipe_key.clone())?;
+    Ok(BioRecipePage {
+        entries,
+        next_after_recipe_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_bio_factory_batch(
+    input: BioFactoryBatchInput,
+    idempotency_key: String,
+) -> ApiResult<BioFactoryBatch> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("bio_factory_batch_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: BioFactoryBatchCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let batch_key = checked_inventory_id(&input.batch_key, "batch_key")?;
+    let location_id = checked_inventory_optional(input.location_id.clone(), "location_id")?;
+    let recipe_key = checked_inventory_optional(input.recipe_key.clone(), "recipe_key")?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_bio_location(&organization_id, location_id.as_deref())?;
+    if let Some(recipe_key) = recipe_key.as_deref() {
+        if !record_map_contains(
+            &BIO_RECIPES,
+            &bio_recipe_storage_key(&organization_id, recipe_key),
+        ) {
+            return Err(CoreError::NotFound);
+        }
+    }
+    let key = bio_batch_storage_key(&organization_id, &batch_key);
+    if record_map_contains(&BIO_FACTORY_BATCHES, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let result = BioFactoryBatch {
+        organization_id: organization_id.clone(),
+        batch_key,
+        location_id,
+        input_kg_hundredths: input.input_kg_hundredths,
+        output_kg_hundredths: input.output_kg_hundredths,
+        recipe_key,
+        evidence_refs,
+    };
+    let receipt_bytes = encode_record(&BioFactoryBatchCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(&BIO_FACTORY_BATCHES, key, record_bytes);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "bio_factory_batch_created",
+        bio_subject(&organization_id, "batch", &result.batch_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_bio_factory_batch(organization_id: String, batch_key: String) -> ApiResult<BioFactoryBatch> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let key = bio_batch_storage_key(&organization_id, &batch_key);
+    let stored = record_map_get(&BIO_FACTORY_BATCHES, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_bio_factory_batches(
+    organization_id: String,
+    after_batch_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<BioFactoryBatchPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("biofactorybatch:{organization_id}:");
+    let start = match after_batch_key.as_deref() {
+        Some(after) => RangeBound::Excluded(bio_batch_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = BIO_FACTORY_BATCHES.with(|batches| {
+        let batches = batches.borrow();
+        batches
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let (entries, next_after_batch_key, scanned) =
+        bio_page::<BioFactoryBatch>(batch, limit, |entry| entry.batch_key.clone())?;
+    Ok(BioFactoryBatchPage {
+        entries,
+        next_after_batch_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_bio_input_provenance(
+    input: BioInputProvenanceInput,
+    idempotency_key: String,
+) -> ApiResult<BioInputProvenance> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("bio_input_provenance_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: BioInputProvenanceCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let input_key = checked_inventory_id(&input.input_key, "input_key")?;
+    let location_id = checked_inventory_optional(input.location_id.clone(), "location_id")?;
+    let origin_country =
+        checked_inventory_optional_text(input.origin_country.clone(), "origin_country", 100)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_bio_location(&organization_id, location_id.as_deref())?;
+    let key = bio_input_storage_key(&organization_id, &input_key);
+    if record_map_contains(&BIO_INPUT_PROVENANCE, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let result = BioInputProvenance {
+        organization_id: organization_id.clone(),
+        input_key,
+        location_id,
+        supplier_verified: input.supplier_verified,
+        origin_country,
+        origin_region: input.origin_region,
+        evidence_refs,
+    };
+    let receipt_bytes = encode_record(&BioInputProvenanceCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(&BIO_INPUT_PROVENANCE, key, record_bytes);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "bio_input_provenance_created",
+        bio_subject(&organization_id, "input", &result.input_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_bio_input_provenance(
+    organization_id: String,
+    input_key: String,
+) -> ApiResult<BioInputProvenance> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let input_key = checked_inventory_id(&input_key, "input_key")?;
+    let key = bio_input_storage_key(&organization_id, &input_key);
+    let stored = record_map_get(&BIO_INPUT_PROVENANCE, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_bio_input_provenance(
+    organization_id: String,
+    after_input_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<BioInputProvenancePage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("bioinputprovenance:{organization_id}:");
+    let start = match after_input_key.as_deref() {
+        Some(after) => RangeBound::Excluded(bio_input_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = BIO_INPUT_PROVENANCE.with(|inputs| {
+        let inputs = inputs.borrow();
+        inputs
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let (entries, next_after_input_key, scanned) =
+        bio_page::<BioInputProvenance>(batch, limit, |entry| entry.input_key.clone())?;
+    Ok(BioInputProvenancePage {
+        entries,
+        next_after_input_key,
         scanned,
     })
 }
