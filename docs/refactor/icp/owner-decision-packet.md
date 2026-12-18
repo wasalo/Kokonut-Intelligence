@@ -106,7 +106,9 @@ pending**. Blocking gap registers remain in each linked document.
 - **References:** [metric retirement scope](metric-retirement-scope.md),
   [metric formula manifest](metric-formula-manifest.md),
   [metric readiness classification](metric-readiness-classification.md),
-  [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md).
+  [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md),
+  [financial resilience family proposal](metric-financial-resilience-family-proposal.md)
+  (candidate proposal only; not owner-selected).
 
 ### OD-04 — Reporting, export, retention and artifact disposition
 
