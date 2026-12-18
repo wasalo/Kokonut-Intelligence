@@ -11,8 +11,9 @@ coverage in [metric-retirement-scope.md](../metric-retirement-scope.md).
 Next bio-factory family scope and metadata were owner-confirmed on 18 December
 2026 in
 [bio-factory-records-and-metrics-scope.md](../bio-factory-records-and-metrics-scope.md);
-implementation is pending focused PRs and no additional formula is implemented
-yet.
+phase 1 source records (`BioRecipe`, `BioFactoryBatch`, `BioInputProvenance`)
+are implemented 18 December 2026; phase 2 records and all six formulas remain
+pending focused PRs.
 
 ## Scope and source lineage
 
@@ -136,8 +137,9 @@ accompany each future formula port; this is not production rollback evidence.
   `cd apps/frontend && npm test` and typecheck/lint/build; optional
   `./scripts/measure-icp-metric-budget.sh`.
 - Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
-  artifact 3900.8 KiB (195.2 KiB headroom with pinned Binaryen 132 wasm-opt
-  packaging); refresh at merged domain head.
+  artifact 4011.4 KiB (84.6 KiB headroom with pinned Binaryen 132 wasm-opt
+  packaging, including phase 1 bio-factory records); refresh at merged domain
+  head.
 - Browser/role evidence: rendered metric draft/review/public tests exist;
   signed-in Orca capture is open (G5).
 - Readiness classification:
@@ -150,10 +152,10 @@ accompany each future formula port; this is not production rollback evidence.
   `governed_lead_time_days` and `rework_rate_pct`; owner selected and confirmed
   the bio-factory family metadata and five minimal source-record scope on
   18 Dec 2026 in
-  [bio-factory records and metrics scope](../bio-factory-records-and-metrics-scope.md)
-  (implementation pending focused PRs; no formula is implemented by this
-  document).
-- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (203
+  [bio-factory records and metrics scope](../bio-factory-records-and-metrics-scope.md),
+  with phase 1 records (`BioRecipe`, `BioFactoryBatch`, `BioInputProvenance`)
+  implemented; phase 2 records and the six formulas remain pending.
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (212
   core methods) and `npm run generate:icp-bindings` diff gate; metric formula
   PRs must add Candid input/unit variants and regenerated bindings without new
   public methods unless required.
@@ -163,7 +165,8 @@ accompany each future formula port; this is not production rollback evidence.
 <pending: proceed / repeat-evidence / defer / stop — owner only>. The Metrics
 scope decision (full 137-key coverage) is recorded separately in
 [metric-retirement-scope.md](../metric-retirement-scope.md); the bio-factory
-family metadata/source-record selection is recorded in
+family metadata/source-record selection and phase 1 record implementation are
+recorded in
 [bio-factory-records-and-metrics-scope.md](../bio-factory-records-and-metrics-scope.md).
 This domain decision remains pending until the full coverage evidence is
 complete.

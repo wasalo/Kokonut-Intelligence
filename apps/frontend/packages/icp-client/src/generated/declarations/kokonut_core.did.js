@@ -594,6 +594,71 @@ export const idlFactory = ({ IDL }) => {
     'harvest_date' : IDL.Text,
   });
   const ResultBatch = IDL.Variant({ 'Ok' : Batch, 'Err' : CoreError });
+  const BioFactoryBatchInput = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'recipe_key' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'input_kg_hundredths' : IDL.Nat64,
+    'output_kg_hundredths' : IDL.Nat64,
+    'batch_key' : IDL.Text,
+  });
+  const BioFactoryBatch = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'recipe_key' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'input_kg_hundredths' : IDL.Nat64,
+    'output_kg_hundredths' : IDL.Nat64,
+    'batch_key' : IDL.Text,
+  });
+  const ResultBioFactoryBatch = IDL.Variant({
+    'Ok' : BioFactoryBatch,
+    'Err' : CoreError,
+  });
+  const BioOriginRegion = IDL.Variant({
+    'Caribbean' : IDL.Null,
+    'Mexico' : IDL.Null,
+    'CentralAmerica' : IDL.Null,
+    'SouthAmerica' : IDL.Null,
+    'LatinAmericaGeneral' : IDL.Null,
+    'Other' : IDL.Null,
+  });
+  const BioInputProvenanceInput = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'input_key' : IDL.Text,
+    'origin_country' : IDL.Opt(IDL.Text),
+    'origin_region' : IDL.Opt(BioOriginRegion),
+    'supplier_verified' : IDL.Bool,
+    'organization_id' : IDL.Text,
+  });
+  const BioInputProvenance = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'input_key' : IDL.Text,
+    'origin_country' : IDL.Opt(IDL.Text),
+    'origin_region' : IDL.Opt(BioOriginRegion),
+    'supplier_verified' : IDL.Bool,
+    'organization_id' : IDL.Text,
+  });
+  const ResultBioInputProvenance = IDL.Variant({
+    'Ok' : BioInputProvenance,
+    'Err' : CoreError,
+  });
+  const BioRecipeInput = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'recipe_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+  });
+  const BioRecipe = IDL.Record({
+    'location_id' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'recipe_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+  });
+  const ResultBioRecipe = IDL.Variant({ 'Ok' : BioRecipe, 'Err' : CoreError });
   const EncryptedObservationInput = IDL.Record({
     'location_id' : IDL.Text,
     'ciphertext' : IDL.Vec(IDL.Nat8),
@@ -1508,6 +1573,33 @@ export const idlFactory = ({ IDL }) => {
     'entries' : IDL.Vec(Batch),
   });
   const ResultBatchPage = IDL.Variant({ 'Ok' : BatchPage, 'Err' : CoreError });
+  const BioFactoryBatchPage = IDL.Record({
+    'next_after_batch_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(BioFactoryBatch),
+  });
+  const ResultBioFactoryBatchPage = IDL.Variant({
+    'Ok' : BioFactoryBatchPage,
+    'Err' : CoreError,
+  });
+  const BioInputProvenancePage = IDL.Record({
+    'next_after_input_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(BioInputProvenance),
+  });
+  const ResultBioInputProvenancePage = IDL.Variant({
+    'Ok' : BioInputProvenancePage,
+    'Err' : CoreError,
+  });
+  const BioRecipePage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(BioRecipe),
+    'next_after_recipe_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultBioRecipePage = IDL.Variant({
+    'Ok' : BioRecipePage,
+    'Err' : CoreError,
+  });
   const FarmActivityPage = IDL.Record({
     'scanned' : IDL.Nat32,
     'next_after_activity_key' : IDL.Opt(IDL.Text),
@@ -2323,6 +2415,21 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'create_batch' : IDL.Func([BatchInput, IDL.Text], [ResultBatch], []),
+    'create_bio_factory_batch' : IDL.Func(
+        [BioFactoryBatchInput, IDL.Text],
+        [ResultBioFactoryBatch],
+        [],
+      ),
+    'create_bio_input_provenance' : IDL.Func(
+        [BioInputProvenanceInput, IDL.Text],
+        [ResultBioInputProvenance],
+        [],
+      ),
+    'create_bio_recipe' : IDL.Func(
+        [BioRecipeInput, IDL.Text],
+        [ResultBioRecipe],
+        [],
+      ),
     'create_encrypted_observation' : IDL.Func(
         [EncryptedObservationInput, IDL.Text],
         [ResultObservation],
@@ -2501,6 +2608,21 @@ export const idlFactory = ({ IDL }) => {
       ),
     'get_attestation_signer' : IDL.Func([], [ResultAttestationSignerView], []),
     'get_batch' : IDL.Func([IDL.Text, IDL.Text], [ResultBatch], ['query']),
+    'get_bio_factory_batch' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBioFactoryBatch],
+        ['query'],
+      ),
+    'get_bio_input_provenance' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBioInputProvenance],
+        ['query'],
+      ),
+    'get_bio_recipe' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBioRecipe],
+        ['query'],
+      ),
     'get_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultFarmActivity],
@@ -2668,6 +2790,21 @@ export const idlFactory = ({ IDL }) => {
     'list_batches' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultBatchPage],
+        ['query'],
+      ),
+    'list_bio_factory_batches' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultBioFactoryBatchPage],
+        ['query'],
+      ),
+    'list_bio_input_provenance' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultBioInputProvenancePage],
+        ['query'],
+      ),
+    'list_bio_recipes' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultBioRecipePage],
         ['query'],
       ),
     'list_farm_activity' : IDL.Func(

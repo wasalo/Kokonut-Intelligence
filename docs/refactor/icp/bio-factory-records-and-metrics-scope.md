@@ -2,10 +2,14 @@
 
 **Status:** owner-selected next OD-03 slice recorded 18 Dec 2026 — five minimal
 bio-factory source records plus six `044_bio_factory_operations.sql` metric
-formulas, implemented in separate focused PRs. **No source record, core schema,
-formula, unit/scale change, Candid/bindings update, report, public view, import,
-retention policy, legacy deletion or domain retirement is implemented by this
-document.** Metrics remains evidence-collection / owner decision pending.
+formulas, implemented in separate focused PRs. **Phase 1 source records
+implemented 18 Dec 2026:** `BioRecipe`, `BioFactoryBatch` and
+`BioInputProvenance` (maps 69–71, create/get/list only). Phase 2 records
+(`bio_factory_distribution`, `bio_factory_quality_test`) and the six metric
+formulas remain pending. **No formula, unit/scale change, Candid bindings,
+report, public view, import, retention policy, legacy deletion or domain
+retirement is implemented by the phase 1 record slice; Metrics remains
+evidence-collection / owner decision pending.**
 
 Source basis: `schemas/seeds/044_bio_factory_operations.sql`,
 `schemas/postgres/043_bio_factory_operations.sql`,
@@ -72,7 +76,33 @@ immutable fields and no extra actor/timestamp fields.
 
 Exact method names, Candid types/bindings, stable memory IDs, validation error
 bodies and paging shapes are recorded in the focused implementation PRs; no
-schema is implemented here.
+schema for phase 2 records or formulas is implemented here.
+
+### Phase 1 implementation (18 Dec 2026)
+
+- `BioRecipe`: `create_bio_recipe`, `get_bio_recipe`, `list_bio_recipes`
+  (map 69 `BIO_RECIPES`); immutable `recipe_key` identity, optional same-org
+  `location_id`, bounded `evidence_refs`.
+- `BioFactoryBatch`: `create_bio_factory_batch`, `get_bio_factory_batch`,
+  `list_bio_factory_batches` (map 70 `BIO_FACTORY_BATCHES`); `u64`
+  `input_kg_hundredths`/`output_kg_hundredths`, optional `recipe_key` validated
+  against an existing same-org recipe, optional same-org location.
+- `BioInputProvenance`: `create_bio_input_provenance`,
+  `get_bio_input_provenance`, `list_bio_input_provenance` (map 71
+  `BIO_INPUT_PROVENANCE`); `supplier_verified`, optional `origin_country`
+  max 100 bytes, optional `BioOriginRegion`.
+- All three use `ManageRegistry` writes/`ReadRegistry` reads, reject
+  registered agents, expose no update/delete/status lifecycle, implement
+  receipt replay/conflict, audit (`bio_recipe_created`,
+  `bio_factory_batch_created`, `bio_input_provenance_created`), cursor paging,
+  cross-tenant isolation and upgrade persistence.
+- Evidence: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/
+  contract artifacts valid, **212 core service methods**, full Rust/PocketIC
+  suite including two `bio_factory_records.rs` tests and 143 upgrade tests
+  (3 ignored); manifest-equivalent `kokonut_core` **4011.4 KiB** (< 4096 KiB;
+  **84.6 KiB** headroom), SHA-256
+  `353d4ca524d183f13588e4bbc43f09bade527fb0df52f0e7411c153866d7a439`; frontend
+  typecheck + 247 tests and Python 25 tests passed.
 
 ## Confirmed six-metric metadata
 

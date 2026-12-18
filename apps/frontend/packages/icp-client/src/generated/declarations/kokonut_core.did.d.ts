@@ -332,6 +332,75 @@ export type BatchStatus = { 'InTransit' : null } |
   { 'Rejected' : null } |
   { 'Expired' : null };
 export interface BatchStatusDetail { 'to' : BatchStatus, 'from' : BatchStatus }
+export interface BioFactoryBatch {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'recipe_key' : [] | [string],
+  'organization_id' : string,
+  'input_kg_hundredths' : bigint,
+  'output_kg_hundredths' : bigint,
+  'batch_key' : string,
+}
+export interface BioFactoryBatchInput {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'recipe_key' : [] | [string],
+  'organization_id' : string,
+  'input_kg_hundredths' : bigint,
+  'output_kg_hundredths' : bigint,
+  'batch_key' : string,
+}
+export interface BioFactoryBatchPage {
+  'next_after_batch_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<BioFactoryBatch>,
+}
+export interface BioInputProvenance {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'input_key' : string,
+  'origin_country' : [] | [string],
+  'origin_region' : [] | [BioOriginRegion],
+  'supplier_verified' : boolean,
+  'organization_id' : string,
+}
+export interface BioInputProvenanceInput {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'input_key' : string,
+  'origin_country' : [] | [string],
+  'origin_region' : [] | [BioOriginRegion],
+  'supplier_verified' : boolean,
+  'organization_id' : string,
+}
+export interface BioInputProvenancePage {
+  'next_after_input_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<BioInputProvenance>,
+}
+export type BioOriginRegion = { 'Caribbean' : null } |
+  { 'Mexico' : null } |
+  { 'CentralAmerica' : null } |
+  { 'SouthAmerica' : null } |
+  { 'LatinAmericaGeneral' : null } |
+  { 'Other' : null };
+export interface BioRecipe {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'recipe_key' : string,
+  'organization_id' : string,
+}
+export interface BioRecipeInput {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'recipe_key' : string,
+  'organization_id' : string,
+}
+export interface BioRecipePage {
+  'scanned' : number,
+  'entries' : Array<BioRecipe>,
+  'next_after_recipe_key' : [] | [string],
+}
 export interface Budget {
   'actual' : UsdCents,
   'approved_by' : string,
@@ -1426,6 +1495,18 @@ export type ResultBatch = { 'Ok' : Batch } |
   { 'Err' : CoreError };
 export type ResultBatchPage = { 'Ok' : BatchPage } |
   { 'Err' : CoreError };
+export type ResultBioFactoryBatch = { 'Ok' : BioFactoryBatch } |
+  { 'Err' : CoreError };
+export type ResultBioFactoryBatchPage = { 'Ok' : BioFactoryBatchPage } |
+  { 'Err' : CoreError };
+export type ResultBioInputProvenance = { 'Ok' : BioInputProvenance } |
+  { 'Err' : CoreError };
+export type ResultBioInputProvenancePage = { 'Ok' : BioInputProvenancePage } |
+  { 'Err' : CoreError };
+export type ResultBioRecipe = { 'Ok' : BioRecipe } |
+  { 'Err' : CoreError };
+export type ResultBioRecipePage = { 'Ok' : BioRecipePage } |
+  { 'Err' : CoreError };
 export type ResultBlob = { 'Ok' : Uint8Array } |
   { 'Err' : CoreError };
 export type ResultBudget = { 'Ok' : Budget } |
@@ -2086,6 +2167,15 @@ export interface _SERVICE {
     ResultAgentTask
   >,
   'create_batch' : ActorMethod<[BatchInput, string], ResultBatch>,
+  'create_bio_factory_batch' : ActorMethod<
+    [BioFactoryBatchInput, string],
+    ResultBioFactoryBatch
+  >,
+  'create_bio_input_provenance' : ActorMethod<
+    [BioInputProvenanceInput, string],
+    ResultBioInputProvenance
+  >,
+  'create_bio_recipe' : ActorMethod<[BioRecipeInput, string], ResultBioRecipe>,
   'create_encrypted_observation' : ActorMethod<
     [EncryptedObservationInput, string],
     ResultObservation
@@ -2211,6 +2301,15 @@ export interface _SERVICE {
   >,
   'get_attestation_signer' : ActorMethod<[], ResultAttestationSignerView>,
   'get_batch' : ActorMethod<[string, string], ResultBatch>,
+  'get_bio_factory_batch' : ActorMethod<
+    [string, string],
+    ResultBioFactoryBatch
+  >,
+  'get_bio_input_provenance' : ActorMethod<
+    [string, string],
+    ResultBioInputProvenance
+  >,
+  'get_bio_recipe' : ActorMethod<[string, string], ResultBioRecipe>,
   'get_farm_activity' : ActorMethod<[string, string], ResultFarmActivity>,
   'get_geo_polygon' : ActorMethod<[string, string], ResultGeoPolygon>,
   'get_geo_polygon_area' : ActorMethod<[string, string], ResultGeoArea>,
@@ -2308,6 +2407,18 @@ export interface _SERVICE {
   'list_batches' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultBatchPage
+  >,
+  'list_bio_factory_batches' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultBioFactoryBatchPage
+  >,
+  'list_bio_input_provenance' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultBioInputProvenancePage
+  >,
+  'list_bio_recipes' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultBioRecipePage
   >,
   'list_farm_activity' : ActorMethod<
     [string, [] | [string], [] | [number]],
