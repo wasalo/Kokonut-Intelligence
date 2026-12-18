@@ -83,9 +83,12 @@ pending**. Blocking gap registers remain in each linked document.
 
 - **Status:** flow-family metadata confirmed 16 Dec 2026 and implemented
   (`first_time_through_yield_pct`, `governed_lead_time_days`,
-  `rework_rate_pct`); owner disposition 17 Dec 2026 — leave remaining 132
-  canonical keys pending; no next metric family or formula port in this
-  batch.
+  `rework_rate_pct`); bio-factory family selected and metadata/source-record
+  scope confirmed 18 Dec 2026 in
+  [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md)
+  for six formulas and five phased minimal source records; implementation
+  pending separate focused PRs; other remaining canonical keys stay pending;
+  no formula port beyond the confirmed flow family is implemented yet.
 - **Affected domain:** Metrics (with downstream analytics/reporting).
 - **Needed input per key:** canonical metric key, formula version, exact
   expression and source, source tables/records, source version, period
@@ -93,12 +96,14 @@ pending**. Blocking gap registers remain in each linked document.
   rounding, data type, validation bounds, evidence/provenance, privacy/consent,
   public-summary eligibility, verification, reject/rework, replay/conflict,
   paging, cross-tenant isolation, publication and retention requirements.
-- **Current baseline:** owner selected Option A — full 137-key coverage; 3 keys
-  are implemented and 134 remain `not_ported`; unknowns remain `UNKNOWN` and
-  no metadata may be invented.
+- **Current baseline:** owner selected Option A — full 137-key coverage; 5 keys
+  are implemented, 132 remain `not_ported` (six bio-factory keys have
+  confirmed metadata/scope pending implementation); unknowns remain `UNKNOWN`
+  and no metadata may be invented.
 - **References:** [metric retirement scope](metric-retirement-scope.md),
   [metric formula manifest](metric-formula-manifest.md),
-  [metric readiness classification](metric-readiness-classification.md).
+  [metric readiness classification](metric-readiness-classification.md),
+  [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md).
 
 ### OD-04 — Reporting, export, retention and artifact disposition
 
