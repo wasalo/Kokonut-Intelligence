@@ -1,10 +1,11 @@
 # Financial resilience metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow and bio-factory families.
+**Status:** owner-selected documentation-only scope record (18 Dec 2026);
+**five formulas selected and metadata confirmed, no formula is implemented
+yet, and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions and the
+confirmed decisions for the next focused OD-03 family after the implemented
+flow and bio-factory families.
 
 Source references: `schemas/seeds/036_financial_resilience_and_scaling.sql`,
 `schemas/postgres/035_financial_resilience_and_scaling.sql`,
@@ -116,6 +117,31 @@ Seed-record facts across the six definitions:
    so, their minimal fields/bounds/authorization) or whether formula ports
    should start with caller-supplied counts/values only. No schema, bindings,
    storage layout, report or legacy deletion is proposed here.
+
+## Owner decisions recorded 18 Dec 2026
+
+- **Family scope:** owner selected the five arithmetic formula keys
+  (`grant_dependency_pct`, `reinvestment_rate_pct`,
+  `public_goods_allocation_pct`, `sustainability_runway_months`,
+  `risk_mitigation_coverage_pct`) for implementation in a separate focused PR.
+  `scaling_readiness_score` is deferred pending exact normalization metadata;
+  no score formula or input is invented.
+- **Percent formulas:** `grant_dependency_pct`, `reinvestment_rate_pct`,
+  `public_goods_allocation_pct` and `risk_mitigation_coverage_pct` use the
+  `percent` unit, scale 2, half-even rounding, and u64 seed-named numerator and
+  denominator aggregate inputs. Reject numerator greater than total and zero
+  denominator as `InvalidInput`; result range is `0-100`.
+- **Runway formula:** `sustainability_runway_months` uses the `months` unit,
+  scale 4, half-even rounding, u64 input cents `running_balance_cents` and
+  `monthly_net_burn_cents`; reject zero monthly burn as `InvalidInput`, reject
+  overflow, and require a non-negative result.
+- **Source-record scope:** formula-only with caller-supplied aggregate inputs;
+  no new core source records or public service methods are added.
+- **Gates and semantics:** the seed inclusion/exclusion, source-table and
+  period/evidence rules remain source-assembly facts; the existing metric
+  replay/conflict, independent human verification, consent/public-summary,
+  paging, cross-tenant isolation, publication and retention gates apply
+  unchanged. No other metric metadata is inferred.
 
 ## Non-claims
 

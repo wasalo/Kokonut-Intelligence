@@ -5,10 +5,12 @@
 family selection and metadata/source-record scope recorded 18 December 2026 in
 [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md);
 all five minimal source records and all six bio-factory formula ports are
-implemented. This document records the scope and inventory; it does not invent
-unknown fields or mark the Metrics domain retired. A documentation-only candidate
-next-family proposal (not selected) is prepared in
-[financial resilience family proposal](metric-financial-resilience-family-proposal.md).
+implemented. Next financial-resilience family selection and five-formula
+metadata were confirmed on 18 December 2026 in
+[financial resilience family proposal](metric-financial-resilience-family-proposal.md);
+implementation is pending a separate focused PR and `scaling_readiness_score`
+is deferred pending metadata. This document records the scope and inventory; it
+does not invent unknown fields or mark the Metrics domain retired.
 
 **Source manifest:** [metric-formula-manifest.md](metric-formula-manifest.md) /
 [metric-formula-manifest.json](metric-formula-manifest.json). Re-scan
