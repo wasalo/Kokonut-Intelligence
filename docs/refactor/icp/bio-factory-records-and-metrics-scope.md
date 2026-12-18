@@ -2,14 +2,14 @@
 
 **Status:** owner-selected next OD-03 slice recorded 18 Dec 2026 — five minimal
 bio-factory source records plus six `044_bio_factory_operations.sql` metric
-formulas, implemented in separate focused PRs. **Phase 1 source records
-implemented 18 Dec 2026:** `BioRecipe`, `BioFactoryBatch` and
-`BioInputProvenance` (maps 69–71, create/get/list only). Phase 2 records
-(`bio_factory_distribution`, `bio_factory_quality_test`) and the six metric
-formulas remain pending. **No formula, unit/scale change, Candid bindings,
-report, public view, import, retention policy, legacy deletion or domain
-retirement is implemented by the phase 1 record slice; Metrics remains
-evidence-collection / owner decision pending.**
+formulas, implemented in separate focused PRs. **All five source records
+implemented 18 Dec 2026:** phase 1 (`BioRecipe`, `BioFactoryBatch`,
+`BioInputProvenance`, maps 69–71) and phase 2 (`BioFactoryDistribution`,
+`BioFactoryQualityTest`, maps 72–73), create/get/list only. **The six metric
+formula ports remain pending; no formula, unit/scale change, report, public
+view, import, retention policy, legacy deletion or domain retirement is
+implemented by the source-record slices; Metrics remains evidence-collection /
+owner decision pending.**
 
 Source basis: `schemas/seeds/044_bio_factory_operations.sql`,
 `schemas/postgres/043_bio_factory_operations.sql`,
@@ -99,10 +99,36 @@ schema for phase 2 records or formulas is implemented here.
 - Evidence: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/
   contract artifacts valid, **212 core service methods**, full Rust/PocketIC
   suite including two `bio_factory_records.rs` tests and 143 upgrade tests
-  (3 ignored); manifest-equivalent `kokonut_core` **4011.4 KiB** (< 4096 KiB;
-  **84.6 KiB** headroom), SHA-256
-  `353d4ca524d183f13588e4bbc43f09bade527fb0df52f0e7411c153866d7a439`; frontend
-  typecheck + 247 tests and Python 25 tests passed.
+  (3 ignored); phase 1 manifest-equivalent `kokonut_core` **4011.4 KiB**
+  (< 4096 KiB; **84.6 KiB** headroom), SHA-256
+  `353d4ca524d183f13588e4bbc43f09bade527fb0df52f0e7411c153866d7a439`.
+
+### Phase 2 implementation (18 Dec 2026)
+
+- `BioFactoryDistribution` (`create_bio_factory_distribution`,
+  `get_bio_factory_distribution`, `list_bio_factory_distributions`, map 72):
+  optional pseudonymous `recipient_ref` max 120 bytes, required
+  `BioRecipientType` from source values (`FarmInternal`,
+  `SmallholderNetwork`, `Cooperative`, `PublicAgency`, `Research`,
+  `Commercial`, `CommunitySeedbank`, `Other`), optional same-org location,
+  bounded `evidence_refs`.
+- `BioFactoryQualityTest` (`create_bio_factory_quality_test`,
+  `get_bio_factory_quality_test`, `list_bio_factory_quality_tests`, map 73):
+  required `BioQualityTestResult` (`Pass`/`Fail`/`Marginal`/`Pending`),
+  optional same-org location, bounded `evidence_refs`.
+- Same immutable create/get/list authorization, replay/conflict, audit
+  (`bio_factory_distribution_created`, `bio_factory_quality_test_created`),
+  cursor paging, cross-tenant isolation and upgrade persistence as phase 1.
+- Evidence: full `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight
+  manifest/contract artifacts valid, **218 core service methods**, full
+  Rust/PocketIC suite including two `bio_factory_records.rs` and two
+  `bio_factory_records_phase2.rs` tests and 143 upgrade tests (3 ignored);
+  manifest-equivalent `kokonut_core` **4087.0 KiB** (< 4096 KiB; **9.0 KiB**
+  headroom), SHA-256
+  `81f49b66ed9a397d12b60d7242499286f1880f7337faad51f7ac80f037047737`; frontend
+  typecheck + 247 tests and Python 25 tests passed. The six formula ports must
+  remain within the unchanged 4096 KiB budget and may require shared-helper
+  refactoring.
 
 ## Confirmed six-metric metadata
 

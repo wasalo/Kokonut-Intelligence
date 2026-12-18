@@ -355,6 +355,46 @@ export interface BioFactoryBatchPage {
   'scanned' : number,
   'entries' : Array<BioFactoryBatch>,
 }
+export interface BioFactoryDistribution {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'distribution_key' : string,
+  'organization_id' : string,
+  'recipient_ref' : [] | [string],
+  'recipient_type' : BioRecipientType,
+}
+export interface BioFactoryDistributionInput {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'distribution_key' : string,
+  'organization_id' : string,
+  'recipient_ref' : [] | [string],
+  'recipient_type' : BioRecipientType,
+}
+export interface BioFactoryDistributionPage {
+  'scanned' : number,
+  'entries' : Array<BioFactoryDistribution>,
+  'next_after_distribution_key' : [] | [string],
+}
+export interface BioFactoryQualityTest {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'test_key' : string,
+  'pass_fail' : BioQualityTestResult,
+  'organization_id' : string,
+}
+export interface BioFactoryQualityTestInput {
+  'location_id' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'test_key' : string,
+  'pass_fail' : BioQualityTestResult,
+  'organization_id' : string,
+}
+export interface BioFactoryQualityTestPage {
+  'scanned' : number,
+  'entries' : Array<BioFactoryQualityTest>,
+  'next_after_test_key' : [] | [string],
+}
 export interface BioInputProvenance {
   'location_id' : [] | [string],
   'evidence_refs' : Array<string>,
@@ -384,6 +424,10 @@ export type BioOriginRegion = { 'Caribbean' : null } |
   { 'SouthAmerica' : null } |
   { 'LatinAmericaGeneral' : null } |
   { 'Other' : null };
+export type BioQualityTestResult = { 'Marginal' : null } |
+  { 'Fail' : null } |
+  { 'Pass' : null } |
+  { 'Pending' : null };
 export interface BioRecipe {
   'location_id' : [] | [string],
   'evidence_refs' : Array<string>,
@@ -401,6 +445,14 @@ export interface BioRecipePage {
   'entries' : Array<BioRecipe>,
   'next_after_recipe_key' : [] | [string],
 }
+export type BioRecipientType = { 'Research' : null } |
+  { 'Commercial' : null } |
+  { 'PublicAgency' : null } |
+  { 'FarmInternal' : null } |
+  { 'SmallholderNetwork' : null } |
+  { 'Cooperative' : null } |
+  { 'Other' : null } |
+  { 'CommunitySeedbank' : null };
 export interface Budget {
   'actual' : UsdCents,
   'approved_by' : string,
@@ -1499,6 +1551,18 @@ export type ResultBioFactoryBatch = { 'Ok' : BioFactoryBatch } |
   { 'Err' : CoreError };
 export type ResultBioFactoryBatchPage = { 'Ok' : BioFactoryBatchPage } |
   { 'Err' : CoreError };
+export type ResultBioFactoryDistribution = { 'Ok' : BioFactoryDistribution } |
+  { 'Err' : CoreError };
+export type ResultBioFactoryDistributionPage = {
+    'Ok' : BioFactoryDistributionPage
+  } |
+  { 'Err' : CoreError };
+export type ResultBioFactoryQualityTest = { 'Ok' : BioFactoryQualityTest } |
+  { 'Err' : CoreError };
+export type ResultBioFactoryQualityTestPage = {
+    'Ok' : BioFactoryQualityTestPage
+  } |
+  { 'Err' : CoreError };
 export type ResultBioInputProvenance = { 'Ok' : BioInputProvenance } |
   { 'Err' : CoreError };
 export type ResultBioInputProvenancePage = { 'Ok' : BioInputProvenancePage } |
@@ -2171,6 +2235,14 @@ export interface _SERVICE {
     [BioFactoryBatchInput, string],
     ResultBioFactoryBatch
   >,
+  'create_bio_factory_distribution' : ActorMethod<
+    [BioFactoryDistributionInput, string],
+    ResultBioFactoryDistribution
+  >,
+  'create_bio_factory_quality_test' : ActorMethod<
+    [BioFactoryQualityTestInput, string],
+    ResultBioFactoryQualityTest
+  >,
   'create_bio_input_provenance' : ActorMethod<
     [BioInputProvenanceInput, string],
     ResultBioInputProvenance
@@ -2305,6 +2377,14 @@ export interface _SERVICE {
     [string, string],
     ResultBioFactoryBatch
   >,
+  'get_bio_factory_distribution' : ActorMethod<
+    [string, string],
+    ResultBioFactoryDistribution
+  >,
+  'get_bio_factory_quality_test' : ActorMethod<
+    [string, string],
+    ResultBioFactoryQualityTest
+  >,
   'get_bio_input_provenance' : ActorMethod<
     [string, string],
     ResultBioInputProvenance
@@ -2411,6 +2491,14 @@ export interface _SERVICE {
   'list_bio_factory_batches' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultBioFactoryBatchPage
+  >,
+  'list_bio_factory_distributions' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultBioFactoryDistributionPage
+  >,
+  'list_bio_factory_quality_tests' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultBioFactoryQualityTestPage
   >,
   'list_bio_input_provenance' : ActorMethod<
     [string, [] | [string], [] | [number]],
