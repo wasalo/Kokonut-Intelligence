@@ -1560,6 +1560,16 @@ export type ResultSignedAttestationTransaction = {
     'Ok' : SignedAttestationTransaction
   } |
   { 'Err' : CoreError };
+export type ResultSolution = { 'Ok' : Solution } |
+  { 'Err' : CoreError };
+export type ResultSolutionLifecycleEvent = { 'Ok' : SolutionLifecycleEvent } |
+  { 'Err' : CoreError };
+export type ResultSolutionLifecycleEventPage = {
+    'Ok' : SolutionLifecycleEventPage
+  } |
+  { 'Err' : CoreError };
+export type ResultSolutionPage = { 'Ok' : SolutionPage } |
+  { 'Err' : CoreError };
 export type ResultSupplierProfile = { 'Ok' : SupplierProfile } |
   { 'Err' : CoreError };
 export type ResultSupplierProfilePage = { 'Ok' : SupplierProfilePage } |
@@ -1662,6 +1672,85 @@ export interface SoilCarbonDeltaInput {
   'baseline_scaled' : bigint,
   'after_scaled' : bigint,
 }
+export interface Solution {
+  'status' : SolutionStatus,
+  'canonical_key' : string,
+  'solution_type' : SolutionType,
+  'current_stage' : SolutionStage,
+  'owner' : Principal,
+  'name' : string,
+  'updated_at_ns' : bigint,
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'risk_class' : SolutionRiskClass,
+  'baseline_alternative' : [] | [string],
+  'organization_id' : string,
+  'theory_of_change' : [] | [string],
+  'reversibility' : SolutionReversibility,
+  'solution_key' : string,
+  'supersedes_solution_key' : [] | [string],
+  'problem_statement' : string,
+}
+export interface SolutionInput {
+  'canonical_key' : string,
+  'solution_type' : SolutionType,
+  'name' : string,
+  'risk_class' : [] | [SolutionRiskClass],
+  'baseline_alternative' : [] | [string],
+  'organization_id' : string,
+  'theory_of_change' : [] | [string],
+  'reversibility' : [] | [SolutionReversibility],
+  'solution_key' : string,
+  'supersedes_solution_key' : [] | [string],
+  'problem_statement' : string,
+}
+export interface SolutionLifecycleEvent {
+  'event_key' : string,
+  'evidence_refs' : Array<string>,
+  'actor' : Principal,
+  'to_stage' : SolutionStage,
+  'created_at_ns' : bigint,
+  'rationale' : string,
+  'organization_id' : string,
+  'solution_key' : string,
+}
+export interface SolutionLifecycleEventInput {
+  'event_key' : string,
+  'evidence_refs' : Array<string>,
+  'to_stage' : SolutionStage,
+  'rationale' : string,
+  'organization_id' : string,
+  'solution_key' : string,
+}
+export interface SolutionLifecycleEventPage {
+  'next_after_event_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<SolutionLifecycleEvent>,
+}
+export interface SolutionPage {
+  'next_after_solution_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<Solution>,
+}
+export type SolutionReversibility = { 'Low' : null } |
+  { 'High' : null } |
+  { 'Medium' : null } |
+  { 'Unknown' : null };
+export type SolutionRiskClass = { 'Low' : null } |
+  { 'High' : null } |
+  { 'Medium' : null } |
+  { 'Critical' : null };
+export type SolutionStage = { 'Discovered' : null };
+export type SolutionStatus = { 'Active' : null };
+export type SolutionType = { 'DataProduct' : null } |
+  { 'Policy' : null } |
+  { 'BusinessModel' : null } |
+  { 'EcologicalIntervention' : null } |
+  { 'Practice' : null } |
+  { 'Technology' : null } |
+  { 'Governance' : null } |
+  { 'Other' : null } |
+  { 'Service' : null };
 export interface SourceRecordRef { 'id' : string, 'kind' : string }
 export interface StorageState {
   'current_record_version' : number,
@@ -2053,6 +2142,7 @@ export interface _SERVICE {
     ResultObservation
   >,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
+  'create_solution' : ActorMethod<[SolutionInput, string], ResultSolution>,
   'create_supplier_profile' : ActorMethod<
     [SupplierProfileInput, string],
     ResultSupplierProfile
@@ -2180,6 +2270,7 @@ export interface _SERVICE {
     ResultEncryptedObservationPayload
   >,
   'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
+  'get_solution' : ActorMethod<[string, string], ResultSolution>,
   'get_supplier_profile' : ActorMethod<[string, string], ResultSupplierProfile>,
   'get_supplier_quality_assessment' : ActorMethod<
     [string, string],
@@ -2319,6 +2410,14 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultObservationPage
   >,
+  'list_solution_lifecycle_events' : ActorMethod<
+    [string, [] | [string], [] | [string], [] | [number]],
+    ResultSolutionLifecycleEventPage
+  >,
+  'list_solutions' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultSolutionPage
+  >,
   'list_supplier_profiles' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultSupplierProfilePage
@@ -2453,6 +2552,10 @@ export interface _SERVICE {
       string,
     ],
     ResultTraceabilityEvent
+  >,
+  'record_solution_lifecycle_event' : ActorMethod<
+    [SolutionLifecycleEventInput, string],
+    ResultSolutionLifecycleEvent
   >,
   'record_true_cost_budget' : ActorMethod<[BudgetInput, string], ResultBudget>,
   'record_true_cost_entry' : ActorMethod<

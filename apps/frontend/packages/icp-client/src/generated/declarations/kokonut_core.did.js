@@ -976,6 +976,64 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Organization,
     'Err' : CoreError,
   });
+  const SolutionType = IDL.Variant({
+    'DataProduct' : IDL.Null,
+    'Policy' : IDL.Null,
+    'BusinessModel' : IDL.Null,
+    'EcologicalIntervention' : IDL.Null,
+    'Practice' : IDL.Null,
+    'Technology' : IDL.Null,
+    'Governance' : IDL.Null,
+    'Other' : IDL.Null,
+    'Service' : IDL.Null,
+  });
+  const SolutionRiskClass = IDL.Variant({
+    'Low' : IDL.Null,
+    'High' : IDL.Null,
+    'Medium' : IDL.Null,
+    'Critical' : IDL.Null,
+  });
+  const SolutionReversibility = IDL.Variant({
+    'Low' : IDL.Null,
+    'High' : IDL.Null,
+    'Medium' : IDL.Null,
+    'Unknown' : IDL.Null,
+  });
+  const SolutionInput = IDL.Record({
+    'canonical_key' : IDL.Text,
+    'solution_type' : SolutionType,
+    'name' : IDL.Text,
+    'risk_class' : IDL.Opt(SolutionRiskClass),
+    'baseline_alternative' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'theory_of_change' : IDL.Opt(IDL.Text),
+    'reversibility' : IDL.Opt(SolutionReversibility),
+    'solution_key' : IDL.Text,
+    'supersedes_solution_key' : IDL.Opt(IDL.Text),
+    'problem_statement' : IDL.Text,
+  });
+  const SolutionStatus = IDL.Variant({ 'Active' : IDL.Null });
+  const SolutionStage = IDL.Variant({ 'Discovered' : IDL.Null });
+  const Solution = IDL.Record({
+    'status' : SolutionStatus,
+    'canonical_key' : IDL.Text,
+    'solution_type' : SolutionType,
+    'current_stage' : SolutionStage,
+    'owner' : IDL.Principal,
+    'name' : IDL.Text,
+    'updated_at_ns' : IDL.Nat64,
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'risk_class' : SolutionRiskClass,
+    'baseline_alternative' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'theory_of_change' : IDL.Opt(IDL.Text),
+    'reversibility' : SolutionReversibility,
+    'solution_key' : IDL.Text,
+    'supersedes_solution_key' : IDL.Opt(IDL.Text),
+    'problem_statement' : IDL.Text,
+  });
+  const ResultSolution = IDL.Variant({ 'Ok' : Solution, 'Err' : CoreError });
   const SupplierStatus = IDL.Variant({
     'Inactive' : IDL.Null,
     'Active' : IDL.Null,
@@ -1772,6 +1830,34 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : MembershipPage,
     'Err' : CoreError,
   });
+  const SolutionLifecycleEvent = IDL.Record({
+    'event_key' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'actor' : IDL.Principal,
+    'to_stage' : SolutionStage,
+    'created_at_ns' : IDL.Nat64,
+    'rationale' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'solution_key' : IDL.Text,
+  });
+  const SolutionLifecycleEventPage = IDL.Record({
+    'next_after_event_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(SolutionLifecycleEvent),
+  });
+  const ResultSolutionLifecycleEventPage = IDL.Variant({
+    'Ok' : SolutionLifecycleEventPage,
+    'Err' : CoreError,
+  });
+  const SolutionPage = IDL.Record({
+    'next_after_solution_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(Solution),
+  });
+  const ResultSolutionPage = IDL.Variant({
+    'Ok' : SolutionPage,
+    'Err' : CoreError,
+  });
   const SupplierProfilePage = IDL.Record({
     'scanned' : IDL.Nat32,
     'entries' : IDL.Vec(SupplierProfile),
@@ -2023,6 +2109,18 @@ export const idlFactory = ({ IDL }) => {
     'source_record' : IDL.Opt(IDL.Text),
     'harvest_key' : IDL.Text,
     'harvest_date' : IDL.Text,
+  });
+  const SolutionLifecycleEventInput = IDL.Record({
+    'event_key' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'to_stage' : SolutionStage,
+    'rationale' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'solution_key' : IDL.Text,
+  });
+  const ResultSolutionLifecycleEvent = IDL.Variant({
+    'Ok' : SolutionLifecycleEvent,
+    'Err' : CoreError,
   });
   const BudgetInput = IDL.Record({
     'actual' : IDL.Int64,
@@ -2302,6 +2400,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultOrganization],
         [],
       ),
+    'create_solution' : IDL.Func(
+        [SolutionInput, IDL.Text],
+        [ResultSolution],
+        [],
+      ),
     'create_supplier_profile' : IDL.Func(
         [SupplierProfileInput, IDL.Text],
         [ResultSupplierProfile],
@@ -2511,6 +2614,11 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'get_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
+    'get_solution' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultSolution],
+        ['query'],
+      ),
     'get_supplier_profile' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultSupplierProfile],
@@ -2692,6 +2800,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultObservationPage],
         [],
       ),
+    'list_solution_lifecycle_events' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultSolutionLifecycleEventPage],
+        ['query'],
+      ),
+    'list_solutions' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultSolutionPage],
+        ['query'],
+      ),
     'list_supplier_profiles' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultSupplierProfilePage],
@@ -2851,6 +2969,11 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
         ],
         [ResultTraceabilityEvent],
+        [],
+      ),
+    'record_solution_lifecycle_event' : IDL.Func(
+        [SolutionLifecycleEventInput, IDL.Text],
+        [ResultSolutionLifecycleEvent],
         [],
       ),
     'record_true_cost_budget' : IDL.Func(
