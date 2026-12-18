@@ -976,6 +976,70 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Organization,
     'Err' : CoreError,
   });
+  const SupplierStatus = IDL.Variant({
+    'Inactive' : IDL.Null,
+    'Active' : IDL.Null,
+    'Suspended' : IDL.Null,
+    'Blacklisted' : IDL.Null,
+  });
+  const SupplierProfileInput = IDL.Record({
+    'status' : IDL.Opt(SupplierStatus),
+    'name' : IDL.Text,
+    'supplier_key' : IDL.Text,
+    'supplier_type' : IDL.Opt(IDL.Text),
+    'product_categories' : IDL.Vec(IDL.Text),
+    'delivery_lead_time_days' : IDL.Opt(IDL.Nat32),
+    'reliability_score' : IDL.Opt(IDL.Nat32),
+    'organization_id' : IDL.Text,
+    'quality_rating' : IDL.Opt(IDL.Nat32),
+    'payment_terms' : IDL.Opt(IDL.Text),
+  });
+  const SupplierProfile = IDL.Record({
+    'status' : SupplierStatus,
+    'name' : IDL.Text,
+    'supplier_key' : IDL.Text,
+    'supplier_type' : IDL.Opt(IDL.Text),
+    'product_categories' : IDL.Vec(IDL.Text),
+    'delivery_lead_time_days' : IDL.Nat32,
+    'reliability_score' : IDL.Nat32,
+    'organization_id' : IDL.Text,
+    'quality_rating' : IDL.Nat32,
+    'payment_terms' : IDL.Opt(IDL.Text),
+  });
+  const ResultSupplierProfile = IDL.Variant({
+    'Ok' : SupplierProfile,
+    'Err' : CoreError,
+  });
+  const SupplierQualityAssessmentInput = IDL.Record({
+    'assessment_date' : IDL.Text,
+    'overall_score' : IDL.Opt(IDL.Nat32),
+    'pricing_fairness_score' : IDL.Opt(IDL.Nat32),
+    'supplier_key' : IDL.Text,
+    'assessment_key' : IDL.Text,
+    'delivery_timeliness_score' : IDL.Opt(IDL.Nat32),
+    'notes' : IDL.Opt(IDL.Text),
+    'product_quality_score' : IDL.Opt(IDL.Nat32),
+    'organization_id' : IDL.Text,
+    'communication_score' : IDL.Opt(IDL.Nat32),
+  });
+  const SupplierQualityAssessment = IDL.Record({
+    'assessment_date' : IDL.Text,
+    'overall_score' : IDL.Opt(IDL.Nat32),
+    'actor' : IDL.Principal,
+    'pricing_fairness_score' : IDL.Opt(IDL.Nat32),
+    'supplier_key' : IDL.Text,
+    'assessment_key' : IDL.Text,
+    'delivery_timeliness_score' : IDL.Opt(IDL.Nat32),
+    'created_at_ns' : IDL.Nat64,
+    'notes' : IDL.Opt(IDL.Text),
+    'product_quality_score' : IDL.Opt(IDL.Nat32),
+    'organization_id' : IDL.Text,
+    'communication_score' : IDL.Opt(IDL.Nat32),
+  });
+  const ResultSupplierQualityAssessment = IDL.Variant({
+    'Ok' : SupplierQualityAssessment,
+    'Err' : CoreError,
+  });
   const AgentCapability = IDL.Variant({
     'GovernanceSnapshotRead' : IDL.Null,
     'GovernanceDraft' : IDL.Null,
@@ -1708,6 +1772,24 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : MembershipPage,
     'Err' : CoreError,
   });
+  const SupplierProfilePage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(SupplierProfile),
+    'next_after_supplier_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultSupplierProfilePage = IDL.Variant({
+    'Ok' : SupplierProfilePage,
+    'Err' : CoreError,
+  });
+  const SupplierQualityAssessmentPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(SupplierQualityAssessment),
+    'next_after_assessment_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultSupplierQualityAssessmentPage = IDL.Variant({
+    'Ok' : SupplierQualityAssessmentPage,
+    'Err' : CoreError,
+  });
   const TraceabilityEventPage = IDL.Record({
     'next_after_event_key' : IDL.Opt(IDL.Text),
     'scanned' : IDL.Nat32,
@@ -2220,6 +2302,16 @@ export const idlFactory = ({ IDL }) => {
         [ResultOrganization],
         [],
       ),
+    'create_supplier_profile' : IDL.Func(
+        [SupplierProfileInput, IDL.Text],
+        [ResultSupplierProfile],
+        [],
+      ),
+    'create_supplier_quality_assessment' : IDL.Func(
+        [SupplierQualityAssessmentInput, IDL.Text],
+        [ResultSupplierQualityAssessment],
+        [],
+      ),
     'delegate_agent_capabilities' : IDL.Func(
         [
           IDL.Text,
@@ -2419,6 +2511,16 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'get_recovery_policy' : IDL.Func([IDL.Text], [ResultRecoveryPolicy], []),
+    'get_supplier_profile' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultSupplierProfile],
+        ['query'],
+      ),
+    'get_supplier_quality_assessment' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultSupplierQualityAssessment],
+        ['query'],
+      ),
     'get_true_cost_statement' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat64)],
         [ResultTrueCostStatement],
@@ -2589,6 +2691,16 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultObservationPage],
         [],
+      ),
+    'list_supplier_profiles' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultSupplierProfilePage],
+        ['query'],
+      ),
+    'list_supplier_quality_assessments' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultSupplierQualityAssessmentPage],
+        ['query'],
       ),
     'list_traceability_events' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],

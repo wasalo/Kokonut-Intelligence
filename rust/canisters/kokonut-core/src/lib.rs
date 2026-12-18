@@ -210,6 +210,10 @@ mod memory_id {
     // Phase 8 T5 living-wage benchmarks and one-active-per-location index.
     pub const LIVING_WAGE_BENCHMARKS: u8 = 60;
     pub const LIVING_WAGE_ACTIVE_LOCATIONS: u8 = 61;
+    // Phase 8 OD-09 procurement supplier profiles, assessments and per-supplier index.
+    pub const SUPPLIER_PROFILES: u8 = 62;
+    pub const SUPPLIER_QUALITY_ASSESSMENTS: u8 = 63;
+    pub const SUPPLIER_ASSESSMENT_BY_SUPPLIER: u8 = 64;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -875,6 +879,12 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::LIVING_WAGE_BENCHMARKS));
     static LIVING_WAGE_ACTIVE_LOCATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::LIVING_WAGE_ACTIVE_LOCATIONS));
+    static SUPPLIER_PROFILES: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::SUPPLIER_PROFILES));
+    static SUPPLIER_QUALITY_ASSESSMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::SUPPLIER_QUALITY_ASSESSMENTS));
+    static SUPPLIER_ASSESSMENT_BY_SUPPLIER: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::SUPPLIER_ASSESSMENT_BY_SUPPLIER));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -15117,6 +15127,472 @@ fn list_living_wage_benchmarks(
     Ok(LivingWageBenchmarkPage {
         entries,
         next_after_benchmark_key,
+        scanned,
+    })
+}
+
+// Phase 8 OD-09 procurement: bounded owner-managed supplier profiles and
+// append-only supplier quality assessments. Supplier comparison, procurement
+// efficiency and bulk-savings formulas remain reporting-only and are not ported.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum SupplierStatus {
+    Active,
+    Inactive,
+    Suspended,
+    Blacklisted,
+}
+const MAX_SUPPLIER_CATEGORIES: usize = 32;
+const MAX_SUPPLIER_CATEGORY_BYTES: usize = 120;
+const MAX_SUPPLIER_BASIS_POINTS: u32 = 10_000;
+const DEFAULT_SUPPLIER_BASIS_POINTS: u32 = 5_000;
+const DEFAULT_SUPPLIER_LEAD_TIME_DAYS: u32 = 7;
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SupplierProfileInput {
+    pub organization_id: String,
+    pub supplier_key: String,
+    pub name: String,
+    pub supplier_type: Option<String>,
+    pub product_categories: Vec<String>,
+    pub quality_rating: Option<u32>,
+    pub reliability_score: Option<u32>,
+    pub delivery_lead_time_days: Option<u32>,
+    pub payment_terms: Option<String>,
+    pub status: Option<SupplierStatus>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SupplierProfile {
+    pub organization_id: String,
+    pub supplier_key: String,
+    pub name: String,
+    pub supplier_type: Option<String>,
+    pub product_categories: Vec<String>,
+    pub quality_rating: u32,
+    pub reliability_score: u32,
+    pub delivery_lead_time_days: u32,
+    pub payment_terms: Option<String>,
+    pub status: SupplierStatus,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SupplierProfilePage {
+    pub entries: Vec<SupplierProfile>,
+    pub next_after_supplier_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SupplierQualityAssessmentInput {
+    pub organization_id: String,
+    pub assessment_key: String,
+    pub supplier_key: String,
+    pub assessment_date: String,
+    pub delivery_timeliness_score: Option<u32>,
+    pub product_quality_score: Option<u32>,
+    pub pricing_fairness_score: Option<u32>,
+    pub communication_score: Option<u32>,
+    pub overall_score: Option<u32>,
+    pub notes: Option<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SupplierQualityAssessment {
+    pub organization_id: String,
+    pub assessment_key: String,
+    pub supplier_key: String,
+    pub assessment_date: String,
+    pub delivery_timeliness_score: Option<u32>,
+    pub product_quality_score: Option<u32>,
+    pub pricing_fairness_score: Option<u32>,
+    pub communication_score: Option<u32>,
+    pub overall_score: Option<u32>,
+    pub notes: Option<String>,
+    pub actor: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SupplierQualityAssessmentPage {
+    pub entries: Vec<SupplierQualityAssessment>,
+    pub next_after_assessment_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct SupplierProfileCreateReceipt {
+    input: SupplierProfileInput,
+    result: SupplierProfile,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct SupplierQualityAssessmentCreateReceipt {
+    input: SupplierQualityAssessmentInput,
+    result: SupplierQualityAssessment,
+}
+fn supplier_profile_storage_key(organization_id: &str, supplier_key: &str) -> String {
+    format!("supplierprofile:{organization_id}:{supplier_key}")
+}
+fn supplier_assessment_storage_key(organization_id: &str, assessment_key: &str) -> String {
+    format!("supplierassessment:{organization_id}:{assessment_key}")
+}
+fn supplier_assessment_by_supplier_storage_key(
+    organization_id: &str,
+    supplier_key: &str,
+    assessment_key: &str,
+) -> String {
+    format!("supplierassessmentbysupplier:{organization_id}:{supplier_key}:{assessment_key}")
+}
+fn supplier_subject(organization_id: &str, supplier_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!(
+        "{organization_id}/procurement/supplier/{supplier_key}"
+    ))
+}
+fn supplier_assessment_subject(organization_id: &str, assessment_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!(
+        "{organization_id}/procurement/supplier_assessment/{assessment_key}"
+    ))
+}
+fn checked_supplier_basis_points(value: u32, field: &str) -> ApiResult<u32> {
+    if value > MAX_SUPPLIER_BASIS_POINTS {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be between 0 and {MAX_SUPPLIER_BASIS_POINTS} basis points"
+        )));
+    }
+    Ok(value)
+}
+fn checked_optional_supplier_basis_points(
+    value: Option<u32>,
+    field: &str,
+) -> ApiResult<Option<u32>> {
+    match value {
+        Some(value) => Ok(Some(checked_supplier_basis_points(value, field)?)),
+        None => Ok(None),
+    }
+}
+fn checked_supplier_categories(values: Vec<String>) -> ApiResult<Vec<String>> {
+    if values.len() > MAX_SUPPLIER_CATEGORIES {
+        return Err(CoreError::InvalidInput(format!(
+            "product_categories supports at most {MAX_SUPPLIER_CATEGORIES} entries"
+        )));
+    }
+    values
+        .into_iter()
+        .map(|value| {
+            checked_inventory_text(&value, "product_categories", MAX_SUPPLIER_CATEGORY_BYTES)
+        })
+        .collect()
+}
+fn load_supplier_profile(organization_id: &str, supplier_key: &str) -> ApiResult<SupplierProfile> {
+    let key = supplier_profile_storage_key(organization_id, supplier_key);
+    let stored = record_map_get(&SUPPLIER_PROFILES, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_supplier_profile(
+    input: SupplierProfileInput,
+    idempotency_key: String,
+) -> ApiResult<SupplierProfile> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("supplier_profile_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: SupplierProfileCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let supplier_key = checked_inventory_id(&input.supplier_key, "supplier_key")?;
+    let name = checked_inventory_text(&input.name, "name", 255)?;
+    let supplier_type =
+        checked_inventory_optional_text(input.supplier_type.clone(), "supplier_type", 100)?;
+    let payment_terms =
+        checked_inventory_optional_text(input.payment_terms.clone(), "payment_terms", 100)?;
+    let product_categories = checked_supplier_categories(input.product_categories.clone())?;
+    let quality_rating = match input.quality_rating {
+        Some(value) => checked_supplier_basis_points(value, "quality_rating")?,
+        None => DEFAULT_SUPPLIER_BASIS_POINTS,
+    };
+    let reliability_score = match input.reliability_score {
+        Some(value) => checked_supplier_basis_points(value, "reliability_score")?,
+        None => DEFAULT_SUPPLIER_BASIS_POINTS,
+    };
+    let delivery_lead_time_days = input
+        .delivery_lead_time_days
+        .unwrap_or(DEFAULT_SUPPLIER_LEAD_TIME_DAYS);
+    let status = input.status.unwrap_or(SupplierStatus::Active);
+    farm_manage_access(&organization_id, caller)?;
+    let key = supplier_profile_storage_key(&organization_id, &supplier_key);
+    if record_map_contains(&SUPPLIER_PROFILES, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let result = SupplierProfile {
+        organization_id: organization_id.clone(),
+        supplier_key,
+        name,
+        supplier_type,
+        product_categories,
+        quality_rating,
+        reliability_score,
+        delivery_lead_time_days,
+        payment_terms,
+        status,
+    };
+    let receipt_bytes = encode_record(&SupplierProfileCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(&SUPPLIER_PROFILES, key, record_bytes);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "supplier_profile_created",
+        supplier_subject(&organization_id, &result.supplier_key),
+        api::time(),
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_supplier_profile(
+    organization_id: String,
+    supplier_key: String,
+) -> ApiResult<SupplierProfile> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let supplier_key = checked_inventory_id(&supplier_key, "supplier_key")?;
+    load_supplier_profile(&organization_id, &supplier_key)
+}
+
+#[query]
+fn list_supplier_profiles(
+    organization_id: String,
+    after_supplier_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<SupplierProfilePage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("supplierprofile:{organization_id}:");
+    let start = match after_supplier_key.as_deref() {
+        Some(after) => RangeBound::Excluded(supplier_profile_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = SUPPLIER_PROFILES.with(|profiles| {
+        let profiles = profiles.borrow();
+        profiles
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<SupplierProfile>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_supplier_key = if has_more {
+        entries.last().map(|entry| entry.supplier_key.clone())
+    } else {
+        None
+    };
+    Ok(SupplierProfilePage {
+        entries,
+        next_after_supplier_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_supplier_quality_assessment(
+    input: SupplierQualityAssessmentInput,
+    idempotency_key: String,
+) -> ApiResult<SupplierQualityAssessment> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key(
+        "supplier_quality_assessment_create",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: SupplierQualityAssessmentCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let assessment_key = checked_inventory_id(&input.assessment_key, "assessment_key")?;
+    let supplier_key = checked_inventory_id(&input.supplier_key, "supplier_key")?;
+    let assessment_date =
+        checked_certificate_date(&input.assessment_date, "assessment_date", true)?.ok_or_else(
+            || CoreError::InvalidInput("assessment_date must not be empty".to_owned()),
+        )?;
+    let delivery_timeliness_score = checked_optional_supplier_basis_points(
+        input.delivery_timeliness_score,
+        "delivery_timeliness_score",
+    )?;
+    let product_quality_score = checked_optional_supplier_basis_points(
+        input.product_quality_score,
+        "product_quality_score",
+    )?;
+    let pricing_fairness_score = checked_optional_supplier_basis_points(
+        input.pricing_fairness_score,
+        "pricing_fairness_score",
+    )?;
+    let communication_score =
+        checked_optional_supplier_basis_points(input.communication_score, "communication_score")?;
+    let overall_score =
+        checked_optional_supplier_basis_points(input.overall_score, "overall_score")?;
+    let notes = checked_inventory_optional_text(
+        input.notes.clone(),
+        "notes",
+        kokonut_farm::MAX_TEXT_BYTES,
+    )?;
+    farm_manage_access(&organization_id, caller)?;
+    if !record_map_contains(
+        &SUPPLIER_PROFILES,
+        &supplier_profile_storage_key(&organization_id, &supplier_key),
+    ) {
+        return Err(CoreError::NotFound);
+    }
+    let assessment_storage_key = supplier_assessment_storage_key(&organization_id, &assessment_key);
+    if record_map_contains(&SUPPLIER_QUALITY_ASSESSMENTS, &assessment_storage_key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = SupplierQualityAssessment {
+        organization_id: organization_id.clone(),
+        assessment_key,
+        supplier_key,
+        assessment_date,
+        delivery_timeliness_score,
+        product_quality_score,
+        pricing_fairness_score,
+        communication_score,
+        overall_score,
+        notes,
+        actor: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&SupplierQualityAssessmentCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &SUPPLIER_QUALITY_ASSESSMENTS,
+        assessment_storage_key,
+        record_bytes.clone(),
+    );
+    record_map_put(
+        &SUPPLIER_ASSESSMENT_BY_SUPPLIER,
+        supplier_assessment_by_supplier_storage_key(
+            &organization_id,
+            &result.supplier_key,
+            &result.assessment_key,
+        ),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "supplier_quality_assessment_created",
+        supplier_assessment_subject(&organization_id, &result.assessment_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_supplier_quality_assessment(
+    organization_id: String,
+    assessment_key: String,
+) -> ApiResult<SupplierQualityAssessment> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let assessment_key = checked_inventory_id(&assessment_key, "assessment_key")?;
+    let key = supplier_assessment_storage_key(&organization_id, &assessment_key);
+    let stored = record_map_get(&SUPPLIER_QUALITY_ASSESSMENTS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[query]
+fn list_supplier_quality_assessments(
+    organization_id: String,
+    supplier_key: Option<String>,
+    after_assessment_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<SupplierQualityAssessmentPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let supplier_key = checked_inventory_optional(supplier_key, "supplier_key")?;
+    let limit = resolve_page_limit(limit)?;
+    let (prefix, start, by_supplier) = match supplier_key.as_deref() {
+        Some(supplier_key) => {
+            let prefix = format!("supplierassessmentbysupplier:{organization_id}:{supplier_key}:");
+            let start = match after_assessment_key.as_deref() {
+                Some(after) => RangeBound::Excluded(supplier_assessment_by_supplier_storage_key(
+                    &organization_id,
+                    supplier_key,
+                    after,
+                )),
+                None => RangeBound::Included(prefix.clone()),
+            };
+            (prefix, start, true)
+        }
+        None => {
+            let prefix = format!("supplierassessment:{organization_id}:");
+            let start = match after_assessment_key.as_deref() {
+                Some(after) => {
+                    RangeBound::Excluded(supplier_assessment_storage_key(&organization_id, after))
+                }
+                None => RangeBound::Included(prefix.clone()),
+            };
+            (prefix, start, false)
+        }
+    };
+    let batch: Vec<StableBytes> = if by_supplier {
+        SUPPLIER_ASSESSMENT_BY_SUPPLIER.with(|assessments| {
+            let assessments = assessments.borrow();
+            assessments
+                .range((start, RangeBound::Unbounded))
+                .take_while(|entry| entry.key().starts_with(&prefix))
+                .take(limit + 1)
+                .map(|entry| entry.value().clone())
+                .collect()
+        })
+    } else {
+        SUPPLIER_QUALITY_ASSESSMENTS.with(|assessments| {
+            let assessments = assessments.borrow();
+            assessments
+                .range((start, RangeBound::Unbounded))
+                .take_while(|entry| entry.key().starts_with(&prefix))
+                .take(limit + 1)
+                .map(|entry| entry.value().clone())
+                .collect()
+        })
+    };
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<SupplierQualityAssessment>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_assessment_key = if has_more {
+        entries.last().map(|entry| entry.assessment_key.clone())
+    } else {
+        None
+    };
+    Ok(SupplierQualityAssessmentPage {
+        entries,
+        next_after_assessment_key,
         scanned,
     })
 }

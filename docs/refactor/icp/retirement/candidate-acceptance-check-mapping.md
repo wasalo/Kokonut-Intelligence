@@ -50,7 +50,7 @@ current disposition.
 | `scripts/check-operator-tenant-context-disposable.py` | Core membership/role/cross-tenant tests (`upgrade_persistence.rs`, `integration_delegation.rs`) | mapped-existing | Membership and capabilities, not request fields or email, determine organization access |
 | `scripts/check-price-observation-worker-disposable.py` | Core workflow outbox tests; `kokonut_provider` deterministic sandbox/receipt/disposition tests; provider evidence doc | partially-mapped | Deterministic provider/outbox records are covered; live price-observation worker/provider is not implemented and requires separate owner approval |
 | `scripts/check-prm-portfolio-metric-scope-disposable.py` | `kokonut_analytics` location-scoped projection/reconcile tests; metric formula/version/digest tests; metrics scope decision | port-needed | Portfolio aggregation/reporting over authorized member scopes is not implemented; primitive scope/version provenance exists |
-| `scripts/check-procurement-supplier-comparison-disposable.py` | No ICP procurement/supplier record yet; OD-09 first slice selected (`supplier_profile` + `supplier_quality_assessment`) | port-needed | OD-09 scope included procurement/supplier comparison and selected the bounded first slice on 17 Dec 2026; focused implementation PR pending; other tables/formulas deferred/reporting-only |
+| `scripts/check-procurement-supplier-comparison-disposable.py` | `kokonut-core/tests/supplier_registry.rs` bounded supplier profile/quality assessment records; comparison query absent | partially-mapped | Owner-selected first slice implemented 17 Dec 2026 (`supplier_profile` + `supplier_quality_assessment` create/get/list); supplier comparison/efficiency/bulk-savings formulas and remaining procurement tables/views deferred/reporting-only |
 | `scripts/check-public-ebf-scorecard-runtime-boundary-disposable.py` | Public projection gates in observations/metrics (`upgrade_persistence.rs`) and analytics allowlist (`analytics_registry.rs`) | partially-mapped | General public allowlist/consent/verified gates are covered; EBF-specific scorecard schema/fields are not implemented |
 | `scripts/check-quality-grade-runtime-boundary-disposable.py` | `kokonut-core/tests/traceability.rs` quality event/evidence tests; traceability evidence doc | partially-mapped | Quality event authorization/evidence is covered; legacy grade/runtime/public-boundary fields and reporting parity remain traceability gaps |
 | `scripts/check-report-generator-readonly-disposable.py` | `kokonut_analytics` snapshot/export/reconcile tests (`analytics_registry.rs`) | mapped-existing | Analytics snapshot/export/manifest operations bind projection digests and do not mutate source domains; no report-generator worker exists in ICP |
@@ -68,27 +68,30 @@ legacy script:
 - **Port-needed:** analytics event aggregation, extension-learning writes,
   farm task framework step scope, governance tension location actions, nutrient
   input cost/currency policy, PRM portfolio aggregation, revenue-stream location
-  join, selected OD-09 procurement/supplier comparison first slice, selected
-  OD-09 solution lifecycle first slice, and related domain gap-fix PRs.
+  join, selected OD-09 solution lifecycle first slice, and related domain
+  gap-fix PRs.
 - **Deferred / owner gates:** remaining procurement tables/formulas and solution
   lifecycle transition graph/links/gates/evaluations/downstream operations;
   provider live workers and global retention policy remain separate owner
   gates.
 - **Tracked partial gaps:** farm relationship/consent parity, landscape
-  capture, isolated worker identity model, price-observation worker, EBF
-  scorecard fields, quality-grade boundary, and thesaurus write authority.
+  capture, isolated worker identity model, price-observation worker, procurement
+  supplier comparison (supplier profile/quality assessment records implemented;
+  formulas/tables deferred), EBF scorecard fields, quality-grade boundary, and
+  thesaurus write authority.
 
 ## Phase 8 port and owner-decision triage
 
 The original Phase 8 triage left all mapping dispositions unchanged; the 17 Dec
 2026 OD-09 first-slice selection moved procurement/supplier comparison and
-solution lifecycle from `owner-decision` to `port-needed`. All legacy checks
-remain in place. Current counts across the 30 checks: **12 mapped-existing**,
-**9 partially-mapped**, **9 port-needed**, **0 owner-decision**. The 18
-non-mapped checks have the following exact next assertion/consumer and
-dependency. A check may be retired only after the ICP assertion or explicit
-owner disposition is accepted in a merged PR; deletion remains blocked for
-every row below.
+solution lifecycle from `owner-decision` to `port-needed`, and procurement
+supplier-slice implementation moved procurement/supplier comparison to
+`partially-mapped`. All legacy checks remain in place. Current counts across the
+30 checks: **12 mapped-existing**, **10 partially-mapped**, **8 port-needed**,
+**0 owner-decision**. The 18 non-mapped checks have the following exact next
+assertion/consumer and dependency. A check may be retired only after the ICP
+assertion or explicit owner disposition is accepted in a merged PR; deletion
+remains blocked for every row below.
 
 | Candidate check | Disposition | Missing assertion or consumer | Next step | Dependency | Deletion status |
 |---|---|---|---|---|---|
@@ -104,7 +107,7 @@ every row below.
 | `check-nutrient-input-cost-currency-disposable.py` | port-needed | No explicit nutrient unit/currency/conversion/rounding policy or model | Record OD-07 unit mapping and owner currency-conversion policy, then focused true-cost/input parity PR | OD-07; true-cost G1/G3 | blocked |
 | `check-price-observation-worker-disposable.py` | partially-mapped | Live price-observation worker/provider is absent; deterministic provider/outbox records exist | Record OD-08 live-provider decision; keep deterministic provider/outbox assertions as current coverage | Workflows+providers G2; OD-08 | blocked |
 | `check-prm-portfolio-metric-scope-disposable.py` | port-needed | Portfolio aggregation/reporting over authorized member scopes is absent; primitive scope/version provenance exists | Record owner reporting/scope decision, then focused analytics authorization/aggregation PR or deferral | Analytics-reporting G1/G2; OD-04 | blocked |
-| `check-procurement-supplier-comparison-disposable.py` | port-needed | No ICP procurement/supplier record yet; owner selected `supplier_profile` + `supplier_quality_assessment` first slice | Implement the owner-selected bounded slice in a separate focused PR; defer other tables/formulas/reporting-only | OD-09; procurement/supplier comparison proposal | blocked |
+| `check-procurement-supplier-comparison-disposable.py` | partially-mapped | Supplier profile and quality assessment records implemented; comparison/efficiency/bulk-savings formulas and other procurement tables/views absent | Keep bounded core records/assertions; port comparison only after separate owner scope; defer other tables/formulas/reporting-only | OD-09; [procurement supplier slice](../procurement-supplier-slice.md) | blocked |
 | `check-public-ebf-scorecard-runtime-boundary-disposable.py` | partially-mapped | EBF-specific scorecard schema/fields are absent; general public allowlist/consent/verified gates exist | Record owner reporting/domain scope, then focused EBF schema/projection/allowlist PR or deferral | Analytics-reporting G1/G3; OD-04 | blocked |
 | `check-quality-grade-runtime-boundary-disposable.py` | partially-mapped | Legacy quality-grade/runtime/public-boundary fields and reporting parity are absent; quality auth/evidence exists | Record OD-14 crosswalk decisions, then focused traceability field/lifecycle/reporting PR or deferral | Traceability G1/G2/G4; OD-14 | blocked |
 | `check-revenue-stream-location-join-disposable.py` | port-needed | Explicit revenue-stream/farm-location join model is absent | Record owner domain/reporting scope, then focused schema/analytics join PR or deferral | Analytics-reporting G1/G3; OD-04 | blocked |
