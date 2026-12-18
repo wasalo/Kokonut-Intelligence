@@ -13,8 +13,11 @@ Next bio-factory family scope and metadata were owner-confirmed on 18 December
 [bio-factory-records-and-metrics-scope.md](../bio-factory-records-and-metrics-scope.md);
 all five source records (`BioRecipe`, `BioFactoryBatch`, `BioInputProvenance`,
 `BioFactoryDistribution`, `BioFactoryQualityTest`) and all six bio-factory
-formulas are implemented 18 December 2026; Metrics remains evidence-collection /
-owner decision pending.
+formulas are implemented 18 December 2026; the financial-resilience family
+five formulas were owner-selected with metadata confirmed 18 December 2026 in
+[financial-resilience family proposal](../metric-financial-resilience-family-proposal.md)
+with implementation pending and `scaling_readiness_score` deferred; Metrics
+remains evidence-collection / owner decision pending.
 
 ## Scope and source lineage
 
@@ -68,7 +71,7 @@ owner decision pending.
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 11 of 137 seeded keys are `implemented` (including the confirmed flow and bio-factory families); 126 are `not_ported` under the owner's full-coverage decision |
+| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 11 of 137 seeded keys are `implemented` (including the confirmed flow and bio-factory families); 126 are `not_ported` under the owner's full-coverage decision (five financial-resilience formula keys selected 18 Dec 2026 with implementation pending; `scaling_readiness_score` deferred pending metadata) |
 | Formula expression, source, period, inclusion/exclusion, evidence | partial | Source manifest captures seeded fields and unknowns; implemented formulas have explicit formula/unit/scale/source evidence | G2: per-formula scale/rounding is UNKNOWN unless explicit in source; 9 inclusion and 9 exclusion rules, 26 version/active/owner fields, and 17 validation_tests entries are unknown/empty in inventory; period/evidence/source-version/retention/aggregation rules require per-key review |
 | Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 126 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
 | Independent review, reject/rework, replay, public consent | covered for implemented formulas | Core `compute_metric` draft, independent `verify_metric_value`/`reject_metric_value`, self-review denial, replay/conflict, paging, cross-tenant denial, public projection requires Verified + public consent + non-empty summary; tests cover; no formula invented; agents cannot verify/publish | — |
@@ -122,7 +125,7 @@ rollback evidence.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Full coverage decision leaves 126 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow and bio-factory families implemented; remaining per-formula family PRs pending |
+| G1: Full coverage decision leaves 126 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow and bio-factory families implemented; financial-resilience five formulas selected 18 Dec 2026 with implementation pending and `scaling_readiness_score` deferred; remaining per-formula family PRs pending |
 | G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | yes | open | Pending owner/domain metadata review and per-formula gap-fix PRs |
 | G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | yes | open | Pending gap-fix PRs and owner disposition |
 | G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Pending gap-fix PR and owner reporting scope |
@@ -163,7 +166,11 @@ rollback evidence.
   18 Dec 2026 in
   [bio-factory records and metrics scope](../bio-factory-records-and-metrics-scope.md),
   with all five source records and all six bio-factory formulas implemented;
-  the remaining 126 keys still need OD-03 metadata confirmation.
+  the financial-resilience five-formula family was selected with metadata
+  confirmed on 18 Dec 2026 in
+  [financial resilience family proposal](../metric-financial-resilience-family-proposal.md),
+  with implementation pending and `scaling_readiness_score` deferred; the
+  remaining 121 keys still need OD-03 metadata confirmation or disposition.
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (218
   core methods) and `npm run generate:icp-bindings` diff gate; metric formula
   PRs must add Candid input/unit variants and regenerated bindings without new
@@ -176,6 +183,9 @@ scope decision (full 137-key coverage) is recorded separately in
 [metric-retirement-scope.md](../metric-retirement-scope.md); the bio-factory
 family metadata/source-record selection and all five source-record and six
 formula implementations are recorded in
-[bio-factory-records-and-metrics-scope.md](../bio-factory-records-and-metrics-scope.md).
-This domain decision remains pending until the full coverage evidence is
-complete.
+[bio-factory-records-and-metrics-scope.md](../bio-factory-records-and-metrics-scope.md);
+the financial-resilience five-formula selection and confirmed metadata are
+recorded in
+[financial resilience family proposal](../metric-financial-resilience-family-proposal.md),
+with implementation pending and `scaling_readiness_score` deferred. This domain
+decision remains pending until the full coverage evidence is complete.
