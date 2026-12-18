@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#307)
+## 1. Exact-commit evidence ledger (#249–#309)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -72,6 +72,8 @@ substituted for reviewed-head evidence.
 | #305 | Ledger refresh through #304 | `a900eb00e56b2675698802bdd834b61e87c711c9` | `8b093910e6ca5abb42ea36103a673ee3ddf7c118` | `50145906506` | `50145906275` | `50145906637` |
 | #306 | Pinned Binaryen wasm-opt packaging pass | `f4a08dddccf74681972194bed9ba09de8ef87f4c` | `f3fa4865700df78d4ad337103054066af94d61f5` | `50163414014` | `50163414047` | `50163413977` |
 | #307 | Record owner-selected first slices | `eaf52f372630e076dba0f667f81ae08325e8f769` | `142d70bba578a0b7168c75aa5805139fc2b15fd2` | `50172832740` | `50172832591` | `50172832573` |
+| #308 | Ledger refresh through #307 | `bec66ab03f39e8d612d568073f84a204a80ec891` | `6dafa63701cc5d15e801adb5a716d570f71d492a` | `50179121712` | `50179121741` | `50179121773` |
+| #309 | Living-wage benchmark core record (OD-13 T5) | `3c0a4ff5c4318c0f6be7d7723148d13faedb7bd1` | `72507f88ec0dc59b84c5856f4f237753d588a6f8` | `50189187854` | `50189187953` | `50189187809` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -144,7 +146,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#307)
+### Owner-decision implementation tranche (#281–#309)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -173,6 +175,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #305 | Ledger refresh through #304 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #303–#304; no evidence repointed |
 | #306 | Pinned Binaryen 132 wasm-opt packaging | Checked-in pinned recipe and CI artifact path; all 8 manifest-equivalent artifacts validated; core 3624.6 KiB (471.4 KiB headroom); budget 4096 KiB unchanged; contract/endpoints/upgrade verified |
 | #307 | Owner-selected first slices recorded | OD-13 T5 living-wage bounded record and OD-09 procurement/supplier comparison + solution lifecycle first slices recorded; selected candidate checks moved to port-needed; true-cost artifact refreshed; no code/schema/port/deletion or retirement |
+| #308 | Ledger refresh through #307 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #305–#307; no evidence repointed |
+| #309 | Living-wage benchmark core record | OD-13 T5 bounded `LivingWageBenchmark` maps 60/61, create/supersede/get/list, one active row per location, `ManageRegistry` writes/agent rejection, terminal `Active -> Superseded` reason/evidence/replay/audit/paging/tenant isolation; 192 core methods; manifest-equivalent wasm 3683.5 KiB (412.5 KiB headroom); legacy fallback/formulas reporting-only |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
