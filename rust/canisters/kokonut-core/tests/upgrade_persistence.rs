@@ -15780,3 +15780,324 @@ fn bio_factory_metrics_match_confirmed_metadata_and_public_gates() {
         6
     );
 }
+
+#[test]
+fn financial_resilience_metrics_match_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"fin-res-metric-owner",
+        "Kokonut Adelphi",
+        "fin-res-metric",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"fin-res-metric-reviewer",
+        &format!("fin-res-metric-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"fin-res-metric-controller");
+    let definitions = vec![
+        MetricDefinition {
+            metric_key: "grant_dependency_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::GrantDependencyPct,
+            display_name: "Grant Dependency %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "reinvestment_rate_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::ReinvestmentRatePct,
+            display_name: "Reinvestment Rate %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "public_goods_allocation_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::PublicGoodsAllocationPct,
+            display_name: "Public Goods Allocation %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "sustainability_runway_months".to_owned(),
+            version: 1,
+            formula: FormulaId::SustainabilityRunwayMonths,
+            display_name: "Sustainability Runway Months".to_owned(),
+            unit: MetricUnit::Months,
+            scale: 4,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "risk_mitigation_coverage_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::RiskMitigationCoveragePct,
+            display_name: "Risk Mitigation Coverage %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+    ];
+    for definition in definitions {
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+    }
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+
+    let grant_request = request(
+        "grant_dependency_pct",
+        MetricInputPayload::GrantDependency(kokonut_core::GrantDependencyPctInput {
+            grants_received: 35,
+            total_inflows: 100,
+        }),
+        "cash_flow_snapshot",
+        "snapshot-1",
+    );
+    let grant_key = format!("grant-dependency-{}", organization.id);
+    let grant_value =
+        compute_metric(&pic, canister, owner, grant_request.clone(), &grant_key).unwrap();
+    assert_eq!(grant_value.value, Some(3_500));
+    assert_eq!(grant_value.unit, MetricUnit::Percent);
+    assert_eq!(grant_value.scale, 2);
+    assert_eq!(grant_value.status, MetricValueStatus::Draft);
+    assert_eq!(grant_value.input_digest.len(), 64);
+    assert_eq!(
+        compute_metric(&pic, canister, owner, grant_request.clone(), &grant_key).unwrap(),
+        grant_value
+    );
+    let mut changed_grant = grant_request;
+    changed_grant.input.source_records[0].id = "snapshot-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed_grant, &grant_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+
+    let ratio_cases = vec![
+        (
+            "reinvestment_rate_pct",
+            MetricInputPayload::ReinvestmentRate(kokonut_core::ReinvestmentRatePctInput {
+                reinvestment_value: 20,
+                eligible_value_flowed: 100,
+            }),
+            "value_flow_event",
+            2_000,
+        ),
+        (
+            "public_goods_allocation_pct",
+            MetricInputPayload::PublicGoodsAllocation(
+                kokonut_core::PublicGoodsAllocationPctInput {
+                    public_goods_allocation: 10,
+                    eligible_revenue: 40,
+                },
+            ),
+            "value_flow_event",
+            2_500,
+        ),
+        (
+            "risk_mitigation_coverage_pct",
+            MetricInputPayload::RiskMitigationCoverage(
+                kokonut_core::RiskMitigationCoveragePctInput {
+                    mitigated_material_risks: 6,
+                    material_risks: 8,
+                },
+            ),
+            "risk_mitigation_register",
+            7_500,
+        ),
+    ];
+    let mut risk_value = None;
+    for (metric_key, payload, kind, expected) in ratio_cases {
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, kind, "record-1"),
+            &format!("{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected), "{metric_key}");
+        assert_eq!(value.unit, MetricUnit::Percent, "{metric_key}");
+        assert_eq!(value.scale, 2, "{metric_key}");
+        if metric_key == "risk_mitigation_coverage_pct" {
+            risk_value = Some(value);
+        }
+    }
+    let risk_value = risk_value.expect("risk mitigation coverage computed");
+    assert!(public_metric_value(&pic, canister, &organization.id, &risk_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &risk_value.id,
+            "self",
+            &format!("fin-res-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let risk_value = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &risk_value.id,
+        "independently checked against risk register",
+        &format!("fin-res-verify-risk-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(risk_value.status, MetricValueStatus::Verified);
+    let public_risk =
+        public_metric_value(&pic, canister, &organization.id, &risk_value.id).unwrap();
+    assert_eq!(public_risk.value, Some(7_500));
+    assert_eq!(public_risk.unit, MetricUnit::Percent);
+    assert_eq!(public_risk.scale, 2);
+
+    let runway_request = request(
+        "sustainability_runway_months",
+        MetricInputPayload::SustainabilityRunway(kokonut_core::SustainabilityRunwayMonthsInput {
+            running_balance_cents: 1_250_000,
+            monthly_net_burn_cents: 100_000,
+        }),
+        "financial_sustainability_plan",
+        "plan-1",
+    );
+    let runway_value = compute_metric(
+        &pic,
+        canister,
+        owner,
+        runway_request,
+        &format!("sustainability-runway-months-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(runway_value.value, Some(125_000));
+    assert_eq!(runway_value.unit, MetricUnit::Months);
+    assert_eq!(runway_value.scale, 4);
+    let runway_value = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &runway_value.id,
+        "independently checked against sustainability plan",
+        &format!("fin-res-verify-runway-{}", organization.id),
+    )
+    .unwrap();
+    let public_runway =
+        public_metric_value(&pic, canister, &organization.id, &runway_value.id).unwrap();
+    assert_eq!(public_runway.value, Some(125_000));
+    assert_eq!(public_runway.unit, MetricUnit::Months);
+    assert_eq!(public_runway.scale, 4);
+
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "grant_dependency_pct",
+                MetricInputPayload::GrantDependency(kokonut_core::GrantDependencyPctInput {
+                    grants_received: 0,
+                    total_inflows: 0,
+                }),
+                "cash_flow_snapshot",
+                "zero",
+            ),
+            &format!("grant-zero-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("grant dependency total inflows must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "grant_dependency_pct",
+                MetricInputPayload::GrantDependency(kokonut_core::GrantDependencyPctInput {
+                    grants_received: 2,
+                    total_inflows: 1,
+                }),
+                "cash_flow_snapshot",
+                "over",
+            ),
+            &format!("grant-over-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("grants received cannot exceed total inflows".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "sustainability_runway_months",
+                MetricInputPayload::SustainabilityRunway(
+                    kokonut_core::SustainabilityRunwayMonthsInput {
+                        running_balance_cents: 0,
+                        monthly_net_burn_cents: 0,
+                    },
+                ),
+                "financial_sustainability_plan",
+                "zero-burn",
+            ),
+            &format!("runway-zero-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "sustainability runway monthly net burn must be positive".to_owned()
+        )
+    );
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &grant_value.id).unwrap(),
+        grant_value
+    );
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &runway_value.id).unwrap(),
+        runway_value
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        5
+    );
+}

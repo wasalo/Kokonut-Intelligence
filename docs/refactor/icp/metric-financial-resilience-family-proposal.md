@@ -1,10 +1,10 @@
 # Financial resilience metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (18 Dec 2026);
-**five formulas selected and metadata confirmed, no formula is implemented
-yet, and the Metrics domain remains evidence-collection / owner decision
-pending.** This document records source facts, owner questions and the
-confirmed decisions for the next focused OD-03 family after the implemented
+**Status:** owner-selected and implemented (18 Dec 2026); **five formulas
+selected and metadata confirmed, all five implemented in `kokonut-metric`, and
+the Metrics domain remains evidence-collection / owner decision pending.**
+This document records source facts, owner questions, confirmed decisions and
+implementation evidence for the focused OD-03 family after the implemented
 flow and bio-factory families.
 
 Source references: `schemas/seeds/036_financial_resilience_and_scaling.sql`,
@@ -142,6 +142,58 @@ Seed-record facts across the six definitions:
   replay/conflict, independent human verification, consent/public-summary,
   paging, cross-tenant isolation, publication and retention gates apply
   unchanged. No other metric metadata is inferred.
+
+## Formula implementation (18 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Months` (months, scale 4)
+  and five v1 `FormulaId`/`FORMULA_SPECS` entries:
+  `GrantDependencyPct` (`grant_dependency_pct`, percent scale 2 half-even),
+  `ReinvestmentRatePct` (`reinvestment_rate_pct`, percent scale 2 half-even),
+  `PublicGoodsAllocationPct` (`public_goods_allocation_pct`, percent scale 2
+  half-even), `SustainabilityRunwayMonths` (`sustainability_runway_months`,
+  months scale 4 half-even) and `RiskMitigationCoveragePct`
+  (`risk_mitigation_coverage_pct`, percent scale 2 half-even).
+- `MetricInputPayload` adds `GrantDependency(GrantDependencyPctInput {
+  grants_received, total_inflows })`,
+  `ReinvestmentRate(ReinvestmentRatePctInput { reinvestment_value,
+  eligible_value_flowed })`, `PublicGoodsAllocation(PublicGoodsAllocationPctInput
+  { public_goods_allocation, eligible_revenue })`,
+  `SustainabilityRunway(SustainabilityRunwayMonthsInput {
+  running_balance_cents, monthly_net_burn_cents })` and
+  `RiskMitigationCoverage(RiskMitigationCoveragePctInput {
+  mitigated_material_risks, material_risks })`; canonical JSON input keys and
+  SHA-256 input digests, zero-denominator and above-total rejection, zero-burn/overflow rejection
+  and bounds reuse shared metric helpers.
+- Candid (`kokonut_core.did`, `kokonut_core.meta.did`), generated TypeScript
+  bindings and `icp-client` type exports are synced; no public service method is
+  added (218 core methods unchanged).
+- Python-reference differential fixture grows to 49 cases (13
+  financial-resilience cases covering basic, half-even down/up, repeating and
+  unit/scale cases); `cargo test --locked -p kokonut-metric` passes 17 unit + 1
+  differential test and `python3 -m pytest tests/test_icp_metric_fixtures.py -q`
+  passes.
+- Core PocketIC test
+  `financial_resilience_metrics_match_confirmed_metadata_and_public_gates`
+  covers all five formulas, percent/months units and scales, replay/conflict,
+  invalid zero denominator and above-total rejection, zero-burn rejection,
+  self-verification denial, independent human verification, public
+  verified+consent+summary gate and upgrade persistence (`list_metric_values`
+  returns five values).
+- Budget: manifest-equivalent `kokonut_core` Wasm is **3638.4 KiB**
+  (3,725,688 bytes; **457.6 KiB** headroom under the unchanged 4096 KiB budget),
+  SHA-256
+  `d286469c4988ff64596e823ea49b6a79949a01b28f88937f9c6ca7bdd02d6806`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p kokonut_core
+  --tests -- -D warnings`, `cargo test --locked -p kokonut-metric` (17 unit + 1
+  differential), `python3 -m pytest tests/test_icp_metric_fixtures.py
+  tests/test_icp_contract.py tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q`, frontend `npm run typecheck`
+  and `npm test` (247 passed), `git diff --check`,
+  `scripts/check-tracked-secrets.sh`, and full `./scripts/ci-icp-pocket-ic.sh`
+  exit 0 with all eight manifest/contract artifacts valid, **218 core service
+  methods**, and the full Rust/PocketIC suite including
+  `financial_resilience_metrics_match_confirmed_metadata_and_public_gates` and
+  **145 upgrade tests passed (3 ignored)**.
 
 ## Non-claims
 

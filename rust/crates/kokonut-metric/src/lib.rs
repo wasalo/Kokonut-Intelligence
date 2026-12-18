@@ -15,7 +15,9 @@ pub use model::{
     BioBatchYieldInput, BioDistributionRecipientCountInput, BioInputProvenanceRateInput,
     BioLacInputShareInput, BioQualityTestPassRateInput, BioRecipeReuseCountInput, ComputationRun,
     FirstTimeThroughYieldInput, FormulaId, FormulaSpec, FormulaVersion, GovernedLeadTimeInput,
-    LossRateInput, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
-    ReworkRateInput, SourceRecordRef, COUNT_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
-    PERCENT_SCALE, PERCENT_SCALE_FACTOR, SECONDS_PER_DAY,
+    GrantDependencyPctInput, LossRateInput, MetricDefinition, MetricInput, MetricInputPayload,
+    MetricUnit, MetricValue, PublicGoodsAllocationPctInput, ReinvestmentRatePctInput,
+    ReworkRateInput, RiskMitigationCoveragePctInput, SourceRecordRef,
+    SustainabilityRunwayMonthsInput, COUNT_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
+    MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR, SECONDS_PER_DAY,
 };

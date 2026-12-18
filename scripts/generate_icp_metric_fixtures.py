@@ -320,7 +320,7 @@ def rework_rate_case(
     }
 
 
-def bio_metric_case(
+def metric_case(
     name: str,
     metric_key: str,
     payload_variant: str,
@@ -365,7 +365,7 @@ def build_fixtures() -> dict[str, Any]:
             "the existing Python calculators, never from the Rust kernel"
         ),
         "scale": 2,
-        "scales": {"percent": 2, "days": 4, "count": 0},
+        "scales": {"percent": 2, "days": 4, "count": 0, "months": 4},
         "rounding": "half-even",
         "cases": [
             loss_case("loss_basic", [(1_000, 100), (500, 0)], ["harvest-1", "harvest-2"]),
@@ -411,7 +411,7 @@ def build_fixtures() -> dict[str, Any]:
             rework_rate_case("rework_half_even_up", 32, 3, []),
             rework_rate_case("rework_all_reworked", 5, 5, []),
             rework_rate_case("rework_repeating", 3, 1, []),
-            bio_metric_case(
+            metric_case(
                 "bio_batch_yield_basic",
                 "bio_batch_yield_pct",
                 "BioBatchYield",
@@ -423,7 +423,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_factory_batch",
                 ["batch-1"],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_batch_yield_half_even_down",
                 "bio_batch_yield_pct",
                 "BioBatchYield",
@@ -435,7 +435,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_factory_batch",
                 [],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_batch_yield_half_even_up",
                 "bio_batch_yield_pct",
                 "BioBatchYield",
@@ -447,7 +447,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_factory_batch",
                 [],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_input_provenance_basic",
                 "bio_input_provenance_rate_pct",
                 "BioInputProvenanceRate",
@@ -459,7 +459,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_input_provenance",
                 ["input-1", "input-2"],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_input_provenance_half_even_up",
                 "bio_input_provenance_rate_pct",
                 "BioInputProvenanceRate",
@@ -471,7 +471,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_input_provenance",
                 [],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_lac_input_share_basic",
                 "bio_lac_input_share_pct",
                 "BioLacInputShare",
@@ -483,7 +483,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_input_provenance",
                 ["input-1", "input-2"],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_lac_input_share_repeating",
                 "bio_lac_input_share_pct",
                 "BioLacInputShare",
@@ -495,7 +495,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_input_provenance",
                 [],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_quality_test_pass_rate_basic",
                 "bio_quality_test_pass_rate_pct",
                 "BioQualityTestPassRate",
@@ -507,7 +507,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_factory_quality_test",
                 ["test-1", "test-2"],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_quality_test_pass_rate_half_even_down",
                 "bio_quality_test_pass_rate_pct",
                 "BioQualityTestPassRate",
@@ -519,7 +519,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_factory_quality_test",
                 [],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_recipe_reuse_zero",
                 "bio_recipe_reuse_count",
                 "BioRecipeReuseCount",
@@ -531,7 +531,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_factory_batch",
                 [],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_recipe_reuse_count",
                 "bio_recipe_reuse_count",
                 "BioRecipeReuseCount",
@@ -543,7 +543,7 @@ def build_fixtures() -> dict[str, Any]:
                 "bio_factory_batch",
                 ["batch-1", "batch-2"],
             ),
-            bio_metric_case(
+            metric_case(
                 "bio_distribution_recipient_count",
                 "bio_distribution_recipient_count",
                 "BioDistributionRecipientCount",
@@ -554,6 +554,162 @@ def build_fixtures() -> dict[str, Any]:
                 7,
                 "bio_factory_distribution",
                 ["distribution-1"],
+            ),
+            metric_case(
+                "grant_dependency_basic",
+                "grant_dependency_pct",
+                "GrantDependency",
+                {"grants_received": 35, "total_inflows": 100},
+                {"grants_received": 35, "total_inflows": 100},
+                2,
+                "percent",
+                scaled_ratio(35, 100),
+                "cash_flow_snapshot",
+                ["snapshot-1"],
+            ),
+            metric_case(
+                "grant_dependency_half_even_down",
+                "grant_dependency_pct",
+                "GrantDependency",
+                {"grants_received": 1, "total_inflows": 32},
+                {"grants_received": 1, "total_inflows": 32},
+                2,
+                "percent",
+                scaled_ratio(1, 32),
+                "cash_flow_snapshot",
+                [],
+            ),
+            metric_case(
+                "grant_dependency_half_even_up",
+                "grant_dependency_pct",
+                "GrantDependency",
+                {"grants_received": 3, "total_inflows": 32},
+                {"grants_received": 3, "total_inflows": 32},
+                2,
+                "percent",
+                scaled_ratio(3, 32),
+                "cash_flow_snapshot",
+                [],
+            ),
+            metric_case(
+                "reinvestment_basic",
+                "reinvestment_rate_pct",
+                "ReinvestmentRate",
+                {"reinvestment_value": 20, "eligible_value_flowed": 100},
+                {"reinvestment_value": 20, "eligible_value_flowed": 100},
+                2,
+                "percent",
+                scaled_ratio(20, 100),
+                "value_flow_event",
+                ["flow-1"],
+            ),
+            metric_case(
+                "reinvestment_repeating",
+                "reinvestment_rate_pct",
+                "ReinvestmentRate",
+                {"reinvestment_value": 1, "eligible_value_flowed": 3},
+                {"reinvestment_value": 1, "eligible_value_flowed": 3},
+                2,
+                "percent",
+                scaled_ratio(1, 3),
+                "value_flow_event",
+                [],
+            ),
+            metric_case(
+                "public_goods_basic",
+                "public_goods_allocation_pct",
+                "PublicGoodsAllocation",
+                {"public_goods_allocation": 10, "eligible_revenue": 40},
+                {"public_goods_allocation": 10, "eligible_revenue": 40},
+                2,
+                "percent",
+                scaled_ratio(10, 40),
+                "value_flow_event",
+                ["flow-1"],
+            ),
+            metric_case(
+                "public_goods_half_even_up",
+                "public_goods_allocation_pct",
+                "PublicGoodsAllocation",
+                {"public_goods_allocation": 3, "eligible_revenue": 32},
+                {"public_goods_allocation": 3, "eligible_revenue": 32},
+                2,
+                "percent",
+                scaled_ratio(3, 32),
+                "value_flow_event",
+                [],
+            ),
+            metric_case(
+                "risk_mitigation_basic",
+                "risk_mitigation_coverage_pct",
+                "RiskMitigationCoverage",
+                {"mitigated_material_risks": 6, "material_risks": 8},
+                {"mitigated_material_risks": 6, "material_risks": 8},
+                2,
+                "percent",
+                scaled_ratio(6, 8),
+                "risk_mitigation_register",
+                ["risk-1"],
+            ),
+            metric_case(
+                "risk_mitigation_half_even_down",
+                "risk_mitigation_coverage_pct",
+                "RiskMitigationCoverage",
+                {"mitigated_material_risks": 1, "material_risks": 32},
+                {"mitigated_material_risks": 1, "material_risks": 32},
+                2,
+                "percent",
+                scaled_ratio(1, 32),
+                "risk_mitigation_register",
+                [],
+            ),
+            metric_case(
+                "runway_basic",
+                "sustainability_runway_months",
+                "SustainabilityRunway",
+                {"running_balance_cents": 1_250_000, "monthly_net_burn_cents": 100_000},
+                {"running_balance_cents": 1_250_000, "monthly_net_burn_cents": 100_000},
+                4,
+                "months",
+                scaled_ratio(1_250_000, 100_000),
+                "financial_sustainability_plan",
+                ["plan-1"],
+            ),
+            metric_case(
+                "runway_half_even_down",
+                "sustainability_runway_months",
+                "SustainabilityRunway",
+                {"running_balance_cents": 1, "monthly_net_burn_cents": 32},
+                {"running_balance_cents": 1, "monthly_net_burn_cents": 32},
+                4,
+                "months",
+                scaled_ratio(1, 32),
+                "financial_sustainability_plan",
+                [],
+            ),
+            metric_case(
+                "runway_half_even_up",
+                "sustainability_runway_months",
+                "SustainabilityRunway",
+                {"running_balance_cents": 3, "monthly_net_burn_cents": 32},
+                {"running_balance_cents": 3, "monthly_net_burn_cents": 32},
+                4,
+                "months",
+                scaled_ratio(3, 32),
+                "financial_sustainability_plan",
+                [],
+            ),
+            metric_case(
+                "runway_repeating",
+                "sustainability_runway_months",
+                "SustainabilityRunway",
+                {"running_balance_cents": 1, "monthly_net_burn_cents": 3},
+                {"running_balance_cents": 1, "monthly_net_burn_cents": 3},
+                4,
+                "months",
+                scaled_ratio(1, 3),
+                "financial_sustainability_plan",
+                [],
             ),
         ],
     }

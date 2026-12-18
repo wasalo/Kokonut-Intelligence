@@ -12,6 +12,8 @@ pub const PERCENT_SCALE_FACTOR: u128 = 10_000;
 pub const COUNT_SCALE: u8 = 0;
 pub const LEAD_TIME_SCALE: u8 = 4;
 pub const LEAD_TIME_SCALE_FACTOR: u128 = 10_000;
+pub const MONTHS_SCALE: u8 = 4;
+pub const MONTHS_SCALE_FACTOR: u128 = 10_000;
 pub const SECONDS_PER_DAY: u64 = 86_400;
 pub const MAX_SOURCE_RECORDS: usize = 100;
 pub const MAX_SOURCE_KIND_BYTES: usize = 64;
@@ -26,6 +28,8 @@ pub enum MetricUnit {
     Days,
     /// Integer count; repository legacy unit `count`.
     Count,
+    /// Elapsed months; repository legacy unit `months`.
+    Months,
 }
 
 impl MetricUnit {
@@ -35,6 +39,7 @@ impl MetricUnit {
             Self::TonnesPerHectare => "tonnes_per_ha",
             Self::Days => "days",
             Self::Count => "count",
+            Self::Months => "months",
         }
     }
 }
@@ -69,6 +74,21 @@ pub enum FormulaId {
     /// Repository `bio_distribution_recipient_count`, v1:
     /// `count(DISTINCT recipient_name)`.
     BioDistributionRecipientCount,
+    /// Repository `grant_dependency_pct`, v1:
+    /// `grants_received / total_inflows * 100`.
+    GrantDependencyPct,
+    /// Repository `reinvestment_rate_pct`, v1:
+    /// `reinvestment_value / eligible_value_flowed * 100`.
+    ReinvestmentRatePct,
+    /// Repository `public_goods_allocation_pct`, v1:
+    /// `public_goods_allocation / eligible_revenue * 100`.
+    PublicGoodsAllocationPct,
+    /// Repository `sustainability_runway_months`, v1:
+    /// `running_balance / monthly_net_burn`.
+    SustainabilityRunwayMonths,
+    /// Repository `risk_mitigation_coverage_pct`, v1:
+    /// `mitigated_material_risks / material_risks * 100`.
+    RiskMitigationCoveragePct,
 }
 
 impl FormulaId {
@@ -85,6 +105,11 @@ impl FormulaId {
             Self::BioQualityTestPassRatePct => "bio_quality_test_pass_rate_pct",
             Self::BioRecipeReuseCount => "bio_recipe_reuse_count",
             Self::BioDistributionRecipientCount => "bio_distribution_recipient_count",
+            Self::GrantDependencyPct => "grant_dependency_pct",
+            Self::ReinvestmentRatePct => "reinvestment_rate_pct",
+            Self::PublicGoodsAllocationPct => "public_goods_allocation_pct",
+            Self::SustainabilityRunwayMonths => "sustainability_runway_months",
+            Self::RiskMitigationCoveragePct => "risk_mitigation_coverage_pct",
         }
     }
 }
@@ -237,6 +262,37 @@ pub struct BioDistributionRecipientCountInput {
     pub distinct_recipient_count: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GrantDependencyPctInput {
+    pub grants_received: u64,
+    pub total_inflows: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ReinvestmentRatePctInput {
+    pub reinvestment_value: u64,
+    pub eligible_value_flowed: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PublicGoodsAllocationPctInput {
+    pub public_goods_allocation: u64,
+    pub eligible_revenue: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SustainabilityRunwayMonthsInput {
+    /// Running balance and monthly net burn in exact USD cents.
+    pub running_balance_cents: u64,
+    pub monthly_net_burn_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RiskMitigationCoveragePctInput {
+    pub mitigated_material_risks: u64,
+    pub material_risks: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -250,6 +306,11 @@ pub enum MetricInputPayload {
     BioQualityTestPassRate(BioQualityTestPassRateInput),
     BioRecipeReuseCount(BioRecipeReuseCountInput),
     BioDistributionRecipientCount(BioDistributionRecipientCountInput),
+    GrantDependency(GrantDependencyPctInput),
+    ReinvestmentRate(ReinvestmentRatePctInput),
+    PublicGoodsAllocation(PublicGoodsAllocationPctInput),
+    SustainabilityRunway(SustainabilityRunwayMonthsInput),
+    RiskMitigationCoverage(RiskMitigationCoveragePctInput),
 }
 
 impl MetricInputPayload {
@@ -266,6 +327,11 @@ impl MetricInputPayload {
             Self::BioQualityTestPassRate(_) => FormulaId::BioQualityTestPassRatePct,
             Self::BioRecipeReuseCount(_) => FormulaId::BioRecipeReuseCount,
             Self::BioDistributionRecipientCount(_) => FormulaId::BioDistributionRecipientCount,
+            Self::GrantDependency(_) => FormulaId::GrantDependencyPct,
+            Self::ReinvestmentRate(_) => FormulaId::ReinvestmentRatePct,
+            Self::PublicGoodsAllocation(_) => FormulaId::PublicGoodsAllocationPct,
+            Self::SustainabilityRunway(_) => FormulaId::SustainabilityRunwayMonths,
+            Self::RiskMitigationCoverage(_) => FormulaId::RiskMitigationCoveragePct,
         }
     }
 }
@@ -365,6 +431,61 @@ impl MetricInput {
             }
             MetricInputPayload::BioRecipeReuseCount(_)
             | MetricInputPayload::BioDistributionRecipientCount(_) => {}
+            MetricInputPayload::GrantDependency(input) => {
+                if input.total_inflows == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "grant dependency total inflows must be positive".to_owned(),
+                    ));
+                }
+                if input.grants_received > input.total_inflows {
+                    return Err(MetricError::InvalidInput(
+                        "grants received cannot exceed total inflows".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ReinvestmentRate(input) => {
+                if input.eligible_value_flowed == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "reinvestment eligible value flowed must be positive".to_owned(),
+                    ));
+                }
+                if input.reinvestment_value > input.eligible_value_flowed {
+                    return Err(MetricError::InvalidInput(
+                        "reinvestment value cannot exceed eligible value flowed".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::PublicGoodsAllocation(input) => {
+                if input.eligible_revenue == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "public goods allocation eligible revenue must be positive".to_owned(),
+                    ));
+                }
+                if input.public_goods_allocation > input.eligible_revenue {
+                    return Err(MetricError::InvalidInput(
+                        "public goods allocation cannot exceed eligible revenue".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::SustainabilityRunway(input) => {
+                if input.monthly_net_burn_cents == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "sustainability runway monthly net burn must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::RiskMitigationCoverage(input) => {
+                if input.material_risks == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "risk mitigation material risks must be positive".to_owned(),
+                    ));
+                }
+                if input.mitigated_material_risks > input.material_risks {
+                    return Err(MetricError::InvalidInput(
+                        "mitigated material risks cannot exceed material risks".to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -466,6 +587,56 @@ impl MetricInput {
                 input.insert(
                     "distinct_recipient_count",
                     Value::String(value.distinct_recipient_count.to_string()),
+                );
+            }
+            MetricInputPayload::GrantDependency(value) => {
+                input.insert(
+                    "grants_received",
+                    Value::String(value.grants_received.to_string()),
+                );
+                input.insert(
+                    "total_inflows",
+                    Value::String(value.total_inflows.to_string()),
+                );
+            }
+            MetricInputPayload::ReinvestmentRate(value) => {
+                input.insert(
+                    "reinvestment_value",
+                    Value::String(value.reinvestment_value.to_string()),
+                );
+                input.insert(
+                    "eligible_value_flowed",
+                    Value::String(value.eligible_value_flowed.to_string()),
+                );
+            }
+            MetricInputPayload::PublicGoodsAllocation(value) => {
+                input.insert(
+                    "public_goods_allocation",
+                    Value::String(value.public_goods_allocation.to_string()),
+                );
+                input.insert(
+                    "eligible_revenue",
+                    Value::String(value.eligible_revenue.to_string()),
+                );
+            }
+            MetricInputPayload::SustainabilityRunway(value) => {
+                input.insert(
+                    "running_balance_cents",
+                    Value::String(value.running_balance_cents.to_string()),
+                );
+                input.insert(
+                    "monthly_net_burn_cents",
+                    Value::String(value.monthly_net_burn_cents.to_string()),
+                );
+            }
+            MetricInputPayload::RiskMitigationCoverage(value) => {
+                input.insert(
+                    "mitigated_material_risks",
+                    Value::String(value.mitigated_material_risks.to_string()),
+                );
+                input.insert(
+                    "material_risks",
+                    Value::String(value.material_risks.to_string()),
                 );
             }
         }
