@@ -1,9 +1,13 @@
 # Procurement and solution lifecycle ICP scope (OD-09)
 
-**Status:** owner scope decision and first-slice selections recorded 17 Dec
-2026 — **include both** procurement/supplier comparison and solution lifecycle
-in ICP scope. **No port, implementation, legacy deletion, script retirement or
-candidate check change is made by this decision record.**
+**Status:** owner scope decision, first-slice selections and procurement
+first-slice implementation recorded 17 Dec 2026 — **include both**
+procurement/supplier comparison and solution lifecycle in ICP scope.
+Procurement first slice (`supplier_profile` + `supplier_quality_assessment`)
+implemented in [procurement supplier slice](procurement-supplier-slice.md);
+solution lifecycle first slice selected and pending a separate focused PR.
+**No legacy deletion, script retirement or production claim is made by this
+document.**
 
 ## Owner decision
 
@@ -32,7 +36,9 @@ procurement/supplier comparison limited to `supplier_profile` +
 and solution lifecycle limited to canonical solution identity + append-only
 `discovered` lifecycle events in the
 [solution lifecycle scope proposal](solution-lifecycle-scope-proposal.md).
-Separate focused implementation PRs are still required.
+The procurement first slice is implemented in
+[procurement-supplier-slice.md](procurement-supplier-slice.md); the solution
+lifecycle slice still requires a separate focused implementation PR.
 
 The other port-needed/partially-mapped OD-09 rows stay pending. No legacy
 script/table/evidence is deleted by this scope record; candidate acceptance

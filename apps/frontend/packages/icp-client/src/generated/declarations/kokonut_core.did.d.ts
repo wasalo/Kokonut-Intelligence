@@ -1560,6 +1560,18 @@ export type ResultSignedAttestationTransaction = {
     'Ok' : SignedAttestationTransaction
   } |
   { 'Err' : CoreError };
+export type ResultSupplierProfile = { 'Ok' : SupplierProfile } |
+  { 'Err' : CoreError };
+export type ResultSupplierProfilePage = { 'Ok' : SupplierProfilePage } |
+  { 'Err' : CoreError };
+export type ResultSupplierQualityAssessment = {
+    'Ok' : SupplierQualityAssessment
+  } |
+  { 'Err' : CoreError };
+export type ResultSupplierQualityAssessmentPage = {
+    'Ok' : SupplierQualityAssessmentPage
+  } |
+  { 'Err' : CoreError };
 export type ResultTension = { 'Ok' : Tension } |
   { 'Err' : CoreError };
 export type ResultTraceabilityEvent = { 'Ok' : TraceabilityEvent } |
@@ -1657,6 +1669,70 @@ export interface StorageState {
   'first_supported_version' : number,
   'migration_target_version' : number,
 }
+export interface SupplierProfile {
+  'status' : SupplierStatus,
+  'name' : string,
+  'supplier_key' : string,
+  'supplier_type' : [] | [string],
+  'product_categories' : Array<string>,
+  'delivery_lead_time_days' : number,
+  'reliability_score' : number,
+  'organization_id' : string,
+  'quality_rating' : number,
+  'payment_terms' : [] | [string],
+}
+export interface SupplierProfileInput {
+  'status' : [] | [SupplierStatus],
+  'name' : string,
+  'supplier_key' : string,
+  'supplier_type' : [] | [string],
+  'product_categories' : Array<string>,
+  'delivery_lead_time_days' : [] | [number],
+  'reliability_score' : [] | [number],
+  'organization_id' : string,
+  'quality_rating' : [] | [number],
+  'payment_terms' : [] | [string],
+}
+export interface SupplierProfilePage {
+  'scanned' : number,
+  'entries' : Array<SupplierProfile>,
+  'next_after_supplier_key' : [] | [string],
+}
+export interface SupplierQualityAssessment {
+  'assessment_date' : string,
+  'overall_score' : [] | [number],
+  'actor' : Principal,
+  'pricing_fairness_score' : [] | [number],
+  'supplier_key' : string,
+  'assessment_key' : string,
+  'delivery_timeliness_score' : [] | [number],
+  'created_at_ns' : bigint,
+  'notes' : [] | [string],
+  'product_quality_score' : [] | [number],
+  'organization_id' : string,
+  'communication_score' : [] | [number],
+}
+export interface SupplierQualityAssessmentInput {
+  'assessment_date' : string,
+  'overall_score' : [] | [number],
+  'pricing_fairness_score' : [] | [number],
+  'supplier_key' : string,
+  'assessment_key' : string,
+  'delivery_timeliness_score' : [] | [number],
+  'notes' : [] | [string],
+  'product_quality_score' : [] | [number],
+  'organization_id' : string,
+  'communication_score' : [] | [number],
+}
+export interface SupplierQualityAssessmentPage {
+  'scanned' : number,
+  'entries' : Array<SupplierQualityAssessment>,
+  'next_after_assessment_key' : [] | [string],
+}
+export type SupplierStatus = { 'Inactive' : null } |
+  { 'Active' : null } |
+  { 'Suspended' : null } |
+  { 'Blacklisted' : null };
 export interface Tension {
   'status' : TensionStatus,
   'title' : string,
@@ -1977,6 +2053,14 @@ export interface _SERVICE {
     ResultObservation
   >,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
+  'create_supplier_profile' : ActorMethod<
+    [SupplierProfileInput, string],
+    ResultSupplierProfile
+  >,
+  'create_supplier_quality_assessment' : ActorMethod<
+    [SupplierQualityAssessmentInput, string],
+    ResultSupplierQualityAssessment
+  >,
   'delegate_agent_capabilities' : ActorMethod<
     [string, string, Principal, Array<AgentCapability>, bigint, string],
     ResultAgentDelegation
@@ -2096,6 +2180,11 @@ export interface _SERVICE {
     ResultEncryptedObservationPayload
   >,
   'get_recovery_policy' : ActorMethod<[string], ResultRecoveryPolicy>,
+  'get_supplier_profile' : ActorMethod<[string, string], ResultSupplierProfile>,
+  'get_supplier_quality_assessment' : ActorMethod<
+    [string, string],
+    ResultSupplierQualityAssessment
+  >,
   'get_true_cost_statement' : ActorMethod<
     [string, [] | [string], [] | [bigint], [] | [bigint]],
     ResultTrueCostStatement
@@ -2229,6 +2318,14 @@ export interface _SERVICE {
   'list_recovery_observations' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultObservationPage
+  >,
+  'list_supplier_profiles' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultSupplierProfilePage
+  >,
+  'list_supplier_quality_assessments' : ActorMethod<
+    [string, [] | [string], [] | [string], [] | [number]],
+    ResultSupplierQualityAssessmentPage
   >,
   'list_traceability_events' : ActorMethod<
     [string, [] | [string], [] | [string], [] | [number]],

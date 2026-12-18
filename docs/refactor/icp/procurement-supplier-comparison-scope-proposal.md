@@ -3,13 +3,12 @@
 **Status:** documentation-only source inventory and owner questions prepared
 17 Dec 2026 in response to the OD-09 scope decision that procurement/supplier
 comparison is in ICP scope. **Owner selected the first slice on 17 Dec 2026:
-`supplier_profile` + `supplier_quality_assessment` only (recorded below); the
-other five tables, public views and computation formulas are deferred /
-reporting-only. No port, core schema, field mapping, formula, currency
-conversion, candidate-script change, legacy deletion or script retirement is
-implemented by this document.** The selected slice requires a separate focused
-implementation PR with storage-layout, authorization, Candid/bindings and test
-evidence.
+`supplier_profile` + `supplier_quality_assessment` only (recorded and clarified
+below); implemented in
+[procurement supplier slice](procurement-supplier-slice.md); other five
+tables, public views and computation formulas are deferred / reporting-only. No
+field/formula/currency conversion, candidate-script change, legacy deletion or
+script retirement is implemented by this document.**
 
 Source basis: `schemas/postgres/082_procurement.sql`,
 `services/analytics/procurement.py`,
@@ -94,9 +93,22 @@ Owner selected a **first bounded implementation slice** limited to
   isolation are required.
 - **Formulas:** supplier comparison, procurement efficiency and bulk-savings
   computations remain reporting-only and are not ported.
-- Implementation requires a separate focused PR (storage layout,
-  Candid/bindings and synthetic-fixture tests); no schema or formula is
-  implemented here.
+- **Owner clarifications (17 Dec 2026):**
+  - `product_categories` max 32 entries, each trimmed non-empty 1–120 UTF-8
+    bytes; empty list allowed.
+  - Preserve legacy defaults when omitted: `quality_rating`/`reliability_score`
+    `5000` basis points, `delivery_lead_time_days` non-negative `u32` default
+    `7`, `status` default `Active` (all four selected enum values accepted);
+    `supplier_type`/`payment_terms` optional.
+  - First slice is create/get/list only; supplier profiles and assessments are
+    immutable/append-only; no supplier update or status transition method yet.
+  - Supplier record adds no extra server timestamp/actor metadata; assessment
+    carries server-set `actor` Principal + `created_at_ns`, optional
+    `supplier_key` filter for org-scoped assessment paging, YYYY-MM-DD length
+    validation on `assessment_date`, optional notes 1–4096 bytes.
+- Implemented in the separate focused PR recorded in
+  [procurement-supplier-slice.md](procurement-supplier-slice.md); no schema or
+  formula is implemented by this proposal document.
 
 ## Owner questions before a focused port/implementation PR
 

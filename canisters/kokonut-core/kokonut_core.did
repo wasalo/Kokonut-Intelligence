@@ -331,6 +331,18 @@ type ResultLivingWageBenchmark = variant { Ok : LivingWageBenchmark; Err : CoreE
 type LivingWageBenchmarkPage = record { entries : vec LivingWageBenchmark; next_after_benchmark_key : opt text; scanned : nat32 };
 type ResultLivingWageBenchmarkPage = variant { Ok : LivingWageBenchmarkPage; Err : CoreError };
 
+type SupplierStatus = variant { Active; Inactive; Suspended; Blacklisted };
+type SupplierProfileInput = record { organization_id : text; supplier_key : text; name : text; supplier_type : opt text; product_categories : vec text; quality_rating : opt nat32; reliability_score : opt nat32; delivery_lead_time_days : opt nat32; payment_terms : opt text; status : opt SupplierStatus };
+type SupplierProfile = record { organization_id : text; supplier_key : text; name : text; supplier_type : opt text; product_categories : vec text; quality_rating : nat32; reliability_score : nat32; delivery_lead_time_days : nat32; payment_terms : opt text; status : SupplierStatus };
+type ResultSupplierProfile = variant { Ok : SupplierProfile; Err : CoreError };
+type SupplierProfilePage = record { entries : vec SupplierProfile; next_after_supplier_key : opt text; scanned : nat32 };
+type ResultSupplierProfilePage = variant { Ok : SupplierProfilePage; Err : CoreError };
+type SupplierQualityAssessmentInput = record { organization_id : text; assessment_key : text; supplier_key : text; assessment_date : text; delivery_timeliness_score : opt nat32; product_quality_score : opt nat32; pricing_fairness_score : opt nat32; communication_score : opt nat32; overall_score : opt nat32; notes : opt text };
+type SupplierQualityAssessment = record { organization_id : text; assessment_key : text; supplier_key : text; assessment_date : text; delivery_timeliness_score : opt nat32; product_quality_score : opt nat32; pricing_fairness_score : opt nat32; communication_score : opt nat32; overall_score : opt nat32; notes : opt text; actor : principal; created_at_ns : nat64 };
+type ResultSupplierQualityAssessment = variant { Ok : SupplierQualityAssessment; Err : CoreError };
+type SupplierQualityAssessmentPage = record { entries : vec SupplierQualityAssessment; next_after_assessment_key : opt text; scanned : nat32 };
+type ResultSupplierQualityAssessmentPage = variant { Ok : SupplierQualityAssessmentPage; Err : CoreError };
+
 type GeoPoint = record { x : int64; y : int64 };
 type GeoPolygon = record { outer : vec GeoPoint; holes : vec vec GeoPoint };
 type GeoPolygonInput = record { organization_id : text; polygon_key : text; polygon : GeoPolygon };
@@ -1319,6 +1331,12 @@ service : {
   supersede_living_wage_benchmark : (text, text, text, vec text, text) -> (ResultLivingWageBenchmark);
   get_living_wage_benchmark : (text, text) -> (ResultLivingWageBenchmark) query;
   list_living_wage_benchmarks : (text, opt text, opt nat16) -> (ResultLivingWageBenchmarkPage) query;
+  create_supplier_profile : (SupplierProfileInput, text) -> (ResultSupplierProfile);
+  get_supplier_profile : (text, text) -> (ResultSupplierProfile) query;
+  list_supplier_profiles : (text, opt text, opt nat16) -> (ResultSupplierProfilePage) query;
+  create_supplier_quality_assessment : (SupplierQualityAssessmentInput, text) -> (ResultSupplierQualityAssessment);
+  get_supplier_quality_assessment : (text, text) -> (ResultSupplierQualityAssessment) query;
+  list_supplier_quality_assessments : (text, opt text, opt text, opt nat16) -> (ResultSupplierQualityAssessmentPage) query;
 
   create_batch : (BatchInput, text) -> (ResultBatch);
   transition_batch_status : (text, text, BatchStatus, text, vec text, text) -> (ResultTraceabilityEvent);
