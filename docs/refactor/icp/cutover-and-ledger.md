@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#313)
+## 1. Exact-commit evidence ledger (#249–#318)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -78,6 +78,11 @@ substituted for reviewed-head evidence.
 | #311 | Procurement supplier slice (OD-09) | `121ea3755297a4ff2728e5c1ecdc00384686f8e4` | `b11b8bafef87270c2e313e8fea9a32c352bf7347` | `50226446845` | `50226446904` | `50226446803` |
 | #312 | Ledger refresh through #311 | `54c1c8d608cc37f29caba852deb5e3a660e8c0f1` | `9bf9e197612a980d25c33b28192a472d4c0aca47` | `50230090118` | `50230090193` | `50230090102` |
 | #313 | Solution lifecycle first slice (OD-09) | `6e517d41f733e069bda406f9f0d7f6c5cabc62c4` | `57c7416beb3760d1d856ab5192598a586bbe0bb3` | `50245427944` | `50245427838` | `50245427958` |
+| #314 | Ledger refresh through #313 | `8441f67ede65b0c507a11dbc83a4626bda5e2822` | `454f44ae7f3201a0a01dc3d1b4d382f0ef6b4988` | `50250385764` | `50250385471` | `50250385454` |
+| #315 | Bio-factory records and metric scope (OD-03) | `c32b16cb273f9eacfe214f3fa0cec23cb3f18704` | `9d9f88103d2186c549ec24147dfe69c62ddf3e67` | `50317411455` | `50317411518` | `50317411395` |
+| #316 | Bio-factory source records phase 1 (OD-03) | `d75cd8d6594fbccb1122f66b4f7790485936c174` | `c6644a927659df8aeae3ba632acbadf2c27e4921` | `50327785739` | `50327785670` | `50327785692` |
+| #317 | Bio-factory source records phase 2 (OD-03) | `bb3a4d493216aba2686c4adba7f6702f4371a071` | `cb1b9cc59cb565ccae35f3a4da5a90153d89e50a` | `50335845468` | `50335845487` | `50335845871` |
+| #318 | Bio-factory metric family (OD-03) | `5f358e809aa0aee7402ef7f132dcbf96dae4c58d` | `eb28b2cd59e339c2e831ba873e332935ab10cb19` | `50376942414` | `50376942216` | `50376942271` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -151,7 +156,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#313)
+### Owner-decision implementation tranche (#281–#318)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -186,6 +191,11 @@ Remaining owner inputs and decisions are consolidated in the
 | #311 | Procurement supplier slice | OD-09 bounded `SupplierProfile`/`SupplierQualityAssessment`, maps 62–64, create/get/list, legacy defaults, optional supplier-filtered assessment index, `ManageRegistry`/agent rejection, replay/audit/paging/tenant isolation; 198 core methods; manifest-equivalent wasm 3779.2 KiB (316.8 KiB headroom); comparison/efficiency/bulk-savings formulas reporting-only |
 | #312 | Ledger refresh through #311 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #310–#311; no evidence repointed |
 | #313 | Solution lifecycle first slice | OD-09 bounded `Solution`/`SolutionLifecycleEvent`, maps 65–68, create/get/list + event record/list, typed legacy enums/defaults, per-org canonical uniqueness/supersedes validation, optional solution event-filter index, `ManageRegistry`/agent rejection, replay/audit/paging/tenant isolation; 203 core methods; manifest-equivalent wasm 3900.8 KiB (195.2 KiB headroom); graph/links/gates/operations/runtime writes deferred |
+| #314 | Ledger refresh through #313 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #312–#313; no evidence repointed |
+| #315 | Bio-factory records and metric scope | OD-03 owner-confirmed metadata for six `044_bio_factory_operations.sql` metrics and five minimal phased records; source-gap resolution recorded; docs-only, all owner gates remain pending |
+| #316 | Bio-factory source records phase 1 | OD-03 bounded immutable `BioRecipe`/`BioFactoryBatch`/`BioInputProvenance` (maps 69–71), create/get/list, same-org validation, `ManageRegistry`/agent rejection, replay/conflict/audit/paging/tenant isolation/upgrade persistence; 212 core methods; manifest-equivalent wasm 4011.4 KiB (84.6 KiB headroom); phase 2 and formulas deferred |
+| #317 | Bio-factory source records phase 2 | OD-03 bounded immutable `BioFactoryDistribution`/`BioFactoryQualityTest` (maps 72–73), create/get/list with bounded evidence refs, typed enums, same-org validation, `ManageRegistry`/agent rejection, replay/conflict/audit/paging/tenant isolation/upgrade persistence; all five records implemented; 218 core methods; manifest-equivalent wasm 4087.0 KiB (9.0 KiB headroom); formulas deferred |
+| #318 | Bio-factory metric family | OD-03 six owner-confirmed formulas in `kokonut-metric` (four percent scale 2 half-even ratios with zero/above-total rejection; two count scale 0 with `MetricUnit::Count`/overflow rejection), canonical JSON/digests, Candid/meta/TS bindings, 36-case differential fixture, bio-factory PocketIC test; storage decode refactor reclaims budget; 11 implemented manifest keys (11 A / 102 B / 15 C1 / 9 C2); 218 core methods unchanged; manifest-equivalent wasm 3608.3 KiB (487.7 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
