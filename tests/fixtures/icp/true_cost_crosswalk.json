@@ -626,9 +626,9 @@
         "created_by",
         "updated_by"
       ],
-      "target": "none in core true-cost ledger",
-      "disposition": "unmapped-owner-decision",
-      "note": "Legacy living wage benchmark (hourly wages/country/source/status active/superseded) has no direct core true-cost record; owner decision required."
+      "target": "LivingWageBenchmark (bounded core record)",
+      "disposition": "partially-mapped",
+      "note": "Owner-selected T5 bounded core living-wage benchmark implemented (stable benchmark_key, location_id, benchmark_date YYYY-MM-DD, country max 100 bytes, positive integer USD cents hourly living/minimum wage, optional source max 200 bytes, Active/Superseded terminal owner supersede with bounded reason/evidence, one active row per location, ManageRegistry writers, registered agents rejected, replay/audit/paging/tenant isolation); legacy metadata/source lineage/updated_at/updated_by and 5.0 fallback/first-row/wage-score formulas remain deferred/reporting-only."
     },
     "lca_assessment": {
       "columns": [
@@ -813,15 +813,16 @@
   },
   "boundary_notes": [
     "Legacy true-cost schema uses UUID IDs, NUMERIC/USD floats, TIMESTAMPTZ dates, free-text metadata/source_raw and table-specific status sets; core uses stable string keys, integer UsdCents, nanoseconds, bounded text/evidence refs and typed enums.",
-    "Legacy worker safety, living wage, LCA, GRI indicator and materiality tables have no direct core true-cost ledger/control record; no new schema or report model is invented here.",
+    "Legacy worker safety, living wage, LCA, GRI indicator and materiality tables have no direct core true-cost ledger/control record; living wage now has the owner-selected bounded T5 LivingWageBenchmark record; worker safety, LCA, GRI and materiality have no direct core record; no new schema or report model is invented here.",
     "Legacy public views and analytics summaries/report consumers remain reporting G3 owner-decision scope; no public/report parity is claimed.",
     "Core true-cost controls (allocations, budgets, capital flows, reserves, reconciliation) exist separately; legacy capital_flow_observation maps partially to core CapitalFlow with T4 selected location/flow_type/status/source_record/created_by/created_at_ns fields; observation_date/updated_at/updated_by/metadata/source_raw and legacy source_system/source_id lineage mapping remain deferred."
   ],
   "owner_decisions": [
     "OD-13 True-cost field mapping: UUID-to-key, TIMESTAMPTZ-to-ns, NUMERIC/float-to-UsdCents scale/rounding, source metadata/source_raw mapping, category/method vocabularies, status lifecycle/review/rework and updated_by/approver fields.",
-    "OD-13 True-cost unmapped tables: worker safety, living wage benchmark, LCA assessment, GRI indicator and materiality assessment require owner scope/defer/retirement decision; no core records exist today.",
+    "OD-13 True-cost unmapped tables: worker safety, LCA assessment, GRI indicator and materiality assessment require owner scope/defer/retirement decision; living wage benchmark selected and implemented as the bounded T5 LivingWageBenchmark record; no other core records exist.",
     "OD-13 True-cost reporting/analytics: legacy views, summary functions, report outputs/margins/denominators and public projections require owner reporting/export disposition and formula/rounding confirmation.",
     "OD-13 T1 decision 17 Dec 2026: bounded three-field subset added to LedgerEntry (cost_subcategory validated legacy 16 values, affected_population max 200 bytes, uncertainty_level low/medium/high); updated_by/source lineage/metadata/source_raw/observation-date period deferred.",
-    "OD-13 T4 decision 17 Dec 2026: added CapitalFlow optional location_id, flow_type (investment/depletion/regeneration/transfer), status (existing Draft/Verified/Published/Rejected), source_record, created_by, created_at_ns; observation_date/updated_at/updated_by/metadata/source_raw and legacy source lineage mapping deferred; no credit/payment/treasury execution."
+    "OD-13 T4 decision 17 Dec 2026: added CapitalFlow optional location_id, flow_type (investment/depletion/regeneration/transfer), status (existing Draft/Verified/Published/Rejected), source_record, created_by, created_at_ns; observation_date/updated_at/updated_by/metadata/source_raw and legacy source lineage mapping deferred; no credit/payment/treasury execution.",
+    "OD-13 T5 decision 17 Dec 2026: implemented bounded core LivingWageBenchmark (stable benchmark_key, location_id, benchmark_date, country max 100 bytes, positive integer USD cents living/minimum wage, optional source max 200 bytes, Active/Superseded terminal owner supersede with bounded reason/evidence/replay/audit/paging/tenant isolation, one active row per location); legacy metadata/source lineage/updated_at/updated_by and 5.0 fallback/first-row/wage-score formulas remain deferred/reporting-only; worker safety, LCA, GRI and materiality remain owner-decision pending."
   ]
 }

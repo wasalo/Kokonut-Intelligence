@@ -1,10 +1,9 @@
 # True-cost T5 secondary tables — source inventory and owner questions
 
 **Status:** documentation-only source-inventory proposal prepared 17 Dec 2026
-in response to the OD-13 T5 scope decision. Owner selected the
-`living_wage_benchmark` bounded core record first slice on 17 Dec 2026
-(recorded under §2; implementation requires a separate focused PR with its own
-storage-layout, Candid/bindings and test evidence). The other four tables
+in response to the OD-13 T5 scope decision. Owner selected and implemented the
+`living_wage_benchmark` bounded core record first slice on 17 Dec 2026 in
+[living-wage-benchmark.md](living-wage-benchmark.md). The other four tables
 `worker_safety_observation`, `lca_assessment`, `gri_indicator` and
 `materiality_assessment` remain owner-decision pending. **This document itself
 implements no core record, schema, field, formula, unit/scale/rounding,
@@ -113,8 +112,9 @@ T5 implementation slice:
   refs, replay/conflict, audit, paging and cross-tenant isolation.
 - The legacy `5.0` fallback, first-active-row selection and wage-score
   formulas remain reporting-only and are not ported.
-- Implementation requires a separate focused PR (storage layout,
-  Candid/bindings and tests); no schema or formula is implemented here.
+- Implemented in a separate focused PR; see
+  [living-wage-benchmark.md](living-wage-benchmark.md) for the exact contract,
+  methods, bounds and deferrals.
 
 ## 3. `lca_assessment`
 
