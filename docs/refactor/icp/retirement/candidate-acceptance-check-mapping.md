@@ -55,7 +55,7 @@ current disposition.
 | `scripts/check-quality-grade-runtime-boundary-disposable.py` | `kokonut-core/tests/traceability.rs` quality event/evidence tests; traceability evidence doc | partially-mapped | Quality event authorization/evidence is covered; legacy grade/runtime/public-boundary fields and reporting parity remain traceability gaps |
 | `scripts/check-report-generator-readonly-disposable.py` | `kokonut_analytics` snapshot/export/reconcile tests (`analytics_registry.rs`) | mapped-existing | Analytics snapshot/export/manifest operations bind projection digests and do not mutate source domains; no report-generator worker exists in ICP |
 | `scripts/check-revenue-stream-location-join-disposable.py` | `kokonut_analytics` location-scoped projections; true-cost ledger tests | port-needed | Explicit revenue-stream/farm-location join model is not implemented; no join semantics are invented |
-| `scripts/check-solution-lifecycle-runtime-boundary-disposable.py` | No ICP solution lifecycle record yet; OD-09 first slice selected (canonical solution identity + append-only `discovered` events) | port-needed | OD-09 scope included solution lifecycle and selected the bounded first slice on 17 Dec 2026; focused implementation PR pending; transition graph/links/gates/evaluations/downstream operations deferred; legacy runtime SELECT-only boundary unchanged |
+| `scripts/check-solution-lifecycle-runtime-boundary-disposable.py` | `kokonut-core/tests/solution_lifecycle.rs` bounded solution identity + append-only discovered event records; legacy runtime/transition graph absent | partially-mapped | Owner-selected first slice implemented 18 Dec 2026 (create/get/list solution + event record/list); transition graph/links/gates/evaluations/downstream operations and legacy runtime writes deferred; legacy runtime SELECT-only boundary unchanged |
 | `scripts/check-tenant-owner-transfer-disposable.py` | Core controller-attested ownership recovery and membership tests (`upgrade_persistence.rs`) | mapped-existing | Owner recovery removes old owner/updates membership atomically with audit and replay checks; self-service ownership-transfer semantics remain owner-gated |
 | `scripts/check-thesaurus-runtime-boundary-disposable.py` | `kokonut_forms` read-only canonical Forms dictionary tests (`forms_registry.rs`) | partially-mapped | Canonical dictionary read is covered; a thesaurus/vocabulary write-authority model is not implemented |
 | `scripts/check-time-delay-runtime-boundary-disposable.py` | Core workflow timer recovery/missed-work sweep/upgrade tests (`upgrade_persistence.rs`) | mapped-existing | Delayed schedules survive upgrade/restart, honor due-time/authorization and avoid duplicate event intents in tested scenarios |
@@ -68,30 +68,30 @@ legacy script:
 - **Port-needed:** analytics event aggregation, extension-learning writes,
   farm task framework step scope, governance tension location actions, nutrient
   input cost/currency policy, PRM portfolio aggregation, revenue-stream location
-  join, selected OD-09 solution lifecycle first slice, and related domain
-  gap-fix PRs.
-- **Deferred / owner gates:** remaining procurement tables/formulas and solution
-  lifecycle transition graph/links/gates/evaluations/downstream operations;
-  provider live workers and global retention policy remain separate owner
-  gates.
+  join, and related domain gap-fix PRs.
+- **Deferred / owner gates:** remaining procurement tables/formulas/views and
+  solution lifecycle transition graph/links/gates/evaluations/downstream
+  operations; provider live workers and global retention policy remain separate
+  owner gates.
 - **Tracked partial gaps:** farm relationship/consent parity, landscape
   capture, isolated worker identity model, price-observation worker, procurement
   supplier comparison (supplier profile/quality assessment records implemented;
-  formulas/tables deferred), EBF scorecard fields, quality-grade boundary, and
-  thesaurus write authority.
+  formulas/tables deferred), solution lifecycle runtime boundary (identity and
+  discovered events implemented; graph/runtime writes deferred), EBF scorecard
+  fields, quality-grade boundary, and thesaurus write authority.
 
 ## Phase 8 port and owner-decision triage
 
 The original Phase 8 triage left all mapping dispositions unchanged; the 17 Dec
 2026 OD-09 first-slice selection moved procurement/supplier comparison and
-solution lifecycle from `owner-decision` to `port-needed`, and procurement
-supplier-slice implementation moved procurement/supplier comparison to
-`partially-mapped`. All legacy checks remain in place. Current counts across the
-30 checks: **12 mapped-existing**, **10 partially-mapped**, **8 port-needed**,
-**0 owner-decision**. The 18 non-mapped checks have the following exact next
-assertion/consumer and dependency. A check may be retired only after the ICP
-assertion or explicit owner disposition is accepted in a merged PR; deletion
-remains blocked for every row below.
+solution lifecycle from `owner-decision` to `port-needed`, then the two
+first-slice implementations moved both to `partially-mapped`. All legacy checks
+remain in place. Current counts across the 30 checks: **12 mapped-existing**,
+**11 partially-mapped**, **7 port-needed**, **0 owner-decision**. The 18
+non-mapped checks have the following exact next assertion/consumer and
+dependency. A check may be retired only after the ICP assertion or explicit
+owner disposition is accepted in a merged PR; deletion remains blocked for
+every row below.
 
 | Candidate check | Disposition | Missing assertion or consumer | Next step | Dependency | Deletion status |
 |---|---|---|---|---|---|
@@ -111,7 +111,7 @@ remains blocked for every row below.
 | `check-public-ebf-scorecard-runtime-boundary-disposable.py` | partially-mapped | EBF-specific scorecard schema/fields are absent; general public allowlist/consent/verified gates exist | Record owner reporting/domain scope, then focused EBF schema/projection/allowlist PR or deferral | Analytics-reporting G1/G3; OD-04 | blocked |
 | `check-quality-grade-runtime-boundary-disposable.py` | partially-mapped | Legacy quality-grade/runtime/public-boundary fields and reporting parity are absent; quality auth/evidence exists | Record OD-14 crosswalk decisions, then focused traceability field/lifecycle/reporting PR or deferral | Traceability G1/G2/G4; OD-14 | blocked |
 | `check-revenue-stream-location-join-disposable.py` | port-needed | Explicit revenue-stream/farm-location join model is absent | Record owner domain/reporting scope, then focused schema/analytics join PR or deferral | Analytics-reporting G1/G3; OD-04 | blocked |
-| `check-solution-lifecycle-runtime-boundary-disposable.py` | port-needed | No ICP solution lifecycle record yet; owner selected canonical solution identity + append-only `discovered` lifecycle events first slice | Implement the owner-selected bounded slice in a separate focused PR; defer transition graph/links/gates/evaluations/downstream operations | OD-09; solution lifecycle scope proposal | blocked |
+| `check-solution-lifecycle-runtime-boundary-disposable.py` | partially-mapped | Solution identity and append-only discovered event records implemented; transition graph/links/gates/evaluations/downstream operations and legacy runtime writes absent | Keep bounded core assertions; port transition graph/runtime boundary only after separate owner scope; legacy runtime SELECT-only unchanged | OD-09; [solution lifecycle slice](../solution-lifecycle-slice.md) | blocked |
 | `check-thesaurus-runtime-boundary-disposable.py` | partially-mapped | Canonical Forms dictionary read is covered; thesaurus/vocabulary write-authority model is absent | Record owner Forms vocabulary scope decision, then focused write-authority PR or deferral | Forms G1/G6; OD-05 | blocked |
 
 ## Non-claims

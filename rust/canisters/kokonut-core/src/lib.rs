@@ -214,6 +214,11 @@ mod memory_id {
     pub const SUPPLIER_PROFILES: u8 = 62;
     pub const SUPPLIER_QUALITY_ASSESSMENTS: u8 = 63;
     pub const SUPPLIER_ASSESSMENT_BY_SUPPLIER: u8 = 64;
+    // Phase 8 OD-09 solution identity, canonical-key index, lifecycle events and per-solution index.
+    pub const SOLUTIONS: u8 = 65;
+    pub const SOLUTION_CANONICAL_KEYS: u8 = 66;
+    pub const SOLUTION_LIFECYCLE_EVENTS: u8 = 67;
+    pub const SOLUTION_EVENTS_BY_SOLUTION: u8 = 68;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -885,6 +890,14 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::SUPPLIER_QUALITY_ASSESSMENTS));
     static SUPPLIER_ASSESSMENT_BY_SUPPLIER: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::SUPPLIER_ASSESSMENT_BY_SUPPLIER));
+    static SOLUTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::SOLUTIONS));
+    static SOLUTION_CANONICAL_KEYS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::SOLUTION_CANONICAL_KEYS));
+    static SOLUTION_LIFECYCLE_EVENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::SOLUTION_LIFECYCLE_EVENTS));
+    static SOLUTION_EVENTS_BY_SOLUTION: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::SOLUTION_EVENTS_BY_SOLUTION));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -15593,6 +15606,443 @@ fn list_supplier_quality_assessments(
     Ok(SupplierQualityAssessmentPage {
         entries,
         next_after_assessment_key,
+        scanned,
+    })
+}
+
+// Phase 8 OD-09 solution lifecycle: canonical solution identity plus
+// append-only discovered lifecycle events. Transition graph, links, gates,
+// evaluations and downstream operations remain deferred/reporting-only.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum SolutionType {
+    Practice,
+    Policy,
+    Technology,
+    Service,
+    Governance,
+    BusinessModel,
+    EcologicalIntervention,
+    DataProduct,
+    Other,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum SolutionReversibility {
+    High,
+    Medium,
+    Low,
+    Unknown,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum SolutionRiskClass {
+    Low,
+    Medium,
+    High,
+    Critical,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum SolutionStage {
+    Discovered,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum SolutionStatus {
+    Active,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SolutionInput {
+    pub organization_id: String,
+    pub solution_key: String,
+    pub canonical_key: String,
+    pub name: String,
+    pub solution_type: SolutionType,
+    pub problem_statement: String,
+    pub theory_of_change: Option<String>,
+    pub baseline_alternative: Option<String>,
+    pub reversibility: Option<SolutionReversibility>,
+    pub risk_class: Option<SolutionRiskClass>,
+    pub supersedes_solution_key: Option<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Solution {
+    pub organization_id: String,
+    pub solution_key: String,
+    pub canonical_key: String,
+    pub name: String,
+    pub solution_type: SolutionType,
+    pub problem_statement: String,
+    pub theory_of_change: Option<String>,
+    pub baseline_alternative: Option<String>,
+    pub current_stage: SolutionStage,
+    pub reversibility: SolutionReversibility,
+    pub risk_class: SolutionRiskClass,
+    pub status: SolutionStatus,
+    pub supersedes_solution_key: Option<String>,
+    pub created_by: Principal,
+    pub owner: Principal,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SolutionPage {
+    pub entries: Vec<Solution>,
+    pub next_after_solution_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SolutionLifecycleEventInput {
+    pub organization_id: String,
+    pub event_key: String,
+    pub solution_key: String,
+    pub to_stage: SolutionStage,
+    pub rationale: String,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SolutionLifecycleEvent {
+    pub organization_id: String,
+    pub event_key: String,
+    pub solution_key: String,
+    pub to_stage: SolutionStage,
+    pub rationale: String,
+    pub evidence_refs: Vec<String>,
+    pub actor: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SolutionLifecycleEventPage {
+    pub entries: Vec<SolutionLifecycleEvent>,
+    pub next_after_event_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct SolutionCreateReceipt {
+    input: SolutionInput,
+    result: Solution,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct SolutionLifecycleEventCreateReceipt {
+    input: SolutionLifecycleEventInput,
+    result: SolutionLifecycleEvent,
+}
+fn solution_storage_key(organization_id: &str, solution_key: &str) -> String {
+    format!("solution:{organization_id}:{solution_key}")
+}
+fn solution_canonical_storage_key(organization_id: &str, canonical_key: &str) -> String {
+    format!("solutioncanonical:{organization_id}:{canonical_key}")
+}
+fn solution_event_storage_key(organization_id: &str, event_key: &str) -> String {
+    format!("solutionevent:{organization_id}:{event_key}")
+}
+fn solution_event_by_solution_storage_key(
+    organization_id: &str,
+    solution_key: &str,
+    event_key: &str,
+) -> String {
+    format!("solutioneventbysolution:{organization_id}:{solution_key}:{event_key}")
+}
+fn solution_subject(organization_id: &str, solution_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/solution/{solution_key}"))
+}
+fn solution_event_subject(organization_id: &str, event_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/solution_event/{event_key}"))
+}
+fn load_solution(organization_id: &str, solution_key: &str) -> ApiResult<Solution> {
+    let key = solution_storage_key(organization_id, solution_key);
+    let stored = record_map_get(&SOLUTIONS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_solution(input: SolutionInput, idempotency_key: String) -> ApiResult<Solution> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("solution_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: SolutionCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let solution_key = checked_inventory_id(&input.solution_key, "solution_key")?;
+    let canonical_key = checked_inventory_text(&input.canonical_key, "canonical_key", 160)?;
+    let name = checked_inventory_text(&input.name, "name", 255)?;
+    let problem_statement = checked_inventory_text(
+        &input.problem_statement,
+        "problem_statement",
+        kokonut_farm::MAX_TEXT_BYTES,
+    )?;
+    let theory_of_change = checked_inventory_optional_text(
+        input.theory_of_change.clone(),
+        "theory_of_change",
+        kokonut_farm::MAX_TEXT_BYTES,
+    )?;
+    let baseline_alternative = checked_inventory_optional_text(
+        input.baseline_alternative.clone(),
+        "baseline_alternative",
+        kokonut_farm::MAX_TEXT_BYTES,
+    )?;
+    let reversibility = input.reversibility.unwrap_or(SolutionReversibility::Medium);
+    let risk_class = input.risk_class.unwrap_or(SolutionRiskClass::Medium);
+    let supersedes_solution_key = checked_inventory_optional(
+        input.supersedes_solution_key.clone(),
+        "supersedes_solution_key",
+    )?;
+    farm_manage_access(&organization_id, caller)?;
+    let solution_key_storage = solution_storage_key(&organization_id, &solution_key);
+    if record_map_contains(&SOLUTIONS, &solution_key_storage) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let canonical_storage = solution_canonical_storage_key(&organization_id, &canonical_key);
+    if record_map_contains(&SOLUTION_CANONICAL_KEYS, &canonical_storage) {
+        return Err(CoreError::AlreadyExists);
+    }
+    if let Some(supersedes_key) = supersedes_solution_key.as_deref() {
+        if !record_map_contains(
+            &SOLUTIONS,
+            &solution_storage_key(&organization_id, supersedes_key),
+        ) {
+            return Err(CoreError::NotFound);
+        }
+    }
+    let now = api::time();
+    let result = Solution {
+        organization_id: organization_id.clone(),
+        solution_key,
+        canonical_key,
+        name,
+        solution_type: input.solution_type,
+        problem_statement,
+        theory_of_change,
+        baseline_alternative,
+        current_stage: SolutionStage::Discovered,
+        reversibility,
+        risk_class,
+        status: SolutionStatus::Active,
+        supersedes_solution_key,
+        created_by: caller,
+        owner: caller,
+        created_at_ns: now,
+        updated_at_ns: now,
+    };
+    let receipt_bytes = encode_record(&SolutionCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    let canonical_bytes = encode_record(&result.solution_key)?;
+    record_map_put(
+        &SOLUTIONS,
+        solution_storage_key(&organization_id, &result.solution_key),
+        record_bytes,
+    );
+    record_map_put(&SOLUTION_CANONICAL_KEYS, canonical_storage, canonical_bytes);
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "solution_created",
+        solution_subject(&organization_id, &result.solution_key),
+        now,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_solution(organization_id: String, solution_key: String) -> ApiResult<Solution> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let solution_key = checked_inventory_id(&solution_key, "solution_key")?;
+    load_solution(&organization_id, &solution_key)
+}
+
+#[query]
+fn list_solutions(
+    organization_id: String,
+    after_solution_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<SolutionPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("solution:{organization_id}:");
+    let start = match after_solution_key.as_deref() {
+        Some(after) => RangeBound::Excluded(solution_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = SOLUTIONS.with(|solutions| {
+        let solutions = solutions.borrow();
+        solutions
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<Solution>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_solution_key = if has_more {
+        entries.last().map(|entry| entry.solution_key.clone())
+    } else {
+        None
+    };
+    Ok(SolutionPage {
+        entries,
+        next_after_solution_key,
+        scanned,
+    })
+}
+
+#[update]
+fn record_solution_lifecycle_event(
+    input: SolutionLifecycleEventInput,
+    idempotency_key: String,
+) -> ApiResult<SolutionLifecycleEvent> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("solution_lifecycle_event_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: SolutionLifecycleEventCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let event_key = checked_inventory_id(&input.event_key, "event_key")?;
+    let solution_key = checked_inventory_id(&input.solution_key, "solution_key")?;
+    let rationale =
+        checked_inventory_text(&input.rationale, "rationale", kokonut_farm::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    if !record_map_contains(
+        &SOLUTIONS,
+        &solution_storage_key(&organization_id, &solution_key),
+    ) {
+        return Err(CoreError::NotFound);
+    }
+    let event_storage = solution_event_storage_key(&organization_id, &event_key);
+    if record_map_contains(&SOLUTION_LIFECYCLE_EVENTS, &event_storage) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = SolutionLifecycleEvent {
+        organization_id: organization_id.clone(),
+        event_key,
+        solution_key,
+        to_stage: input.to_stage,
+        rationale,
+        evidence_refs,
+        actor: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&SolutionLifecycleEventCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &SOLUTION_LIFECYCLE_EVENTS,
+        event_storage,
+        record_bytes.clone(),
+    );
+    record_map_put(
+        &SOLUTION_EVENTS_BY_SOLUTION,
+        solution_event_by_solution_storage_key(
+            &organization_id,
+            &result.solution_key,
+            &result.event_key,
+        ),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "solution_lifecycle_event_recorded",
+        solution_event_subject(&organization_id, &result.event_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn list_solution_lifecycle_events(
+    organization_id: String,
+    solution_key: Option<String>,
+    after_event_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<SolutionLifecycleEventPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let solution_key = checked_inventory_optional(solution_key, "solution_key")?;
+    let limit = resolve_page_limit(limit)?;
+    let (prefix, start, by_solution) = match solution_key.as_deref() {
+        Some(solution_key) => {
+            let prefix = format!("solutioneventbysolution:{organization_id}:{solution_key}:");
+            let start = match after_event_key.as_deref() {
+                Some(after) => RangeBound::Excluded(solution_event_by_solution_storage_key(
+                    &organization_id,
+                    solution_key,
+                    after,
+                )),
+                None => RangeBound::Included(prefix.clone()),
+            };
+            (prefix, start, true)
+        }
+        None => {
+            let prefix = format!("solutionevent:{organization_id}:");
+            let start = match after_event_key.as_deref() {
+                Some(after) => {
+                    RangeBound::Excluded(solution_event_storage_key(&organization_id, after))
+                }
+                None => RangeBound::Included(prefix.clone()),
+            };
+            (prefix, start, false)
+        }
+    };
+    let batch: Vec<StableBytes> = if by_solution {
+        SOLUTION_EVENTS_BY_SOLUTION.with(|events| {
+            let events = events.borrow();
+            events
+                .range((start, RangeBound::Unbounded))
+                .take_while(|entry| entry.key().starts_with(&prefix))
+                .take(limit + 1)
+                .map(|entry| entry.value().clone())
+                .collect()
+        })
+    } else {
+        SOLUTION_LIFECYCLE_EVENTS.with(|events| {
+            let events = events.borrow();
+            events
+                .range((start, RangeBound::Unbounded))
+                .take_while(|entry| entry.key().starts_with(&prefix))
+                .take(limit + 1)
+                .map(|entry| entry.value().clone())
+                .collect()
+        })
+    };
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<SolutionLifecycleEvent>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_event_key = if has_more {
+        entries.last().map(|entry| entry.event_key.clone())
+    } else {
+        None
+    };
+    Ok(SolutionLifecycleEventPage {
+        entries,
+        next_after_event_key,
         scanned,
     })
 }

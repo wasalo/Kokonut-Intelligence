@@ -113,11 +113,12 @@ pending**. None is evidence-ready or retired yet because blocking gaps remain.
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
 | Metrics | [metrics.md](retirement/metrics.md) | Full 137-key coverage: 5 implemented, 132 not_ported; classification A5/B108/C1 15/C2 9; flow family implemented (OD-03 confirmed); remaining per-key metadata/scale/rounding/unknowns; calculators/helpers; reporting; Orca pass | pending |
 
-Owner-selected slices recorded 17 Dec 2026 (no domain retired): OD-13 T5
-bounded living-wage benchmark record and OD-09 bounded `supplier_profile` +
-`supplier_quality_assessment` procurement slice implemented; OD-09 canonical
-solution identity + append-only `discovered` lifecycle event slice pending in a
-separate focused PR.
+Owner-selected slices recorded 17-18 Dec 2026 (no domain retired): OD-13 T5
+bounded living-wage benchmark record, OD-09 bounded `supplier_profile` +
+`supplier_quality_assessment` procurement slice, and OD-09 canonical solution
+identity + append-only `discovered` lifecycle event slice implemented;
+remaining procurement tables/formulas and solution lifecycle graph/operations
+stay deferred/pending.
 
 Owner decision values remain restricted to **proceed / repeat-evidence / defer
 / stop**; an agent never fills them. The Metrics scope decision (full coverage)

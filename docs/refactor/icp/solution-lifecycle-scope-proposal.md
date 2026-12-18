@@ -2,15 +2,15 @@
 
 **Status:** documentation-only source inventory and owner questions prepared
 17 Dec 2026 in response to the OD-09 scope decision that solution lifecycle is
-in ICP scope. **Owner selected the first slice on 17 Dec 2026: canonical
-solution identity + append-only lifecycle event creation only (recorded
-below), with initial stage `discovered` only; transition graph, links, gates/
-evaluations, experiments, funding, adoption, replication/learning/retirement
-and operation receipts are deferred. No port, core schema, field/lifecycle
-mapping, function/authorization rewrite, grant change, candidate-script change,
-legacy deletion or retirement is implemented by this document.** The selected
-slice requires a separate focused implementation PR with storage-layout,
-authorization, Candid/bindings and test evidence.
+in ICP scope. **Owner selected the first slice on 17 Dec 2026 and clarified it
+on 18 Dec 2026: canonical solution identity + append-only lifecycle event
+creation only (recorded below), with initial stage `discovered` only;
+implemented in [solution lifecycle slice](solution-lifecycle-slice.md).
+Transition graph, links, gates/evaluations, experiments, funding, adoption,
+replication/learning/retirement and operation receipts are deferred. No
+field/lifecycle mapping beyond the selected slice, function/authorization
+rewrite, grant change, candidate-script change, legacy deletion or retirement
+is implemented by this document.**
 
 Source basis: `schemas/postgres/288_solution_lifecycle.sql`,
 `schemas/postgres/727_runtime_solution_lifecycle_read_only.sql`,
@@ -76,9 +76,25 @@ solution identity + append-only lifecycle event creation:
 - **Authorization and behavior:** writes require `ManageRegistry`; registered
   agents are rejected; replay/conflict, audit, paging and cross-tenant
   isolation are required; lifecycle events are append-only.
-- Implementation requires a separate focused PR (storage layout,
-  Candid/bindings and synthetic-fixture tests); no schema, graph or
-  authorization rewrite is implemented here.
+- **Owner clarifications (18 Dec 2026):**
+  - `canonical_key` unique per organization; optional `supersedes_solution_key`
+    must reference an existing same-organization solution; duplicate
+    `solution_key` or `canonical_key` returns `AlreadyExists`.
+  - `solution_type` required using the 9 legacy values; `reversibility` and
+    `risk_class` use legacy 4-value enums with default `medium` when omitted;
+    `current_stage` fixed `Discovered`; `status` fixed `Active`; `created_by`
+    and `owner` both caller Principal; server `created_at_ns` and
+    `updated_at_ns` equal at creation.
+  - Separate owner-only `record_solution_lifecycle_event` for an existing
+    solution: `event_key` unique per org, `solution_key`, `to_stage` fixed
+    `Discovered`, `rationale` 1–4096 bytes, `evidence_refs` max 32 each
+    1–120 bytes, server `actor: Principal` and `created_at_ns`;
+    `create_solution` does not auto-append an event.
+  - `get_solution`, `list_solutions`, and
+    `list_solution_lifecycle_events` with optional `solution_key` filter and
+    bounded per-solution event index; no update/transition methods.
+- Implemented in the separate focused PR recorded in
+  [solution-lifecycle-slice.md](solution-lifecycle-slice.md).
 
 ## Owner questions before a focused port/implementation PR
 

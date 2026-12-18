@@ -1,13 +1,13 @@
 # Procurement and solution lifecycle ICP scope (OD-09)
 
-**Status:** owner scope decision, first-slice selections and procurement
-first-slice implementation recorded 17 Dec 2026 — **include both**
-procurement/supplier comparison and solution lifecycle in ICP scope.
-Procurement first slice (`supplier_profile` + `supplier_quality_assessment`)
-implemented in [procurement supplier slice](procurement-supplier-slice.md);
-solution lifecycle first slice selected and pending a separate focused PR.
-**No legacy deletion, script retirement or production claim is made by this
-document.**
+**Status:** owner scope decision, first-slice selections and both first-slice
+implementations recorded 17–18 Dec 2026 — **include both** procurement/supplier
+comparison and solution lifecycle in ICP scope. Procurement first slice
+(`supplier_profile` + `supplier_quality_assessment`) implemented in
+[procurement supplier slice](procurement-supplier-slice.md); solution lifecycle
+first slice (canonical identity + append-only `discovered` events) implemented
+in [solution lifecycle slice](solution-lifecycle-slice.md). **No legacy
+deletion, script retirement or production claim is made by this document.**
 
 ## Owner decision
 
@@ -37,8 +37,11 @@ and solution lifecycle limited to canonical solution identity + append-only
 `discovered` lifecycle events in the
 [solution lifecycle scope proposal](solution-lifecycle-scope-proposal.md).
 The procurement first slice is implemented in
-[procurement-supplier-slice.md](procurement-supplier-slice.md); the solution
-lifecycle slice still requires a separate focused implementation PR.
+[procurement-supplier-slice.md](procurement-supplier-slice.md), and the
+solution lifecycle first slice is implemented in
+[solution-lifecycle-slice.md](solution-lifecycle-slice.md). Remaining
+procurement tables/formulas/views and solution transition graph/links/gates/
+evaluations/downstream operations remain deferred owner-scope.
 
 The other port-needed/partially-mapped OD-09 rows stay pending. No legacy
 script/table/evidence is deleted by this scope record; candidate acceptance

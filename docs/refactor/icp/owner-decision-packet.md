@@ -212,7 +212,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-09 — Candidate acceptance port/owner scope decisions
 
-- **Status:** partially decided 17 Dec 2026 — include both procurement/supplier comparison and solution lifecycle in ICP scope ([procurement-solution-lifecycle-scope.md](procurement-solution-lifecycle-scope.md)); procurement first slice implemented in [procurement supplier slice](procurement-supplier-slice.md) (`supplier_profile` + `supplier_quality_assessment` only, create/get/list, owner clarifications recorded in [procurement/supplier comparison proposal](procurement-supplier-comparison-scope-proposal.md)); solution lifecycle first slice selected in [solution lifecycle scope proposal](solution-lifecycle-scope-proposal.md) (canonical solution identity + append-only `discovered` lifecycle events only) and pending a focused implementation PR; other tables/graphs/links/formulas deferred/reporting-only; no deletion or retirement; remaining owner-decision/port-needed rows stay pending.
+- **Status:** partially decided 17–18 Dec 2026 — include both procurement/supplier comparison and solution lifecycle in ICP scope ([procurement-solution-lifecycle-scope.md](procurement-solution-lifecycle-scope.md)); procurement first slice implemented in [procurement supplier slice](procurement-supplier-slice.md) (`supplier_profile` + `supplier_quality_assessment` only, create/get/list, owner clarifications recorded in [procurement/supplier comparison proposal](procurement-supplier-comparison-scope-proposal.md)); solution lifecycle first slice implemented in [solution lifecycle slice](solution-lifecycle-slice.md) (canonical solution identity + append-only `discovered` lifecycle events only, clarifications recorded in [solution lifecycle scope proposal](solution-lifecycle-scope-proposal.md)); other tables/graphs/links/formulas deferred/reporting-only; no deletion or retirement; remaining owner-decision/port-needed rows stay pending.
 - **Affected domains:** analytics + reporting, governance + strategy,
   farm operations, metrics, Forms, supervised agents.
 - **Owner-decision rows:** both scope decisions recorded 17 Dec 2026 as ICP
@@ -225,8 +225,10 @@ pending**. Blocking gap registers remain in each linked document.
     tables and views remain deferred/reporting-only;
   - `scripts/check-solution-lifecycle-runtime-boundary-disposable.py` —
     solution lifecycle included in ICP scope; first slice canonical solution
-    identity + append-only `discovered` lifecycle events only; transition
-    graph, links, gates/evaluations and downstream operations deferred.
+    identity + append-only `discovered` lifecycle events implemented
+    (create/get/list + event record/list only); transition graph, links,
+    gates/evaluations, downstream operations and legacy runtime writes remain
+    deferred.
 - **Port-needed rows requiring scope/deferral confirmation:** analytics event
   aggregation, extension-learning writes, farm task framework step scope,
   governance tension location actions, nutrient input cost/currency policy,
@@ -238,6 +240,7 @@ pending**. Blocking gap registers remain in each linked document.
   and its Phase 8 port/owner-decision triage section,
   [procurement supplier slice](procurement-supplier-slice.md),
   [procurement/supplier comparison proposal](procurement-supplier-comparison-scope-proposal.md),
+  [solution lifecycle slice](solution-lifecycle-slice.md),
   [solution lifecycle scope proposal](solution-lifecycle-scope-proposal.md).
 
 ### OD-10 — Production readiness, recovery and acceptance inputs
@@ -423,7 +426,7 @@ without an agent filling them:
 | OD-06 | Roles mapped, draft-edit and selected fields implemented; field-collector use-gate kept Field Collector/import owner scope (Option 1, no core gate/predicate); other deferred extras remain unmodeled | 16-17 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), [farm use-gate disposition](farm-use-gate-proposal.md) |
 | OD-07 | Exact aliases only, no conversion; unknown units reject for owner review; `loss_unit` same mapping | 16 Dec 2026 | [inventory-harvest.md](retirement/inventory-harvest.md), `tests/fixtures/icp/inventory_unit_mapping.json` |
 | OD-08 | Keep deterministic sandbox-only and defer live providers; no live integration/credentials/network/external effects unless separately owner-approved with supplied inputs | 17 Dec 2026 | [live-provider proposal](live-provider-proposal.md) |
-| OD-09 | Include both procurement/supplier comparison and solution lifecycle in ICP scope; procurement first slice implemented (`supplier_profile` + `supplier_quality_assessment`, create/get/list only), solution identity + append-only `discovered` lifecycle events selected and pending; other tables/graphs/formulas deferred/reporting-only; no retirement/deletion | 17 Dec 2026 | [procurement/solution scope](procurement-solution-lifecycle-scope.md), [procurement supplier slice](procurement-supplier-slice.md), [procurement proposal](procurement-supplier-comparison-scope-proposal.md), [solution lifecycle proposal](solution-lifecycle-scope-proposal.md) |
+| OD-09 | Include both procurement/supplier comparison and solution lifecycle in ICP scope; procurement first slice implemented (`supplier_profile` + `supplier_quality_assessment`, create/get/list only), solution lifecycle first slice implemented (identity + append-only `discovered` events, create/get/list only); other tables/graphs/formulas deferred/reporting-only; no retirement/deletion | 17-18 Dec 2026 | [procurement/solution scope](procurement-solution-lifecycle-scope.md), [procurement supplier slice](procurement-supplier-slice.md), [procurement proposal](procurement-supplier-comparison-scope-proposal.md), [solution lifecycle slice](solution-lifecycle-slice.md), [solution lifecycle proposal](solution-lifecycle-scope-proposal.md) |
 | OD-10 | Production-readiness templates documentation-only; production canary/restore/rollback/reviewers/secrets/cycles/custody/acceptance remain separate owner gates | 17 Dec 2026 | [production-readiness-evidence.md](production-readiness-evidence.md) |
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
 | OD-12 | W2 outbox status mapping (incl. `resolved`→`Discarded` with reason), task-run status mapping recorded, W1 `delivered_at_ns` implemented; W4/W5/W6 deferred | 16-17 Dec 2026 | [workflows outbox status mapping](workflows-outbox-status-mapping.md) |
