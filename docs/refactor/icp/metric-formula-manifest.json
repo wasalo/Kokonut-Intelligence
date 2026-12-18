@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 5,
+    "implemented_icp_formulas": 11,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -606,11 +606,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "output_kg_hundredths / input_kg_hundredths * 100; scale 2 half-even; reject input == 0; result 0..200"
     },
     {
       "metric_key": "bio_distribution_recipient_count",
@@ -647,11 +647,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "distinct_recipient_count; count scale 0 integer"
     },
     {
       "metric_key": "bio_input_provenance_rate_pct",
@@ -688,11 +688,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "verified_count / total_count * 100; scale 2 half-even; reject total_count == 0 or verified > total"
     },
     {
       "metric_key": "bio_lac_input_share_pct",
@@ -730,11 +730,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "lac_count / total_count * 100; scale 2 half-even; reject total_count == 0 or lac > total"
     },
     {
       "metric_key": "bio_quality_test_pass_rate_pct",
@@ -771,11 +771,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "pass_count / total_count * 100; scale 2 half-even; reject total_count == 0 or pass > total"
     },
     {
       "metric_key": "bio_recipe_reuse_count",
@@ -813,11 +813,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "recipe_batch_count; count scale 0 integer"
     },
     {
       "metric_key": "biocontrol_effectiveness_pct",
@@ -6149,6 +6149,78 @@
       "scale": 4,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/000_metric_definitions.sql; schemas/postgres/005_environmental.sql",
       "status": "implemented PR6"
+    },
+    {
+      "metric_key": "bio_batch_yield_pct",
+      "formula_version": 1,
+      "formula": "output_kg_hundredths / input_kg_hundredths * 100; scale 2 half-even; reject input == 0; result 0..200",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/044_bio_factory_operations.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "bio_input_provenance_rate_pct",
+      "formula_version": 1,
+      "formula": "verified_count / total_count * 100; scale 2 half-even; reject total_count == 0 or verified > total",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/044_bio_factory_operations.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "bio_lac_input_share_pct",
+      "formula_version": 1,
+      "formula": "lac_count / total_count * 100; scale 2 half-even; reject total_count == 0 or lac > total",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/044_bio_factory_operations.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "bio_quality_test_pass_rate_pct",
+      "formula_version": 1,
+      "formula": "pass_count / total_count * 100; scale 2 half-even; reject total_count == 0 or pass > total",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/044_bio_factory_operations.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "bio_recipe_reuse_count",
+      "formula_version": 1,
+      "formula": "recipe_batch_count; count scale 0 integer",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/044_bio_factory_operations.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "bio_distribution_recipient_count",
+      "formula_version": 1,
+      "formula": "distinct_recipient_count; count scale 0 integer",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/044_bio_factory_operations.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "governed_lead_time_days",
+      "formula_version": 1,
+      "formula": "total_elapsed_seconds * 10000 / (published_count * 86400); scale 4 half-even; null when published_count == 0",
+      "unit": "days",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/103_flow_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "rework_rate_pct",
+      "formula_version": 1,
+      "formula": "published_with_rejection / published * 100; scale 2 half-even; null when published == 0",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/103_flow_metrics.sql",
+      "status": "implemented"
     }
   ],
   "ad_hoc_compute_helpers": [

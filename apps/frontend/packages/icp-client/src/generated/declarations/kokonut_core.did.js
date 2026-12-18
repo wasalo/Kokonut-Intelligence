@@ -405,13 +405,35 @@ export const idlFactory = ({ IDL }) => {
     'Err' : CoreError,
   });
   const SourceRecordRef = IDL.Record({ 'id' : IDL.Text, 'kind' : IDL.Text });
+  const BioLacInputShareInput = IDL.Record({
+    'lac_count' : IDL.Nat64,
+    'total_count' : IDL.Nat64,
+  });
   const FirstTimeThroughYieldInput = IDL.Record({
     'published' : IDL.Nat64,
     'published_without_rejection' : IDL.Nat64,
   });
+  const BioDistributionRecipientCountInput = IDL.Record({
+    'distinct_recipient_count' : IDL.Nat64,
+  });
+  const BioInputProvenanceRateInput = IDL.Record({
+    'verified_count' : IDL.Nat64,
+    'total_count' : IDL.Nat64,
+  });
   const LossRateInput = IDL.Record({
     'gross_harvest' : IDL.Nat64,
     'net_harvest' : IDL.Nat64,
+  });
+  const BioBatchYieldInput = IDL.Record({
+    'input_kg_hundredths' : IDL.Nat64,
+    'output_kg_hundredths' : IDL.Nat64,
+  });
+  const BioRecipeReuseCountInput = IDL.Record({
+    'recipe_batch_count' : IDL.Nat64,
+  });
+  const BioQualityTestPassRateInput = IDL.Record({
+    'pass_count' : IDL.Nat64,
+    'total_count' : IDL.Nat64,
   });
   const ReworkRateInput = IDL.Record({
     'published' : IDL.Nat64,
@@ -426,8 +448,14 @@ export const idlFactory = ({ IDL }) => {
     'published_count' : IDL.Nat64,
   });
   const MetricInputPayload = IDL.Variant({
+    'BioLacInputShare' : BioLacInputShareInput,
     'FirstTimeThroughYield' : FirstTimeThroughYieldInput,
+    'BioDistributionRecipientCount' : BioDistributionRecipientCountInput,
+    'BioInputProvenanceRate' : BioInputProvenanceRateInput,
     'LossRate' : LossRateInput,
+    'BioBatchYield' : BioBatchYieldInput,
+    'BioRecipeReuseCount' : BioRecipeReuseCountInput,
+    'BioQualityTestPassRate' : BioQualityTestPassRateInput,
     'ReworkRate' : ReworkRateInput,
     'SoilCarbonDelta' : SoilCarbonDeltaInput,
     'GovernedLeadTime' : GovernedLeadTimeInput,
@@ -456,6 +484,7 @@ export const idlFactory = ({ IDL }) => {
     'Days' : IDL.Null,
     'Percent' : IDL.Null,
     'TonnesPerHectare' : IDL.Null,
+    'Count' : IDL.Null,
   });
   const MetricValue = IDL.Record({
     'id' : IDL.Text,
@@ -1902,10 +1931,16 @@ export const idlFactory = ({ IDL }) => {
   });
   const FormulaId = IDL.Variant({
     'LossRatePct' : IDL.Null,
+    'BioInputProvenanceRatePct' : IDL.Null,
+    'BioDistributionRecipientCount' : IDL.Null,
+    'BioQualityTestPassRatePct' : IDL.Null,
     'ReworkRatePct' : IDL.Null,
+    'BioRecipeReuseCount' : IDL.Null,
+    'BioLacInputSharePct' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
     'GovernedLeadTimeDays' : IDL.Null,
     'SoilCarbonDelta' : IDL.Null,
+    'BioBatchYieldPct' : IDL.Null,
   });
   const MetricDefinition = IDL.Record({
     'active' : IDL.Bool,

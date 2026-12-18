@@ -5,11 +5,12 @@ bio-factory source records plus six `044_bio_factory_operations.sql` metric
 formulas, implemented in separate focused PRs. **All five source records
 implemented 18 Dec 2026:** phase 1 (`BioRecipe`, `BioFactoryBatch`,
 `BioInputProvenance`, maps 69–71) and phase 2 (`BioFactoryDistribution`,
-`BioFactoryQualityTest`, maps 72–73), create/get/list only. **The six metric
-formula ports remain pending; no formula, unit/scale change, report, public
-view, import, retention policy, legacy deletion or domain retirement is
-implemented by the source-record slices; Metrics remains evidence-collection /
-owner decision pending.**
+`BioFactoryQualityTest`, maps 72–73), create/get/list only. **All six metric
+formula ports implemented 18 Dec 2026** in `kokonut-metric` and `kokonut_core`
+with the confirmed metadata, Candid/bindings, differential fixtures and core
+tests; no report, public view, import, retention policy, legacy deletion or
+domain retirement is implemented; Metrics remains evidence-collection / owner
+decision pending.
 
 Source basis: `schemas/seeds/044_bio_factory_operations.sql`,
 `schemas/postgres/043_bio_factory_operations.sql`,
@@ -126,9 +127,9 @@ schema for phase 2 records or formulas is implemented here.
   manifest-equivalent `kokonut_core` **4087.0 KiB** (< 4096 KiB; **9.0 KiB**
   headroom), SHA-256
   `81f49b66ed9a397d12b60d7242499286f1880f7337faad51f7ac80f037047737`; frontend
-  typecheck + 247 tests and Python 25 tests passed. The six formula ports must
-  remain within the unchanged 4096 KiB budget and may require shared-helper
-  refactoring.
+  typecheck + 247 tests and Python 25 tests passed. The six formula ports were
+  subsequently implemented within the unchanged 4096 KiB budget (see
+  [Metric formula implementation](#metric-formula-implementation-18-dec-2026)).
 
 ## Confirmed six-metric metadata
 
@@ -150,8 +151,64 @@ schema for phase 2 records or formulas is implemented here.
   external methodology and reporting parity remain deferred or legacy
   reference; no value is inferred from legacy storage scale.
 
+## Metric formula implementation (18 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Count` (integer count,
+  scale 0) and six v1 `FormulaId`/`FORMULA_SPECS` entries: `BioBatchYieldPct`
+  (`bio_batch_yield_pct`, `percent` scale 2 half-even),
+  `BioInputProvenanceRatePct` (`bio_input_provenance_rate_pct`, `percent`
+  scale 2 half-even), `BioLacInputSharePct` (`bio_lac_input_share_pct`,
+  `percent` scale 2 half-even), `BioQualityTestPassRatePct`
+  (`bio_quality_test_pass_rate_pct`, `percent` scale 2 half-even),
+  `BioRecipeReuseCount` (`bio_recipe_reuse_count`, `count` scale 0) and
+  `BioDistributionRecipientCount` (`bio_distribution_recipient_count`,
+  `count` scale 0).
+- `MetricInputPayload` adds `BioBatchYield(BioBatchYieldInput {
+  input_kg_hundredths, output_kg_hundredths })`,
+  `BioInputProvenanceRate(BioInputProvenanceRateInput { verified_count,
+  total_count })`, `BioLacInputShare(BioLacInputShareInput { lac_count,
+  total_count })`, `BioQualityTestPassRate(BioQualityTestPassRateInput {
+  pass_count, total_count })`,
+  `BioRecipeReuseCount(BioRecipeReuseCountInput { recipe_batch_count })` and
+  `BioDistributionRecipientCount(BioDistributionRecipientCountInput {
+  distinct_recipient_count })`; canonical JSON input keys/digests,
+  zero-denominator rejection as `InvalidInput`, bounds (yield `0–200`, ratios
+  `0–100`, counts `u64` with `i64` overflow rejection) and half-even rounding
+  reuse the shared metric helpers.
+- Candid (`kokonut_core.did`, `kokonut_core.meta.did`), generated TypeScript
+  bindings and `icp-client` type exports are synced; no public method is added
+  (218 core methods unchanged).
+- Python-reference differential fixture grows to 36 cases (12 bio-factory
+  cases covering basic, half-even down/up, repeating and zero/count cases);
+  `cargo test --locked -p kokonut-metric` passes 16 unit + 1 differential test
+  and `python3 -m pytest tests/test_icp_metric_fixtures.py -q` passes.
+- Core PocketIC test
+  `bio_factory_metrics_match_confirmed_metadata_and_public_gates` covers all
+  six formulas, units/scales, replay/conflict, invalid zero denominator
+  rejection, self-verification denial, independent human verification, public
+  verified+consent+summary gate, count unit conversion and upgrade persistence
+  (`list_metric_values` returns six values).
+- Budget: `kokonut-storage` decode path is refactored to decode through a
+  `ciborium::Value` intermediate (`decode_payload`/`value_into`) without
+  changing serialized bytes, keeping the manifest-equivalent `kokonut_core`
+  Wasm at **3608.3 KiB** (3,694,941 bytes; **487.7 KiB** headroom under the
+  unchanged 4096 KiB budget), SHA-256
+  `b651838a9885f55824650804b52535dce47b5443b0eea98a592884f7fe6f4c05`.
+- Verification: `cargo fmt --all --check`,
+  `cargo clippy --locked -p kokonut_core --tests -- -D warnings`,
+  `cargo test --locked -p kokonut-metric` (16 unit + 1 differential),
+  `python3 -m pytest tests/test_icp_metric_fixtures.py
+  tests/test_icp_contract.py tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck` and `npm test` (247 passed), `git diff --check`,
+  `scripts/check-tracked-secrets.sh`, and full `./scripts/ci-icp-pocket-ic.sh`
+  exit 0 with all eight manifest/contract artifacts valid, **218 core service
+  methods**, and the full Rust/PocketIC suite including
+  `bio_factory_metrics_match_confirmed_metadata_and_public_gates` and **144
+  upgrade tests passed (3 ignored)**.
+
 ## Non-claims
 
-No source record, formula, core method, Candid binding, import, public report,
-production cutover, retention policy, legacy deletion or domain retirement is
-implemented by this document.
+No import, public report, production cutover, retention policy, legacy
+deletion or domain retirement is implemented by these slices; no metadata
+outside the six confirmed formulas is inferred.

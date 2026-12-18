@@ -1,9 +1,9 @@
 use crate::error::MetricError;
 use crate::model::{
-    ComputationRun, FirstTimeThroughYieldInput, FormulaId, FormulaSpec, FormulaVersion,
-    GovernedLeadTimeInput, LossRateInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
-    ReworkRateInput, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR,
-    SECONDS_PER_DAY,
+    BioBatchYieldInput, ComputationRun, FirstTimeThroughYieldInput, FormulaId, FormulaSpec,
+    FormulaVersion, GovernedLeadTimeInput, LossRateInput, MetricInput, MetricInputPayload,
+    MetricUnit, MetricValue, ReworkRateInput, COUNT_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
+    PERCENT_SCALE, PERCENT_SCALE_FACTOR, SECONDS_PER_DAY,
 };
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
@@ -52,6 +52,60 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: PERCENT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "bio_batch_yield_pct",
+        version: 1,
+        formula: FormulaId::BioBatchYieldPct,
+        display_name: "Bio Batch Yield %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "bio_input_provenance_rate_pct",
+        version: 1,
+        formula: FormulaId::BioInputProvenanceRatePct,
+        display_name: "Input Provenance Verification Rate %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "bio_lac_input_share_pct",
+        version: 1,
+        formula: FormulaId::BioLacInputSharePct,
+        display_name: "LAC Regional Input Share %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "bio_quality_test_pass_rate_pct",
+        version: 1,
+        formula: FormulaId::BioQualityTestPassRatePct,
+        display_name: "Bio Quality Test Pass Rate %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "bio_recipe_reuse_count",
+        version: 1,
+        formula: FormulaId::BioRecipeReuseCount,
+        display_name: "Recipe Reuse Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "bio_distribution_recipient_count",
+        version: 1,
+        formula: FormulaId::BioDistributionRecipientCount,
+        display_name: "Bio Distribution Recipient Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -98,6 +152,23 @@ pub fn compute(
         MetricInputPayload::SoilCarbonDelta(soil) => Some(compute_soil_carbon_delta(soil)?),
         MetricInputPayload::GovernedLeadTime(lead) => compute_governed_lead_time(lead)?,
         MetricInputPayload::ReworkRate(rework) => compute_rework_rate(rework)?,
+        MetricInputPayload::BioBatchYield(batch) => Some(compute_bio_batch_yield(batch)?),
+        MetricInputPayload::BioInputProvenanceRate(rate) => Some(compute_ratio_percent(
+            rate.verified_count,
+            rate.total_count,
+        )?),
+        MetricInputPayload::BioLacInputShare(rate) => {
+            Some(compute_ratio_percent(rate.lac_count, rate.total_count)?)
+        }
+        MetricInputPayload::BioQualityTestPassRate(rate) => {
+            Some(compute_ratio_percent(rate.pass_count, rate.total_count)?)
+        }
+        MetricInputPayload::BioRecipeReuseCount(count) => {
+            Some(compute_nonnegative_count(count.recipe_batch_count)?)
+        }
+        MetricInputPayload::BioDistributionRecipientCount(count) => {
+            Some(compute_nonnegative_count(count.distinct_recipient_count)?)
+        }
     };
 
     let metric_value = MetricValue {
@@ -192,6 +263,42 @@ fn compute_rework_rate(input: &ReworkRateInput) -> Result<Option<i64>, MetricErr
     ))
 }
 
+fn compute_ratio_percent(numerator: u64, denominator: u64) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(numerator)
+            .checked_mul(PERCENT_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(denominator),
+    )?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "percentage metric must be between 0 and 100".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn compute_bio_batch_yield(input: &BioBatchYieldInput) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.output_kg_hundredths)
+            .checked_mul(PERCENT_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.input_kg_hundredths),
+    )?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value > 20_000 {
+        return Err(MetricError::InvalidInput(
+            "bio batch yield must be between 0 and 200 percent".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn compute_nonnegative_count(count: u64) -> Result<i64, MetricError> {
+    i64::try_from(count).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -239,12 +346,18 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 5);
+        assert_eq!(FORMULA_SPECS.len(), 11);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
         assert!(formula_spec("governed_lead_time_days", 1).is_some());
         assert!(formula_spec("rework_rate_pct", 1).is_some());
+        assert!(formula_spec("bio_batch_yield_pct", 1).is_some());
+        assert!(formula_spec("bio_input_provenance_rate_pct", 1).is_some());
+        assert!(formula_spec("bio_lac_input_share_pct", 1).is_some());
+        assert!(formula_spec("bio_quality_test_pass_rate_pct", 1).is_some());
+        assert!(formula_spec("bio_recipe_reuse_count", 1).is_some());
+        assert!(formula_spec("bio_distribution_recipient_count", 1).is_some());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
     }
@@ -592,6 +705,175 @@ mod tests {
         assert!(matches!(
             compute("governed_lead_time_days", 1, rework_input(10, 3), 0),
             Err(MetricError::FormulaMismatch { .. })
+        ));
+    }
+
+    #[test]
+    fn bio_factory_metrics_validate_bounds_denominators_counts_and_rounding() {
+        use crate::model::{
+            BioBatchYieldInput, BioDistributionRecipientCountInput, BioInputProvenanceRateInput,
+            BioLacInputShareInput, BioQualityTestPassRateInput, BioRecipeReuseCountInput,
+        };
+        let make = |payload| MetricInput {
+            payload,
+            source_records: Vec::new(),
+        };
+        assert_eq!(
+            compute(
+                "bio_batch_yield_pct",
+                1,
+                make(MetricInputPayload::BioBatchYield(BioBatchYieldInput {
+                    input_kg_hundredths: 1_000,
+                    output_kg_hundredths: 1_250,
+                })),
+                0,
+            )
+            .unwrap()
+            .value
+            .value,
+            Some(12_500)
+        );
+        assert_eq!(
+            compute(
+                "bio_batch_yield_pct",
+                1,
+                make(MetricInputPayload::BioBatchYield(BioBatchYieldInput {
+                    input_kg_hundredths: 32,
+                    output_kg_hundredths: 1,
+                })),
+                0,
+            )
+            .unwrap()
+            .value
+            .value,
+            Some(312)
+        );
+        assert_eq!(
+            compute(
+                "bio_batch_yield_pct",
+                1,
+                make(MetricInputPayload::BioBatchYield(BioBatchYieldInput {
+                    input_kg_hundredths: 32,
+                    output_kg_hundredths: 3,
+                })),
+                0,
+            )
+            .unwrap()
+            .value
+            .value,
+            Some(938)
+        );
+        assert!(matches!(
+            compute(
+                "bio_batch_yield_pct",
+                1,
+                make(MetricInputPayload::BioBatchYield(BioBatchYieldInput {
+                    input_kg_hundredths: 0,
+                    output_kg_hundredths: 1,
+                })),
+                0,
+            ),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute(
+                "bio_batch_yield_pct",
+                1,
+                make(MetricInputPayload::BioBatchYield(BioBatchYieldInput {
+                    input_kg_hundredths: 1,
+                    output_kg_hundredths: 3,
+                })),
+                0,
+            ),
+            Err(MetricError::InvalidInput(_))
+        ));
+        let ratio_input = |metric: &str, numerator: u64, total: u64| match metric {
+            "bio_input_provenance_rate_pct" => make(MetricInputPayload::BioInputProvenanceRate(
+                BioInputProvenanceRateInput {
+                    verified_count: numerator,
+                    total_count: total,
+                },
+            )),
+            "bio_lac_input_share_pct" => make(MetricInputPayload::BioLacInputShare(
+                BioLacInputShareInput {
+                    lac_count: numerator,
+                    total_count: total,
+                },
+            )),
+            _ => make(MetricInputPayload::BioQualityTestPassRate(
+                BioQualityTestPassRateInput {
+                    pass_count: numerator,
+                    total_count: total,
+                },
+            )),
+        };
+        for metric in [
+            "bio_input_provenance_rate_pct",
+            "bio_lac_input_share_pct",
+            "bio_quality_test_pass_rate_pct",
+        ] {
+            assert_eq!(
+                compute(metric, 1, ratio_input(metric, 7, 10), 0)
+                    .unwrap()
+                    .value
+                    .value,
+                Some(7_000)
+            );
+            assert_eq!(
+                compute(metric, 1, ratio_input(metric, 3, 32), 0)
+                    .unwrap()
+                    .value
+                    .value,
+                Some(938)
+            );
+            assert!(matches!(
+                compute(metric, 1, ratio_input(metric, 0, 0), 0),
+                Err(MetricError::InvalidInput(_))
+            ));
+            assert!(matches!(
+                compute(metric, 1, ratio_input(metric, 2, 1), 0),
+                Err(MetricError::InvalidInput(_))
+            ));
+        }
+        let count_run = compute(
+            "bio_recipe_reuse_count",
+            1,
+            make(MetricInputPayload::BioRecipeReuseCount(
+                BioRecipeReuseCountInput {
+                    recipe_batch_count: 4,
+                },
+            )),
+            0,
+        )
+        .unwrap();
+        assert_eq!(count_run.value.value, Some(4));
+        assert_eq!(count_run.value.unit, MetricUnit::Count);
+        assert_eq!(count_run.value.scale, 0);
+        let recipient_run = compute(
+            "bio_distribution_recipient_count",
+            1,
+            make(MetricInputPayload::BioDistributionRecipientCount(
+                BioDistributionRecipientCountInput {
+                    distinct_recipient_count: 7,
+                },
+            )),
+            0,
+        )
+        .unwrap();
+        assert_eq!(recipient_run.value.value, Some(7));
+        assert_eq!(recipient_run.value.unit, MetricUnit::Count);
+        assert!(matches!(
+            compute(
+                "bio_distribution_recipient_count",
+                1,
+                make(MetricInputPayload::BioDistributionRecipientCount(
+                    BioDistributionRecipientCountInput {
+                        distinct_recipient_count: u64::MAX,
+                    },
+                )),
+                0,
+            ),
+            Err(MetricError::Overflow)
         ));
     }
 }

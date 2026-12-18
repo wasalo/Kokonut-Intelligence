@@ -4,9 +4,9 @@
 (all 137 seeded metric keys in scope)** on 15 December 2026. Next bio-factory
 family selection and metadata/source-record scope recorded 18 December 2026 in
 [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md);
-all five minimal source records are implemented and the six formula ports are
-pending focused PRs. This document records the scope and inventory; it does not
-implement a formula, invent unknown fields, or mark the Metrics domain retired.
+all five minimal source records and all six bio-factory formula ports are
+implemented. This document records the scope and inventory; it does not invent
+unknown fields or mark the Metrics domain retired.
 
 **Source manifest:** [metric-formula-manifest.md](metric-formula-manifest.md) /
 [metric-formula-manifest.json](metric-formula-manifest.json). Re-scan
@@ -24,11 +24,19 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **3** ICP-implemented formulas only:
+- **11** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
-- **134** seeded keys remain `not_ported` in the manifest.
+  - `governed_lead_time_days` — v1, days, scale 4
+  - `rework_rate_pct` — v1, percent, scale 2
+  - `bio_batch_yield_pct` — v1, percent, scale 2
+  - `bio_input_provenance_rate_pct` — v1, percent, scale 2
+  - `bio_lac_input_share_pct` — v1, percent, scale 2
+  - `bio_quality_test_pass_rate_pct` — v1, percent, scale 2
+  - `bio_recipe_reuse_count` — v1, count, scale 0
+  - `bio_distribution_recipient_count` — v1, count, scale 0
+- **126** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -100,12 +108,12 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `baseline_cost` | Baseline Cost | currency | once | not_ported | services/metrics/calculators/baseline_cost.py | in scope |
 | `baseline_revenue` | Baseline Revenue | currency | once | not_ported | services/metrics/calculators/baseline_revenue.py | in scope |
 | `benefit_distribution_transparency` | Benefit Distribution Transparency | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
-| `bio_batch_yield_pct` | Bio Batch Yield % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `bio_distribution_recipient_count` | Bio Distribution Recipient Count | count | quarterly | not_ported | UNKNOWN | in scope |
-| `bio_input_provenance_rate_pct` | Input Provenance Verification Rate % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `bio_lac_input_share_pct` | LAC Regional Input Share % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `bio_quality_test_pass_rate_pct` | Bio Quality Test Pass Rate % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `bio_recipe_reuse_count` | Recipe Reuse Count | count | quarterly | not_ported | UNKNOWN | in scope |
+| `bio_batch_yield_pct` | Bio Batch Yield % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `bio_distribution_recipient_count` | Bio Distribution Recipient Count | count | quarterly | implemented | UNKNOWN | in scope |
+| `bio_input_provenance_rate_pct` | Input Provenance Verification Rate % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `bio_lac_input_share_pct` | LAC Regional Input Share % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `bio_quality_test_pass_rate_pct` | Bio Quality Test Pass Rate % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `bio_recipe_reuse_count` | Recipe Reuse Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `biocontrol_effectiveness_pct` | Biocontrol Effectiveness % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `biodiversity_delta` | Biodiversity Delta | count | quarterly | not_ported | services/metrics/calculators/biodiversity_delta.py | in scope |
 | `biological_control_pct` | Biological Control Share % | % | quarterly | not_ported | UNKNOWN | in scope |
@@ -157,7 +165,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `gnh_alignment_score` | GNH Alignment Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `governance_decision_latency_days` | Governance Decision Latency Days | days | monthly | not_ported | UNKNOWN | in scope |
 | `governance_representation_coverage_pct` | Governance Representation Coverage % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `governed_lead_time_days` | Governed Lead Time (days) | days | daily | not_ported | services/metrics/calculators/governed_lead_time.py | in scope |
+| `governed_lead_time_days` | Governed Lead Time (days) | days | daily | implemented | services/metrics/calculators/governed_lead_time.py | in scope |
 | `grant_dependency_pct` | Grant Dependency % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `grant_funding_rate` | Grant Funding Rate | percentage | annually | not_ported | UNKNOWN | in scope |
 | `hectares_restored` | Hectares Restored | hectares | quarterly | not_ported | UNKNOWN | in scope |
@@ -206,7 +214,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `resource_intensity_index` | Resource Intensity Index | index | quarterly | not_ported | UNKNOWN | in scope |
 | `revenue_per_acre_usd` | Revenue per Acre (USD) | usd_per_acre | quarterly | not_ported | UNKNOWN | in scope |
 | `reward_calibration_score` | Reward Calibration Score | score_0_1 | quarterly | not_ported | UNKNOWN | in scope |
-| `rework_rate_pct` | Rework Rate (%) | percent | daily | not_ported | services/metrics/calculators/rework_rate.py | in scope |
+| `rework_rate_pct` | Rework Rate (%) | percent | daily | implemented | services/metrics/calculators/rework_rate.py | in scope |
 | `risk_mitigation_coverage_pct` | Risk Mitigation Coverage % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `scaling_readiness_score` | Scaling Readiness Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `soil_carbon_delta` | Soil Carbon Delta | tonnes_per_ha | quarterly | implemented | services/metrics/calculators/soil_carbon_delta.py | in scope |

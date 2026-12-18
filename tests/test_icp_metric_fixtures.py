@@ -33,6 +33,18 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "rework_zero_denominator",
         "rework_half_even_down",
         "rework_half_even_up",
+        "bio_batch_yield_basic",
+        "bio_batch_yield_half_even_down",
+        "bio_batch_yield_half_even_up",
+        "bio_input_provenance_basic",
+        "bio_input_provenance_half_even_up",
+        "bio_lac_input_share_basic",
+        "bio_lac_input_share_repeating",
+        "bio_quality_test_pass_rate_basic",
+        "bio_quality_test_pass_rate_half_even_down",
+        "bio_recipe_reuse_zero",
+        "bio_recipe_reuse_count",
+        "bio_distribution_recipient_count",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

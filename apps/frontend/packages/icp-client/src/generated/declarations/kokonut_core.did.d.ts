@@ -332,6 +332,13 @@ export type BatchStatus = { 'InTransit' : null } |
   { 'Rejected' : null } |
   { 'Expired' : null };
 export interface BatchStatusDetail { 'to' : BatchStatus, 'from' : BatchStatus }
+export interface BioBatchYieldInput {
+  'input_kg_hundredths' : bigint,
+  'output_kg_hundredths' : bigint,
+}
+export interface BioDistributionRecipientCountInput {
+  'distinct_recipient_count' : bigint,
+}
 export interface BioFactoryBatch {
   'location_id' : [] | [string],
   'evidence_refs' : Array<string>,
@@ -418,12 +425,24 @@ export interface BioInputProvenancePage {
   'scanned' : number,
   'entries' : Array<BioInputProvenance>,
 }
+export interface BioInputProvenanceRateInput {
+  'verified_count' : bigint,
+  'total_count' : bigint,
+}
+export interface BioLacInputShareInput {
+  'lac_count' : bigint,
+  'total_count' : bigint,
+}
 export type BioOriginRegion = { 'Caribbean' : null } |
   { 'Mexico' : null } |
   { 'CentralAmerica' : null } |
   { 'SouthAmerica' : null } |
   { 'LatinAmericaGeneral' : null } |
   { 'Other' : null };
+export interface BioQualityTestPassRateInput {
+  'pass_count' : bigint,
+  'total_count' : bigint,
+}
 export type BioQualityTestResult = { 'Marginal' : null } |
   { 'Fail' : null } |
   { 'Pass' : null } |
@@ -445,6 +464,7 @@ export interface BioRecipePage {
   'entries' : Array<BioRecipe>,
   'next_after_recipe_key' : [] | [string],
 }
+export interface BioRecipeReuseCountInput { 'recipe_batch_count' : bigint }
 export type BioRecipientType = { 'Research' : null } |
   { 'Commercial' : null } |
   { 'PublicAgency' : null } |
@@ -702,10 +722,16 @@ export interface FirstTimeThroughYieldInput {
   'published_without_rejection' : bigint,
 }
 export type FormulaId = { 'LossRatePct' : null } |
+  { 'BioInputProvenanceRatePct' : null } |
+  { 'BioDistributionRecipientCount' : null } |
+  { 'BioQualityTestPassRatePct' : null } |
   { 'ReworkRatePct' : null } |
+  { 'BioRecipeReuseCount' : null } |
+  { 'BioLacInputSharePct' : null } |
   { 'FirstTimeThroughYieldPct' : null } |
   { 'GovernedLeadTimeDays' : null } |
-  { 'SoilCarbonDelta' : null };
+  { 'SoilCarbonDelta' : null } |
+  { 'BioBatchYieldPct' : null };
 export interface GeoContainment {
   'x' : bigint,
   'y' : bigint,
@@ -1196,15 +1222,22 @@ export interface MetricInput {
   'payload' : MetricInputPayload,
 }
 export type MetricInputPayload = {
-    'FirstTimeThroughYield' : FirstTimeThroughYieldInput
+    'BioLacInputShare' : BioLacInputShareInput
   } |
+  { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
+  { 'BioDistributionRecipientCount' : BioDistributionRecipientCountInput } |
+  { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
   { 'LossRate' : LossRateInput } |
+  { 'BioBatchYield' : BioBatchYieldInput } |
+  { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
+  { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput };
 export type MetricUnit = { 'Days' : null } |
   { 'Percent' : null } |
-  { 'TonnesPerHectare' : null };
+  { 'TonnesPerHectare' : null } |
+  { 'Count' : null };
 export interface MetricValue {
   'id' : string,
   'location_id' : string,

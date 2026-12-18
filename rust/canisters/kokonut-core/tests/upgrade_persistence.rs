@@ -15474,3 +15474,309 @@ fn flow_family_metrics_match_confirmed_metadata_and_public_gates() {
     assert_eq!(public.unit, MetricUnit::Percent);
     assert_eq!(public.scale, 2);
 }
+
+#[test]
+fn bio_factory_metrics_match_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"bio-metric-owner",
+        "Kokonut Adelphi",
+        "bio-metric",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"bio-metric-reviewer",
+        &format!("bio-metric-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"bio-metric-controller");
+    let definitions = vec![
+        MetricDefinition {
+            metric_key: "bio_batch_yield_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::BioBatchYieldPct,
+            display_name: "Bio Batch Yield %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "bio_input_provenance_rate_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::BioInputProvenanceRatePct,
+            display_name: "Input Provenance Verification Rate %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "bio_lac_input_share_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::BioLacInputSharePct,
+            display_name: "LAC Regional Input Share %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "bio_quality_test_pass_rate_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::BioQualityTestPassRatePct,
+            display_name: "Bio Quality Test Pass Rate %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "bio_recipe_reuse_count".to_owned(),
+            version: 1,
+            formula: FormulaId::BioRecipeReuseCount,
+            display_name: "Recipe Reuse Count".to_owned(),
+            unit: MetricUnit::Count,
+            scale: 0,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "bio_distribution_recipient_count".to_owned(),
+            version: 1,
+            formula: FormulaId::BioDistributionRecipientCount,
+            display_name: "Bio Distribution Recipient Count".to_owned(),
+            unit: MetricUnit::Count,
+            scale: 0,
+            active: true,
+        },
+    ];
+    for definition in definitions {
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+    }
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+
+    let batch_request = request(
+        "bio_batch_yield_pct",
+        MetricInputPayload::BioBatchYield(kokonut_core::BioBatchYieldInput {
+            input_kg_hundredths: 1_000,
+            output_kg_hundredths: 1_250,
+        }),
+        "bio_factory_batch",
+        "batch-1",
+    );
+    let batch_key = format!("bio-batch-{}", organization.id);
+    let batch_value =
+        compute_metric(&pic, canister, owner, batch_request.clone(), &batch_key).unwrap();
+    assert_eq!(batch_value.value, Some(12_500));
+    assert_eq!(batch_value.unit, MetricUnit::Percent);
+    assert_eq!(batch_value.scale, 2);
+    assert_eq!(batch_value.status, MetricValueStatus::Draft);
+    assert_eq!(batch_value.input_digest.len(), 64);
+    assert_eq!(
+        compute_metric(&pic, canister, owner, batch_request.clone(), &batch_key).unwrap(),
+        batch_value
+    );
+    let mut changed = batch_request;
+    changed.input.source_records[0].id = "batch-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &batch_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+
+    let percent_cases = vec![
+        (
+            "bio_input_provenance_rate_pct",
+            MetricInputPayload::BioInputProvenanceRate(kokonut_core::BioInputProvenanceRateInput {
+                verified_count: 7,
+                total_count: 10,
+            }),
+            "bio_input_provenance",
+            7_000,
+        ),
+        (
+            "bio_lac_input_share_pct",
+            MetricInputPayload::BioLacInputShare(kokonut_core::BioLacInputShareInput {
+                lac_count: 5,
+                total_count: 8,
+            }),
+            "bio_input_provenance",
+            6_250,
+        ),
+        (
+            "bio_quality_test_pass_rate_pct",
+            MetricInputPayload::BioQualityTestPassRate(kokonut_core::BioQualityTestPassRateInput {
+                pass_count: 8,
+                total_count: 10,
+            }),
+            "bio_factory_quality_test",
+            8_000,
+        ),
+    ];
+    let mut quality_value = None;
+    for (metric_key, payload, kind, expected) in percent_cases {
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, kind, "record-1"),
+            &format!("{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected), "{metric_key}");
+        assert_eq!(value.unit, MetricUnit::Percent, "{metric_key}");
+        assert_eq!(value.scale, 2, "{metric_key}");
+        if metric_key == "bio_quality_test_pass_rate_pct" {
+            quality_value = Some(value);
+        }
+    }
+    let quality_value = quality_value.expect("quality pass rate computed");
+    assert!(public_metric_value(&pic, canister, &organization.id, &quality_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &quality_value.id,
+            "self",
+            &format!("bio-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            member,
+            &organization.id,
+            &quality_value.id,
+            "independently checked against quality tests",
+            &format!("bio-verify-quality-{}", organization.id),
+        )
+        .unwrap()
+        .status,
+        MetricValueStatus::Verified
+    );
+    let public_quality =
+        public_metric_value(&pic, canister, &organization.id, &quality_value.id).unwrap();
+    assert_eq!(public_quality.value, Some(8_000));
+    assert_eq!(public_quality.unit, MetricUnit::Percent);
+    assert_eq!(public_quality.scale, 2);
+
+    let count_cases = vec![
+        (
+            "bio_recipe_reuse_count",
+            MetricInputPayload::BioRecipeReuseCount(kokonut_core::BioRecipeReuseCountInput {
+                recipe_batch_count: 4,
+            }),
+            "bio_factory_batch",
+            4,
+        ),
+        (
+            "bio_distribution_recipient_count",
+            MetricInputPayload::BioDistributionRecipientCount(
+                kokonut_core::BioDistributionRecipientCountInput {
+                    distinct_recipient_count: 7,
+                },
+            ),
+            "bio_factory_distribution",
+            7,
+        ),
+    ];
+    let mut recipient_value = None;
+    for (metric_key, payload, kind, expected) in count_cases {
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, kind, "record-1"),
+            &format!("{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected), "{metric_key}");
+        assert_eq!(value.unit, MetricUnit::Count, "{metric_key}");
+        assert_eq!(value.scale, 0, "{metric_key}");
+        if metric_key == "bio_distribution_recipient_count" {
+            recipient_value = Some(value);
+        }
+    }
+    let recipient_value = recipient_value.expect("recipient count computed");
+    let recipient_value = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &recipient_value.id,
+        "independently checked against distributions",
+        &format!("bio-verify-count-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(recipient_value.status, MetricValueStatus::Verified);
+    let public_count =
+        public_metric_value(&pic, canister, &organization.id, &recipient_value.id).unwrap();
+    assert_eq!(public_count.value, Some(7));
+    assert_eq!(public_count.unit, MetricUnit::Count);
+    assert_eq!(public_count.scale, 0);
+
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "bio_batch_yield_pct",
+                MetricInputPayload::BioBatchYield(kokonut_core::BioBatchYieldInput {
+                    input_kg_hundredths: 0,
+                    output_kg_hundredths: 1,
+                }),
+                "bio_factory_batch",
+                "batch-zero",
+            ),
+            &format!("bio-invalid-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("bio batch yield input weight must be positive".to_owned())
+    );
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &batch_value.id).unwrap(),
+        batch_value
+    );
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &recipient_value.id,).unwrap(),
+        recipient_value
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        6
+    );
+}
