@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#311)
+## 1. Exact-commit evidence ledger (#249–#313)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -76,6 +76,8 @@ substituted for reviewed-head evidence.
 | #309 | Living-wage benchmark core record (OD-13 T5) | `3c0a4ff5c4318c0f6be7d7723148d13faedb7bd1` | `72507f88ec0dc59b84c5856f4f237753d588a6f8` | `50189187854` | `50189187953` | `50189187809` |
 | #310 | Ledger refresh through #309 | `0467bfba95c2a68236b64f1b15ef8295752f2251` | `1acde41e131899fb6b8259b9c3560371461c81ba` | `50219455781` | `50219455712` | `50219455938` |
 | #311 | Procurement supplier slice (OD-09) | `121ea3755297a4ff2728e5c1ecdc00384686f8e4` | `b11b8bafef87270c2e313e8fea9a32c352bf7347` | `50226446845` | `50226446904` | `50226446803` |
+| #312 | Ledger refresh through #311 | `54c1c8d608cc37f29caba852deb5e3a660e8c0f1` | `9bf9e197612a980d25c33b28192a472d4c0aca47` | `50230090118` | `50230090193` | `50230090102` |
+| #313 | Solution lifecycle first slice (OD-09) | `6e517d41f733e069bda406f9f0d7f6c5cabc62c4` | `57c7416beb3760d1d856ab5192598a586bbe0bb3` | `50245427944` | `50245427838` | `50245427958` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -149,7 +151,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#311)
+### Owner-decision implementation tranche (#281–#313)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -182,6 +184,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #309 | Living-wage benchmark core record | OD-13 T5 bounded `LivingWageBenchmark` maps 60/61, create/supersede/get/list, one active row per location, `ManageRegistry` writes/agent rejection, terminal `Active -> Superseded` reason/evidence/replay/audit/paging/tenant isolation; 192 core methods; manifest-equivalent wasm 3683.5 KiB (412.5 KiB headroom); legacy fallback/formulas reporting-only |
 | #310 | Ledger refresh through #309 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #308–#309; no evidence repointed |
 | #311 | Procurement supplier slice | OD-09 bounded `SupplierProfile`/`SupplierQualityAssessment`, maps 62–64, create/get/list, legacy defaults, optional supplier-filtered assessment index, `ManageRegistry`/agent rejection, replay/audit/paging/tenant isolation; 198 core methods; manifest-equivalent wasm 3779.2 KiB (316.8 KiB headroom); comparison/efficiency/bulk-savings formulas reporting-only |
+| #312 | Ledger refresh through #311 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #310–#311; no evidence repointed |
+| #313 | Solution lifecycle first slice | OD-09 bounded `Solution`/`SolutionLifecycleEvent`, maps 65–68, create/get/list + event record/list, typed legacy enums/defaults, per-org canonical uniqueness/supersedes validation, optional solution event-filter index, `ManageRegistry`/agent rejection, replay/audit/paging/tenant isolation; 203 core methods; manifest-equivalent wasm 3900.8 KiB (195.2 KiB headroom); graph/links/gates/operations/runtime writes deferred |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
