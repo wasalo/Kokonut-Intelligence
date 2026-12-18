@@ -121,9 +121,7 @@ pub fn decode_current<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, StorageErr
     if version != CURRENT_RECORD_VERSION {
         return Err(StorageError::UnsupportedVersion(version));
     }
-    let envelope: RecordEnvelope<T> =
-        ciborium::de::from_reader(Cursor::new(bytes)).map_err(|_| StorageError::Malformed)?;
-    Ok(envelope.payload)
+    decode_payload(bytes)
 }
 
 /// Decodes a record written at an exact, historical version.
@@ -135,9 +133,18 @@ pub fn decode_as<T: DeserializeOwned>(bytes: &[u8], version: u16) -> Result<T, S
     if actual != version {
         return Err(StorageError::UnsupportedVersion(actual));
     }
-    let envelope: RecordEnvelope<T> =
+    decode_payload(bytes)
+}
+
+fn decode_payload<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, StorageError> {
+    let value: Value =
         ciborium::de::from_reader(Cursor::new(bytes)).map_err(|_| StorageError::Malformed)?;
-    Ok(envelope.payload)
+    let envelope: RecordEnvelope<Value> =
+        value.deserialized().map_err(|_| StorageError::Malformed)?;
+    envelope
+        .payload
+        .deserialized()
+        .map_err(|_| StorageError::Malformed)
 }
 
 /// One ordered step in a record's version history.
@@ -287,9 +294,7 @@ pub fn value_from<T: Serialize>(payload: &T) -> Result<Value, StorageError> {
 }
 
 pub fn value_into<T: DeserializeOwned>(value: Value) -> Result<T, StorageError> {
-    let mut bytes = Vec::new();
-    ciborium::ser::into_writer(&value, &mut bytes).map_err(|_| StorageError::Malformed)?;
-    ciborium::de::from_reader(Cursor::new(bytes)).map_err(|_| StorageError::Malformed)
+    value.deserialized().map_err(|_| StorageError::Malformed)
 }
 
 fn to_cbor<T: Serialize>(payload: &T) -> Result<Vec<u8>, StorageError> {

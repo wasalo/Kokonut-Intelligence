@@ -48,6 +48,8 @@ use kokonut_identity::{
 };
 use kokonut_metric::{compute as compute_metric_kernel, formula_spec, ComputationRun, MetricError};
 pub use kokonut_metric::{
+    BioBatchYieldInput, BioDistributionRecipientCountInput, BioInputProvenanceRateInput,
+    BioLacInputShareInput, BioQualityTestPassRateInput, BioRecipeReuseCountInput,
     FirstTimeThroughYieldInput, FormulaId, GovernedLeadTimeInput, LossRateInput, MetricDefinition,
     MetricInput, MetricInputPayload, MetricUnit, ReworkRateInput, SourceRecordRef,
 };

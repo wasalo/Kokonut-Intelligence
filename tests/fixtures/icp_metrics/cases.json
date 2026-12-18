@@ -3,7 +3,8 @@
   "scale": 2,
   "scales": {
     "percent": 2,
-    "days": 4
+    "days": 4,
+    "count": 0
   },
   "rounding": "half-even",
   "cases": [
@@ -804,6 +805,452 @@
       "input_digest": "4fa963398c3c7c70a2705e9c6acc5275a917a0c24b1506586776e709de31e0fa",
       "expected_scaled": 3333,
       "legacy_scaled": 3333
+    },
+    {
+      "name": "bio_batch_yield_basic",
+      "metric_key": "bio_batch_yield_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioBatchYield": {
+            "input_kg_hundredths": 1000,
+            "output_kg_hundredths": 1250
+          }
+        },
+        "source_records": [
+          {
+            "kind": "bio_factory_batch",
+            "id": "batch-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "bio_batch_yield_pct",
+        "formula_version": 1,
+        "metric_key": "bio_batch_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "input_kg_hundredths": "1000",
+          "output_kg_hundredths": "1250"
+        },
+        "source_records": [
+          {
+            "kind": "bio_factory_batch",
+            "id": "batch-1"
+          }
+        ]
+      },
+      "input_digest": "07715658840a16809f029d0586fa600c9e4664fdc380979b5bdf97f6d0536d50",
+      "expected_scaled": 12500,
+      "legacy_scaled": 12500
+    },
+    {
+      "name": "bio_batch_yield_half_even_down",
+      "metric_key": "bio_batch_yield_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioBatchYield": {
+            "input_kg_hundredths": 32,
+            "output_kg_hundredths": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "bio_batch_yield_pct",
+        "formula_version": 1,
+        "metric_key": "bio_batch_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "input_kg_hundredths": "32",
+          "output_kg_hundredths": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "661855d8a812d83ebbd155fb6c2ab680dfc10db14886cca3f12748ec7e4b98a7",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "bio_batch_yield_half_even_up",
+      "metric_key": "bio_batch_yield_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioBatchYield": {
+            "input_kg_hundredths": 32,
+            "output_kg_hundredths": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "bio_batch_yield_pct",
+        "formula_version": 1,
+        "metric_key": "bio_batch_yield_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "input_kg_hundredths": "32",
+          "output_kg_hundredths": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "af51d2d7c69a1fb4f2d1d1c8b8b74916e65ad90849b5c9d6bcc675f8e66999ba",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "bio_input_provenance_basic",
+      "metric_key": "bio_input_provenance_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioInputProvenanceRate": {
+            "verified_count": 7,
+            "total_count": 10
+          }
+        },
+        "source_records": [
+          {
+            "kind": "bio_input_provenance",
+            "id": "input-1"
+          },
+          {
+            "kind": "bio_input_provenance",
+            "id": "input-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "bio_input_provenance_rate_pct",
+        "formula_version": 1,
+        "metric_key": "bio_input_provenance_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "verified_count": "7",
+          "total_count": "10"
+        },
+        "source_records": [
+          {
+            "kind": "bio_input_provenance",
+            "id": "input-1"
+          },
+          {
+            "kind": "bio_input_provenance",
+            "id": "input-2"
+          }
+        ]
+      },
+      "input_digest": "d48059cd00b94bae42922b4ca3056a8c8a82b201c65ca86acbed78af752f5a75",
+      "expected_scaled": 7000,
+      "legacy_scaled": 7000
+    },
+    {
+      "name": "bio_input_provenance_half_even_up",
+      "metric_key": "bio_input_provenance_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioInputProvenanceRate": {
+            "verified_count": 3,
+            "total_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "bio_input_provenance_rate_pct",
+        "formula_version": 1,
+        "metric_key": "bio_input_provenance_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "verified_count": "3",
+          "total_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "b56d414a6d663cf33e354de7d7ce1e892f1413498c07ce62d46319827e2b32b3",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "bio_lac_input_share_basic",
+      "metric_key": "bio_lac_input_share_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioLacInputShare": {
+            "lac_count": 5,
+            "total_count": 8
+          }
+        },
+        "source_records": [
+          {
+            "kind": "bio_input_provenance",
+            "id": "input-1"
+          },
+          {
+            "kind": "bio_input_provenance",
+            "id": "input-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "bio_lac_input_share_pct",
+        "formula_version": 1,
+        "metric_key": "bio_lac_input_share_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "lac_count": "5",
+          "total_count": "8"
+        },
+        "source_records": [
+          {
+            "kind": "bio_input_provenance",
+            "id": "input-1"
+          },
+          {
+            "kind": "bio_input_provenance",
+            "id": "input-2"
+          }
+        ]
+      },
+      "input_digest": "2a88db490f74769635c36bda428ac5f4aa9ef72c7e8239323fec844ab38e2f13",
+      "expected_scaled": 6250,
+      "legacy_scaled": 6250
+    },
+    {
+      "name": "bio_lac_input_share_repeating",
+      "metric_key": "bio_lac_input_share_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioLacInputShare": {
+            "lac_count": 1,
+            "total_count": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "bio_lac_input_share_pct",
+        "formula_version": 1,
+        "metric_key": "bio_lac_input_share_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "lac_count": "1",
+          "total_count": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "8c95456c1923405dde746bd9a68e2232484d8f4b4f59d21f080af72a341358ac",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
+    },
+    {
+      "name": "bio_quality_test_pass_rate_basic",
+      "metric_key": "bio_quality_test_pass_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioQualityTestPassRate": {
+            "pass_count": 8,
+            "total_count": 10
+          }
+        },
+        "source_records": [
+          {
+            "kind": "bio_factory_quality_test",
+            "id": "test-1"
+          },
+          {
+            "kind": "bio_factory_quality_test",
+            "id": "test-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "bio_quality_test_pass_rate_pct",
+        "formula_version": 1,
+        "metric_key": "bio_quality_test_pass_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pass_count": "8",
+          "total_count": "10"
+        },
+        "source_records": [
+          {
+            "kind": "bio_factory_quality_test",
+            "id": "test-1"
+          },
+          {
+            "kind": "bio_factory_quality_test",
+            "id": "test-2"
+          }
+        ]
+      },
+      "input_digest": "ad51c29d85d0be144b7e80072a1b93ed04bbeb0cd69a5a5bbaece3005ad5b1a8",
+      "expected_scaled": 8000,
+      "legacy_scaled": 8000
+    },
+    {
+      "name": "bio_quality_test_pass_rate_half_even_down",
+      "metric_key": "bio_quality_test_pass_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BioQualityTestPassRate": {
+            "pass_count": 1,
+            "total_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "bio_quality_test_pass_rate_pct",
+        "formula_version": 1,
+        "metric_key": "bio_quality_test_pass_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pass_count": "1",
+          "total_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "ce0d74da19dddadf7f76fcefeb1e5a542acca68acf1bd9f60994ade24e6ca8eb",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "bio_recipe_reuse_zero",
+      "metric_key": "bio_recipe_reuse_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "BioRecipeReuseCount": {
+            "recipe_batch_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "bio_recipe_reuse_count",
+        "formula_version": 1,
+        "metric_key": "bio_recipe_reuse_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "recipe_batch_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "467b7c7bcb31c47a7b6414fb7b21e4c9a0a8ce9c48ff1050e1b8f04aaa761000",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "bio_recipe_reuse_count",
+      "metric_key": "bio_recipe_reuse_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "BioRecipeReuseCount": {
+            "recipe_batch_count": 4
+          }
+        },
+        "source_records": [
+          {
+            "kind": "bio_factory_batch",
+            "id": "batch-1"
+          },
+          {
+            "kind": "bio_factory_batch",
+            "id": "batch-2"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "bio_recipe_reuse_count",
+        "formula_version": 1,
+        "metric_key": "bio_recipe_reuse_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "recipe_batch_count": "4"
+        },
+        "source_records": [
+          {
+            "kind": "bio_factory_batch",
+            "id": "batch-1"
+          },
+          {
+            "kind": "bio_factory_batch",
+            "id": "batch-2"
+          }
+        ]
+      },
+      "input_digest": "2f85dc9dd0e8357d3c00f28f7f9b5f4528710a8a65c06ec4fd049cceb0996dee",
+      "expected_scaled": 4,
+      "legacy_scaled": 4
+    },
+    {
+      "name": "bio_distribution_recipient_count",
+      "metric_key": "bio_distribution_recipient_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "BioDistributionRecipientCount": {
+            "distinct_recipient_count": 7
+          }
+        },
+        "source_records": [
+          {
+            "kind": "bio_factory_distribution",
+            "id": "distribution-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "bio_distribution_recipient_count",
+        "formula_version": 1,
+        "metric_key": "bio_distribution_recipient_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "distinct_recipient_count": "7"
+        },
+        "source_records": [
+          {
+            "kind": "bio_factory_distribution",
+            "id": "distribution-1"
+          }
+        ]
+      },
+      "input_digest": "7ac2cbccb93fd004d9a44a06d82b45695b244ab6459ddbd8954e9749586b8960",
+      "expected_scaled": 7,
+      "legacy_scaled": 7
     }
   ]
 }

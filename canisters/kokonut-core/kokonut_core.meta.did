@@ -478,9 +478,11 @@ first_supported_version:nat16;
 migration_target_version:nat16;
 migrated_through_sequence:opt nat64;
 };
-type MetricUnit=variant{Percent;TonnesPerHectare;Days};
+type MetricUnit=variant{Percent;TonnesPerHectare;Days;Count};
 type FormulaId=variant{
-LossRatePct;FirstTimeThroughYieldPct;SoilCarbonDelta;GovernedLeadTimeDays;ReworkRatePct
+LossRatePct;FirstTimeThroughYieldPct;SoilCarbonDelta;GovernedLeadTimeDays;ReworkRatePct;
+BioBatchYieldPct;BioInputProvenanceRatePct;BioLacInputSharePct;BioQualityTestPassRatePct;
+BioRecipeReuseCount;BioDistributionRecipientCount
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -515,12 +517,40 @@ type ReworkRateInput=record{
 published:nat64;
 published_with_rejection:nat64;
 };
+type BioBatchYieldInput=record{
+input_kg_hundredths:nat64;
+output_kg_hundredths:nat64;
+};
+type BioInputProvenanceRateInput=record{
+verified_count:nat64;
+total_count:nat64;
+};
+type BioLacInputShareInput=record{
+lac_count:nat64;
+total_count:nat64;
+};
+type BioQualityTestPassRateInput=record{
+pass_count:nat64;
+total_count:nat64;
+};
+type BioRecipeReuseCountInput=record{
+recipe_batch_count:nat64;
+};
+type BioDistributionRecipientCountInput=record{
+distinct_recipient_count:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
 SoilCarbonDelta:SoilCarbonDeltaInput;
 GovernedLeadTime:GovernedLeadTimeInput;
 ReworkRate:ReworkRateInput;
+BioBatchYield:BioBatchYieldInput;
+BioInputProvenanceRate:BioInputProvenanceRateInput;
+BioLacInputShare:BioLacInputShareInput;
+BioQualityTestPassRate:BioQualityTestPassRateInput;
+BioRecipeReuseCount:BioRecipeReuseCountInput;
+BioDistributionRecipientCount:BioDistributionRecipientCountInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;

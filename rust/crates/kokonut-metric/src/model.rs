@@ -9,6 +9,7 @@ use crate::error::MetricError;
 
 pub const PERCENT_SCALE: u8 = 2;
 pub const PERCENT_SCALE_FACTOR: u128 = 10_000;
+pub const COUNT_SCALE: u8 = 0;
 pub const LEAD_TIME_SCALE: u8 = 4;
 pub const LEAD_TIME_SCALE_FACTOR: u128 = 10_000;
 pub const SECONDS_PER_DAY: u64 = 86_400;
@@ -23,6 +24,8 @@ pub enum MetricUnit {
     TonnesPerHectare,
     /// Elapsed days; repository legacy unit `days`.
     Days,
+    /// Integer count; repository legacy unit `count`.
+    Count,
 }
 
 impl MetricUnit {
@@ -31,6 +34,7 @@ impl MetricUnit {
             Self::Percent => "percent",
             Self::TonnesPerHectare => "tonnes_per_ha",
             Self::Days => "days",
+            Self::Count => "count",
         }
     }
 }
@@ -48,6 +52,23 @@ pub enum FormulaId {
     /// Repository `rework_rate_pct`, v1:
     /// `published_with_rejection / published * 100`.
     ReworkRatePct,
+    /// Repository `bio_batch_yield_pct`, v1: `(output_kg_total / input_kg_total) * 100`.
+    BioBatchYieldPct,
+    /// Repository `bio_input_provenance_rate_pct`, v1:
+    /// `verified_count / total_count * 100`.
+    BioInputProvenanceRatePct,
+    /// Repository `bio_lac_input_share_pct`, v1:
+    /// `lac_count / total_count * 100`.
+    BioLacInputSharePct,
+    /// Repository `bio_quality_test_pass_rate_pct`, v1:
+    /// `pass_count / total_count * 100`.
+    BioQualityTestPassRatePct,
+    /// Repository `bio_recipe_reuse_count`, v1:
+    /// `count(bio_factory_batch where recipe_id = X)`.
+    BioRecipeReuseCount,
+    /// Repository `bio_distribution_recipient_count`, v1:
+    /// `count(DISTINCT recipient_name)`.
+    BioDistributionRecipientCount,
 }
 
 impl FormulaId {
@@ -58,6 +79,12 @@ impl FormulaId {
             Self::SoilCarbonDelta => "soil_carbon_delta",
             Self::GovernedLeadTimeDays => "governed_lead_time_days",
             Self::ReworkRatePct => "rework_rate_pct",
+            Self::BioBatchYieldPct => "bio_batch_yield_pct",
+            Self::BioInputProvenanceRatePct => "bio_input_provenance_rate_pct",
+            Self::BioLacInputSharePct => "bio_lac_input_share_pct",
+            Self::BioQualityTestPassRatePct => "bio_quality_test_pass_rate_pct",
+            Self::BioRecipeReuseCount => "bio_recipe_reuse_count",
+            Self::BioDistributionRecipientCount => "bio_distribution_recipient_count",
         }
     }
 }
@@ -175,6 +202,41 @@ pub struct ReworkRateInput {
     pub published_with_rejection: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioBatchYieldInput {
+    /// Input and output weights in exact hundredths of kg (legacy NUMERIC(12,2)).
+    pub input_kg_hundredths: u64,
+    pub output_kg_hundredths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioInputProvenanceRateInput {
+    pub verified_count: u64,
+    pub total_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioLacInputShareInput {
+    pub lac_count: u64,
+    pub total_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioQualityTestPassRateInput {
+    pub pass_count: u64,
+    pub total_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioRecipeReuseCountInput {
+    pub recipe_batch_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BioDistributionRecipientCountInput {
+    pub distinct_recipient_count: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -182,6 +244,12 @@ pub enum MetricInputPayload {
     SoilCarbonDelta(SoilCarbonDeltaInput),
     GovernedLeadTime(GovernedLeadTimeInput),
     ReworkRate(ReworkRateInput),
+    BioBatchYield(BioBatchYieldInput),
+    BioInputProvenanceRate(BioInputProvenanceRateInput),
+    BioLacInputShare(BioLacInputShareInput),
+    BioQualityTestPassRate(BioQualityTestPassRateInput),
+    BioRecipeReuseCount(BioRecipeReuseCountInput),
+    BioDistributionRecipientCount(BioDistributionRecipientCountInput),
 }
 
 impl MetricInputPayload {
@@ -192,6 +260,12 @@ impl MetricInputPayload {
             Self::SoilCarbonDelta(_) => FormulaId::SoilCarbonDelta,
             Self::GovernedLeadTime(_) => FormulaId::GovernedLeadTimeDays,
             Self::ReworkRate(_) => FormulaId::ReworkRatePct,
+            Self::BioBatchYield(_) => FormulaId::BioBatchYieldPct,
+            Self::BioInputProvenanceRate(_) => FormulaId::BioInputProvenanceRatePct,
+            Self::BioLacInputShare(_) => FormulaId::BioLacInputSharePct,
+            Self::BioQualityTestPassRate(_) => FormulaId::BioQualityTestPassRatePct,
+            Self::BioRecipeReuseCount(_) => FormulaId::BioRecipeReuseCount,
+            Self::BioDistributionRecipientCount(_) => FormulaId::BioDistributionRecipientCount,
         }
     }
 }
@@ -246,6 +320,51 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::BioBatchYield(input) => {
+                if input.input_kg_hundredths == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "bio batch yield input weight must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::BioInputProvenanceRate(input) => {
+                if input.total_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "input provenance total count must be positive".to_owned(),
+                    ));
+                }
+                if input.verified_count > input.total_count {
+                    return Err(MetricError::InvalidInput(
+                        "verified count cannot exceed total count".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::BioLacInputShare(input) => {
+                if input.total_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "LAC input share total count must be positive".to_owned(),
+                    ));
+                }
+                if input.lac_count > input.total_count {
+                    return Err(MetricError::InvalidInput(
+                        "LAC count cannot exceed total count".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::BioQualityTestPassRate(input) => {
+                if input.total_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "quality test total count must be positive".to_owned(),
+                    ));
+                }
+                if input.pass_count > input.total_count {
+                    return Err(MetricError::InvalidInput(
+                        "pass count cannot exceed total count".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::BioRecipeReuseCount(_)
+            | MetricInputPayload::BioDistributionRecipientCount(_) => {}
         }
         Ok(())
     }
@@ -310,6 +429,43 @@ impl MetricInput {
                 input.insert(
                     "published_with_rejection",
                     Value::String(value.published_with_rejection.to_string()),
+                );
+            }
+            MetricInputPayload::BioBatchYield(value) => {
+                input.insert(
+                    "input_kg_hundredths",
+                    Value::String(value.input_kg_hundredths.to_string()),
+                );
+                input.insert(
+                    "output_kg_hundredths",
+                    Value::String(value.output_kg_hundredths.to_string()),
+                );
+            }
+            MetricInputPayload::BioInputProvenanceRate(value) => {
+                input.insert(
+                    "verified_count",
+                    Value::String(value.verified_count.to_string()),
+                );
+                input.insert("total_count", Value::String(value.total_count.to_string()));
+            }
+            MetricInputPayload::BioLacInputShare(value) => {
+                input.insert("lac_count", Value::String(value.lac_count.to_string()));
+                input.insert("total_count", Value::String(value.total_count.to_string()));
+            }
+            MetricInputPayload::BioQualityTestPassRate(value) => {
+                input.insert("pass_count", Value::String(value.pass_count.to_string()));
+                input.insert("total_count", Value::String(value.total_count.to_string()));
+            }
+            MetricInputPayload::BioRecipeReuseCount(value) => {
+                input.insert(
+                    "recipe_batch_count",
+                    Value::String(value.recipe_batch_count.to_string()),
+                );
+            }
+            MetricInputPayload::BioDistributionRecipientCount(value) => {
+                input.insert(
+                    "distinct_recipient_count",
+                    Value::String(value.distinct_recipient_count.to_string()),
                 );
             }
         }

@@ -12,8 +12,9 @@ Next bio-factory family scope and metadata were owner-confirmed on 18 December
 2026 in
 [bio-factory-records-and-metrics-scope.md](../bio-factory-records-and-metrics-scope.md);
 all five source records (`BioRecipe`, `BioFactoryBatch`, `BioInputProvenance`,
-`BioFactoryDistribution`, `BioFactoryQualityTest`) are implemented 18 December
-2026; all six formulas remain pending focused PRs.
+`BioFactoryDistribution`, `BioFactoryQualityTest`) and all six bio-factory
+formulas are implemented 18 December 2026; Metrics remains evidence-collection /
+owner decision pending.
 
 ## Scope and source lineage
 
@@ -67,16 +68,16 @@ all five source records (`BioRecipe`, `BioFactoryBatch`, `BioInputProvenance`,
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 5 of 137 seeded keys are `implemented` (including the confirmed flow family); 132 are `not_ported` under the owner's full-coverage decision |
+| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 11 of 137 seeded keys are `implemented` (including the confirmed flow and bio-factory families); 126 are `not_ported` under the owner's full-coverage decision |
 | Formula expression, source, period, inclusion/exclusion, evidence | partial | Source manifest captures seeded fields and unknowns; implemented formulas have explicit formula/unit/scale/source evidence | G2: per-formula scale/rounding is UNKNOWN unless explicit in source; 9 inclusion and 9 exclusion rules, 26 version/active/owner fields, and 17 validation_tests entries are unknown/empty in inventory; period/evidence/source-version/retention/aggregation rules require per-key review |
-| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 132 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
+| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 126 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
 | Independent review, reject/rework, replay, public consent | covered for implemented formulas | Core `compute_metric` draft, independent `verify_metric_value`/`reject_metric_value`, self-review denial, replay/conflict, paging, cross-tenant denial, public projection requires Verified + public consent + non-empty summary; tests cover; no formula invented; agents cannot verify/publish | — |
 | Legacy calculator/helper parity | partial | Manifest maps 20 legacy calculator modules and 221 ad hoc helpers; no automatic port claim | G3: 20 calculator modules and 221 ad hoc helpers require source-by-source disposition and explicit mapping; unknown formulas remain source-only |
 | Replay, idempotency, conflict | covered for implemented formulas | Core metric receipt replay/conflict and input-digest tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | G1: per-formula ports must carry replay/conflict fixtures |
 | Paging and bounded queries | covered | Core metric list values/pages bounded; audit/listing tests; metric budget limits documented | — |
 | Audit and cross-tenant denial | covered | Core metric audit/projection tests include cross-tenant denial with positive controls, member reads, public gates, and upgrade persistence | — |
 | Reporting/export and public projections | partial | Public `get_public_metric_value` allowlisted projection and existing dashboard consumers in legacy services | G4: legacy metric/analytics/report/dashboard/export consumers and reporting/export-manifest parity are not mapped to ICP evidence |
-| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; core artifact 4085.0 KiB < 4096 KiB; production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure and keep 4096 KiB budget with focused PRs |
+| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; core artifact 3608.3 KiB < 4096 KiB; production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure and keep 4096 KiB budget with focused PRs |
 | Browser/user workflow | partial | `/ops/metrics` rendered/draft/review/public tests (`metricData.test.ts`, MetricEnginePage/MetricListPage tests); prior Orca metric screen pass exists at earlier slice | G5: signed-in Orca browser pass at the current head and full metric catalogue workflow capture remain open |
 
 ## Consumer inventory
@@ -114,13 +115,14 @@ and double-rollback refusal using `ImportStore`. Core metric tests prove
 formula/version registration bounds, draft computation, independent review,
 rejection, replay/conflict, public gates, paging, cross-tenant isolation, and
 upgrade persistence for implemented formulas. Per-formula rollback proof must
-accompany each future formula port; this is not production rollback evidence.
+accompany each remaining unported formula port; this is not production
+rollback evidence.
 
 ## Gap register
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Full coverage decision leaves 132 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; per-formula family PRs pending |
+| G1: Full coverage decision leaves 126 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow and bio-factory families implemented; remaining per-formula family PRs pending |
 | G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | yes | open | Pending owner/domain metadata review and per-formula gap-fix PRs |
 | G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | yes | open | Pending gap-fix PRs and owner disposition |
 | G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Pending gap-fix PR and owner reporting scope |
@@ -136,15 +138,22 @@ accompany each future formula port; this is not production rollback evidence.
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build; optional
   `./scripts/measure-icp-metric-budget.sh`.
+- Full gate: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight
+  manifest/contract artifacts valid, **218 core service methods**, and the full
+  Rust/PocketIC suite including
+  `bio_factory_metrics_match_confirmed_metadata_and_public_gates` and **144
+  upgrade tests passed (3 ignored)**.
 - Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
-  artifact 4087.0 KiB (9.0 KiB headroom with pinned Binaryen 132 wasm-opt
-  packaging, including all five bio-factory source records); refresh at merged
-  domain head.
+  artifact 3608.3 KiB (3,694,941 bytes; 487.7 KiB headroom with pinned
+  Binaryen 132 wasm-opt packaging, including all five bio-factory source
+  records and all six bio-factory formulas; SHA-256
+  `b651838a9885f55824650804b52535dce47b5443b0eea98a592884f7fe6f4c05`);
+  refresh at merged domain head.
 - Browser/role evidence: rendered metric draft/review/public tests exist;
   signed-in Orca capture is open (G5).
 - Readiness classification:
   [metric readiness classification](../metric-readiness-classification.md)
-  classifies all 137 keys (5 implemented, 108 source-record-present owner
+  classifies all 137 keys (11 implemented, 102 source-record-present owner
   metadata pending, 15 C1 and 9 C2 source-record gaps); owner selected and
   confirmed flow-family metadata in
   [flow family metadata](../metric-flow-family-metadata.md) on 16 Dec 2026 and
@@ -153,7 +162,8 @@ accompany each future formula port; this is not production rollback evidence.
   the bio-factory family metadata and five minimal source-record scope on
   18 Dec 2026 in
   [bio-factory records and metrics scope](../bio-factory-records-and-metrics-scope.md),
-  with all five source records implemented; the six formulas remain pending.
+  with all five source records and all six bio-factory formulas implemented;
+  the remaining 126 keys still need OD-03 metadata confirmation.
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (218
   core methods) and `npm run generate:icp-bindings` diff gate; metric formula
   PRs must add Candid input/unit variants and regenerated bindings without new
@@ -164,8 +174,8 @@ accompany each future formula port; this is not production rollback evidence.
 <pending: proceed / repeat-evidence / defer / stop — owner only>. The Metrics
 scope decision (full 137-key coverage) is recorded separately in
 [metric-retirement-scope.md](../metric-retirement-scope.md); the bio-factory
-family metadata/source-record selection and all five source-record
-implementations are recorded in
+family metadata/source-record selection and all five source-record and six
+formula implementations are recorded in
 [bio-factory-records-and-metrics-scope.md](../bio-factory-records-and-metrics-scope.md).
 This domain decision remains pending until the full coverage evidence is
 complete.

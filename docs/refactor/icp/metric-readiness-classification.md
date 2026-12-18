@@ -1,8 +1,8 @@
 # Metric readiness classification (Phase 8)
 
-**Status:** source-inventory classification only; **no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics. **Owner update (16 Dec 2026):** flow metrics (`schemas/seeds/103_flow_metrics.sql`: `first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`) metadata confirmed in [flow family metadata](metric-flow-family-metadata.md) and implemented in the `kokonut-metric` registry/differential tests. **Owner update (18 Dec 2026):** bio-factory family (`schemas/seeds/044_bio_factory_operations.sql`, 6 keys) metadata and five minimal source-record scope confirmed in [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md); all five source records implemented, six formulas pending focused PRs, so the manifest snapshot counts remain **5 A / 108 B / 15 C1 / 9 C2**. Remaining 132 keys still need OD-03 metadata confirmation. This does not retire the Metrics domain.
+**Status:** source-inventory classification only; **no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics. **Owner update (16 Dec 2026):** flow metrics (`schemas/seeds/103_flow_metrics.sql`: `first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`) metadata confirmed in [flow family metadata](metric-flow-family-metadata.md) and implemented in the `kokonut-metric` registry/differential tests. **Owner update (18 Dec 2026):** bio-factory family (`schemas/seeds/044_bio_factory_operations.sql`, 6 keys) metadata and five minimal source-record scope confirmed in [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md); all five source records and all six `kokonut-metric` formulas are implemented, so the manifest snapshot counts are **11 A / 102 B / 15 C1 / 9 C2**. Remaining 126 keys still need OD-03 metadata confirmation. This does not retire the Metrics domain.
 
-**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `d20d44853fc8b45c69c4b1be0899431965f293d0f4fbe55fddef78aecd5af666`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
+**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `650e371ac95a6e7b904ca5e518593473e8767ddd0a2d1016ebc5300427182116`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
 
 ## 1. Classification rules
 
@@ -10,13 +10,13 @@ Each of the 137 unique seeded metric keys is assigned exactly one class from the
 
 | Class | Definition | Count | Legacy calculator keys |
 |---|---|---:|---:|
-| **A — implemented** | Manifest `icp_status` is `implemented`; existing ICP formula registry/tests cover the key. | 5 | 5 |
-| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 108 | 0 |
+| **A — implemented** | Manifest `icp_status` is `implemented`; existing ICP formula registry/tests cover the key. | 11 | 5 |
+| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 102 | 0 |
 | **C1 — source-record gaps (governance/validation fields missing)** | `not_ported`; description, formula, source tables, inclusion/exclusion rules, unit, data type and update frequency are present, but `version`, `active`, `validation_tests`, `owner`, `report_usage` and `deprecation_policy` are missing. | 15 | 15 |
 | **C2 — source-record gaps (description/rules/governance missing)** | `not_ported`; formula, source tables, unit, data type, update frequency and `validation_tests` are present, but `description`, `inclusion_rules`, `exclusion_rules`, `version`, `active`, `owner`, `report_usage` and `deprecation_policy` are missing. | 9 | 0 |
 | **Total** | | **137** | **20** |
 
-**No key is currently classified “ready to port.”** All 132 `not_ported` keys lack explicit ICP formula metadata (`icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` are `null` in the manifest) and need owner-confirmed OD-03 metadata before a formula-family PR. Class B keys have the richest source record; classes C1/C2 need both source-record gap disposition and OD-03 metadata confirmation.
+**No key is currently classified “ready to port.”** All 126 `not_ported` keys lack explicit ICP formula metadata (`icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` are `null` in the manifest) and need owner-confirmed OD-03 metadata before a formula-family PR. Class B keys have the richest source record; classes C1/C2 need both source-record gap disposition and OD-03 metadata confirmation.
 
 ## 2. Manifest-wide field unknowns
 
@@ -64,7 +64,7 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | 7 | 0 | 7 | 0 | 0 |
 | `schemas/seeds/041_open_source_capitalist_scaling.sql` | 8 | 0 | 8 | 0 | 0 |
 | `schemas/seeds/042_kokonut_commons_governance.sql` | 8 | 0 | 8 | 0 | 0 |
-| `schemas/seeds/044_bio_factory_operations.sql` | 6 | 0 | 6 | 0 | 0 |
+| `schemas/seeds/044_bio_factory_operations.sql` | 6 | 6 | 0 | 0 | 0 |
 | `schemas/seeds/046_ecological_modeling.sql` | 4 | 0 | 4 | 0 | 0 |
 | `schemas/seeds/047_ecological_modeling_v2.sql` | 4 | 0 | 4 | 0 | 0 |
 | `schemas/seeds/048_economic_social_enhancement.sql` | 2 | 0 | 2 | 0 | 0 |
@@ -83,7 +83,7 @@ The owner can confirm metadata per key or per coherent source family; no family 
 
 ## 5. Appendix — all 137 keys
 
-### Class A — implemented (5)
+### Class A — implemented (11)
 
 | Metric key | Source file | Legacy calculator |
 |---|---|---|
@@ -92,8 +92,14 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `rework_rate_pct` | `schemas/seeds/103_flow_metrics.sql` | `services/metrics/calculators/rework_rate.py` |
 | `loss_rate_pct` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/loss_rate_pct.py` |
 | `soil_carbon_delta` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/soil_carbon_delta.py` |
+| `bio_batch_yield_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_distribution_recipient_count` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_input_provenance_rate_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_lac_input_share_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_quality_test_pass_rate_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `bio_recipe_reuse_count` | `schemas/seeds/044_bio_factory_operations.sql` | — |
 
-### Class B — source record present; owner metadata pending (108)
+### Class B — source record present; owner metadata pending (102)
 
 | Metric key | Source file | Legacy calculator |
 |---|---|---|
@@ -102,12 +108,6 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `aligned_capital_share_pct` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
 | `anti_capture_policy_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
 | `benefit_distribution_transparency` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
-| `bio_batch_yield_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
-| `bio_distribution_recipient_count` | `schemas/seeds/044_bio_factory_operations.sql` | — |
-| `bio_input_provenance_rate_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
-| `bio_lac_input_share_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
-| `bio_quality_test_pass_rate_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
-| `bio_recipe_reuse_count` | `schemas/seeds/044_bio_factory_operations.sql` | — |
 | `biocontrol_effectiveness_pct` | `schemas/seeds/047_ecological_modeling_v2.sql` | — |
 | `buyer_diversification_score` | `schemas/seeds/069_demand_analysis.sql` | — |
 | `buyer_pipeline_value` | `schemas/seeds/069_demand_analysis.sql` | — |
