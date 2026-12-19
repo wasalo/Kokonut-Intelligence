@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#318)
+## 1. Exact-commit evidence ledger (#249–#322)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -83,6 +83,10 @@ substituted for reviewed-head evidence.
 | #316 | Bio-factory source records phase 1 (OD-03) | `d75cd8d6594fbccb1122f66b4f7790485936c174` | `c6644a927659df8aeae3ba632acbadf2c27e4921` | `50327785739` | `50327785670` | `50327785692` |
 | #317 | Bio-factory source records phase 2 (OD-03) | `bb3a4d493216aba2686c4adba7f6702f4371a071` | `cb1b9cc59cb565ccae35f3a4da5a90153d89e50a` | `50335845468` | `50335845487` | `50335845871` |
 | #318 | Bio-factory metric family (OD-03) | `5f358e809aa0aee7402ef7f132dcbf96dae4c58d` | `eb28b2cd59e339c2e831ba873e332935ab10cb19` | `50376942414` | `50376942216` | `50376942271` |
+| #319 | Ledger refresh through #318 | `f6a3135c147ea43c0861abaa608552a865011119` | `24335c8d9d9ac3dae08ab03479890536c2cc4d5d` | `50384990182` | `50384990088` | `50384989993` |
+| #320 | Financial resilience metric family proposal (OD-03) | `df371f65489ea3335f3440c040d47250e3b8028b` | `43a76ddb45736ef3ce268bc75ce6ea102c8bfa62` | `50398992548` | `50398992662` | `50398992534` |
+| #321 | Financial resilience metric scope (OD-03) | `ab2138cb587b413214395767ba1e5312bce73671` | `b831494c68c4e5eafdf179e2a12a12000cb183d4` | `50403885898` | `50403885911` | `50403885894` |
+| #322 | Financial resilience metric family (OD-03) | `527295504e08ee44bc6a8e71af3d020dec373019` | `5efdd38e332efbfe59d2edbeee3cb9e9f472e46b` | `50412449186` | `50412449277` | `50412449827` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -156,7 +160,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#318)
+### Owner-decision implementation tranche (#281–#322)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -196,6 +200,10 @@ Remaining owner inputs and decisions are consolidated in the
 | #316 | Bio-factory source records phase 1 | OD-03 bounded immutable `BioRecipe`/`BioFactoryBatch`/`BioInputProvenance` (maps 69–71), create/get/list, same-org validation, `ManageRegistry`/agent rejection, replay/conflict/audit/paging/tenant isolation/upgrade persistence; 212 core methods; manifest-equivalent wasm 4011.4 KiB (84.6 KiB headroom); phase 2 and formulas deferred |
 | #317 | Bio-factory source records phase 2 | OD-03 bounded immutable `BioFactoryDistribution`/`BioFactoryQualityTest` (maps 72–73), create/get/list with bounded evidence refs, typed enums, same-org validation, `ManageRegistry`/agent rejection, replay/conflict/audit/paging/tenant isolation/upgrade persistence; all five records implemented; 218 core methods; manifest-equivalent wasm 4087.0 KiB (9.0 KiB headroom); formulas deferred |
 | #318 | Bio-factory metric family | OD-03 six owner-confirmed formulas in `kokonut-metric` (four percent scale 2 half-even ratios with zero/above-total rejection; two count scale 0 with `MetricUnit::Count`/overflow rejection), canonical JSON/digests, Candid/meta/TS bindings, 36-case differential fixture, bio-factory PocketIC test; storage decode refactor reclaims budget; 11 implemented manifest keys (11 A / 102 B / 15 C1 / 9 C2); 218 core methods unchanged; manifest-equivalent wasm 3608.3 KiB (487.7 KiB headroom); no domain retired or legacy deleted |
+| #319 | Ledger refresh through #318 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #314–#318; no evidence repointed |
+| #320 | Financial resilience metric family proposal | OD-03 documentation-only candidate proposal for the six `036_financial_resilience_and_scaling.sql` metrics with source facts and owner questions; no selection, formula port or metadata invention |
+| #321 | Financial resilience metric scope | OD-03 owner-selected five formulas with metadata confirmed (percent scale 2 half-even ratios with zero-denominator and above-total rejection; months scale 4 half-even runway with u64 cents and zero-burn/overflow rejection; formula-only caller-supplied aggregates; existing metric gates unchanged); `scaling_readiness_score` deferred; docs-only |
+| #322 | Financial resilience metric family | OD-03 five owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::Months`, canonical JSON/digests, Candid/meta/TS bindings, 49-case differential fixture, financial-resilience PocketIC test; 16 implemented manifest keys (16 A / 97 B / 15 C1 / 9 C2), 121 not_ported; 218 core methods unchanged; manifest-equivalent wasm 3638.4 KiB (457.6 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
