@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#326)
+## 1. Exact-commit evidence ledger (#249–#330)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -91,6 +91,10 @@ substituted for reviewed-head evidence.
 | #324 | Capital efficiency metric family proposal (OD-03) | `9f3aed198e7a7cfe5a80d0c8f21652fb41aaaa06` | `e48929fc2f66c1c6dbaeb1ff1eac5f8adbb79fe1` | `50421399184` | `50421399146` | `50421399142` |
 | #325 | Demand analysis metric family proposal (OD-03) | `098c9fad1f90ac085f23660b4151b07464f5f9eb` | `6b0e312ce93ea6b385133ba02aa14d6b8714af4d` | `50423686101` | `50423686071` | `50423686050` |
 | #326 | IF efficiency metric family proposal (OD-03) | `7d5915fbc10d47877ff96794f1cc6a511bad8d66` | `1489b44548413c8c7c8ef07a707b6126de32a634` | `50425944427` | `50425944408` | `50425944581` |
+| #327 | Ledger refresh through #326 | `cf063d3dac9742b551ba00d8e74857bada4a6e7a` | `857c17719d9e2199366e4d7a75a3fa0d9bd6ba57` | `50428587129` | `50428587181` | `50428587194` |
+| #328 | Holistic well-being metric family proposal (OD-03) | `4c6678ca8e1803117f85acfbf6b59ac97aca8021` | `a39b4a189d16e9b0d3d0113ace2a2b1997e11f8f` | `50431339737` | `50431339720` | `50431339802` |
+| #329 | Model validation metric family proposal (OD-03) | `f41b4b9d61fff8a34679f73028cc8792ddb788a4` | `9c67618327875cfb3f7dbafb6455c6e18cdc0583` | `50433547300` | `50433547176` | `50433547341` |
+| #330 | Economic and social metric family proposal (OD-03) | `c00562c7aaf1b90054c54a636a2072319f535337` | `22b2388ec967c219724c968256fc10cccf94a077` | `50442473038` | `50442473051` | `50442473025` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -164,7 +168,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#326)
+### Owner-decision implementation tranche (#281–#330)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -212,6 +216,10 @@ Remaining owner inputs and decisions are consolidated in the
 | #324 | Capital efficiency metric family proposal | OD-03 documentation-only candidate proposal for the six `037_capital_efficiency_and_utility.sql` metrics with source facts and owner questions; no selection, formula port or metadata invention |
 | #325 | Demand analysis metric family proposal | OD-03 documentation-only candidate proposal for the seven `069_demand_analysis.sql` metrics with source facts and owner questions; no selection, formula port or metadata invention |
 | #326 | IF efficiency metric family proposal | OD-03 documentation-only candidate proposal for the nine class C2 `092_if_efficiency_metrics.sql` metrics recording missing C2 source-record fields, schema/helper facts and owner questions; no selection, C2 closure, formula port or metadata invention |
+| #327 | Ledger refresh through #326 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #323–#326; no evidence repointed |
+| #328 | Holistic well-being metric family proposal | OD-03 documentation-only candidate proposal for the seven `035_holistic_wellbeing.sql` metrics with consent/public-view facts and owner questions; no selection, formula port or metadata invention |
+| #329 | Model validation metric family proposal | OD-03 documentation-only candidate proposal for the two `049_model_validation.sql` metrics with schema/legacy accuracy-report conflicts and owner questions; no selection, formula port or metadata invention |
+| #330 | Economic and social metric family proposal | OD-03 documentation-only candidate proposal for the two `048_economic_social_enhancement.sql` metrics with schema/legacy calculator conflicts and owner questions; no selection, formula port or metadata invention |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
