@@ -115,8 +115,9 @@ pending**. Blocking gap registers remain in each linked document.
   [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md),
   [financial resilience family proposal](metric-financial-resilience-family-proposal.md)
   (owner-selected five formulas; `scaling_readiness_score` deferred),
-  [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md)
-  (candidate proposal only; not owner-selected).
+  [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
+  [demand analysis family proposal](metric-demand-analysis-family-proposal.md)
+  (candidate proposals only; not owner-selected).
 
 ### OD-04 — Reporting, export, retention and artifact disposition
 
