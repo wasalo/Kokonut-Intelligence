@@ -1,26 +1,26 @@
 # Metric readiness classification (Phase 8)
 
-**Status:** source-inventory classification only; **no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics. **Owner update (16 Dec 2026):** flow metrics (`schemas/seeds/103_flow_metrics.sql`: `first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`) metadata confirmed in [flow family metadata](metric-flow-family-metadata.md) and implemented in the `kokonut-metric` registry/differential tests. **Owner update (18 Dec 2026):** bio-factory family (`schemas/seeds/044_bio_factory_operations.sql`, 6 keys) metadata and five minimal source-record scope confirmed in [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md); all five source records and all six `kokonut-metric` formulas are implemented, and the manifest snapshot counts are **28 A / 85 B / 15 C1 / 9 C2**. **Owner update (18 Dec 2026):** financial-resilience family (`schemas/seeds/036_financial_resilience_and_scaling.sql`, five arithmetic formula keys) selected with metadata confirmed in [financial resilience family proposal](metric-financial-resilience-family-proposal.md); all five formulas are implemented in `kokonut-metric` and `scaling_readiness_score` remains deferred pending metadata. **Owner update (19 Dec 2026):** model-validation family (`schemas/seeds/049_model_validation.sql`, two keys `forecast_mae` and `forecast_accuracy_pct`) selected with metadata confirmed in [model validation family proposal](metric-model-validation-family-proposal.md); all two formulas are implemented in `kokonut-metric`. **Owner update (19 Dec 2026):** open-source capitalist scaling family (`schemas/seeds/041_open_source_capitalist_scaling.sql`, eight keys) selected with metadata confirmed in [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md); all eight formulas are implemented in `kokonut-metric`, and the manifest snapshot counts are **28 A / 85 B / 15 C1 / 9 C2**. **Owner update (19 Dec 2026):** economic and social enhancement family (`schemas/seeds/048_economic_social_enhancement.sql`, two keys) selected with metadata confirmed in [economic and social family proposal](metric-economic-social-family-proposal.md); all two formulas are implemented in `kokonut-metric`, and the manifest snapshot counts are **28 A / 85 B / 15 C1 / 9 C2**. Remaining 109 keys still need OD-03 metadata confirmation or disposition. This does not retire the Metrics domain.
+**Status:** source-inventory classification only; **no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics. **Owner update (16 Dec 2026):** flow metrics (`schemas/seeds/103_flow_metrics.sql`: `first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`) metadata confirmed in [flow family metadata](metric-flow-family-metadata.md) and implemented in the `kokonut-metric` registry/differential tests. **Owner update (18 Dec 2026):** bio-factory family (`schemas/seeds/044_bio_factory_operations.sql`, 6 keys) metadata and five minimal source-record scope confirmed in [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md); all five source records and all six `kokonut-metric` formulas are implemented, and the manifest snapshot counts are **28 A / 89 B / 15 C1 / 9 C2**. **Owner update (18 Dec 2026):** financial-resilience family (`schemas/seeds/036_financial_resilience_and_scaling.sql`, five arithmetic formula keys) selected with metadata confirmed in [financial resilience family proposal](metric-financial-resilience-family-proposal.md); all five formulas are implemented in `kokonut-metric` and `scaling_readiness_score` remains deferred pending metadata. **Owner update (19 Dec 2026):** model-validation family (`schemas/seeds/049_model_validation.sql`, two keys `forecast_mae` and `forecast_accuracy_pct`) selected with metadata confirmed in [model validation family proposal](metric-model-validation-family-proposal.md); all two formulas are implemented in `kokonut-metric`. **Owner update (19 Dec 2026):** open-source capitalist scaling family (`schemas/seeds/041_open_source_capitalist_scaling.sql`, eight keys) selected with metadata confirmed in [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md); all eight formulas are implemented in `kokonut-metric`, and the manifest snapshot counts are **28 A / 89 B / 15 C1 / 9 C2**. **Owner update (19 Dec 2026):** economic and social enhancement family (`schemas/seeds/048_economic_social_enhancement.sql`, two keys) selected with metadata confirmed in [economic and social family proposal](metric-economic-social-family-proposal.md); all two formulas are implemented in `kokonut-metric`, and the manifest snapshot counts are **28 A / 89 B / 15 C1 / 9 C2**. **Owner update (19 Dec 2026):** source-baseline reconciliation included four previously omitted `032_ebf_rubric.sql` keys (`ebf_carbon_sequestration_score`, `ebf_equity_community_score`, `ebf_implementation_quality_score`, `ebf_overall_score`), bringing the manifest to 141 unique keys / 158 rows and the snapshot counts to **28 A / 89 B / 15 C1 / 9 C2**. Remaining 113 keys still need OD-03 metadata confirmation or disposition. This does not retire the Metrics domain.
 
-**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `81f8096f956ecdf52b8e4fe62c55977ada5b807a2e8ce502ff597f11aeecd069`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
+**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `35f9f1212f50b7372ebad2ebd6a01e7677e04f4978576deb1223b82f5732d2d0`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
 
 ## 1. Classification rules
 
-Each of the 137 unique seeded metric keys is assigned exactly one class from the committed manifest:
+Each of the 141 unique seeded metric keys is assigned exactly one class from the committed manifest:
 
 | Class | Definition | Count | Legacy calculator keys |
 |---|---|---:|---:|
 | **A — implemented** | Manifest `icp_status` is `implemented`; existing ICP formula registry/tests cover the key. | 28 | 5 |
-| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 85 | 0 |
+| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 89 | 0 |
 | **C1 — source-record gaps (governance/validation fields missing)** | `not_ported`; description, formula, source tables, inclusion/exclusion rules, unit, data type and update frequency are present, but `version`, `active`, `validation_tests`, `owner`, `report_usage` and `deprecation_policy` are missing. | 15 | 15 |
 | **C2 — source-record gaps (description/rules/governance missing)** | `not_ported`; formula, source tables, unit, data type, update frequency and `validation_tests` are present, but `description`, `inclusion_rules`, `exclusion_rules`, `version`, `active`, `owner`, `report_usage` and `deprecation_policy` are missing. | 9 | 0 |
-| **Total** | | **137** | **20** |
+| **Total** | | **141** | **20** |
 
-**No key is currently classified “ready to port.”** All 109 `not_ported` keys lack explicit ICP formula metadata in the committed manifest (`icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` are `null`) and need owner-confirmed OD-03 metadata before a formula-family PR. Class B keys have the richest source record; classes C1/C2 need both source-record gap disposition and OD-03 metadata confirmation.
+**No key is currently classified “ready to port.”** All 113 `not_ported` keys lack explicit ICP formula metadata in the committed manifest (`icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` are `null`) and need owner-confirmed OD-03 metadata before a formula-family PR. Class B keys have the richest source record; classes C1/C2 need both source-record gap disposition and OD-03 metadata confirmation.
 
 ## 2. Manifest-wide field unknowns
 
-Across all 137 rows, the manifest retains these missing source fields (including missing fields on some implemented rows; nothing is inferred):
+Across all 141 rows, the manifest retains these missing source fields (including missing fields on some implemented rows; nothing is inferred):
 
 | Field | Rows with null/missing value |
 |---|---:|
@@ -55,7 +55,7 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | Seed source file | Keys | A | B | C1 | C2 |
 |---|---:|---:|---:|---:|---:|
 | `schemas/seeds/000_metric_definitions.sql` | 17 | 2 | 0 | 15 | 0 |
-| `schemas/seeds/032_ebf_rubric.sql` | 4 | 0 | 4 | 0 | 0 |
+| `schemas/seeds/032_ebf_rubric.sql` | 8 | 0 | 8 | 0 | 0 |
 | `schemas/seeds/035_holistic_wellbeing.sql` | 7 | 0 | 7 | 0 | 0 |
 | `schemas/seeds/036_financial_resilience_and_scaling.sql` | 6 | 5 | 1 | 0 | 0 |
 | `schemas/seeds/037_capital_efficiency_and_utility.sql` | 6 | 0 | 6 | 0 | 0 |
@@ -81,7 +81,7 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `schemas/seeds/092_if_efficiency_metrics.sql` | 9 | 0 | 0 | 0 | 9 |
 | `schemas/seeds/103_flow_metrics.sql` | 3 | 3 | 0 | 0 | 0 |
 
-## 5. Appendix — all 137 keys
+## 5. Appendix — all 141 keys
 
 ### Class A — implemented (28)
 
@@ -116,7 +116,7 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `training_improvement_pct` | `schemas/seeds/048_economic_social_enhancement.sql` | — |
 | `projected_roi_pct` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
 
-### Class B — source record present; owner metadata pending (85)
+### Class B — source record present; owner metadata pending (89)
 
 | Metric key | Source file | Legacy calculator |
 |---|---|---|
@@ -144,6 +144,10 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `discount_rate_pct` | `schemas/seeds/070_financial_enhancements.sql` | — |
 | `ebf_air_quality_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
 | `ebf_biodiversity_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
+| `ebf_carbon_sequestration_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
+| `ebf_equity_community_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
+| `ebf_implementation_quality_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
+| `ebf_overall_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
 | `ebf_soil_health_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
 | `ebf_water_management_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
 | `ecological_interaction_count` | `schemas/seeds/046_ecological_modeling.sql` | — |

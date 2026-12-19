@@ -59,11 +59,11 @@ source head:
 ### Needed before or during the tranche
 
 1. **Metrics scope (blocking for Metrics).** The
-   [metric formula manifest](metric-formula-manifest.md) records **137 unique
-   seeded metric keys**, **154 definition rows**, **20 calculator modules**,
+   [metric formula manifest](metric-formula-manifest.md) records **141 unique
+   seeded metric keys**, **158 definition rows**, **20 calculator modules**,
    **221 ad hoc helpers**, and only **3 ICP implemented formulas**
    (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`).
-   The owner must select full 137-key coverage or an owner-approved Adelphi
+   The owner must select full 141-key coverage or an owner-approved Adelphi
    subset, and confirm exact units, scale, rounding, periods, evidence,
    consent, and exclusions where source fields are `UNKNOWN`. No formula,
    unit, scale, round, consent, or threshold may be invented.

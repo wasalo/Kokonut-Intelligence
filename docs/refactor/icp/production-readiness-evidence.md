@@ -177,7 +177,7 @@ or agent review does not substitute for independent human review.
 - Canonical `kokonut-adelphi`; no Kisumu source-of-truth restoration; no
   invented formulas, units, scales, rounding, consent, thresholds, or public
   claims.
-- Metrics: full 137-key scope, [readiness classification](metric-readiness-classification.md),
+- Metrics: full 141-key scope, [readiness classification](metric-readiness-classification.md),
   owner-confirmed metadata, independent verify/reject/rework and public gate.
 - True cost: checked cents statement/controls, allocations/budgets/flows/
   reserves/reconciliation, no credit/payment/treasury execution.
