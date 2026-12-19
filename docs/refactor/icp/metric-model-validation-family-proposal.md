@@ -1,11 +1,11 @@
 # Model validation metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory and financial-resilience
-families.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**both formulas selected and metadata confirmed, no formula is implemented
+yet, and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions and confirmed
+decisions for the next focused OD-03 family after the implemented flow,
+bio-factory and financial-resilience families.
 
 Source references: `schemas/seeds/049_model_validation.sql`,
 `schemas/postgres/049_model_validation.sql`,
@@ -115,6 +115,27 @@ Seed-record facts:
    their minimal fields/bounds/authorization) or whether formula ports should
    start with caller-supplied aggregate values/counts only. No schema,
    bindings, storage layout, report or legacy deletion is proposed here.
+
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected both seeded keys (`forecast_mae` and
+  `forecast_accuracy_pct`) for implementation in a separate focused PR.
+- **`forecast_mae`:** add generic `MetricUnit::UnitOfMetric` matching the
+  legacy `unit_of_metric` unit; scale 4, half-even rounding; u64
+  `absolute_error_total_scaled` (sum of stored `absolute_error` in `10^-4`
+  metric units) and `sample_count` inputs; reject zero sample count and
+  overflow; caller supplies verified/published records with `actual_value`.
+- **`forecast_accuracy_pct`:** percent unit, scale 2, half-even rounding; u64
+  `percentage_error_total_scaled` (sum of stored `percentage_error` in `10^-4`
+  percent units, caller filtered to yield `metric_name` and verified/published
+  records with `percentage_error`) and `sample_count` inputs; reject zero
+  sample count, average error above 100% (accuracy outside `0..100`) and
+  overflow; caller excludes missing values.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new core source records or public service methods are added;
+  existing metric replay/conflict, independent human verification,
+  consent/public-summary, paging, cross-tenant isolation, publication and
+  retention gates apply unchanged. No other metric metadata is inferred.
 
 ## Non-claims
 

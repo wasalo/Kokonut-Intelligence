@@ -93,9 +93,12 @@ pending**. Blocking gap registers remain in each linked document.
   five-formula metadata confirmed 18 Dec 2026 in
   [financial resilience family proposal](metric-financial-resilience-family-proposal.md);
   all five financial-resilience formulas implemented 18 Dec 2026 and
-  `scaling_readiness_score` deferred pending metadata; other remaining
-  canonical keys stay pending; no formula port beyond the confirmed flow,
-  bio-factory and financial-resilience families is implemented yet.
+  `scaling_readiness_score` deferred pending metadata; model-validation family
+  selected and two-formula metadata confirmed 19 Dec 2026 in
+  [model validation family proposal](metric-model-validation-family-proposal.md),
+  implementation pending a separate focused PR; other remaining canonical keys
+  stay pending; no formula port beyond the confirmed flow, bio-factory and
+  financial-resilience families is implemented yet.
 - **Affected domain:** Metrics (with downstream analytics/reporting).
 - **Needed input per key:** canonical metric key, formula version, exact
   expression and source, source tables/records, source version, period
@@ -106,20 +109,21 @@ pending**. Blocking gap registers remain in each linked document.
 - **Current baseline:** owner selected Option A — full 137-key coverage; 16 keys
   are implemented, 121 remain `not_ported` (the six bio-factory keys, all five
   source records and all six formulas are implemented; all five
-  financial-resilience formula keys are implemented and `scaling_readiness_score`
-  is deferred pending metadata); unknowns remain `UNKNOWN` and no metadata may
-  be invented.
+  financial-resilience formula keys are implemented; `forecast_mae` and
+  `forecast_accuracy_pct` have owner-confirmed metadata pending implementation
+  and `scaling_readiness_score` is deferred pending metadata); unknowns remain
+  `UNKNOWN` and no metadata may be invented.
 - **References:** [metric retirement scope](metric-retirement-scope.md),
   [metric formula manifest](metric-formula-manifest.md),
   [metric readiness classification](metric-readiness-classification.md),
   [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md),
   [financial resilience family proposal](metric-financial-resilience-family-proposal.md)
   (owner-selected five formulas; `scaling_readiness_score` deferred),
-  [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
+  [model validation family proposal](metric-model-validation-family-proposal.md)
+  (owner-selected two formulas), [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
   [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
   [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
   [well-being family proposal](metric-wellbeing-family-proposal.md),
-  [model validation family proposal](metric-model-validation-family-proposal.md),
   [economic and social family proposal](metric-economic-social-family-proposal.md)
   (candidate proposals only; not owner-selected).
 
@@ -443,7 +447,7 @@ without an agent filling them:
 | Domain decisions | All ten domain documents remain evidence-collection / owner decision pending; no domain retired | 17 Dec 2026 | [domain-retirement-plan.md](domain-retirement-plan.md) |
 | OD-01 | Keep synthetic Adelphi fixtures only; real exports/checksums/mappings remain owner-gated/private | 17 Dec 2026 | [retirement README](retirement/README.md) |
 | OD-02 | Keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim | 17 Dec 2026 | [browser-acceptance-runbook.md](browser-acceptance-runbook.md) |
-| OD-03 | Flow-family metadata confirmed and implemented (`first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`); bio-factory family selected and metadata confirmed 18 Dec 2026 and all five source records plus all six formulas implemented; financial-resilience family selected and five formulas (`grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`) implemented 18 Dec 2026, `scaling_readiness_score` deferred, remaining 121 keys need metadata confirmation or disposition | 16-18 Dec 2026 | [flow family metadata](metric-flow-family-metadata.md), [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md), [financial resilience family proposal](metric-financial-resilience-family-proposal.md) |
+| OD-03 | Flow-family metadata confirmed and implemented (`first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`); bio-factory family selected and metadata confirmed 18 Dec 2026 and all five source records plus all six formulas implemented; financial-resilience family selected and five formulas (`grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`) implemented 18 Dec 2026, `scaling_readiness_score` deferred; model-validation family selected and metadata confirmed 19 Dec 2026 for `forecast_mae` and `forecast_accuracy_pct` with implementation pending, remaining 119 keys (including deferred `scaling_readiness_score`) need metadata confirmation or disposition | 16-19 Dec 2026 | [flow family metadata](metric-flow-family-metadata.md), [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md), [financial resilience family proposal](metric-financial-resilience-family-proposal.md), [model validation family proposal](metric-model-validation-family-proposal.md) |
 | OD-04 | Mapping docs only; legacy reports/exports/dashboards reference; no reporting parity, TTL/retention/legal-hold threshold, binary media or R2/object write | 17 Dec 2026 | [reporting/export/retention disposition](reporting-export-retention-disposition.md) |
 | OD-05 | Keep Green Paper canonical dictionary/order; reject legacy-only `material`/`health` for Forms import; no alias mapping | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_dictionary_parity.json` |
 | OD-06 | Roles mapped, draft-edit and selected fields implemented; field-collector use-gate kept Field Collector/import owner scope (Option 1, no core gate/predicate); other deferred extras remain unmodeled | 16-17 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), [farm use-gate disposition](farm-use-gate-proposal.md) |
