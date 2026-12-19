@@ -1,11 +1,11 @@
 # Open Source Capitalist scaling metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory, financial-resilience and
-model-validation families.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**all eight formulas selected and metadata confirmed, no formula is
+implemented yet, and the Metrics domain remains evidence-collection / owner
+decision pending.** This document records source facts, owner questions and
+confirmed decisions for the next focused OD-03 family after the implemented
+flow, bio-factory, financial-resilience and model-validation families.
 
 Source references: `schemas/seeds/041_open_source_capitalist_scaling.sql`,
 `schemas/seeds/041_pilot_open_source_capitalist_scaling.sql`,
@@ -273,10 +273,59 @@ Seed-record facts across the eight definitions:
    schema, bindings, storage layout, report or legacy deletion is proposed
    here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected all eight seeded keys for implementation in
+  a separate focused PR; no key is deferred.
+- **`farm_launch_cost_usd`:** add new `MetricUnit::Usd` matching the legacy
+  unit `USD`; scale 2, pass-through of u64 `total_launch_cost_cents`;
+  require non-negative input and reject output overflow.
+- **`cost_per_planned_farm_usd`:** add new `MetricUnit::UsdPerFarm`
+  matching `USD/farm`; scale 2, half-even rounding; u64
+  `total_launch_cost_cents` and `planned_farm_count` inputs; reject zero
+  planned farm count and overflow.
+- **`projected_roi_pct`:** existing `percent` unit, scale 4, half-even
+  rounding; signed i64 `projected_annual_noi_cents` and u64
+  `total_launch_cost_cents` inputs; reject zero total launch cost and
+  overflow; negative annual NOI and negative ROI are permitted with symmetric
+  half-even rounding and no seed numeric bound.
+- **`cost_per_beneficiary_usd`:** add new `MetricUnit::UsdPerBeneficiary`
+  matching `USD/beneficiary`; scale 2, half-even rounding; u64
+  `total_launch_cost_cents` and `expected_beneficiary_count` inputs; reject
+  zero beneficiary count and overflow.
+- **`cost_per_hectare_restored_usd`:** add new
+  `MetricUnit::UsdPerHectare` matching `USD/hectare`; scale 2, half-even
+  rounding; u64 `total_launch_cost_cents` and
+  `planned_hectares_scaled` (exact `10^-4` hectares) inputs; reject zero
+  planned hectares and overflow.
+- **`downside_runway_months`:** existing `months` unit, scale 4,
+  pass-through of u64 `downside_runway_months_scaled` in exact `10^-4`
+  months; reject output overflow.
+- **`adoption_barrier_resolution_pct`:** existing `percent` unit, scale 2,
+  half-even rounding; u64 `resolved_barrier_count`,
+  `mitigating_barrier_count` and `total_barrier_count` inputs; reject zero
+  total barriers, resolved plus mitigating greater than total, and overflow;
+  result range `0-100`; only `resolved` and `mitigating` enter the
+  numerator (not `accepted`, `open` or `blocked`).
+- **`open_source_artifact_reuse_count`:** existing `count` unit, scale 0,
+  pass-through of u64 `reuse_count`; reject output overflow.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports are added; seed inclusion/exclusion/source-table/
+  period/evidence rules and validation notes (`assumptions documented`,
+  `scenario limitation present`, `stress_type present`,
+  `barrier category present`, `aggregate beneficiary count`, artifact path/public URL and
+  published state) remain source-assembly eligibility checks rather than
+  kernel inputs; existing metric replay/conflict, independent human
+  verification, self-verification denial, consent/public-summary publication,
+  paging, cross-tenant isolation and retention gates apply unchanged. No
+  legacy code, data or reports are deleted, and the Metrics domain is not
+  retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred.
