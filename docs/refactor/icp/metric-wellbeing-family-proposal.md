@@ -1,0 +1,138 @@
+# Holistic well-being and cultural capital metric family scope proposal (OD-03)
+
+**Status:** documentation-only candidate proposal; **no owner selection or
+metadata confirmation is recorded, no formula is implemented, and the Metrics
+domain remains evidence-collection / owner decision pending.** This document
+records source facts and owner questions for a possible next focused OD-03
+family after the implemented flow, bio-factory and financial-resilience
+families.
+
+Source references: `schemas/seeds/035_holistic_wellbeing.sql`,
+`schemas/postgres/034_holistic_wellbeing.sql`,
+`services/agents/wellbeing_agent.py`,
+`tests/test_holistic_wellbeing.py`,
+`dashboards/metabase/sql/26_holistic_wellbeing.sql`,
+`dashboards/metabase/sql/27_participatory_governance.sql`,
+`docs/refactor/icp/metric-formula-manifest.json`,
+`docs/refactor/icp/metric-readiness-classification.md`,
+`docs/refactor/icp/metric-retirement-scope.md`.
+
+## Candidate source family
+
+The candidate is the seven seeded metrics in
+`schemas/seeds/035_holistic_wellbeing.sql`. All seven are manifest class B
+(source record present; owner metadata pending), `not_ported`, and have no
+legacy `services/metrics/calculators` module in the manifest.
+
+| Metric key | Seed formula/expression | Seed unit | Seed validation tests | Seed source tables | Seed frequency |
+|---|---|---|---|---|---|
+| `operator_capability_score` | `Reviewed training, feedback, and practice records normalized to 0-10` | score_0_10 | `0 <= value <= 10`, `source records reviewed` | `wellbeing_metric_observation`, `stakeholder_feedback`, `stakeholder_outcome`, `farm_practice_event` | quarterly |
+| `local_language_reporting_coverage` | `local_language_summaries_delivered / expected_operator_summaries * 100` | percentage | `0 <= value <= 100`, `language recorded` | `wellbeing_metric_observation`, `report_snapshot`, `stakeholder_feedback` | monthly |
+| `community_trust_signal` | `Privacy-safe stakeholder feedback balance and review coverage normalized to 0-10` | score_0_10 | `0 <= value <= 10`, `privacy-safe aggregation` | `stakeholder_feedback`, `stakeholder_feedback_review`, `wellbeing_metric_observation` | quarterly |
+| `worker_safety_signal` | `Safety observations and unresolved harm counts normalized to 0-10` | score_0_10 | `0 <= value <= 10`, `harms reviewed before public use` | `stakeholder_feedback`, `participatory_action_record`, `wellbeing_metric_observation` | quarterly |
+| `training_access_hours` | `SUM(training_hours)` | hours | `value >= 0`, `source lineage present` | `labor_event`, `guild_contribution`, `wellbeing_metric_observation` | monthly |
+| `benefit_distribution_transparency` | `Published benefit allocation evidence normalized to 0-10` | score_0_10 | `0 <= value <= 10`, `public summary present` | `value_flow_event`, `governance_event`, `participatory_action_record`, `wellbeing_metric_observation` | quarterly |
+| `cultural_capital_activity_count` | `COUNT(cultural_context_record) WHERE status = published` | count | `value >= 0`, `public records consented` | `cultural_context_record` | quarterly |
+
+Seed-record facts across the seven definitions:
+
+- All seven seed `version = 1`, `active = TRUE`, owner `Impact Guild`
+  except `benefit_distribution_transparency` (`Finance Guild`), data types
+  `numeric`/`count`/`percentage`, and deprecation policy "Supersede through
+  metric_version before changing public interpretation."
+- Seed inclusion/exclusion rules:
+  - `operator_capability_score`: reviewed or published aggregate records only;
+    exclude raw private feedback from public reporting;
+  - `local_language_reporting_coverage`: report delivery records and
+    consent-safe feedback only; exclude private raw feedback text;
+  - `community_trust_signal`: aggregate consent-safe feedback and review
+    counts; exclude raw private feedback and household-level observations;
+  - `worker_safety_signal`: reviewed safety and harm signals only; exclude
+    unreviewed allegations from public claims;
+  - `training_access_hours`: governed training or contribution records;
+    exclude informal estimates without source notes;
+  - `benefit_distribution_transparency`: published public-goods, value-flow
+    and governance records; exclude private household-level distribution notes;
+  - `cultural_capital_activity_count`: published consented public summaries
+    only; exclude private cultural knowledge and non-consented stories.
+- No per-formula ICP formula version, unit scale, rounding mode,
+  zero-denominator behavior, period semantics, evidence/consent/verification/
+  publication/retention rules are recorded in the seed; those remain owner
+  inputs.
+
+## Legacy source/schema facts
+
+- `schemas/postgres/034_holistic_wellbeing.sql` defines:
+  - `cultural_context_record` with `practice_type`, `stakeholder_group`,
+    `language`, `public_summary`, `consent_given`, `consent_scope`,
+    `is_public`, evidence hashes/URLs, evidence maturity and status
+    `draft/submitted/verified/published/rejected`; the public-opt-in constraint
+    requires `is_public = FALSE` or consent_given with `consent_scope` in
+    `public_summary/public_quote/public_full`, published status and a non-empty
+    public summary; public view `v_public_cultural_context_summary` also
+    requires a verified/published `farm_registry_record`;
+  - `wellbeing_metric_observation` with free-text `metric_key`,
+    observation date, stakeholder group/language, `score_value NUMERIC(12,4)`,
+    `count_value INTEGER`, optional `text_value`, `source_tables`,
+    `source_record_ids`, evidence maturity and status vocabulary;
+    `v_public_wellbeing_metric_summary` requires published status,
+    `evidence_maturity >= 3` and a verified/published `farm_registry_record`;
+  - `participatory_action_record` with feedback/metric-proposal/report
+    references, `action_type`, `action_date`, `decision_status` vocabulary
+    and status; `v_public_participatory_governance_summary` requires published
+    status, non-empty public summary and a verified/published
+    `farm_registry_record`.
+- `services/agents/wellbeing_agent.py` reads the three public views for
+  synthesis and language coverage counts; it does not define or compute these
+  seven metric formulas. `tests/test_holistic_wellbeing.py` asserts schema,
+  seed, public-view/consent gates, agent privacy behavior and report
+  registration; it does not assert formula value cases for these seven metrics.
+- The Metabase dashboards select public-safe stored fields/metric observations;
+  they do not define these metric formulas.
+
+## Candidate scope questions (owner confirmation required)
+
+1. **Family scope and order:** implement all seven keys as one focused family,
+   or split out/defer the four qualitative normalized scores
+   (`operator_capability_score`, `community_trust_signal`,
+   `worker_safety_signal`, `benefit_distribution_transparency`), whose seed
+   expressions are normalization narratives rather than exact arithmetic
+   formulas, and/or `training_access_hours` depending on source-field mapping?
+2. **Exact formulas, versions and normalization:** confirm canonical
+   expressions, versions and inputs for each key; for normalized scores,
+   confirm exact sub-scores/weights/caps/defaults (none is inferred from the
+   seed), and for `training_access_hours`, `local_language_reporting_coverage`
+   and `cultural_capital_activity_count`, confirm exact counted/summed inputs
+   and source fields.
+3. **Unit, scale and rounding:** confirm each percentage/score/hours/count
+   scale and rounding mode, input representation, and validation bounds for
+   all seven keys.
+4. **Zero and edge behavior:** confirm handling for zero denominators
+   (`expected_operator_summaries`), missing/private/consented data,
+   unreviewed or draft records, negative values and overflow; state explicitly
+   whether zero denominators reject as `InvalidInput` or return null.
+5. **Period, source and inclusion semantics:** confirm period start/end,
+   aggregation, verified/published/consented status filters, reviewed aggregate
+   evidence, language/stakeholder scope, public-summary and farm-registry gates,
+   and whether privacy-safe aggregation can produce a public metric from
+   private feedback without exposing raw text. No threshold is inferred.
+6. **Evidence, privacy and gates:** confirm evidence/provenance, consent,
+   public-summary eligibility, independent verification, reject/rework,
+   replay/conflict, paging, cross-tenant isolation, publication and retention
+   for each key; existing metric kernel gates are not assumed to define
+   per-key metadata. Raw private feedback/cultural knowledge must remain
+   excluded from public claims.
+7. **Source-record scope:** none of the seven has an ICP source record today;
+   confirm whether bounded core source records are needed for inputs (and, if
+   so, their minimal fields/bounds/authorization/privacy model) or whether
+   formula ports should start with caller-supplied reviewed aggregates only.
+   No schema, bindings, storage layout, report or legacy deletion is proposed
+   here.
+
+## Non-claims
+
+- This proposal does not select the family, confirm metadata, implement code,
+  schema, formulas, Candid/bindings, import, public report, retention policy,
+  legacy deletion or domain retirement.
+- No formula, normalization rule, unit scale, rounding, confidence/
+  verification threshold, consent, period or threshold is inferred.

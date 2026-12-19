@@ -12,8 +12,9 @@ all five formulas are implemented and `scaling_readiness_score` is deferred
 pending metadata. Documentation-only candidate next-family proposals (not
 selected) are prepared in
 [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
-[demand analysis family proposal](metric-demand-analysis-family-proposal.md)
-and [IF efficiency family proposal](metric-if-efficiency-family-proposal.md).
+[demand analysis family proposal](metric-demand-analysis-family-proposal.md),
+[IF efficiency family proposal](metric-if-efficiency-family-proposal.md)
+and [well-being family proposal](metric-wellbeing-family-proposal.md).
 This document records the scope and inventory; it does not invent unknown
 fields or mark the Metrics domain retired.
 
