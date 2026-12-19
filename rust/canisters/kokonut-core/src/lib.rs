@@ -50,14 +50,18 @@ use kokonut_metric::{compute as compute_metric_kernel, formula_spec, Computation
 pub use kokonut_metric::{
     AdoptionBarrierResolutionPctInput, BioBatchYieldInput, BioDistributionRecipientCountInput,
     BioInputProvenanceRateInput, BioLacInputShareInput, BioQualityTestPassRateInput,
-    BioRecipeReuseCountInput, CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput,
-    CostPerPlannedFarmUsdInput, DownsideRunwayMonthsInput, FarmLaunchCostUsdInput,
+    BioRecipeReuseCountInput, CapitalEfficiencyUsdPerOutputInput, CapitalLeverageRatioInput,
+    CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput,
+    DownsideRunwayMonthsInput, EmergencyResponseTimeDaysInput, FarmLaunchCostUsdInput,
     FirstTimeThroughYieldInput, ForecastAccuracyPctInput, ForecastMaeInput, FormulaId,
-    GovernedLeadTimeInput, GrantDependencyPctInput, LossRateInput, MetricDefinition, MetricInput,
-    MetricInputPayload, MetricUnit, OpenSourceArtifactReuseCountInput, ProjectedRoiPctInput,
-    PublicGoodsAllocationPctInput, ReinvestmentRatePctInput, RevenuePerAcreUsdInput,
-    ReworkRateInput, RiskMitigationCoveragePctInput, SourceRecordRef,
-    SustainabilityRunwayMonthsInput, TrainingImprovementPctInput,
+    GovernanceDecisionLatencyDaysInput, GovernedLeadTimeInput, GrantDependencyPctInput,
+    GrantFundingRateInput, LossRateInput, MetricDefinition, MetricInput, MetricInputPayload,
+    MetricUnit, NeedsResolutionRateInput, NetworkSpeciesDiversityInput,
+    ObjectiveCompletionPctInput, OpenSourceArtifactReuseCountInput, PracticePaybackMonthsInput,
+    ProjectedRoiPctInput, PublicGoodsAllocationPctInput, RegenerativeCostSavingsPctInput,
+    ReinvestmentRatePctInput, RevenuePerAcreUsdInput, ReworkRateInput,
+    RiskMitigationCoveragePctInput, SourceRecordRef, SustainabilityRunwayMonthsInput,
+    TrainingImprovementPctInput,
 };
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to

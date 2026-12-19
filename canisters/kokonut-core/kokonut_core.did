@@ -561,7 +561,7 @@ type StorageState = record {
 
 type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
-  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre
+  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -571,7 +571,10 @@ type FormulaId = variant {
   ForecastAccuracyPct; FarmLaunchCostUsd; CostPerPlannedFarmUsd; ProjectedRoiPct;
   CostPerBeneficiaryUsd; CostPerHectareRestoredUsd; DownsideRunwayMonths;
   AdoptionBarrierResolutionPct; OpenSourceArtifactReuseCount; TrainingImprovementPct;
-  RevenuePerAcreUsd
+  RevenuePerAcreUsd; CapitalEfficiencyUsdPerOutput; RegenerativeCostSavingsPct;
+  PracticePaybackMonths; GovernanceDecisionLatencyDays; CapitalLeverageRatio;
+  ObjectiveCompletionPct; NeedsResolutionRate; GrantFundingRate; NetworkSpeciesDiversity;
+  EmergencyResponseTimeDays
 };
 
 type MetricDefinition = record {
@@ -725,6 +728,56 @@ type RevenuePerAcreUsdInput = record {
   total_area_hectares_scaled : nat64;
 };
 
+type CapitalEfficiencyUsdPerOutputInput = record {
+  gross_output_value_cents : nat64;
+  capital_deployed_cents : nat64;
+};
+
+type RegenerativeCostSavingsPctInput = record {
+  baseline_cost_cents : nat64;
+  observed_cost_cents : nat64;
+};
+
+type PracticePaybackMonthsInput = record {
+  implementation_cost_cents : nat64;
+  monthly_savings_or_incremental_value_cents : nat64;
+};
+
+type GovernanceDecisionLatencyDaysInput = record {
+  decision_count : nat64;
+  total_elapsed_seconds : nat64;
+};
+
+type CapitalLeverageRatioInput = record {
+  gross_output_value_cents : nat64;
+  public_goods_value_cents : nat64;
+  capital_deployed_cents : nat64;
+};
+
+type ObjectiveCompletionPctInput = record {
+  progress_pct_total_hundredths : nat64;
+  objective_count : nat64;
+};
+
+type NeedsResolutionRateInput = record {
+  resolved_need_count : nat64;
+  total_need_count : nat64;
+};
+
+type GrantFundingRateInput = record {
+  funded_application_count : nat64;
+  total_application_count : nat64;
+};
+
+type NetworkSpeciesDiversityInput = record {
+  distinct_species_count : nat64;
+};
+
+type EmergencyResponseTimeDaysInput = record {
+  total_response_days : nat64;
+  resolved_incident_count : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -754,6 +807,16 @@ type MetricInputPayload = variant {
   OpenSourceArtifactReuse : OpenSourceArtifactReuseCountInput;
   TrainingImprovement : TrainingImprovementPctInput;
   RevenuePerAcre : RevenuePerAcreUsdInput;
+  CapitalEfficiency : CapitalEfficiencyUsdPerOutputInput;
+  RegenerativeCostSavings : RegenerativeCostSavingsPctInput;
+  PracticePayback : PracticePaybackMonthsInput;
+  GovernanceDecisionLatency : GovernanceDecisionLatencyDaysInput;
+  CapitalLeverage : CapitalLeverageRatioInput;
+  ObjectiveCompletion : ObjectiveCompletionPctInput;
+  NeedsResolution : NeedsResolutionRateInput;
+  GrantFunding : GrantFundingRateInput;
+  NetworkSpeciesDiversity : NetworkSpeciesDiversityInput;
+  EmergencyResponseTime : EmergencyResponseTimeDaysInput;
 };
 
 type MetricInput = record {

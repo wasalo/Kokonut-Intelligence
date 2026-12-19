@@ -496,6 +496,10 @@ export interface BudgetInput {
   'period_end_ns' : bigint,
   'reason' : string,
 }
+export interface CapitalEfficiencyUsdPerOutputInput {
+  'capital_deployed_cents' : bigint,
+  'gross_output_value_cents' : bigint,
+}
 export interface CapitalFlow {
   'to' : string,
   'location_id' : [] | [string],
@@ -527,6 +531,11 @@ export type CapitalFlowType = { 'Regeneration' : null } |
   { 'Investment' : null } |
   { 'Depletion' : null } |
   { 'Transfer' : null };
+export interface CapitalLeverageRatioInput {
+  'capital_deployed_cents' : bigint,
+  'public_goods_value_cents' : bigint,
+  'gross_output_value_cents' : bigint,
+}
 export interface Certificate {
   'evidence_refs' : Array<string>,
   'issuing_body' : string,
@@ -613,6 +622,10 @@ export type DelegationStatus = { 'Active' : null } |
   { 'Revoked' : null };
 export interface DownsideRunwayMonthsInput {
   'downside_runway_months_scaled' : bigint,
+}
+export interface EmergencyResponseTimeDaysInput {
+  'resolved_incident_count' : bigint,
+  'total_response_days' : bigint,
 }
 /**
  * Client-side encrypted evidence. The canister stores ciphertext only. The
@@ -750,16 +763,21 @@ export interface ForecastMaeInput {
   'sample_count' : bigint,
   'absolute_error_total_scaled' : bigint,
 }
-export type FormulaId = { 'ForecastAccuracyPct' : null } |
+export type FormulaId = { 'EmergencyResponseTimeDays' : null } |
+  { 'CapitalEfficiencyUsdPerOutput' : null } |
+  { 'ForecastAccuracyPct' : null } |
   { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
   { 'LossRatePct' : null } |
+  { 'PracticePaybackMonths' : null } |
   { 'FarmLaunchCostUsd' : null } |
   { 'ProjectedRoiPct' : null } |
   { 'BioInputProvenanceRatePct' : null } |
   { 'DownsideRunwayMonths' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'BioQualityTestPassRatePct' : null } |
+  { 'CapitalLeverageRatio' : null } |
+  { 'ObjectiveCompletionPct' : null } |
   { 'ForecastMae' : null } |
   { 'GrantDependencyPct' : null } |
   { 'SustainabilityRunwayMonths' : null } |
@@ -772,11 +790,16 @@ export type FormulaId = { 'ForecastAccuracyPct' : null } |
   { 'RevenuePerAcreUsd' : null } |
   { 'CostPerBeneficiaryUsd' : null } |
   { 'CostPerHectareRestoredUsd' : null } |
+  { 'GrantFundingRate' : null } |
+  { 'GovernanceDecisionLatencyDays' : null } |
   { 'TrainingImprovementPct' : null } |
+  { 'RegenerativeCostSavingsPct' : null } |
   { 'PublicGoodsAllocationPct' : null } |
   { 'AdoptionBarrierResolutionPct' : null } |
   { 'GovernedLeadTimeDays' : null } |
   { 'SoilCarbonDelta' : null } |
+  { 'NeedsResolutionRate' : null } |
+  { 'NetworkSpeciesDiversity' : null } |
   { 'BioBatchYieldPct' : null };
 export interface GeoContainment {
   'x' : bigint,
@@ -858,6 +881,10 @@ export type GovernanceCircleStatus = { 'Active' : null } |
   { 'Rejected' : null } |
   { 'Retired' : null } |
   { 'Submitted' : null };
+export interface GovernanceDecisionLatencyDaysInput {
+  'total_elapsed_seconds' : bigint,
+  'decision_count' : bigint,
+}
 export interface GovernanceDecisionPage {
   'scanned' : number,
   'next_after_decision_key' : [] | [string],
@@ -964,6 +991,10 @@ export interface GovernedLeadTimeInput {
 export interface GrantDependencyPctInput {
   'grants_received' : bigint,
   'total_inflows' : bigint,
+}
+export interface GrantFundingRateInput {
+  'total_application_count' : bigint,
+  'funded_application_count' : bigint,
 }
 export interface Harvest {
   'location_id' : string,
@@ -1277,10 +1308,13 @@ export type MetricInputPayload = {
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
+  { 'PracticePayback' : PracticePaybackMonthsInput } |
   { 'AdoptionBarrierResolution' : AdoptionBarrierResolutionPctInput } |
   { 'ReinvestmentRate' : ReinvestmentRatePctInput } |
   { 'BioLacInputShare' : BioLacInputShareInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
+  { 'EmergencyResponseTime' : EmergencyResponseTimeDaysInput } |
+  { 'RegenerativeCostSavings' : RegenerativeCostSavingsPctInput } |
   { 'CostPerBeneficiary' : CostPerBeneficiaryUsdInput } |
   { 'BioDistributionRecipientCount' : BioDistributionRecipientCountInput } |
   { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
@@ -1291,14 +1325,21 @@ export type MetricInputPayload = {
   { 'FarmLaunchCost' : FarmLaunchCostUsdInput } |
   { 'TrainingImprovement' : TrainingImprovementPctInput } |
   { 'ForecastMae' : ForecastMaeInput } |
+  { 'CapitalLeverage' : CapitalLeverageRatioInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
+  { 'NeedsResolution' : NeedsResolutionRateInput } |
+  { 'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput } |
+  { 'GovernanceDecisionLatency' : GovernanceDecisionLatencyDaysInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'CostPerHectareRestored' : CostPerHectareRestoredUsdInput } |
+  { 'GrantFunding' : GrantFundingRateInput } |
   { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
+  { 'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput } |
+  { 'ObjectiveCompletion' : ObjectiveCompletionPctInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
   { 'DownsideRunway' : DownsideRunwayMonthsInput };
 export type MetricUnit = { 'Usd' : null } |
@@ -1308,6 +1349,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'Days' : null } |
   { 'UsdPerHectare' : null } |
   { 'Percent' : null } |
+  { 'Ratio' : null } |
   { 'TonnesPerHectare' : null } |
   { 'Count' : null } |
   { 'UsdPerBeneficiary' : null } |
@@ -1342,6 +1384,13 @@ export interface MetricValuePage {
 export type MetricValueStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Verified' : null };
+export interface NeedsResolutionRateInput {
+  'resolved_need_count' : bigint,
+  'total_need_count' : bigint,
+}
+export interface NetworkSpeciesDiversityInput {
+  'distinct_species_count' : bigint,
+}
 export type ObjectionStatus = { 'Open' : null } |
   { 'Withdrawn' : null } |
   { 'Rejected' : null } |
@@ -1352,6 +1401,10 @@ export type ObjectionType = { 'Clarity' : null } |
   { 'Other' : null } |
   { 'Material' : null } |
   { 'Consent' : null };
+export interface ObjectiveCompletionPctInput {
+  'progress_pct_total_hundredths' : bigint,
+  'objective_count' : bigint,
+}
 export interface Observation {
   'id' : string,
   'location_id' : string,
@@ -1446,6 +1499,10 @@ export type OutboxStatus = { 'Delivered' : null } |
   { 'Leased' : null } |
   { 'Discarded' : null } |
   { 'Pending' : null };
+export interface PracticePaybackMonthsInput {
+  'monthly_savings_or_incremental_value_cents' : bigint,
+  'implementation_cost_cents' : bigint,
+}
 export interface Profile {
   'created_at_ns' : bigint,
   'principal_id' : Principal,
@@ -1616,6 +1673,10 @@ export interface RecoveryPolicy {
 export type RecusalStatus = { 'Recused' : null } |
   { 'Declared' : null } |
   { 'Clear' : null };
+export interface RegenerativeCostSavingsPctInput {
+  'observed_cost_cents' : bigint,
+  'baseline_cost_cents' : bigint,
+}
 export interface ReinvestmentRatePctInput {
   'reinvestment_value' : bigint,
   'eligible_value_flowed' : bigint,
