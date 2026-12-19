@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#322)
+## 1. Exact-commit evidence ledger (#249–#326)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -87,6 +87,10 @@ substituted for reviewed-head evidence.
 | #320 | Financial resilience metric family proposal (OD-03) | `df371f65489ea3335f3440c040d47250e3b8028b` | `43a76ddb45736ef3ce268bc75ce6ea102c8bfa62` | `50398992548` | `50398992662` | `50398992534` |
 | #321 | Financial resilience metric scope (OD-03) | `ab2138cb587b413214395767ba1e5312bce73671` | `b831494c68c4e5eafdf179e2a12a12000cb183d4` | `50403885898` | `50403885911` | `50403885894` |
 | #322 | Financial resilience metric family (OD-03) | `527295504e08ee44bc6a8e71af3d020dec373019` | `5efdd38e332efbfe59d2edbeee3cb9e9f472e46b` | `50412449186` | `50412449277` | `50412449827` |
+| #323 | Ledger refresh through #322 | `1f2f8617adb94fdb2fa8828bbf8e14e3905b4d48` | `ea105b7daf43591ac48f07c30937bbf6dde60e04` | `50419095272` | `50419095227` | `50419095441` |
+| #324 | Capital efficiency metric family proposal (OD-03) | `9f3aed198e7a7cfe5a80d0c8f21652fb41aaaa06` | `e48929fc2f66c1c6dbaeb1ff1eac5f8adbb79fe1` | `50421399184` | `50421399146` | `50421399142` |
+| #325 | Demand analysis metric family proposal (OD-03) | `098c9fad1f90ac085f23660b4151b07464f5f9eb` | `6b0e312ce93ea6b385133ba02aa14d6b8714af4d` | `50423686101` | `50423686071` | `50423686050` |
+| #326 | IF efficiency metric family proposal (OD-03) | `7d5915fbc10d47877ff96794f1cc6a511bad8d66` | `1489b44548413c8c7c8ef07a707b6126de32a634` | `50425944427` | `50425944408` | `50425944581` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -160,7 +164,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#322)
+### Owner-decision implementation tranche (#281–#326)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -204,6 +208,10 @@ Remaining owner inputs and decisions are consolidated in the
 | #320 | Financial resilience metric family proposal | OD-03 documentation-only candidate proposal for the six `036_financial_resilience_and_scaling.sql` metrics with source facts and owner questions; no selection, formula port or metadata invention |
 | #321 | Financial resilience metric scope | OD-03 owner-selected five formulas with metadata confirmed (percent scale 2 half-even ratios with zero-denominator and above-total rejection; months scale 4 half-even runway with u64 cents and zero-burn/overflow rejection; formula-only caller-supplied aggregates; existing metric gates unchanged); `scaling_readiness_score` deferred; docs-only |
 | #322 | Financial resilience metric family | OD-03 five owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::Months`, canonical JSON/digests, Candid/meta/TS bindings, 49-case differential fixture, financial-resilience PocketIC test; 16 implemented manifest keys (16 A / 97 B / 15 C1 / 9 C2), 121 not_ported; 218 core methods unchanged; manifest-equivalent wasm 3638.4 KiB (457.6 KiB headroom); no domain retired or legacy deleted |
+| #323 | Ledger refresh through #322 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #319–#322; no evidence repointed |
+| #324 | Capital efficiency metric family proposal | OD-03 documentation-only candidate proposal for the six `037_capital_efficiency_and_utility.sql` metrics with source facts and owner questions; no selection, formula port or metadata invention |
+| #325 | Demand analysis metric family proposal | OD-03 documentation-only candidate proposal for the seven `069_demand_analysis.sql` metrics with source facts and owner questions; no selection, formula port or metadata invention |
+| #326 | IF efficiency metric family proposal | OD-03 documentation-only candidate proposal for the nine class C2 `092_if_efficiency_metrics.sql` metrics recording missing C2 source-record fields, schema/helper facts and owner questions; no selection, C2 closure, formula port or metadata invention |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
