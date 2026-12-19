@@ -322,10 +322,77 @@ Seed-record facts across the eight definitions:
   legacy code, data or reports are deleted, and the Metrics domain is not
   retired.
 
+## Formula implementation (19 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Usd` (`USD`),
+  `MetricUnit::UsdPerFarm` (`USD/farm`),
+  `MetricUnit::UsdPerBeneficiary` (`USD/beneficiary`),
+  `MetricUnit::UsdPerHectare` (`USD/hectare`) and eight v1
+  `FormulaId`/`FORMULA_SPECS` entries: `FarmLaunchCostUsd`
+  (`farm_launch_cost_usd`, USD scale 2), `CostPerPlannedFarmUsd`
+  (`cost_per_planned_farm_usd`, USD/farm scale 2 half-even),
+  `ProjectedRoiPct` (`projected_roi_pct`, percent scale 4 half-even signed),
+  `CostPerBeneficiaryUsd` (`cost_per_beneficiary_usd`, USD/beneficiary
+  scale 2 half-even), `CostPerHectareRestoredUsd`
+  (`cost_per_hectare_restored_usd`, USD/hectare scale 2 half-even),
+  `DownsideRunwayMonths` (`downside_runway_months`, months scale 4),
+  `AdoptionBarrierResolutionPct` (`adoption_barrier_resolution_pct`, percent
+  scale 2 half-even) and `OpenSourceArtifactReuseCount`
+  (`open_source_artifact_reuse_count`, count scale 0).
+- `MetricInputPayload` adds `FarmLaunchCost(FarmLaunchCostUsdInput {
+  total_launch_cost_cents })`, `CostPerPlannedFarm(CostPerPlannedFarmUsdInput {
+  total_launch_cost_cents, planned_farm_count })`,
+  `ProjectedRoi(ProjectedRoiPctInput { projected_annual_noi_cents,
+  total_launch_cost_cents })`,
+  `CostPerBeneficiary(CostPerBeneficiaryUsdInput { total_launch_cost_cents,
+  expected_beneficiary_count })`,
+  `CostPerHectareRestored(CostPerHectareRestoredUsdInput {
+  total_launch_cost_cents, planned_hectares_scaled })`,
+  `DownsideRunway(DownsideRunwayMonthsInput { downside_runway_months_scaled })`,
+  `AdoptionBarrierResolution(AdoptionBarrierResolutionPctInput {
+  resolved_barrier_count, mitigating_barrier_count, total_barrier_count })`
+  and `OpenSourceArtifactReuse(OpenSourceArtifactReuseCountInput {
+  reuse_count })`; canonical JSON input keys and SHA-256 input digests,
+  zero-denominator/above-total/overflow rejection, signed ROI symmetric
+  half-even rounding and bounds reuse shared metric helpers. No new public
+  service method is added (218 core methods unchanged).
+- Candid (`kokonut_core.did`, `kokonut_core.meta.did`), generated TypeScript
+  bindings and `icp-client` type exports are synced.
+- Python-reference differential fixture grows to 82 cases (25 open-source
+  capitalist scaling cases covering all eight formulas, half-even down/up,
+  repeating values, negative ROI and unit/scale cases);
+  `cargo test --locked -p kokonut-metric` passes 19 unit + 1 differential test
+  and `python3 -m pytest tests/test_icp_metric_fixtures.py -q` passes.
+- Core PocketIC test
+  `open_source_capitalist_scaling_metrics_match_confirmed_metadata_and_public_gates`
+  covers all eight formulas, USD/farm/beneficiary/hectare and
+  percent/months/count units and scales, replay/conflict, zero-denominator and
+  barrier-bound rejection, self-verification denial, independent human
+  verification, public verified+consent+summary gate and upgrade persistence
+  (`list_metric_values` returns eight values).
+- Budget: manifest-equivalent `kokonut_core` Wasm is **3704.9 KiB**
+  (3,793,859 bytes; **391.1 KiB** headroom under the unchanged 4096 KiB
+  budget), SHA-256
+  `59ca0f765d9109c6e6b8117bdde7f064a67fffa55c78b3618dac9a6172cf7585`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (19 unit + 1 differential), Python
+  `tests/test_icp_metric_fixtures.py`, `tests/test_icp_contract.py`,
+  `tests/test_icp_retirement_evidence.py` and
+  `tests/test_icp_candidate_check_mapping.py` (27 passed), frontend
+  `npm run typecheck` and `npm test` (247 passed),
+  `python3 scripts/check_icp_retirement_evidence.py --require-all`,
+  `python3 scripts/icp_retirement_fixtures.py --check`,
+  `python3 scripts/icp_candid_metadata.py --check`,
+  `python3 scripts/generate_icp_metric_fixtures.py --check`,
+  `git diff --check`, `scripts/check-tracked-secrets.sh`, and the
+  `./scripts/ci-icp-pocket-ic.sh` contract/Wasm artifact checks with all eight
+  manifest/contract artifacts valid and **218 core service methods**; the
+  targeted PocketIC test above passes.
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred.

@@ -35,6 +35,11 @@ export interface AdapterRecord {
   'source_record' : string,
   'idempotency_key' : string,
 }
+export interface AdoptionBarrierResolutionPctInput {
+  'total_barrier_count' : bigint,
+  'mitigating_barrier_count' : bigint,
+  'resolved_barrier_count' : bigint,
+}
 export interface AgentAction {
   'actor' : Principal,
   'task_id' : string,
@@ -578,6 +583,18 @@ export type CostCategory = { 'Pollution' : null } |
   { 'Other' : null } |
   { 'Intergenerational' : null } |
   { 'Environmental' : null };
+export interface CostPerBeneficiaryUsdInput {
+  'total_launch_cost_cents' : bigint,
+  'expected_beneficiary_count' : bigint,
+}
+export interface CostPerHectareRestoredUsdInput {
+  'planned_hectares_scaled' : bigint,
+  'total_launch_cost_cents' : bigint,
+}
+export interface CostPerPlannedFarmUsdInput {
+  'planned_farm_count' : bigint,
+  'total_launch_cost_cents' : bigint,
+}
 export interface Custody {
   'to' : Principal,
   'evidence_refs' : Array<string>,
@@ -594,6 +611,9 @@ export interface Custody {
 }
 export type DelegationStatus = { 'Active' : null } |
   { 'Revoked' : null };
+export interface DownsideRunwayMonthsInput {
+  'downside_runway_months_scaled' : bigint,
+}
 /**
  * Client-side encrypted evidence. The canister stores ciphertext only. The
  * observable source on Observation is a ciphertext-digest marker; the
@@ -707,6 +727,7 @@ export interface FarmInput {
   'slug' : string,
   'organization_id' : string,
 }
+export interface FarmLaunchCostUsdInput { 'total_launch_cost_cents' : bigint }
 export interface FarmPage {
   'next_after_farm_id' : [] | [string],
   'scanned' : number,
@@ -733,7 +754,10 @@ export type FormulaId = { 'ForecastAccuracyPct' : null } |
   { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
   { 'LossRatePct' : null } |
+  { 'FarmLaunchCostUsd' : null } |
+  { 'ProjectedRoiPct' : null } |
   { 'BioInputProvenanceRatePct' : null } |
+  { 'DownsideRunwayMonths' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'ForecastMae' : null } |
@@ -743,7 +767,12 @@ export type FormulaId = { 'ForecastAccuracyPct' : null } |
   { 'BioRecipeReuseCount' : null } |
   { 'BioLacInputSharePct' : null } |
   { 'FirstTimeThroughYieldPct' : null } |
+  { 'CostPerPlannedFarmUsd' : null } |
+  { 'OpenSourceArtifactReuseCount' : null } |
+  { 'CostPerBeneficiaryUsd' : null } |
+  { 'CostPerHectareRestoredUsd' : null } |
   { 'PublicGoodsAllocationPct' : null } |
+  { 'AdoptionBarrierResolutionPct' : null } |
   { 'GovernedLeadTimeDays' : null } |
   { 'SoilCarbonDelta' : null } |
   { 'BioBatchYieldPct' : null };
@@ -1244,27 +1273,39 @@ export type MetricInputPayload = {
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput
   } |
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
+  { 'ProjectedRoi' : ProjectedRoiPctInput } |
+  { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
+  { 'AdoptionBarrierResolution' : AdoptionBarrierResolutionPctInput } |
   { 'ReinvestmentRate' : ReinvestmentRatePctInput } |
   { 'BioLacInputShare' : BioLacInputShareInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
+  { 'CostPerBeneficiary' : CostPerBeneficiaryUsdInput } |
   { 'BioDistributionRecipientCount' : BioDistributionRecipientCountInput } |
   { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
   { 'LossRate' : LossRateInput } |
   { 'BioBatchYield' : BioBatchYieldInput } |
   { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
+  { 'FarmLaunchCost' : FarmLaunchCostUsdInput } |
   { 'ForecastMae' : ForecastMaeInput } |
+  { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
+  { 'CostPerHectareRestored' : CostPerHectareRestoredUsdInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
-  { 'GovernedLeadTime' : GovernedLeadTimeInput };
-export type MetricUnit = { 'UnitOfMetric' : null } |
+  { 'GovernedLeadTime' : GovernedLeadTimeInput } |
+  { 'DownsideRunway' : DownsideRunwayMonthsInput };
+export type MetricUnit = { 'Usd' : null } |
+  { 'UnitOfMetric' : null } |
+  { 'UsdPerFarm' : null } |
   { 'Days' : null } |
+  { 'UsdPerHectare' : null } |
   { 'Percent' : null } |
   { 'TonnesPerHectare' : null } |
   { 'Count' : null } |
+  { 'UsdPerBeneficiary' : null } |
   { 'Months' : null };
 export interface MetricValue {
   'id' : string,
@@ -1358,6 +1399,7 @@ export type ObservationStatus = { 'Rework' : null } |
   { 'Rejected' : null } |
   { 'Submitted' : null } |
   { 'Verified' : null };
+export interface OpenSourceArtifactReuseCountInput { 'reuse_count' : bigint }
 export interface Organization {
   'id' : string,
   'owner' : Principal,
@@ -1402,6 +1444,10 @@ export type OutboxStatus = { 'Delivered' : null } |
 export interface Profile {
   'created_at_ns' : bigint,
   'principal_id' : Principal,
+}
+export interface ProjectedRoiPctInput {
+  'projected_annual_noi_cents' : bigint,
+  'total_launch_cost_cents' : bigint,
 }
 export interface Proposal {
   'circle_key' : [] | [string],

@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 18,
+    "implemented_icp_formulas": 26,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -154,11 +154,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "(resolved_barrier_count + mitigating_barrier_count) / total_barrier_count * 100; scale 2 half-even; reject total_barrier_count == 0 or sum > total; result 0..100"
     },
     {
       "metric_key": "aligned_capital_share_pct",
@@ -1433,11 +1433,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "USD/beneficiary",
+      "icp_scale": 2,
+      "icp_formula": "total_launch_cost_cents / expected_beneficiary_count; scale 2 half-even; reject expected_beneficiary_count == 0; overflow reject"
     },
     {
       "metric_key": "cost_per_hectare_restored_usd",
@@ -1475,11 +1475,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "USD/hectare",
+      "icp_scale": 2,
+      "icp_formula": "total_launch_cost_cents / planned_hectares_scaled * 10000; scale 2 half-even; reject planned_hectares_scaled == 0; overflow reject"
     },
     {
       "metric_key": "cost_per_planned_farm_usd",
@@ -1517,11 +1517,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "USD/farm",
+      "icp_scale": 2,
+      "icp_formula": "total_launch_cost_cents / planned_farm_count; scale 2 half-even; reject planned_farm_count == 0; overflow reject"
     },
     {
       "metric_key": "crop_noi",
@@ -2040,11 +2040,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "months",
+      "icp_scale": 4,
+      "icp_formula": "downside_runway_months_scaled pass-through; scale 4; reject output overflow"
     },
     {
       "metric_key": "ebf_air_quality_score",
@@ -2458,11 +2458,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "USD",
+      "icp_scale": 2,
+      "icp_formula": "total_launch_cost_cents pass-through; scale 2; reject output overflow"
     },
     {
       "metric_key": "federation_protocol_count",
@@ -3973,11 +3973,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "reuse_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "operating_margin_pct",
@@ -4568,11 +4568,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 4,
+      "icp_formula": "projected_annual_noi_cents / total_launch_cost_cents * 100; scale 4 half-even; signed NOI/result allowed; reject total_launch_cost_cents == 0; overflow reject"
     },
     {
       "metric_key": "pseudonymous_participation_enabled",
@@ -6283,6 +6283,78 @@
       "unit": "percent",
       "scale": 2,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/049_model_validation.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "farm_launch_cost_usd",
+      "formula_version": 1,
+      "formula": "total_launch_cost_cents pass-through; scale 2; reject output overflow",
+      "unit": "USD",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "cost_per_planned_farm_usd",
+      "formula_version": 1,
+      "formula": "total_launch_cost_cents / planned_farm_count; scale 2 half-even; reject planned_farm_count == 0; overflow reject",
+      "unit": "USD/farm",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "projected_roi_pct",
+      "formula_version": 1,
+      "formula": "projected_annual_noi_cents / total_launch_cost_cents * 100; scale 4 half-even; signed NOI/result allowed; reject total_launch_cost_cents == 0; overflow reject",
+      "unit": "percent",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "cost_per_beneficiary_usd",
+      "formula_version": 1,
+      "formula": "total_launch_cost_cents / expected_beneficiary_count; scale 2 half-even; reject expected_beneficiary_count == 0; overflow reject",
+      "unit": "USD/beneficiary",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "cost_per_hectare_restored_usd",
+      "formula_version": 1,
+      "formula": "total_launch_cost_cents / planned_hectares_scaled * 10000; scale 2 half-even; reject planned_hectares_scaled == 0; overflow reject",
+      "unit": "USD/hectare",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "downside_runway_months",
+      "formula_version": 1,
+      "formula": "downside_runway_months_scaled pass-through; scale 4; reject output overflow",
+      "unit": "months",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "adoption_barrier_resolution_pct",
+      "formula_version": 1,
+      "formula": "(resolved_barrier_count + mitigating_barrier_count) / total_barrier_count * 100; scale 2 half-even; reject total_barrier_count == 0 or sum > total; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "open_source_artifact_reuse_count",
+      "formula_version": 1,
+      "formula": "reuse_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
       "status": "implemented"
     }
   ],

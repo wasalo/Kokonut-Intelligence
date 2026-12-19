@@ -6,7 +6,11 @@
     "days": 4,
     "count": 0,
     "months": 4,
-    "unit_of_metric": 4
+    "unit_of_metric": 4,
+    "USD": 2,
+    "USD/farm": 2,
+    "USD/beneficiary": 2,
+    "USD/hectare": 2
   },
   "rounding": "half-even",
   "cases": [
@@ -1953,6 +1957,832 @@
       "input_digest": "2bc14fbc6309f2633ba9ed145a51ca6950024aad6ecf30e8da91d6d0c2fc35ed",
       "expected_scaled": 9667,
       "legacy_scaled": 9667
+    },
+    {
+      "name": "farm_launch_cost_basic",
+      "metric_key": "farm_launch_cost_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "FarmLaunchCost": {
+            "total_launch_cost_cents": 6000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "farm_launch_cost_usd",
+        "formula_version": 1,
+        "metric_key": "farm_launch_cost_usd",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_launch_cost_cents": "6000000"
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "input_digest": "15457afb51d3b8b6fc2a5fd9ed4da34e0bd4d15b3867da2b53bdb2c6415c5827",
+      "expected_scaled": 6000000,
+      "legacy_scaled": 6000000
+    },
+    {
+      "name": "farm_launch_cost_zero",
+      "metric_key": "farm_launch_cost_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "FarmLaunchCost": {
+            "total_launch_cost_cents": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "farm_launch_cost_usd",
+        "formula_version": 1,
+        "metric_key": "farm_launch_cost_usd",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_launch_cost_cents": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "33266be6d54e11c4de28e4c1a9b71d9c6853593d7a934c69e8d8198c08a2605e",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "cost_per_planned_farm_basic",
+      "metric_key": "cost_per_planned_farm_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerPlannedFarm": {
+            "total_launch_cost_cents": 6000000,
+            "planned_farm_count": 2
+          }
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "cost_per_planned_farm_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_planned_farm_usd",
+        "scale": 2,
+        "unit": "USD/farm",
+        "input": {
+          "total_launch_cost_cents": "6000000",
+          "planned_farm_count": "2"
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "input_digest": "218f3d5a67c19ef52f7cdd130626f3c3dabd7994c097da7645adab5dd72fa616",
+      "expected_scaled": 3000000,
+      "legacy_scaled": 3000000
+    },
+    {
+      "name": "cost_per_planned_farm_half_even_down",
+      "metric_key": "cost_per_planned_farm_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerPlannedFarm": {
+            "total_launch_cost_cents": 1,
+            "planned_farm_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cost_per_planned_farm_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_planned_farm_usd",
+        "scale": 2,
+        "unit": "USD/farm",
+        "input": {
+          "total_launch_cost_cents": "1",
+          "planned_farm_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "b85c666dc7c7f36c4d5e22a4ff93d71c0c494368d715b1eb8f71259f1b2710b6",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "cost_per_planned_farm_half_even_up",
+      "metric_key": "cost_per_planned_farm_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerPlannedFarm": {
+            "total_launch_cost_cents": 3,
+            "planned_farm_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cost_per_planned_farm_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_planned_farm_usd",
+        "scale": 2,
+        "unit": "USD/farm",
+        "input": {
+          "total_launch_cost_cents": "3",
+          "planned_farm_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "abdf626d114cc29e22e7084dc3d211ec031add6d0718c7160500fef121da248a",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "cost_per_planned_farm_repeating",
+      "metric_key": "cost_per_planned_farm_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerPlannedFarm": {
+            "total_launch_cost_cents": 10,
+            "planned_farm_count": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cost_per_planned_farm_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_planned_farm_usd",
+        "scale": 2,
+        "unit": "USD/farm",
+        "input": {
+          "total_launch_cost_cents": "10",
+          "planned_farm_count": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "99d123823a08e6b6752308bf964f7a22760f1bc28188d6b8dba7e9ad19acf106",
+      "expected_scaled": 3,
+      "legacy_scaled": 3
+    },
+    {
+      "name": "projected_roi_basic",
+      "metric_key": "projected_roi_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ProjectedRoi": {
+            "projected_annual_noi_cents": 1840000,
+            "total_launch_cost_cents": 6000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "projected_roi_pct",
+        "formula_version": 1,
+        "metric_key": "projected_roi_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "projected_annual_noi_cents": "1840000",
+          "total_launch_cost_cents": "6000000"
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "input_digest": "bdde0673efedc937fb33d0e7f0a65f8232ea1f96362422dd77a4349d82fea5d6",
+      "expected_scaled": 306667,
+      "legacy_scaled": 306667
+    },
+    {
+      "name": "projected_roi_negative",
+      "metric_key": "projected_roi_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ProjectedRoi": {
+            "projected_annual_noi_cents": -500000,
+            "total_launch_cost_cents": 1000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "projected_roi_pct",
+        "formula_version": 1,
+        "metric_key": "projected_roi_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "projected_annual_noi_cents": "-500000",
+          "total_launch_cost_cents": "1000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "1e93dbde4ea43a7222f06a592456d6715dd6202bacdc818956f55fba84d41b60",
+      "expected_scaled": -500000,
+      "legacy_scaled": -500000
+    },
+    {
+      "name": "projected_roi_half_even_down",
+      "metric_key": "projected_roi_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ProjectedRoi": {
+            "projected_annual_noi_cents": 1,
+            "total_launch_cost_cents": 2000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "projected_roi_pct",
+        "formula_version": 1,
+        "metric_key": "projected_roi_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "projected_annual_noi_cents": "1",
+          "total_launch_cost_cents": "2000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "fab62008cc8307a6a5ec4d8dbaed232de7e6d38e641d96badc71582fdb938036",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "projected_roi_half_even_up",
+      "metric_key": "projected_roi_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ProjectedRoi": {
+            "projected_annual_noi_cents": 3,
+            "total_launch_cost_cents": 2000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "projected_roi_pct",
+        "formula_version": 1,
+        "metric_key": "projected_roi_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "projected_annual_noi_cents": "3",
+          "total_launch_cost_cents": "2000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "3f532503902393014b0ce41d2a44cb4121df8020d03efb33dd42927fed5c20dc",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "projected_roi_negative_half_even",
+      "metric_key": "projected_roi_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ProjectedRoi": {
+            "projected_annual_noi_cents": -3,
+            "total_launch_cost_cents": 2000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "projected_roi_pct",
+        "formula_version": 1,
+        "metric_key": "projected_roi_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "projected_annual_noi_cents": "-3",
+          "total_launch_cost_cents": "2000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "d629b295a9f7dcdf74068422254013797854c39f94d13b4df6ed59a406039a51",
+      "expected_scaled": -2,
+      "legacy_scaled": -2
+    },
+    {
+      "name": "cost_per_beneficiary_basic",
+      "metric_key": "cost_per_beneficiary_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerBeneficiary": {
+            "total_launch_cost_cents": 6000000,
+            "expected_beneficiary_count": 24
+          }
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "cost_per_beneficiary_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_beneficiary_usd",
+        "scale": 2,
+        "unit": "USD/beneficiary",
+        "input": {
+          "total_launch_cost_cents": "6000000",
+          "expected_beneficiary_count": "24"
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "input_digest": "07b87cede3c534bfd1e119499ba11a6ef1395cd0c19d475318943bf0daae1e1c",
+      "expected_scaled": 250000,
+      "legacy_scaled": 250000
+    },
+    {
+      "name": "cost_per_beneficiary_half_even_down",
+      "metric_key": "cost_per_beneficiary_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerBeneficiary": {
+            "total_launch_cost_cents": 1,
+            "expected_beneficiary_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cost_per_beneficiary_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_beneficiary_usd",
+        "scale": 2,
+        "unit": "USD/beneficiary",
+        "input": {
+          "total_launch_cost_cents": "1",
+          "expected_beneficiary_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "188e319089725269b9f7599c8517f7178bfe986aa3aa1e441ee16074706cbff7",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "cost_per_beneficiary_half_even_up",
+      "metric_key": "cost_per_beneficiary_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerBeneficiary": {
+            "total_launch_cost_cents": 3,
+            "expected_beneficiary_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cost_per_beneficiary_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_beneficiary_usd",
+        "scale": 2,
+        "unit": "USD/beneficiary",
+        "input": {
+          "total_launch_cost_cents": "3",
+          "expected_beneficiary_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "34a533523aa6cea5acb47c4e0383e816b0cf3ecd2eb2a17c9e8ed406e5200f40",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "cost_per_hectare_basic",
+      "metric_key": "cost_per_hectare_restored_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerHectareRestored": {
+            "total_launch_cost_cents": 6000000,
+            "planned_hectares_scaled": 27676
+          }
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "cost_per_hectare_restored_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_hectare_restored_usd",
+        "scale": 2,
+        "unit": "USD/hectare",
+        "input": {
+          "total_launch_cost_cents": "6000000",
+          "planned_hectares_scaled": "27676"
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "launch-1"
+          }
+        ]
+      },
+      "input_digest": "34f6d0dc816d7f564a1acb023cabff2aab00124c3a2067cbaa85eeebf5ed17d5",
+      "expected_scaled": 2167943,
+      "legacy_scaled": 2167943
+    },
+    {
+      "name": "cost_per_hectare_half_even_down",
+      "metric_key": "cost_per_hectare_restored_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerHectareRestored": {
+            "total_launch_cost_cents": 1,
+            "planned_hectares_scaled": 20000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cost_per_hectare_restored_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_hectare_restored_usd",
+        "scale": 2,
+        "unit": "USD/hectare",
+        "input": {
+          "total_launch_cost_cents": "1",
+          "planned_hectares_scaled": "20000"
+        },
+        "source_records": []
+      },
+      "input_digest": "35ff12c8dc44e4db6fe1f4bbfa60100920b1f66a74c373a20d45ca0ec49317e2",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "cost_per_hectare_half_even_up",
+      "metric_key": "cost_per_hectare_restored_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CostPerHectareRestored": {
+            "total_launch_cost_cents": 3,
+            "planned_hectares_scaled": 20000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cost_per_hectare_restored_usd",
+        "formula_version": 1,
+        "metric_key": "cost_per_hectare_restored_usd",
+        "scale": 2,
+        "unit": "USD/hectare",
+        "input": {
+          "total_launch_cost_cents": "3",
+          "planned_hectares_scaled": "20000"
+        },
+        "source_records": []
+      },
+      "input_digest": "6f6c299859026213d77b9edba8b5511f439f609a222726acaa09f4dbfa95a9e8",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "downside_runway_basic",
+      "metric_key": "downside_runway_months",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DownsideRunway": {
+            "downside_runway_months_scaled": 52000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "perpetual_value_stress_test",
+            "id": "stress-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "downside_runway_months",
+        "formula_version": 1,
+        "metric_key": "downside_runway_months",
+        "scale": 4,
+        "unit": "months",
+        "input": {
+          "downside_runway_months_scaled": "52000"
+        },
+        "source_records": [
+          {
+            "kind": "perpetual_value_stress_test",
+            "id": "stress-1"
+          }
+        ]
+      },
+      "input_digest": "8c505038e31b85fc03a239ba57d743ed47d1f125ba0e6f2d0f13897a3aecb9b7",
+      "expected_scaled": 52000,
+      "legacy_scaled": 52000
+    },
+    {
+      "name": "downside_runway_zero",
+      "metric_key": "downside_runway_months",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DownsideRunway": {
+            "downside_runway_months_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "downside_runway_months",
+        "formula_version": 1,
+        "metric_key": "downside_runway_months",
+        "scale": 4,
+        "unit": "months",
+        "input": {
+          "downside_runway_months_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "da0a651c5328a225f703ad8385b4086bf050de3e6cf429032996fb25e7459153",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "adoption_barrier_resolution_basic",
+      "metric_key": "adoption_barrier_resolution_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AdoptionBarrierResolution": {
+            "resolved_barrier_count": 0,
+            "mitigating_barrier_count": 2,
+            "total_barrier_count": 3
+          }
+        },
+        "source_records": [
+          {
+            "kind": "adoption_barrier_assessment",
+            "id": "barrier-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "adoption_barrier_resolution_pct",
+        "formula_version": 1,
+        "metric_key": "adoption_barrier_resolution_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "resolved_barrier_count": "0",
+          "mitigating_barrier_count": "2",
+          "total_barrier_count": "3"
+        },
+        "source_records": [
+          {
+            "kind": "adoption_barrier_assessment",
+            "id": "barrier-1"
+          }
+        ]
+      },
+      "input_digest": "ff8c9136eee74287f626eedd36bb1b338caf64674e2ea311f17c76af1f0ad954",
+      "expected_scaled": 6667,
+      "legacy_scaled": 6667
+    },
+    {
+      "name": "adoption_barrier_resolution_half_even_down",
+      "metric_key": "adoption_barrier_resolution_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AdoptionBarrierResolution": {
+            "resolved_barrier_count": 1,
+            "mitigating_barrier_count": 0,
+            "total_barrier_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "adoption_barrier_resolution_pct",
+        "formula_version": 1,
+        "metric_key": "adoption_barrier_resolution_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "resolved_barrier_count": "1",
+          "mitigating_barrier_count": "0",
+          "total_barrier_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "b1fb3c785806dc2a457ae06b60b747d07df3e5628b4707edc3b9369c16d67b42",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "adoption_barrier_resolution_half_even_up",
+      "metric_key": "adoption_barrier_resolution_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AdoptionBarrierResolution": {
+            "resolved_barrier_count": 3,
+            "mitigating_barrier_count": 0,
+            "total_barrier_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "adoption_barrier_resolution_pct",
+        "formula_version": 1,
+        "metric_key": "adoption_barrier_resolution_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "resolved_barrier_count": "3",
+          "mitigating_barrier_count": "0",
+          "total_barrier_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "249a72ab4d88fd0941a886d54dc4f8db3bd7c6fe48cf74298a15614dfaad6f10",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "adoption_barrier_resolution_all_mitigating",
+      "metric_key": "adoption_barrier_resolution_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AdoptionBarrierResolution": {
+            "resolved_barrier_count": 0,
+            "mitigating_barrier_count": 32,
+            "total_barrier_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "adoption_barrier_resolution_pct",
+        "formula_version": 1,
+        "metric_key": "adoption_barrier_resolution_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "resolved_barrier_count": "0",
+          "mitigating_barrier_count": "32",
+          "total_barrier_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "1c8c0a20aa9cecb4281c66a431d8df0782b2333977b797d54d28d3e4a194cff7",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "open_source_artifact_reuse_zero",
+      "metric_key": "open_source_artifact_reuse_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "OpenSourceArtifactReuse": {
+            "reuse_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "open_source_artifact_reuse_count",
+        "formula_version": 1,
+        "metric_key": "open_source_artifact_reuse_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "reuse_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "4bd82f143fcda9f33e7f4381591dbd0e58d14b4c970a81cc63baa2d79d86e76a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "open_source_artifact_reuse_count",
+      "metric_key": "open_source_artifact_reuse_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "OpenSourceArtifactReuse": {
+            "reuse_count": 3
+          }
+        },
+        "source_records": [
+          {
+            "kind": "open_source_impact_artifact",
+            "id": "artifact-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "open_source_artifact_reuse_count",
+        "formula_version": 1,
+        "metric_key": "open_source_artifact_reuse_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "reuse_count": "3"
+        },
+        "source_records": [
+          {
+            "kind": "open_source_impact_artifact",
+            "id": "artifact-1"
+          }
+        ]
+      },
+      "input_digest": "260b367dd11c3abe3abc69c8cab55be1dbc3513a9ee330b80bb59e375f83f8da",
+      "expected_scaled": 3,
+      "legacy_scaled": 3
     }
   ]
 }

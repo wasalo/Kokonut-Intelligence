@@ -16341,3 +16341,426 @@ fn model_validation_metrics_match_confirmed_metadata_and_public_gates() {
         2
     );
 }
+
+#[test]
+fn open_source_capitalist_scaling_metrics_match_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"open-source-scaling-owner",
+        "Kokonut Adelphi",
+        "open-source-scaling",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"open-source-scaling-reviewer",
+        &format!("open-source-scaling-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"open-source-scaling-controller");
+    let definitions = vec![
+        MetricDefinition {
+            metric_key: "farm_launch_cost_usd".to_owned(),
+            version: 1,
+            formula: FormulaId::FarmLaunchCostUsd,
+            display_name: "Farm Launch Cost USD".to_owned(),
+            unit: MetricUnit::Usd,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "cost_per_planned_farm_usd".to_owned(),
+            version: 1,
+            formula: FormulaId::CostPerPlannedFarmUsd,
+            display_name: "Cost Per Planned Farm USD".to_owned(),
+            unit: MetricUnit::UsdPerFarm,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "projected_roi_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::ProjectedRoiPct,
+            display_name: "Projected ROI %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 4,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "cost_per_beneficiary_usd".to_owned(),
+            version: 1,
+            formula: FormulaId::CostPerBeneficiaryUsd,
+            display_name: "Cost Per Beneficiary USD".to_owned(),
+            unit: MetricUnit::UsdPerBeneficiary,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "cost_per_hectare_restored_usd".to_owned(),
+            version: 1,
+            formula: FormulaId::CostPerHectareRestoredUsd,
+            display_name: "Cost Per Hectare Restored USD".to_owned(),
+            unit: MetricUnit::UsdPerHectare,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "downside_runway_months".to_owned(),
+            version: 1,
+            formula: FormulaId::DownsideRunwayMonths,
+            display_name: "Downside Runway Months".to_owned(),
+            unit: MetricUnit::Months,
+            scale: 4,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "adoption_barrier_resolution_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::AdoptionBarrierResolutionPct,
+            display_name: "Adoption Barrier Resolution %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "open_source_artifact_reuse_count".to_owned(),
+            version: 1,
+            formula: FormulaId::OpenSourceArtifactReuseCount,
+            display_name: "Open Source Artifact Reuse Count".to_owned(),
+            unit: MetricUnit::Count,
+            scale: 0,
+            active: true,
+        },
+    ];
+    for definition in definitions {
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+    }
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+
+    let launch_request = request(
+        "farm_launch_cost_usd",
+        MetricInputPayload::FarmLaunchCost(kokonut_core::FarmLaunchCostUsdInput {
+            total_launch_cost_cents: 6_000_000,
+        }),
+        "farm_launch_unit_economics",
+        "launch-1",
+    );
+    let launch_key = format!("scaling-launch-{}", organization.id);
+    let launch_value =
+        compute_metric(&pic, canister, owner, launch_request.clone(), &launch_key).unwrap();
+    assert_eq!(launch_value.value, Some(6_000_000));
+    assert_eq!(launch_value.unit, MetricUnit::Usd);
+    assert_eq!(launch_value.scale, 2);
+    assert_eq!(launch_value.status, MetricValueStatus::Draft);
+    assert_eq!(launch_value.input_digest.len(), 64);
+    assert_eq!(
+        compute_metric(&pic, canister, owner, launch_request.clone(), &launch_key).unwrap(),
+        launch_value
+    );
+    let mut changed_launch = launch_request;
+    changed_launch.input.source_records[0].id = "launch-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed_launch, &launch_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+
+    let values = vec![
+        (
+            "cost_per_planned_farm_usd",
+            MetricInputPayload::CostPerPlannedFarm(kokonut_core::CostPerPlannedFarmUsdInput {
+                total_launch_cost_cents: 6_000_000,
+                planned_farm_count: 2,
+            }),
+            3_000_000,
+            MetricUnit::UsdPerFarm,
+            2,
+        ),
+        (
+            "projected_roi_pct",
+            MetricInputPayload::ProjectedRoi(kokonut_core::ProjectedRoiPctInput {
+                projected_annual_noi_cents: 1_840_000,
+                total_launch_cost_cents: 6_000_000,
+            }),
+            306_667,
+            MetricUnit::Percent,
+            4,
+        ),
+        (
+            "cost_per_beneficiary_usd",
+            MetricInputPayload::CostPerBeneficiary(kokonut_core::CostPerBeneficiaryUsdInput {
+                total_launch_cost_cents: 6_000_000,
+                expected_beneficiary_count: 24,
+            }),
+            250_000,
+            MetricUnit::UsdPerBeneficiary,
+            2,
+        ),
+        (
+            "cost_per_hectare_restored_usd",
+            MetricInputPayload::CostPerHectareRestored(
+                kokonut_core::CostPerHectareRestoredUsdInput {
+                    total_launch_cost_cents: 6_000_000,
+                    planned_hectares_scaled: 27_676,
+                },
+            ),
+            2_167_943,
+            MetricUnit::UsdPerHectare,
+            2,
+        ),
+        (
+            "downside_runway_months",
+            MetricInputPayload::DownsideRunway(kokonut_core::DownsideRunwayMonthsInput {
+                downside_runway_months_scaled: 52_000,
+            }),
+            52_000,
+            MetricUnit::Months,
+            4,
+        ),
+        (
+            "adoption_barrier_resolution_pct",
+            MetricInputPayload::AdoptionBarrierResolution(
+                kokonut_core::AdoptionBarrierResolutionPctInput {
+                    resolved_barrier_count: 0,
+                    mitigating_barrier_count: 2,
+                    total_barrier_count: 3,
+                },
+            ),
+            6_667,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "open_source_artifact_reuse_count",
+            MetricInputPayload::OpenSourceArtifactReuse(
+                kokonut_core::OpenSourceArtifactReuseCountInput { reuse_count: 3 },
+            ),
+            3,
+            MetricUnit::Count,
+            0,
+        ),
+    ];
+    let mut computed = vec![launch_value.clone()];
+    for (metric_key, payload, expected, unit, scale) in values {
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                metric_key,
+                payload,
+                "open_source_scaling_record",
+                metric_key,
+            ),
+            &format!("scaling-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let roi_value = computed
+        .iter()
+        .find(|value| value.metric_key == "projected_roi_pct")
+        .unwrap()
+        .clone();
+    assert!(public_metric_value(&pic, canister, &organization.id, &roi_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &roi_value.id,
+            "self",
+            &format!("scaling-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let roi_value = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &roi_value.id,
+        "independently checked against launch economics records",
+        &format!("scaling-verify-roi-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(roi_value.status, MetricValueStatus::Verified);
+    let public_roi = public_metric_value(&pic, canister, &organization.id, &roi_value.id).unwrap();
+    assert_eq!(public_roi.value, Some(306_667));
+    assert_eq!(public_roi.unit, MetricUnit::Percent);
+    assert_eq!(public_roi.scale, 4);
+
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "cost_per_planned_farm_usd",
+                MetricInputPayload::CostPerPlannedFarm(kokonut_core::CostPerPlannedFarmUsdInput {
+                    total_launch_cost_cents: 1,
+                    planned_farm_count: 0,
+                },),
+                "farm_launch_unit_economics",
+                "zero-farm",
+            ),
+            &format!("scaling-zero-farm-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("planned farm count must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "projected_roi_pct",
+                MetricInputPayload::ProjectedRoi(kokonut_core::ProjectedRoiPctInput {
+                    projected_annual_noi_cents: 1,
+                    total_launch_cost_cents: 0,
+                }),
+                "farm_launch_unit_economics",
+                "zero-cost",
+            ),
+            &format!("scaling-zero-cost-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("projected ROI total launch cost must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "cost_per_beneficiary_usd",
+                MetricInputPayload::CostPerBeneficiary(kokonut_core::CostPerBeneficiaryUsdInput {
+                    total_launch_cost_cents: 1,
+                    expected_beneficiary_count: 0,
+                },),
+                "farm_launch_unit_economics",
+                "zero-beneficiary",
+            ),
+            &format!("scaling-zero-beneficiary-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("expected beneficiary count must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "cost_per_hectare_restored_usd",
+                MetricInputPayload::CostPerHectareRestored(
+                    kokonut_core::CostPerHectareRestoredUsdInput {
+                        total_launch_cost_cents: 1,
+                        planned_hectares_scaled: 0,
+                    },
+                ),
+                "farm_launch_unit_economics",
+                "zero-hectares",
+            ),
+            &format!("scaling-zero-hectares-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("planned hectares must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "adoption_barrier_resolution_pct",
+                MetricInputPayload::AdoptionBarrierResolution(
+                    kokonut_core::AdoptionBarrierResolutionPctInput {
+                        resolved_barrier_count: 0,
+                        mitigating_barrier_count: 0,
+                        total_barrier_count: 0,
+                    },
+                ),
+                "adoption_barrier_assessment",
+                "zero-barriers",
+            ),
+            &format!("scaling-zero-barriers-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("total barrier count must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "adoption_barrier_resolution_pct",
+                MetricInputPayload::AdoptionBarrierResolution(
+                    kokonut_core::AdoptionBarrierResolutionPctInput {
+                        resolved_barrier_count: 2,
+                        mitigating_barrier_count: 2,
+                        total_barrier_count: 3,
+                    },
+                ),
+                "adoption_barrier_assessment",
+                "over-barriers",
+            ),
+            &format!("scaling-over-barriers-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "resolved plus mitigating barriers cannot exceed total barriers".to_owned()
+        )
+    );
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &launch_value.id).unwrap(),
+        launch_value
+    );
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &roi_value.id).unwrap(),
+        roi_value
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        8
+    );
+}

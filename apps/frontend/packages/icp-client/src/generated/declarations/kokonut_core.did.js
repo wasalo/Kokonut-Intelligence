@@ -413,6 +413,19 @@ export const idlFactory = ({ IDL }) => {
     'material_risks' : IDL.Nat64,
     'mitigated_material_risks' : IDL.Nat64,
   });
+  const ProjectedRoiPctInput = IDL.Record({
+    'projected_annual_noi_cents' : IDL.Int64,
+    'total_launch_cost_cents' : IDL.Nat64,
+  });
+  const CostPerPlannedFarmUsdInput = IDL.Record({
+    'planned_farm_count' : IDL.Nat64,
+    'total_launch_cost_cents' : IDL.Nat64,
+  });
+  const AdoptionBarrierResolutionPctInput = IDL.Record({
+    'total_barrier_count' : IDL.Nat64,
+    'mitigating_barrier_count' : IDL.Nat64,
+    'resolved_barrier_count' : IDL.Nat64,
+  });
   const ReinvestmentRatePctInput = IDL.Record({
     'reinvestment_value' : IDL.Nat64,
     'eligible_value_flowed' : IDL.Nat64,
@@ -424,6 +437,10 @@ export const idlFactory = ({ IDL }) => {
   const FirstTimeThroughYieldInput = IDL.Record({
     'published' : IDL.Nat64,
     'published_without_rejection' : IDL.Nat64,
+  });
+  const CostPerBeneficiaryUsdInput = IDL.Record({
+    'total_launch_cost_cents' : IDL.Nat64,
+    'expected_beneficiary_count' : IDL.Nat64,
   });
   const BioDistributionRecipientCountInput = IDL.Record({
     'distinct_recipient_count' : IDL.Nat64,
@@ -448,9 +465,15 @@ export const idlFactory = ({ IDL }) => {
     'monthly_net_burn_cents' : IDL.Nat64,
     'running_balance_cents' : IDL.Nat64,
   });
+  const FarmLaunchCostUsdInput = IDL.Record({
+    'total_launch_cost_cents' : IDL.Nat64,
+  });
   const ForecastMaeInput = IDL.Record({
     'sample_count' : IDL.Nat64,
     'absolute_error_total_scaled' : IDL.Nat64,
+  });
+  const OpenSourceArtifactReuseCountInput = IDL.Record({
+    'reuse_count' : IDL.Nat64,
   });
   const BioRecipeReuseCountInput = IDL.Record({
     'recipe_batch_count' : IDL.Nat64,
@@ -462,6 +485,10 @@ export const idlFactory = ({ IDL }) => {
   const BioQualityTestPassRateInput = IDL.Record({
     'pass_count' : IDL.Nat64,
     'total_count' : IDL.Nat64,
+  });
+  const CostPerHectareRestoredUsdInput = IDL.Record({
+    'planned_hectares_scaled' : IDL.Nat64,
+    'total_launch_cost_cents' : IDL.Nat64,
   });
   const ReworkRateInput = IDL.Record({
     'published' : IDL.Nat64,
@@ -475,25 +502,36 @@ export const idlFactory = ({ IDL }) => {
     'total_elapsed_seconds' : IDL.Nat64,
     'published_count' : IDL.Nat64,
   });
+  const DownsideRunwayMonthsInput = IDL.Record({
+    'downside_runway_months_scaled' : IDL.Nat64,
+  });
   const MetricInputPayload = IDL.Variant({
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput,
     'RiskMitigationCoverage' : RiskMitigationCoveragePctInput,
+    'ProjectedRoi' : ProjectedRoiPctInput,
+    'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput,
+    'AdoptionBarrierResolution' : AdoptionBarrierResolutionPctInput,
     'ReinvestmentRate' : ReinvestmentRatePctInput,
     'BioLacInputShare' : BioLacInputShareInput,
     'FirstTimeThroughYield' : FirstTimeThroughYieldInput,
+    'CostPerBeneficiary' : CostPerBeneficiaryUsdInput,
     'BioDistributionRecipientCount' : BioDistributionRecipientCountInput,
     'ForecastAccuracy' : ForecastAccuracyPctInput,
     'BioInputProvenanceRate' : BioInputProvenanceRateInput,
     'LossRate' : LossRateInput,
     'BioBatchYield' : BioBatchYieldInput,
     'SustainabilityRunway' : SustainabilityRunwayMonthsInput,
+    'FarmLaunchCost' : FarmLaunchCostUsdInput,
     'ForecastMae' : ForecastMaeInput,
+    'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput,
     'BioRecipeReuseCount' : BioRecipeReuseCountInput,
     'GrantDependency' : GrantDependencyPctInput,
     'BioQualityTestPassRate' : BioQualityTestPassRateInput,
+    'CostPerHectareRestored' : CostPerHectareRestoredUsdInput,
     'ReworkRate' : ReworkRateInput,
     'SoilCarbonDelta' : SoilCarbonDeltaInput,
     'GovernedLeadTime' : GovernedLeadTimeInput,
+    'DownsideRunway' : DownsideRunwayMonthsInput,
   });
   const MetricInput = IDL.Record({
     'source_records' : IDL.Vec(SourceRecordRef),
@@ -516,11 +554,15 @@ export const idlFactory = ({ IDL }) => {
     'Verified' : IDL.Null,
   });
   const MetricUnit = IDL.Variant({
+    'Usd' : IDL.Null,
     'UnitOfMetric' : IDL.Null,
+    'UsdPerFarm' : IDL.Null,
     'Days' : IDL.Null,
+    'UsdPerHectare' : IDL.Null,
     'Percent' : IDL.Null,
     'TonnesPerHectare' : IDL.Null,
     'Count' : IDL.Null,
+    'UsdPerBeneficiary' : IDL.Null,
     'Months' : IDL.Null,
   });
   const MetricValue = IDL.Record({
@@ -1971,7 +2013,10 @@ export const idlFactory = ({ IDL }) => {
     'ReinvestmentRatePct' : IDL.Null,
     'RiskMitigationCoveragePct' : IDL.Null,
     'LossRatePct' : IDL.Null,
+    'FarmLaunchCostUsd' : IDL.Null,
+    'ProjectedRoiPct' : IDL.Null,
     'BioInputProvenanceRatePct' : IDL.Null,
+    'DownsideRunwayMonths' : IDL.Null,
     'BioDistributionRecipientCount' : IDL.Null,
     'BioQualityTestPassRatePct' : IDL.Null,
     'ForecastMae' : IDL.Null,
@@ -1981,7 +2026,12 @@ export const idlFactory = ({ IDL }) => {
     'BioRecipeReuseCount' : IDL.Null,
     'BioLacInputSharePct' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
+    'CostPerPlannedFarmUsd' : IDL.Null,
+    'OpenSourceArtifactReuseCount' : IDL.Null,
+    'CostPerBeneficiaryUsd' : IDL.Null,
+    'CostPerHectareRestoredUsd' : IDL.Null,
     'PublicGoodsAllocationPct' : IDL.Null,
+    'AdoptionBarrierResolutionPct' : IDL.Null,
     'GovernedLeadTimeDays' : IDL.Null,
     'SoilCarbonDelta' : IDL.Null,
     'BioBatchYieldPct' : IDL.Null,

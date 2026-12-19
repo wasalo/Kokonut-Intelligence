@@ -559,13 +559,18 @@ type StorageState = record {
   migrated_through_sequence : opt nat64;
 };
 
-type MetricUnit = variant { Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric };
+type MetricUnit = variant {
+  Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
+  UsdPerBeneficiary; UsdPerHectare
+};
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
   BioBatchYieldPct; BioInputProvenanceRatePct; BioLacInputSharePct; BioQualityTestPassRatePct;
   BioRecipeReuseCount; BioDistributionRecipientCount; GrantDependencyPct; ReinvestmentRatePct;
   PublicGoodsAllocationPct; SustainabilityRunwayMonths; RiskMitigationCoveragePct; ForecastMae;
-  ForecastAccuracyPct
+  ForecastAccuracyPct; FarmLaunchCostUsd; CostPerPlannedFarmUsd; ProjectedRoiPct;
+  CostPerBeneficiaryUsd; CostPerHectareRestoredUsd; DownsideRunwayMonths;
+  AdoptionBarrierResolutionPct; OpenSourceArtifactReuseCount
 };
 
 type MetricDefinition = record {
@@ -671,6 +676,44 @@ type ForecastAccuracyPctInput = record {
   sample_count : nat64;
 };
 
+type FarmLaunchCostUsdInput = record {
+  total_launch_cost_cents : nat64;
+};
+
+type CostPerPlannedFarmUsdInput = record {
+  total_launch_cost_cents : nat64;
+  planned_farm_count : nat64;
+};
+
+type ProjectedRoiPctInput = record {
+  projected_annual_noi_cents : int64;
+  total_launch_cost_cents : nat64;
+};
+
+type CostPerBeneficiaryUsdInput = record {
+  total_launch_cost_cents : nat64;
+  expected_beneficiary_count : nat64;
+};
+
+type CostPerHectareRestoredUsdInput = record {
+  total_launch_cost_cents : nat64;
+  planned_hectares_scaled : nat64;
+};
+
+type DownsideRunwayMonthsInput = record {
+  downside_runway_months_scaled : nat64;
+};
+
+type AdoptionBarrierResolutionPctInput = record {
+  resolved_barrier_count : nat64;
+  mitigating_barrier_count : nat64;
+  total_barrier_count : nat64;
+};
+
+type OpenSourceArtifactReuseCountInput = record {
+  reuse_count : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -690,6 +733,14 @@ type MetricInputPayload = variant {
   RiskMitigationCoverage : RiskMitigationCoveragePctInput;
   ForecastMae : ForecastMaeInput;
   ForecastAccuracy : ForecastAccuracyPctInput;
+  FarmLaunchCost : FarmLaunchCostUsdInput;
+  CostPerPlannedFarm : CostPerPlannedFarmUsdInput;
+  ProjectedRoi : ProjectedRoiPctInput;
+  CostPerBeneficiary : CostPerBeneficiaryUsdInput;
+  CostPerHectareRestored : CostPerHectareRestoredUsdInput;
+  DownsideRunway : DownsideRunwayMonthsInput;
+  AdoptionBarrierResolution : AdoptionBarrierResolutionPctInput;
+  OpenSourceArtifactReuse : OpenSourceArtifactReuseCountInput;
 };
 
 type MetricInput = record {

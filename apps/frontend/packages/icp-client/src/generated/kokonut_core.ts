@@ -68,6 +68,11 @@ export interface AdapterRecord {
     source_record: string;
     idempotency_key: string;
 }
+export interface AdoptionBarrierResolutionPctInput {
+    total_barrier_count: bigint;
+    mitigating_barrier_count: bigint;
+    resolved_barrier_count: bigint;
+}
 export interface AgentAction {
     actor: Principal;
     task_id: string;
@@ -556,6 +561,18 @@ export interface CostAllocationInput {
     source_entry_key: string;
     reason: string;
 }
+export interface CostPerBeneficiaryUsdInput {
+    total_launch_cost_cents: bigint;
+    expected_beneficiary_count: bigint;
+}
+export interface CostPerHectareRestoredUsdInput {
+    planned_hectares_scaled: bigint;
+    total_launch_cost_cents: bigint;
+}
+export interface CostPerPlannedFarmUsdInput {
+    planned_farm_count: bigint;
+    total_launch_cost_cents: bigint;
+}
 export interface Custody {
     to: Principal;
     evidence_refs: Array<string>;
@@ -569,6 +586,9 @@ export interface Custody {
     to_location: string;
     reason: string;
     from_location?: string;
+}
+export interface DownsideRunwayMonthsInput {
+    downside_runway_months_scaled: bigint;
 }
 /**
  * Client-side encrypted evidence. The canister stores ciphertext only. The
@@ -658,6 +678,9 @@ export interface FarmInput {
     name: string;
     slug: string;
     organization_id: string;
+}
+export interface FarmLaunchCostUsdInput {
+    total_launch_cost_cents: bigint;
 }
 export interface FarmPage {
     next_after_farm_id?: string;
@@ -1117,6 +1140,15 @@ export type MetricInputPayload = {
     __kind__: "RiskMitigationCoverage";
     RiskMitigationCoverage: RiskMitigationCoveragePctInput;
 } | {
+    __kind__: "ProjectedRoi";
+    ProjectedRoi: ProjectedRoiPctInput;
+} | {
+    __kind__: "CostPerPlannedFarm";
+    CostPerPlannedFarm: CostPerPlannedFarmUsdInput;
+} | {
+    __kind__: "AdoptionBarrierResolution";
+    AdoptionBarrierResolution: AdoptionBarrierResolutionPctInput;
+} | {
     __kind__: "ReinvestmentRate";
     ReinvestmentRate: ReinvestmentRatePctInput;
 } | {
@@ -1125,6 +1157,9 @@ export type MetricInputPayload = {
 } | {
     __kind__: "FirstTimeThroughYield";
     FirstTimeThroughYield: FirstTimeThroughYieldInput;
+} | {
+    __kind__: "CostPerBeneficiary";
+    CostPerBeneficiary: CostPerBeneficiaryUsdInput;
 } | {
     __kind__: "BioDistributionRecipientCount";
     BioDistributionRecipientCount: BioDistributionRecipientCountInput;
@@ -1144,8 +1179,14 @@ export type MetricInputPayload = {
     __kind__: "SustainabilityRunway";
     SustainabilityRunway: SustainabilityRunwayMonthsInput;
 } | {
+    __kind__: "FarmLaunchCost";
+    FarmLaunchCost: FarmLaunchCostUsdInput;
+} | {
     __kind__: "ForecastMae";
     ForecastMae: ForecastMaeInput;
+} | {
+    __kind__: "OpenSourceArtifactReuse";
+    OpenSourceArtifactReuse: OpenSourceArtifactReuseCountInput;
 } | {
     __kind__: "BioRecipeReuseCount";
     BioRecipeReuseCount: BioRecipeReuseCountInput;
@@ -1156,6 +1197,9 @@ export type MetricInputPayload = {
     __kind__: "BioQualityTestPassRate";
     BioQualityTestPassRate: BioQualityTestPassRateInput;
 } | {
+    __kind__: "CostPerHectareRestored";
+    CostPerHectareRestored: CostPerHectareRestoredUsdInput;
+} | {
     __kind__: "ReworkRate";
     ReworkRate: ReworkRateInput;
 } | {
@@ -1164,6 +1208,9 @@ export type MetricInputPayload = {
 } | {
     __kind__: "GovernedLeadTime";
     GovernedLeadTime: GovernedLeadTimeInput;
+} | {
+    __kind__: "DownsideRunway";
+    DownsideRunway: DownsideRunwayMonthsInput;
 };
 export interface MetricValue {
     id: string;
@@ -1235,6 +1282,9 @@ export interface ObservationRework {
     previous_reviewer?: Principal;
     reason: string;
 }
+export interface OpenSourceArtifactReuseCountInput {
+    reuse_count: bigint;
+}
 export interface Organization {
     id: string;
     owner: Principal;
@@ -1273,6 +1323,10 @@ export interface OutboxEvent {
 export interface Profile {
     created_at_ns: bigint;
     principal_id: Principal;
+}
+export interface ProjectedRoiPctInput {
+    projected_annual_noi_cents: bigint;
+    total_launch_cost_cents: bigint;
 }
 export interface Proposal {
     circle_key?: string;
@@ -2665,7 +2719,10 @@ export enum FormulaId {
     ReinvestmentRatePct = "ReinvestmentRatePct",
     RiskMitigationCoveragePct = "RiskMitigationCoveragePct",
     LossRatePct = "LossRatePct",
+    FarmLaunchCostUsd = "FarmLaunchCostUsd",
+    ProjectedRoiPct = "ProjectedRoiPct",
     BioInputProvenanceRatePct = "BioInputProvenanceRatePct",
+    DownsideRunwayMonths = "DownsideRunwayMonths",
     BioDistributionRecipientCount = "BioDistributionRecipientCount",
     BioQualityTestPassRatePct = "BioQualityTestPassRatePct",
     ForecastMae = "ForecastMae",
@@ -2675,7 +2732,12 @@ export enum FormulaId {
     BioRecipeReuseCount = "BioRecipeReuseCount",
     BioLacInputSharePct = "BioLacInputSharePct",
     FirstTimeThroughYieldPct = "FirstTimeThroughYieldPct",
+    CostPerPlannedFarmUsd = "CostPerPlannedFarmUsd",
+    OpenSourceArtifactReuseCount = "OpenSourceArtifactReuseCount",
+    CostPerBeneficiaryUsd = "CostPerBeneficiaryUsd",
+    CostPerHectareRestoredUsd = "CostPerHectareRestoredUsd",
     PublicGoodsAllocationPct = "PublicGoodsAllocationPct",
+    AdoptionBarrierResolutionPct = "AdoptionBarrierResolutionPct",
     GovernedLeadTimeDays = "GovernedLeadTimeDays",
     SoilCarbonDelta = "SoilCarbonDelta",
     BioBatchYieldPct = "BioBatchYieldPct"
@@ -2770,11 +2832,15 @@ export enum MembershipRole {
     Owner = "Owner"
 }
 export enum MetricUnit {
+    Usd = "Usd",
     UnitOfMetric = "UnitOfMetric",
+    UsdPerFarm = "UsdPerFarm",
     Days = "Days",
+    UsdPerHectare = "UsdPerHectare",
     Percent = "Percent",
     TonnesPerHectare = "TonnesPerHectare",
     Count = "Count",
+    UsdPerBeneficiary = "UsdPerBeneficiary",
     Months = "Months"
 }
 export enum MetricValueStatus {
@@ -3183,7 +3249,7 @@ export interface kokonut_coreInterface {
     whoami(): Promise<Principal>;
     withdraw_governance_objection(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string): Promise<ResultProposalObjection>;
 }
-import type { AdapterDeliveryState as _AdapterDeliveryState, AdapterKind as _AdapterKind, AdapterRecord as _AdapterRecord, AgentAction as _AgentAction, AgentActionPage as _AgentActionPage, AgentActionType as _AgentActionType, AgentCapability as _AgentCapability, AgentDelegation as _AgentDelegation, AgentDelegationPage as _AgentDelegationPage, AgentDraftOutput as _AgentDraftOutput, AgentHumanReview as _AgentHumanReview, AgentManifest as _AgentManifest, AgentProvenance as _AgentProvenance, AgentRegistration as _AgentRegistration, AgentRegistrationPage as _AgentRegistrationPage, AgentResourceLimits as _AgentResourceLimits, AgentStatus as _AgentStatus, AgentTask as _AgentTask, AgentTaskPage as _AgentTaskPage, AgentTaskStatus as _AgentTaskStatus, Assignment as _Assignment, AssignmentStatus as _AssignmentStatus, AssignmentType as _AssignmentType, AttestationChainConfig as _AttestationChainConfig, AttestationIntentStatus as _AttestationIntentStatus, AttestationSignerView as _AttestationSignerView, AttestationSubmission as _AttestationSubmission, AttestationSubmissionStatus as _AttestationSubmissionStatus, AuditEntry as _AuditEntry, AuditPage as _AuditPage, AuthorityDomain as _AuthorityDomain, AuthorityDomainStatus as _AuthorityDomainStatus, AuthorityLevel as _AuthorityLevel, Batch as _Batch, BatchInput as _BatchInput, BatchPage as _BatchPage, BatchStatus as _BatchStatus, BatchStatusDetail as _BatchStatusDetail, BioBatchYieldInput as _BioBatchYieldInput, BioDistributionRecipientCountInput as _BioDistributionRecipientCountInput, BioFactoryBatch as _BioFactoryBatch, BioFactoryBatchInput as _BioFactoryBatchInput, BioFactoryBatchPage as _BioFactoryBatchPage, BioFactoryDistribution as _BioFactoryDistribution, BioFactoryDistributionInput as _BioFactoryDistributionInput, BioFactoryDistributionPage as _BioFactoryDistributionPage, BioFactoryQualityTest as _BioFactoryQualityTest, BioFactoryQualityTestInput as _BioFactoryQualityTestInput, BioFactoryQualityTestPage as _BioFactoryQualityTestPage, BioInputProvenance as _BioInputProvenance, BioInputProvenanceInput as _BioInputProvenanceInput, BioInputProvenancePage as _BioInputProvenancePage, BioInputProvenanceRateInput as _BioInputProvenanceRateInput, BioLacInputShareInput as _BioLacInputShareInput, BioOriginRegion as _BioOriginRegion, BioQualityTestPassRateInput as _BioQualityTestPassRateInput, BioQualityTestResult as _BioQualityTestResult, BioRecipe as _BioRecipe, BioRecipeInput as _BioRecipeInput, BioRecipePage as _BioRecipePage, BioRecipeReuseCountInput as _BioRecipeReuseCountInput, BioRecipientType as _BioRecipientType, Budget as _Budget, CapitalFlow as _CapitalFlow, CapitalFlowInput as _CapitalFlowInput, CapitalFlowType as _CapitalFlowType, Certificate as _Certificate, Circle as _Circle, CoreError as _CoreError, CostAllocation as _CostAllocation, CostCategory as _CostCategory, Custody as _Custody, DelegationStatus as _DelegationStatus, EncryptedObservationInput as _EncryptedObservationInput, EncryptedObservationPayload as _EncryptedObservationPayload, Farm as _Farm, FarmActivity as _FarmActivity, FarmActivityDetails as _FarmActivityDetails, FarmActivityInput as _FarmActivityInput, FarmActivityPage as _FarmActivityPage, FarmActivityStatus as _FarmActivityStatus, FarmActivityType as _FarmActivityType, FarmPage as _FarmPage, FarmSetupInput as _FarmSetupInput, FirstTimeThroughYieldInput as _FirstTimeThroughYieldInput, ForecastAccuracyPctInput as _ForecastAccuracyPctInput, ForecastMaeInput as _ForecastMaeInput, FormulaId as _FormulaId, GeoContainment as _GeoContainment, GeoPolygonPage as _GeoPolygonPage, GeoPolygonRecord as _GeoPolygonRecord, GovernanceAssignmentInput as _GovernanceAssignmentInput, GovernanceAssignmentPage as _GovernanceAssignmentPage, GovernanceAuthorityDomainInput as _GovernanceAuthorityDomainInput, GovernanceAuthorityDomainPage as _GovernanceAuthorityDomainPage, GovernanceCircleInput as _GovernanceCircleInput, GovernanceCirclePage as _GovernanceCirclePage, GovernanceCircleStatus as _GovernanceCircleStatus, GovernanceDecisionPage as _GovernanceDecisionPage, GovernanceObjectionInput as _GovernanceObjectionInput, GovernanceObjectionPage as _GovernanceObjectionPage, GovernanceProposalInput as _GovernanceProposalInput, GovernanceProposalPage as _GovernanceProposalPage, GovernanceReviewInput as _GovernanceReviewInput, GovernanceReviewPage as _GovernanceReviewPage, GovernanceRoleInput as _GovernanceRoleInput, GovernanceRolePage as _GovernanceRolePage, GovernanceRoleStatus as _GovernanceRoleStatus, GovernanceScopeType as _GovernanceScopeType, GovernanceTensionInput as _GovernanceTensionInput, GovernanceTensionPage as _GovernanceTensionPage, GovernedLeadTimeInput as _GovernedLeadTimeInput, GrantDependencyPctInput as _GrantDependencyPctInput, Harvest as _Harvest, HarvestInput as _HarvestInput, HarvestPage as _HarvestPage, HarvestStatus as _HarvestStatus, HumanDisposition as _HumanDisposition, IntegrationDomain as _IntegrationDomain, InventoryAdjustmentDirection as _InventoryAdjustmentDirection, InventoryEvent as _InventoryEvent, InventoryEventPage as _InventoryEventPage, InventoryEventType as _InventoryEventType, InventoryItem as _InventoryItem, InventoryItemInput as _InventoryItemInput, InventoryItemPage as _InventoryItemPage, Lease as _Lease, LedgerEntryKind as _LedgerEntryKind, LedgerEntryStatus as _LedgerEntryStatus, LivingWageBenchmark as _LivingWageBenchmark, LivingWageBenchmarkInput as _LivingWageBenchmarkInput, LivingWageBenchmarkPage as _LivingWageBenchmarkPage, LivingWageBenchmarkStatus as _LivingWageBenchmarkStatus, Location as _Location, LocationFarmSetup as _LocationFarmSetup, LocationFarmSetupInput as _LocationFarmSetupInput, LocationInput as _LocationInput, LocationPage as _LocationPage, LossRateInput as _LossRateInput, Membership as _Membership, MembershipPage as _MembershipPage, MembershipRole as _MembershipRole, MetricAttestationIntent as _MetricAttestationIntent, MetricAttestationIntentPage as _MetricAttestationIntentPage, MetricComputationRequest as _MetricComputationRequest, MetricDefinition as _MetricDefinition, MetricInput as _MetricInput, MetricInputPayload as _MetricInputPayload, MetricUnit as _MetricUnit, MetricValue as _MetricValue, MetricValuePage as _MetricValuePage, MetricValueStatus as _MetricValueStatus, ObjectionStatus as _ObjectionStatus, ObjectionType as _ObjectionType, Observation as _Observation, ObservationInput as _ObservationInput, ObservationPage as _ObservationPage, ObservationRework as _ObservationRework, ObservationStatus as _ObservationStatus, Organization as _Organization, OrganizationPage as _OrganizationPage, OutboxEvent as _OutboxEvent, OutboxStatus as _OutboxStatus, Profile as _Profile, Proposal as _Proposal, ProposalDecision as _ProposalDecision, ProposalDecisionType as _ProposalDecisionType, ProposalObjection as _ProposalObjection, ProposalReview as _ProposalReview, ProposalStatus as _ProposalStatus, ProposalType as _ProposalType, ProvenanceLink as _ProvenanceLink, PublicGoodsAllocationPctInput as _PublicGoodsAllocationPctInput, PublicMetricValue as _PublicMetricValue, PublicObservation as _PublicObservation, Quality as _Quality, QuantityUnit as _QuantityUnit, Reconciliation as _Reconciliation, ReconciliationResult as _ReconciliationResult, RecoveryPolicy as _RecoveryPolicy, RecusalStatus as _RecusalStatus, ReinvestmentRatePctInput as _ReinvestmentRatePctInput, Reserve as _Reserve, ReserveStatus as _ReserveStatus, ResultAgentActionPage as _ResultAgentActionPage, ResultAgentDelegation as _ResultAgentDelegation, ResultAgentDelegationPage as _ResultAgentDelegationPage, ResultAgentRegistration as _ResultAgentRegistration, ResultAgentRegistrationPage as _ResultAgentRegistrationPage, ResultAgentTask as _ResultAgentTask, ResultAgentTaskPage as _ResultAgentTaskPage, ResultAssignment as _ResultAssignment, ResultAttestationChainConfig as _ResultAttestationChainConfig, ResultAttestationSignerView as _ResultAttestationSignerView, ResultAttestationSubmission as _ResultAttestationSubmission, ResultAuditPage as _ResultAuditPage, ResultAuthorityDomain as _ResultAuthorityDomain, ResultBatch as _ResultBatch, ResultBatchPage as _ResultBatchPage, ResultBioFactoryBatch as _ResultBioFactoryBatch, ResultBioFactoryBatchPage as _ResultBioFactoryBatchPage, ResultBioFactoryDistribution as _ResultBioFactoryDistribution, ResultBioFactoryDistributionPage as _ResultBioFactoryDistributionPage, ResultBioFactoryQualityTest as _ResultBioFactoryQualityTest, ResultBioFactoryQualityTestPage as _ResultBioFactoryQualityTestPage, ResultBioInputProvenance as _ResultBioInputProvenance, ResultBioInputProvenancePage as _ResultBioInputProvenancePage, ResultBioRecipe as _ResultBioRecipe, ResultBioRecipePage as _ResultBioRecipePage, ResultBlob as _ResultBlob, ResultBudget as _ResultBudget, ResultCapitalFlow as _ResultCapitalFlow, ResultCircle as _ResultCircle, ResultCostAllocation as _ResultCostAllocation, ResultEncryptedObservationPayload as _ResultEncryptedObservationPayload, ResultFarm as _ResultFarm, ResultFarmActivity as _ResultFarmActivity, ResultFarmActivityPage as _ResultFarmActivityPage, ResultFarmPage as _ResultFarmPage, ResultGeoArea as _ResultGeoArea, ResultGeoContainment as _ResultGeoContainment, ResultGeoPolygon as _ResultGeoPolygon, ResultGeoPolygonPage as _ResultGeoPolygonPage, ResultGovernanceAssignmentPage as _ResultGovernanceAssignmentPage, ResultGovernanceAuthorityDomainPage as _ResultGovernanceAuthorityDomainPage, ResultGovernanceCirclePage as _ResultGovernanceCirclePage, ResultGovernanceDecisionPage as _ResultGovernanceDecisionPage, ResultGovernanceObjectionPage as _ResultGovernanceObjectionPage, ResultGovernanceProposalPage as _ResultGovernanceProposalPage, ResultGovernanceReviewPage as _ResultGovernanceReviewPage, ResultGovernanceRolePage as _ResultGovernanceRolePage, ResultGovernanceTensionPage as _ResultGovernanceTensionPage, ResultHarvest as _ResultHarvest, ResultHarvestPage as _ResultHarvestPage, ResultIntegrationCanister as _ResultIntegrationCanister, ResultInventoryEventPage as _ResultInventoryEventPage, ResultInventoryItem as _ResultInventoryItem, ResultInventoryItemPage as _ResultInventoryItemPage, ResultLivingWageBenchmark as _ResultLivingWageBenchmark, ResultLivingWageBenchmarkPage as _ResultLivingWageBenchmarkPage, ResultLocation as _ResultLocation, ResultLocationFarmSetup as _ResultLocationFarmSetup, ResultLocationPage as _ResultLocationPage, ResultMembership as _ResultMembership, ResultMembershipPage as _ResultMembershipPage, ResultMembershipRole as _ResultMembershipRole, ResultMetricAttestationIntent as _ResultMetricAttestationIntent, ResultMetricAttestationIntentPage as _ResultMetricAttestationIntentPage, ResultMetricDefinition as _ResultMetricDefinition, ResultMetricDefinitionList as _ResultMetricDefinitionList, ResultMetricValue as _ResultMetricValue, ResultMetricValuePage as _ResultMetricValuePage, ResultObservation as _ResultObservation, ResultObservationPage as _ResultObservationPage, ResultObservationRework as _ResultObservationRework, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultOutboxEvent as _ResultOutboxEvent, ResultOutboxEventList as _ResultOutboxEventList, ResultPrincipal as _ResultPrincipal, ResultProfile as _ResultProfile, ResultProposal as _ResultProposal, ResultProposalObjection as _ResultProposalObjection, ResultProposalReview as _ResultProposalReview, ResultPublicMetricValue as _ResultPublicMetricValue, ResultPublicObservation as _ResultPublicObservation, ResultReconciliation as _ResultReconciliation, ResultRecoveryPolicy as _ResultRecoveryPolicy, ResultReserve as _ResultReserve, ResultRole as _ResultRole, ResultSignedAttestationTransaction as _ResultSignedAttestationTransaction, ResultSolution as _ResultSolution, ResultSolutionLifecycleEvent as _ResultSolutionLifecycleEvent, ResultSolutionLifecycleEventPage as _ResultSolutionLifecycleEventPage, ResultSolutionPage as _ResultSolutionPage, ResultSupplierProfile as _ResultSupplierProfile, ResultSupplierProfilePage as _ResultSupplierProfilePage, ResultSupplierQualityAssessment as _ResultSupplierQualityAssessment, ResultSupplierQualityAssessmentPage as _ResultSupplierQualityAssessmentPage, ResultTension as _ResultTension, ResultTraceabilityEvent as _ResultTraceabilityEvent, ResultTraceabilityEventPage as _ResultTraceabilityEventPage, ResultTrueCostEntry as _ResultTrueCostEntry, ResultTrueCostEntryPage as _ResultTrueCostEntryPage, ResultTrueCostStatement as _ResultTrueCostStatement, ResultVetKeyConfig as _ResultVetKeyConfig, ResultVetKeyPolicy as _ResultVetKeyPolicy, ResultWorkflowAdapterDispatch as _ResultWorkflowAdapterDispatch, ResultWorkflowOutboxPage as _ResultWorkflowOutboxPage, ResultWorkflowRun as _ResultWorkflowRun, ResultWorkflowSchedulePage as _ResultWorkflowSchedulePage, RetryPolicy as _RetryPolicy, ReviewStatus as _ReviewStatus, ReviewType as _ReviewType, ReworkRateInput as _ReworkRateInput, RiskMitigationCoveragePctInput as _RiskMitigationCoveragePctInput, Role as _Role, SchemaRef as _SchemaRef, Shipment as _Shipment, SignedAttestationTransaction as _SignedAttestationTransaction, SoilCarbonDeltaInput as _SoilCarbonDeltaInput, Solution as _Solution, SolutionInput as _SolutionInput, SolutionLifecycleEvent as _SolutionLifecycleEvent, SolutionLifecycleEventInput as _SolutionLifecycleEventInput, SolutionLifecycleEventPage as _SolutionLifecycleEventPage, SolutionPage as _SolutionPage, SolutionReversibility as _SolutionReversibility, SolutionRiskClass as _SolutionRiskClass, SolutionStage as _SolutionStage, SolutionStatus as _SolutionStatus, SolutionType as _SolutionType, SourceRecordRef as _SourceRecordRef, StorageState as _StorageState, SupplierProfile as _SupplierProfile, SupplierProfileInput as _SupplierProfileInput, SupplierProfilePage as _SupplierProfilePage, SupplierQualityAssessment as _SupplierQualityAssessment, SupplierQualityAssessmentInput as _SupplierQualityAssessmentInput, SupplierQualityAssessmentPage as _SupplierQualityAssessmentPage, SupplierStatus as _SupplierStatus, SustainabilityRunwayMonthsInput as _SustainabilityRunwayMonthsInput, Tension as _Tension, TensionLink as _TensionLink, TensionLinkKind as _TensionLinkKind, TensionStatus as _TensionStatus, TensionType as _TensionType, TraceabilityDetail as _TraceabilityDetail, TraceabilityEvent as _TraceabilityEvent, TraceabilityEventPage as _TraceabilityEventPage, TraceabilityEventType as _TraceabilityEventType, TrueCostEntry as _TrueCostEntry, TrueCostEntryInput as _TrueCostEntryInput, TrueCostEntryPage as _TrueCostEntryPage, TrueCostStatement as _TrueCostStatement, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod, VetKeyConfig as _VetKeyConfig, VetKeyPolicyView as _VetKeyPolicyView, WorkflowAdapterDispatch as _WorkflowAdapterDispatch, WorkflowOutboxPage as _WorkflowOutboxPage, WorkflowRun as _WorkflowRun, WorkflowSchedulePage as _WorkflowSchedulePage } from "./declarations/kokonut_core.did";
+import type { AdapterDeliveryState as _AdapterDeliveryState, AdapterKind as _AdapterKind, AdapterRecord as _AdapterRecord, AdoptionBarrierResolutionPctInput as _AdoptionBarrierResolutionPctInput, AgentAction as _AgentAction, AgentActionPage as _AgentActionPage, AgentActionType as _AgentActionType, AgentCapability as _AgentCapability, AgentDelegation as _AgentDelegation, AgentDelegationPage as _AgentDelegationPage, AgentDraftOutput as _AgentDraftOutput, AgentHumanReview as _AgentHumanReview, AgentManifest as _AgentManifest, AgentProvenance as _AgentProvenance, AgentRegistration as _AgentRegistration, AgentRegistrationPage as _AgentRegistrationPage, AgentResourceLimits as _AgentResourceLimits, AgentStatus as _AgentStatus, AgentTask as _AgentTask, AgentTaskPage as _AgentTaskPage, AgentTaskStatus as _AgentTaskStatus, Assignment as _Assignment, AssignmentStatus as _AssignmentStatus, AssignmentType as _AssignmentType, AttestationChainConfig as _AttestationChainConfig, AttestationIntentStatus as _AttestationIntentStatus, AttestationSignerView as _AttestationSignerView, AttestationSubmission as _AttestationSubmission, AttestationSubmissionStatus as _AttestationSubmissionStatus, AuditEntry as _AuditEntry, AuditPage as _AuditPage, AuthorityDomain as _AuthorityDomain, AuthorityDomainStatus as _AuthorityDomainStatus, AuthorityLevel as _AuthorityLevel, Batch as _Batch, BatchInput as _BatchInput, BatchPage as _BatchPage, BatchStatus as _BatchStatus, BatchStatusDetail as _BatchStatusDetail, BioBatchYieldInput as _BioBatchYieldInput, BioDistributionRecipientCountInput as _BioDistributionRecipientCountInput, BioFactoryBatch as _BioFactoryBatch, BioFactoryBatchInput as _BioFactoryBatchInput, BioFactoryBatchPage as _BioFactoryBatchPage, BioFactoryDistribution as _BioFactoryDistribution, BioFactoryDistributionInput as _BioFactoryDistributionInput, BioFactoryDistributionPage as _BioFactoryDistributionPage, BioFactoryQualityTest as _BioFactoryQualityTest, BioFactoryQualityTestInput as _BioFactoryQualityTestInput, BioFactoryQualityTestPage as _BioFactoryQualityTestPage, BioInputProvenance as _BioInputProvenance, BioInputProvenanceInput as _BioInputProvenanceInput, BioInputProvenancePage as _BioInputProvenancePage, BioInputProvenanceRateInput as _BioInputProvenanceRateInput, BioLacInputShareInput as _BioLacInputShareInput, BioOriginRegion as _BioOriginRegion, BioQualityTestPassRateInput as _BioQualityTestPassRateInput, BioQualityTestResult as _BioQualityTestResult, BioRecipe as _BioRecipe, BioRecipeInput as _BioRecipeInput, BioRecipePage as _BioRecipePage, BioRecipeReuseCountInput as _BioRecipeReuseCountInput, BioRecipientType as _BioRecipientType, Budget as _Budget, CapitalFlow as _CapitalFlow, CapitalFlowInput as _CapitalFlowInput, CapitalFlowType as _CapitalFlowType, Certificate as _Certificate, Circle as _Circle, CoreError as _CoreError, CostAllocation as _CostAllocation, CostCategory as _CostCategory, CostPerBeneficiaryUsdInput as _CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput as _CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput as _CostPerPlannedFarmUsdInput, Custody as _Custody, DelegationStatus as _DelegationStatus, DownsideRunwayMonthsInput as _DownsideRunwayMonthsInput, EncryptedObservationInput as _EncryptedObservationInput, EncryptedObservationPayload as _EncryptedObservationPayload, Farm as _Farm, FarmActivity as _FarmActivity, FarmActivityDetails as _FarmActivityDetails, FarmActivityInput as _FarmActivityInput, FarmActivityPage as _FarmActivityPage, FarmActivityStatus as _FarmActivityStatus, FarmActivityType as _FarmActivityType, FarmLaunchCostUsdInput as _FarmLaunchCostUsdInput, FarmPage as _FarmPage, FarmSetupInput as _FarmSetupInput, FirstTimeThroughYieldInput as _FirstTimeThroughYieldInput, ForecastAccuracyPctInput as _ForecastAccuracyPctInput, ForecastMaeInput as _ForecastMaeInput, FormulaId as _FormulaId, GeoContainment as _GeoContainment, GeoPolygonPage as _GeoPolygonPage, GeoPolygonRecord as _GeoPolygonRecord, GovernanceAssignmentInput as _GovernanceAssignmentInput, GovernanceAssignmentPage as _GovernanceAssignmentPage, GovernanceAuthorityDomainInput as _GovernanceAuthorityDomainInput, GovernanceAuthorityDomainPage as _GovernanceAuthorityDomainPage, GovernanceCircleInput as _GovernanceCircleInput, GovernanceCirclePage as _GovernanceCirclePage, GovernanceCircleStatus as _GovernanceCircleStatus, GovernanceDecisionPage as _GovernanceDecisionPage, GovernanceObjectionInput as _GovernanceObjectionInput, GovernanceObjectionPage as _GovernanceObjectionPage, GovernanceProposalInput as _GovernanceProposalInput, GovernanceProposalPage as _GovernanceProposalPage, GovernanceReviewInput as _GovernanceReviewInput, GovernanceReviewPage as _GovernanceReviewPage, GovernanceRoleInput as _GovernanceRoleInput, GovernanceRolePage as _GovernanceRolePage, GovernanceRoleStatus as _GovernanceRoleStatus, GovernanceScopeType as _GovernanceScopeType, GovernanceTensionInput as _GovernanceTensionInput, GovernanceTensionPage as _GovernanceTensionPage, GovernedLeadTimeInput as _GovernedLeadTimeInput, GrantDependencyPctInput as _GrantDependencyPctInput, Harvest as _Harvest, HarvestInput as _HarvestInput, HarvestPage as _HarvestPage, HarvestStatus as _HarvestStatus, HumanDisposition as _HumanDisposition, IntegrationDomain as _IntegrationDomain, InventoryAdjustmentDirection as _InventoryAdjustmentDirection, InventoryEvent as _InventoryEvent, InventoryEventPage as _InventoryEventPage, InventoryEventType as _InventoryEventType, InventoryItem as _InventoryItem, InventoryItemInput as _InventoryItemInput, InventoryItemPage as _InventoryItemPage, Lease as _Lease, LedgerEntryKind as _LedgerEntryKind, LedgerEntryStatus as _LedgerEntryStatus, LivingWageBenchmark as _LivingWageBenchmark, LivingWageBenchmarkInput as _LivingWageBenchmarkInput, LivingWageBenchmarkPage as _LivingWageBenchmarkPage, LivingWageBenchmarkStatus as _LivingWageBenchmarkStatus, Location as _Location, LocationFarmSetup as _LocationFarmSetup, LocationFarmSetupInput as _LocationFarmSetupInput, LocationInput as _LocationInput, LocationPage as _LocationPage, LossRateInput as _LossRateInput, Membership as _Membership, MembershipPage as _MembershipPage, MembershipRole as _MembershipRole, MetricAttestationIntent as _MetricAttestationIntent, MetricAttestationIntentPage as _MetricAttestationIntentPage, MetricComputationRequest as _MetricComputationRequest, MetricDefinition as _MetricDefinition, MetricInput as _MetricInput, MetricInputPayload as _MetricInputPayload, MetricUnit as _MetricUnit, MetricValue as _MetricValue, MetricValuePage as _MetricValuePage, MetricValueStatus as _MetricValueStatus, ObjectionStatus as _ObjectionStatus, ObjectionType as _ObjectionType, Observation as _Observation, ObservationInput as _ObservationInput, ObservationPage as _ObservationPage, ObservationRework as _ObservationRework, ObservationStatus as _ObservationStatus, OpenSourceArtifactReuseCountInput as _OpenSourceArtifactReuseCountInput, Organization as _Organization, OrganizationPage as _OrganizationPage, OutboxEvent as _OutboxEvent, OutboxStatus as _OutboxStatus, Profile as _Profile, ProjectedRoiPctInput as _ProjectedRoiPctInput, Proposal as _Proposal, ProposalDecision as _ProposalDecision, ProposalDecisionType as _ProposalDecisionType, ProposalObjection as _ProposalObjection, ProposalReview as _ProposalReview, ProposalStatus as _ProposalStatus, ProposalType as _ProposalType, ProvenanceLink as _ProvenanceLink, PublicGoodsAllocationPctInput as _PublicGoodsAllocationPctInput, PublicMetricValue as _PublicMetricValue, PublicObservation as _PublicObservation, Quality as _Quality, QuantityUnit as _QuantityUnit, Reconciliation as _Reconciliation, ReconciliationResult as _ReconciliationResult, RecoveryPolicy as _RecoveryPolicy, RecusalStatus as _RecusalStatus, ReinvestmentRatePctInput as _ReinvestmentRatePctInput, Reserve as _Reserve, ReserveStatus as _ReserveStatus, ResultAgentActionPage as _ResultAgentActionPage, ResultAgentDelegation as _ResultAgentDelegation, ResultAgentDelegationPage as _ResultAgentDelegationPage, ResultAgentRegistration as _ResultAgentRegistration, ResultAgentRegistrationPage as _ResultAgentRegistrationPage, ResultAgentTask as _ResultAgentTask, ResultAgentTaskPage as _ResultAgentTaskPage, ResultAssignment as _ResultAssignment, ResultAttestationChainConfig as _ResultAttestationChainConfig, ResultAttestationSignerView as _ResultAttestationSignerView, ResultAttestationSubmission as _ResultAttestationSubmission, ResultAuditPage as _ResultAuditPage, ResultAuthorityDomain as _ResultAuthorityDomain, ResultBatch as _ResultBatch, ResultBatchPage as _ResultBatchPage, ResultBioFactoryBatch as _ResultBioFactoryBatch, ResultBioFactoryBatchPage as _ResultBioFactoryBatchPage, ResultBioFactoryDistribution as _ResultBioFactoryDistribution, ResultBioFactoryDistributionPage as _ResultBioFactoryDistributionPage, ResultBioFactoryQualityTest as _ResultBioFactoryQualityTest, ResultBioFactoryQualityTestPage as _ResultBioFactoryQualityTestPage, ResultBioInputProvenance as _ResultBioInputProvenance, ResultBioInputProvenancePage as _ResultBioInputProvenancePage, ResultBioRecipe as _ResultBioRecipe, ResultBioRecipePage as _ResultBioRecipePage, ResultBlob as _ResultBlob, ResultBudget as _ResultBudget, ResultCapitalFlow as _ResultCapitalFlow, ResultCircle as _ResultCircle, ResultCostAllocation as _ResultCostAllocation, ResultEncryptedObservationPayload as _ResultEncryptedObservationPayload, ResultFarm as _ResultFarm, ResultFarmActivity as _ResultFarmActivity, ResultFarmActivityPage as _ResultFarmActivityPage, ResultFarmPage as _ResultFarmPage, ResultGeoArea as _ResultGeoArea, ResultGeoContainment as _ResultGeoContainment, ResultGeoPolygon as _ResultGeoPolygon, ResultGeoPolygonPage as _ResultGeoPolygonPage, ResultGovernanceAssignmentPage as _ResultGovernanceAssignmentPage, ResultGovernanceAuthorityDomainPage as _ResultGovernanceAuthorityDomainPage, ResultGovernanceCirclePage as _ResultGovernanceCirclePage, ResultGovernanceDecisionPage as _ResultGovernanceDecisionPage, ResultGovernanceObjectionPage as _ResultGovernanceObjectionPage, ResultGovernanceProposalPage as _ResultGovernanceProposalPage, ResultGovernanceReviewPage as _ResultGovernanceReviewPage, ResultGovernanceRolePage as _ResultGovernanceRolePage, ResultGovernanceTensionPage as _ResultGovernanceTensionPage, ResultHarvest as _ResultHarvest, ResultHarvestPage as _ResultHarvestPage, ResultIntegrationCanister as _ResultIntegrationCanister, ResultInventoryEventPage as _ResultInventoryEventPage, ResultInventoryItem as _ResultInventoryItem, ResultInventoryItemPage as _ResultInventoryItemPage, ResultLivingWageBenchmark as _ResultLivingWageBenchmark, ResultLivingWageBenchmarkPage as _ResultLivingWageBenchmarkPage, ResultLocation as _ResultLocation, ResultLocationFarmSetup as _ResultLocationFarmSetup, ResultLocationPage as _ResultLocationPage, ResultMembership as _ResultMembership, ResultMembershipPage as _ResultMembershipPage, ResultMembershipRole as _ResultMembershipRole, ResultMetricAttestationIntent as _ResultMetricAttestationIntent, ResultMetricAttestationIntentPage as _ResultMetricAttestationIntentPage, ResultMetricDefinition as _ResultMetricDefinition, ResultMetricDefinitionList as _ResultMetricDefinitionList, ResultMetricValue as _ResultMetricValue, ResultMetricValuePage as _ResultMetricValuePage, ResultObservation as _ResultObservation, ResultObservationPage as _ResultObservationPage, ResultObservationRework as _ResultObservationRework, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultOutboxEvent as _ResultOutboxEvent, ResultOutboxEventList as _ResultOutboxEventList, ResultPrincipal as _ResultPrincipal, ResultProfile as _ResultProfile, ResultProposal as _ResultProposal, ResultProposalObjection as _ResultProposalObjection, ResultProposalReview as _ResultProposalReview, ResultPublicMetricValue as _ResultPublicMetricValue, ResultPublicObservation as _ResultPublicObservation, ResultReconciliation as _ResultReconciliation, ResultRecoveryPolicy as _ResultRecoveryPolicy, ResultReserve as _ResultReserve, ResultRole as _ResultRole, ResultSignedAttestationTransaction as _ResultSignedAttestationTransaction, ResultSolution as _ResultSolution, ResultSolutionLifecycleEvent as _ResultSolutionLifecycleEvent, ResultSolutionLifecycleEventPage as _ResultSolutionLifecycleEventPage, ResultSolutionPage as _ResultSolutionPage, ResultSupplierProfile as _ResultSupplierProfile, ResultSupplierProfilePage as _ResultSupplierProfilePage, ResultSupplierQualityAssessment as _ResultSupplierQualityAssessment, ResultSupplierQualityAssessmentPage as _ResultSupplierQualityAssessmentPage, ResultTension as _ResultTension, ResultTraceabilityEvent as _ResultTraceabilityEvent, ResultTraceabilityEventPage as _ResultTraceabilityEventPage, ResultTrueCostEntry as _ResultTrueCostEntry, ResultTrueCostEntryPage as _ResultTrueCostEntryPage, ResultTrueCostStatement as _ResultTrueCostStatement, ResultVetKeyConfig as _ResultVetKeyConfig, ResultVetKeyPolicy as _ResultVetKeyPolicy, ResultWorkflowAdapterDispatch as _ResultWorkflowAdapterDispatch, ResultWorkflowOutboxPage as _ResultWorkflowOutboxPage, ResultWorkflowRun as _ResultWorkflowRun, ResultWorkflowSchedulePage as _ResultWorkflowSchedulePage, RetryPolicy as _RetryPolicy, ReviewStatus as _ReviewStatus, ReviewType as _ReviewType, ReworkRateInput as _ReworkRateInput, RiskMitigationCoveragePctInput as _RiskMitigationCoveragePctInput, Role as _Role, SchemaRef as _SchemaRef, Shipment as _Shipment, SignedAttestationTransaction as _SignedAttestationTransaction, SoilCarbonDeltaInput as _SoilCarbonDeltaInput, Solution as _Solution, SolutionInput as _SolutionInput, SolutionLifecycleEvent as _SolutionLifecycleEvent, SolutionLifecycleEventInput as _SolutionLifecycleEventInput, SolutionLifecycleEventPage as _SolutionLifecycleEventPage, SolutionPage as _SolutionPage, SolutionReversibility as _SolutionReversibility, SolutionRiskClass as _SolutionRiskClass, SolutionStage as _SolutionStage, SolutionStatus as _SolutionStatus, SolutionType as _SolutionType, SourceRecordRef as _SourceRecordRef, StorageState as _StorageState, SupplierProfile as _SupplierProfile, SupplierProfileInput as _SupplierProfileInput, SupplierProfilePage as _SupplierProfilePage, SupplierQualityAssessment as _SupplierQualityAssessment, SupplierQualityAssessmentInput as _SupplierQualityAssessmentInput, SupplierQualityAssessmentPage as _SupplierQualityAssessmentPage, SupplierStatus as _SupplierStatus, SustainabilityRunwayMonthsInput as _SustainabilityRunwayMonthsInput, Tension as _Tension, TensionLink as _TensionLink, TensionLinkKind as _TensionLinkKind, TensionStatus as _TensionStatus, TensionType as _TensionType, TraceabilityDetail as _TraceabilityDetail, TraceabilityEvent as _TraceabilityEvent, TraceabilityEventPage as _TraceabilityEventPage, TraceabilityEventType as _TraceabilityEventType, TrueCostEntry as _TrueCostEntry, TrueCostEntryInput as _TrueCostEntryInput, TrueCostEntryPage as _TrueCostEntryPage, TrueCostStatement as _TrueCostStatement, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod, VetKeyConfig as _VetKeyConfig, VetKeyPolicyView as _VetKeyPolicyView, WorkflowAdapterDispatch as _WorkflowAdapterDispatch, WorkflowOutboxPage as _WorkflowOutboxPage, WorkflowRun as _WorkflowRun, WorkflowSchedulePage as _WorkflowSchedulePage } from "./declarations/kokonut_core.did";
 export class Kokonut_core implements kokonut_coreInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async accept_agent_task(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultAgentTask> {
@@ -4234,7 +4300,7 @@ function from_candid_FarmPage_n507(value: _FarmPage): FarmPage {
     return from_candid_record_n508(value);
 }
 function from_candid_FormulaId_n495(value: _FormulaId): FormulaId {
-    return "ForecastAccuracyPct" in value ? FormulaId.ForecastAccuracyPct : "ReinvestmentRatePct" in value ? FormulaId.ReinvestmentRatePct : "RiskMitigationCoveragePct" in value ? FormulaId.RiskMitigationCoveragePct : "LossRatePct" in value ? FormulaId.LossRatePct : "BioInputProvenanceRatePct" in value ? FormulaId.BioInputProvenanceRatePct : "BioDistributionRecipientCount" in value ? FormulaId.BioDistributionRecipientCount : "BioQualityTestPassRatePct" in value ? FormulaId.BioQualityTestPassRatePct : "ForecastMae" in value ? FormulaId.ForecastMae : "GrantDependencyPct" in value ? FormulaId.GrantDependencyPct : "SustainabilityRunwayMonths" in value ? FormulaId.SustainabilityRunwayMonths : "ReworkRatePct" in value ? FormulaId.ReworkRatePct : "BioRecipeReuseCount" in value ? FormulaId.BioRecipeReuseCount : "BioLacInputSharePct" in value ? FormulaId.BioLacInputSharePct : "FirstTimeThroughYieldPct" in value ? FormulaId.FirstTimeThroughYieldPct : "PublicGoodsAllocationPct" in value ? FormulaId.PublicGoodsAllocationPct : "GovernedLeadTimeDays" in value ? FormulaId.GovernedLeadTimeDays : "SoilCarbonDelta" in value ? FormulaId.SoilCarbonDelta : "BioBatchYieldPct" in value ? FormulaId.BioBatchYieldPct : value;
+    return "ForecastAccuracyPct" in value ? FormulaId.ForecastAccuracyPct : "ReinvestmentRatePct" in value ? FormulaId.ReinvestmentRatePct : "RiskMitigationCoveragePct" in value ? FormulaId.RiskMitigationCoveragePct : "LossRatePct" in value ? FormulaId.LossRatePct : "FarmLaunchCostUsd" in value ? FormulaId.FarmLaunchCostUsd : "ProjectedRoiPct" in value ? FormulaId.ProjectedRoiPct : "BioInputProvenanceRatePct" in value ? FormulaId.BioInputProvenanceRatePct : "DownsideRunwayMonths" in value ? FormulaId.DownsideRunwayMonths : "BioDistributionRecipientCount" in value ? FormulaId.BioDistributionRecipientCount : "BioQualityTestPassRatePct" in value ? FormulaId.BioQualityTestPassRatePct : "ForecastMae" in value ? FormulaId.ForecastMae : "GrantDependencyPct" in value ? FormulaId.GrantDependencyPct : "SustainabilityRunwayMonths" in value ? FormulaId.SustainabilityRunwayMonths : "ReworkRatePct" in value ? FormulaId.ReworkRatePct : "BioRecipeReuseCount" in value ? FormulaId.BioRecipeReuseCount : "BioLacInputSharePct" in value ? FormulaId.BioLacInputSharePct : "FirstTimeThroughYieldPct" in value ? FormulaId.FirstTimeThroughYieldPct : "CostPerPlannedFarmUsd" in value ? FormulaId.CostPerPlannedFarmUsd : "OpenSourceArtifactReuseCount" in value ? FormulaId.OpenSourceArtifactReuseCount : "CostPerBeneficiaryUsd" in value ? FormulaId.CostPerBeneficiaryUsd : "CostPerHectareRestoredUsd" in value ? FormulaId.CostPerHectareRestoredUsd : "PublicGoodsAllocationPct" in value ? FormulaId.PublicGoodsAllocationPct : "AdoptionBarrierResolutionPct" in value ? FormulaId.AdoptionBarrierResolutionPct : "GovernedLeadTimeDays" in value ? FormulaId.GovernedLeadTimeDays : "SoilCarbonDelta" in value ? FormulaId.SoilCarbonDelta : "BioBatchYieldPct" in value ? FormulaId.BioBatchYieldPct : value;
 }
 function from_candid_GeoPolygonPage_n410(value: _GeoPolygonPage): GeoPolygonPage {
     return from_candid_record_n411(value);
@@ -4351,7 +4417,7 @@ function from_candid_MetricInput_n97(value: _MetricInput): MetricInput {
     return from_candid_record_n98(value);
 }
 function from_candid_MetricUnit_n96(value: _MetricUnit): MetricUnit {
-    return "UnitOfMetric" in value ? MetricUnit.UnitOfMetric : "Days" in value ? MetricUnit.Days : "Percent" in value ? MetricUnit.Percent : "TonnesPerHectare" in value ? MetricUnit.TonnesPerHectare : "Count" in value ? MetricUnit.Count : "Months" in value ? MetricUnit.Months : value;
+    return "Usd" in value ? MetricUnit.Usd : "UnitOfMetric" in value ? MetricUnit.UnitOfMetric : "UsdPerFarm" in value ? MetricUnit.UsdPerFarm : "Days" in value ? MetricUnit.Days : "UsdPerHectare" in value ? MetricUnit.UsdPerHectare : "Percent" in value ? MetricUnit.Percent : "TonnesPerHectare" in value ? MetricUnit.TonnesPerHectare : "Count" in value ? MetricUnit.Count : "UsdPerBeneficiary" in value ? MetricUnit.UsdPerBeneficiary : "Months" in value ? MetricUnit.Months : value;
 }
 function from_candid_MetricValuePage_n516(value: _MetricValuePage): MetricValuePage {
     return from_candid_record_n517(value);
@@ -7644,11 +7710,19 @@ function from_candid_variant_n100(value: {
 } | {
     RiskMitigationCoverage: _RiskMitigationCoveragePctInput;
 } | {
+    ProjectedRoi: _ProjectedRoiPctInput;
+} | {
+    CostPerPlannedFarm: _CostPerPlannedFarmUsdInput;
+} | {
+    AdoptionBarrierResolution: _AdoptionBarrierResolutionPctInput;
+} | {
     ReinvestmentRate: _ReinvestmentRatePctInput;
 } | {
     BioLacInputShare: _BioLacInputShareInput;
 } | {
     FirstTimeThroughYield: _FirstTimeThroughYieldInput;
+} | {
+    CostPerBeneficiary: _CostPerBeneficiaryUsdInput;
 } | {
     BioDistributionRecipientCount: _BioDistributionRecipientCountInput;
 } | {
@@ -7662,7 +7736,11 @@ function from_candid_variant_n100(value: {
 } | {
     SustainabilityRunway: _SustainabilityRunwayMonthsInput;
 } | {
+    FarmLaunchCost: _FarmLaunchCostUsdInput;
+} | {
     ForecastMae: _ForecastMaeInput;
+} | {
+    OpenSourceArtifactReuse: _OpenSourceArtifactReuseCountInput;
 } | {
     BioRecipeReuseCount: _BioRecipeReuseCountInput;
 } | {
@@ -7670,17 +7748,30 @@ function from_candid_variant_n100(value: {
 } | {
     BioQualityTestPassRate: _BioQualityTestPassRateInput;
 } | {
+    CostPerHectareRestored: _CostPerHectareRestoredUsdInput;
+} | {
     ReworkRate: _ReworkRateInput;
 } | {
     SoilCarbonDelta: _SoilCarbonDeltaInput;
 } | {
     GovernedLeadTime: _GovernedLeadTimeInput;
+} | {
+    DownsideRunway: _DownsideRunwayMonthsInput;
 }): {
     __kind__: "PublicGoodsAllocation";
     PublicGoodsAllocation: PublicGoodsAllocationPctInput;
 } | {
     __kind__: "RiskMitigationCoverage";
     RiskMitigationCoverage: RiskMitigationCoveragePctInput;
+} | {
+    __kind__: "ProjectedRoi";
+    ProjectedRoi: ProjectedRoiPctInput;
+} | {
+    __kind__: "CostPerPlannedFarm";
+    CostPerPlannedFarm: CostPerPlannedFarmUsdInput;
+} | {
+    __kind__: "AdoptionBarrierResolution";
+    AdoptionBarrierResolution: AdoptionBarrierResolutionPctInput;
 } | {
     __kind__: "ReinvestmentRate";
     ReinvestmentRate: ReinvestmentRatePctInput;
@@ -7690,6 +7781,9 @@ function from_candid_variant_n100(value: {
 } | {
     __kind__: "FirstTimeThroughYield";
     FirstTimeThroughYield: FirstTimeThroughYieldInput;
+} | {
+    __kind__: "CostPerBeneficiary";
+    CostPerBeneficiary: CostPerBeneficiaryUsdInput;
 } | {
     __kind__: "BioDistributionRecipientCount";
     BioDistributionRecipientCount: BioDistributionRecipientCountInput;
@@ -7709,8 +7803,14 @@ function from_candid_variant_n100(value: {
     __kind__: "SustainabilityRunway";
     SustainabilityRunway: SustainabilityRunwayMonthsInput;
 } | {
+    __kind__: "FarmLaunchCost";
+    FarmLaunchCost: FarmLaunchCostUsdInput;
+} | {
     __kind__: "ForecastMae";
     ForecastMae: ForecastMaeInput;
+} | {
+    __kind__: "OpenSourceArtifactReuse";
+    OpenSourceArtifactReuse: OpenSourceArtifactReuseCountInput;
 } | {
     __kind__: "BioRecipeReuseCount";
     BioRecipeReuseCount: BioRecipeReuseCountInput;
@@ -7721,6 +7821,9 @@ function from_candid_variant_n100(value: {
     __kind__: "BioQualityTestPassRate";
     BioQualityTestPassRate: BioQualityTestPassRateInput;
 } | {
+    __kind__: "CostPerHectareRestored";
+    CostPerHectareRestored: CostPerHectareRestoredUsdInput;
+} | {
     __kind__: "ReworkRate";
     ReworkRate: ReworkRateInput;
 } | {
@@ -7729,6 +7832,9 @@ function from_candid_variant_n100(value: {
 } | {
     __kind__: "GovernedLeadTime";
     GovernedLeadTime: GovernedLeadTimeInput;
+} | {
+    __kind__: "DownsideRunway";
+    DownsideRunway: DownsideRunwayMonthsInput;
 } {
     return "PublicGoodsAllocation" in value ? {
         __kind__: "PublicGoodsAllocation",
@@ -7736,6 +7842,15 @@ function from_candid_variant_n100(value: {
     } : "RiskMitigationCoverage" in value ? {
         __kind__: "RiskMitigationCoverage",
         RiskMitigationCoverage: value.RiskMitigationCoverage
+    } : "ProjectedRoi" in value ? {
+        __kind__: "ProjectedRoi",
+        ProjectedRoi: value.ProjectedRoi
+    } : "CostPerPlannedFarm" in value ? {
+        __kind__: "CostPerPlannedFarm",
+        CostPerPlannedFarm: value.CostPerPlannedFarm
+    } : "AdoptionBarrierResolution" in value ? {
+        __kind__: "AdoptionBarrierResolution",
+        AdoptionBarrierResolution: value.AdoptionBarrierResolution
     } : "ReinvestmentRate" in value ? {
         __kind__: "ReinvestmentRate",
         ReinvestmentRate: value.ReinvestmentRate
@@ -7745,6 +7860,9 @@ function from_candid_variant_n100(value: {
     } : "FirstTimeThroughYield" in value ? {
         __kind__: "FirstTimeThroughYield",
         FirstTimeThroughYield: value.FirstTimeThroughYield
+    } : "CostPerBeneficiary" in value ? {
+        __kind__: "CostPerBeneficiary",
+        CostPerBeneficiary: value.CostPerBeneficiary
     } : "BioDistributionRecipientCount" in value ? {
         __kind__: "BioDistributionRecipientCount",
         BioDistributionRecipientCount: value.BioDistributionRecipientCount
@@ -7763,9 +7881,15 @@ function from_candid_variant_n100(value: {
     } : "SustainabilityRunway" in value ? {
         __kind__: "SustainabilityRunway",
         SustainabilityRunway: value.SustainabilityRunway
+    } : "FarmLaunchCost" in value ? {
+        __kind__: "FarmLaunchCost",
+        FarmLaunchCost: value.FarmLaunchCost
     } : "ForecastMae" in value ? {
         __kind__: "ForecastMae",
         ForecastMae: value.ForecastMae
+    } : "OpenSourceArtifactReuse" in value ? {
+        __kind__: "OpenSourceArtifactReuse",
+        OpenSourceArtifactReuse: value.OpenSourceArtifactReuse
     } : "BioRecipeReuseCount" in value ? {
         __kind__: "BioRecipeReuseCount",
         BioRecipeReuseCount: value.BioRecipeReuseCount
@@ -7775,6 +7899,9 @@ function from_candid_variant_n100(value: {
     } : "BioQualityTestPassRate" in value ? {
         __kind__: "BioQualityTestPassRate",
         BioQualityTestPassRate: value.BioQualityTestPassRate
+    } : "CostPerHectareRestored" in value ? {
+        __kind__: "CostPerHectareRestored",
+        CostPerHectareRestored: value.CostPerHectareRestored
     } : "ReworkRate" in value ? {
         __kind__: "ReworkRate",
         ReworkRate: value.ReworkRate
@@ -7784,6 +7911,9 @@ function from_candid_variant_n100(value: {
     } : "GovernedLeadTime" in value ? {
         __kind__: "GovernedLeadTime",
         GovernedLeadTime: value.GovernedLeadTime
+    } : "DownsideRunway" in value ? {
+        __kind__: "DownsideRunway",
+        DownsideRunway: value.DownsideRunway
     } : value;
 }
 function from_candid_variant_n102(value: {
@@ -10208,8 +10338,14 @@ function to_candid_FormulaId_n627(value: FormulaId): _FormulaId {
         RiskMitigationCoveragePct: null
     } : value == FormulaId.LossRatePct ? {
         LossRatePct: null
+    } : value == FormulaId.FarmLaunchCostUsd ? {
+        FarmLaunchCostUsd: null
+    } : value == FormulaId.ProjectedRoiPct ? {
+        ProjectedRoiPct: null
     } : value == FormulaId.BioInputProvenanceRatePct ? {
         BioInputProvenanceRatePct: null
+    } : value == FormulaId.DownsideRunwayMonths ? {
+        DownsideRunwayMonths: null
     } : value == FormulaId.BioDistributionRecipientCount ? {
         BioDistributionRecipientCount: null
     } : value == FormulaId.BioQualityTestPassRatePct ? {
@@ -10228,8 +10364,18 @@ function to_candid_FormulaId_n627(value: FormulaId): _FormulaId {
         BioLacInputSharePct: null
     } : value == FormulaId.FirstTimeThroughYieldPct ? {
         FirstTimeThroughYieldPct: null
+    } : value == FormulaId.CostPerPlannedFarmUsd ? {
+        CostPerPlannedFarmUsd: null
+    } : value == FormulaId.OpenSourceArtifactReuseCount ? {
+        OpenSourceArtifactReuseCount: null
+    } : value == FormulaId.CostPerBeneficiaryUsd ? {
+        CostPerBeneficiaryUsd: null
+    } : value == FormulaId.CostPerHectareRestoredUsd ? {
+        CostPerHectareRestoredUsd: null
     } : value == FormulaId.PublicGoodsAllocationPct ? {
         PublicGoodsAllocationPct: null
+    } : value == FormulaId.AdoptionBarrierResolutionPct ? {
+        AdoptionBarrierResolutionPct: null
     } : value == FormulaId.GovernedLeadTimeDays ? {
         GovernedLeadTimeDays: null
     } : value == FormulaId.SoilCarbonDelta ? {
@@ -10349,16 +10495,24 @@ function to_candid_MetricInput_n86(value: MetricInput): _MetricInput {
     return to_candid_record_n87(value);
 }
 function to_candid_MetricUnit_n626(value: MetricUnit): _MetricUnit {
-    return value == MetricUnit.UnitOfMetric ? {
+    return value == MetricUnit.Usd ? {
+        Usd: null
+    } : value == MetricUnit.UnitOfMetric ? {
         UnitOfMetric: null
+    } : value == MetricUnit.UsdPerFarm ? {
+        UsdPerFarm: null
     } : value == MetricUnit.Days ? {
         Days: null
+    } : value == MetricUnit.UsdPerHectare ? {
+        UsdPerHectare: null
     } : value == MetricUnit.Percent ? {
         Percent: null
     } : value == MetricUnit.TonnesPerHectare ? {
         TonnesPerHectare: null
     } : value == MetricUnit.Count ? {
         Count: null
+    } : value == MetricUnit.UsdPerBeneficiary ? {
+        UsdPerBeneficiary: null
     } : value == MetricUnit.Months ? {
         Months: null
     } : value;
@@ -11620,6 +11774,15 @@ function to_candid_variant_n89(value: {
     __kind__: "RiskMitigationCoverage";
     RiskMitigationCoverage: RiskMitigationCoveragePctInput;
 } | {
+    __kind__: "ProjectedRoi";
+    ProjectedRoi: ProjectedRoiPctInput;
+} | {
+    __kind__: "CostPerPlannedFarm";
+    CostPerPlannedFarm: CostPerPlannedFarmUsdInput;
+} | {
+    __kind__: "AdoptionBarrierResolution";
+    AdoptionBarrierResolution: AdoptionBarrierResolutionPctInput;
+} | {
     __kind__: "ReinvestmentRate";
     ReinvestmentRate: ReinvestmentRatePctInput;
 } | {
@@ -11628,6 +11791,9 @@ function to_candid_variant_n89(value: {
 } | {
     __kind__: "FirstTimeThroughYield";
     FirstTimeThroughYield: FirstTimeThroughYieldInput;
+} | {
+    __kind__: "CostPerBeneficiary";
+    CostPerBeneficiary: CostPerBeneficiaryUsdInput;
 } | {
     __kind__: "BioDistributionRecipientCount";
     BioDistributionRecipientCount: BioDistributionRecipientCountInput;
@@ -11647,8 +11813,14 @@ function to_candid_variant_n89(value: {
     __kind__: "SustainabilityRunway";
     SustainabilityRunway: SustainabilityRunwayMonthsInput;
 } | {
+    __kind__: "FarmLaunchCost";
+    FarmLaunchCost: FarmLaunchCostUsdInput;
+} | {
     __kind__: "ForecastMae";
     ForecastMae: ForecastMaeInput;
+} | {
+    __kind__: "OpenSourceArtifactReuse";
+    OpenSourceArtifactReuse: OpenSourceArtifactReuseCountInput;
 } | {
     __kind__: "BioRecipeReuseCount";
     BioRecipeReuseCount: BioRecipeReuseCountInput;
@@ -11659,6 +11831,9 @@ function to_candid_variant_n89(value: {
     __kind__: "BioQualityTestPassRate";
     BioQualityTestPassRate: BioQualityTestPassRateInput;
 } | {
+    __kind__: "CostPerHectareRestored";
+    CostPerHectareRestored: CostPerHectareRestoredUsdInput;
+} | {
     __kind__: "ReworkRate";
     ReworkRate: ReworkRateInput;
 } | {
@@ -11667,16 +11842,27 @@ function to_candid_variant_n89(value: {
 } | {
     __kind__: "GovernedLeadTime";
     GovernedLeadTime: GovernedLeadTimeInput;
+} | {
+    __kind__: "DownsideRunway";
+    DownsideRunway: DownsideRunwayMonthsInput;
 }): {
     PublicGoodsAllocation: _PublicGoodsAllocationPctInput;
 } | {
     RiskMitigationCoverage: _RiskMitigationCoveragePctInput;
+} | {
+    ProjectedRoi: _ProjectedRoiPctInput;
+} | {
+    CostPerPlannedFarm: _CostPerPlannedFarmUsdInput;
+} | {
+    AdoptionBarrierResolution: _AdoptionBarrierResolutionPctInput;
 } | {
     ReinvestmentRate: _ReinvestmentRatePctInput;
 } | {
     BioLacInputShare: _BioLacInputShareInput;
 } | {
     FirstTimeThroughYield: _FirstTimeThroughYieldInput;
+} | {
+    CostPerBeneficiary: _CostPerBeneficiaryUsdInput;
 } | {
     BioDistributionRecipientCount: _BioDistributionRecipientCountInput;
 } | {
@@ -11690,7 +11876,11 @@ function to_candid_variant_n89(value: {
 } | {
     SustainabilityRunway: _SustainabilityRunwayMonthsInput;
 } | {
+    FarmLaunchCost: _FarmLaunchCostUsdInput;
+} | {
     ForecastMae: _ForecastMaeInput;
+} | {
+    OpenSourceArtifactReuse: _OpenSourceArtifactReuseCountInput;
 } | {
     BioRecipeReuseCount: _BioRecipeReuseCountInput;
 } | {
@@ -11698,22 +11888,34 @@ function to_candid_variant_n89(value: {
 } | {
     BioQualityTestPassRate: _BioQualityTestPassRateInput;
 } | {
+    CostPerHectareRestored: _CostPerHectareRestoredUsdInput;
+} | {
     ReworkRate: _ReworkRateInput;
 } | {
     SoilCarbonDelta: _SoilCarbonDeltaInput;
 } | {
     GovernedLeadTime: _GovernedLeadTimeInput;
+} | {
+    DownsideRunway: _DownsideRunwayMonthsInput;
 } {
     return value.__kind__ === "PublicGoodsAllocation" ? {
         PublicGoodsAllocation: value.PublicGoodsAllocation
     } : value.__kind__ === "RiskMitigationCoverage" ? {
         RiskMitigationCoverage: value.RiskMitigationCoverage
+    } : value.__kind__ === "ProjectedRoi" ? {
+        ProjectedRoi: value.ProjectedRoi
+    } : value.__kind__ === "CostPerPlannedFarm" ? {
+        CostPerPlannedFarm: value.CostPerPlannedFarm
+    } : value.__kind__ === "AdoptionBarrierResolution" ? {
+        AdoptionBarrierResolution: value.AdoptionBarrierResolution
     } : value.__kind__ === "ReinvestmentRate" ? {
         ReinvestmentRate: value.ReinvestmentRate
     } : value.__kind__ === "BioLacInputShare" ? {
         BioLacInputShare: value.BioLacInputShare
     } : value.__kind__ === "FirstTimeThroughYield" ? {
         FirstTimeThroughYield: value.FirstTimeThroughYield
+    } : value.__kind__ === "CostPerBeneficiary" ? {
+        CostPerBeneficiary: value.CostPerBeneficiary
     } : value.__kind__ === "BioDistributionRecipientCount" ? {
         BioDistributionRecipientCount: value.BioDistributionRecipientCount
     } : value.__kind__ === "ForecastAccuracy" ? {
@@ -11726,20 +11928,28 @@ function to_candid_variant_n89(value: {
         BioBatchYield: value.BioBatchYield
     } : value.__kind__ === "SustainabilityRunway" ? {
         SustainabilityRunway: value.SustainabilityRunway
+    } : value.__kind__ === "FarmLaunchCost" ? {
+        FarmLaunchCost: value.FarmLaunchCost
     } : value.__kind__ === "ForecastMae" ? {
         ForecastMae: value.ForecastMae
+    } : value.__kind__ === "OpenSourceArtifactReuse" ? {
+        OpenSourceArtifactReuse: value.OpenSourceArtifactReuse
     } : value.__kind__ === "BioRecipeReuseCount" ? {
         BioRecipeReuseCount: value.BioRecipeReuseCount
     } : value.__kind__ === "GrantDependency" ? {
         GrantDependency: value.GrantDependency
     } : value.__kind__ === "BioQualityTestPassRate" ? {
         BioQualityTestPassRate: value.BioQualityTestPassRate
+    } : value.__kind__ === "CostPerHectareRestored" ? {
+        CostPerHectareRestored: value.CostPerHectareRestored
     } : value.__kind__ === "ReworkRate" ? {
         ReworkRate: value.ReworkRate
     } : value.__kind__ === "SoilCarbonDelta" ? {
         SoilCarbonDelta: value.SoilCarbonDelta
     } : value.__kind__ === "GovernedLeadTime" ? {
         GovernedLeadTime: value.GovernedLeadTime
+    } : value.__kind__ === "DownsideRunway" ? {
+        DownsideRunway: value.DownsideRunway
     } : value;
 }
 function to_candid_vec_n191(value: Array<ReviewType>): Array<_ReviewType> {
