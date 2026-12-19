@@ -428,6 +428,10 @@ export const idlFactory = ({ IDL }) => {
   const BioDistributionRecipientCountInput = IDL.Record({
     'distinct_recipient_count' : IDL.Nat64,
   });
+  const ForecastAccuracyPctInput = IDL.Record({
+    'sample_count' : IDL.Nat64,
+    'percentage_error_total_scaled' : IDL.Nat64,
+  });
   const BioInputProvenanceRateInput = IDL.Record({
     'verified_count' : IDL.Nat64,
     'total_count' : IDL.Nat64,
@@ -443,6 +447,10 @@ export const idlFactory = ({ IDL }) => {
   const SustainabilityRunwayMonthsInput = IDL.Record({
     'monthly_net_burn_cents' : IDL.Nat64,
     'running_balance_cents' : IDL.Nat64,
+  });
+  const ForecastMaeInput = IDL.Record({
+    'sample_count' : IDL.Nat64,
+    'absolute_error_total_scaled' : IDL.Nat64,
   });
   const BioRecipeReuseCountInput = IDL.Record({
     'recipe_batch_count' : IDL.Nat64,
@@ -474,10 +482,12 @@ export const idlFactory = ({ IDL }) => {
     'BioLacInputShare' : BioLacInputShareInput,
     'FirstTimeThroughYield' : FirstTimeThroughYieldInput,
     'BioDistributionRecipientCount' : BioDistributionRecipientCountInput,
+    'ForecastAccuracy' : ForecastAccuracyPctInput,
     'BioInputProvenanceRate' : BioInputProvenanceRateInput,
     'LossRate' : LossRateInput,
     'BioBatchYield' : BioBatchYieldInput,
     'SustainabilityRunway' : SustainabilityRunwayMonthsInput,
+    'ForecastMae' : ForecastMaeInput,
     'BioRecipeReuseCount' : BioRecipeReuseCountInput,
     'GrantDependency' : GrantDependencyPctInput,
     'BioQualityTestPassRate' : BioQualityTestPassRateInput,
@@ -506,6 +516,7 @@ export const idlFactory = ({ IDL }) => {
     'Verified' : IDL.Null,
   });
   const MetricUnit = IDL.Variant({
+    'UnitOfMetric' : IDL.Null,
     'Days' : IDL.Null,
     'Percent' : IDL.Null,
     'TonnesPerHectare' : IDL.Null,
@@ -1956,12 +1967,14 @@ export const idlFactory = ({ IDL }) => {
     'Err' : CoreError,
   });
   const FormulaId = IDL.Variant({
+    'ForecastAccuracyPct' : IDL.Null,
     'ReinvestmentRatePct' : IDL.Null,
     'RiskMitigationCoveragePct' : IDL.Null,
     'LossRatePct' : IDL.Null,
     'BioInputProvenanceRatePct' : IDL.Null,
     'BioDistributionRecipientCount' : IDL.Null,
     'BioQualityTestPassRatePct' : IDL.Null,
+    'ForecastMae' : IDL.Null,
     'GrantDependencyPct' : IDL.Null,
     'SustainabilityRunwayMonths' : IDL.Null,
     'ReworkRatePct' : IDL.Null,

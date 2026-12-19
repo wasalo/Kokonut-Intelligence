@@ -50,10 +50,11 @@ use kokonut_metric::{compute as compute_metric_kernel, formula_spec, Computation
 pub use kokonut_metric::{
     BioBatchYieldInput, BioDistributionRecipientCountInput, BioInputProvenanceRateInput,
     BioLacInputShareInput, BioQualityTestPassRateInput, BioRecipeReuseCountInput,
-    FirstTimeThroughYieldInput, FormulaId, GovernedLeadTimeInput, GrantDependencyPctInput,
-    LossRateInput, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
-    PublicGoodsAllocationPctInput, ReinvestmentRatePctInput, ReworkRateInput,
-    RiskMitigationCoveragePctInput, SourceRecordRef, SustainabilityRunwayMonthsInput,
+    FirstTimeThroughYieldInput, ForecastAccuracyPctInput, ForecastMaeInput, FormulaId,
+    GovernedLeadTimeInput, GrantDependencyPctInput, LossRateInput, MetricDefinition, MetricInput,
+    MetricInputPayload, MetricUnit, PublicGoodsAllocationPctInput, ReinvestmentRatePctInput,
+    ReworkRateInput, RiskMitigationCoveragePctInput, SourceRecordRef,
+    SustainabilityRunwayMonthsInput,
 };
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to

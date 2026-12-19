@@ -12,7 +12,7 @@ all five formulas are implemented and `scaling_readiness_score` is deferred
 pending metadata. Next model-validation family selection and two-formula
 metadata were confirmed on 19 December 2026 in
 [model validation family proposal](metric-model-validation-family-proposal.md);
-implementation is pending a separate focused PR. Documentation-only candidate
+both formulas are implemented and no score is deferred for this family. Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
@@ -38,7 +38,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **16** ICP-implemented formulas:
+- **18** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -55,7 +55,9 @@ or acceptance.
   - `public_goods_allocation_pct` — v1, percent, scale 2
   - `sustainability_runway_months` — v1, months, scale 4
   - `risk_mitigation_coverage_pct` — v1, percent, scale 2
-- **121** seeded keys remain `not_ported` in the manifest.
+  - `forecast_mae` — v1, unit_of_metric, scale 4
+  - `forecast_accuracy_pct` — v1, percent, scale 2
+- **119** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -177,8 +179,8 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `fertilizer_use_efficiency_kg_kg` | Fertilizer Use Efficiency (kg yield/kg input) | kg/kg | seasonal | not_ported | UNKNOWN | in scope |
 | `field_reporting_burden_reduction_pct` | Field Reporting Burden Reduction % | percentage | monthly | not_ported | UNKNOWN | in scope |
 | `first_time_through_yield_pct` | First-Time-Through Yield (%) | percent | daily | implemented | services/metrics/calculators/first_time_through_yield.py | in scope |
-| `forecast_accuracy_pct` | Forecast Accuracy % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `forecast_mae` | Forecast Mean Absolute Error | unit_of_metric | quarterly | not_ported | UNKNOWN | in scope |
+| `forecast_accuracy_pct` | Forecast Accuracy % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `forecast_mae` | Forecast Mean Absolute Error | unit_of_metric | quarterly | implemented | UNKNOWN | in scope |
 | `fossil_energy_displacement_estimate` | Fossil Energy Displacement Estimate | tCO2e | quarterly | not_ported | UNKNOWN | in scope |
 | `foundational_wellbeing_score` | Foundational Well-being Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `gnh_alignment_score` | GNH Alignment Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |

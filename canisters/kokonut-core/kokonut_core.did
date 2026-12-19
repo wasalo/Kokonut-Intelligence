@@ -559,12 +559,13 @@ type StorageState = record {
   migrated_through_sequence : opt nat64;
 };
 
-type MetricUnit = variant { Percent; TonnesPerHectare; Days; Count; Months };
+type MetricUnit = variant { Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
   BioBatchYieldPct; BioInputProvenanceRatePct; BioLacInputSharePct; BioQualityTestPassRatePct;
   BioRecipeReuseCount; BioDistributionRecipientCount; GrantDependencyPct; ReinvestmentRatePct;
-  PublicGoodsAllocationPct; SustainabilityRunwayMonths; RiskMitigationCoveragePct
+  PublicGoodsAllocationPct; SustainabilityRunwayMonths; RiskMitigationCoveragePct; ForecastMae;
+  ForecastAccuracyPct
 };
 
 type MetricDefinition = record {
@@ -660,6 +661,16 @@ type RiskMitigationCoveragePctInput = record {
   material_risks : nat64;
 };
 
+type ForecastMaeInput = record {
+  absolute_error_total_scaled : nat64;
+  sample_count : nat64;
+};
+
+type ForecastAccuracyPctInput = record {
+  percentage_error_total_scaled : nat64;
+  sample_count : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -677,6 +688,8 @@ type MetricInputPayload = variant {
   PublicGoodsAllocation : PublicGoodsAllocationPctInput;
   SustainabilityRunway : SustainabilityRunwayMonthsInput;
   RiskMitigationCoverage : RiskMitigationCoveragePctInput;
+  ForecastMae : ForecastMaeInput;
+  ForecastAccuracy : ForecastAccuracyPctInput;
 };
 
 type MetricInput = record {

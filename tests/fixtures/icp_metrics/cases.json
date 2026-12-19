@@ -5,7 +5,8 @@
     "percent": 2,
     "days": 4,
     "count": 0,
-    "months": 4
+    "months": 4,
+    "unit_of_metric": 4
   },
   "rounding": "half-even",
   "cases": [
@@ -1692,6 +1693,266 @@
       "input_digest": "e6b3e856dac45f2a3226b1ce09017b6fa0c717ef9163c7686ac5cbed411b0f46",
       "expected_scaled": 3333,
       "legacy_scaled": 3333
+    },
+    {
+      "name": "forecast_mae_basic",
+      "metric_key": "forecast_mae",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ForecastMae": {
+            "absolute_error_total_scaled": 1200000,
+            "sample_count": 10
+          }
+        },
+        "source_records": [
+          {
+            "kind": "prediction_accuracy_record",
+            "id": "prediction-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "forecast_mae",
+        "formula_version": 1,
+        "metric_key": "forecast_mae",
+        "scale": 4,
+        "unit": "unit_of_metric",
+        "input": {
+          "absolute_error_total_scaled": "1200000",
+          "sample_count": "10"
+        },
+        "source_records": [
+          {
+            "kind": "prediction_accuracy_record",
+            "id": "prediction-1"
+          }
+        ]
+      },
+      "input_digest": "a194de4238eefa8a019c17c4ee7cbc7ceca7e2986d0748dc33e11b198450b098",
+      "expected_scaled": 120000,
+      "legacy_scaled": 120000
+    },
+    {
+      "name": "forecast_mae_half_even_down",
+      "metric_key": "forecast_mae",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ForecastMae": {
+            "absolute_error_total_scaled": 10000,
+            "sample_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "forecast_mae",
+        "formula_version": 1,
+        "metric_key": "forecast_mae",
+        "scale": 4,
+        "unit": "unit_of_metric",
+        "input": {
+          "absolute_error_total_scaled": "10000",
+          "sample_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "100e59ccf56f2760fc04d47aaddc226a76e61e5687d7b80e72dfb8805d1e3e53",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "forecast_mae_half_even_up",
+      "metric_key": "forecast_mae",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ForecastMae": {
+            "absolute_error_total_scaled": 30000,
+            "sample_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "forecast_mae",
+        "formula_version": 1,
+        "metric_key": "forecast_mae",
+        "scale": 4,
+        "unit": "unit_of_metric",
+        "input": {
+          "absolute_error_total_scaled": "30000",
+          "sample_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "dd8c652e64160eae34d2a223db3935f2208a7c234d87c2796bed27025797df53",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "forecast_accuracy_basic",
+      "metric_key": "forecast_accuracy_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ForecastAccuracy": {
+            "percentage_error_total_scaled": 111100,
+            "sample_count": 1
+          }
+        },
+        "source_records": [
+          {
+            "kind": "prediction_accuracy_record",
+            "id": "prediction-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "forecast_accuracy_pct",
+        "formula_version": 1,
+        "metric_key": "forecast_accuracy_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "percentage_error_total_scaled": "111100",
+          "sample_count": "1"
+        },
+        "source_records": [
+          {
+            "kind": "prediction_accuracy_record",
+            "id": "prediction-1"
+          }
+        ]
+      },
+      "input_digest": "46884c16d96a07c23d747ea233d9614f8d0951b048b37b3e44a5ec6885947401",
+      "expected_scaled": 8889,
+      "legacy_scaled": 8889
+    },
+    {
+      "name": "forecast_accuracy_multi_sample",
+      "metric_key": "forecast_accuracy_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ForecastAccuracy": {
+            "percentage_error_total_scaled": 222200,
+            "sample_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "forecast_accuracy_pct",
+        "formula_version": 1,
+        "metric_key": "forecast_accuracy_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "percentage_error_total_scaled": "222200",
+          "sample_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "ad303cdbb78120f7b089fec5b5ac267d7a19aafddacd6fd75e35bb2cbe013439",
+      "expected_scaled": 8889,
+      "legacy_scaled": 8889
+    },
+    {
+      "name": "forecast_accuracy_half_even_down",
+      "metric_key": "forecast_accuracy_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ForecastAccuracy": {
+            "percentage_error_total_scaled": 93750,
+            "sample_count": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "forecast_accuracy_pct",
+        "formula_version": 1,
+        "metric_key": "forecast_accuracy_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "percentage_error_total_scaled": "93750",
+          "sample_count": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "7e1ebe983eceaab6544fb07f5c38e4c84be5ae8f115e59763be81ab896791ded",
+      "expected_scaled": 9062,
+      "legacy_scaled": 9062
+    },
+    {
+      "name": "forecast_accuracy_half_even_up",
+      "metric_key": "forecast_accuracy_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ForecastAccuracy": {
+            "percentage_error_total_scaled": 31250,
+            "sample_count": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "forecast_accuracy_pct",
+        "formula_version": 1,
+        "metric_key": "forecast_accuracy_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "percentage_error_total_scaled": "31250",
+          "sample_count": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "3ee827c6d93548697b303d67162a4b2d58ad70320ae8619d72a33a45400aa45f",
+      "expected_scaled": 9688,
+      "legacy_scaled": 9688
+    },
+    {
+      "name": "forecast_accuracy_repeating",
+      "metric_key": "forecast_accuracy_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ForecastAccuracy": {
+            "percentage_error_total_scaled": 33333,
+            "sample_count": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "forecast_accuracy_pct",
+        "formula_version": 1,
+        "metric_key": "forecast_accuracy_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "percentage_error_total_scaled": "33333",
+          "sample_count": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "2bc14fbc6309f2633ba9ed145a51ca6950024aad6ecf30e8da91d6d0c2fc35ed",
+      "expected_scaled": 9667,
+      "legacy_scaled": 9667
     }
   ]
 }
