@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#333)
+## 1. Exact-commit evidence ledger (#249–#337)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -98,6 +98,10 @@ substituted for reviewed-head evidence.
 | #331 | Ledger refresh through #330 | `1cdc90e8e7a90e0db0395e024f1ad66604d9c4f7` | `b663ffd659cfa3263e14b2adbabce8bd536cedfb` | `50449386443` | `50449386418` | `50449386449` |
 | #332 | Model validation metric scope (OD-03) | `e04c8ae4cc15dab8807329adc00321c3b4eb8b8f` | `9fdc4d1c8cc3902a73f4cd9f714cc9cb4fe39124` | `50450683502` | `50450683578` | `50450683538` |
 | #333 | Model validation metric family (OD-03) | `35272ff77beeb8fc1dc73d67d9e1d05ab32da66f` | `6b1f0a4f03625a2c4ec6673b4533b61ed9855510` | `50455075284` | `50455075260` | `50455075265` |
+| #334 | Ledger refresh through #333 | `b2b23fedf8740061348330eafc615d88a5e496a9` | `a2df532ec8b0265c8b5e7cc73ea328a9656d83fe` | `50499397893` | `50499397898` | `50499397901` |
+| #335 | Open-source capitalist scaling metric family proposal (OD-03) | `9e41ccd043c6554f37008c3cc4da84a7a2833c1e` | `bd3263cd1a3f096a23b6622f05df531b48cd3ab4` | `50506179291` | `50506179347` | `50506179231` |
+| #336 | Open-source capitalist scaling metric scope (OD-03) | `65ecda7d7953af8c2601dd6250749b326164c1ef` | `bf5fb8d36cdb72ef971d2dd41070cdd6696b2dff` | `50509347595` | `50509347578` | `50509347581` |
+| #337 | Open-source capitalist scaling metric family (OD-03) | `7867bd4120e17aa6d0da6527d07128835d4f5e2c` | `de5f67f2f79e4e1e2af5bc9c3ffb76a3821ee6ce` | `50515568600` | `50515568300` | `50515568298` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -171,7 +175,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#333)
+### Owner-decision implementation tranche (#281–#337)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -226,6 +230,10 @@ Remaining owner inputs and decisions are consolidated in the
 | #331 | Ledger refresh through #330 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #327–#330; no evidence repointed |
 | #332 | Model validation metric scope | OD-03 owner-selected two formulas with metadata confirmed (unit_of_metric scale 4 half-even MAE and percent scale 2 half-even accuracy; formula-only caller-supplied fixed-point aggregates; existing metric gates unchanged); docs-only |
 | #333 | Model validation metric family | OD-03 two owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::UnitOfMetric`, canonical JSON/digests, Candid/meta/TS bindings, 57-case differential fixture, model-validation PocketIC test; 18 implemented manifest keys (18 A / 95 B / 15 C1 / 9 C2), 119 not_ported; 218 core methods unchanged; manifest-equivalent wasm 3650.6 KiB (445.4 KiB headroom); no domain retired or legacy deleted |
+| #334 | Ledger refresh through #333 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #331–#333; no evidence repointed |
+| #335 | Open-source capitalist scaling metric family proposal | OD-03 documentation-only candidate proposal for the eight `041_open_source_capitalist_scaling.sql` metrics with schema/pilot/helper facts and owner questions; no selection, formula port or metadata invention |
+| #336 | Open-source capitalist scaling metric scope | OD-03 owner-selected eight formulas with metadata confirmed (new USD, USD/farm, USD/beneficiary and USD/hectare units; percent scale 4 half-even signed ROI; percent scale 2 half-even barrier resolution; months scale 4 downside runway; count scale 0 artifact reuse; fixed-point inputs with zero-denominator/overflow/barrier-bound rejection; formula-only aggregates; existing metric gates unchanged); docs-only |
+| #337 | Open-source capitalist scaling metric family | OD-03 eight owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::Usd`/`UsdPerFarm`/`UsdPerBeneficiary`/`UsdPerHectare`, canonical JSON/digests, Candid/meta/TS bindings, 82-case differential fixture, open-source-scaling PocketIC test; 26 implemented manifest keys (26 A / 87 B / 15 C1 / 9 C2), 111 not_ported; 218 core methods unchanged; manifest-equivalent wasm 3704.9 KiB (391.1 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
