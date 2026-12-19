@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#330)
+## 1. Exact-commit evidence ledger (#249–#333)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -95,6 +95,9 @@ substituted for reviewed-head evidence.
 | #328 | Holistic well-being metric family proposal (OD-03) | `4c6678ca8e1803117f85acfbf6b59ac97aca8021` | `a39b4a189d16e9b0d3d0113ace2a2b1997e11f8f` | `50431339737` | `50431339720` | `50431339802` |
 | #329 | Model validation metric family proposal (OD-03) | `f41b4b9d61fff8a34679f73028cc8792ddb788a4` | `9c67618327875cfb3f7dbafb6455c6e18cdc0583` | `50433547300` | `50433547176` | `50433547341` |
 | #330 | Economic and social metric family proposal (OD-03) | `c00562c7aaf1b90054c54a636a2072319f535337` | `22b2388ec967c219724c968256fc10cccf94a077` | `50442473038` | `50442473051` | `50442473025` |
+| #331 | Ledger refresh through #330 | `1cdc90e8e7a90e0db0395e024f1ad66604d9c4f7` | `b663ffd659cfa3263e14b2adbabce8bd536cedfb` | `50449386443` | `50449386418` | `50449386449` |
+| #332 | Model validation metric scope (OD-03) | `e04c8ae4cc15dab8807329adc00321c3b4eb8b8f` | `9fdc4d1c8cc3902a73f4cd9f714cc9cb4fe39124` | `50450683502` | `50450683578` | `50450683538` |
+| #333 | Model validation metric family (OD-03) | `35272ff77beeb8fc1dc73d67d9e1d05ab32da66f` | `6b1f0a4f03625a2c4ec6673b4533b61ed9855510` | `50455075284` | `50455075260` | `50455075265` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -168,7 +171,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#330)
+### Owner-decision implementation tranche (#281–#333)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -220,6 +223,9 @@ Remaining owner inputs and decisions are consolidated in the
 | #328 | Holistic well-being metric family proposal | OD-03 documentation-only candidate proposal for the seven `035_holistic_wellbeing.sql` metrics with consent/public-view facts and owner questions; no selection, formula port or metadata invention |
 | #329 | Model validation metric family proposal | OD-03 documentation-only candidate proposal for the two `049_model_validation.sql` metrics with schema/legacy accuracy-report conflicts and owner questions; no selection, formula port or metadata invention |
 | #330 | Economic and social metric family proposal | OD-03 documentation-only candidate proposal for the two `048_economic_social_enhancement.sql` metrics with schema/legacy calculator conflicts and owner questions; no selection, formula port or metadata invention |
+| #331 | Ledger refresh through #330 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #327–#330; no evidence repointed |
+| #332 | Model validation metric scope | OD-03 owner-selected two formulas with metadata confirmed (unit_of_metric scale 4 half-even MAE and percent scale 2 half-even accuracy; formula-only caller-supplied fixed-point aggregates; existing metric gates unchanged); docs-only |
+| #333 | Model validation metric family | OD-03 two owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::UnitOfMetric`, canonical JSON/digests, Candid/meta/TS bindings, 57-case differential fixture, model-validation PocketIC test; 18 implemented manifest keys (18 A / 95 B / 15 C1 / 9 C2), 119 not_ported; 218 core methods unchanged; manifest-equivalent wasm 3650.6 KiB (445.4 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
