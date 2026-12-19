@@ -21,7 +21,11 @@ with `scaling_readiness_score` deferred; the model-validation family two
 formulas were owner-selected with metadata confirmed and implemented on
 19 December 2026 in
 [model validation family proposal](../metric-model-validation-family-proposal.md);
-Metrics remains evidence-collection / owner decision pending.
+the open-source capitalist scaling family eight formulas were owner-selected
+with metadata confirmed on 19 December 2026 in
+[open-source capitalist scaling family proposal](../metric-open-source-scaling-family-proposal.md)
+with implementation pending; Metrics remains evidence-collection / owner
+decision pending.
 
 ## Scope and source lineage
 
@@ -75,7 +79,7 @@ Metrics remains evidence-collection / owner decision pending.
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`, `grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`, `forecast_mae`, `forecast_accuracy_pct`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 18 of 137 seeded keys are `implemented` (including flow, bio-factory, financial-resilience and model-validation families); 119 are `not_ported` under the owner's full-coverage decision (`scaling_readiness_score` deferred pending metadata) |
+| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`, `grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`, `forecast_mae`, `forecast_accuracy_pct`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 18 of 137 seeded keys are `implemented` (including flow, bio-factory, financial-resilience and model-validation families); 119 are `not_ported` under the owner's full-coverage decision (eight open-source capitalist scaling keys selected 19 Dec 2026 with metadata confirmed pending implementation; `scaling_readiness_score` deferred pending metadata) |
 | Formula expression, source, period, inclusion/exclusion, evidence | partial | Source manifest captures seeded fields and unknowns; implemented formulas have explicit formula/unit/scale/source evidence | G2: per-formula scale/rounding is UNKNOWN unless explicit in source; 9 inclusion and 9 exclusion rules, 26 version/active/owner fields, and 17 validation_tests entries are unknown/empty in inventory; period/evidence/source-version/retention/aggregation rules require per-key review |
 | Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 119 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
 | Independent review, reject/rework, replay, public consent | covered for implemented formulas | Core `compute_metric` draft, independent `verify_metric_value`/`reject_metric_value`, self-review denial, replay/conflict, paging, cross-tenant denial, public projection requires Verified + public consent + non-empty summary; tests cover; no formula invented; agents cannot verify/publish | — |
@@ -129,7 +133,7 @@ rollback evidence.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Full coverage decision leaves 119 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow, bio-factory, financial-resilience and model-validation families implemented; `scaling_readiness_score` deferred pending metadata; remaining per-formula family PRs pending |
+| G1: Full coverage decision leaves 119 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow, bio-factory, financial-resilience and model-validation families implemented; open-source capitalist scaling eight formulas selected 19 Dec 2026 with metadata confirmed pending implementation; `scaling_readiness_score` deferred pending metadata; remaining per-formula family PRs pending |
 | G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | yes | open | Pending owner/domain metadata review and per-formula gap-fix PRs |
 | G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | yes | open | Pending gap-fix PRs and owner disposition |
 | G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Pending gap-fix PR and owner reporting scope |
@@ -179,7 +183,11 @@ rollback evidence.
   with `scaling_readiness_score` deferred; the model-validation two-formula
   family was selected with metadata confirmed and implemented on 19 Dec 2026 in
   [model validation family proposal](../metric-model-validation-family-proposal.md);
-  the remaining 119 keys still need OD-03 metadata confirmation or disposition.
+  the open-source capitalist scaling eight-formula family was selected with
+  metadata confirmed on 19 Dec 2026 in
+  [open-source capitalist scaling family proposal](../metric-open-source-scaling-family-proposal.md)
+  with implementation pending; the remaining 111 keys still need OD-03
+  metadata confirmation or disposition.
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (218
   core methods) and `npm run generate:icp-bindings` diff gate; metric formula
   PRs must add Candid input/unit variants and regenerated bindings without new
@@ -198,6 +206,9 @@ implementation are recorded in
 [financial resilience family proposal](../metric-financial-resilience-family-proposal.md),
 with `scaling_readiness_score` deferred; the model-validation two-formula
 selection, confirmed metadata and implementation are recorded in
-[model validation family proposal](../metric-model-validation-family-proposal.md).
-This domain decision remains pending until the full coverage evidence is
-complete.
+[model validation family proposal](../metric-model-validation-family-proposal.md);
+the open-source capitalist scaling eight-formula selection and confirmed
+metadata are recorded in
+[open-source capitalist scaling family proposal](../metric-open-source-scaling-family-proposal.md),
+with implementation pending. This domain decision remains pending until the
+full coverage evidence is complete.

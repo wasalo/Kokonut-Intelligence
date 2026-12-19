@@ -12,14 +12,17 @@ all five formulas are implemented and `scaling_readiness_score` is deferred
 pending metadata. Next model-validation family selection and two-formula
 metadata were confirmed on 19 December 2026 in
 [model validation family proposal](metric-model-validation-family-proposal.md);
-both formulas are implemented and no score is deferred for this family. Documentation-only candidate
+both formulas are implemented and no score is deferred for this family. Next
+open-source capitalist scaling family selection and eight-formula metadata
+were confirmed on 19 December 2026 in
+[open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md);
+implementation is pending a separate focused PR. Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-[well-being family proposal](metric-wellbeing-family-proposal.md),
-[economic and social family proposal](metric-economic-social-family-proposal.md)
-and [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md).
+[well-being family proposal](metric-wellbeing-family-proposal.md)
+and [economic and social family proposal](metric-economic-social-family-proposal.md).
 This document records the scope and inventory; it does not invent unknown
 fields or mark the Metrics domain retired.
 
