@@ -1,0 +1,257 @@
+# Incremental scope proposal — Supervised agents (G1–G5)
+
+**Status:** proposal for owner decision. **No legacy agent module/manifest/
+task-registry/worker-profile mapping, capability extension, delegation/operator/
+worker-identity mapping, safety/source-reader/write-boundary disposition,
+provenance/reporting mapping, consumer cutover or browser acceptance is
+approved by this document; no code, schema, Candid or deletion change is
+implemented here, and the Supervised agents domain remains evidence-collection
+/ owner decision pending.** OD-08 live-provider scope remains explicitly
+deferred and OD-04 keeps reports/exports/dashboards reference and mapping docs
+only.
+
+Source basis: [supervised agents retirement](retirement/supervised-agents.md),
+`services/agents/` (`base.py`, `manifest.py`, `safety.py`, `task_registry.py`,
+`tasks.py`, `worker_cli.py`, `worker_draft.py`, `ai_summary.py`, domain agents),
+`schemas/postgres/350_agent_safety_triggers.sql`,
+`521_location_scoped_ai_summary_review.sql`,
+`522_authenticated_ai_summary_drafts.sql`,
+`523_ai_summary_source_references.sql`,
+`524_ai_summary_global_source_references.sql`,
+`529_signed_agent_ai_summary_drafts.sql`,
+`539_agent_worker_structured_result_replay.sql`,
+`547_signed_ai_summary_inspection_source.sql`,
+`578_authenticated_agent_safety_trigger.sql`,
+`594_retire_shared_agent_source_identity.sql`,
+`595_agent_task_draft_attribution.sql`,
+`596_agent_task_run_review_attribution.sql`,
+`597_ai_summary_operator_run_review_attribution.sql`,
+`598_agent_safety_superuser_session_guard.sql`,
+`628_authenticated_agent_task_requests.sql`,
+`663_runtime_agent_action_log_read_only.sql`,
+`rust/crates/kokonut-agent/src/lib.rs`,
+`rust/canisters/kokonut-core/src/lib.rs` (agent registry/delegation/task/
+action/human-review methods and `upgrade_persistence.rs` tests),
+[docs/refactor/agent-output-provenance-inventory.md](../agent-output-provenance-inventory.md),
+[docs/refactor/agent-task-attribution-inventory.md](../agent-task-attribution-inventory.md),
+[docs/refactor/agent-write-boundary-inventory.json](../agent-write-boundary-inventory.json),
+[docs/refactor/agents-domain-rules-reference.md](../agents-domain-rules-reference.md),
+[candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md),
+and `tests/fixtures/icp-retirement/adelphi/supervised-agents.json`. No
+dedicated supervised-agents crosswalk fixture is present under
+`tests/fixtures/icp/`; the retirement fixture is synthetic only.
+
+## Already present in core
+
+- Closed `AgentCapability` enum: `GovernanceSnapshotRead`, `GovernanceDraft`,
+  `GovernanceDraftSubmit`. The crate explicitly excludes `Verify`, `Publish`,
+  `Attest`, `Approve`, `Spend`, `VerifyGovernance`, `PublishGovernance`,
+  `AttestEas`, `Pay`, `Transfer`, `Execute`, `Admin` and arbitrary tools/URLs/
+  code.
+- `SchemaRef` (`name`, `version`, `digest`), `AgentResourceLimits`
+  (`max_instructions`, `max_cycles`, `max_output_bytes`, `max_tool_calls`,
+  capped by a hard bound) and `AgentManifest` (`version`, non-empty bounded
+  capabilities, `input_schema`, `output_schema`, `max_resource_limits`); no
+  arbitrary URLs, tools, code, credentials, model/provider keys, secrets,
+  policy language or external actions in manifests.
+- `AgentRegistration` (`agent_principal`, `controller`, `manifest_version`,
+  `manifest_hash`, `manifest`, status `Active`/`Suspended`/`Revoked`,
+  `created_at_ns`) with controller-only registration/management, agent
+  principal distinct from controller and self-management denial.
+- `AgentDelegation` (`delegation_key`, `organization_id`, `agent_principal`,
+  `granted_by`, capabilities subset of manifest, `created_at_ns`,
+  `expires_at_ns`, `revoked_at_ns`, status `Active`/`Revoked`) with subset
+  validation, non-widening, non-renewal, revocation, self-grant denial and
+  owner-only grant; replay/conflict, paging and cross-tenant controls tested.
+- `AgentTask` (`task_id`, `organization_id`, `agent_identity`,
+  `task_definition`, `originating_workflow`, status `Draft`/`Submitted`/
+  `Accepted`/`Rejected`, `input_digest`, `output_digest`, `output:
+  AgentDraftOutput { title, body }`, `provenance: AgentProvenance { task_id,
+  agent_identity, originating_workflow, source_records, source_version,
+  snapshot_digest, created_at_ns }`, timestamps, `human_review:
+  Option<AgentHumanReview { accepted, actor, reason, timestamp_ns }>`).
+- Append-only `AgentAction` (`action_key`, `task_id`, `actor`, closed
+  `AgentActionType` `TaskCreated`/`DraftGenerated`/`Submitted`/`HumanAccepted`/
+  `HumanRejected`, optional reason/input_digest/output_digest,
+  `occurred_at_ns`). Methods: `register_agent`, `get_agent`, `list_agents`,
+  `revoke_agent_registration`, `delegate_agent_capabilities`,
+  `revoke_agent_delegation`, `list_agent_delegations`, `create_agent_task`,
+  `get_agent_task`, `list_agent_tasks`, `submit_agent_task`,
+  `accept_agent_task`, `reject_agent_task`, `list_agent_actions`.
+- Core task creation requires delegated `GovernanceDraft` +
+  `GovernanceSnapshotRead`; submission requires `GovernanceDraftSubmit`;
+  human accept/reject requires `ReviewGovernance` and a human reviewer, with
+  no autonomous verify/publish/attest/approve/spend/elevate; no external
+  telemetry or worker-identity registry claim exists.
+- Core tests cover controller/agent role separation, manifest/delegation
+  validation, self-grant and registered-agent denial, task/action lifecycle,
+  human review separation, replay/conflict, paging, audit, cross-tenant denial
+  and upgrade persistence. Core artifact is recorded at 4085.0 KiB < 4096 KiB.
+
+## Legacy source facts (inventory only, not selected mappings)
+
+- `services/agents` contains 24 Python modules including `base.py`
+  (`SynthesisAgent` read-first orchestration), `manifest.py` (required manifest
+  fields `agent_name`, `version`, `description`, `inputs`, `outputs`, plus
+  example `pricing`/`marketplace_logic` and CID/hash/local-sha256 metadata),
+  `safety.py`, `task_registry.py`, `tasks.py`, `worker_cli.py`,
+  `worker_draft.py`, `ai_summary.py` and domain agents (`bio_factory_agent`,
+  `capital_efficiency_agent`, `cids_agent`, `commons_agent`,
+  `delphi_facilitator_agent`, `ebf_calibration_agent`,
+  `ebf_evidence_gap_agent`, `ebf_scorecard_agent`, `ecological_modeling_agent`,
+  `feedback_agent`, `gnh_agent`, `kokonut_commons_agent`,
+  `open_source_capitalist_agent`, `organic_readiness_agent`,
+  `regenerator_agent`, `resilience_agent`, `wellbeing_agent`).
+- `task_registry.py` maps 13 synthesis task keys (including
+  `ai_summary_synthesis` and domain synthesis keys) exactly one-for-one to
+  dedicated worker keys, with a runtime equality check. `tasks.py` defines a
+  `TASK_CATALOGUE` with task descriptions, risk, inputs, outputs, writes and
+  high-risk flags (for example `cids_export`, `feedback_synthesis`); it also
+  defines source-view allowlists and artifact digest logic. `worker_cli.py`
+  maps registered synthesis tasks to source identities/readers and supports
+  read-only runs or receipt-gated draft persistence; `worker_draft.py` is a
+  write adapter with deterministic summary types (`operations`, `financial`,
+  `environmental`, `combined`) and synthesis summary types, bounded worker
+  result bytes, bounded source tables and draft content. `worker_draft.py`
+  verifies the immutable operator task receipt before retry lookup and again
+  before database write.
+- `safety.py` disables caller-controlled `set_agent_context()`, defines
+  `HIGH_RISK_ACTIONS` (`verify`, `publish`, `attest`, `onchain_submit`,
+  `delete`, `bulk_update`, `financial_write`, `status_change_to_published`),
+  allowed agent review/summary/EBF statuses (`draft`, `submitted`, `rejected`)
+  and a large `GOVERNED_COLLECTIONS` allowlist. Candidate migrations
+  `350`/`578`/`579`/`598` define `assert_agent_safety` triggers/guards;
+  `521`–`524`/`529`–`548`/`595`–`597`/`628` define signed operator/worker
+  draft, review, source-reference, task-attribution and result-replay
+  receipts/functions/views; `594` retires the shared agent source identity;
+  `663` makes the runtime agent action log read-only.
+- `agent-output-provenance-inventory.md` records registered synthesis source
+  tables/references (`source_tables`, `source_references`, bounded row counts,
+  sampled IDs, truncation state, scope/privacy exclusions), CIDS six signed
+  source views with property-source line maps/canonical digest, Delphi
+  aggregate summary consent/minimum-panel privacy boundaries and EBF aggregate
+  limits; it is not a runtime log or populated parity proof.
+  `agent-task-attribution-inventory.md` records operator route/receipt
+  attribution (`451`/`522`/`597`/`628`), no generic `agent_task` execution
+  route, worker profile read-only defaults, receipt-gated worker persistence
+  and legacy Delphi CLI/direct facade fails-closed behavior; live OIDC,
+  automatic dispatch and provisioning remain open.
+  `agent-write-boundary-inventory.json` is a static literal-SQL inventory:
+  zero direct agent write sites, zero legacy direct ai-summary inserts, zero
+  agent action-log inserts and counted authenticated operator/worker function
+  calls; dynamic SQL and runtime privileges require separate review.
+
+## Current gap status
+
+| Gap | Status | Current evidence / open part |
+|---|---|---|
+| G1 — legacy agent modules/manifests/task registry/worker profiles vs closed capabilities | open, blocking | Core registry/manifest/closed capabilities/tasks/actions exist, but legacy agent manifests, domain-specific agent modules, task registry/catalogue and worker profiles are not mapped to the three core capabilities or task/action records; legacy scope is much broader. |
+| G2 — delegation/operator-scope/worker identity | open, blocking | Core delegation subset/expiry/revocation/non-widening is covered; legacy delegation/operator-scope and signed worker-identity models need mapping and consumer cutover. No standalone external worker identity model exists in core. |
+| G3 — safety/source-reader/write-boundary policy | open, blocking | Core human review/closed action vocabulary/no-autonomous rules are covered; legacy safety triggers/worker/source-reader policy and agent write-boundary inventory need disposition against core rules. |
+| G4 — provenance/reporting/observability | open, blocking | Core action log/provenance fields/audit exist; legacy output provenance/attribution inventories, worker observability, dashboards and reports are not mapped to ICP audit/reporting evidence. OD-04 keeps legacy reports/dashboards reference. |
+| G5 — browser/user workflow | open, blocking | `/ops/agents` rendered data/role tests exist; signed-in Orca browser pass and owner/reviewer workflow capture remain open. |
+
+Relevant candidate-check fact from the
+[candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md):
+`check-isolated-worker-runtime-write-boundary-disposable.py` is
+`partially-mapped` (Workflows + providers G4/candidate worker-boundary check):
+bounded core authorization/outbox failure/replay tests exist, no standalone
+external worker identity model exists, and live workers remain owner-gated.
+No legacy script is deleted by this proposal.
+
+## Candidate incremental slices
+
+| Slice | Candidate scope | Source facts / owner confirmation needed | Explicitly out of scope |
+|---|---|---|---|
+| **SA1 — Legacy agent modules/manifests/task registry/worker profiles vs closed capabilities** | Map or explicitly defer legacy `services/agents` modules/manifests/task-registry entries/worker profiles against core `AgentManifest` and the three closed capabilities (`GovernanceSnapshotRead`, `GovernanceDraft`, `GovernanceDraftSubmit`); inventory which legacy tasks are governance-draft-like, read-only analysis, summary synthesis or outside ICP; decide disposition of manifest fields (`agent_name`, `version`, `description`, `inputs`, `outputs`, `pricing`, `marketplace_logic`, CID/hash metadata), `TASK_CATALOGUE` risk/inputs/outputs/writes/high_risk metadata, worker profile read-only vs receipt-gated persistence and domain agent modules | Core manifest is closed and bounded with schema refs/resource limits and no pricing/marketplace/external actions; legacy scope is much broader than three capabilities. Owner must confirm each legacy module/task/worker disposition, whether any new closed capability is requested (exact name, risk, closed semantics, bounds and tests required), whether legacy manifest metadata is deferred/reference, and which worker profiles remain out of ICP (worker credentials/live providers explicitly out per retirement/OD-08) | Live model/provider, external tools/URLs/code, credential or secret material, marketplace pricing execution, new capabilities without explicit owner selection, automatic task dispatch, worker deletion |
+| **SA2 — Task/action/provenance fields and source-reference isolation** | Map legacy agent task/ai-summary draft/worker-run/replay attribution/source-reference isolation/structured-result replay fields to core `AgentTask`/`AgentProvenance`/`AgentAction`: `source_tables`/`source_reference_views`/`source_scope`/scoped source references, `model_version`, content hash/length, worker run/task attribution, operator request receipt fields, result payload/replay fields, task risk/writes/high-risk metadata; decide deferral for raw result payloads/private source rows | Core task carries `task_definition`, `originating_workflow`, `input_digest`, `output_digest`, `AgentDraftOutput { title, body }`, provenance (`source_records`, `source_version`, `snapshot_digest`), human review and append-only actions; no source-view expansion, raw structured result payload, model version or worker-run field is mapped. Owner must name exact selected fields/bounds/source-record limits/digest rules and privacy/consent exclusions; no arbitrary JSON/row payloads or private source data | Arbitrary structured-result/JSON payloads, raw source rows/identifiers, private evidence/PII, model/provider keys, unbounded logs, automatic replay writes |
+| **SA3 — Delegation/operator-scope/worker identity mapping** | Record a mapping/disposition document for legacy operator/agent/worker Gateway routes/scopes, signed worker source identities/readers (`kokonut_agent_*_source`, `*_reader` roles and views), worker task registry/attribution tables (`595`/`596`/`597`/`628`), operator request receipts, worker CLI receipt-gated write identity and legacy delegation flows to core owner/member/agent delegation and human `ReviewGovernance`; decide whether any standalone external worker identity model, role template or location-scoped grant is in scope or explicitly deferred | Core authority is caller-derived owner/member governance capability plus controller-only agent registration and owner-granted organization-scoped agent delegations; core has no standalone external worker identity or worker credential model. Owner must confirm exact mapping of legacy scopes/worker tasks/readers/receipts, any new bounded identity record or role/grant policy, consumer cutover/rollback and whether OIDC/legacy route grants remain reference; preserve self-grant/non-widening/expiry/revocation/registered-agent denial | New worker credentials/roles/grants, live OIDC/worker provisioning, external worker identity registry without owner selection, legacy route/table deletion, automatic dispatch |
+| **SA4 — Safety trigger/source-reader/write-boundary policy disposition** | Owner/domain safety review of legacy `HIGH_RISK_ACTIONS`, allowed draft statuses, `GOVERNED_COLLECTIONS`, `assert_agent_safety` triggers/guards (`350`/`578`/`579`/`598`), disabled `set_agent_context`, source-reader/scoped view policy (`523`/`529`–`548`) and write-boundary inventory against core closed action vocabulary, human-only review/publication/attestation/approval/spend/elevation and registered-agent domain denial; record mapping/disposition or explicit deferral for each legacy safety policy | Core already enforces closed actions, human `ReviewGovernance` accept/reject, no autonomous verify/publish/attest/approve/spend/elevate. Legacy safety policy includes broad collections, signed worker/source-reader roles and trigger guards not mapped to core records; write-boundary inventory is static only. Owner must confirm which legacy checks/policies remain reference vs require a bounded ICP safety/source-reader rule or test; no new policy invented or weakened | Autonomous agent review/publish/attest/approve/spend/elevation, weakening human gates/registered-agent denial, arbitrary tools/URLs, new safety policy thresholds or trigger rules without owner selection, database role/service changes |
+| **SA5 — Provenance, audit and reporting/observability** | Map legacy output provenance/attribution inventories (source tables/references, CIDS source views/property maps/artifact digest, EBF/Delphi aggregate privacy exclusions), worker observability/dashboards/Metabase/Directus consumers and agent contract docs to ICP action log/provenance/audit evidence; record retained-reference/migrate/defer disposition under OD-04 | Core has append-only `AgentAction`/provenance fields/audit but no external telemetry claim or full row-level/field-level source footprint. Legacy inventories are source-review/PII-bounded and not production parity proofs. OD-04 keeps legacy reports/dashboards reference and mapping docs only. Owner must confirm which provenance/reporting outputs are selected vs reference, exact bounded evidence fields/digest semantics and privacy/consent limits; no external telemetry pipeline implied | New telemetry/observability pipeline, raw source/participant rows, dashboards/report generation, production monitoring, external log export |
+| **SA6 — Consumer cutover and browser boundary** | Map consumers (Control Plane `/ops/agents`; legacy agent runtime/workers/CLI; agent schemas `350`/`521`–`598`/`628`/`663`; Gateway/operator routes; Directus/Metabase views; docs/provenance inventories; candidate tests) to retain/modify/migrate/defer disposition and rollback; owner supplies signed-in Orca browser pass for `/ops/agents` owner/reviewer workflow or explicitly accepts keeping G5 open | Legacy services/workers/routes/schemas remain available under rollback; retirement says keep workers and credentials out of ICP scope until separate owner decision; `/ops/agents` has rendered tests but no signed-in capture. Owner must confirm consumer dispositions, browser acceptance and rollback window | Consumer deletion/retirement, route/schema migration, worker credential provisioning, browser acceptance claim |
+
+## Proposed first implementation slice (owner selection required)
+
+Candidate smallest next step for owner consideration, not selected: **SA1,
+SA3 and SA4 mapping/disposition documents** plus **SA5** OD-04 reporting
+boundary and **SA6** browser/consumer record. Any core agent capability,
+manifest, task/provenance field or Candid/stable-state change (SA1/SA2/SA3)
+should be a separate focused PR only after the owner confirms closed
+capability scope, exact fields/bounds/source-privacy rules and safety policy
+disposition. No slice is selected here; live providers/model/workers remain
+out of scope.
+
+## Questions for owner
+
+1. **SA1 scope and capabilities:** Which legacy agent modules, manifests,
+   `task_registry`/`TASK_CATALOGUE` entries and worker profiles remain in ICP
+   scope vs legacy reference/deferred? Should all mapped tasks use only the
+   three closed capabilities, or does the owner want to consider any new
+   closed capability (give exact name, risk, closed semantics, bounds and
+   required tests)? Which manifest fields (`inputs`/`outputs` schema refs,
+   resource limits, pricing/marketplace/CID metadata) map or are deferred?
+   Confirm which workers/credentials/providers stay out of ICP scope.
+2. **SA2 fields/bounds/privacy:** Which exact legacy task/action/provenance/
+   source-reference/result-replay fields should be mapped or added to core
+   `AgentTask`/`AgentProvenance`/`AgentAction`: source tables/views/scopes or
+   bounded source records, `model_version`, content hash/length, worker-run
+   attribution, operator request receipt, result payload/replay fields or
+   task risk metadata? Name exact fields, bounds (string/list/source-record
+   counts), digest canonicalization and privacy/consent exclusions; confirm
+   raw result payloads/private rows/arbitrary JSON are deferred.
+3. **SA3 delegation/worker identity/roles:** Confirm mapping of legacy
+   operator/agent/worker route scopes and signed source identities/readers/
+   task-attribution receipts to core controller/delegation/human-review
+   capabilities. Is a standalone external worker identity record, worker role
+   template or location-scoped grant in scope, or explicitly deferred? Which
+   consumers/routes cut over vs remain reference with rollback? Confirm
+   preservation of self-grant denial, non-widening/non-renewal, expiry,
+   revocation, registered-agent denial and no live OIDC/worker provisioning.
+4. **SA4 safety/source-reader/write-boundary disposition:** Confirm how legacy
+   `HIGH_RISK_ACTIONS`, allowed draft statuses, governed collections,
+   `assert_agent_safety` triggers/guards, disabled `set_agent_context` and
+   signed source-reader/view policies map against core rules. Which legacy
+   policies/checks remain reference, are ported as bounded ICP tests, or are
+   explicitly deferred? Confirm no weakening of human review, closed action
+   vocabulary or human-only verify/publish/attest/approve/spend/elevate, and
+   no new safety policy/threshold invented.
+5. **SA5/SA6 provenance, reporting, consumers and browser:** Which legacy
+   provenance/observability/dashboard/report outputs remain legacy reference
+   under OD-04 vs map to ICP action log/audit evidence, and with what bounded
+   fields/privacy rules? Confirm consumer reference/migrate/defer and rollback
+   status; supply a signed-in Orca `/ops/agents` owner/reviewer pass or confirm
+   G5 stays open. Confirm live model/provider/worker credentials remain
+   deferred under OD-08/OD-12 worker-identity deferrals.
+
+## Acceptance gates for any approved slice
+
+- One focused PR per concern; any core/Candid/stable-state change gets its own
+  PR with typed Candid/bindings diff gate, manifest/resource-limit validation,
+  closed capability enum review, controller/agent separation, delegation
+  subset/expiry/revocation/non-renewal/non-widening, task/action lifecycle,
+  append-only action/replay/conflict, bounded paging, audit, cross-tenant
+  denial, human review separation and upgrade-persistence tests, with core
+  artifact within 4096 KiB (refresh at merged head).
+- Preserve human-only review/approval/publication/attestation and closed agent
+  action vocabulary; registered agents cannot self-register, self-grant, widen
+  or renew capabilities, approve their own tasks, or perform autonomous
+  verify/publish/attest/approve/spend/elevate. No arbitrary JSON/raw private
+  source rows, credentials, provider/model keys, external tools/URLs/code,
+  live model/provider/worker effects or external telemetry pipeline.
+- Safety/source-reader policy changes require owner/domain safety review with
+  focused tests and evidence; no legacy trigger/worker/route/schema/script is
+  deleted before a separate accepted disposition; keep workers and credentials
+  out of ICP scope until separate owner decision.
+- Update retirement gap statuses/evidence and synthetic fixture only in the
+  evidence PR; preserve docs/provenance inventories as reference until owner
+  review and do not mark the domain retired.
+
+## Non-claims
+
+No legacy agent module/manifest/task-registry/worker-profile mapping, new
+capability or action type, delegation/operator-scope/worker-identity model,
+safety/source-reader/write-boundary policy change, provenance/reporting/
+observability mapping, consumer cutover, browser acceptance, live provider/
+model/worker effect, domain retirement, legacy deletion, cutover or production
+acceptance is claimed or approved by this proposal. No owner selection is made
+or implied, and no code, schema or Candid change is implemented by it.
