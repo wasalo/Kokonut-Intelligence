@@ -16764,3 +16764,260 @@ fn open_source_capitalist_scaling_metrics_match_confirmed_metadata_and_public_ga
         8
     );
 }
+
+#[test]
+fn economic_social_enhancement_metrics_match_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"economic-social-owner",
+        "Kokonut Adelphi",
+        "economic-social",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"economic-social-reviewer",
+        &format!("economic-social-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"economic-social-controller");
+    let definitions = vec![
+        MetricDefinition {
+            metric_key: "training_improvement_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::TrainingImprovementPct,
+            display_name: "Training Improvement %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "revenue_per_acre_usd".to_owned(),
+            version: 1,
+            formula: FormulaId::RevenuePerAcreUsd,
+            display_name: "Revenue per Acre (USD)".to_owned(),
+            unit: MetricUnit::UsdPerAcre,
+            scale: 2,
+            active: true,
+        },
+    ];
+    for definition in definitions {
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+    }
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+
+    let training_request = request(
+        "training_improvement_pct",
+        MetricInputPayload::TrainingImprovement(kokonut_core::TrainingImprovementPctInput {
+            pre_score_total_hundredths: 10_000,
+            post_score_total_hundredths: 12_500,
+        }),
+        "training_session",
+        "training-1",
+    );
+    let training_key = format!("economic-training-{}", organization.id);
+    let training_value = compute_metric(
+        &pic,
+        canister,
+        owner,
+        training_request.clone(),
+        &training_key,
+    )
+    .unwrap();
+    assert_eq!(training_value.value, Some(2_500));
+    assert_eq!(training_value.unit, MetricUnit::Percent);
+    assert_eq!(training_value.scale, 2);
+    assert_eq!(training_value.status, MetricValueStatus::Draft);
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            training_request.clone(),
+            &training_key
+        )
+        .unwrap(),
+        training_value
+    );
+    let mut changed_training = training_request;
+    changed_training.input.source_records[0].id = "training-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed_training, &training_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+
+    let revenue_request = request(
+        "revenue_per_acre_usd",
+        MetricInputPayload::RevenuePerAcre(kokonut_core::RevenuePerAcreUsdInput {
+            total_revenue_cents: 1_000_000,
+            total_area_hectares_scaled: 10_000,
+        }),
+        "revenue_event",
+        "revenue-1",
+    );
+    let revenue_value = compute_metric(
+        &pic,
+        canister,
+        owner,
+        revenue_request.clone(),
+        &format!("economic-revenue-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(revenue_value.value, Some(404_686));
+    assert_eq!(revenue_value.unit, MetricUnit::UsdPerAcre);
+    assert_eq!(revenue_value.scale, 2);
+    assert!(public_metric_value(&pic, canister, &organization.id, &revenue_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &revenue_value.id,
+            "self",
+            &format!("economic-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let revenue_value = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &revenue_value.id,
+        "independently checked against verified revenue records",
+        &format!("economic-verify-revenue-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(revenue_value.status, MetricValueStatus::Verified);
+    let public_revenue =
+        public_metric_value(&pic, canister, &organization.id, &revenue_value.id).unwrap();
+    assert_eq!(public_revenue.value, Some(404_686));
+    assert_eq!(public_revenue.unit, MetricUnit::UsdPerAcre);
+    assert_eq!(public_revenue.scale, 2);
+
+    let training_value = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &training_value.id,
+        "independently checked against published training sessions",
+        &format!("economic-verify-training-{}", organization.id),
+    )
+    .unwrap();
+    let public_training =
+        public_metric_value(&pic, canister, &organization.id, &training_value.id).unwrap();
+    assert_eq!(public_training.value, Some(2_500));
+    assert_eq!(public_training.unit, MetricUnit::Percent);
+    assert_eq!(public_training.scale, 2);
+
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "training_improvement_pct",
+                MetricInputPayload::TrainingImprovement(
+                    kokonut_core::TrainingImprovementPctInput {
+                        pre_score_total_hundredths: 0,
+                        post_score_total_hundredths: 100,
+                    },
+                ),
+                "training_session",
+                "zero-pre",
+            ),
+            &format!("economic-zero-pre-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("training improvement pre-score total must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "training_improvement_pct",
+                MetricInputPayload::TrainingImprovement(
+                    kokonut_core::TrainingImprovementPctInput {
+                        pre_score_total_hundredths: 10_000,
+                        post_score_total_hundredths: 60_001,
+                    },
+                ),
+                "training_session",
+                "over-range",
+            ),
+            &format!("economic-over-range-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "training improvement percentage must be between -100 and 500 percent".to_owned()
+        )
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "revenue_per_acre_usd",
+                MetricInputPayload::RevenuePerAcre(kokonut_core::RevenuePerAcreUsdInput {
+                    total_revenue_cents: 1,
+                    total_area_hectares_scaled: 0,
+                }),
+                "revenue_event",
+                "zero-area",
+            ),
+            &format!("economic-zero-area-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("revenue per acre total area hectares must be positive".to_owned())
+    );
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &training_value.id).unwrap(),
+        training_value
+    );
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &revenue_value.id).unwrap(),
+        revenue_value
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        2
+    );
+}

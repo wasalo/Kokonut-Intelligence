@@ -19,6 +19,13 @@ pub const USD_SCALE: u8 = 2;
 pub const ROI_PERCENT_SCALE: u8 = 4;
 pub const ROI_PERCENT_SCALE_FACTOR: u128 = 1_000_000;
 pub const PLANNED_HECTARES_SCALE_FACTOR: u128 = 10_000;
+pub const TRAINING_IMPROVEMENT_MIN_SCALED: i64 = -10_000;
+pub const TRAINING_IMPROVEMENT_MAX_SCALED: i64 = 50_000;
+/// Exact legacy 2.47105 acres-per-hectare factor: 247105 / 100000.
+pub const HECTARES_TO_ACRES_NUMERATOR: u128 = 247_105;
+pub const HECTARES_TO_ACRES_DENOMINATOR: u128 = 100_000;
+/// 10^4 (hectare scale) * 10^5 (conversion denominator) for USD-per-acre cents.
+pub const REVENUE_PER_ACRE_NUMERATOR_FACTOR: u128 = 1_000_000_000;
 pub const SECONDS_PER_DAY: u64 = 86_400;
 pub const MAX_SOURCE_RECORDS: usize = 100;
 pub const MAX_SOURCE_KIND_BYTES: usize = 64;
@@ -45,6 +52,8 @@ pub enum MetricUnit {
     UsdPerBeneficiary,
     /// US dollars per hectare; repository legacy unit `USD/hectare`.
     UsdPerHectare,
+    /// US dollars per acre; repository legacy unit `usd_per_acre`.
+    UsdPerAcre,
 }
 
 impl MetricUnit {
@@ -60,6 +69,7 @@ impl MetricUnit {
             Self::UsdPerFarm => "USD/farm",
             Self::UsdPerBeneficiary => "USD/beneficiary",
             Self::UsdPerHectare => "USD/hectare",
+            Self::UsdPerAcre => "usd_per_acre",
         }
     }
 }
@@ -139,6 +149,12 @@ pub enum FormulaId {
     /// Repository `open_source_artifact_reuse_count`, v1:
     /// `reuse_count` from a published open-source artifact.
     OpenSourceArtifactReuseCount,
+    /// Repository `training_improvement_pct`, v1:
+    /// `(post_score - pre_score) / pre_score * 100`.
+    TrainingImprovementPct,
+    /// Repository `revenue_per_acre_usd`, v1:
+    /// revenue divided by hectare area converted to acres at 2.47105.
+    RevenuePerAcreUsd,
 }
 
 impl FormulaId {
@@ -170,6 +186,8 @@ impl FormulaId {
             Self::DownsideRunwayMonths => "downside_runway_months",
             Self::AdoptionBarrierResolutionPct => "adoption_barrier_resolution_pct",
             Self::OpenSourceArtifactReuseCount => "open_source_artifact_reuse_count",
+            Self::TrainingImprovementPct => "training_improvement_pct",
+            Self::RevenuePerAcreUsd => "revenue_per_acre_usd",
         }
     }
 }
@@ -421,6 +439,22 @@ pub struct OpenSourceArtifactReuseCountInput {
     pub reuse_count: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TrainingImprovementPctInput {
+    /// Sum of pre-training scores in exact hundredths.
+    pub pre_score_total_hundredths: u64,
+    /// Sum of post-training scores in exact hundredths.
+    pub post_score_total_hundredths: i64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RevenuePerAcreUsdInput {
+    /// Gross revenue in exact USD cents.
+    pub total_revenue_cents: u64,
+    /// Cultivated area in exact 10^-4 hectares.
+    pub total_area_hectares_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -449,6 +483,8 @@ pub enum MetricInputPayload {
     DownsideRunway(DownsideRunwayMonthsInput),
     AdoptionBarrierResolution(AdoptionBarrierResolutionPctInput),
     OpenSourceArtifactReuse(OpenSourceArtifactReuseCountInput),
+    TrainingImprovement(TrainingImprovementPctInput),
+    RevenuePerAcre(RevenuePerAcreUsdInput),
 }
 
 impl MetricInputPayload {
@@ -480,6 +516,8 @@ impl MetricInputPayload {
             Self::DownsideRunway(_) => FormulaId::DownsideRunwayMonths,
             Self::AdoptionBarrierResolution(_) => FormulaId::AdoptionBarrierResolutionPct,
             Self::OpenSourceArtifactReuse(_) => FormulaId::OpenSourceArtifactReuseCount,
+            Self::TrainingImprovement(_) => FormulaId::TrainingImprovementPct,
+            Self::RevenuePerAcre(_) => FormulaId::RevenuePerAcreUsd,
         }
     }
 }
@@ -701,6 +739,20 @@ impl MetricInput {
                 }
             }
             MetricInputPayload::OpenSourceArtifactReuse(_) => {}
+            MetricInputPayload::TrainingImprovement(input) => {
+                if input.pre_score_total_hundredths == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "training improvement pre-score total must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::RevenuePerAcre(input) => {
+                if input.total_area_hectares_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "revenue per acre total area hectares must be positive".to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -942,6 +994,26 @@ impl MetricInput {
             }
             MetricInputPayload::OpenSourceArtifactReuse(value) => {
                 input.insert("reuse_count", Value::String(value.reuse_count.to_string()));
+            }
+            MetricInputPayload::TrainingImprovement(value) => {
+                input.insert(
+                    "pre_score_total_hundredths",
+                    Value::String(value.pre_score_total_hundredths.to_string()),
+                );
+                input.insert(
+                    "post_score_total_hundredths",
+                    Value::String(value.post_score_total_hundredths.to_string()),
+                );
+            }
+            MetricInputPayload::RevenuePerAcre(value) => {
+                input.insert(
+                    "total_revenue_cents",
+                    Value::String(value.total_revenue_cents.to_string()),
+                );
+                input.insert(
+                    "total_area_hectares_scaled",
+                    Value::String(value.total_area_hectares_scaled.to_string()),
+                );
             }
         }
         root.insert(

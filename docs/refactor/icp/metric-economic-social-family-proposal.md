@@ -160,6 +160,55 @@ Seed-record facts:
   retention gates apply unchanged. No legacy code, data or reports are deleted,
   and the Metrics domain is not retired.
 
+## Formula implementation (19 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::UsdPerAcre`
+  (`usd_per_acre`) and two v1 `FormulaId`/`FORMULA_SPECS` entries:
+  `TrainingImprovementPct` (`training_improvement_pct`, percent scale 2
+  half-even with signed result range `-100..500`) and `RevenuePerAcreUsd`
+  (`revenue_per_acre_usd`, usd_per_acre scale 2 half-even).
+- `MetricInputPayload` adds
+  `TrainingImprovement(TrainingImprovementPctInput { pre_score_total_hundredths, post_score_total_hundredths })`
+  and
+  `RevenuePerAcre(RevenuePerAcreUsdInput { total_revenue_cents, total_area_hectares_scaled })`;
+  canonical JSON input keys and SHA-256 input digests, zero pre-score/area
+  rejection, signed range rejection for training improvement, exact rational
+  `2.47105` hectares-to-acres conversion and overflow rejection reuse shared
+  metric helpers. No new public service method is added (218 core methods
+  unchanged).
+- Candid (`kokonut_core.did`, `kokonut_core.meta.did`), generated TypeScript
+  bindings and `icp-client` type exports are synced.
+- Python-reference differential fixture grows to 95 cases (13 economic and
+  social enhancement cases covering both formulas, negative results, bounds,
+  half-even down/up, repeating values and unit/scale cases);
+  `cargo test --locked -p kokonut-metric` passes 20 unit + 1 differential test
+  and `python3 -m pytest tests/test_icp_metric_fixtures.py -q` passes.
+- Core PocketIC test
+  `economic_social_enhancement_metrics_match_confirmed_metadata_and_public_gates`
+  covers both formulas, percent and usd_per_acre units/scales, replay/conflict,
+  zero-pre-score, out-of-range and zero-area rejection, self-verification
+  denial, independent human verification, public verified+consent+summary gate
+  and upgrade persistence (`list_metric_values` returns two values).
+- Budget: manifest-equivalent `kokonut_core` Wasm is **3719.0 KiB**
+  (3,808,254 bytes; **377.0 KiB** headroom under the unchanged 4096 KiB
+  budget), SHA-256
+  `8ac94f4df98f609e452555ae2157794268e94f833bfe974db93eb04de3410519`.
+- Verification: `cargo fmt --all --check`,
+  `cargo clippy --locked -p kokonut_core --tests -- -D warnings`,
+  `cargo test --locked -p kokonut-metric` (20 unit + 1 differential), Python
+  `tests/test_icp_metric_fixtures.py`, `tests/test_icp_contract.py`,
+  `tests/test_icp_retirement_evidence.py` and
+  `tests/test_icp_candidate_check_mapping.py` (27 passed), frontend
+  `npm run typecheck` and `npm test` (247 passed),
+  `python3 scripts/check_icp_retirement_evidence.py --require-all`,
+  `python3 scripts/icp_retirement_fixtures.py --check`,
+  `python3 scripts/icp_candid_metadata.py --check`,
+  `python3 scripts/generate_icp_metric_fixtures.py --check`,
+  `git diff --check`, `scripts/check-tracked-secrets.sh`, and full
+  `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/contract
+  artifacts valid, **218 core service methods**, and **148 upgrade tests
+  passed (3 ignored)**.
+
 ## Non-claims
 
 - This owner-selected scope record does not implement code, schema, formulas,

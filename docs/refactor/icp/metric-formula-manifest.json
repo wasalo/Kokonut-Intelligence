@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 26,
+    "implemented_icp_formulas": 28,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -4986,11 +4986,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "usd_per_acre",
+      "icp_scale": 2,
+      "icp_formula": "total_revenue_cents * 1000000000 / (total_area_hectares_scaled * 247105); scale 2 half-even; exact 2.47105 hectares-to-acres conversion; reject area == 0; overflow reject"
     },
     {
       "metric_key": "reward_calibration_score",
@@ -5496,11 +5496,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "(post_score_total_hundredths - pre_score_total_hundredths) / pre_score_total_hundredths * 100; scale 2 half-even; reject pre-score total == 0 or result outside -100..500; signed post total allowed; overflow reject"
     },
     {
       "metric_key": "tree_density_per_ha",
@@ -6355,6 +6355,24 @@
       "unit": "count",
       "scale": 0,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/041_open_source_capitalist_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "formula": "(post_score_total_hundredths - pre_score_total_hundredths) / pre_score_total_hundredths * 100; scale 2 half-even; reject pre-score total == 0 or result outside -100..500; signed post total allowed; overflow reject",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/048_economic_social_enhancement.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "revenue_per_acre_usd",
+      "formula_version": 1,
+      "formula": "total_revenue_cents * 1000000000 / (total_area_hectares_scaled * 247105); scale 2 half-even; exact 2.47105 hectares-to-acres conversion; reject area == 0; overflow reject",
+      "unit": "usd_per_acre",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/048_economic_social_enhancement.sql",
       "status": "implemented"
     }
   ],

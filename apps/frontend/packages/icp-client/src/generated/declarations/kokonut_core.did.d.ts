@@ -769,8 +769,10 @@ export type FormulaId = { 'ForecastAccuracyPct' : null } |
   { 'FirstTimeThroughYieldPct' : null } |
   { 'CostPerPlannedFarmUsd' : null } |
   { 'OpenSourceArtifactReuseCount' : null } |
+  { 'RevenuePerAcreUsd' : null } |
   { 'CostPerBeneficiaryUsd' : null } |
   { 'CostPerHectareRestoredUsd' : null } |
+  { 'TrainingImprovementPct' : null } |
   { 'PublicGoodsAllocationPct' : null } |
   { 'AdoptionBarrierResolutionPct' : null } |
   { 'GovernedLeadTimeDays' : null } |
@@ -1287,18 +1289,21 @@ export type MetricInputPayload = {
   { 'BioBatchYield' : BioBatchYieldInput } |
   { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
   { 'FarmLaunchCost' : FarmLaunchCostUsdInput } |
+  { 'TrainingImprovement' : TrainingImprovementPctInput } |
   { 'ForecastMae' : ForecastMaeInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'CostPerHectareRestored' : CostPerHectareRestoredUsdInput } |
+  { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
   { 'DownsideRunway' : DownsideRunwayMonthsInput };
 export type MetricUnit = { 'Usd' : null } |
   { 'UnitOfMetric' : null } |
+  { 'UsdPerAcre' : null } |
   { 'UsdPerFarm' : null } |
   { 'Days' : null } |
   { 'UsdPerHectare' : null } |
@@ -1871,6 +1876,10 @@ export interface RetryPolicy {
   'max_backoff_ns' : bigint,
   'max_attempts' : number,
 }
+export interface RevenuePerAcreUsdInput {
+  'total_area_hectares_scaled' : bigint,
+  'total_revenue_cents' : bigint,
+}
 export type ReviewStatus = { 'Satisfied' : null } |
   { 'Rejected' : null } |
   { 'Pending' : null };
@@ -2155,6 +2164,10 @@ export type TraceabilityEventType = { 'Quality' : null } |
   { 'BatchStatus' : null } |
   { 'Provenance' : null } |
   { 'Certificate' : null };
+export interface TrainingImprovementPctInput {
+  'pre_score_total_hundredths' : bigint,
+  'post_score_total_hundredths' : bigint,
+}
 export interface TrueCostEntry {
   'location_id' : string,
   'status' : LedgerEntryStatus,
