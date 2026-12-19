@@ -1,8 +1,8 @@
 # Metric readiness classification (Phase 8)
 
-**Status:** source-inventory classification only; **no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics. **Owner update (16 Dec 2026):** flow metrics (`schemas/seeds/103_flow_metrics.sql`: `first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`) metadata confirmed in [flow family metadata](metric-flow-family-metadata.md) and implemented in the `kokonut-metric` registry/differential tests. **Owner update (18 Dec 2026):** bio-factory family (`schemas/seeds/044_bio_factory_operations.sql`, 6 keys) metadata and five minimal source-record scope confirmed in [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md); all five source records and all six `kokonut-metric` formulas are implemented, and the manifest snapshot counts are **18 A / 95 B / 15 C1 / 9 C2**. **Owner update (18 Dec 2026):** financial-resilience family (`schemas/seeds/036_financial_resilience_and_scaling.sql`, five arithmetic formula keys) selected with metadata confirmed in [financial resilience family proposal](metric-financial-resilience-family-proposal.md); all five formulas are implemented in `kokonut-metric` and `scaling_readiness_score` remains deferred pending metadata. **Owner update (19 Dec 2026):** model-validation family (`schemas/seeds/049_model_validation.sql`, two keys `forecast_mae` and `forecast_accuracy_pct`) selected with metadata confirmed in [model validation family proposal](metric-model-validation-family-proposal.md); all two formulas are implemented in `kokonut-metric`. **Owner update (19 Dec 2026):** open-source capitalist scaling family (`schemas/seeds/041_open_source_capitalist_scaling.sql`, eight keys) selected with metadata confirmed in [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md); implementation is pending a separate focused PR, the eight selected keys remain `not_ported`, and the remaining 111 `not_ported` keys still need OD-03 metadata confirmation or disposition. This does not retire the Metrics domain.
+**Status:** source-inventory classification only; **no metadata is invented, and the Metrics domain remains evidence-collection / owner decision pending.** Formula ports wait on owner confirmation of the OD-03 metadata in the [owner decision packet](owner-decision-packet.md), including per-key scale, rounding, period, evidence, consent, verification, publication and retention semantics. **Owner update (16 Dec 2026):** flow metrics (`schemas/seeds/103_flow_metrics.sql`: `first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`) metadata confirmed in [flow family metadata](metric-flow-family-metadata.md) and implemented in the `kokonut-metric` registry/differential tests. **Owner update (18 Dec 2026):** bio-factory family (`schemas/seeds/044_bio_factory_operations.sql`, 6 keys) metadata and five minimal source-record scope confirmed in [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md); all five source records and all six `kokonut-metric` formulas are implemented, and the manifest snapshot counts are **26 A / 87 B / 15 C1 / 9 C2**. **Owner update (18 Dec 2026):** financial-resilience family (`schemas/seeds/036_financial_resilience_and_scaling.sql`, five arithmetic formula keys) selected with metadata confirmed in [financial resilience family proposal](metric-financial-resilience-family-proposal.md); all five formulas are implemented in `kokonut-metric` and `scaling_readiness_score` remains deferred pending metadata. **Owner update (19 Dec 2026):** model-validation family (`schemas/seeds/049_model_validation.sql`, two keys `forecast_mae` and `forecast_accuracy_pct`) selected with metadata confirmed in [model validation family proposal](metric-model-validation-family-proposal.md); all two formulas are implemented in `kokonut-metric`. **Owner update (19 Dec 2026):** open-source capitalist scaling family (`schemas/seeds/041_open_source_capitalist_scaling.sql`, eight keys) selected with metadata confirmed in [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md); all eight formulas are implemented in `kokonut-metric`, and the manifest snapshot counts are **26 A / 87 B / 15 C1 / 9 C2**. Remaining 111 keys still need OD-03 metadata confirmation or disposition. This does not retire the Metrics domain.
 
-**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `258a2cd098ac45bef19b3edd14c9aed98e6b55d8c02b09d4ed62e7523df29c58`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
+**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `d3369ccd6996e0e89b005741a1fcc09e551a5af7e7a373239eb626f04ff2e454`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
 
 ## 1. Classification rules
 
@@ -10,13 +10,13 @@ Each of the 137 unique seeded metric keys is assigned exactly one class from the
 
 | Class | Definition | Count | Legacy calculator keys |
 |---|---|---:|---:|
-| **A — implemented** | Manifest `icp_status` is `implemented`; existing ICP formula registry/tests cover the key. | 18 | 5 |
-| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 95 | 0 |
+| **A — implemented** | Manifest `icp_status` is `implemented`; existing ICP formula registry/tests cover the key. | 26 | 5 |
+| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 87 | 0 |
 | **C1 — source-record gaps (governance/validation fields missing)** | `not_ported`; description, formula, source tables, inclusion/exclusion rules, unit, data type and update frequency are present, but `version`, `active`, `validation_tests`, `owner`, `report_usage` and `deprecation_policy` are missing. | 15 | 15 |
 | **C2 — source-record gaps (description/rules/governance missing)** | `not_ported`; formula, source tables, unit, data type, update frequency and `validation_tests` are present, but `description`, `inclusion_rules`, `exclusion_rules`, `version`, `active`, `owner`, `report_usage` and `deprecation_policy` are missing. | 9 | 0 |
 | **Total** | | **137** | **20** |
 
-**No key is currently classified “ready to port.”** All 119 `not_ported` keys lack explicit ICP formula metadata in the committed manifest (`icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` are `null`); 111 still need owner-confirmed OD-03 metadata before a formula-family PR and the eight owner-selected open-source capitalist scaling keys are pending implementation. Class B keys have the richest source record; classes C1/C2 need both source-record gap disposition and OD-03 metadata confirmation.
+**No key is currently classified “ready to port.”** All 111 `not_ported` keys lack explicit ICP formula metadata in the committed manifest (`icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` are `null`) and need owner-confirmed OD-03 metadata before a formula-family PR. Class B keys have the richest source record; classes C1/C2 need both source-record gap disposition and OD-03 metadata confirmation.
 
 ## 2. Manifest-wide field unknowns
 
@@ -62,7 +62,7 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | 8 | 0 | 8 | 0 | 0 |
 | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | 8 | 0 | 8 | 0 | 0 |
 | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | 7 | 0 | 7 | 0 | 0 |
-| `schemas/seeds/041_open_source_capitalist_scaling.sql` | 8 | 0 | 8 | 0 | 0 |
+| `schemas/seeds/041_open_source_capitalist_scaling.sql` | 8 | 8 | 0 | 0 | 0 |
 | `schemas/seeds/042_kokonut_commons_governance.sql` | 8 | 0 | 8 | 0 | 0 |
 | `schemas/seeds/044_bio_factory_operations.sql` | 6 | 6 | 0 | 0 | 0 |
 | `schemas/seeds/046_ecological_modeling.sql` | 4 | 0 | 4 | 0 | 0 |
@@ -83,7 +83,7 @@ The owner can confirm metadata per key or per coherent source family; no family 
 
 ## 5. Appendix — all 137 keys
 
-### Class A — implemented (18)
+### Class A — implemented (26)
 
 | Metric key | Source file | Legacy calculator |
 |---|---|---|
@@ -105,13 +105,20 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `bio_lac_input_share_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
 | `bio_quality_test_pass_rate_pct` | `schemas/seeds/044_bio_factory_operations.sql` | — |
 | `bio_recipe_reuse_count` | `schemas/seeds/044_bio_factory_operations.sql` | — |
+| `adoption_barrier_resolution_pct` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `cost_per_beneficiary_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `cost_per_hectare_restored_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `cost_per_planned_farm_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `downside_runway_months` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `farm_launch_cost_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `open_source_artifact_reuse_count` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
+| `projected_roi_pct` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
 
-### Class B — source record present; owner metadata pending (95)
+### Class B — source record present; owner metadata pending (87)
 
 | Metric key | Source file | Legacy calculator |
 |---|---|---|
 | `adaptive_stewardship_action_completion_pct` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
-| `adoption_barrier_resolution_pct` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
 | `aligned_capital_share_pct` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
 | `anti_capture_policy_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
 | `benefit_distribution_transparency` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
@@ -126,9 +133,6 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `community_governance_participation_pct` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
 | `community_trust_signal` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
 | `community_veto_enabled` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
-| `cost_per_beneficiary_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
-| `cost_per_hectare_restored_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
-| `cost_per_planned_farm_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
 | `cultural_capital_activity_count` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
 | `cultural_preservation_activity_count` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
 | `decomposition_rate_pct_per_day` | `schemas/seeds/050_remaining_gaps.sql` | — |
@@ -136,7 +140,6 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `demand_seasonality_index` | `schemas/seeds/069_demand_analysis.sql` | — |
 | `demand_supply_gap_tonnes` | `schemas/seeds/069_demand_analysis.sql` | — |
 | `discount_rate_pct` | `schemas/seeds/070_financial_enhancements.sql` | — |
-| `downside_runway_months` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
 | `ebf_air_quality_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
 | `ebf_biodiversity_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
 | `ebf_soil_health_score` | `schemas/seeds/032_ebf_rubric.sql` | — |
@@ -145,7 +148,6 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `emergency_response_time_days` | `schemas/seeds/056_emergency_response.sql` | — |
 | `energy_flow_efficiency_pct` | `schemas/seeds/046_ecological_modeling.sql` | — |
 | `extractive_capital_risk_count` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
-| `farm_launch_cost_usd` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
 | `federation_protocol_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
 | `feed_conversion_ratio` | `schemas/seeds/050_remaining_gaps.sql` | — |
 | `field_reporting_burden_reduction_pct` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
@@ -170,7 +172,6 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `network_species_diversity` | `schemas/seeds/054_grant_network.sql` | — |
 | `npv_usd` | `schemas/seeds/070_financial_enhancements.sql` | — |
 | `objective_completion_pct` | `schemas/seeds/053_configurable_containers.sql` | — |
-| `open_source_artifact_reuse_count` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
 | `operator_capability_score` | `schemas/seeds/035_holistic_wellbeing.sql` | — |
 | `operator_or_community_allocation_pct` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
 | `operator_time_reclaimed_hours` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
@@ -182,7 +183,6 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `population_stability_index` | `schemas/seeds/046_ecological_modeling.sql` | — |
 | `practice_payback_months` | `schemas/seeds/037_capital_efficiency_and_utility.sql` | — |
 | `predation_rate_per_day` | `schemas/seeds/050_remaining_gaps.sql` | — |
-| `projected_roi_pct` | `schemas/seeds/041_open_source_capitalist_scaling.sql` | — |
 | `pseudonymous_participation_enabled` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
 | `rainfall_irrigation_delta_mm` | `schemas/seeds/051_gap_closures.sql` | — |
 | `redistribution_mechanism_count` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |

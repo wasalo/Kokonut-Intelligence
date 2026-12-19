@@ -1,11 +1,15 @@
 use crate::error::MetricError;
 use crate::model::{
-    BioBatchYieldInput, ComputationRun, FirstTimeThroughYieldInput, ForecastAccuracyPctInput,
-    ForecastMaeInput, FormulaId, FormulaSpec, FormulaVersion, GovernedLeadTimeInput, LossRateInput,
-    MetricInput, MetricInputPayload, MetricUnit, MetricValue, ReworkRateInput,
+    AdoptionBarrierResolutionPctInput, BioBatchYieldInput, ComputationRun,
+    CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput,
+    DownsideRunwayMonthsInput, FarmLaunchCostUsdInput, FirstTimeThroughYieldInput,
+    ForecastAccuracyPctInput, ForecastMaeInput, FormulaId, FormulaSpec, FormulaVersion,
+    GovernedLeadTimeInput, LossRateInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
+    OpenSourceArtifactReuseCountInput, ProjectedRoiPctInput, ReworkRateInput,
     SustainabilityRunwayMonthsInput, COUNT_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
     MAE_SCALE, MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR,
-    SECONDS_PER_DAY,
+    PLANNED_HECTARES_SCALE_FACTOR, ROI_PERCENT_SCALE, ROI_PERCENT_SCALE_FACTOR, SECONDS_PER_DAY,
+    USD_SCALE,
 };
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
@@ -171,6 +175,78 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: PERCENT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "farm_launch_cost_usd",
+        version: 1,
+        formula: FormulaId::FarmLaunchCostUsd,
+        display_name: "Farm Launch Cost USD",
+        unit: MetricUnit::Usd,
+        scale: USD_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "cost_per_planned_farm_usd",
+        version: 1,
+        formula: FormulaId::CostPerPlannedFarmUsd,
+        display_name: "Cost Per Planned Farm USD",
+        unit: MetricUnit::UsdPerFarm,
+        scale: USD_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "projected_roi_pct",
+        version: 1,
+        formula: FormulaId::ProjectedRoiPct,
+        display_name: "Projected ROI %",
+        unit: MetricUnit::Percent,
+        scale: ROI_PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "cost_per_beneficiary_usd",
+        version: 1,
+        formula: FormulaId::CostPerBeneficiaryUsd,
+        display_name: "Cost Per Beneficiary USD",
+        unit: MetricUnit::UsdPerBeneficiary,
+        scale: USD_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "cost_per_hectare_restored_usd",
+        version: 1,
+        formula: FormulaId::CostPerHectareRestoredUsd,
+        display_name: "Cost Per Hectare Restored USD",
+        unit: MetricUnit::UsdPerHectare,
+        scale: USD_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "downside_runway_months",
+        version: 1,
+        formula: FormulaId::DownsideRunwayMonths,
+        display_name: "Downside Runway Months",
+        unit: MetricUnit::Months,
+        scale: MONTHS_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "adoption_barrier_resolution_pct",
+        version: 1,
+        formula: FormulaId::AdoptionBarrierResolutionPct,
+        display_name: "Adoption Barrier Resolution %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "open_source_artifact_reuse_count",
+        version: 1,
+        formula: FormulaId::OpenSourceArtifactReuseCount,
+        display_name: "Open Source Artifact Reuse Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -255,6 +331,24 @@ pub fn compute(
         )?),
         MetricInputPayload::ForecastMae(input) => Some(compute_forecast_mae(input)?),
         MetricInputPayload::ForecastAccuracy(input) => Some(compute_forecast_accuracy(input)?),
+        MetricInputPayload::FarmLaunchCost(input) => Some(compute_farm_launch_cost_usd(input)?),
+        MetricInputPayload::CostPerPlannedFarm(input) => {
+            Some(compute_cost_per_planned_farm_usd(input)?)
+        }
+        MetricInputPayload::ProjectedRoi(input) => Some(compute_projected_roi_pct(input)?),
+        MetricInputPayload::CostPerBeneficiary(input) => {
+            Some(compute_cost_per_beneficiary_usd(input)?)
+        }
+        MetricInputPayload::CostPerHectareRestored(input) => {
+            Some(compute_cost_per_hectare_restored_usd(input)?)
+        }
+        MetricInputPayload::DownsideRunway(input) => Some(compute_downside_runway_months(input)?),
+        MetricInputPayload::AdoptionBarrierResolution(input) => {
+            Some(compute_adoption_barrier_resolution_pct(input)?)
+        }
+        MetricInputPayload::OpenSourceArtifactReuse(input) => {
+            Some(compute_open_source_artifact_reuse_count(input)?)
+        }
     };
 
     let metric_value = MetricValue {
@@ -423,6 +517,81 @@ fn compute_forecast_accuracy(input: &ForecastAccuracyPctInput) -> Result<i64, Me
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_farm_launch_cost_usd(input: &FarmLaunchCostUsdInput) -> Result<i64, MetricError> {
+    i64::try_from(input.total_launch_cost_cents).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_cost_per_planned_farm_usd(
+    input: &CostPerPlannedFarmUsdInput,
+) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.total_launch_cost_cents),
+        u128::from(input.planned_farm_count),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_projected_roi_pct(input: &ProjectedRoiPctInput) -> Result<i64, MetricError> {
+    let numerator = u128::from(input.projected_annual_noi_cents.unsigned_abs());
+    let scaled = div_round_half_even(
+        numerator
+            .checked_mul(ROI_PERCENT_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.total_launch_cost_cents),
+    )?;
+    let signed_magnitude = i128::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    let signed = if input.projected_annual_noi_cents < 0 {
+        signed_magnitude
+            .checked_neg()
+            .ok_or(MetricError::Overflow)?
+    } else {
+        signed_magnitude
+    };
+    i64::try_from(signed).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_cost_per_beneficiary_usd(
+    input: &CostPerBeneficiaryUsdInput,
+) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.total_launch_cost_cents),
+        u128::from(input.expected_beneficiary_count),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_cost_per_hectare_restored_usd(
+    input: &CostPerHectareRestoredUsdInput,
+) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.total_launch_cost_cents)
+            .checked_mul(PLANNED_HECTARES_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.planned_hectares_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_downside_runway_months(input: &DownsideRunwayMonthsInput) -> Result<i64, MetricError> {
+    i64::try_from(input.downside_runway_months_scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_adoption_barrier_resolution_pct(
+    input: &AdoptionBarrierResolutionPctInput,
+) -> Result<i64, MetricError> {
+    let numerator = input
+        .resolved_barrier_count
+        .checked_add(input.mitigating_barrier_count)
+        .ok_or(MetricError::Overflow)?;
+    compute_ratio_percent(numerator, input.total_barrier_count)
+}
+
+fn compute_open_source_artifact_reuse_count(
+    input: &OpenSourceArtifactReuseCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.reuse_count)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -470,7 +639,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 18);
+        assert_eq!(FORMULA_SPECS.len(), 26);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -490,6 +659,15 @@ mod tests {
         assert!(formula_spec("scaling_readiness_score", 1).is_none());
         assert!(formula_spec("forecast_mae", 1).is_some());
         assert!(formula_spec("forecast_accuracy_pct", 1).is_some());
+        assert!(formula_spec("farm_launch_cost_usd", 1).is_some());
+        assert!(formula_spec("cost_per_planned_farm_usd", 1).is_some());
+        assert!(formula_spec("projected_roi_pct", 1).is_some());
+        assert!(formula_spec("cost_per_beneficiary_usd", 1).is_some());
+        assert!(formula_spec("cost_per_hectare_restored_usd", 1).is_some());
+        assert!(formula_spec("downside_runway_months", 1).is_some());
+        assert!(formula_spec("adoption_barrier_resolution_pct", 1).is_some());
+        assert!(formula_spec("open_source_artifact_reuse_count", 1).is_some());
+        assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
     }
@@ -1250,6 +1428,306 @@ mod tests {
         ));
         assert!(matches!(
             compute("forecast_accuracy_pct", 1, mae(1, 1), 0),
+            Err(MetricError::FormulaMismatch { .. })
+        ));
+    }
+
+    #[test]
+    fn open_source_capitalist_scaling_metrics_match_confirmed_metadata() {
+        assert_eq!(MetricUnit::Usd.as_str(), "USD");
+        assert_eq!(MetricUnit::UsdPerFarm.as_str(), "USD/farm");
+        assert_eq!(MetricUnit::UsdPerBeneficiary.as_str(), "USD/beneficiary");
+        assert_eq!(MetricUnit::UsdPerHectare.as_str(), "USD/hectare");
+        let make = |payload| MetricInput {
+            payload,
+            source_records: Vec::new(),
+        };
+
+        let launch = |total_launch_cost_cents| {
+            make(MetricInputPayload::FarmLaunchCost(FarmLaunchCostUsdInput {
+                total_launch_cost_cents,
+            }))
+        };
+        let launch_run = compute("farm_launch_cost_usd", 1, launch(6_000_000), 0).unwrap();
+        assert_eq!(launch_run.value.value, Some(6_000_000));
+        assert_eq!(launch_run.value.unit, MetricUnit::Usd);
+        assert_eq!(launch_run.value.scale, 2);
+        assert_eq!(
+            compute("farm_launch_cost_usd", 1, launch(0), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert!(matches!(
+            compute("farm_launch_cost_usd", 1, launch(u64::MAX), 0),
+            Err(MetricError::Overflow)
+        ));
+
+        let per_farm = |total_launch_cost_cents, planned_farm_count| {
+            make(MetricInputPayload::CostPerPlannedFarm(
+                CostPerPlannedFarmUsdInput {
+                    total_launch_cost_cents,
+                    planned_farm_count,
+                },
+            ))
+        };
+        let per_farm_run =
+            compute("cost_per_planned_farm_usd", 1, per_farm(6_000_000, 2), 0).unwrap();
+        assert_eq!(per_farm_run.value.value, Some(3_000_000));
+        assert_eq!(per_farm_run.value.unit, MetricUnit::UsdPerFarm);
+        assert_eq!(per_farm_run.value.scale, 2);
+        assert_eq!(
+            compute("cost_per_planned_farm_usd", 1, per_farm(1, 2), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert_eq!(
+            compute("cost_per_planned_farm_usd", 1, per_farm(3, 2), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(2)
+        );
+        assert_eq!(
+            compute("cost_per_planned_farm_usd", 1, per_farm(10, 3), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(3)
+        );
+        assert!(matches!(
+            compute("cost_per_planned_farm_usd", 1, per_farm(1, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("cost_per_planned_farm_usd", 1, per_farm(u64::MAX, 1), 0),
+            Err(MetricError::Overflow)
+        ));
+
+        let roi = |projected_annual_noi_cents, total_launch_cost_cents| {
+            make(MetricInputPayload::ProjectedRoi(ProjectedRoiPctInput {
+                projected_annual_noi_cents,
+                total_launch_cost_cents,
+            }))
+        };
+        let roi_run = compute("projected_roi_pct", 1, roi(1_840_000, 6_000_000), 0).unwrap();
+        assert_eq!(roi_run.value.value, Some(306_667));
+        assert_eq!(roi_run.value.unit, MetricUnit::Percent);
+        assert_eq!(roi_run.value.scale, 4);
+        assert_eq!(
+            compute("projected_roi_pct", 1, roi(-500_000, 1_000_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(-500_000)
+        );
+        // 0.00005% -> 0 and 0.00015% -> 2 at scale 4; negative ties are symmetric.
+        assert_eq!(
+            compute("projected_roi_pct", 1, roi(1, 2_000_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert_eq!(
+            compute("projected_roi_pct", 1, roi(3, 2_000_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(2)
+        );
+        assert_eq!(
+            compute("projected_roi_pct", 1, roi(-3, 2_000_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(-2)
+        );
+        assert_eq!(
+            compute("projected_roi_pct", 1, roi(-1, 2_000_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert!(matches!(
+            compute("projected_roi_pct", 1, roi(1, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("projected_roi_pct", 1, roi(i64::MAX, 1), 0),
+            Err(MetricError::Overflow)
+        ));
+
+        let beneficiary = |total_launch_cost_cents, expected_beneficiary_count| {
+            make(MetricInputPayload::CostPerBeneficiary(
+                CostPerBeneficiaryUsdInput {
+                    total_launch_cost_cents,
+                    expected_beneficiary_count,
+                },
+            ))
+        };
+        let beneficiary_run =
+            compute("cost_per_beneficiary_usd", 1, beneficiary(6_000_000, 24), 0).unwrap();
+        assert_eq!(beneficiary_run.value.value, Some(250_000));
+        assert_eq!(beneficiary_run.value.unit, MetricUnit::UsdPerBeneficiary);
+        assert_eq!(beneficiary_run.value.scale, 2);
+        assert_eq!(
+            compute("cost_per_beneficiary_usd", 1, beneficiary(1, 2), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert_eq!(
+            compute("cost_per_beneficiary_usd", 1, beneficiary(3, 2), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(2)
+        );
+        assert!(matches!(
+            compute("cost_per_beneficiary_usd", 1, beneficiary(1, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("cost_per_beneficiary_usd", 1, beneficiary(u64::MAX, 1), 0),
+            Err(MetricError::Overflow)
+        ));
+
+        let hectare = |total_launch_cost_cents, planned_hectares_scaled| {
+            make(MetricInputPayload::CostPerHectareRestored(
+                CostPerHectareRestoredUsdInput {
+                    total_launch_cost_cents,
+                    planned_hectares_scaled,
+                },
+            ))
+        };
+        let hectare_run = compute(
+            "cost_per_hectare_restored_usd",
+            1,
+            hectare(6_000_000, 27_676),
+            0,
+        )
+        .unwrap();
+        assert_eq!(hectare_run.value.value, Some(2_167_943));
+        assert_eq!(hectare_run.value.unit, MetricUnit::UsdPerHectare);
+        assert_eq!(hectare_run.value.scale, 2);
+        assert_eq!(
+            compute("cost_per_hectare_restored_usd", 1, hectare(1, 20_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert_eq!(
+            compute("cost_per_hectare_restored_usd", 1, hectare(3, 20_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(2)
+        );
+        assert!(matches!(
+            compute("cost_per_hectare_restored_usd", 1, hectare(1, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("cost_per_hectare_restored_usd", 1, hectare(u64::MAX, 1), 0),
+            Err(MetricError::Overflow)
+        ));
+
+        let runway = |downside_runway_months_scaled| {
+            make(MetricInputPayload::DownsideRunway(
+                DownsideRunwayMonthsInput {
+                    downside_runway_months_scaled,
+                },
+            ))
+        };
+        let runway_run = compute("downside_runway_months", 1, runway(52_000), 0).unwrap();
+        assert_eq!(runway_run.value.value, Some(52_000));
+        assert_eq!(runway_run.value.unit, MetricUnit::Months);
+        assert_eq!(runway_run.value.scale, 4);
+        assert_eq!(
+            compute("downside_runway_months", 1, runway(0), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert!(matches!(
+            compute("downside_runway_months", 1, runway(u64::MAX), 0),
+            Err(MetricError::Overflow)
+        ));
+
+        let barrier = |resolved_barrier_count, mitigating_barrier_count, total_barrier_count| {
+            make(MetricInputPayload::AdoptionBarrierResolution(
+                AdoptionBarrierResolutionPctInput {
+                    resolved_barrier_count,
+                    mitigating_barrier_count,
+                    total_barrier_count,
+                },
+            ))
+        };
+        let barrier_run =
+            compute("adoption_barrier_resolution_pct", 1, barrier(0, 2, 3), 0).unwrap();
+        assert_eq!(barrier_run.value.value, Some(6_667));
+        assert_eq!(barrier_run.value.unit, MetricUnit::Percent);
+        assert_eq!(barrier_run.value.scale, 2);
+        assert_eq!(
+            compute("adoption_barrier_resolution_pct", 1, barrier(1, 0, 32), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(312)
+        );
+        assert_eq!(
+            compute("adoption_barrier_resolution_pct", 1, barrier(3, 0, 32), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(938)
+        );
+        assert_eq!(
+            compute("adoption_barrier_resolution_pct", 1, barrier(0, 32, 32), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(10_000)
+        );
+        assert!(matches!(
+            compute("adoption_barrier_resolution_pct", 1, barrier(0, 0, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("adoption_barrier_resolution_pct", 1, barrier(2, 2, 3), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+
+        let reuse = |reuse_count| {
+            make(MetricInputPayload::OpenSourceArtifactReuse(
+                OpenSourceArtifactReuseCountInput { reuse_count },
+            ))
+        };
+        let reuse_run = compute("open_source_artifact_reuse_count", 1, reuse(3), 0).unwrap();
+        assert_eq!(reuse_run.value.value, Some(3));
+        assert_eq!(reuse_run.value.unit, MetricUnit::Count);
+        assert_eq!(reuse_run.value.scale, 0);
+        assert_eq!(
+            compute("open_source_artifact_reuse_count", 1, reuse(0), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert!(matches!(
+            compute("open_source_artifact_reuse_count", 1, reuse(u64::MAX), 0),
+            Err(MetricError::Overflow)
+        ));
+        assert!(matches!(
+            compute("cost_per_planned_farm_usd", 1, launch(1), 0),
             Err(MetricError::FormulaMismatch { .. })
         ));
     }

@@ -16,7 +16,8 @@ both formulas are implemented and no score is deferred for this family. Next
 open-source capitalist scaling family selection and eight-formula metadata
 were confirmed on 19 December 2026 in
 [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md);
-implementation is pending a separate focused PR. Documentation-only candidate
+all eight formulas are implemented and no key is deferred for this family.
+Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
@@ -42,7 +43,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **18** ICP-implemented formulas:
+- **26** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -61,7 +62,15 @@ or acceptance.
   - `risk_mitigation_coverage_pct` — v1, percent, scale 2
   - `forecast_mae` — v1, unit_of_metric, scale 4
   - `forecast_accuracy_pct` — v1, percent, scale 2
-- **119** seeded keys remain `not_ported` in the manifest.
+  - `farm_launch_cost_usd` — v1, USD, scale 2
+  - `cost_per_planned_farm_usd` — v1, USD/farm, scale 2
+  - `projected_roi_pct` — v1, percent, scale 4
+  - `cost_per_beneficiary_usd` — v1, USD/beneficiary, scale 2
+  - `cost_per_hectare_restored_usd` — v1, USD/hectare, scale 2
+  - `downside_runway_months` — v1, months, scale 4
+  - `adoption_barrier_resolution_pct` — v1, percent, scale 2
+  - `open_source_artifact_reuse_count` — v1, count, scale 0
+- **111** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -123,7 +132,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | metric_key | display_name | unit | update_frequency | icp_status | legacy_calculator | owner decision |
 |---|---|---|---|---|---|---|
 | `adaptive_stewardship_action_completion_pct` | Adaptive Stewardship Action Completion % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `adoption_barrier_resolution_pct` | Adoption Barrier Resolution % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `adoption_barrier_resolution_pct` | Adoption Barrier Resolution % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `aligned_capital_share_pct` | Aligned Capital Share % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `allocated_shared_cost` | Allocated Shared Cost | currency | daily | not_ported | services/metrics/calculators/allocated_shared_cost.py | in scope |
 | `anti_capture_policy_count` | Anti-Capture Policy Count | count | quarterly | not_ported | UNKNOWN | in scope |
@@ -153,9 +162,9 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `community_governance_participation_pct` | Community Governance Participation % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `community_trust_signal` | Community Trust Signal | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `community_veto_enabled` | Community Veto Enabled | boolean | quarterly | not_ported | UNKNOWN | in scope |
-| `cost_per_beneficiary_usd` | Cost Per Beneficiary USD | USD/beneficiary | quarterly | not_ported | UNKNOWN | in scope |
-| `cost_per_hectare_restored_usd` | Cost Per Hectare Restored USD | USD/hectare | quarterly | not_ported | UNKNOWN | in scope |
-| `cost_per_planned_farm_usd` | Cost Per Planned Farm USD | USD/farm | quarterly | not_ported | UNKNOWN | in scope |
+| `cost_per_beneficiary_usd` | Cost Per Beneficiary USD | USD/beneficiary | quarterly | implemented | UNKNOWN | in scope |
+| `cost_per_hectare_restored_usd` | Cost Per Hectare Restored USD | USD/hectare | quarterly | implemented | UNKNOWN | in scope |
+| `cost_per_planned_farm_usd` | Cost Per Planned Farm USD | USD/farm | quarterly | implemented | UNKNOWN | in scope |
 | `crop_noi` | Crop NOI | currency | daily | not_ported | services/metrics/calculators/crop_noi.py | in scope |
 | `crop_revenue` | Crop Revenue | currency | daily | not_ported | services/metrics/calculators/crop_revenue.py | in scope |
 | `cultural_capital_activity_count` | Cultural Capital Activity Count | count | quarterly | not_ported | UNKNOWN | in scope |
@@ -167,7 +176,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `digital_lego_usage` | Digital Lego Usage | count | weekly | not_ported | services/metrics/calculators/digital_lego.py | in scope |
 | `direct_crop_cost` | Direct Crop Cost | currency | daily | not_ported | services/metrics/calculators/direct_crop_cost.py | in scope |
 | `discount_rate_pct` | Discount Rate | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `downside_runway_months` | Downside Runway Months | months | quarterly | not_ported | UNKNOWN | in scope |
+| `downside_runway_months` | Downside Runway Months | months | quarterly | implemented | UNKNOWN | in scope |
 | `ebf_air_quality_score` | EBF Air Quality Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
 | `ebf_biodiversity_score` | EBF Biodiversity Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
 | `ebf_soil_health_score` | EBF Soil Health Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
@@ -177,7 +186,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `energy_flow_efficiency_pct` | Energy Flow Efficiency % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `energy_use_efficiency_kg_kwh` | Energy Use Efficiency (kg/kWh) | kg/kWh | seasonal | not_ported | UNKNOWN | in scope |
 | `extractive_capital_risk_count` | Extractive Capital Risk Count | count | quarterly | not_ported | UNKNOWN | in scope |
-| `farm_launch_cost_usd` | Farm Launch Cost USD | USD | quarterly | not_ported | UNKNOWN | in scope |
+| `farm_launch_cost_usd` | Farm Launch Cost USD | USD | quarterly | implemented | UNKNOWN | in scope |
 | `federation_protocol_count` | Federation Protocol Count | count | quarterly | not_ported | UNKNOWN | in scope |
 | `feed_conversion_ratio` | Feed Conversion Ratio | ratio | monthly | not_ported | UNKNOWN | in scope |
 | `fertilizer_use_efficiency_kg_kg` | Fertilizer Use Efficiency (kg yield/kg input) | kg/kg | seasonal | not_ported | UNKNOWN | in scope |
@@ -213,7 +222,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `npv_usd` | Net Present Value | currency | quarterly | not_ported | UNKNOWN | in scope |
 | `nutrient_use_efficiency_pct` | Nutrient Use Efficiency % | % | seasonal | not_ported | UNKNOWN | in scope |
 | `objective_completion_pct` | Objective Completion % | percentage | monthly | not_ported | UNKNOWN | in scope |
-| `open_source_artifact_reuse_count` | Open Source Artifact Reuse Count | count | quarterly | not_ported | UNKNOWN | in scope |
+| `open_source_artifact_reuse_count` | Open Source Artifact Reuse Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `operating_margin_pct` | Operating Margin % | percentage | daily | not_ported | services/metrics/calculators/operating_margin.py | in scope |
 | `operator_capability_score` | Operator Capability Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `operator_or_community_allocation_pct` | Operator Or Community Allocation % | percentage | quarterly | not_ported | UNKNOWN | in scope |
@@ -227,7 +236,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `population_stability_index` | Population Stability Index | index | quarterly | not_ported | UNKNOWN | in scope |
 | `practice_payback_months` | Practice Payback Months | months | quarterly | not_ported | UNKNOWN | in scope |
 | `predation_rate_per_day` | Predation Rate (per day) | events_per_day | monthly | not_ported | UNKNOWN | in scope |
-| `projected_roi_pct` | Projected ROI % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `projected_roi_pct` | Projected ROI % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `pseudonymous_participation_enabled` | Pseudonymous Participation Enabled | boolean | quarterly | not_ported | UNKNOWN | in scope |
 | `public_goods_allocation_pct` | Public Goods Allocation % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `rainfall_irrigation_delta_mm` | Rainfall minus Irrigation (mm) | mm | quarterly | not_ported | UNKNOWN | in scope |

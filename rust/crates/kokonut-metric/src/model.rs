@@ -15,6 +15,10 @@ pub const LEAD_TIME_SCALE_FACTOR: u128 = 10_000;
 pub const MONTHS_SCALE: u8 = 4;
 pub const MONTHS_SCALE_FACTOR: u128 = 10_000;
 pub const MAE_SCALE: u8 = 4;
+pub const USD_SCALE: u8 = 2;
+pub const ROI_PERCENT_SCALE: u8 = 4;
+pub const ROI_PERCENT_SCALE_FACTOR: u128 = 1_000_000;
+pub const PLANNED_HECTARES_SCALE_FACTOR: u128 = 10_000;
 pub const SECONDS_PER_DAY: u64 = 86_400;
 pub const MAX_SOURCE_RECORDS: usize = 100;
 pub const MAX_SOURCE_KIND_BYTES: usize = 64;
@@ -33,6 +37,14 @@ pub enum MetricUnit {
     Months,
     /// Generic metric-of-measure unit; repository legacy unit `unit_of_metric`.
     UnitOfMetric,
+    /// US dollars; repository legacy unit `USD`.
+    Usd,
+    /// US dollars per farm; repository legacy unit `USD/farm`.
+    UsdPerFarm,
+    /// US dollars per beneficiary; repository legacy unit `USD/beneficiary`.
+    UsdPerBeneficiary,
+    /// US dollars per hectare; repository legacy unit `USD/hectare`.
+    UsdPerHectare,
 }
 
 impl MetricUnit {
@@ -44,6 +56,10 @@ impl MetricUnit {
             Self::Count => "count",
             Self::Months => "months",
             Self::UnitOfMetric => "unit_of_metric",
+            Self::Usd => "USD",
+            Self::UsdPerFarm => "USD/farm",
+            Self::UsdPerBeneficiary => "USD/beneficiary",
+            Self::UsdPerHectare => "USD/hectare",
         }
     }
 }
@@ -99,6 +115,30 @@ pub enum FormulaId {
     /// Repository `forecast_accuracy_pct`, v1:
     /// `100 - avg(percentage_error)` for verified/published yield records.
     ForecastAccuracyPct,
+    /// Repository `farm_launch_cost_usd`, v1:
+    /// `total_launch_cost_usd` from published launch economics.
+    FarmLaunchCostUsd,
+    /// Repository `cost_per_planned_farm_usd`, v1:
+    /// `total_launch_cost_usd / planned_farm_count`.
+    CostPerPlannedFarmUsd,
+    /// Repository `projected_roi_pct`, v1:
+    /// `projected_annual_noi_usd / total_launch_cost_usd * 100`.
+    ProjectedRoiPct,
+    /// Repository `cost_per_beneficiary_usd`, v1:
+    /// `total_launch_cost_usd / expected_beneficiary_count`.
+    CostPerBeneficiaryUsd,
+    /// Repository `cost_per_hectare_restored_usd`, v1:
+    /// `total_launch_cost_usd / planned_hectares`.
+    CostPerHectareRestoredUsd,
+    /// Repository `downside_runway_months`, v1:
+    /// `downside_runway_months` from a published stress test.
+    DownsideRunwayMonths,
+    /// Repository `adoption_barrier_resolution_pct`, v1:
+    /// `(resolved + mitigating barriers) / total barriers * 100`.
+    AdoptionBarrierResolutionPct,
+    /// Repository `open_source_artifact_reuse_count`, v1:
+    /// `reuse_count` from a published open-source artifact.
+    OpenSourceArtifactReuseCount,
 }
 
 impl FormulaId {
@@ -122,6 +162,14 @@ impl FormulaId {
             Self::RiskMitigationCoveragePct => "risk_mitigation_coverage_pct",
             Self::ForecastMae => "forecast_mae",
             Self::ForecastAccuracyPct => "forecast_accuracy_pct",
+            Self::FarmLaunchCostUsd => "farm_launch_cost_usd",
+            Self::CostPerPlannedFarmUsd => "cost_per_planned_farm_usd",
+            Self::ProjectedRoiPct => "projected_roi_pct",
+            Self::CostPerBeneficiaryUsd => "cost_per_beneficiary_usd",
+            Self::CostPerHectareRestoredUsd => "cost_per_hectare_restored_usd",
+            Self::DownsideRunwayMonths => "downside_runway_months",
+            Self::AdoptionBarrierResolutionPct => "adoption_barrier_resolution_pct",
+            Self::OpenSourceArtifactReuseCount => "open_source_artifact_reuse_count",
         }
     }
 }
@@ -319,6 +367,60 @@ pub struct ForecastAccuracyPctInput {
     pub sample_count: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FarmLaunchCostUsdInput {
+    /// Total launch cost in exact USD cents.
+    pub total_launch_cost_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CostPerPlannedFarmUsdInput {
+    /// Total launch cost in exact USD cents.
+    pub total_launch_cost_cents: u64,
+    pub planned_farm_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProjectedRoiPctInput {
+    /// Projected annual net operating income in exact USD cents.
+    pub projected_annual_noi_cents: i64,
+    /// Total launch cost in exact USD cents.
+    pub total_launch_cost_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CostPerBeneficiaryUsdInput {
+    /// Total launch cost in exact USD cents.
+    pub total_launch_cost_cents: u64,
+    pub expected_beneficiary_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CostPerHectareRestoredUsdInput {
+    /// Total launch cost in exact USD cents.
+    pub total_launch_cost_cents: u64,
+    /// Planned hectares in exact 10^-4 hectare units.
+    pub planned_hectares_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DownsideRunwayMonthsInput {
+    /// Downside runway in exact 10^-4 months.
+    pub downside_runway_months_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AdoptionBarrierResolutionPctInput {
+    pub resolved_barrier_count: u64,
+    pub mitigating_barrier_count: u64,
+    pub total_barrier_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OpenSourceArtifactReuseCountInput {
+    pub reuse_count: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -339,6 +441,14 @@ pub enum MetricInputPayload {
     RiskMitigationCoverage(RiskMitigationCoveragePctInput),
     ForecastMae(ForecastMaeInput),
     ForecastAccuracy(ForecastAccuracyPctInput),
+    FarmLaunchCost(FarmLaunchCostUsdInput),
+    CostPerPlannedFarm(CostPerPlannedFarmUsdInput),
+    ProjectedRoi(ProjectedRoiPctInput),
+    CostPerBeneficiary(CostPerBeneficiaryUsdInput),
+    CostPerHectareRestored(CostPerHectareRestoredUsdInput),
+    DownsideRunway(DownsideRunwayMonthsInput),
+    AdoptionBarrierResolution(AdoptionBarrierResolutionPctInput),
+    OpenSourceArtifactReuse(OpenSourceArtifactReuseCountInput),
 }
 
 impl MetricInputPayload {
@@ -362,6 +472,14 @@ impl MetricInputPayload {
             Self::RiskMitigationCoverage(_) => FormulaId::RiskMitigationCoveragePct,
             Self::ForecastMae(_) => FormulaId::ForecastMae,
             Self::ForecastAccuracy(_) => FormulaId::ForecastAccuracyPct,
+            Self::FarmLaunchCost(_) => FormulaId::FarmLaunchCostUsd,
+            Self::CostPerPlannedFarm(_) => FormulaId::CostPerPlannedFarmUsd,
+            Self::ProjectedRoi(_) => FormulaId::ProjectedRoiPct,
+            Self::CostPerBeneficiary(_) => FormulaId::CostPerBeneficiaryUsd,
+            Self::CostPerHectareRestored(_) => FormulaId::CostPerHectareRestoredUsd,
+            Self::DownsideRunway(_) => FormulaId::DownsideRunwayMonths,
+            Self::AdoptionBarrierResolution(_) => FormulaId::AdoptionBarrierResolutionPct,
+            Self::OpenSourceArtifactReuse(_) => FormulaId::OpenSourceArtifactReuseCount,
         }
     }
 }
@@ -539,6 +657,50 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::FarmLaunchCost(_) | MetricInputPayload::DownsideRunway(_) => {}
+            MetricInputPayload::CostPerPlannedFarm(input) => {
+                if input.planned_farm_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "planned farm count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ProjectedRoi(input) => {
+                if input.total_launch_cost_cents == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "projected ROI total launch cost must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::CostPerBeneficiary(input) => {
+                if input.expected_beneficiary_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "expected beneficiary count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::CostPerHectareRestored(input) => {
+                if input.planned_hectares_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "planned hectares must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::AdoptionBarrierResolution(input) => {
+                if input.total_barrier_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "total barrier count must be positive".to_owned(),
+                    ));
+                }
+                let numerator = u128::from(input.resolved_barrier_count)
+                    + u128::from(input.mitigating_barrier_count);
+                if numerator > u128::from(input.total_barrier_count) {
+                    return Err(MetricError::InvalidInput(
+                        "resolved plus mitigating barriers cannot exceed total barriers".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::OpenSourceArtifactReuse(_) => {}
         }
         Ok(())
     }
@@ -711,6 +873,75 @@ impl MetricInput {
                     "sample_count",
                     Value::String(value.sample_count.to_string()),
                 );
+            }
+            MetricInputPayload::FarmLaunchCost(value) => {
+                input.insert(
+                    "total_launch_cost_cents",
+                    Value::String(value.total_launch_cost_cents.to_string()),
+                );
+            }
+            MetricInputPayload::CostPerPlannedFarm(value) => {
+                input.insert(
+                    "total_launch_cost_cents",
+                    Value::String(value.total_launch_cost_cents.to_string()),
+                );
+                input.insert(
+                    "planned_farm_count",
+                    Value::String(value.planned_farm_count.to_string()),
+                );
+            }
+            MetricInputPayload::ProjectedRoi(value) => {
+                input.insert(
+                    "projected_annual_noi_cents",
+                    Value::String(value.projected_annual_noi_cents.to_string()),
+                );
+                input.insert(
+                    "total_launch_cost_cents",
+                    Value::String(value.total_launch_cost_cents.to_string()),
+                );
+            }
+            MetricInputPayload::CostPerBeneficiary(value) => {
+                input.insert(
+                    "total_launch_cost_cents",
+                    Value::String(value.total_launch_cost_cents.to_string()),
+                );
+                input.insert(
+                    "expected_beneficiary_count",
+                    Value::String(value.expected_beneficiary_count.to_string()),
+                );
+            }
+            MetricInputPayload::CostPerHectareRestored(value) => {
+                input.insert(
+                    "total_launch_cost_cents",
+                    Value::String(value.total_launch_cost_cents.to_string()),
+                );
+                input.insert(
+                    "planned_hectares_scaled",
+                    Value::String(value.planned_hectares_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::DownsideRunway(value) => {
+                input.insert(
+                    "downside_runway_months_scaled",
+                    Value::String(value.downside_runway_months_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::AdoptionBarrierResolution(value) => {
+                input.insert(
+                    "resolved_barrier_count",
+                    Value::String(value.resolved_barrier_count.to_string()),
+                );
+                input.insert(
+                    "mitigating_barrier_count",
+                    Value::String(value.mitigating_barrier_count.to_string()),
+                );
+                input.insert(
+                    "total_barrier_count",
+                    Value::String(value.total_barrier_count.to_string()),
+                );
+            }
+            MetricInputPayload::OpenSourceArtifactReuse(value) => {
+                input.insert("reuse_count", Value::String(value.reuse_count.to_string()));
             }
         }
         root.insert(
