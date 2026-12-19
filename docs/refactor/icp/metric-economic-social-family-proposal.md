@@ -1,11 +1,12 @@
 # Economic and social enhancement metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory and financial-resilience
-families.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**both formulas selected and metadata confirmed, no formula is implemented
+yet, and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions and confirmed
+decisions for the next focused OD-03 family after the implemented flow,
+bio-factory, financial-resilience, model-validation and open-source capitalist
+scaling families.
 
 Source references: `schemas/seeds/048_economic_social_enhancement.sql`,
 `schemas/postgres/048_economic_social_enhancement.sql`,
@@ -124,10 +125,46 @@ Seed-record facts:
    start with caller-supplied aggregate values/counts only. No schema,
    bindings, storage layout, report or legacy deletion is proposed here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected both seeded keys
+  (`training_improvement_pct` and `revenue_per_acre_usd`) for implementation
+  in a separate focused PR; no key is deferred.
+- **`training_improvement_pct`:** existing `percent` unit, scale 2,
+  half-even rounding; u64 `pre_score_total_hundredths` and signed i64
+  `post_score_total_hundredths` aggregate inputs over the same eligible
+  published training-session population with both scores and `pre_score > 0`;
+  compute `(post_score_total - pre_score_total) / pre_score_total * 100`
+  (equivalent to the seed `avg(post-pre) / avg(pre)` because the shared
+  session count cancels); reject zero pre-score total, reject results outside
+  `-100..500` inclusive, and reject overflow; signed post-score totals are
+  permitted only when the result stays in range.
+- **`revenue_per_acre_usd`:** add new `MetricUnit::UsdPerAcre` matching the
+  legacy unit `usd_per_acre`; scale 2, half-even rounding; u64
+  `total_revenue_cents` and u64 `total_area_hectares_scaled` (exact
+  `10^-4` hectares) inputs; compute
+  `total_revenue_cents * 1_000_000_000 / (total_area_hectares_scaled * 247105)`
+  using the legacy exact factor `2.47105` (247105/100000) to convert
+  hectares to acres and produce USD per acre; reject zero area and overflow; no
+  other conversion or currency conversion; negative revenue cannot occur
+  because revenue cents are u64.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports are added; seed inclusion/exclusion/source-table/
+  period/evidence rules and validation facts (published training sessions with
+  pre/post scores and `pre_score > 0`; verified revenue events with area
+  linkage and `area_unit = hectares`; USD `amount_usd`; quarterly) remain
+  source-assembly eligibility checks rather than kernel inputs; existing metric
+  replay/conflict, independent human verification, self-verification denial,
+  consent/public-summary publication, paging, cross-tenant isolation and
+  retention gates apply unchanged. No legacy code, data or reports are deleted,
+  and the Metrics domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
-  threshold, consent, period or threshold is inferred.
+  threshold, consent, period or threshold is inferred beyond the recorded
+  owner decisions.
