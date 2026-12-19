@@ -20,7 +20,8 @@ all eight formulas are implemented and no key is deferred for this family. Next
 economic and social enhancement family selection and two-formula metadata were
 confirmed on 19 December 2026 in
 [economic and social family proposal](metric-economic-social-family-proposal.md);
-implementation is pending a separate focused PR. Documentation-only candidate
+both formulas are implemented and no key is deferred for this family.
+Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
@@ -45,7 +46,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **26** ICP-implemented formulas:
+- **28** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -72,7 +73,9 @@ or acceptance.
   - `downside_runway_months` — v1, months, scale 4
   - `adoption_barrier_resolution_pct` — v1, percent, scale 2
   - `open_source_artifact_reuse_count` — v1, count, scale 0
-- **111** seeded keys remain `not_ported` in the manifest.
+  - `training_improvement_pct` — v1, percent, scale 2
+  - `revenue_per_acre_usd` — v1, usd_per_acre, scale 2
+- **109** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -248,7 +251,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `renewable_energy_share_pct` | Renewable Energy Share % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `replication_readiness_score` | Replication Readiness Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `resource_intensity_index` | Resource Intensity Index | index | quarterly | not_ported | UNKNOWN | in scope |
-| `revenue_per_acre_usd` | Revenue per Acre (USD) | usd_per_acre | quarterly | not_ported | UNKNOWN | in scope |
+| `revenue_per_acre_usd` | Revenue per Acre (USD) | usd_per_acre | quarterly | implemented | UNKNOWN | in scope |
 | `reward_calibration_score` | Reward Calibration Score | score_0_1 | quarterly | not_ported | UNKNOWN | in scope |
 | `rework_rate_pct` | Rework Rate (%) | percent | daily | implemented | services/metrics/calculators/rework_rate.py | in scope |
 | `risk_mitigation_coverage_pct` | Risk Mitigation Coverage % | percentage | quarterly | implemented | UNKNOWN | in scope |
@@ -260,7 +263,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `sustainability_runway_months` | Sustainability Runway Months | months | quarterly | implemented | UNKNOWN | in scope |
 | `token_rewards_per_epoch` | Token Rewards per Epoch | token_amount | monthly | not_ported | UNKNOWN | in scope |
 | `training_access_hours` | Training Access Hours | hours | monthly | not_ported | UNKNOWN | in scope |
-| `training_improvement_pct` | Training Improvement % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `training_improvement_pct` | Training Improvement % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `tree_density_per_ha` | Tree Density per Hectare | trees_per_hectare | quarterly | not_ported | UNKNOWN | in scope |
 | `tree_survival_rate_pct` | Tree Survival Rate % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `trophic_balance_index` | Trophic Balance Index | ratio | quarterly | not_ported | UNKNOWN | in scope |

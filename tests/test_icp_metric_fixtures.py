@@ -91,6 +91,19 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "adoption_barrier_resolution_all_mitigating",
         "open_source_artifact_reuse_zero",
         "open_source_artifact_reuse_count",
+        "training_improvement_basic",
+        "training_improvement_negative",
+        "training_improvement_min_bound",
+        "training_improvement_max_bound",
+        "training_improvement_half_even_down",
+        "training_improvement_half_even_up",
+        "training_improvement_negative_half_even",
+        "training_improvement_repeating",
+        "revenue_per_acre_basic",
+        "revenue_per_acre_zero",
+        "revenue_per_acre_half_even_down",
+        "revenue_per_acre_half_even_up",
+        "revenue_per_acre_repeating",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

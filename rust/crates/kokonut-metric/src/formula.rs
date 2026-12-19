@@ -5,11 +5,12 @@ use crate::model::{
     DownsideRunwayMonthsInput, FarmLaunchCostUsdInput, FirstTimeThroughYieldInput,
     ForecastAccuracyPctInput, ForecastMaeInput, FormulaId, FormulaSpec, FormulaVersion,
     GovernedLeadTimeInput, LossRateInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
-    OpenSourceArtifactReuseCountInput, ProjectedRoiPctInput, ReworkRateInput,
-    SustainabilityRunwayMonthsInput, COUNT_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
-    MAE_SCALE, MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR,
-    PLANNED_HECTARES_SCALE_FACTOR, ROI_PERCENT_SCALE, ROI_PERCENT_SCALE_FACTOR, SECONDS_PER_DAY,
-    USD_SCALE,
+    OpenSourceArtifactReuseCountInput, ProjectedRoiPctInput, RevenuePerAcreUsdInput,
+    ReworkRateInput, SustainabilityRunwayMonthsInput, TrainingImprovementPctInput, COUNT_SCALE,
+    HECTARES_TO_ACRES_NUMERATOR, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR, MAE_SCALE, MONTHS_SCALE,
+    MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR, PLANNED_HECTARES_SCALE_FACTOR,
+    REVENUE_PER_ACRE_NUMERATOR_FACTOR, ROI_PERCENT_SCALE, ROI_PERCENT_SCALE_FACTOR,
+    SECONDS_PER_DAY, TRAINING_IMPROVEMENT_MAX_SCALED, TRAINING_IMPROVEMENT_MIN_SCALED, USD_SCALE,
 };
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
@@ -247,6 +248,24 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: COUNT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "training_improvement_pct",
+        version: 1,
+        formula: FormulaId::TrainingImprovementPct,
+        display_name: "Training Improvement %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "revenue_per_acre_usd",
+        version: 1,
+        formula: FormulaId::RevenuePerAcreUsd,
+        display_name: "Revenue per Acre (USD)",
+        unit: MetricUnit::UsdPerAcre,
+        scale: USD_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -349,6 +368,10 @@ pub fn compute(
         MetricInputPayload::OpenSourceArtifactReuse(input) => {
             Some(compute_open_source_artifact_reuse_count(input)?)
         }
+        MetricInputPayload::TrainingImprovement(input) => {
+            Some(compute_training_improvement_pct(input)?)
+        }
+        MetricInputPayload::RevenuePerAcre(input) => Some(compute_revenue_per_acre_usd(input)?),
     };
 
     let metric_value = MetricValue {
@@ -592,6 +615,46 @@ fn compute_open_source_artifact_reuse_count(
     compute_nonnegative_count(input.reuse_count)
 }
 
+fn compute_training_improvement_pct(
+    input: &TrainingImprovementPctInput,
+) -> Result<i64, MetricError> {
+    let pre = i128::from(input.pre_score_total_hundredths);
+    let post = i128::from(input.post_score_total_hundredths);
+    let difference = post.checked_sub(pre).ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(
+        difference
+            .unsigned_abs()
+            .checked_mul(PERCENT_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.pre_score_total_hundredths),
+    )?;
+    let magnitude = i128::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    let value = if difference < 0 {
+        magnitude.checked_neg().ok_or(MetricError::Overflow)?
+    } else {
+        magnitude
+    };
+    if value < i128::from(TRAINING_IMPROVEMENT_MIN_SCALED)
+        || value > i128::from(TRAINING_IMPROVEMENT_MAX_SCALED)
+    {
+        return Err(MetricError::InvalidInput(
+            "training improvement percentage must be between -100 and 500 percent".to_owned(),
+        ));
+    }
+    i64::try_from(value).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_revenue_per_acre_usd(input: &RevenuePerAcreUsdInput) -> Result<i64, MetricError> {
+    let numerator = u128::from(input.total_revenue_cents)
+        .checked_mul(REVENUE_PER_ACRE_NUMERATOR_FACTOR)
+        .ok_or(MetricError::Overflow)?;
+    let denominator = u128::from(input.total_area_hectares_scaled)
+        .checked_mul(HECTARES_TO_ACRES_NUMERATOR)
+        .ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(numerator, denominator)?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -639,7 +702,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 26);
+        assert_eq!(FORMULA_SPECS.len(), 28);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -667,7 +730,10 @@ mod tests {
         assert!(formula_spec("downside_runway_months", 1).is_some());
         assert!(formula_spec("adoption_barrier_resolution_pct", 1).is_some());
         assert!(formula_spec("open_source_artifact_reuse_count", 1).is_some());
+        assert!(formula_spec("training_improvement_pct", 1).is_some());
+        assert!(formula_spec("revenue_per_acre_usd", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
+        assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
     }
@@ -1728,6 +1794,134 @@ mod tests {
         ));
         assert!(matches!(
             compute("cost_per_planned_farm_usd", 1, launch(1), 0),
+            Err(MetricError::FormulaMismatch { .. })
+        ));
+    }
+
+    #[test]
+    fn economic_social_enhancement_metrics_match_confirmed_metadata() {
+        assert_eq!(MetricUnit::UsdPerAcre.as_str(), "usd_per_acre");
+        let make = |payload| MetricInput {
+            payload,
+            source_records: Vec::new(),
+        };
+
+        let training = |pre_score_total_hundredths, post_score_total_hundredths| {
+            make(MetricInputPayload::TrainingImprovement(
+                TrainingImprovementPctInput {
+                    pre_score_total_hundredths,
+                    post_score_total_hundredths,
+                },
+            ))
+        };
+        let basic = compute("training_improvement_pct", 1, training(10_000, 12_500), 0).unwrap();
+        assert_eq!(basic.value.value, Some(2_500));
+        assert_eq!(basic.value.unit, MetricUnit::Percent);
+        assert_eq!(basic.value.scale, 2);
+        assert_eq!(
+            compute("training_improvement_pct", 1, training(10_000, 5_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(-5_000)
+        );
+        assert_eq!(
+            compute("training_improvement_pct", 1, training(10_000, 0), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(-10_000)
+        );
+        assert_eq!(
+            compute("training_improvement_pct", 1, training(10_000, 60_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(50_000)
+        );
+        assert_eq!(
+            compute("training_improvement_pct", 1, training(20_000, 20_001), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert_eq!(
+            compute("training_improvement_pct", 1, training(20_000, 20_003), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(2)
+        );
+        assert_eq!(
+            compute("training_improvement_pct", 1, training(20_000, 19_997), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(-2)
+        );
+        assert_eq!(
+            compute("training_improvement_pct", 1, training(20_000, 19_999), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert!(matches!(
+            compute("training_improvement_pct", 1, training(0, 100), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("training_improvement_pct", 1, training(10_000, -1), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("training_improvement_pct", 1, training(10_000, 60_001), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+
+        let revenue = |total_revenue_cents, total_area_hectares_scaled| {
+            make(MetricInputPayload::RevenuePerAcre(RevenuePerAcreUsdInput {
+                total_revenue_cents,
+                total_area_hectares_scaled,
+            }))
+        };
+        let revenue_run =
+            compute("revenue_per_acre_usd", 1, revenue(1_000_000, 10_000), 0).unwrap();
+        assert_eq!(revenue_run.value.value, Some(404_686));
+        assert_eq!(revenue_run.value.unit, MetricUnit::UsdPerAcre);
+        assert_eq!(revenue_run.value.scale, 2);
+        assert_eq!(
+            compute("revenue_per_acre_usd", 1, revenue(0, 10_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert_eq!(
+            compute("revenue_per_acre_usd", 1, revenue(49_421, 80_000_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(2)
+        );
+        assert_eq!(
+            compute("revenue_per_acre_usd", 1, revenue(148_263, 80_000_000), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(8)
+        );
+        assert!(matches!(
+            compute("revenue_per_acre_usd", 1, revenue(1, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("revenue_per_acre_usd", 1, revenue(u64::MAX, 1), 0),
+            Err(MetricError::Overflow)
+        ));
+        assert!(matches!(
+            compute("revenue_per_acre_usd", 1, training(1, 1), 0),
             Err(MetricError::FormulaMismatch { .. })
         ));
     }

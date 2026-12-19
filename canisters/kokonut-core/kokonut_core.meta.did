@@ -480,7 +480,7 @@ migrated_through_sequence:opt nat64;
 };
 type MetricUnit=variant{
 Percent;TonnesPerHectare;Days;Count;Months;UnitOfMetric;Usd;UsdPerFarm;
-UsdPerBeneficiary;UsdPerHectare
+UsdPerBeneficiary;UsdPerHectare;UsdPerAcre
 };
 type FormulaId=variant{
 LossRatePct;FirstTimeThroughYieldPct;SoilCarbonDelta;GovernedLeadTimeDays;ReworkRatePct;
@@ -489,7 +489,8 @@ BioRecipeReuseCount;BioDistributionRecipientCount;GrantDependencyPct;Reinvestmen
 PublicGoodsAllocationPct;SustainabilityRunwayMonths;RiskMitigationCoveragePct;ForecastMae;
 ForecastAccuracyPct;FarmLaunchCostUsd;CostPerPlannedFarmUsd;ProjectedRoiPct;
 CostPerBeneficiaryUsd;CostPerHectareRestoredUsd;DownsideRunwayMonths;
-AdoptionBarrierResolutionPct;OpenSourceArtifactReuseCount
+AdoptionBarrierResolutionPct;OpenSourceArtifactReuseCount;TrainingImprovementPct;
+RevenuePerAcreUsd
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -604,6 +605,14 @@ total_barrier_count:nat64;
 type OpenSourceArtifactReuseCountInput=record{
 reuse_count:nat64;
 };
+type TrainingImprovementPctInput=record{
+pre_score_total_hundredths:nat64;
+post_score_total_hundredths:int64;
+};
+type RevenuePerAcreUsdInput=record{
+total_revenue_cents:nat64;
+total_area_hectares_scaled:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -631,6 +640,8 @@ CostPerHectareRestored:CostPerHectareRestoredUsdInput;
 DownsideRunway:DownsideRunwayMonthsInput;
 AdoptionBarrierResolution:AdoptionBarrierResolutionPctInput;
 OpenSourceArtifactReuse:OpenSourceArtifactReuseCountInput;
+TrainingImprovement:TrainingImprovementPctInput;
+RevenuePerAcre:RevenuePerAcreUsdInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;

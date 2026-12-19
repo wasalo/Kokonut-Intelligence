@@ -561,7 +561,7 @@ type StorageState = record {
 
 type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
-  UsdPerBeneficiary; UsdPerHectare
+  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -570,7 +570,8 @@ type FormulaId = variant {
   PublicGoodsAllocationPct; SustainabilityRunwayMonths; RiskMitigationCoveragePct; ForecastMae;
   ForecastAccuracyPct; FarmLaunchCostUsd; CostPerPlannedFarmUsd; ProjectedRoiPct;
   CostPerBeneficiaryUsd; CostPerHectareRestoredUsd; DownsideRunwayMonths;
-  AdoptionBarrierResolutionPct; OpenSourceArtifactReuseCount
+  AdoptionBarrierResolutionPct; OpenSourceArtifactReuseCount; TrainingImprovementPct;
+  RevenuePerAcreUsd
 };
 
 type MetricDefinition = record {
@@ -714,6 +715,16 @@ type OpenSourceArtifactReuseCountInput = record {
   reuse_count : nat64;
 };
 
+type TrainingImprovementPctInput = record {
+  pre_score_total_hundredths : nat64;
+  post_score_total_hundredths : int64;
+};
+
+type RevenuePerAcreUsdInput = record {
+  total_revenue_cents : nat64;
+  total_area_hectares_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -741,6 +752,8 @@ type MetricInputPayload = variant {
   DownsideRunway : DownsideRunwayMonthsInput;
   AdoptionBarrierResolution : AdoptionBarrierResolutionPctInput;
   OpenSourceArtifactReuse : OpenSourceArtifactReuseCountInput;
+  TrainingImprovement : TrainingImprovementPctInput;
+  RevenuePerAcre : RevenuePerAcreUsdInput;
 };
 
 type MetricInput = record {

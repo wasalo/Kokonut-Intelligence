@@ -10,7 +10,8 @@
     "USD": 2,
     "USD/farm": 2,
     "USD/beneficiary": 2,
-    "USD/hectare": 2
+    "USD/hectare": 2,
+    "usd_per_acre": 2
   },
   "rounding": "half-even",
   "cases": [
@@ -2783,6 +2784,416 @@
       "input_digest": "260b367dd11c3abe3abc69c8cab55be1dbc3513a9ee330b80bb59e375f83f8da",
       "expected_scaled": 3,
       "legacy_scaled": 3
+    },
+    {
+      "name": "training_improvement_basic",
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingImprovement": {
+            "pre_score_total_hundredths": 10000,
+            "post_score_total_hundredths": 12500
+          }
+        },
+        "source_records": [
+          {
+            "kind": "training_session",
+            "id": "training-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "training_improvement_pct",
+        "formula_version": 1,
+        "metric_key": "training_improvement_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pre_score_total_hundredths": "10000",
+          "post_score_total_hundredths": "12500"
+        },
+        "source_records": [
+          {
+            "kind": "training_session",
+            "id": "training-1"
+          }
+        ]
+      },
+      "input_digest": "8e647ca91a95c6167198502e2bdec8fdb071b6f5903b3733212c50057512ff52",
+      "expected_scaled": 2500,
+      "legacy_scaled": 2500
+    },
+    {
+      "name": "training_improvement_negative",
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingImprovement": {
+            "pre_score_total_hundredths": 10000,
+            "post_score_total_hundredths": 5000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "training_improvement_pct",
+        "formula_version": 1,
+        "metric_key": "training_improvement_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pre_score_total_hundredths": "10000",
+          "post_score_total_hundredths": "5000"
+        },
+        "source_records": []
+      },
+      "input_digest": "e2b90e8ecdbf1f5e7fa3b8b98e9d6c21a84cfd0b1817fcdff220426bbcecf750",
+      "expected_scaled": -5000,
+      "legacy_scaled": -5000
+    },
+    {
+      "name": "training_improvement_min_bound",
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingImprovement": {
+            "pre_score_total_hundredths": 10000,
+            "post_score_total_hundredths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "training_improvement_pct",
+        "formula_version": 1,
+        "metric_key": "training_improvement_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pre_score_total_hundredths": "10000",
+          "post_score_total_hundredths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "8bbfb0c034e8eecb0a35b7d556a5117883e1c0d97800d9ededcd6b88d2f9d8b2",
+      "expected_scaled": -10000,
+      "legacy_scaled": -10000
+    },
+    {
+      "name": "training_improvement_max_bound",
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingImprovement": {
+            "pre_score_total_hundredths": 10000,
+            "post_score_total_hundredths": 60000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "training_improvement_pct",
+        "formula_version": 1,
+        "metric_key": "training_improvement_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pre_score_total_hundredths": "10000",
+          "post_score_total_hundredths": "60000"
+        },
+        "source_records": []
+      },
+      "input_digest": "70667229ab9b8c9d209ebb8dd7d112616d5354cee35a916755dce1400e454337",
+      "expected_scaled": 50000,
+      "legacy_scaled": 50000
+    },
+    {
+      "name": "training_improvement_half_even_down",
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingImprovement": {
+            "pre_score_total_hundredths": 20000,
+            "post_score_total_hundredths": 20001
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "training_improvement_pct",
+        "formula_version": 1,
+        "metric_key": "training_improvement_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pre_score_total_hundredths": "20000",
+          "post_score_total_hundredths": "20001"
+        },
+        "source_records": []
+      },
+      "input_digest": "9d74b696b6df943fbb3aa9cfd3a0a97c2a2b70b5ed77e6c7c834f2c06d8aca7c",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "training_improvement_half_even_up",
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingImprovement": {
+            "pre_score_total_hundredths": 20000,
+            "post_score_total_hundredths": 20003
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "training_improvement_pct",
+        "formula_version": 1,
+        "metric_key": "training_improvement_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pre_score_total_hundredths": "20000",
+          "post_score_total_hundredths": "20003"
+        },
+        "source_records": []
+      },
+      "input_digest": "81e96d6c904df48e795b55ad7ba8bead945f56def7443f02cc57a2bc9de187ea",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "training_improvement_negative_half_even",
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingImprovement": {
+            "pre_score_total_hundredths": 20000,
+            "post_score_total_hundredths": 19997
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "training_improvement_pct",
+        "formula_version": 1,
+        "metric_key": "training_improvement_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pre_score_total_hundredths": "20000",
+          "post_score_total_hundredths": "19997"
+        },
+        "source_records": []
+      },
+      "input_digest": "092dcb1f430908a9e63e62e05e34fff17aae9458c695c79890dc828fc9a25f52",
+      "expected_scaled": -2,
+      "legacy_scaled": -2
+    },
+    {
+      "name": "training_improvement_repeating",
+      "metric_key": "training_improvement_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingImprovement": {
+            "pre_score_total_hundredths": 30000,
+            "post_score_total_hundredths": 40000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "training_improvement_pct",
+        "formula_version": 1,
+        "metric_key": "training_improvement_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "pre_score_total_hundredths": "30000",
+          "post_score_total_hundredths": "40000"
+        },
+        "source_records": []
+      },
+      "input_digest": "1a5aa3e1c6b494cd59c08c043cfcc38a33feaa9a2bab927e7ba1561999fdfb64",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
+    },
+    {
+      "name": "revenue_per_acre_basic",
+      "metric_key": "revenue_per_acre_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RevenuePerAcre": {
+            "total_revenue_cents": 1000000,
+            "total_area_hectares_scaled": 10000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "revenue_event",
+            "id": "revenue-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "revenue_per_acre_usd",
+        "formula_version": 1,
+        "metric_key": "revenue_per_acre_usd",
+        "scale": 2,
+        "unit": "usd_per_acre",
+        "input": {
+          "total_revenue_cents": "1000000",
+          "total_area_hectares_scaled": "10000"
+        },
+        "source_records": [
+          {
+            "kind": "revenue_event",
+            "id": "revenue-1"
+          }
+        ]
+      },
+      "input_digest": "22839b9da9d43c41db4f085da83096950757a2746803cb326cf982a891a8312b",
+      "expected_scaled": 404686,
+      "legacy_scaled": 404686
+    },
+    {
+      "name": "revenue_per_acre_zero",
+      "metric_key": "revenue_per_acre_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RevenuePerAcre": {
+            "total_revenue_cents": 0,
+            "total_area_hectares_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "revenue_per_acre_usd",
+        "formula_version": 1,
+        "metric_key": "revenue_per_acre_usd",
+        "scale": 2,
+        "unit": "usd_per_acre",
+        "input": {
+          "total_revenue_cents": "0",
+          "total_area_hectares_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "44f297fde51c3239fbabc9f8a289deec2bf30a8bfbe687274920e83e25f59b3a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "revenue_per_acre_half_even_down",
+      "metric_key": "revenue_per_acre_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RevenuePerAcre": {
+            "total_revenue_cents": 49421,
+            "total_area_hectares_scaled": 80000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "revenue_per_acre_usd",
+        "formula_version": 1,
+        "metric_key": "revenue_per_acre_usd",
+        "scale": 2,
+        "unit": "usd_per_acre",
+        "input": {
+          "total_revenue_cents": "49421",
+          "total_area_hectares_scaled": "80000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "dc4d91d288275f56bee9dfbfc0f960fe6fdb86f3c89c874d90c43aba8c043414",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "revenue_per_acre_half_even_up",
+      "metric_key": "revenue_per_acre_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RevenuePerAcre": {
+            "total_revenue_cents": 148263,
+            "total_area_hectares_scaled": 80000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "revenue_per_acre_usd",
+        "formula_version": 1,
+        "metric_key": "revenue_per_acre_usd",
+        "scale": 2,
+        "unit": "usd_per_acre",
+        "input": {
+          "total_revenue_cents": "148263",
+          "total_area_hectares_scaled": "80000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "55254a513079e352c7eb8485b82d72f97bd3716b4186a8483580b5323ec6dc9a",
+      "expected_scaled": 8,
+      "legacy_scaled": 8
+    },
+    {
+      "name": "revenue_per_acre_repeating",
+      "metric_key": "revenue_per_acre_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RevenuePerAcre": {
+            "total_revenue_cents": 100,
+            "total_area_hectares_scaled": 30000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "revenue_per_acre_usd",
+        "formula_version": 1,
+        "metric_key": "revenue_per_acre_usd",
+        "scale": 2,
+        "unit": "usd_per_acre",
+        "input": {
+          "total_revenue_cents": "100",
+          "total_area_hectares_scaled": "30000"
+        },
+        "source_records": []
+      },
+      "input_digest": "075adcc7a4f5bdf0dca5a0ee81d155a98a9122ffb29ea34d3ffce0035d3b41a4",
+      "expected_scaled": 13,
+      "legacy_scaled": 13
     }
   ]
 }

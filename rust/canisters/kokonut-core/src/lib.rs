@@ -55,8 +55,9 @@ pub use kokonut_metric::{
     FirstTimeThroughYieldInput, ForecastAccuracyPctInput, ForecastMaeInput, FormulaId,
     GovernedLeadTimeInput, GrantDependencyPctInput, LossRateInput, MetricDefinition, MetricInput,
     MetricInputPayload, MetricUnit, OpenSourceArtifactReuseCountInput, ProjectedRoiPctInput,
-    PublicGoodsAllocationPctInput, ReinvestmentRatePctInput, ReworkRateInput,
-    RiskMitigationCoveragePctInput, SourceRecordRef, SustainabilityRunwayMonthsInput,
+    PublicGoodsAllocationPctInput, ReinvestmentRatePctInput, RevenuePerAcreUsdInput,
+    ReworkRateInput, RiskMitigationCoveragePctInput, SourceRecordRef,
+    SustainabilityRunwayMonthsInput, TrainingImprovementPctInput,
 };
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to

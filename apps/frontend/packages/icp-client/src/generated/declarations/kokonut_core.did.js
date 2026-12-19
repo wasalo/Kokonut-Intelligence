@@ -468,6 +468,10 @@ export const idlFactory = ({ IDL }) => {
   const FarmLaunchCostUsdInput = IDL.Record({
     'total_launch_cost_cents' : IDL.Nat64,
   });
+  const TrainingImprovementPctInput = IDL.Record({
+    'pre_score_total_hundredths' : IDL.Nat64,
+    'post_score_total_hundredths' : IDL.Int64,
+  });
   const ForecastMaeInput = IDL.Record({
     'sample_count' : IDL.Nat64,
     'absolute_error_total_scaled' : IDL.Nat64,
@@ -489,6 +493,10 @@ export const idlFactory = ({ IDL }) => {
   const CostPerHectareRestoredUsdInput = IDL.Record({
     'planned_hectares_scaled' : IDL.Nat64,
     'total_launch_cost_cents' : IDL.Nat64,
+  });
+  const RevenuePerAcreUsdInput = IDL.Record({
+    'total_area_hectares_scaled' : IDL.Nat64,
+    'total_revenue_cents' : IDL.Nat64,
   });
   const ReworkRateInput = IDL.Record({
     'published' : IDL.Nat64,
@@ -522,12 +530,14 @@ export const idlFactory = ({ IDL }) => {
     'BioBatchYield' : BioBatchYieldInput,
     'SustainabilityRunway' : SustainabilityRunwayMonthsInput,
     'FarmLaunchCost' : FarmLaunchCostUsdInput,
+    'TrainingImprovement' : TrainingImprovementPctInput,
     'ForecastMae' : ForecastMaeInput,
     'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput,
     'BioRecipeReuseCount' : BioRecipeReuseCountInput,
     'GrantDependency' : GrantDependencyPctInput,
     'BioQualityTestPassRate' : BioQualityTestPassRateInput,
     'CostPerHectareRestored' : CostPerHectareRestoredUsdInput,
+    'RevenuePerAcre' : RevenuePerAcreUsdInput,
     'ReworkRate' : ReworkRateInput,
     'SoilCarbonDelta' : SoilCarbonDeltaInput,
     'GovernedLeadTime' : GovernedLeadTimeInput,
@@ -556,6 +566,7 @@ export const idlFactory = ({ IDL }) => {
   const MetricUnit = IDL.Variant({
     'Usd' : IDL.Null,
     'UnitOfMetric' : IDL.Null,
+    'UsdPerAcre' : IDL.Null,
     'UsdPerFarm' : IDL.Null,
     'Days' : IDL.Null,
     'UsdPerHectare' : IDL.Null,
@@ -2028,8 +2039,10 @@ export const idlFactory = ({ IDL }) => {
     'FirstTimeThroughYieldPct' : IDL.Null,
     'CostPerPlannedFarmUsd' : IDL.Null,
     'OpenSourceArtifactReuseCount' : IDL.Null,
+    'RevenuePerAcreUsd' : IDL.Null,
     'CostPerBeneficiaryUsd' : IDL.Null,
     'CostPerHectareRestoredUsd' : IDL.Null,
+    'TrainingImprovementPct' : IDL.Null,
     'PublicGoodsAllocationPct' : IDL.Null,
     'AdoptionBarrierResolutionPct' : IDL.Null,
     'GovernedLeadTimeDays' : IDL.Null,

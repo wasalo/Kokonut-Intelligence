@@ -134,6 +134,8 @@ export type {
   FarmLaunchCostUsdInput,
   OpenSourceArtifactReuseCountInput,
   ProjectedRoiPctInput,
+  RevenuePerAcreUsdInput,
+  TrainingImprovementPctInput,
   FormulaId,
   GovernedLeadTimeInput,
   GrantDependencyPctInput,

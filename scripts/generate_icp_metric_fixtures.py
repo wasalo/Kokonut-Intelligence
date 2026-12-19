@@ -111,6 +111,27 @@ def scaled_projected_roi_pct(noi_cents: int, total_launch_cost_cents: int) -> in
     return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
 
 
+def scaled_training_improvement_pct(
+    pre_score_total_hundredths: int, post_score_total_hundredths: int
+) -> int:
+    difference = post_score_total_hundredths - pre_score_total_hundredths
+    value = (
+        Decimal(difference) * SCALE_FACTOR / Decimal(pre_score_total_hundredths)
+    )
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+
+
+def scaled_revenue_per_acre(
+    total_revenue_cents: int, total_area_hectares_scaled: int
+) -> int:
+    value = (
+        Decimal(total_revenue_cents)
+        * Decimal(1_000_000_000)
+        / (Decimal(total_area_hectares_scaled) * Decimal(247_105))
+    )
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+
+
 def scaled_lead_time(total_elapsed_seconds: int, published_count: int) -> int:
     value = (
         Decimal(total_elapsed_seconds)
@@ -407,6 +428,7 @@ def build_fixtures() -> dict[str, Any]:
             "USD/farm": 2,
             "USD/beneficiary": 2,
             "USD/hectare": 2,
+            "usd_per_acre": 2,
         },
         "rounding": "half-even",
         "cases": [
@@ -1180,6 +1202,240 @@ def build_fixtures() -> dict[str, Any]:
                 3,
                 "open_source_impact_artifact",
                 ["artifact-1"],
+            ),
+            metric_case(
+                "training_improvement_basic",
+                "training_improvement_pct",
+                "TrainingImprovement",
+                {
+                    "pre_score_total_hundredths": 10_000,
+                    "post_score_total_hundredths": 12_500,
+                },
+                {
+                    "pre_score_total_hundredths": 10_000,
+                    "post_score_total_hundredths": 12_500,
+                },
+                2,
+                "percent",
+                scaled_training_improvement_pct(10_000, 12_500),
+                "training_session",
+                ["training-1"],
+            ),
+            metric_case(
+                "training_improvement_negative",
+                "training_improvement_pct",
+                "TrainingImprovement",
+                {
+                    "pre_score_total_hundredths": 10_000,
+                    "post_score_total_hundredths": 5_000,
+                },
+                {
+                    "pre_score_total_hundredths": 10_000,
+                    "post_score_total_hundredths": 5_000,
+                },
+                2,
+                "percent",
+                scaled_training_improvement_pct(10_000, 5_000),
+                "training_session",
+                [],
+            ),
+            metric_case(
+                "training_improvement_min_bound",
+                "training_improvement_pct",
+                "TrainingImprovement",
+                {
+                    "pre_score_total_hundredths": 10_000,
+                    "post_score_total_hundredths": 0,
+                },
+                {
+                    "pre_score_total_hundredths": 10_000,
+                    "post_score_total_hundredths": 0,
+                },
+                2,
+                "percent",
+                scaled_training_improvement_pct(10_000, 0),
+                "training_session",
+                [],
+            ),
+            metric_case(
+                "training_improvement_max_bound",
+                "training_improvement_pct",
+                "TrainingImprovement",
+                {
+                    "pre_score_total_hundredths": 10_000,
+                    "post_score_total_hundredths": 60_000,
+                },
+                {
+                    "pre_score_total_hundredths": 10_000,
+                    "post_score_total_hundredths": 60_000,
+                },
+                2,
+                "percent",
+                scaled_training_improvement_pct(10_000, 60_000),
+                "training_session",
+                [],
+            ),
+            metric_case(
+                "training_improvement_half_even_down",
+                "training_improvement_pct",
+                "TrainingImprovement",
+                {
+                    "pre_score_total_hundredths": 20_000,
+                    "post_score_total_hundredths": 20_001,
+                },
+                {
+                    "pre_score_total_hundredths": 20_000,
+                    "post_score_total_hundredths": 20_001,
+                },
+                2,
+                "percent",
+                scaled_training_improvement_pct(20_000, 20_001),
+                "training_session",
+                [],
+            ),
+            metric_case(
+                "training_improvement_half_even_up",
+                "training_improvement_pct",
+                "TrainingImprovement",
+                {
+                    "pre_score_total_hundredths": 20_000,
+                    "post_score_total_hundredths": 20_003,
+                },
+                {
+                    "pre_score_total_hundredths": 20_000,
+                    "post_score_total_hundredths": 20_003,
+                },
+                2,
+                "percent",
+                scaled_training_improvement_pct(20_000, 20_003),
+                "training_session",
+                [],
+            ),
+            metric_case(
+                "training_improvement_negative_half_even",
+                "training_improvement_pct",
+                "TrainingImprovement",
+                {
+                    "pre_score_total_hundredths": 20_000,
+                    "post_score_total_hundredths": 19_997,
+                },
+                {
+                    "pre_score_total_hundredths": 20_000,
+                    "post_score_total_hundredths": 19_997,
+                },
+                2,
+                "percent",
+                scaled_training_improvement_pct(20_000, 19_997),
+                "training_session",
+                [],
+            ),
+            metric_case(
+                "training_improvement_repeating",
+                "training_improvement_pct",
+                "TrainingImprovement",
+                {
+                    "pre_score_total_hundredths": 30_000,
+                    "post_score_total_hundredths": 40_000,
+                },
+                {
+                    "pre_score_total_hundredths": 30_000,
+                    "post_score_total_hundredths": 40_000,
+                },
+                2,
+                "percent",
+                scaled_training_improvement_pct(30_000, 40_000),
+                "training_session",
+                [],
+            ),
+            metric_case(
+                "revenue_per_acre_basic",
+                "revenue_per_acre_usd",
+                "RevenuePerAcre",
+                {
+                    "total_revenue_cents": 1_000_000,
+                    "total_area_hectares_scaled": 10_000,
+                },
+                {
+                    "total_revenue_cents": 1_000_000,
+                    "total_area_hectares_scaled": 10_000,
+                },
+                2,
+                "usd_per_acre",
+                scaled_revenue_per_acre(1_000_000, 10_000),
+                "revenue_event",
+                ["revenue-1"],
+            ),
+            metric_case(
+                "revenue_per_acre_zero",
+                "revenue_per_acre_usd",
+                "RevenuePerAcre",
+                {
+                    "total_revenue_cents": 0,
+                    "total_area_hectares_scaled": 10_000,
+                },
+                {
+                    "total_revenue_cents": 0,
+                    "total_area_hectares_scaled": 10_000,
+                },
+                2,
+                "usd_per_acre",
+                scaled_revenue_per_acre(0, 10_000),
+                "revenue_event",
+                [],
+            ),
+            metric_case(
+                "revenue_per_acre_half_even_down",
+                "revenue_per_acre_usd",
+                "RevenuePerAcre",
+                {
+                    "total_revenue_cents": 49_421,
+                    "total_area_hectares_scaled": 80_000_000,
+                },
+                {
+                    "total_revenue_cents": 49_421,
+                    "total_area_hectares_scaled": 80_000_000,
+                },
+                2,
+                "usd_per_acre",
+                scaled_revenue_per_acre(49_421, 80_000_000),
+                "revenue_event",
+                [],
+            ),
+            metric_case(
+                "revenue_per_acre_half_even_up",
+                "revenue_per_acre_usd",
+                "RevenuePerAcre",
+                {
+                    "total_revenue_cents": 148_263,
+                    "total_area_hectares_scaled": 80_000_000,
+                },
+                {
+                    "total_revenue_cents": 148_263,
+                    "total_area_hectares_scaled": 80_000_000,
+                },
+                2,
+                "usd_per_acre",
+                scaled_revenue_per_acre(148_263, 80_000_000),
+                "revenue_event",
+                [],
+            ),
+            metric_case(
+                "revenue_per_acre_repeating",
+                "revenue_per_acre_usd",
+                "RevenuePerAcre",
+                {
+                    "total_revenue_cents": 100,
+                    "total_area_hectares_scaled": 30_000,
+                },
+                {
+                    "total_revenue_cents": 100,
+                    "total_area_hectares_scaled": 30_000,
+                },
+                2,
+                "usd_per_acre",
+                scaled_revenue_per_acre(100, 30_000),
+                "revenue_event",
+                [],
             ),
         ],
     }
