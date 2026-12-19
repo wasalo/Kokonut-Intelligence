@@ -118,7 +118,8 @@ pending**. Blocking gap registers remain in each linked document.
   [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
   [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
   [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-  [well-being family proposal](metric-wellbeing-family-proposal.md)
+  [well-being family proposal](metric-wellbeing-family-proposal.md),
+  [model validation family proposal](metric-model-validation-family-proposal.md)
   (candidate proposals only; not owner-selected).
 
 ### OD-04 — Reporting, export, retention and artifact disposition
