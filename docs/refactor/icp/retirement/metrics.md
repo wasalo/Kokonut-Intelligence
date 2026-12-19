@@ -6,8 +6,8 @@
 - Owner decision: pending
 - Last evidence head: pending
 
-Metrics scope decision recorded separately on 15 December 2026: full 137-key
-coverage in [metric-retirement-scope.md](../metric-retirement-scope.md).
+Metrics scope decision recorded separately on 15 December 2026: full 141-key
+coverage after the 19 Dec 2026 EBF baseline reconciliation in [metric-retirement-scope.md](../metric-retirement-scope.md).
 Next bio-factory family scope and metadata were owner-confirmed on 18 December
 2026 in
 [bio-factory-records-and-metrics-scope.md](../bio-factory-records-and-metrics-scope.md);
@@ -33,7 +33,7 @@ Metrics remains evidence-collection / owner decision pending.
 
 - Domain: Metrics
 - Legacy source: [metric formula manifest](../metric-formula-manifest.md) /
-  [JSON](../metric-formula-manifest.json) (137 unique seeded keys, 154 rows,
+  [JSON](../metric-formula-manifest.json) (141 unique seeded keys, 158 rows,
   28 insertion statements, 20 legacy calculator modules, 221 ad hoc helpers);
   seeds `schemas/seeds/*` metric definition inserts; schemas
   `schemas/postgres/007_modeled_outputs.sql`,
@@ -74,16 +74,16 @@ Metrics remains evidence-collection / owner decision pending.
   (`tests/fixtures/icp-retirement/adelphi/metrics.json`); real legacy source
   version/checksum/row count and per-formula metadata require separate owner
   input. Owner scope decision recorded on 15 December 2026:
-  **Option A — full seeded coverage (all 137 keys in scope)** in
+  **Option A — full seeded coverage (all 141 keys in scope)** in
   [metric-retirement-scope.md](../metric-retirement-scope.md).
 
 ## Parity matrix
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`, `grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`, `forecast_mae`, `forecast_accuracy_pct`, `farm_launch_cost_usd`, `cost_per_planned_farm_usd`, `projected_roi_pct`, `cost_per_beneficiary_usd`, `cost_per_hectare_restored_usd`, `downside_runway_months`, `adoption_barrier_resolution_pct`, `open_source_artifact_reuse_count`, `training_improvement_pct`, `revenue_per_acre_usd`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 28 of 137 seeded keys are `implemented` (including flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling and economic and social enhancement families); 109 are `not_ported` under the owner's full-coverage decision (`scaling_readiness_score` deferred pending metadata) |
+| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`, `grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`, `forecast_mae`, `forecast_accuracy_pct`, `farm_launch_cost_usd`, `cost_per_planned_farm_usd`, `projected_roi_pct`, `cost_per_beneficiary_usd`, `cost_per_hectare_restored_usd`, `downside_runway_months`, `adoption_barrier_resolution_pct`, `open_source_artifact_reuse_count`, `training_improvement_pct`, `revenue_per_acre_usd`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 28 of 141 seeded keys are `implemented` (including flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling and economic and social enhancement families); 113 are `not_ported` under the owner's full-coverage decision (`scaling_readiness_score` deferred pending metadata) |
 | Formula expression, source, period, inclusion/exclusion, evidence | partial | Source manifest captures seeded fields and unknowns; implemented formulas have explicit formula/unit/scale/source evidence | G2: per-formula scale/rounding is UNKNOWN unless explicit in source; 9 inclusion and 9 exclusion rules, 26 version/active/owner fields, and 17 validation_tests entries are unknown/empty in inventory; period/evidence/source-version/retention/aggregation rules require per-key review |
-| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 109 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
+| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 113 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
 | Independent review, reject/rework, replay, public consent | covered for implemented formulas | Core `compute_metric` draft, independent `verify_metric_value`/`reject_metric_value`, self-review denial, replay/conflict, paging, cross-tenant denial, public projection requires Verified + public consent + non-empty summary; tests cover; no formula invented; agents cannot verify/publish | — |
 | Legacy calculator/helper parity | partial | Manifest maps 20 legacy calculator modules and 221 ad hoc helpers; no automatic port claim | G3: 20 calculator modules and 221 ad hoc helpers require source-by-source disposition and explicit mapping; unknown formulas remain source-only |
 | Replay, idempotency, conflict | covered for implemented formulas | Core metric receipt replay/conflict and input-digest tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | G1: per-formula ports must carry replay/conflict fixtures |
@@ -135,7 +135,7 @@ rollback evidence.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Full coverage decision leaves 109 of 137 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling and economic and social enhancement families implemented; `scaling_readiness_score` deferred pending metadata; remaining per-formula family PRs pending |
+| G1: Full coverage decision leaves 113 of 141 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling and economic and social enhancement families implemented; `scaling_readiness_score` deferred pending metadata; remaining per-formula family PRs pending |
 | G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | yes | open | Pending owner/domain metadata review and per-formula gap-fix PRs |
 | G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | yes | open | Pending gap-fix PRs and owner disposition |
 | G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Pending gap-fix PR and owner reporting scope |
@@ -172,7 +172,7 @@ rollback evidence.
   signed-in Orca capture is open (G5).
 - Readiness classification:
   [metric readiness classification](../metric-readiness-classification.md)
-  classifies all 137 keys (28 implemented, 85 source-record-present owner
+  classifies all 141 keys (28 implemented, 89 source-record-present owner
   metadata pending, 15 C1 and 9 C2 source-record gaps); owner selected and
   confirmed flow-family metadata in
   [flow family metadata](../metric-flow-family-metadata.md) on 16 Dec 2026 and
@@ -194,7 +194,7 @@ rollback evidence.
   the economic and social enhancement two-formula family was selected with
   metadata confirmed and implemented on 19 Dec 2026 in
   [economic and social family proposal](../metric-economic-social-family-proposal.md);
-  the remaining 109 keys still need OD-03 metadata confirmation or disposition.
+  the remaining 113 keys still need OD-03 metadata confirmation or disposition.
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (218
   core methods) and `npm run generate:icp-bindings` diff gate; metric formula
   PRs must add Candid input/unit variants and regenerated bindings without new
@@ -203,7 +203,7 @@ rollback evidence.
 ## Owner decision
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>. The Metrics
-scope decision (full 137-key coverage) is recorded separately in
+scope decision (full 141-key coverage after EBF reconciliation) is recorded separately in
 [metric-retirement-scope.md](../metric-retirement-scope.md); the bio-factory
 family metadata/source-record selection and all five source-record and six
 formula implementations are recorded in

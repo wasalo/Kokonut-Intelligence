@@ -11,8 +11,8 @@
     "docs/refactor"
   ],
   "counts": {
-    "seeded_metric_definition_rows": 154,
-    "unique_seeded_metric_keys": 137,
+    "seeded_metric_definition_rows": 158,
+    "unique_seeded_metric_keys": 141,
     "seeded_insertion_statements": 28,
     "duplicate_keys": [
       "crop_revenue",
@@ -2119,6 +2119,179 @@
         {
           "source_file": "schemas/seeds/032_ebf_rubric.sql",
           "line": 105
+        }
+      ],
+      "duplicate_count": 1,
+      "origin": "schemas/seeds metric_definition",
+      "legacy_calculator": null,
+      "legacy_compute_functions": [],
+      "legacy_doc_formula_lines": [],
+      "icp_status": "not_ported",
+      "icp_formula_version": null,
+      "icp_unit": null,
+      "icp_scale": null,
+      "icp_formula": null
+    },
+    {
+      "metric_key": "ebf_carbon_sequestration_score",
+      "display_name": "EBF Carbon Sequestration Score",
+      "description": "Normalized 0-10 EBF score for farm-wide carbon balance and sequestration evidence.",
+      "formula": "Generated from EBF rubric and approved source metrics; public carbon scoring requires Level 6 evidence.",
+      "source_tables": [
+        "ebf_score",
+        "ebf_score_evidence",
+        "metric_value"
+      ],
+      "inclusion_rules": "Include reviewed EBF carbon score rows with Level 6 evidence for public reporting.",
+      "exclusion_rules": "Exclude non-Level-6 public carbon scores.",
+      "unit": "score_0_10",
+      "data_type": "numeric",
+      "update_frequency": "annually",
+      "version": "1",
+      "active": "TRUE",
+      "validation_tests": "'[\"0 <= value <= 10\", \"public carbon score requires evidence maturity = 6\"]'::jsonb",
+      "report_usage": [
+        "ebf_scorecard",
+        "cids_indicator_report"
+      ],
+      "deprecation_policy": "Supersede through metric_version before changing public interpretation.",
+      "owner": "Impact Guild",
+      "source_file": "schemas/seeds/032_ebf_rubric.sql",
+      "line": 112,
+      "occurrences": [
+        {
+          "source_file": "schemas/seeds/032_ebf_rubric.sql",
+          "line": 112
+        }
+      ],
+      "duplicate_count": 1,
+      "origin": "schemas/seeds metric_definition",
+      "legacy_calculator": null,
+      "legacy_compute_functions": [],
+      "legacy_doc_formula_lines": [],
+      "icp_status": "not_ported",
+      "icp_formula_version": null,
+      "icp_unit": null,
+      "icp_scale": null,
+      "icp_formula": null
+    },
+    {
+      "metric_key": "ebf_equity_community_score",
+      "display_name": "EBF Equity & Community Score",
+      "description": "Normalized 0-10 EBF score for local participation, training, stakeholder voice, and benefit distribution.",
+      "formula": "Generated from EBF rubric and approved public-safe aggregate source metrics.",
+      "source_tables": [
+        "ebf_score",
+        "ebf_score_evidence",
+        "stakeholder_feedback",
+        "stakeholder_outcome"
+      ],
+      "inclusion_rules": "Include aggregate, consent-safe equity evidence only.",
+      "exclusion_rules": "Exclude raw private stakeholder feedback from public reporting.",
+      "unit": "score_0_10",
+      "data_type": "numeric",
+      "update_frequency": "annually",
+      "version": "1",
+      "active": "TRUE",
+      "validation_tests": "'[\"0 <= value <= 10\", \"public equity evidence uses consent-safe summaries\"]'::jsonb",
+      "report_usage": [
+        "ebf_scorecard",
+        "cids_indicator_report"
+      ],
+      "deprecation_policy": "Supersede through metric_version before changing public interpretation.",
+      "owner": "Impact Guild",
+      "source_file": "schemas/seeds/032_ebf_rubric.sql",
+      "line": 113,
+      "occurrences": [
+        {
+          "source_file": "schemas/seeds/032_ebf_rubric.sql",
+          "line": 113
+        }
+      ],
+      "duplicate_count": 1,
+      "origin": "schemas/seeds metric_definition",
+      "legacy_calculator": null,
+      "legacy_compute_functions": [],
+      "legacy_doc_formula_lines": [],
+      "icp_status": "not_ported",
+      "icp_formula_version": null,
+      "icp_unit": null,
+      "icp_scale": null,
+      "icp_formula": null
+    },
+    {
+      "metric_key": "ebf_implementation_quality_score",
+      "display_name": "EBF Implementation Quality Score",
+      "description": "Normalized 0-10 EBF score for SMART KPI completion and regenerative implementation discipline.",
+      "formula": "Generated from EBF rubric and approved source metrics.",
+      "source_tables": [
+        "ebf_score",
+        "ebf_score_evidence",
+        "regenerative_practice_checklist",
+        "farm_activity"
+      ],
+      "inclusion_rules": "Include reviewed implementation quality evidence with score linkage.",
+      "exclusion_rules": "Exclude draft-only operational notes from public reporting.",
+      "unit": "score_0_10",
+      "data_type": "numeric",
+      "update_frequency": "annually",
+      "version": "1",
+      "active": "TRUE",
+      "validation_tests": "'[\"0 <= value <= 10\", \"public score requires evidence maturity >= 4\"]'::jsonb",
+      "report_usage": [
+        "ebf_scorecard",
+        "cids_indicator_report"
+      ],
+      "deprecation_policy": "Supersede through metric_version before changing public interpretation.",
+      "owner": "Impact Guild",
+      "source_file": "schemas/seeds/032_ebf_rubric.sql",
+      "line": 114,
+      "occurrences": [
+        {
+          "source_file": "schemas/seeds/032_ebf_rubric.sql",
+          "line": 114
+        }
+      ],
+      "duplicate_count": 1,
+      "origin": "schemas/seeds metric_definition",
+      "legacy_calculator": null,
+      "legacy_compute_functions": [],
+      "legacy_doc_formula_lines": [],
+      "icp_status": "not_ported",
+      "icp_formula_version": null,
+      "icp_unit": null,
+      "icp_scale": null,
+      "icp_formula": null
+    },
+    {
+      "metric_key": "ebf_overall_score",
+      "display_name": "EBF Overall Score",
+      "description": "Overall EBF score summarizing the seven pillar scores with confidence and maturity context.",
+      "formula": "Average of available pillar scores after evidence gates and calibration review.",
+      "source_tables": [
+        "ebf_scorecard",
+        "ebf_score"
+      ],
+      "inclusion_rules": "Include scorecards with seven pillar scores and documented calibration.",
+      "exclusion_rules": "Do not use as farm ranking; preserve caveats and confidence context.",
+      "unit": "score_0_10",
+      "data_type": "numeric",
+      "update_frequency": "annually",
+      "version": "1",
+      "active": "TRUE",
+      "validation_tests": "'[\"0 <= value <= 10\", \"published scorecard requires evidence maturity >= 4\"]'::jsonb",
+      "report_usage": [
+        "ebf_scorecard",
+        "cids_indicator_report"
+      ],
+      "deprecation_policy": "Supersede through metric_version before changing public interpretation.",
+      "owner": "Impact Guild",
+      "source_file": "schemas/seeds/032_ebf_rubric.sql",
+      "line": 115,
+      "occurrences": [
+        {
+          "source_file": "schemas/seeds/032_ebf_rubric.sql",
+          "line": 115
         }
       ],
       "duplicate_count": 1,

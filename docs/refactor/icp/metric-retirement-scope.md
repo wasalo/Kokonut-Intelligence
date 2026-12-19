@@ -1,7 +1,7 @@
 # Metric retirement scope decision
 
 **Status:** owner decision recorded: **Option A — full seeded coverage
-(all 137 seeded metric keys in scope)** on 15 December 2026. Next bio-factory
+(all 141 seeded metric keys in scope)** on 15 December 2026. Next bio-factory
 family selection and metadata/source-record scope recorded 18 December 2026 in
 [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md);
 all five minimal source records and all six bio-factory formula ports are
@@ -39,7 +39,7 @@ or acceptance.
 
 ## Baseline inventory
 
-- **137** unique seeded metric keys; **154** `metric_definition` rows across
+- **141** unique seeded metric keys; **158** `metric_definition` rows across
   **28** insertion statements; **17** duplicate occurrences.
 - **20** legacy `services/metrics/calculators` modules whose compute functions
   are mapped in the manifest.
@@ -75,7 +75,7 @@ or acceptance.
   - `open_source_artifact_reuse_count` — v1, count, scale 0
   - `training_improvement_pct` — v1, percent, scale 2
   - `revenue_per_acre_usd` — v1, usd_per_acre, scale 2
-- **109** seeded keys remain `not_ported` in the manifest.
+- **113** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -93,8 +93,8 @@ or acceptance.
 
 ## Owner decision (recorded)
 
-- **Decision:** Option A — full seeded coverage (all 137 keys in scope).
-- **Selected metric keys:** all 137 seeded keys listed in the appendix.
+- **Decision:** Option A — full seeded coverage (all 141 keys in scope, including four `032_ebf_rubric.sql` keys added by 19 Dec 2026 baseline reconciliation).
+- **Selected metric keys:** all 141 seeded keys listed in the appendix.
 - **Deferred/out-of-scope keys and reasons:** none selected as deferred or
   out-of-scope. Any key missing authoritative metadata remains a blocking gap
   or requires a later explicit owner deferral; no field is invented.
@@ -116,7 +116,7 @@ a blocking gap or explicit deferral; the agent must not guess.
 
 ## Proposed execution after decision
 
-The owner selected full coverage; all 137 keys are in scope.
+The owner selected full coverage; all 141 keys are in scope.
 
 1. Recorded decision: full coverage; no seeded key is silently deferred or
    out-of-scope.
@@ -131,7 +131,7 @@ The owner selected full coverage; all 137 keys are in scope.
 
 ## Appendix — complete seeded key inventory
 
-The table below is generated from `metric-formula-manifest.json` (137 keys).
+The table below is generated from `metric-formula-manifest.json` (141 keys).
 Every seeded key is **in scope** under the recorded full-coverage decision.
 
 | metric_key | display_name | unit | update_frequency | icp_status | legacy_calculator | owner decision |
@@ -184,6 +184,10 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `downside_runway_months` | Downside Runway Months | months | quarterly | implemented | UNKNOWN | in scope |
 | `ebf_air_quality_score` | EBF Air Quality Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
 | `ebf_biodiversity_score` | EBF Biodiversity Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
+| `ebf_carbon_sequestration_score` | EBF Carbon Sequestration Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
+| `ebf_equity_community_score` | EBF Equity & Community Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
+| `ebf_implementation_quality_score` | EBF Implementation Quality Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
+| `ebf_overall_score` | EBF Overall Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
 | `ebf_soil_health_score` | EBF Soil Health Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
 | `ebf_water_management_score` | EBF Water Management Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
 | `ecological_interaction_count` | Ecological Interaction Count | count | quarterly | not_ported | UNKNOWN | in scope |
