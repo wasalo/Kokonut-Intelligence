@@ -13,7 +13,11 @@ import type {
   InventoryItem,
   TraceabilityEvent,
 } from "@kokonut/icp-client";
-import { FarmOperationsScreenView } from "./FarmOperationsScreen";
+import {
+  FarmActivityDetailsFields,
+  FarmOperationsScreenView,
+} from "./FarmOperationsScreen";
+import { emptyFarmActivityDetailsForm } from "./farmOperationsData";
 
 const createdBy = Principal.fromUint8Array(new Uint8Array([1, 2, 3, 4]));
 const reviewedBy = Principal.fromUint8Array(new Uint8Array([5, 6, 7, 8]));
@@ -237,6 +241,23 @@ const auditFixture: AuditEntry = {
   subject_id: "org-1/harvest/harvest-1",
   occurred_at_ns: 1n,
 };
+const detailedFarmActivityFixture: FarmActivity = {
+  ...farmActivityFixture,
+  activity_key: "activity-details",
+  status: { Draft: null },
+  details: {
+    labor_hours_hundredths: [125],
+    labor_cost_hundredths: [1500n],
+    materials_used: ["Seed", "Fertilizer"],
+    notes: ["first note"],
+    duration_minutes: [90],
+    activity_end_date: ["2026-12-10"],
+    farm_id: ["farm-1"],
+    farm_task_id: ["task-1"],
+    plot_ids: ["farm-1", "plot-2"],
+    responsible_staff_ids: ["staff-1", "staff-2"],
+  },
+};
 
 describe("FarmOperationsScreenView", () => {
   it("renders evidence, lifecycle, inventory, harvest, traceability, and append-only history", () => {
@@ -282,6 +303,98 @@ describe("FarmOperationsScreenView", () => {
     }
     expect(html).toContain("legacy-farm-activity v1");
   });
+  it("renders OD-06 activity details and a no-details fallback", () => {
+    const html = renderToString(
+      <FarmOperationsScreenView
+        farmActivity={[farmActivityFixture, detailedFarmActivityFixture]}
+      />,
+    );
+    for (const text of [
+      "No details",
+      "Labor hours (hundredths): 125",
+      "Labor cost (hundredths): 1500",
+      "Materials: Seed, Fertilizer",
+      "Notes: first note",
+      "Duration (minutes): 90",
+      "End date: 2026-12-10",
+      "Farm: farm-1",
+      "Farm task: task-1",
+      "Plot IDs: farm-1, plot-2",
+      "Responsible staff: staff-1, staff-2",
+    ]) {
+      expect(html).toContain(text);
+    }
+  });
+  it("displays validation errors, notices, and busy state", () => {
+    const html = renderToString(
+      <FarmOperationsScreenView
+        error="materials_used must have at most 32 items"
+        notice="Farm activity draft updated."
+        busy={true}
+      />,
+    );
+    expect(html).toContain(
+      '<p role="alert">materials_used must have at most 32 items</p>',
+    );
+    expect(html).toContain(
+      '<p role="status">Farm activity draft updated.</p>',
+    );
+    expect(html).toContain("Saving…");
+  });
+  it("renders bounded details fields with values and disabled state", () => {
+    const values = {
+      ...emptyFarmActivityDetailsForm(),
+      laborHoursHundredths: "125",
+      laborCostHundredths: "1500",
+      materialsUsed: "Seed",
+      notes: "first note",
+      durationMinutes: "90",
+      activityEndDate: "2026-12-10",
+      farmId: "farm-1",
+      farmTaskId: "task-1",
+      plotIds: "farm-1, plot-2",
+      responsibleStaffIds: "staff-1",
+    };
+    const html = renderToString(
+      <FarmActivityDetailsFields
+        idPrefix="farm-activity"
+        values={values}
+        onChange={() => {}}
+      />,
+    );
+    for (const text of [
+      "Farm activity details",
+      "labor_hours_hundredths",
+      "labor_cost_hundredths",
+      "materials_used",
+      "notes",
+      "duration_minutes",
+      "activity_end_date",
+      "farm_id",
+      "farm_task_id",
+      "plot_ids",
+      "responsible_staff_ids",
+      "no unit conversion",
+      "no currency conversion",
+      "125",
+      "1500",
+      "2026-12-10",
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain('id="farm-activity-labor-hours-hundredths"');
+    expect(html).not.toContain("disabled");
+    const disabled = renderToString(
+      <FarmActivityDetailsFields
+        idPrefix="farm-activity-edit"
+        values={values}
+        onChange={() => {}}
+        disabled={true}
+      />,
+    );
+    expect(disabled).toContain('id="farm-activity-edit-labor-cost-hundredths"');
+    expect(disabled).toContain("disabled");
+  });
   it("is read-only without permissions", () => {
     const html = renderToString(
       <FarmOperationsScreenView
@@ -314,6 +427,35 @@ describe("FarmOperationsScreenView", () => {
       "canManage",
       "canReview",
       "Reason / evidence note",
+    ]) {
+      expect(source).toContain(text);
+    }
+  });
+  it("exposes bounded details fields and draft-only edit affordances", () => {
+    const source = readFileSync(
+      join(
+        process.cwd(),
+        "apps/control-plane/src/modules/general-operations/FarmOperationsScreen.tsx",
+      ),
+      "utf8",
+    );
+    for (const text of [
+      "FarmActivityDetailsFields",
+      "farmActivityDetailsFromForm",
+      "farmActivityDetailsFormFromDetails",
+      "emptyFarmActivityDetailsForm",
+      "editFarmActivity",
+      "Edit draft",
+      "disabled={busy || !isDraftFarmActivity(activity)}",
+      "Save draft edit",
+      "Cancel",
+      "Only draft farm activity records can be edited.",
+      "Enter a reason before saving draft edits.",
+      "Farm activity draft updated.",
+      "Reason / evidence note",
+      'id="farm-activity-edit-type"',
+      'idPrefix="farm-activity-edit"',
+      'idPrefix="farm-activity"',
     ]) {
       expect(source).toContain(text);
     }

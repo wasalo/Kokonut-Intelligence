@@ -74,6 +74,9 @@ export function unitLabel(unit: QuantityUnit): string {
 export function activityTypeLabel(activityType: FarmActivityType): string {
   return variantKey(activityType);
 }
+export function isDraftFarmActivity(activity: FarmActivity): boolean {
+  return variantKey(activity.status) === "Draft";
+}
 
 export async function listFarmActivity(
   actor: KokonutCoreActor,
@@ -207,6 +210,201 @@ export function emptyFarmActivityDetails(): FarmActivityDetails {
     farm_task_id: [],
     plot_ids: [],
     responsible_staff_ids: [],
+  };
+}
+
+export const FARM_ACTIVITY_DETAILS_LIMITS = {
+  collectionItems: 32,
+  idBytes: 120,
+  textBytes: 4096,
+  u32Max: 4_294_967_295,
+  u64Max: 18_446_744_073_709_551_615n,
+} as const;
+
+export interface FarmActivityDetailsForm {
+  laborHoursHundredths: string;
+  laborCostHundredths: string;
+  materialsUsed: string;
+  notes: string;
+  durationMinutes: string;
+  activityEndDate: string;
+  farmId: string;
+  farmTaskId: string;
+  plotIds: string;
+  responsibleStaffIds: string;
+}
+
+export function emptyFarmActivityDetailsForm(): FarmActivityDetailsForm {
+  return {
+    laborHoursHundredths: "",
+    laborCostHundredths: "",
+    materialsUsed: "",
+    notes: "",
+    durationMinutes: "",
+    activityEndDate: "",
+    farmId: "",
+    farmTaskId: "",
+    plotIds: "",
+    responsibleStaffIds: "",
+  };
+}
+
+function optionalFormValue<T>(value: [] | [T]): string {
+  return value.length === 0 ? "" : String(value[0]);
+}
+
+export function farmActivityDetailsFormFromDetails(
+  details: FarmActivityDetails,
+): FarmActivityDetailsForm {
+  return {
+    laborHoursHundredths: optionalFormValue(details.labor_hours_hundredths),
+    laborCostHundredths: optionalFormValue(details.labor_cost_hundredths),
+    materialsUsed: details.materials_used.join(", "),
+    notes: optionalFormValue(details.notes),
+    durationMinutes: optionalFormValue(details.duration_minutes),
+    activityEndDate: optionalFormValue(details.activity_end_date),
+    farmId: optionalFormValue(details.farm_id),
+    farmTaskId: optionalFormValue(details.farm_task_id),
+    plotIds: details.plot_ids.join(", "),
+    responsibleStaffIds: details.responsible_staff_ids.join(", "),
+  };
+}
+
+const utf8Encoder = new TextEncoder();
+function byteLength(value: string): number {
+  return utf8Encoder.encode(value).length;
+}
+const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+
+function optionalU32(value: string, field: string): [] | [number] {
+  const trimmed = value.trim();
+  if (trimmed === "") return [];
+  if (!/^\d+$/.test(trimmed)) {
+    throw new Error(`${field} must be a non-negative whole number.`);
+  }
+  const parsed = Number(trimmed);
+  if (
+    !Number.isSafeInteger(parsed) ||
+    parsed > FARM_ACTIVITY_DETAILS_LIMITS.u32Max
+  ) {
+    throw new Error(
+      `${field} must be at most ${FARM_ACTIVITY_DETAILS_LIMITS.u32Max}.`,
+    );
+  }
+  return [parsed];
+}
+
+function optionalU64(value: string, field: string): [] | [bigint] {
+  const trimmed = value.trim();
+  if (trimmed === "") return [];
+  if (!/^\d+$/.test(trimmed)) {
+    throw new Error(`${field} must be a non-negative whole number.`);
+  }
+  const parsed = BigInt(trimmed);
+  if (parsed > FARM_ACTIVITY_DETAILS_LIMITS.u64Max) {
+    throw new Error(
+      `${field} must be at most ${FARM_ACTIVITY_DETAILS_LIMITS.u64Max}.`,
+    );
+  }
+  return [parsed];
+}
+
+function boundedList(
+  value: string,
+  field: string,
+  maxBytes: number,
+): string[] {
+  const items = value
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item !== "");
+  if (items.length > FARM_ACTIVITY_DETAILS_LIMITS.collectionItems) {
+    throw new Error(
+      `${field} must have at most ${FARM_ACTIVITY_DETAILS_LIMITS.collectionItems} items`,
+    );
+  }
+  for (const item of items) {
+    if (byteLength(item) > maxBytes) {
+      throw new Error(`${field} must be at most ${maxBytes} bytes`);
+    }
+  }
+  return items;
+}
+
+function optionalId(value: string, field: string): [] | [string] {
+  const trimmed = value.trim();
+  if (trimmed === "") return [];
+  if (byteLength(trimmed) > FARM_ACTIVITY_DETAILS_LIMITS.idBytes) {
+    throw new Error(
+      `${field} must be at most ${FARM_ACTIVITY_DETAILS_LIMITS.idBytes} bytes`,
+    );
+  }
+  return [trimmed];
+}
+
+function optionalText(value: string, field: string): [] | [string] {
+  const trimmed = value.trim();
+  if (trimmed === "") return [];
+  if (byteLength(trimmed) > FARM_ACTIVITY_DETAILS_LIMITS.textBytes) {
+    throw new Error(
+      `${field} must be at most ${FARM_ACTIVITY_DETAILS_LIMITS.textBytes} bytes`,
+    );
+  }
+  return [trimmed];
+}
+
+function optionalEndDate(
+  value: string,
+  activityDate: string,
+): [] | [string] {
+  const trimmed = value.trim();
+  if (trimmed === "") return [];
+  if (!DATE_SHAPE.test(trimmed)) {
+    throw new Error("activity_end_date must be YYYY-MM-DD");
+  }
+  const start = activityDate.trim();
+  if (DATE_SHAPE.test(start) && trimmed < start) {
+    throw new Error("activity_end_date must not precede activity_date");
+  }
+  return [trimmed];
+}
+
+export function farmActivityDetailsFromForm(
+  form: FarmActivityDetailsForm,
+  activityDate: string,
+): FarmActivityDetails {
+  return {
+    labor_hours_hundredths: optionalU32(
+      form.laborHoursHundredths,
+      "labor_hours_hundredths",
+    ),
+    labor_cost_hundredths: optionalU64(
+      form.laborCostHundredths,
+      "labor_cost_hundredths",
+    ),
+    materials_used: boundedList(
+      form.materialsUsed,
+      "materials_used",
+      FARM_ACTIVITY_DETAILS_LIMITS.textBytes,
+    ),
+    notes: optionalText(form.notes, "notes"),
+    duration_minutes: optionalU32(
+      form.durationMinutes,
+      "duration_minutes",
+    ),
+    activity_end_date: optionalEndDate(form.activityEndDate, activityDate),
+    farm_id: optionalId(form.farmId, "farm_id"),
+    farm_task_id: optionalId(form.farmTaskId, "farm_task_id"),
+    plot_ids: boundedList(
+      form.plotIds,
+      "plot_ids",
+      FARM_ACTIVITY_DETAILS_LIMITS.idBytes,
+    ),
+    responsible_staff_ids: boundedList(
+      form.responsibleStaffIds,
+      "responsible_staff_ids",
+      FARM_ACTIVITY_DETAILS_LIMITS.idBytes,
+    ),
   };
 }
 
