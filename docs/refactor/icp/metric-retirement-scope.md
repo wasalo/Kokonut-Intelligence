@@ -17,8 +17,9 @@ next-family proposals (not selected) are prepared in
 [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-[well-being family proposal](metric-wellbeing-family-proposal.md)
-and [economic and social family proposal](metric-economic-social-family-proposal.md).
+[well-being family proposal](metric-wellbeing-family-proposal.md),
+[economic and social family proposal](metric-economic-social-family-proposal.md)
+and [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md).
 This document records the scope and inventory; it does not invent unknown
 fields or mark the Metrics domain retired.
 
