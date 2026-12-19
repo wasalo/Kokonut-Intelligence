@@ -9,9 +9,9 @@ implemented. Next financial-resilience family selection and five-formula
 metadata were confirmed on 18 December 2026 in
 [financial resilience family proposal](metric-financial-resilience-family-proposal.md);
 all five formulas are implemented and `scaling_readiness_score` is deferred
-pending metadata. A documentation-only candidate next-family proposal (not
-selected) is prepared in
-[capital efficiency family proposal](metric-capital-efficiency-family-proposal.md).
+pending metadata. Documentation-only candidate next-family proposals (not selected) are prepared
+in [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md)
+and [demand analysis family proposal](metric-demand-analysis-family-proposal.md).
 This document records the scope and inventory; it does not invent unknown
 fields or mark the Metrics domain retired.
 
