@@ -4,7 +4,8 @@
   "scales": {
     "percent": 2,
     "days": 4,
-    "count": 0
+    "count": 0,
+    "months": 4
   },
   "rounding": "half-even",
   "cases": [
@@ -1251,6 +1252,446 @@
       "input_digest": "7ac2cbccb93fd004d9a44a06d82b45695b244ab6459ddbd8954e9749586b8960",
       "expected_scaled": 7,
       "legacy_scaled": 7
+    },
+    {
+      "name": "grant_dependency_basic",
+      "metric_key": "grant_dependency_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "GrantDependency": {
+            "grants_received": 35,
+            "total_inflows": 100
+          }
+        },
+        "source_records": [
+          {
+            "kind": "cash_flow_snapshot",
+            "id": "snapshot-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "grant_dependency_pct",
+        "formula_version": 1,
+        "metric_key": "grant_dependency_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "grants_received": "35",
+          "total_inflows": "100"
+        },
+        "source_records": [
+          {
+            "kind": "cash_flow_snapshot",
+            "id": "snapshot-1"
+          }
+        ]
+      },
+      "input_digest": "9205a6c774dbb1a122104b2f6adbdf0d62a3db0831fe2f636679f7da9f353dfd",
+      "expected_scaled": 3500,
+      "legacy_scaled": 3500
+    },
+    {
+      "name": "grant_dependency_half_even_down",
+      "metric_key": "grant_dependency_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "GrantDependency": {
+            "grants_received": 1,
+            "total_inflows": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "grant_dependency_pct",
+        "formula_version": 1,
+        "metric_key": "grant_dependency_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "grants_received": "1",
+          "total_inflows": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "5add77005ddf2924ee8fee591b3b97561d8bd36e4df0018e0cc18ec0c103576c",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "grant_dependency_half_even_up",
+      "metric_key": "grant_dependency_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "GrantDependency": {
+            "grants_received": 3,
+            "total_inflows": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "grant_dependency_pct",
+        "formula_version": 1,
+        "metric_key": "grant_dependency_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "grants_received": "3",
+          "total_inflows": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "d377da1f0bd6d7027c369029aa4badbb5945ac243aae98d0b92e386bce1fe662",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "reinvestment_basic",
+      "metric_key": "reinvestment_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ReinvestmentRate": {
+            "reinvestment_value": 20,
+            "eligible_value_flowed": 100
+          }
+        },
+        "source_records": [
+          {
+            "kind": "value_flow_event",
+            "id": "flow-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "reinvestment_rate_pct",
+        "formula_version": 1,
+        "metric_key": "reinvestment_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "reinvestment_value": "20",
+          "eligible_value_flowed": "100"
+        },
+        "source_records": [
+          {
+            "kind": "value_flow_event",
+            "id": "flow-1"
+          }
+        ]
+      },
+      "input_digest": "602c358196c61778334320771e8d582c332a8f7691f3001c43d6f5c337ad293e",
+      "expected_scaled": 2000,
+      "legacy_scaled": 2000
+    },
+    {
+      "name": "reinvestment_repeating",
+      "metric_key": "reinvestment_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ReinvestmentRate": {
+            "reinvestment_value": 1,
+            "eligible_value_flowed": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "reinvestment_rate_pct",
+        "formula_version": 1,
+        "metric_key": "reinvestment_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "reinvestment_value": "1",
+          "eligible_value_flowed": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "4a69ecba89a7fa95bb5eef414b7ad8a5785826b16ac657ae4ca052980b5324ea",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
+    },
+    {
+      "name": "public_goods_basic",
+      "metric_key": "public_goods_allocation_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "PublicGoodsAllocation": {
+            "public_goods_allocation": 10,
+            "eligible_revenue": 40
+          }
+        },
+        "source_records": [
+          {
+            "kind": "value_flow_event",
+            "id": "flow-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "public_goods_allocation_pct",
+        "formula_version": 1,
+        "metric_key": "public_goods_allocation_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "public_goods_allocation": "10",
+          "eligible_revenue": "40"
+        },
+        "source_records": [
+          {
+            "kind": "value_flow_event",
+            "id": "flow-1"
+          }
+        ]
+      },
+      "input_digest": "6f361162de5c25b5bea9be083481ce277bbb3fd5995cd181064496eb94002f2f",
+      "expected_scaled": 2500,
+      "legacy_scaled": 2500
+    },
+    {
+      "name": "public_goods_half_even_up",
+      "metric_key": "public_goods_allocation_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "PublicGoodsAllocation": {
+            "public_goods_allocation": 3,
+            "eligible_revenue": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "public_goods_allocation_pct",
+        "formula_version": 1,
+        "metric_key": "public_goods_allocation_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "public_goods_allocation": "3",
+          "eligible_revenue": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "e18ad151c162a662d4cd4b2abc6c9ba7b20bdf521b4816a31b4163c9a564ee70",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "risk_mitigation_basic",
+      "metric_key": "risk_mitigation_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RiskMitigationCoverage": {
+            "mitigated_material_risks": 6,
+            "material_risks": 8
+          }
+        },
+        "source_records": [
+          {
+            "kind": "risk_mitigation_register",
+            "id": "risk-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "risk_mitigation_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "risk_mitigation_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "mitigated_material_risks": "6",
+          "material_risks": "8"
+        },
+        "source_records": [
+          {
+            "kind": "risk_mitigation_register",
+            "id": "risk-1"
+          }
+        ]
+      },
+      "input_digest": "8d0cd53400af92dbab727c4de399f4aa4c79b46d238df859dfe82130fb16ae3a",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "risk_mitigation_half_even_down",
+      "metric_key": "risk_mitigation_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RiskMitigationCoverage": {
+            "mitigated_material_risks": 1,
+            "material_risks": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "risk_mitigation_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "risk_mitigation_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "mitigated_material_risks": "1",
+          "material_risks": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "f5f96073d913da5f41cf6182c493f06f4e032b96a4344b9aa6ed2fb643b77f11",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "runway_basic",
+      "metric_key": "sustainability_runway_months",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SustainabilityRunway": {
+            "running_balance_cents": 1250000,
+            "monthly_net_burn_cents": 100000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "financial_sustainability_plan",
+            "id": "plan-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "sustainability_runway_months",
+        "formula_version": 1,
+        "metric_key": "sustainability_runway_months",
+        "scale": 4,
+        "unit": "months",
+        "input": {
+          "running_balance_cents": "1250000",
+          "monthly_net_burn_cents": "100000"
+        },
+        "source_records": [
+          {
+            "kind": "financial_sustainability_plan",
+            "id": "plan-1"
+          }
+        ]
+      },
+      "input_digest": "80403c4cb0ae94d1f3de1610be68be28977fee42aaf315b327784e63fbbd87be",
+      "expected_scaled": 125000,
+      "legacy_scaled": 125000
+    },
+    {
+      "name": "runway_half_even_down",
+      "metric_key": "sustainability_runway_months",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SustainabilityRunway": {
+            "running_balance_cents": 1,
+            "monthly_net_burn_cents": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "sustainability_runway_months",
+        "formula_version": 1,
+        "metric_key": "sustainability_runway_months",
+        "scale": 4,
+        "unit": "months",
+        "input": {
+          "running_balance_cents": "1",
+          "monthly_net_burn_cents": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "df89f8f48f427c12cb5a83232b8cf70ed06ac4b6a1142a568bbf7814ac135635",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "runway_half_even_up",
+      "metric_key": "sustainability_runway_months",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SustainabilityRunway": {
+            "running_balance_cents": 3,
+            "monthly_net_burn_cents": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "sustainability_runway_months",
+        "formula_version": 1,
+        "metric_key": "sustainability_runway_months",
+        "scale": 4,
+        "unit": "months",
+        "input": {
+          "running_balance_cents": "3",
+          "monthly_net_burn_cents": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "639d49206a0c991891c007d1e97e5d383b3b1ba7400887eae1aebf973ff767ad",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "runway_repeating",
+      "metric_key": "sustainability_runway_months",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SustainabilityRunway": {
+            "running_balance_cents": 1,
+            "monthly_net_burn_cents": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "sustainability_runway_months",
+        "formula_version": 1,
+        "metric_key": "sustainability_runway_months",
+        "scale": 4,
+        "unit": "months",
+        "input": {
+          "running_balance_cents": "1",
+          "monthly_net_burn_cents": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "e6b3e856dac45f2a3226b1ce09017b6fa0c717ef9163c7686ac5cbed411b0f46",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
     }
   ]
 }

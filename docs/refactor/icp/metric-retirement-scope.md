@@ -8,8 +8,8 @@ all five minimal source records and all six bio-factory formula ports are
 implemented. Next financial-resilience family selection and five-formula
 metadata were confirmed on 18 December 2026 in
 [financial resilience family proposal](metric-financial-resilience-family-proposal.md);
-implementation is pending a separate focused PR and `scaling_readiness_score`
-is deferred pending metadata. This document records the scope and inventory; it
+all five formulas are implemented and `scaling_readiness_score` is deferred
+pending metadata. This document records the scope and inventory; it
 does not invent unknown fields or mark the Metrics domain retired.
 
 **Source manifest:** [metric-formula-manifest.md](metric-formula-manifest.md) /
@@ -28,7 +28,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **11** ICP-implemented formulas:
+- **16** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -40,7 +40,12 @@ or acceptance.
   - `bio_quality_test_pass_rate_pct` — v1, percent, scale 2
   - `bio_recipe_reuse_count` — v1, count, scale 0
   - `bio_distribution_recipient_count` — v1, count, scale 0
-- **126** seeded keys remain `not_ported` in the manifest.
+  - `grant_dependency_pct` — v1, percent, scale 2
+  - `reinvestment_rate_pct` — v1, percent, scale 2
+  - `public_goods_allocation_pct` — v1, percent, scale 2
+  - `sustainability_runway_months` — v1, months, scale 4
+  - `risk_mitigation_coverage_pct` — v1, percent, scale 2
+- **121** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -170,7 +175,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `governance_decision_latency_days` | Governance Decision Latency Days | days | monthly | not_ported | UNKNOWN | in scope |
 | `governance_representation_coverage_pct` | Governance Representation Coverage % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `governed_lead_time_days` | Governed Lead Time (days) | days | daily | implemented | services/metrics/calculators/governed_lead_time.py | in scope |
-| `grant_dependency_pct` | Grant Dependency % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `grant_dependency_pct` | Grant Dependency % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `grant_funding_rate` | Grant Funding Rate | percentage | annually | not_ported | UNKNOWN | in scope |
 | `hectares_restored` | Hectares Restored | hectares | quarterly | not_ported | UNKNOWN | in scope |
 | `ipm_compliance_score` | IPM Compliance Score | score | quarterly | not_ported | UNKNOWN | in scope |
@@ -208,24 +213,24 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `predation_rate_per_day` | Predation Rate (per day) | events_per_day | monthly | not_ported | UNKNOWN | in scope |
 | `projected_roi_pct` | Projected ROI % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `pseudonymous_participation_enabled` | Pseudonymous Participation Enabled | boolean | quarterly | not_ported | UNKNOWN | in scope |
-| `public_goods_allocation_pct` | Public Goods Allocation % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `public_goods_allocation_pct` | Public Goods Allocation % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `rainfall_irrigation_delta_mm` | Rainfall minus Irrigation (mm) | mm | quarterly | not_ported | UNKNOWN | in scope |
 | `redistribution_mechanism_count` | Redistribution Mechanism Count | count | quarterly | not_ported | UNKNOWN | in scope |
 | `regenerative_cost_savings_pct` | Regenerative Cost Savings % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `reinvestment_rate_pct` | Reinvestment Rate % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `reinvestment_rate_pct` | Reinvestment Rate % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `renewable_energy_share_pct` | Renewable Energy Share % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `replication_readiness_score` | Replication Readiness Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `resource_intensity_index` | Resource Intensity Index | index | quarterly | not_ported | UNKNOWN | in scope |
 | `revenue_per_acre_usd` | Revenue per Acre (USD) | usd_per_acre | quarterly | not_ported | UNKNOWN | in scope |
 | `reward_calibration_score` | Reward Calibration Score | score_0_1 | quarterly | not_ported | UNKNOWN | in scope |
 | `rework_rate_pct` | Rework Rate (%) | percent | daily | implemented | services/metrics/calculators/rework_rate.py | in scope |
-| `risk_mitigation_coverage_pct` | Risk Mitigation Coverage % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `risk_mitigation_coverage_pct` | Risk Mitigation Coverage % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `scaling_readiness_score` | Scaling Readiness Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `soil_carbon_delta` | Soil Carbon Delta | tonnes_per_ha | quarterly | implemented | services/metrics/calculators/soil_carbon_delta.py | in scope |
 | `soil_carbon_delta_t_ha` | Soil Carbon Delta t/ha | t/ha | quarterly | not_ported | UNKNOWN | in scope |
 | `species_diversity_delta` | Species Diversity Delta | delta | quarterly | not_ported | UNKNOWN | in scope |
 | `species_richness_per_ha` | Species Richness per Hectare | species_per_ha | quarterly | not_ported | UNKNOWN | in scope |
-| `sustainability_runway_months` | Sustainability Runway Months | months | quarterly | not_ported | UNKNOWN | in scope |
+| `sustainability_runway_months` | Sustainability Runway Months | months | quarterly | implemented | UNKNOWN | in scope |
 | `token_rewards_per_epoch` | Token Rewards per Epoch | token_amount | monthly | not_ported | UNKNOWN | in scope |
 | `training_access_hours` | Training Access Hours | hours | monthly | not_ported | UNKNOWN | in scope |
 | `training_improvement_pct` | Training Improvement % | percentage | quarterly | not_ported | UNKNOWN | in scope |

@@ -478,11 +478,12 @@ first_supported_version:nat16;
 migration_target_version:nat16;
 migrated_through_sequence:opt nat64;
 };
-type MetricUnit=variant{Percent;TonnesPerHectare;Days;Count};
+type MetricUnit=variant{Percent;TonnesPerHectare;Days;Count;Months};
 type FormulaId=variant{
 LossRatePct;FirstTimeThroughYieldPct;SoilCarbonDelta;GovernedLeadTimeDays;ReworkRatePct;
 BioBatchYieldPct;BioInputProvenanceRatePct;BioLacInputSharePct;BioQualityTestPassRatePct;
-BioRecipeReuseCount;BioDistributionRecipientCount
+BioRecipeReuseCount;BioDistributionRecipientCount;GrantDependencyPct;ReinvestmentRatePct;
+PublicGoodsAllocationPct;SustainabilityRunwayMonths;RiskMitigationCoveragePct
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -539,6 +540,26 @@ recipe_batch_count:nat64;
 type BioDistributionRecipientCountInput=record{
 distinct_recipient_count:nat64;
 };
+type GrantDependencyPctInput=record{
+grants_received:nat64;
+total_inflows:nat64;
+};
+type ReinvestmentRatePctInput=record{
+reinvestment_value:nat64;
+eligible_value_flowed:nat64;
+};
+type PublicGoodsAllocationPctInput=record{
+public_goods_allocation:nat64;
+eligible_revenue:nat64;
+};
+type SustainabilityRunwayMonthsInput=record{
+running_balance_cents:nat64;
+monthly_net_burn_cents:nat64;
+};
+type RiskMitigationCoveragePctInput=record{
+mitigated_material_risks:nat64;
+material_risks:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -551,6 +572,11 @@ BioLacInputShare:BioLacInputShareInput;
 BioQualityTestPassRate:BioQualityTestPassRateInput;
 BioRecipeReuseCount:BioRecipeReuseCountInput;
 BioDistributionRecipientCount:BioDistributionRecipientCountInput;
+GrantDependency:GrantDependencyPctInput;
+ReinvestmentRate:ReinvestmentRatePctInput;
+PublicGoodsAllocation:PublicGoodsAllocationPctInput;
+SustainabilityRunway:SustainabilityRunwayMonthsInput;
+RiskMitigationCoverage:RiskMitigationCoveragePctInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;

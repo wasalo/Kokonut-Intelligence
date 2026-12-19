@@ -2,8 +2,9 @@ use crate::error::MetricError;
 use crate::model::{
     BioBatchYieldInput, ComputationRun, FirstTimeThroughYieldInput, FormulaId, FormulaSpec,
     FormulaVersion, GovernedLeadTimeInput, LossRateInput, MetricInput, MetricInputPayload,
-    MetricUnit, MetricValue, ReworkRateInput, COUNT_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
-    PERCENT_SCALE, PERCENT_SCALE_FACTOR, SECONDS_PER_DAY,
+    MetricUnit, MetricValue, ReworkRateInput, SustainabilityRunwayMonthsInput, COUNT_SCALE,
+    LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR, MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE,
+    PERCENT_SCALE_FACTOR, SECONDS_PER_DAY,
 };
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
@@ -106,6 +107,51 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: COUNT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "grant_dependency_pct",
+        version: 1,
+        formula: FormulaId::GrantDependencyPct,
+        display_name: "Grant Dependency %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "reinvestment_rate_pct",
+        version: 1,
+        formula: FormulaId::ReinvestmentRatePct,
+        display_name: "Reinvestment Rate %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "public_goods_allocation_pct",
+        version: 1,
+        formula: FormulaId::PublicGoodsAllocationPct,
+        display_name: "Public Goods Allocation %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "sustainability_runway_months",
+        version: 1,
+        formula: FormulaId::SustainabilityRunwayMonths,
+        display_name: "Sustainability Runway Months",
+        unit: MetricUnit::Months,
+        scale: MONTHS_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "risk_mitigation_coverage_pct",
+        version: 1,
+        formula: FormulaId::RiskMitigationCoveragePct,
+        display_name: "Risk Mitigation Coverage %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -169,6 +215,25 @@ pub fn compute(
         MetricInputPayload::BioDistributionRecipientCount(count) => {
             Some(compute_nonnegative_count(count.distinct_recipient_count)?)
         }
+        MetricInputPayload::GrantDependency(rate) => Some(compute_ratio_percent(
+            rate.grants_received,
+            rate.total_inflows,
+        )?),
+        MetricInputPayload::ReinvestmentRate(rate) => Some(compute_ratio_percent(
+            rate.reinvestment_value,
+            rate.eligible_value_flowed,
+        )?),
+        MetricInputPayload::PublicGoodsAllocation(rate) => Some(compute_ratio_percent(
+            rate.public_goods_allocation,
+            rate.eligible_revenue,
+        )?),
+        MetricInputPayload::SustainabilityRunway(runway) => {
+            Some(compute_sustainability_runway_months(runway)?)
+        }
+        MetricInputPayload::RiskMitigationCoverage(rate) => Some(compute_ratio_percent(
+            rate.mitigated_material_risks,
+            rate.material_risks,
+        )?),
     };
 
     let metric_value = MetricValue {
@@ -299,6 +364,18 @@ fn compute_nonnegative_count(count: u64) -> Result<i64, MetricError> {
     i64::try_from(count).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_sustainability_runway_months(
+    input: &SustainabilityRunwayMonthsInput,
+) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.running_balance_cents)
+            .checked_mul(MONTHS_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.monthly_net_burn_cents),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -346,7 +423,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 11);
+        assert_eq!(FORMULA_SPECS.len(), 16);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -358,6 +435,12 @@ mod tests {
         assert!(formula_spec("bio_quality_test_pass_rate_pct", 1).is_some());
         assert!(formula_spec("bio_recipe_reuse_count", 1).is_some());
         assert!(formula_spec("bio_distribution_recipient_count", 1).is_some());
+        assert!(formula_spec("grant_dependency_pct", 1).is_some());
+        assert!(formula_spec("reinvestment_rate_pct", 1).is_some());
+        assert!(formula_spec("public_goods_allocation_pct", 1).is_some());
+        assert!(formula_spec("sustainability_runway_months", 1).is_some());
+        assert!(formula_spec("risk_mitigation_coverage_pct", 1).is_some());
+        assert!(formula_spec("scaling_readiness_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
     }
@@ -874,6 +957,143 @@ mod tests {
                 0,
             ),
             Err(MetricError::Overflow)
+        ));
+    }
+
+    #[test]
+    fn financial_resilience_metrics_validate_boundaries_denominators_and_rounding() {
+        use crate::model::{
+            GrantDependencyPctInput, PublicGoodsAllocationPctInput, ReinvestmentRatePctInput,
+            RiskMitigationCoveragePctInput, SustainabilityRunwayMonthsInput,
+        };
+        let make = |payload| MetricInput {
+            payload,
+            source_records: Vec::new(),
+        };
+        let ratio_input = |metric_key: &str, numerator: u64, denominator: u64| match metric_key {
+            "grant_dependency_pct" => make(MetricInputPayload::GrantDependency(
+                GrantDependencyPctInput {
+                    grants_received: numerator,
+                    total_inflows: denominator,
+                },
+            )),
+            "reinvestment_rate_pct" => make(MetricInputPayload::ReinvestmentRate(
+                ReinvestmentRatePctInput {
+                    reinvestment_value: numerator,
+                    eligible_value_flowed: denominator,
+                },
+            )),
+            "public_goods_allocation_pct" => make(MetricInputPayload::PublicGoodsAllocation(
+                PublicGoodsAllocationPctInput {
+                    public_goods_allocation: numerator,
+                    eligible_revenue: denominator,
+                },
+            )),
+            _ => make(MetricInputPayload::RiskMitigationCoverage(
+                RiskMitigationCoveragePctInput {
+                    mitigated_material_risks: numerator,
+                    material_risks: denominator,
+                },
+            )),
+        };
+        for metric in [
+            "grant_dependency_pct",
+            "reinvestment_rate_pct",
+            "public_goods_allocation_pct",
+            "risk_mitigation_coverage_pct",
+        ] {
+            let run = compute(metric, 1, ratio_input(metric, 7, 10), 0).unwrap();
+            assert_eq!(run.value.value, Some(7_000), "{metric}");
+            assert_eq!(run.value.unit, MetricUnit::Percent, "{metric}");
+            assert_eq!(run.value.scale, 2, "{metric}");
+            assert_eq!(
+                compute(metric, 1, ratio_input(metric, 1, 32), 0)
+                    .unwrap()
+                    .value
+                    .value,
+                Some(312),
+                "{metric}"
+            );
+            assert_eq!(
+                compute(metric, 1, ratio_input(metric, 3, 32), 0)
+                    .unwrap()
+                    .value
+                    .value,
+                Some(938),
+                "{metric}"
+            );
+            assert_eq!(
+                compute(metric, 1, ratio_input(metric, 3, 3), 0)
+                    .unwrap()
+                    .value
+                    .value,
+                Some(10_000),
+                "{metric}"
+            );
+            assert!(matches!(
+                compute(metric, 1, ratio_input(metric, 0, 0), 0),
+                Err(MetricError::InvalidInput(_))
+            ));
+            assert!(matches!(
+                compute(metric, 1, ratio_input(metric, 2, 1), 0),
+                Err(MetricError::InvalidInput(_))
+            ));
+        }
+        let runway = |running_balance_cents, monthly_net_burn_cents| {
+            make(MetricInputPayload::SustainabilityRunway(
+                SustainabilityRunwayMonthsInput {
+                    running_balance_cents,
+                    monthly_net_burn_cents,
+                },
+            ))
+        };
+        let runway_run = compute(
+            "sustainability_runway_months",
+            1,
+            runway(1_250_000, 100_000),
+            0,
+        )
+        .unwrap();
+        assert_eq!(runway_run.value.value, Some(125_000));
+        assert_eq!(runway_run.value.unit, MetricUnit::Months);
+        assert_eq!(runway_run.value.scale, 4);
+        assert_eq!(
+            compute("sustainability_runway_months", 1, runway(1, 32), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(312)
+        );
+        assert_eq!(
+            compute("sustainability_runway_months", 1, runway(3, 32), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(938)
+        );
+        assert_eq!(
+            compute("sustainability_runway_months", 1, runway(1, 3), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(3_333)
+        );
+        assert!(matches!(
+            compute("sustainability_runway_months", 1, runway(0, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("sustainability_runway_months", 1, runway(u64::MAX, 1), 0),
+            Err(MetricError::Overflow)
+        ));
+        assert!(matches!(
+            compute(
+                "sustainability_runway_months",
+                1,
+                ratio_input("grant_dependency_pct", 1, 1),
+                0
+            ),
+            Err(MetricError::FormulaMismatch { .. })
         ));
     }
 }

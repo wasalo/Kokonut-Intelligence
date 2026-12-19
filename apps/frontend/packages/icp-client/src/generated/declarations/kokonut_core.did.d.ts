@@ -721,14 +721,19 @@ export interface FirstTimeThroughYieldInput {
   'published' : bigint,
   'published_without_rejection' : bigint,
 }
-export type FormulaId = { 'LossRatePct' : null } |
+export type FormulaId = { 'ReinvestmentRatePct' : null } |
+  { 'RiskMitigationCoveragePct' : null } |
+  { 'LossRatePct' : null } |
   { 'BioInputProvenanceRatePct' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'BioQualityTestPassRatePct' : null } |
+  { 'GrantDependencyPct' : null } |
+  { 'SustainabilityRunwayMonths' : null } |
   { 'ReworkRatePct' : null } |
   { 'BioRecipeReuseCount' : null } |
   { 'BioLacInputSharePct' : null } |
   { 'FirstTimeThroughYieldPct' : null } |
+  { 'PublicGoodsAllocationPct' : null } |
   { 'GovernedLeadTimeDays' : null } |
   { 'SoilCarbonDelta' : null } |
   { 'BioBatchYieldPct' : null };
@@ -914,6 +919,10 @@ export interface GovernanceWorkflowScheduleInput {
 export interface GovernedLeadTimeInput {
   'total_elapsed_seconds' : bigint,
   'published_count' : bigint,
+}
+export interface GrantDependencyPctInput {
+  'grants_received' : bigint,
+  'total_inflows' : bigint,
 }
 export interface Harvest {
   'location_id' : string,
@@ -1222,14 +1231,19 @@ export interface MetricInput {
   'payload' : MetricInputPayload,
 }
 export type MetricInputPayload = {
-    'BioLacInputShare' : BioLacInputShareInput
+    'PublicGoodsAllocation' : PublicGoodsAllocationPctInput
   } |
+  { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
+  { 'ReinvestmentRate' : ReinvestmentRatePctInput } |
+  { 'BioLacInputShare' : BioLacInputShareInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
   { 'BioDistributionRecipientCount' : BioDistributionRecipientCountInput } |
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
   { 'LossRate' : LossRateInput } |
   { 'BioBatchYield' : BioBatchYieldInput } |
+  { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
+  { 'GrantDependency' : GrantDependencyPctInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
@@ -1237,7 +1251,8 @@ export type MetricInputPayload = {
 export type MetricUnit = { 'Days' : null } |
   { 'Percent' : null } |
   { 'TonnesPerHectare' : null } |
-  { 'Count' : null };
+  { 'Count' : null } |
+  { 'Months' : null };
 export interface MetricValue {
   'id' : string,
   'location_id' : string,
@@ -1458,6 +1473,10 @@ export interface ProvenanceLink {
   'linked_batch_key' : string,
   'reason' : [] | [string],
 }
+export interface PublicGoodsAllocationPctInput {
+  'eligible_revenue' : bigint,
+  'public_goods_allocation' : bigint,
+}
 /**
  * Allowlisted public projection. It deliberately has no input, source
  * records, creator, reviewer, consent or private metadata fields.
@@ -1533,6 +1552,10 @@ export interface RecoveryPolicy {
 export type RecusalStatus = { 'Recused' : null } |
   { 'Declared' : null } |
   { 'Clear' : null };
+export interface ReinvestmentRatePctInput {
+  'reinvestment_value' : bigint,
+  'eligible_value_flowed' : bigint,
+}
 export interface Reserve {
   'status' : ReserveStatus,
   'approved_by' : [] | [string],
@@ -1801,6 +1824,10 @@ export interface ReworkRateInput {
   'published' : bigint,
   'published_with_rejection' : bigint,
 }
+export interface RiskMitigationCoveragePctInput {
+  'material_risks' : bigint,
+  'mitigated_material_risks' : bigint,
+}
 export interface Role {
   'circle_key' : string,
   'status' : GovernanceRoleStatus,
@@ -2000,6 +2027,10 @@ export type SupplierStatus = { 'Inactive' : null } |
   { 'Active' : null } |
   { 'Suspended' : null } |
   { 'Blacklisted' : null };
+export interface SustainabilityRunwayMonthsInput {
+  'monthly_net_burn_cents' : bigint,
+  'running_balance_cents' : bigint,
+}
 export interface Tension {
   'status' : TensionStatus,
   'title' : string,
