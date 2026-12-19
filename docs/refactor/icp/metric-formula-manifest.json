@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 28,
+    "implemented_icp_formulas": 38,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -1102,11 +1102,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "ratio",
+      "icp_scale": 4,
+      "icp_formula": "gross_output_value_cents / capital_deployed_cents; scale 4 half-even; reject capital_deployed_cents == 0; overflow reject"
     },
     {
       "metric_key": "capital_leverage_ratio",
@@ -1143,11 +1143,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "ratio",
+      "icp_scale": 4,
+      "icp_formula": "(gross_output_value_cents + public_goods_value_cents) / capital_deployed_cents; scale 4 half-even; reject capital_deployed_cents == 0, u64 sum overflow or output overflow"
     },
     {
       "metric_key": "capital_provider_utility_score",
@@ -2467,11 +2467,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "days",
+      "icp_scale": 4,
+      "icp_formula": "total_response_days / resolved_incident_count; scale 4 half-even; reject resolved_incident_count == 0; overflow reject"
     },
     {
       "metric_key": "energy_flow_efficiency_pct",
@@ -3089,11 +3089,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "days",
+      "icp_scale": 4,
+      "icp_formula": "total_elapsed_seconds * 10000 / (decision_count * 86400); scale 4 half-even; reject decision_count == 0; overflow reject"
     },
     {
       "metric_key": "governance_representation_coverage_pct",
@@ -3264,11 +3264,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "funded_application_count / total_application_count * 100; scale 2 half-even; reject total == 0 or funded > total; result 0..100"
     },
     {
       "metric_key": "hectares_restored",
@@ -3894,11 +3894,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "resolved_need_count / total_need_count * 100; scale 2 half-even; reject total == 0 or resolved > total; result 0..100"
     },
     {
       "metric_key": "net_crop_revenue",
@@ -3984,11 +3984,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "distinct_species_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "npv_usd",
@@ -4105,11 +4105,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "progress_pct_total_hundredths / objective_count; scale 2 half-even; reject objective_count == 0 or total > objective_count * 10000; result 0..100"
     },
     {
       "metric_key": "open_source_artifact_reuse_count",
@@ -4658,11 +4658,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "months",
+      "icp_scale": 4,
+      "icp_formula": "implementation_cost_cents / monthly_savings_or_incremental_value_cents; scale 4 half-even; reject denominator == 0; overflow reject"
     },
     {
       "metric_key": "predation_rate_per_day",
@@ -4949,11 +4949,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "(baseline_cost_cents - observed_cost_cents) / baseline_cost_cents * 100; scale 2 half-even; reject baseline_cost_cents == 0 or result outside -100..100; overflow reject"
     },
     {
       "metric_key": "reinvestment_rate_pct",
@@ -6546,6 +6546,96 @@
       "unit": "usd_per_acre",
       "scale": 2,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/048_economic_social_enhancement.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "capital_efficiency_usd_per_output",
+      "formula_version": 1,
+      "formula": "gross_output_value_cents / capital_deployed_cents; scale 4 half-even; reject capital_deployed_cents == 0; overflow reject",
+      "unit": "ratio",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/037_capital_efficiency_and_utility.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "regenerative_cost_savings_pct",
+      "formula_version": 1,
+      "formula": "(baseline_cost_cents - observed_cost_cents) / baseline_cost_cents * 100; scale 2 half-even; reject baseline_cost_cents == 0 or result outside -100..100; overflow reject",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/037_capital_efficiency_and_utility.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "practice_payback_months",
+      "formula_version": 1,
+      "formula": "implementation_cost_cents / monthly_savings_or_incremental_value_cents; scale 4 half-even; reject denominator == 0; overflow reject",
+      "unit": "months",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/037_capital_efficiency_and_utility.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "governance_decision_latency_days",
+      "formula_version": 1,
+      "formula": "total_elapsed_seconds * 10000 / (decision_count * 86400); scale 4 half-even; reject decision_count == 0; overflow reject",
+      "unit": "days",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/037_capital_efficiency_and_utility.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "capital_leverage_ratio",
+      "formula_version": 1,
+      "formula": "(gross_output_value_cents + public_goods_value_cents) / capital_deployed_cents; scale 4 half-even; reject capital_deployed_cents == 0, u64 sum overflow or output overflow",
+      "unit": "ratio",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/037_capital_efficiency_and_utility.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "objective_completion_pct",
+      "formula_version": 1,
+      "formula": "progress_pct_total_hundredths / objective_count; scale 2 half-even; reject objective_count == 0 or total > objective_count * 10000; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/053_configurable_containers.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "needs_resolution_rate",
+      "formula_version": 1,
+      "formula": "resolved_need_count / total_need_count * 100; scale 2 half-even; reject total == 0 or resolved > total; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/053_configurable_containers.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "grant_funding_rate",
+      "formula_version": 1,
+      "formula": "funded_application_count / total_application_count * 100; scale 2 half-even; reject total == 0 or funded > total; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/054_grant_network.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "network_species_diversity",
+      "formula_version": 1,
+      "formula": "distinct_species_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/054_grant_network.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "emergency_response_time_days",
+      "formula_version": 1,
+      "formula": "total_response_days / resolved_incident_count; scale 4 half-even; reject resolved_incident_count == 0; overflow reject",
+      "unit": "days",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/056_emergency_response.sql",
       "status": "implemented"
     }
   ],
