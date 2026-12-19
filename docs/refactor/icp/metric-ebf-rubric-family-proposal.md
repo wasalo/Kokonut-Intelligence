@@ -1,10 +1,11 @@
 # EBF rubric scorecard metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts, manifest drift and owner questions for a possible EBF
-scorecard family; family order and scope are not assumed.
+**Status:** documentation-only candidate proposal; **owner selected inclusion
+of all eight EBF rubric keys in the 141-key source baseline on 19 Dec 2026 and
+manifest reconciliation was recorded separately; no EBF metadata/formula is
+selected or implemented, and the Metrics domain remains evidence-collection /
+owner decision pending.** This document records source facts, manifest drift
+resolution and owner questions for a possible EBF scorecard family.
 
 Source references: `schemas/seeds/032_ebf_rubric.sql`,
 `schemas/postgres/032_ebf_scorecard.sql`,
@@ -256,6 +257,17 @@ Seed-record facts across the eight definitions:
    scalar evidence) or whether formula ports should start with caller-supplied
    governed raw inputs or stored scores only. No schema, bindings, storage
    layout, report or legacy deletion is proposed here.
+
+## Owner baseline decision recorded 19 Dec 2026
+
+- Owner approved including all eight `032_ebf_rubric.sql` keys in the seeded
+  coverage baseline and reconciling the manifest from 137 tracked keys / 154
+  rows to **141 unique seeded keys / 158 definition rows** (28 A / 89 B /
+  15 C1 / 9 C2; 113 `not_ported`). The four added keys are
+  `ebf_carbon_sequestration_score`, `ebf_equity_community_score`,
+  `ebf_implementation_quality_score` and `ebf_overall_score`. No EBF formula,
+  unit scale, rounding, normalization or source-record scope is confirmed by
+  this baseline decision; EBF metadata remains a separate owner input.
 
 ## Non-claims
 

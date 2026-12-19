@@ -41,7 +41,7 @@ pending**. Blocking gap registers remain in each linked document.
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
 | Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | W2 status mapping and W1 delivered_at_ns implemented for OD-12; scheduler/task-run fields (W4), worker identity (W5), observability (W6) remain deferred; live providers explicitly deferred (sandbox-only); Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
-| Metrics | [metrics.md](retirement/metrics.md) | Full 141-key coverage: 28 implemented, 113 `not_ported`; classification A28/B89/C1 15/C2 9; flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling and economic and social enhancement families implemented; `scaling_readiness_score` deferred; remaining per-key metadata/scale/rounding unknowns; calculators/helpers; reporting; Orca pass | pending |
+| Metrics | [metrics.md](retirement/metrics.md) | Full 141-key coverage: 28 implemented, 113 `not_ported`; classification A28/B89/C1 15/C2 9; flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling and economic and social enhancement families implemented; ten batch-one keys selected with metadata confirmed pending implementation; `capital_provider_utility_score` and `scaling_readiness_score` deferred; remaining per-key metadata/scale/rounding unknowns; calculators/helpers; reporting; Orca pass | pending |
 
 ## 3. Cross-domain owner inputs
 
@@ -62,7 +62,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-02 — Signed-in Orca browser pass
 
-- **Status:** owner disposition recorded 17 Dec 2026 — keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim; human passkey/biometric pass remains open.
+- **Status:** owner disposition recorded 17 Dec 2026 — keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim; human passkey/biometric pass remains open. **Owner update (19 Dec 2026):** explicit batch deferral recorded for all ten domains for the current migration batch on 19 Dec 2026; the gate stays open and no browser-acceptance claim is made.
 - **Affected domains:** all ten where browser/user workflow evidence remains
   open (farm operations, inventory + harvest, traceability, true cost, Forms,
   governance + strategy, analytics + reporting, workflows + providers,
@@ -105,10 +105,17 @@ pending**. Blocking gap registers remain in each linked document.
   confirmed 19 Dec 2026 in
   [economic and social family proposal](metric-economic-social-family-proposal.md),
   all two economic and social enhancement formulas implemented 19 Dec 2026; EBF baseline reconciliation added four previously omitted `032_ebf_rubric.sql` keys on 19 Dec 2026 (141-key baseline);
-  other remaining canonical keys stay pending; no formula port beyond the
-  confirmed flow, bio-factory, financial-resilience, model-validation,
-  open-source capitalist scaling and economic and social enhancement families
-  is implemented yet.
+  capital-efficiency arithmetic family (five keys; `capital_provider_utility_score`
+  deferred pending metadata) and clean trio (configurable containers 2, grant
+  network 2, emergency response 1) selected with metadata confirmed 19 Dec 2026
+  in [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
+  [configurable containers family proposal](metric-configurable-containers-family-proposal.md),
+  [grant network family proposal](metric-grant-network-family-proposal.md) and
+  [emergency response family proposal](metric-emergency-response-family-proposal.md),
+  implementation pending a separate focused PR; other remaining canonical keys
+  stay pending; no formula port beyond the confirmed flow, bio-factory,
+  financial-resilience, model-validation, open-source capitalist scaling and
+  economic and social enhancement families is implemented yet.
 - **Affected domain:** Metrics (with downstream analytics/reporting).
 - **Needed input per key:** canonical metric key, formula version, exact
   expression and source, source tables/records, source version, period
@@ -121,9 +128,10 @@ pending**. Blocking gap registers remain in each linked document.
   source records and all six formulas are implemented; all five
   financial-resilience formula keys, both model-validation formula keys, all
   eight open-source capitalist scaling formula keys and both economic and social
-  enhancement formula keys are implemented; `scaling_readiness_score` is
-  deferred pending metadata); unknowns remain `UNKNOWN` and no metadata may be
-  invented.
+  enhancement formula keys are implemented; the ten batch-one keys have
+  owner-confirmed metadata pending implementation; `capital_provider_utility_score`
+  and `scaling_readiness_score` are deferred pending metadata); unknowns remain
+  `UNKNOWN` and no metadata may be invented.
 - **References:** [metric retirement scope](metric-retirement-scope.md),
   [metric formula manifest](metric-formula-manifest.md),
   [metric readiness classification](metric-readiness-classification.md),
@@ -135,7 +143,17 @@ pending**. Blocking gap registers remain in each linked document.
   [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md)
   (owner-selected eight formulas),
   [economic and social family proposal](metric-economic-social-family-proposal.md)
-  (owner-selected two formulas), [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
+  (owner-selected two formulas),
+  [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md)
+  (owner-selected five arithmetic formulas; `capital_provider_utility_score` deferred),
+  [configurable containers family proposal](metric-configurable-containers-family-proposal.md)
+  (owner-selected two formulas),
+  [grant network family proposal](metric-grant-network-family-proposal.md)
+  (owner-selected two formulas),
+  [emergency response family proposal](metric-emergency-response-family-proposal.md)
+  (owner-selected one formula),
+  [EBF rubric family proposal](metric-ebf-rubric-family-proposal.md)
+  (candidate source baseline audit; metadata pending),
   [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
   [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
   [well-being family proposal](metric-wellbeing-family-proposal.md)
@@ -143,7 +161,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 ### OD-04 — Reporting, export, retention and artifact disposition
 
-- **Status:** owner disposition recorded 17 Dec 2026 — mapping docs only for reporting/export/artifact disposition; legacy reports/exports/dashboards remain reference, no reporting parity migration, TTL/retention/legal-hold threshold, binary media or R2/object write.
+- **Status:** owner disposition recorded 17 Dec 2026 — mapping docs only for reporting/export/artifact disposition; legacy reports/exports/dashboards remain reference, no reporting parity migration, TTL/retention/legal-hold threshold, binary media or R2/object write. **Owner update (19 Dec 2026):** minimal batch posture confirmed — mapping docs only, legacy reports/exports/dashboards reference, ClickHouse TTL pruning disabled, metadata-only export manifests, no binary/R2/object writes, and no retention/legal-hold threshold approved yet.
 - **Affected domains:** analytics + reporting, metrics, farm operations,
   inventory + harvest, traceability, true cost, Forms, workflows + providers,
   supervised agents.
@@ -460,9 +478,9 @@ without an agent filling them:
 | Packaging | Adopt the measured pinned Binaryen 132 `wasm-opt -Oz` packaging pass across the Rust recipe and CI artifact path; keep the 4096 KiB budget unchanged and verify contract/endpoint/upgrade behavior | 17 Dec 2026 | [wasm-opt-packaging.md](wasm-opt-packaging.md) |
 | Domain decisions | All ten domain documents remain evidence-collection / owner decision pending; no domain retired | 17 Dec 2026 | [domain-retirement-plan.md](domain-retirement-plan.md) |
 | OD-01 | Keep synthetic Adelphi fixtures only; real exports/checksums/mappings remain owner-gated/private | 17 Dec 2026 | [retirement README](retirement/README.md) |
-| OD-02 | Keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim | 17 Dec 2026 | [browser-acceptance-runbook.md](browser-acceptance-runbook.md) |
-| OD-03 | Flow-family metadata confirmed and implemented (`first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`); bio-factory family selected and metadata confirmed 18 Dec 2026 and all five source records plus all six formulas implemented; financial-resilience family selected and five formulas (`grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`) implemented 18 Dec 2026, `scaling_readiness_score` deferred; model-validation family selected, metadata confirmed and two formulas (`forecast_mae`, `forecast_accuracy_pct`) implemented 19 Dec 2026; open-source capitalist scaling family selected, metadata confirmed and eight formulas implemented 19 Dec 2026; economic and social enhancement family selected, metadata confirmed and two formulas implemented 19 Dec 2026, remaining 113 keys (including deferred `scaling_readiness_score`) need metadata confirmation or disposition | 16-19 Dec 2026 | [flow family metadata](metric-flow-family-metadata.md), [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md), [financial resilience family proposal](metric-financial-resilience-family-proposal.md), [model validation family proposal](metric-model-validation-family-proposal.md), [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md), [economic and social family proposal](metric-economic-social-family-proposal.md) |
-| OD-04 | Mapping docs only; legacy reports/exports/dashboards reference; no reporting parity, TTL/retention/legal-hold threshold, binary media or R2/object write | 17 Dec 2026 | [reporting/export/retention disposition](reporting-export-retention-disposition.md) |
+| OD-02 | Keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim; explicit batch deferral recorded for current migration batch (19 Dec 2026), gate stays open | 17-19 Dec 2026 | [browser-acceptance-runbook.md](browser-acceptance-runbook.md) |
+| OD-03 | Flow-family metadata confirmed and implemented (`first_time_through_yield_pct`, `governed_lead_time_days`, `rework_rate_pct`); bio-factory family selected and metadata confirmed 18 Dec 2026 and all five source records plus all six formulas implemented; financial-resilience family selected and five formulas (`grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`) implemented 18 Dec 2026, `scaling_readiness_score` deferred; model-validation family selected, metadata confirmed and two formulas (`forecast_mae`, `forecast_accuracy_pct`) implemented 19 Dec 2026; open-source capitalist scaling family selected, metadata confirmed and eight formulas implemented 19 Dec 2026; economic and social enhancement family selected, metadata confirmed and two formulas implemented 19 Dec 2026; EBF baseline reconciliation added four previously omitted `032_ebf_rubric.sql` keys on 19 Dec 2026 (141-key baseline); capital-efficiency arithmetic five keys and clean trio (containers 2, grant 2, emergency 1) selected with metadata confirmed 19 Dec 2026 pending implementation; remaining 103 keys (including deferred `capital_provider_utility_score` and `scaling_readiness_score`) need metadata confirmation or disposition | 16-19 Dec 2026 | [flow family metadata](metric-flow-family-metadata.md), [bio-factory records and metrics scope](bio-factory-records-and-metrics-scope.md), [financial resilience family proposal](metric-financial-resilience-family-proposal.md), [model validation family proposal](metric-model-validation-family-proposal.md), [open-source capitalist scaling family proposal](metric-open-source-scaling-family-proposal.md), [economic and social family proposal](metric-economic-social-family-proposal.md), [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md), [configurable containers family proposal](metric-configurable-containers-family-proposal.md), [grant network family proposal](metric-grant-network-family-proposal.md), [emergency response family proposal](metric-emergency-response-family-proposal.md) |
+| OD-04 | Mapping docs only; legacy reports/exports/dashboards reference; no reporting parity, TTL/retention/legal-hold threshold, binary media or R2/object write; 19 Dec 2026 minimal batch posture confirmed (mapping docs only, TTL pruning disabled, metadata-only manifests, no threshold approved yet) | 17-19 Dec 2026 | [reporting/export/retention disposition](reporting-export-retention-disposition.md) |
 | OD-05 | Keep Green Paper canonical dictionary/order; reject legacy-only `material`/`health` for Forms import; no alias mapping | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_dictionary_parity.json` |
 | OD-06 | Roles mapped, draft-edit and selected fields implemented; field-collector use-gate kept Field Collector/import owner scope (Option 1, no core gate/predicate); other deferred extras remain unmodeled | 16-17 Dec 2026 | [farm-operations.md](retirement/farm-operations.md), [farm use-gate disposition](farm-use-gate-proposal.md) |
 | OD-07 | Exact aliases only, no conversion; unknown units reject for owner review; `loss_unit` same mapping | 16 Dec 2026 | [inventory-harvest.md](retirement/inventory-harvest.md), `tests/fixtures/icp/inventory_unit_mapping.json` |

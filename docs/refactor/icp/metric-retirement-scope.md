@@ -20,13 +20,19 @@ all eight formulas are implemented and no key is deferred for this family. Next
 economic and social enhancement family selection and two-formula metadata were
 confirmed on 19 December 2026 in
 [economic and social family proposal](metric-economic-social-family-proposal.md);
-both formulas are implemented and no key is deferred for this family.
-Documentation-only candidate
+both formulas are implemented and no key is deferred for this family. Next
+batch-one metric family selection and metadata were confirmed on 19 December
+2026 for ten keys in [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md)
+(five arithmetic keys; `capital_provider_utility_score` deferred),
+[configurable containers family proposal](metric-configurable-containers-family-proposal.md),
+[grant network family proposal](metric-grant-network-family-proposal.md) and
+[emergency response family proposal](metric-emergency-response-family-proposal.md);
+implementation is pending a separate focused PR. Documentation-only candidate
 next-family proposals (not selected) are prepared in
-[capital efficiency family proposal](metric-capital-efficiency-family-proposal.md),
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
-[IF efficiency family proposal](metric-if-efficiency-family-proposal.md)
-and [well-being family proposal](metric-wellbeing-family-proposal.md).
+[IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
+[well-being family proposal](metric-wellbeing-family-proposal.md) and
+[EBF rubric family proposal](metric-ebf-rubric-family-proposal.md).
 This document records the scope and inventory; it does not invent unknown
 fields or mark the Metrics domain retired.
 

@@ -1,11 +1,11 @@
 # Capital efficiency and utility metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory and financial-resilience
-families.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**the five arithmetic formulas are selected with metadata confirmed,
+`capital_provider_utility_score` is deferred pending normalization metadata,
+no formula is implemented yet, and the Metrics domain remains
+evidence-collection / owner decision pending.** This document records source
+facts, owner questions and confirmed decisions for the focused OD-03 family.
 
 Source references: `schemas/seeds/037_capital_efficiency_and_utility.sql`,
 `schemas/postgres/036_capital_efficiency_and_utility.sql`,
@@ -140,10 +140,47 @@ Seed-record facts across the six definitions:
    should start with caller-supplied aggregate values/counts only. No schema,
    bindings, storage layout, report or legacy deletion is proposed here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected the five arithmetic keys
+  (`capital_efficiency_usd_per_output`, `capital_leverage_ratio`,
+  `regenerative_cost_savings_pct`, `practice_payback_months`,
+  `governance_decision_latency_days`) for implementation in a separate focused
+  PR. `capital_provider_utility_score` is deferred pending exact normalization
+  metadata; no score formula or input is invented.
+- **`capital_efficiency_usd_per_output`:** add new `MetricUnit::Ratio`
+  matching legacy unit `ratio`; scale 4, half-even rounding; u64
+  `gross_output_value_cents` / `capital_deployed_cents`; reject zero capital
+  and overflow.
+- **`capital_leverage_ratio`:** `ratio` scale 4 half-even; u64
+  `gross_output_value_cents`, `public_goods_value_cents` and
+  `capital_deployed_cents`; compute `(gross + public_goods) / capital`;
+  reject zero capital, above-u64 sum overflow and output overflow.
+- **`regenerative_cost_savings_pct`:** existing `percent` unit, scale 2
+  half-even; u64 `baseline_cost_cents` and `observed_cost_cents`; compute
+  `(baseline - observed) / baseline * 100`; reject zero baseline, result
+  outside `-100..100` inclusive and overflow.
+- **`practice_payback_months`:** existing `months` unit, scale 4 half-even;
+  u64 `implementation_cost_cents` / `monthly_savings_or_incremental_value_cents`
+  where the denominator is a single caller-supplied aggregate; reject zero
+  denominator and overflow.
+- **`governance_decision_latency_days`:** existing `days` unit, scale 4
+  half-even; averaged latency from u64 `decision_count` and
+  `total_elapsed_seconds` (`total_elapsed_seconds * 10000 / (decision_count *
+  86400)`); reject zero count and overflow.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; seed status/assumption/limitation/source-assembly
+  facts remain source-assembly responsibilities; existing metric replay/conflict,
+  independent human verification, self-verification denial, consent/public-summary
+  publication, paging, cross-tenant isolation and retention gates apply
+  unchanged. No legacy code, data or reports are deleted and the Metrics domain
+  is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred.
