@@ -1,10 +1,11 @@
 use crate::error::MetricError;
 use crate::model::{
-    BioBatchYieldInput, ComputationRun, FirstTimeThroughYieldInput, FormulaId, FormulaSpec,
-    FormulaVersion, GovernedLeadTimeInput, LossRateInput, MetricInput, MetricInputPayload,
-    MetricUnit, MetricValue, ReworkRateInput, SustainabilityRunwayMonthsInput, COUNT_SCALE,
-    LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR, MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE,
-    PERCENT_SCALE_FACTOR, SECONDS_PER_DAY,
+    BioBatchYieldInput, ComputationRun, FirstTimeThroughYieldInput, ForecastAccuracyPctInput,
+    ForecastMaeInput, FormulaId, FormulaSpec, FormulaVersion, GovernedLeadTimeInput, LossRateInput,
+    MetricInput, MetricInputPayload, MetricUnit, MetricValue, ReworkRateInput,
+    SustainabilityRunwayMonthsInput, COUNT_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
+    MAE_SCALE, MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR,
+    SECONDS_PER_DAY,
 };
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
@@ -152,6 +153,24 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: PERCENT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "forecast_mae",
+        version: 1,
+        formula: FormulaId::ForecastMae,
+        display_name: "Forecast Mean Absolute Error",
+        unit: MetricUnit::UnitOfMetric,
+        scale: MAE_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "forecast_accuracy_pct",
+        version: 1,
+        formula: FormulaId::ForecastAccuracyPct,
+        display_name: "Forecast Accuracy %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -234,6 +253,8 @@ pub fn compute(
             rate.mitigated_material_risks,
             rate.material_risks,
         )?),
+        MetricInputPayload::ForecastMae(input) => Some(compute_forecast_mae(input)?),
+        MetricInputPayload::ForecastAccuracy(input) => Some(compute_forecast_accuracy(input)?),
     };
 
     let metric_value = MetricValue {
@@ -376,6 +397,32 @@ fn compute_sustainability_runway_months(
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_forecast_mae(input: &ForecastMaeInput) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.absolute_error_total_scaled),
+        u128::from(input.sample_count),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_forecast_accuracy(input: &ForecastAccuracyPctInput) -> Result<i64, MetricError> {
+    let max_total = u128::from(input.sample_count)
+        .checked_mul(1_000_000)
+        .ok_or(MetricError::Overflow)?;
+    let numerator = max_total
+        .checked_sub(u128::from(input.percentage_error_total_scaled))
+        .ok_or_else(|| {
+            MetricError::InvalidInput(
+                "forecast accuracy average percentage error cannot exceed 100 percent".to_owned(),
+            )
+        })?;
+    let denominator = u128::from(input.sample_count)
+        .checked_mul(100)
+        .ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(numerator, denominator)?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -423,7 +470,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 16);
+        assert_eq!(FORMULA_SPECS.len(), 18);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -441,6 +488,8 @@ mod tests {
         assert!(formula_spec("sustainability_runway_months", 1).is_some());
         assert!(formula_spec("risk_mitigation_coverage_pct", 1).is_some());
         assert!(formula_spec("scaling_readiness_score", 1).is_none());
+        assert!(formula_spec("forecast_mae", 1).is_some());
+        assert!(formula_spec("forecast_accuracy_pct", 1).is_some());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
     }
@@ -1093,6 +1142,114 @@ mod tests {
                 ratio_input("grant_dependency_pct", 1, 1),
                 0
             ),
+            Err(MetricError::FormulaMismatch { .. })
+        ));
+    }
+
+    #[test]
+    fn model_validation_metrics_validate_bounds_denominators_and_rounding() {
+        use crate::model::{ForecastAccuracyPctInput, ForecastMaeInput};
+        let make = |payload| MetricInput {
+            payload,
+            source_records: Vec::new(),
+        };
+        let mae = |absolute_error_total_scaled, sample_count| {
+            make(MetricInputPayload::ForecastMae(ForecastMaeInput {
+                absolute_error_total_scaled,
+                sample_count,
+            }))
+        };
+        let accuracy = |percentage_error_total_scaled, sample_count| {
+            make(MetricInputPayload::ForecastAccuracy(
+                ForecastAccuracyPctInput {
+                    percentage_error_total_scaled,
+                    sample_count,
+                },
+            ))
+        };
+        let mae_run = compute("forecast_mae", 1, mae(1_200_000, 10), 0).unwrap();
+        assert_eq!(mae_run.value.value, Some(120_000));
+        assert_eq!(mae_run.value.unit, MetricUnit::UnitOfMetric);
+        assert_eq!(mae_run.value.scale, 4);
+        assert_eq!(
+            compute("forecast_mae", 1, mae(10_000, 32), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(312)
+        );
+        assert_eq!(
+            compute("forecast_mae", 1, mae(30_000, 32), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(938)
+        );
+        assert_eq!(
+            compute("forecast_mae", 1, mae(10_000, 3), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(3_333)
+        );
+        assert!(matches!(
+            compute("forecast_mae", 1, mae(0, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("forecast_mae", 1, mae(u64::MAX, 1), 0),
+            Err(MetricError::Overflow)
+        ));
+        let accuracy_run = compute("forecast_accuracy_pct", 1, accuracy(111_100, 1), 0).unwrap();
+        assert_eq!(accuracy_run.value.value, Some(8_889));
+        assert_eq!(accuracy_run.value.unit, MetricUnit::Percent);
+        assert_eq!(accuracy_run.value.scale, 2);
+        assert_eq!(
+            compute("forecast_accuracy_pct", 1, accuracy(0, 1), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(10_000)
+        );
+        // 90.625% -> 90.62 (half-even down) and 96.875% -> 96.88 (half-even up).
+        assert_eq!(
+            compute("forecast_accuracy_pct", 1, accuracy(93_750, 1), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(9_062)
+        );
+        assert_eq!(
+            compute("forecast_accuracy_pct", 1, accuracy(31_250, 1), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(9_688)
+        );
+        assert_eq!(
+            compute("forecast_accuracy_pct", 1, accuracy(33_333, 1), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(9_667)
+        );
+        assert_eq!(
+            compute("forecast_accuracy_pct", 1, accuracy(1_000_000, 1), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert!(matches!(
+            compute("forecast_accuracy_pct", 1, accuracy(0, 0), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("forecast_accuracy_pct", 1, accuracy(1_000_001, 1), 0),
+            Err(MetricError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            compute("forecast_accuracy_pct", 1, mae(1, 1), 0),
             Err(MetricError::FormulaMismatch { .. })
         ));
     }

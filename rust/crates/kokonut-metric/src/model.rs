@@ -14,6 +14,7 @@ pub const LEAD_TIME_SCALE: u8 = 4;
 pub const LEAD_TIME_SCALE_FACTOR: u128 = 10_000;
 pub const MONTHS_SCALE: u8 = 4;
 pub const MONTHS_SCALE_FACTOR: u128 = 10_000;
+pub const MAE_SCALE: u8 = 4;
 pub const SECONDS_PER_DAY: u64 = 86_400;
 pub const MAX_SOURCE_RECORDS: usize = 100;
 pub const MAX_SOURCE_KIND_BYTES: usize = 64;
@@ -30,6 +31,8 @@ pub enum MetricUnit {
     Count,
     /// Elapsed months; repository legacy unit `months`.
     Months,
+    /// Generic metric-of-measure unit; repository legacy unit `unit_of_metric`.
+    UnitOfMetric,
 }
 
 impl MetricUnit {
@@ -40,6 +43,7 @@ impl MetricUnit {
             Self::Days => "days",
             Self::Count => "count",
             Self::Months => "months",
+            Self::UnitOfMetric => "unit_of_metric",
         }
     }
 }
@@ -89,6 +93,12 @@ pub enum FormulaId {
     /// Repository `risk_mitigation_coverage_pct`, v1:
     /// `mitigated_material_risks / material_risks * 100`.
     RiskMitigationCoveragePct,
+    /// Repository `forecast_mae`, v1:
+    /// `avg(absolute_error)` from verified/published prediction accuracy records.
+    ForecastMae,
+    /// Repository `forecast_accuracy_pct`, v1:
+    /// `100 - avg(percentage_error)` for verified/published yield records.
+    ForecastAccuracyPct,
 }
 
 impl FormulaId {
@@ -110,6 +120,8 @@ impl FormulaId {
             Self::PublicGoodsAllocationPct => "public_goods_allocation_pct",
             Self::SustainabilityRunwayMonths => "sustainability_runway_months",
             Self::RiskMitigationCoveragePct => "risk_mitigation_coverage_pct",
+            Self::ForecastMae => "forecast_mae",
+            Self::ForecastAccuracyPct => "forecast_accuracy_pct",
         }
     }
 }
@@ -293,6 +305,20 @@ pub struct RiskMitigationCoveragePctInput {
     pub material_risks: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ForecastMaeInput {
+    /// Sum of stored absolute errors in exact 10^-4 metric units.
+    pub absolute_error_total_scaled: u64,
+    pub sample_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ForecastAccuracyPctInput {
+    /// Sum of stored percentage errors in exact 10^-4 percent units.
+    pub percentage_error_total_scaled: u64,
+    pub sample_count: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -311,6 +337,8 @@ pub enum MetricInputPayload {
     PublicGoodsAllocation(PublicGoodsAllocationPctInput),
     SustainabilityRunway(SustainabilityRunwayMonthsInput),
     RiskMitigationCoverage(RiskMitigationCoveragePctInput),
+    ForecastMae(ForecastMaeInput),
+    ForecastAccuracy(ForecastAccuracyPctInput),
 }
 
 impl MetricInputPayload {
@@ -332,6 +360,8 @@ impl MetricInputPayload {
             Self::PublicGoodsAllocation(_) => FormulaId::PublicGoodsAllocationPct,
             Self::SustainabilityRunway(_) => FormulaId::SustainabilityRunwayMonths,
             Self::RiskMitigationCoverage(_) => FormulaId::RiskMitigationCoveragePct,
+            Self::ForecastMae(_) => FormulaId::ForecastMae,
+            Self::ForecastAccuracy(_) => FormulaId::ForecastAccuracyPct,
         }
     }
 }
@@ -486,6 +516,29 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::ForecastMae(input) => {
+                if input.sample_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "forecast MAE sample count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ForecastAccuracy(input) => {
+                if input.sample_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "forecast accuracy sample count must be positive".to_owned(),
+                    ));
+                }
+                let max_total = u128::from(input.sample_count)
+                    .checked_mul(1_000_000)
+                    .ok_or(MetricError::Overflow)?;
+                if u128::from(input.percentage_error_total_scaled) > max_total {
+                    return Err(MetricError::InvalidInput(
+                        "forecast accuracy average percentage error cannot exceed 100 percent"
+                            .to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -637,6 +690,26 @@ impl MetricInput {
                 input.insert(
                     "material_risks",
                     Value::String(value.material_risks.to_string()),
+                );
+            }
+            MetricInputPayload::ForecastMae(value) => {
+                input.insert(
+                    "absolute_error_total_scaled",
+                    Value::String(value.absolute_error_total_scaled.to_string()),
+                );
+                input.insert(
+                    "sample_count",
+                    Value::String(value.sample_count.to_string()),
+                );
+            }
+            MetricInputPayload::ForecastAccuracy(value) => {
+                input.insert(
+                    "percentage_error_total_scaled",
+                    Value::String(value.percentage_error_total_scaled.to_string()),
+                );
+                input.insert(
+                    "sample_count",
+                    Value::String(value.sample_count.to_string()),
                 );
             }
         }

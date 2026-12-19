@@ -58,6 +58,14 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "runway_half_even_down",
         "runway_half_even_up",
         "runway_repeating",
+        "forecast_mae_basic",
+        "forecast_mae_half_even_down",
+        "forecast_mae_half_even_up",
+        "forecast_accuracy_basic",
+        "forecast_accuracy_multi_sample",
+        "forecast_accuracy_half_even_down",
+        "forecast_accuracy_half_even_up",
+        "forecast_accuracy_repeating",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

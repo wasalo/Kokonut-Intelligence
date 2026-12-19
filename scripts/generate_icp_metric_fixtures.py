@@ -79,6 +79,21 @@ def scaled_ratio(numerator: int, denominator: int) -> int:
     return int(value)
 
 
+def scaled_mae(total_scaled: int, sample_count: int) -> int:
+    value = (Decimal(total_scaled) / Decimal(sample_count)).quantize(
+        Decimal("1"), rounding=ROUND_HALF_EVEN
+    )
+    return int(value)
+
+
+def scaled_accuracy_pct(total_scaled: int, sample_count: int) -> int:
+    value = (
+        Decimal(100)
+        - Decimal(total_scaled) / (Decimal(sample_count) * SCALE_FACTOR)
+    ) * Decimal(100)
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+
+
 def scaled_lead_time(total_elapsed_seconds: int, published_count: int) -> int:
     value = (
         Decimal(total_elapsed_seconds)
@@ -365,7 +380,7 @@ def build_fixtures() -> dict[str, Any]:
             "the existing Python calculators, never from the Rust kernel"
         ),
         "scale": 2,
-        "scales": {"percent": 2, "days": 4, "count": 0, "months": 4},
+        "scales": {"percent": 2, "days": 4, "count": 0, "months": 4, "unit_of_metric": 4},
         "rounding": "half-even",
         "cases": [
             loss_case("loss_basic", [(1_000, 100), (500, 0)], ["harvest-1", "harvest-2"]),
@@ -709,6 +724,102 @@ def build_fixtures() -> dict[str, Any]:
                 "months",
                 scaled_ratio(1, 3),
                 "financial_sustainability_plan",
+                [],
+            ),
+            metric_case(
+                "forecast_mae_basic",
+                "forecast_mae",
+                "ForecastMae",
+                {"absolute_error_total_scaled": 1_200_000, "sample_count": 10},
+                {"absolute_error_total_scaled": 1_200_000, "sample_count": 10},
+                4,
+                "unit_of_metric",
+                scaled_mae(1_200_000, 10),
+                "prediction_accuracy_record",
+                ["prediction-1"],
+            ),
+            metric_case(
+                "forecast_mae_half_even_down",
+                "forecast_mae",
+                "ForecastMae",
+                {"absolute_error_total_scaled": 10_000, "sample_count": 32},
+                {"absolute_error_total_scaled": 10_000, "sample_count": 32},
+                4,
+                "unit_of_metric",
+                scaled_mae(10_000, 32),
+                "prediction_accuracy_record",
+                [],
+            ),
+            metric_case(
+                "forecast_mae_half_even_up",
+                "forecast_mae",
+                "ForecastMae",
+                {"absolute_error_total_scaled": 30_000, "sample_count": 32},
+                {"absolute_error_total_scaled": 30_000, "sample_count": 32},
+                4,
+                "unit_of_metric",
+                scaled_mae(30_000, 32),
+                "prediction_accuracy_record",
+                [],
+            ),
+            metric_case(
+                "forecast_accuracy_basic",
+                "forecast_accuracy_pct",
+                "ForecastAccuracy",
+                {"percentage_error_total_scaled": 111_100, "sample_count": 1},
+                {"percentage_error_total_scaled": 111_100, "sample_count": 1},
+                2,
+                "percent",
+                scaled_accuracy_pct(111_100, 1),
+                "prediction_accuracy_record",
+                ["prediction-1"],
+            ),
+            metric_case(
+                "forecast_accuracy_multi_sample",
+                "forecast_accuracy_pct",
+                "ForecastAccuracy",
+                {"percentage_error_total_scaled": 222_200, "sample_count": 2},
+                {"percentage_error_total_scaled": 222_200, "sample_count": 2},
+                2,
+                "percent",
+                scaled_accuracy_pct(222_200, 2),
+                "prediction_accuracy_record",
+                [],
+            ),
+            metric_case(
+                "forecast_accuracy_half_even_down",
+                "forecast_accuracy_pct",
+                "ForecastAccuracy",
+                {"percentage_error_total_scaled": 93_750, "sample_count": 1},
+                {"percentage_error_total_scaled": 93_750, "sample_count": 1},
+                2,
+                "percent",
+                scaled_accuracy_pct(93_750, 1),
+                "prediction_accuracy_record",
+                [],
+            ),
+            metric_case(
+                "forecast_accuracy_half_even_up",
+                "forecast_accuracy_pct",
+                "ForecastAccuracy",
+                {"percentage_error_total_scaled": 31_250, "sample_count": 1},
+                {"percentage_error_total_scaled": 31_250, "sample_count": 1},
+                2,
+                "percent",
+                scaled_accuracy_pct(31_250, 1),
+                "prediction_accuracy_record",
+                [],
+            ),
+            metric_case(
+                "forecast_accuracy_repeating",
+                "forecast_accuracy_pct",
+                "ForecastAccuracy",
+                {"percentage_error_total_scaled": 33_333, "sample_count": 1},
+                {"percentage_error_total_scaled": 33_333, "sample_count": 1},
+                2,
+                "percent",
+                scaled_accuracy_pct(33_333, 1),
+                "prediction_accuracy_record",
                 [],
             ),
         ],

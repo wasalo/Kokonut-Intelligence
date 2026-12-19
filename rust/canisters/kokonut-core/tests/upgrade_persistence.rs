@@ -16101,3 +16101,243 @@ fn financial_resilience_metrics_match_confirmed_metadata_and_public_gates() {
         5
     );
 }
+
+#[test]
+fn model_validation_metrics_match_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"model-validation-owner",
+        "Kokonut Adelphi",
+        "model-validation",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"model-validation-reviewer",
+        &format!("model-validation-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"model-validation-controller");
+    let definitions = vec![
+        MetricDefinition {
+            metric_key: "forecast_mae".to_owned(),
+            version: 1,
+            formula: FormulaId::ForecastMae,
+            display_name: "Forecast Mean Absolute Error".to_owned(),
+            unit: MetricUnit::UnitOfMetric,
+            scale: 4,
+            active: true,
+        },
+        MetricDefinition {
+            metric_key: "forecast_accuracy_pct".to_owned(),
+            version: 1,
+            formula: FormulaId::ForecastAccuracyPct,
+            display_name: "Forecast Accuracy %".to_owned(),
+            unit: MetricUnit::Percent,
+            scale: 2,
+            active: true,
+        },
+    ];
+    for definition in definitions {
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+    }
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+
+    let mae_request = request(
+        "forecast_mae",
+        MetricInputPayload::ForecastMae(kokonut_core::ForecastMaeInput {
+            absolute_error_total_scaled: 1_200_000,
+            sample_count: 10,
+        }),
+        "prediction_accuracy_record",
+        "prediction-1",
+    );
+    let mae_key = format!("forecast-mae-{}", organization.id);
+    let mae_value = compute_metric(&pic, canister, owner, mae_request.clone(), &mae_key).unwrap();
+    assert_eq!(mae_value.value, Some(120_000));
+    assert_eq!(mae_value.unit, MetricUnit::UnitOfMetric);
+    assert_eq!(mae_value.scale, 4);
+    assert_eq!(mae_value.status, MetricValueStatus::Draft);
+    assert_eq!(mae_value.input_digest.len(), 64);
+    assert_eq!(
+        compute_metric(&pic, canister, owner, mae_request.clone(), &mae_key).unwrap(),
+        mae_value
+    );
+    let mut changed_mae = mae_request;
+    changed_mae.input.source_records[0].id = "prediction-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed_mae, &mae_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+
+    let accuracy_request = request(
+        "forecast_accuracy_pct",
+        MetricInputPayload::ForecastAccuracy(kokonut_core::ForecastAccuracyPctInput {
+            percentage_error_total_scaled: 111_100,
+            sample_count: 1,
+        }),
+        "prediction_accuracy_record",
+        "prediction-1",
+    );
+    let accuracy_value = compute_metric(
+        &pic,
+        canister,
+        owner,
+        accuracy_request,
+        &format!("forecast-accuracy-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(accuracy_value.value, Some(8_889));
+    assert_eq!(accuracy_value.unit, MetricUnit::Percent);
+    assert_eq!(accuracy_value.scale, 2);
+    assert!(public_metric_value(&pic, canister, &organization.id, &accuracy_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &accuracy_value.id,
+            "self",
+            &format!("model-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let accuracy_value = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &accuracy_value.id,
+        "independently checked against prediction accuracy records",
+        &format!("model-verify-accuracy-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(accuracy_value.status, MetricValueStatus::Verified);
+    let public_accuracy =
+        public_metric_value(&pic, canister, &organization.id, &accuracy_value.id).unwrap();
+    assert_eq!(public_accuracy.value, Some(8_889));
+    assert_eq!(public_accuracy.unit, MetricUnit::Percent);
+    assert_eq!(public_accuracy.scale, 2);
+
+    let mae_verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &mae_value.id,
+        "independently checked against model validation records",
+        &format!("model-verify-mae-{}", organization.id),
+    )
+    .unwrap();
+    let public_mae =
+        public_metric_value(&pic, canister, &organization.id, &mae_verified.id).unwrap();
+    assert_eq!(public_mae.value, Some(120_000));
+    assert_eq!(public_mae.unit, MetricUnit::UnitOfMetric);
+    assert_eq!(public_mae.scale, 4);
+
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "forecast_mae",
+                MetricInputPayload::ForecastMae(kokonut_core::ForecastMaeInput {
+                    absolute_error_total_scaled: 0,
+                    sample_count: 0,
+                }),
+                "prediction_accuracy_record",
+                "zero",
+            ),
+            &format!("model-zero-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("forecast MAE sample count must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "forecast_accuracy_pct",
+                MetricInputPayload::ForecastAccuracy(kokonut_core::ForecastAccuracyPctInput {
+                    percentage_error_total_scaled: 0,
+                    sample_count: 0,
+                }),
+                "prediction_accuracy_record",
+                "zero",
+            ),
+            &format!("model-accuracy-zero-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("forecast accuracy sample count must be positive".to_owned())
+    );
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(
+                "forecast_accuracy_pct",
+                MetricInputPayload::ForecastAccuracy(kokonut_core::ForecastAccuracyPctInput {
+                    percentage_error_total_scaled: 1_000_001,
+                    sample_count: 1,
+                }),
+                "prediction_accuracy_record",
+                "over",
+            ),
+            &format!("model-accuracy-over-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "forecast accuracy average percentage error cannot exceed 100 percent".to_owned()
+        )
+    );
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &mae_verified.id).unwrap(),
+        mae_verified
+    );
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &accuracy_value.id).unwrap(),
+        accuracy_value
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        2
+    );
+}

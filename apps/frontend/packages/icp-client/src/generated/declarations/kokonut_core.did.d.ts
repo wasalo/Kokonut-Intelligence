@@ -721,12 +721,22 @@ export interface FirstTimeThroughYieldInput {
   'published' : bigint,
   'published_without_rejection' : bigint,
 }
-export type FormulaId = { 'ReinvestmentRatePct' : null } |
+export interface ForecastAccuracyPctInput {
+  'sample_count' : bigint,
+  'percentage_error_total_scaled' : bigint,
+}
+export interface ForecastMaeInput {
+  'sample_count' : bigint,
+  'absolute_error_total_scaled' : bigint,
+}
+export type FormulaId = { 'ForecastAccuracyPct' : null } |
+  { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
   { 'LossRatePct' : null } |
   { 'BioInputProvenanceRatePct' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'BioQualityTestPassRatePct' : null } |
+  { 'ForecastMae' : null } |
   { 'GrantDependencyPct' : null } |
   { 'SustainabilityRunwayMonths' : null } |
   { 'ReworkRatePct' : null } |
@@ -1238,17 +1248,20 @@ export type MetricInputPayload = {
   { 'BioLacInputShare' : BioLacInputShareInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
   { 'BioDistributionRecipientCount' : BioDistributionRecipientCountInput } |
+  { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
   { 'LossRate' : LossRateInput } |
   { 'BioBatchYield' : BioBatchYieldInput } |
   { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
+  { 'ForecastMae' : ForecastMaeInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput };
-export type MetricUnit = { 'Days' : null } |
+export type MetricUnit = { 'UnitOfMetric' : null } |
+  { 'Days' : null } |
   { 'Percent' : null } |
   { 'TonnesPerHectare' : null } |
   { 'Count' : null } |

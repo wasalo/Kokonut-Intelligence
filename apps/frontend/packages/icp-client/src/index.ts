@@ -314,6 +314,8 @@ export {
   type BioQualityTestPassRateInput,
   type BioRecipeReuseCountInput,
   type FirstTimeThroughYieldInput,
+  type ForecastAccuracyPctInput,
+  type ForecastMaeInput,
   type FormulaId,
   type GovernedLeadTimeInput,
   type GrantDependencyPctInput,

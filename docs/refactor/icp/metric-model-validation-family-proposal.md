@@ -1,11 +1,11 @@
 # Model validation metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (19 Dec 2026);
-**both formulas selected and metadata confirmed, no formula is implemented
-yet, and the Metrics domain remains evidence-collection / owner decision
-pending.** This document records source facts, owner questions and confirmed
-decisions for the next focused OD-03 family after the implemented flow,
-bio-factory and financial-resilience families.
+**Status:** owner-selected and implemented (19 Dec 2026); **both formulas
+selected, metadata confirmed and implemented in `kokonut-metric`, and the
+Metrics domain remains evidence-collection / owner decision pending.** This
+document records source facts, owner questions, confirmed decisions and
+implementation evidence for the focused OD-03 family after the implemented
+flow, bio-factory and financial-resilience families.
 
 Source references: `schemas/seeds/049_model_validation.sql`,
 `schemas/postgres/049_model_validation.sql`,
@@ -136,6 +136,48 @@ Seed-record facts:
   existing metric replay/conflict, independent human verification,
   consent/public-summary, paging, cross-tenant isolation, publication and
   retention gates apply unchanged. No other metric metadata is inferred.
+
+## Formula implementation (19 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::UnitOfMetric` matching
+  the legacy `unit_of_metric` unit and two v1 `FormulaId`/`FORMULA_SPECS`
+  entries: `ForecastMae` (`forecast_mae`, unit_of_metric scale 4 half-even) and
+  `ForecastAccuracyPct` (`forecast_accuracy_pct`, percent scale 2 half-even).
+- `MetricInputPayload` adds `ForecastMae(ForecastMaeInput {
+  absolute_error_total_scaled, sample_count })` and
+  `ForecastAccuracy(ForecastAccuracyPctInput { percentage_error_total_scaled,
+  sample_count })`; canonical JSON input keys and SHA-256 input digests,
+  zero-sample/above-100%-average-error/overflow rejection and bounds reuse
+  shared metric helpers. No new public service method is added (218 core
+  methods unchanged).
+- Candid (`kokonut_core.did`, `kokonut_core.meta.did`), generated TypeScript
+  bindings and `icp-client` type exports are synced.
+- Python-reference differential fixture grows to 57 cases (8 model-validation
+  cases covering basic, multi-sample, half-even down/up, repeating and
+  unit/scale cases); `cargo test --locked -p kokonut-metric` passes 18 unit + 1
+  differential test and `python3 -m pytest tests/test_icp_metric_fixtures.py -q`
+  passes.
+- Core PocketIC test
+  `model_validation_metrics_match_confirmed_metadata_and_public_gates` covers
+  both formulas, unit_of_metric and percent units/scales, replay/conflict,
+  zero-sample and above-100% rejection, self-verification denial, independent
+  human verification, public verified+consent+summary gate and upgrade
+  persistence (`list_metric_values` returns two values).
+- Budget: manifest-equivalent `kokonut_core` Wasm is **3650.6 KiB**
+  (3,738,247 bytes; **445.4 KiB** headroom under the unchanged 4096 KiB budget),
+  SHA-256
+  `676ee2021e4d963436602027dde773561a201ead91e8a3ed92970a5dc4bac65a`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p kokonut_core
+  --tests -- -D warnings`, `cargo test --locked -p kokonut-metric` (18 unit + 1
+  differential), `python3 -m pytest tests/test_icp_metric_fixtures.py
+  tests/test_icp_contract.py tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q`, frontend `npm run typecheck`
+  and `npm test` (247 passed), `git diff --check`,
+  `scripts/check-tracked-secrets.sh`, and full `./scripts/ci-icp-pocket-ic.sh`
+  exit 0 with all eight manifest/contract artifacts valid, **218 core service
+  methods**, and the full Rust/PocketIC suite including
+  `model_validation_metrics_match_confirmed_metadata_and_public_gates` and
+  **146 upgrade tests passed (3 ignored)**.
 
 ## Non-claims
 
