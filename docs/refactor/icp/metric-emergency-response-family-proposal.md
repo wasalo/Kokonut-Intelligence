@@ -1,10 +1,10 @@
 # Emergency response metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family; family order and scope are not assumed.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**all two formulas selected and metadata confirmed, no formula is implemented
+yet, and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions and confirmed
+decisions for this focused OD-03 family.
 
 Source references: `schemas/seeds/056_emergency_response.sql`,
 `schemas/postgres/056_emergency_response.sql`,
@@ -137,10 +137,27 @@ Seed-record facts:
    No schema, bindings, storage layout, report or legacy deletion is proposed
    here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected `emergency_response_time_days` for
+  implementation in a separate focused PR; no key is deferred.
+- **`emergency_response_time_days`:** existing `days` unit, scale 4 half-even;
+  u64 `total_response_days` / `resolved_incident_count`; reject zero count and
+  overflow; source assembly uses only `status = resolved` incidents with both
+  detection and recovery dates and whole-day date differences.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; seed inclusion/exclusion/status/period/evidence
+  rules remain source-assembly responsibilities; existing metric
+  replay/conflict, independent human verification, self-verification denial,
+  consent/public-summary publication, paging, cross-tenant isolation and
+  retention gates apply unchanged. No legacy deletion and the Metrics domain
+  is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred.

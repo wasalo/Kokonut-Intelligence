@@ -1,10 +1,10 @@
 # Grant network metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family; family order and scope are not assumed.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**all two formulas selected and metadata confirmed, no formula is implemented
+yet, and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions and confirmed
+decisions for this focused OD-03 family.
 
 Source references: `schemas/seeds/054_grant_network.sql`,
 `schemas/postgres/054_grant_network.sql`,
@@ -155,10 +155,30 @@ Seed-record facts across the two definitions:
    should start with caller-supplied aggregate counts/distinct values only. No
    schema, bindings, storage layout, report or legacy deletion is proposed here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected both seeded keys (`grant_funding_rate` and
+  `network_species_diversity`) for implementation in a separate focused PR; no
+  key is deferred.
+- **`grant_funding_rate`:** existing `percent` unit, scale 2 half-even; u64
+  `funded_application_count` / `total_application_count` * 100; reject zero
+  total, funded greater than total, and overflow; result `0..100`; only
+  `funded` applications enter the numerator as a source-assembly responsibility.
+- **`network_species_diversity`:** existing `count` unit, scale 0 pass-through
+  of u64 `distinct_species_count`; reject output overflow.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; seed inclusion/exclusion/published/period/evidence
+  rules remain source-assembly responsibilities; existing metric
+  replay/conflict, independent human verification, self-verification denial,
+  consent/public-summary publication, paging, cross-tenant isolation and
+  retention gates apply unchanged. No legacy deletion and the Metrics domain
+  is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred.

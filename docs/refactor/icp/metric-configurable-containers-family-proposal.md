@@ -1,10 +1,10 @@
 # Configurable containers metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family; family order and scope are not assumed.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**all two formulas selected and metadata confirmed, no formula is implemented
+yet, and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions and confirmed
+decisions for this focused OD-03 family.
 
 Source references: `schemas/seeds/053_configurable_containers.sql`,
 `schemas/postgres/053_configurable_containers.sql`,
@@ -145,10 +145,35 @@ Seed-record facts across the two definitions:
    should start with caller-supplied aggregate counts/progress only. No schema,
    bindings, storage layout, report or legacy deletion is proposed here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected both seeded keys (`objective_completion_pct`
+  and `needs_resolution_rate`) for implementation in a separate focused PR; no
+  key is deferred.
+- **`objective_completion_pct`:** existing `percent` unit, scale 2 half-even;
+  u64 `progress_pct_total_hundredths` and `objective_count` caller-supplied
+  aggregate inputs; average stored/generated progress values where each
+  objective progress is `0..100` in exact hundredths; reject zero objective
+  count, total progress above `objective_count * 10000`, and overflow;
+  result `0..100`; source assembly uses approved/in-progress objectives with
+  progress data and excludes objectives without target values.
+- **`needs_resolution_rate`:** existing `percent` unit, scale 2 half-even; u64
+  `resolved_need_count` and `total_need_count`; compute
+  `resolved_need_count / total_need_count * 100`; reject zero total, resolved
+  greater than total, and overflow; result `0..100`.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; seed inclusion/exclusion/status/period/evidence
+  rules remain source-assembly responsibilities; existing metric
+  replay/conflict, independent human verification, self-verification denial,
+  consent/public-summary publication, paging, cross-tenant isolation and
+  retention gates apply unchanged. No legacy deletion and the Metrics domain
+  is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred.
