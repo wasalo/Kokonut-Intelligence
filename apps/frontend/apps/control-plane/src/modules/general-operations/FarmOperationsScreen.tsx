@@ -5,6 +5,7 @@ import type { Location, Membership, Organization } from "@kokonut/icp-client";
 import { useIcpSessionContext } from "../auth/IcpSessionProvider";
 import {
   CoreErrorFailure,
+  fromCandidOpt,
   listLocations,
   listOrganizations,
   newIdempotencyKey,
@@ -14,7 +15,12 @@ import {
   activityTypeLabel,
   closeFarmActivityException,
   createFarmActivity,
+  editFarmActivity,
+  emptyFarmActivityDetailsForm,
   FARM_ACTIVITY_TYPES,
+  farmActivityDetailsFormFromDetails,
+  farmActivityDetailsFromForm,
+  isDraftFarmActivity,
   listBatches,
   listFarmActivity,
   listFarmAudit,
@@ -32,6 +38,9 @@ import {
   type AuditEntry,
   type Batch,
   type FarmActivity,
+  type FarmActivityDetails,
+  type FarmActivityDetailsForm,
+  type FarmActivityEditFields,
   type FarmActivityType,
   type Harvest,
   type InventoryEvent,
@@ -72,6 +81,202 @@ function statusKey(value: object): string {
 }
 function evidenceList(values: string[]): string {
   return values.length === 0 ? "No evidence refs" : values.join(", ");
+}
+
+export function detailsSummary(details: FarmActivityDetails): string {
+  const parts: string[] = [];
+  if (details.labor_hours_hundredths.length > 0)
+    parts.push(
+      `Labor hours (hundredths): ${details.labor_hours_hundredths[0]}`,
+    );
+  if (details.labor_cost_hundredths.length > 0)
+    parts.push(
+      `Labor cost (hundredths): ${String(details.labor_cost_hundredths[0])}`,
+    );
+  if (details.materials_used.length > 0)
+    parts.push(`Materials: ${details.materials_used.join(", ")}`);
+  if (details.notes.length > 0) parts.push(`Notes: ${details.notes[0]}`);
+  if (details.duration_minutes.length > 0)
+    parts.push(`Duration (minutes): ${details.duration_minutes[0]}`);
+  if (details.activity_end_date.length > 0)
+    parts.push(`End date: ${details.activity_end_date[0]}`);
+  if (details.farm_id.length > 0)
+    parts.push(`Farm: ${details.farm_id[0]}`);
+  if (details.farm_task_id.length > 0)
+    parts.push(`Farm task: ${details.farm_task_id[0]}`);
+  if (details.plot_ids.length > 0)
+    parts.push(`Plot IDs: ${details.plot_ids.join(", ")}`);
+  if (details.responsible_staff_ids.length > 0)
+    parts.push(
+      `Responsible staff: ${details.responsible_staff_ids.join(", ")}`,
+    );
+  return parts.length === 0 ? "No details" : parts.join(" · ");
+}
+
+export function FarmActivityDetailsFields({
+  idPrefix,
+  values,
+  onChange,
+  disabled = false,
+}: {
+  idPrefix: string;
+  values: FarmActivityDetailsForm;
+  onChange: (values: FarmActivityDetailsForm) => void;
+  disabled?: boolean;
+}) {
+  function update(field: keyof FarmActivityDetailsForm, value: string) {
+    onChange({ ...values, [field]: value });
+  }
+  return (
+    <fieldset>
+      <legend>Farm activity details</legend>
+      <p>
+        Optional OD-06 details fields. Enter integer hundredths directly; no
+        unit or currency conversion is applied.
+      </p>
+      <label htmlFor={`${idPrefix}-labor-hours-hundredths`}>
+        Labor hours (hundredths)
+      </label>
+      <input
+        id={`${idPrefix}-labor-hours-hundredths`}
+        type="number"
+        min="0"
+        max="4294967295"
+        step="1"
+        value={values.laborHoursHundredths}
+        onChange={(event) =>
+          update("laborHoursHundredths", event.target.value)
+        }
+        disabled={disabled}
+      />
+      <small>
+        labor_hours_hundredths: optional non-negative integer hundredths (u32);
+        no unit conversion.
+      </small>
+      <label htmlFor={`${idPrefix}-labor-cost-hundredths`}>
+        Labor cost (hundredths)
+      </label>
+      <input
+        id={`${idPrefix}-labor-cost-hundredths`}
+        type="text"
+        inputMode="numeric"
+        value={values.laborCostHundredths}
+        onChange={(event) => update("laborCostHundredths", event.target.value)}
+        disabled={disabled}
+      />
+      <small>
+        labor_cost_hundredths: optional non-negative integer hundredths (u64);
+        no currency conversion.
+      </small>
+      <label htmlFor={`${idPrefix}-materials-used`}>
+        Materials used (comma separated)
+      </label>
+      <input
+        id={`${idPrefix}-materials-used`}
+        value={values.materialsUsed}
+        onChange={(event) => update("materialsUsed", event.target.value)}
+        disabled={disabled}
+      />
+      <small>
+        materials_used: up to 32 bounded text entries (4096 bytes each).
+      </small>
+      <label htmlFor={`${idPrefix}-notes`}>Notes</label>
+      <textarea
+        id={`${idPrefix}-notes`}
+        value={values.notes}
+        onChange={(event) => update("notes", event.target.value)}
+        disabled={disabled}
+      />
+      <small>notes: optional bounded text (4096 bytes).</small>
+      <label htmlFor={`${idPrefix}-duration-minutes`}>
+        Duration (minutes)
+      </label>
+      <input
+        id={`${idPrefix}-duration-minutes`}
+        type="number"
+        min="0"
+        max="4294967295"
+        step="1"
+        value={values.durationMinutes}
+        onChange={(event) => update("durationMinutes", event.target.value)}
+        disabled={disabled}
+      />
+      <small>
+        duration_minutes: optional non-negative whole minutes (u32).
+      </small>
+      <label htmlFor={`${idPrefix}-activity-end-date`}>
+        Activity end date
+      </label>
+      <input
+        id={`${idPrefix}-activity-end-date`}
+        type="date"
+        value={values.activityEndDate}
+        onChange={(event) => update("activityEndDate", event.target.value)}
+        disabled={disabled}
+      />
+      <small>
+        activity_end_date: optional YYYY-MM-DD on or after the activity date.
+      </small>
+      <label htmlFor={`${idPrefix}-farm-id`}>Farm ID</label>
+      <input
+        id={`${idPrefix}-farm-id`}
+        value={values.farmId}
+        onChange={(event) => update("farmId", event.target.value)}
+        disabled={disabled}
+      />
+      <small>
+        farm_id: optional core Farm reference in the activity location (max 120
+        bytes).
+      </small>
+      <label htmlFor={`${idPrefix}-farm-task-id`}>Farm task ID</label>
+      <input
+        id={`${idPrefix}-farm-task-id`}
+        value={values.farmTaskId}
+        onChange={(event) => update("farmTaskId", event.target.value)}
+        disabled={disabled}
+      />
+      <small>
+        farm_task_id: optional bounded ID reference (max 120 bytes).
+      </small>
+      <label htmlFor={`${idPrefix}-plot-ids`}>
+        Plot IDs (comma separated)
+      </label>
+      <input
+        id={`${idPrefix}-plot-ids`}
+        value={values.plotIds}
+        onChange={(event) => update("plotIds", event.target.value)}
+        disabled={disabled}
+      />
+      <small>
+        plot_ids: up to 32 bounded ID references validated against core Farm
+        records in the activity location (120 bytes each).
+      </small>
+      <label htmlFor={`${idPrefix}-responsible-staff-ids`}>
+        Responsible staff IDs (comma separated)
+      </label>
+      <input
+        id={`${idPrefix}-responsible-staff-ids`}
+        value={values.responsibleStaffIds}
+        onChange={(event) => update("responsibleStaffIds", event.target.value)}
+        disabled={disabled}
+      />
+      <small>
+        responsible_staff_ids: up to 32 bounded ID references (120 bytes each);
+        no local staff registry.
+      </small>
+    </fieldset>
+  );
+}
+
+interface FarmActivityDraftEdit {
+  activityKey: string;
+  plotId: string;
+  cropCycleId: string;
+  activityType: FarmActivityType;
+  activityDate: string;
+  description: string;
+  evidence: string;
+  details: FarmActivityDetailsForm;
 }
 
 export interface FarmOperationsScreenViewProps {
@@ -148,6 +353,7 @@ export function FarmOperationsScreenView({
                 <th>Location</th>
                 <th>Status</th>
                 <th>Evidence</th>
+                <th>Details</th>
                 <th>Provenance</th>
                 <th>Review</th>
               </tr>
@@ -161,6 +367,7 @@ export function FarmOperationsScreenView({
                   <td>{activity.location_id}</td>
                   <td>{statusKey(activity.status)}</td>
                   <td>{evidenceList(activity.evidence_refs)}</td>
+                  <td>{detailsSummary(activity.details)}</td>
                   <td>
                     {activity.source_record
                       ? `${activity.source_record}${activity.source_version ? ` v${activity.source_version}` : ""}`
@@ -467,6 +674,12 @@ export function FarmOperationsScreen() {
   const [activityDate, setActivityDate] = useState("");
   const [description, setDescription] = useState("");
   const [evidence, setEvidence] = useState("");
+  const [createDetails, setCreateDetails] = useState<FarmActivityDetailsForm>(
+    emptyFarmActivityDetailsForm,
+  );
+  const [draftEdit, setDraftEdit] = useState<FarmActivityDraftEdit | null>(
+    null,
+  );
   const [reviewReason, setReviewReason] = useState("");
   const selectedOrganization =
     organizations.find((organization) => organization.id === organizationId) ??
@@ -605,6 +818,14 @@ export function FarmOperationsScreen() {
       activityDate.trim() === ""
     )
       return;
+    let details: FarmActivityDetails;
+    try {
+      details = farmActivityDetailsFromForm(createDetails, activityDate);
+    } catch (caught: unknown) {
+      setError(errorMessage(caught));
+      setNotice("");
+      return;
+    }
     const ok = await run(
       () =>
         createFarmActivity(
@@ -617,6 +838,7 @@ export function FarmOperationsScreen() {
           description,
           evidence.split(","),
           newIdempotencyKey(),
+          details,
         ),
       "Farm activity created.",
     );
@@ -624,7 +846,84 @@ export function FarmOperationsScreen() {
       setActivityKey("");
       setDescription("");
       setEvidence("");
+      setCreateDetails(emptyFarmActivityDetailsForm());
     }
+  }
+  function startDraftEdit(activity: FarmActivity) {
+    if (!isDraftFarmActivity(activity)) return;
+    setDraftEdit({
+      activityKey: activity.activity_key,
+      plotId: fromCandidOpt(activity.plot_id) ?? "",
+      cropCycleId: fromCandidOpt(activity.crop_cycle_id) ?? "",
+      activityType: activity.activity_type,
+      activityDate: activity.activity_date,
+      description: fromCandidOpt(activity.description) ?? "",
+      evidence: activity.evidence_refs.join(", "),
+      details: farmActivityDetailsFormFromDetails(activity.details),
+    });
+    setError("");
+    setNotice("");
+  }
+  async function onEditDraft(event: FormEvent) {
+    event.preventDefault();
+    if (!actor || !canManage || organizationId === "" || draftEdit === null)
+      return;
+    const key = draftEdit.activityKey.trim();
+    const current = farmActivity.find(
+      (activity) => activity.activity_key === key,
+    );
+    if (!current || !isDraftFarmActivity(current)) {
+      setError("Only draft farm activity records can be edited.");
+      setNotice("");
+      return;
+    }
+    const reason = reviewReason.trim();
+    if (reason === "") {
+      setError("Enter a reason before saving draft edits.");
+      setNotice("");
+      return;
+    }
+    if (key === "" || draftEdit.activityDate.trim() === "") {
+      setError("Enter an activity key and date before saving draft edits.");
+      setNotice("");
+      return;
+    }
+    let details: FarmActivityDetails;
+    try {
+      details = farmActivityDetailsFromForm(
+        draftEdit.details,
+        draftEdit.activityDate.trim(),
+      );
+    } catch (caught: unknown) {
+      setError(errorMessage(caught));
+      setNotice("");
+      return;
+    }
+    const input: FarmActivityEditFields = {
+      plotId: draftEdit.plotId.trim() || null,
+      cropCycleId: draftEdit.cropCycleId.trim() || null,
+      activityType: draftEdit.activityType,
+      activityDate: draftEdit.activityDate.trim(),
+      description: draftEdit.description.trim() || null,
+      evidenceRefs: draftEdit.evidence
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean),
+    };
+    const ok = await run(
+      () =>
+        editFarmActivity(
+          actor,
+          organizationId,
+          key,
+          input,
+          details,
+          reason,
+          newIdempotencyKey(),
+        ),
+      "Farm activity draft updated.",
+    );
+    if (ok) setDraftEdit(null);
   }
   async function onTransition(
     event: { preventDefault(): void },
@@ -690,6 +989,15 @@ export function FarmOperationsScreen() {
         "Farm activity exception closed.",
       );
   }
+
+  const draftEditActivity =
+    draftEdit === null
+      ? null
+      : (farmActivity.find(
+          (activity) => activity.activity_key === draftEdit.activityKey,
+        ) ?? null);
+  const draftEditAvailable =
+    draftEditActivity !== null && isDraftFarmActivity(draftEditActivity);
 
   return (
     <>
@@ -775,6 +1083,12 @@ export function FarmOperationsScreen() {
               value={evidence}
               onChange={(event) => setEvidence(event.target.value)}
             />
+            <FarmActivityDetailsFields
+              idPrefix="farm-activity"
+              values={createDetails}
+              onChange={setCreateDetails}
+              disabled={busy}
+            />
             <button type="submit" disabled={busy || locationId === ""}>
               Create draft
             </button>
@@ -800,19 +1114,30 @@ export function FarmOperationsScreen() {
                   <strong>{activity.activity_key}</strong> —{" "}
                   {statusKey(activity.status)}
                   {canManage ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={(event) => {
-                        void onTransition(
-                          event,
-                          "submit",
-                          activity.activity_key,
-                        );
-                      }}
-                    >
-                      Submit
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy || !isDraftFarmActivity(activity)}
+                        onClick={() => {
+                          startDraftEdit(activity);
+                        }}
+                      >
+                        Edit draft
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={(event) => {
+                          void onTransition(
+                            event,
+                            "submit",
+                            activity.activity_key,
+                          );
+                        }}
+                      >
+                        Submit
+                      </button>
+                    </>
                   ) : null}
                   {canReview ? (
                     <>
@@ -887,6 +1212,117 @@ export function FarmOperationsScreen() {
               ))}
             </ul>
           )}
+        </section>
+      ) : null}
+
+      {canManage && draftEdit ? (
+        <section aria-labelledby="farm-activity-edit-heading">
+          <h3 id="farm-activity-edit-heading">Edit draft farm activity</h3>
+          <p>
+            <strong>{draftEdit.activityKey}</strong> — only Draft records can
+            be edited. Existing status and review workflow are preserved. Use
+            the Reason / evidence note field above; a reason is required.
+          </p>
+          {!draftEditAvailable ? (
+            <p role="status">
+              Only draft farm activity records can be edited. Reload or choose
+              another draft.
+            </p>
+          ) : null}
+          <form onSubmit={onEditDraft}>
+            <label htmlFor="farm-activity-edit-type">Activity type</label>
+            <select
+              id="farm-activity-edit-type"
+              value={variantKey(draftEdit.activityType)}
+              onChange={(event) =>
+                setDraftEdit({
+                  ...draftEdit,
+                  activityType: typeValue(event.target.value),
+                })
+              }
+              disabled={busy}
+            >
+              {FARM_ACTIVITY_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="farm-activity-edit-date">Activity date</label>
+            <input
+              id="farm-activity-edit-date"
+              type="date"
+              value={draftEdit.activityDate}
+              onChange={(event) =>
+                setDraftEdit({ ...draftEdit, activityDate: event.target.value })
+              }
+              disabled={busy}
+              required
+            />
+            <label htmlFor="farm-activity-edit-plot-id">
+              Plot ID (optional)
+            </label>
+            <input
+              id="farm-activity-edit-plot-id"
+              value={draftEdit.plotId}
+              onChange={(event) =>
+                setDraftEdit({ ...draftEdit, plotId: event.target.value })
+              }
+              disabled={busy}
+            />
+            <label htmlFor="farm-activity-edit-crop-cycle-id">
+              Crop cycle ID (optional)
+            </label>
+            <input
+              id="farm-activity-edit-crop-cycle-id"
+              value={draftEdit.cropCycleId}
+              onChange={(event) =>
+                setDraftEdit({ ...draftEdit, cropCycleId: event.target.value })
+              }
+              disabled={busy}
+            />
+            <label htmlFor="farm-activity-edit-description">
+              Description
+            </label>
+            <textarea
+              id="farm-activity-edit-description"
+              value={draftEdit.description}
+              onChange={(event) =>
+                setDraftEdit({
+                  ...draftEdit,
+                  description: event.target.value,
+                })
+              }
+              disabled={busy}
+            />
+            <label htmlFor="farm-activity-edit-evidence">
+              Evidence refs (comma separated)
+            </label>
+            <input
+              id="farm-activity-edit-evidence"
+              value={draftEdit.evidence}
+              onChange={(event) =>
+                setDraftEdit({ ...draftEdit, evidence: event.target.value })
+              }
+              disabled={busy}
+            />
+            <FarmActivityDetailsFields
+              idPrefix="farm-activity-edit"
+              values={draftEdit.details}
+              onChange={(details) => setDraftEdit({ ...draftEdit, details })}
+              disabled={busy}
+            />
+            <button type="submit" disabled={busy || !draftEditAvailable}>
+              Save draft edit
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setDraftEdit(null)}
+            >
+              Cancel
+            </button>
+          </form>
         </section>
       ) : null}
 
