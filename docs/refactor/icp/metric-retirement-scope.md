@@ -35,14 +35,19 @@ were confirmed on 19 December 2026 for seven keys in
 [well-being family proposal](metric-wellbeing-family-proposal.md)
 (three arithmetic/count keys; four qualitative score keys deferred);
 all seven formulas are implemented and the deferred keys remain pending
-metadata. Documentation-only candidate
+metadata. Next batch-three metric family selection and metadata were confirmed
+on 19 December 2026 for seven numeric keys in
+[Kokonut commons governance family proposal](metric-kokonut-commons-governance-family-proposal.md)
+(five count pass-through keys and two percentage keys;
+`community_veto_enabled` deferred pending value-model/unit and
+per-policy-vs-aggregate decisions); implementation is pending a separate
+focused PR. Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [EBF rubric family proposal](metric-ebf-rubric-family-proposal.md),
 [commons liberation family proposal](metric-commons-liberation-family-proposal.md),
 [GNH family proposal](metric-gnh-family-proposal.md),
 [regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md),
-[Kokonut commons governance family proposal](metric-kokonut-commons-governance-family-proposal.md),
 [ecological modeling family proposal](metric-ecological-modeling-family-proposal.md),
 [ecological modeling v2 family proposal](metric-ecological-modeling-v2-family-proposal.md),
 [remaining gaps family proposal](metric-remaining-gaps-family-proposal.md),
@@ -116,7 +121,7 @@ or acceptance.
   - `local_language_reporting_coverage` — v1, percent, scale 2
   - `training_access_hours` — v1, hours, scale 2
   - `cultural_capital_activity_count` — v1, count, scale 0
-- **96** seeded keys remain `not_ported` in the manifest.
+- **96** seeded keys remain `not_ported` in the manifest (seven batch-three keys selected with metadata confirmed pending implementation; 89 remain needing metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
