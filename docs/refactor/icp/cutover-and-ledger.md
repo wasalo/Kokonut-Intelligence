@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#347)
+## 1. Exact-commit evidence ledger (#249–#355)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -112,6 +112,13 @@ substituted for reviewed-head evidence.
 | #345 | Farm activity details and draft-edit UI | `b373fbbb1eeb069967a6d2f93d02b36ae17b5914` | `b0d7f481c8625d91e77956c8ae709b3b9fb1aca9` | `50547942971` | `50547943015` | `50547943114` |
 | #346 | Batch-one metric scope and owner decisions (OD-03) | `b85fa20df8d0a84c40dff6c2f3813bde981ea64a` | `5c48526cdb6768579e0efd198165fbb4b9d45246` | `50549996625` | `50549996534` | `50549996721` |
 | #347 | Batch-one metric families (OD-03) | `99545ea0a9d9c4b57fe1822bbb4fce0c27c9bbb6` | `83bb068909aa717f0e56092743ab1ada440e67b0` | `50554066685` | `50554066537` | `50554066541` |
+| #349 | Batch-two metric scope and owner decisions (OD-03) | `2ac9f1a80c10a9a5f8e3d5a9ebaa8b779ab74ef3` | `8e99b05fc8c724eb8fd0a72c7591b827b1a859ef` | `50566445967` | `50566446007` | `50566445959` |
+| #350 | Role capability mappings for seven domains | `72568f2dff50b0115e9cdf4bcfce5635ff6c5da2` | `a360982a868b539db1631e66df02d00c17438d89` | `50567904222` | `50567904235` | `50567904275` |
+| #351 | OD-04 reporting consumer mappings and gap sync | `643447055ee6ebaedfa51115d77b5843bbaf521e` | `99c025a5a42fd0607702947cd32053ea4c1f0497` | `50567912236` | `50567912183` | `50567912121` |
+| #352 | Commons liberation, GNH, regenerative outcomes and commons governance metric proposals (OD-03) | `f77701ff2839df7e7bf85ba2483f00cda53b1e1b` | `638a8d6b8bd4949e0c81f56661184c05c0552675` | `50567920406` | `50567920402` | `50567920447` |
+| #353 | Ecological modeling, remaining gaps, gap closures, organic/tree/financial proposals and C1/G3 dispositions (OD-03) | `a77e87caff18171f16be0f7d8dca749b731ee1e4` | `3cdf3123d84d72816bfd3d96fc2d84e8bd4e8d77` | `50567927383` | `50567927254` | `50567927335` |
+| #354 | True-cost T5 and Forms vocabulary owner packets | `51be5a55074f7489061b77b37675c86c808930e3` | `63f211cd4e647145476117c2b19d9fd873707cfa` | `50567934476` | `50567934370` | `50567934530` |
+| #355 | Batch-two metric families (OD-03) | `b2730da3707f482972d7538ffce7fd78a17047d0` | `c862b68da2019d7da895d628a54b663e1f6b640f` | `50570384411` | `50570384595` | `50570384535` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -254,6 +261,13 @@ Remaining owner inputs and decisions are consolidated in the
 | #345 | Farm activity details and draft-edit UI | Frontend exposes confirmed OD-06 `FarmActivityDetails` fields and draft-only edit flow with bounded validation, reason and idempotency snapshot; frontend-only, no core/Candid change |
 | #346 | Batch-one metric scope and owner decisions | OD-03 owner-selected ten keys (capital-efficiency arithmetic 5 with utility score deferred, configurable containers 2, grant network 2, emergency response 1) with confirmed metadata; OD-02 explicit batch deferral and OD-04 minimal batch posture recorded; docs-only |
 | #347 | Batch-one metric families | OD-03 ten owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::Ratio`, canonical JSON/digests, Candid/meta/TS bindings, 125-case differential fixture, batch-one PocketIC test; 38 implemented manifest keys (38 A / 79 B / 15 C1 / 9 C2), 103 not_ported on 141-key baseline; 218 core methods unchanged; manifest-equivalent wasm 3776.5 KiB (319.5 KiB headroom); no domain retired or legacy deleted |
+| #349 | OD-03 owner-selected seven keys (demand-simple 4, well-being arithmetic/count 3) with confirmed metadata; complex demand 3 and four qualitative well-being scores deferred; docs-only |
+| #350 | Documentation-only role/permission to ICP capability mappings for inventory + harvest, traceability, true cost, analytics + reporting, workflows + providers, governance + strategy and supervised agents; no owner selection or code/schema/Candid change |
+| #351 | Documentation-only OD-04 reporting/consumer mappings for nine domains plus batch-two owner disposition gap-register sync; minimal posture preserved; no existing retirement or shared aggregate document edited |
+| #352 | Documentation-only OD-03 candidate proposals for commons liberation, GNH, regenerative outcomes and Kokonut commons governance; source facts, decision callouts, seven owner questions each and non-claims; no owner selection or metadata confirmed |
+| #353 | Documentation-only OD-03 proposals for ecological modeling v1/v2, remaining gaps, gap closures and organic/tree/financial; 15 C1 source-governance keys and G3 20 calculator modules / 221 helper disposition questions; no metadata selection |
+| #354 | Documentation-only true-cost T5 owner decision packet for four remaining tables and Forms vocabulary write-authority proposal; options, questions and non-claims only; no option selected |
+| #355 | OD-03 seven owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::Tonnes`/`Hours`, canonical JSON/digests, Candid/meta/TS bindings, 146-case differential fixture, batch-two PocketIC test; 45 implemented manifest keys (45 A / 72 B / 15 C1 / 9 C2), 96 not_ported on 141-key baseline; 218 core methods unchanged; manifest-equivalent wasm 3817.3 KiB (278.7 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
