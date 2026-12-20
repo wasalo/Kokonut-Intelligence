@@ -118,8 +118,8 @@ prerequisites for cutover.
 | G1: Legacy governance tactical/session/action, extension learning, role proposal/review, definition mutation, and schema field semantics not fully mapped to core governance records | yes | open | Pending gap-fix PR and owner/domain scope review |
 | G2: Legacy strategy plans/investments/portfolio/risk/consultation and Delphi study items/invites/consent/participant/minority flows not fully mapped to strategy canister | yes | open | Pending gap-fix PRs; no invented governance/strategy semantics |
 | G3: Legacy Gateway/role/Delphi participant/facilitator/consent permissions need mapping and consumer cutover | yes | open | Pending consumer cutover mapping |
-| G4: Legacy governance/strategy analytics, cockpit, reporting, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending gap-fix PR and owner reporting scope |
-| G5: Signed-in Orca browser pass and governance/strategy owner/member workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+| G4: Legacy governance/strategy analytics, cockpit, reporting, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending gap-fix PR and owner reporting scope; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-governance-strategy.md](../reporting-consumer-mapping-governance-strategy.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected governance/Delphi/strategy report/cockpit/export/projection/digest mapping remain pending |
+| G5: Signed-in Orca browser pass and governance/strategy owner/member workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
 
@@ -138,5 +138,10 @@ prerequisites for cutover.
   changes in this evidence PR.
 
 ## Owner decision
+
+Recorded batch dispositions (owner decision remains pending; gap statuses/blocking unchanged; G1–G3 remain open owner-scope items):
+- OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
+- OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md)).
+- OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-governance-strategy.md](../reporting-consumer-mapping-governance-strategy.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). Open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected governance/Delphi/strategy report/cockpit/export/projection/digest mapping remain pending.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>

@@ -96,10 +96,10 @@ cutover.
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
 | G1: Legacy domain agents, manifests, task registry, and worker profiles not mapped to ICP closed capabilities/task/action records | yes | open | Owner agent-domain scope decision and gap-fix PRs |
-| G2: Legacy delegation/operator-scope and worker-identity models need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
+| G2: Legacy delegation/operator-scope and worker-identity models need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping; OD-08 sandbox-only/live-deferred; legacy adapters reference with rollback checkpoint; future live work needs separate owner-approved PR with inputs in ../live-provider-proposal.md; no live acceptance ([live-provider-proposal.md](../live-provider-proposal.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-08) |
 | G3: Legacy safety trigger/worker/source-reader policy and agent write-boundary inventory need disposition against core rules | yes | open | Owner/domain safety review and gap-fix PR |
-| G4: Legacy agent output provenance/attribution, worker observability, and dashboard/report evidence not mapped to ICP audit/reporting | yes | open | Pending gap-fix PR and owner reporting scope |
-| G5: Signed-in Orca browser pass and `/ops/agents` owner/reviewer workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+| G4: Legacy agent output provenance/attribution, worker observability, and dashboard/report evidence not mapped to ICP audit/reporting | yes | open | Pending gap-fix PR and owner reporting scope; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-supervised-agents.md](../reporting-consumer-mapping-supervised-agents.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; SA5 legacy provenance/observability/reporting reference remains; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected provenance/report/dashboard/projection/digest mapping remain pending |
+| G5: Signed-in Orca browser pass and `/ops/agents` owner/reviewer workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
 
@@ -118,5 +118,11 @@ cutover.
   changes in this evidence PR.
 
 ## Owner decision
+
+Recorded batch dispositions (owner decision remains pending; gap statuses/blocking unchanged; G1–G3 stay open owner-scope decisions):
+- OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
+- OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md)).
+- OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-supervised-agents.md](../reporting-consumer-mapping-supervised-agents.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). SA5 legacy provenance/observability/reporting reference remains; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected provenance/report/dashboard/projection/digest mapping remain pending.
+- OD-08: External-effect/live-model/worker-credential references remain OD-08 sandbox-only/live-deferred; legacy adapters reference with rollback checkpoint; future live work needs separate owner-approved PR with inputs in ../live-provider-proposal.md; no live acceptance ([live-provider-proposal.md](../live-provider-proposal.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-08); legacy adapters/workers remain reference with rollback checkpoint and no live acceptance.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>
