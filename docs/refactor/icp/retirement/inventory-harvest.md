@@ -110,8 +110,8 @@ prerequisites for cutover.
 | G3: Legacy free-form unit vocabulary versus closed `QuantityUnit`; unit mapping/conversion policy needed without inventing conversions | no | closed | Owner decision OD-07 (16 Dec 2026): exact aliases only (`kg`→Kilogram, `tonnes`→Tonne, `bags`→Bag, `bunches`→Bunch, `liters`→Liter, `grams`→Gram, `unit`→Unit); unknown unit strings reject for owner review; `loss_unit` same mapping; no conversion/rounding; fixture/test `tests/fixtures/icp/inventory_unit_mapping.json` / `tests/test_icp_inventory_unit_mapping.py` |
 | G4: Legacy harvest Published state/reject transitions versus core `HarvestStatus` (Draft/Submitted/Verified/Rejected) | no | closed | Closed by harvest publication lifecycle gap-fix PR: `HarvestStatus::Published`, human `publish_harvest` gate, Draft/Submitted/Verified rejection paths, Published/Rejected terminal guards, Candid/bindings sync, and PocketIC tests |
 | G5: Legacy farmer/reviewer workflow roles and location-scoped grants need cap/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
-| G6: Reporting/export/dashboard/analytics consumer parity not mapped to ICP analytics/export manifests | yes | open | Pending gap-fix PR and owner reporting scope |
-| G7: Signed-in Orca browser pass and inventory/harvest workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open |
+| G6: Reporting/export/dashboard/analytics consumer parity not mapped to ICP analytics/export manifests | yes | open | Pending gap-fix PR and owner reporting scope; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-inventory-harvest.md](../reporting-consumer-mapping-inventory-harvest.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected inventory/harvest report/dashboard/export/projection/digest mapping remain pending |
+| G7: Signed-in Orca browser pass and inventory/harvest workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
 
@@ -142,5 +142,10 @@ prerequisites for cutover.
 Recorded owner scope input (16 Dec 2026): OD-07 exact unit aliases only, no
 conversion; unknown units reject for owner review; `loss_unit` uses same
 mapping.
+
+Recorded batch dispositions (owner decision remains pending; gap statuses/blocking unchanged):
+- OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
+- OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md)).
+- OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-inventory-harvest.md](../reporting-consumer-mapping-inventory-harvest.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). Open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected inventory/harvest report/dashboard/export/projection/digest mapping remain pending.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>
