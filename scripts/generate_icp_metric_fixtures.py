@@ -464,6 +464,7 @@ def build_fixtures() -> dict[str, Any]:
             "ratio": 4,
             "tonnes": 4,
             "hours": 2,
+            "score_0_10": 1,
         },
         "rounding": "half-even",
         "cases": [
@@ -2958,6 +2959,262 @@ def build_fixtures() -> dict[str, Any]:
                 "count",
                 0,
                 "land_stewardship_commitment",
+                [],
+            ),
+            metric_case(
+                "ebf_air_quality_basic",
+                "ebf_air_quality_score",
+                "EbfAirQuality",
+                {
+                 "normalized_score_tenths": 85
+                },
+                {
+                 "normalized_score_tenths": 85
+                },
+                1,
+                "score_0_10",
+                85,
+                "ebf_score",
+                ["ebf-1"],
+            ),
+            metric_case(
+                "ebf_air_quality_zero",
+                "ebf_air_quality_score",
+                "EbfAirQuality",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "ebf_score",
+                [],
+            ),
+            metric_case(
+                "ebf_water_management_basic",
+                "ebf_water_management_score",
+                "EbfWaterManagement",
+                {
+                 "normalized_score_tenths": 72
+                },
+                {
+                 "normalized_score_tenths": 72
+                },
+                1,
+                "score_0_10",
+                72,
+                "ebf_score",
+                ["ebf-1"],
+            ),
+            metric_case(
+                "ebf_water_management_zero",
+                "ebf_water_management_score",
+                "EbfWaterManagement",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "ebf_score",
+                [],
+            ),
+            metric_case(
+                "ebf_soil_health_basic",
+                "ebf_soil_health_score",
+                "EbfSoilHealth",
+                {
+                 "normalized_score_tenths": 68
+                },
+                {
+                 "normalized_score_tenths": 68
+                },
+                1,
+                "score_0_10",
+                68,
+                "ebf_score",
+                ["ebf-1"],
+            ),
+            metric_case(
+                "ebf_soil_health_zero",
+                "ebf_soil_health_score",
+                "EbfSoilHealth",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "ebf_score",
+                [],
+            ),
+            metric_case(
+                "ebf_biodiversity_basic",
+                "ebf_biodiversity_score",
+                "EbfBiodiversity",
+                {
+                 "normalized_score_tenths": 91
+                },
+                {
+                 "normalized_score_tenths": 91
+                },
+                1,
+                "score_0_10",
+                91,
+                "ebf_score",
+                ["ebf-1"],
+            ),
+            metric_case(
+                "ebf_biodiversity_zero",
+                "ebf_biodiversity_score",
+                "EbfBiodiversity",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "ebf_score",
+                [],
+            ),
+            metric_case(
+                "ebf_carbon_sequestration_basic",
+                "ebf_carbon_sequestration_score",
+                "EbfCarbonSequestration",
+                {
+                 "normalized_score_tenths": 44
+                },
+                {
+                 "normalized_score_tenths": 44
+                },
+                1,
+                "score_0_10",
+                44,
+                "ebf_score",
+                ["ebf-1"],
+            ),
+            metric_case(
+                "ebf_carbon_sequestration_zero",
+                "ebf_carbon_sequestration_score",
+                "EbfCarbonSequestration",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "ebf_score",
+                [],
+            ),
+            metric_case(
+                "ebf_equity_community_basic",
+                "ebf_equity_community_score",
+                "EbfEquityCommunity",
+                {
+                 "normalized_score_tenths": 80
+                },
+                {
+                 "normalized_score_tenths": 80
+                },
+                1,
+                "score_0_10",
+                80,
+                "ebf_score",
+                ["ebf-1"],
+            ),
+            metric_case(
+                "ebf_equity_community_zero",
+                "ebf_equity_community_score",
+                "EbfEquityCommunity",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "ebf_score",
+                [],
+            ),
+            metric_case(
+                "ebf_implementation_quality_basic",
+                "ebf_implementation_quality_score",
+                "EbfImplementationQuality",
+                {
+                 "normalized_score_tenths": 77
+                },
+                {
+                 "normalized_score_tenths": 77
+                },
+                1,
+                "score_0_10",
+                77,
+                "ebf_score",
+                ["ebf-1"],
+            ),
+            metric_case(
+                "ebf_implementation_quality_zero",
+                "ebf_implementation_quality_score",
+                "EbfImplementationQuality",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "ebf_score",
+                [],
+            ),
+            metric_case(
+                "ebf_overall_basic",
+                "ebf_overall_score",
+                "EbfOverall",
+                {
+                 "overall_score_tenths": 74
+                },
+                {
+                 "overall_score_tenths": 74
+                },
+                1,
+                "score_0_10",
+                74,
+                "ebf_scorecard",
+                ["scorecard-1"],
+            ),
+            metric_case(
+                "ebf_overall_zero",
+                "ebf_overall_score",
+                "EbfOverall",
+                {
+                 "overall_score_tenths": 0
+                },
+                {
+                 "overall_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "ebf_scorecard",
                 [],
             ),
         ],

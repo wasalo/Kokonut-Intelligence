@@ -648,6 +648,24 @@ export interface DemandSupplyGapTonnesInput {
 export interface DownsideRunwayMonthsInput {
   'downside_runway_months_scaled' : bigint,
 }
+export interface EbfAirQualityScoreInput { 'normalized_score_tenths' : bigint }
+export interface EbfBiodiversityScoreInput {
+  'normalized_score_tenths' : bigint,
+}
+export interface EbfCarbonSequestrationScoreInput {
+  'normalized_score_tenths' : bigint,
+}
+export interface EbfEquityCommunityScoreInput {
+  'normalized_score_tenths' : bigint,
+}
+export interface EbfImplementationQualityScoreInput {
+  'normalized_score_tenths' : bigint,
+}
+export interface EbfOverallScoreInput { 'overall_score_tenths' : bigint }
+export interface EbfSoilHealthScoreInput { 'normalized_score_tenths' : bigint }
+export interface EbfWaterManagementScoreInput {
+  'normalized_score_tenths' : bigint,
+}
 export interface EmergencyResponseTimeDaysInput {
   'resolved_incident_count' : bigint,
   'total_response_days' : bigint,
@@ -801,8 +819,11 @@ export interface ForecastMaeInput {
 export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'TrainingAccessHours' : null } |
   { 'EmergencyResponseTimeDays' : null } |
+  { 'EbfImplementationQualityScore' : null } |
   { 'RedistributionMechanismCount' : null } |
+  { 'EbfCarbonSequestrationScore' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
+  { 'EbfSoilHealthScore' : null } |
   { 'OperatorOrCommunityAllocationPct' : null } |
   { 'ExtractiveCapitalRiskCount' : null } |
   { 'ForecastAccuracyPct' : null } |
@@ -824,7 +845,10 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'CapitalLeverageRatio' : null } |
+  { 'EbfOverallScore' : null } |
+  { 'EbfEquityCommunityScore' : null } |
   { 'ObjectiveCompletionPct' : null } |
+  { 'EbfAirQualityScore' : null } |
   { 'LocalLanguageReportingCoverage' : null } |
   { 'ForecastMae' : null } |
   { 'GrantDependencyPct' : null } |
@@ -843,12 +867,14 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'CostPerHectareRestoredUsd' : null } |
   { 'FieldReportingBurdenReductionPct' : null } |
   { 'DemandSupplyGapTonnes' : null } |
+  { 'EbfWaterManagementScore' : null } |
   { 'GrantFundingRate' : null } |
   { 'GovernanceDecisionLatencyDays' : null } |
   { 'TrainingImprovementPct' : null } |
   { 'RegenerativeCostSavingsPct' : null } |
   { 'PublicGoodsAllocationPct' : null } |
   { 'AdoptionBarrierResolutionPct' : null } |
+  { 'EbfBiodiversityScore' : null } |
   { 'GovernedLeadTimeDays' : null } |
   { 'SoilCarbonDelta' : null } |
   { 'NeedsResolutionRate' : null } |
@@ -1423,8 +1449,9 @@ export interface MetricInput {
   'payload' : MetricInputPayload,
 }
 export type MetricInputPayload = {
-    'PublicGoodsAllocation' : PublicGoodsAllocationPctInput
+    'EbfBiodiversity' : EbfBiodiversityScoreInput
   } |
+  { 'PublicGoodsAllocation' : PublicGoodsAllocationPctInput } |
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
   { 'FederationProtocolCount' : FederationProtocolCountInput } |
   {
@@ -1434,11 +1461,14 @@ export type MetricInputPayload = {
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
   { 'RedistributionMechanismCount' : RedistributionMechanismCountInput } |
+  { 'EbfCarbonSequestration' : EbfCarbonSequestrationScoreInput } |
   { 'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput } |
   { 'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput } |
   { 'MutualAidSupportCount' : MutualAidSupportCountInput } |
+  { 'EbfAirQuality' : EbfAirQualityScoreInput } |
   { 'PracticePayback' : PracticePaybackMonthsInput } |
   { 'AdoptionBarrierResolution' : AdoptionBarrierResolutionPctInput } |
+  { 'EbfImplementationQuality' : EbfImplementationQualityScoreInput } |
   {
     'ParticipatorySignalExperimentCount' : ParticipatorySignalExperimentCountInput
   } |
@@ -1448,6 +1478,7 @@ export type MetricInputPayload = {
   { 'LandStewardshipCommitmentCount' : LandStewardshipCommitmentCountInput } |
   { 'EmergencyResponseTime' : EmergencyResponseTimeDaysInput } |
   { 'RegenerativeCostSavings' : RegenerativeCostSavingsPctInput } |
+  { 'EbfSoilHealth' : EbfSoilHealthScoreInput } |
   { 'CostPerBeneficiary' : CostPerBeneficiaryUsdInput } |
   { 'BioDistributionRecipientCount' : BioDistributionRecipientCountInput } |
   { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
@@ -1460,12 +1491,14 @@ export type MetricInputPayload = {
   { 'TrainingImprovement' : TrainingImprovementPctInput } |
   { 'DemandSupplyGap' : DemandSupplyGapTonnesInput } |
   { 'ForecastMae' : ForecastMaeInput } |
+  { 'EbfWaterManagement' : EbfWaterManagementScoreInput } |
   { 'CapitalLeverage' : CapitalLeverageRatioInput } |
   { 'CulturalCapitalActivity' : CulturalCapitalActivityCountInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'AlignedCapitalShare' : AlignedCapitalSharePctInput } |
   { 'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
+  { 'EbfEquityCommunity' : EbfEquityCommunityScoreInput } |
   { 'BuyerRetention' : BuyerRetentionRateInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'AntiCapturePolicyCount' : AntiCapturePolicyCountInput } |
@@ -1479,6 +1512,7 @@ export type MetricInputPayload = {
   { 'GrantFunding' : GrantFundingRateInput } |
   { 'MarketPenetration' : MarketPenetrationPctInput } |
   { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
+  { 'EbfOverall' : EbfOverallScoreInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
   { 'LocalLanguageReporting' : LocalLanguageReportingCoverageInput } |
@@ -1494,6 +1528,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'UsdPerHectare' : null } |
   { 'Percent' : null } |
   { 'Ratio' : null } |
+  { 'Score0To10' : null } |
   { 'TonnesPerHectare' : null } |
   { 'Hours' : null } |
   { 'Tonnes' : null } |

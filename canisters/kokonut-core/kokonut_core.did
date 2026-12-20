@@ -580,7 +580,7 @@ type StorageState = record {
 
 type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
-  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours
+  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -600,7 +600,9 @@ type FormulaId = variant {
   CommonsRedistributionPct; OperatorOrCommunityAllocationPct;
   OperatorTimeReclaimedHours; FieldReportingBurdenReductionPct; AlignedCapitalSharePct;
   ExtractiveCapitalRiskCount; GovernanceRepresentationCoveragePct;
-  LandStewardshipCommitmentCount
+  LandStewardshipCommitmentCount; EbfAirQualityScore; EbfWaterManagementScore; EbfSoilHealthScore;
+  EbfBiodiversityScore; EbfCarbonSequestrationScore; EbfEquityCommunityScore;
+  EbfImplementationQualityScore; EbfOverallScore
 };
 
 type MetricDefinition = record {
@@ -894,6 +896,38 @@ type LandStewardshipCommitmentCountInput = record {
   published_land_stewardship_commitment_count : nat64;
 };
 
+type EbfAirQualityScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type EbfWaterManagementScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type EbfSoilHealthScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type EbfBiodiversityScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type EbfCarbonSequestrationScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type EbfEquityCommunityScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type EbfImplementationQualityScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type EbfOverallScoreInput = record {
+  overall_score_tenths : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -953,6 +987,14 @@ type MetricInputPayload = variant {
   ExtractiveCapitalRiskCount : ExtractiveCapitalRiskCountInput;
   GovernanceRepresentationCoverage : GovernanceRepresentationCoveragePctInput;
   LandStewardshipCommitmentCount : LandStewardshipCommitmentCountInput;
+  EbfAirQuality : EbfAirQualityScoreInput;
+  EbfWaterManagement : EbfWaterManagementScoreInput;
+  EbfSoilHealth : EbfSoilHealthScoreInput;
+  EbfBiodiversity : EbfBiodiversityScoreInput;
+  EbfCarbonSequestration : EbfCarbonSequestrationScoreInput;
+  EbfEquityCommunity : EbfEquityCommunityScoreInput;
+  EbfImplementationQuality : EbfImplementationQualityScoreInput;
+  EbfOverall : EbfOverallScoreInput;
 };
 
 type MetricInput = record {

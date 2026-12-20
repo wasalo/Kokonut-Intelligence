@@ -1,11 +1,10 @@
 # EBF rubric scorecard metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (19 Dec 2026);
-**all eight EBF rubric score keys are selected with metadata confirmed, no
-formula is implemented yet, and the Metrics domain remains evidence-collection
-/ owner decision pending.** This document records source facts, manifest drift
-resolution, owner questions and confirmed decisions for the EBF scorecard
-family.
+**Status:** owner-selected and implemented (19 Dec 2026); **all eight EBF
+rubric score formulas are implemented in `kokonut-metric`, and the Metrics
+domain remains evidence-collection / owner decision pending.** This document
+records source facts, manifest drift resolution, owner questions, confirmed
+decisions and implementation evidence for the EBF scorecard family.
 
 Source references: `schemas/seeds/032_ebf_rubric.sql`,
 `schemas/postgres/032_ebf_scorecard.sql`,
@@ -299,10 +298,49 @@ Seed-record facts across the eight definitions:
   unchanged. Raw private feedback and cultural data remain excluded from public
   claims. No legacy deletion and the Metrics domain is not retired.
 
+## Formula implementation (19 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Score0To10`
+  (`score_0_10`) and eight v1 `FormulaId`/`FORMULA_SPECS` entries:
+  `EbfAirQualityScore`, `EbfWaterManagementScore`, `EbfSoilHealthScore`,
+  `EbfBiodiversityScore`, `EbfCarbonSequestrationScore`,
+  `EbfEquityCommunityScore`, `EbfImplementationQualityScore` and
+  `EbfOverallScore`, all score_0_10 scale 1 half-even, range 0.0..10.0
+  represented as 0..100 tenths.
+- `MetricInputPayload` adds the eight fixed-point score inputs (seven pillar
+  `normalized_score_tenths` and overall `overall_score_tenths`) with
+  above-10.0 and overflow rejection, canonical JSON input keys and SHA-256
+  input digests; no recomputation, averaging, rubric-band lookup or raw-input
+  normalization is added; no new public service method is added (226 core
+  methods unchanged). Candid/meta and generated TypeScript bindings are
+  synced.
+- Python-reference differential fixture grows to 196 cases (16 batch-five
+  cases covering all eight EBF score formulas);
+  `cargo test --locked -p kokonut-metric` passes 25 unit + 1 differential
+  test.
+- Core PocketIC test
+  `metric_batch_five_matches_confirmed_metadata_and_public_gates` covers all
+  eight batch-five formulas, replay/conflict, independent review, public gate,
+  invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4018.8 KiB**
+  (4,115,240 bytes; **77.2 KiB** headroom under the unchanged 4096 KiB
+  budget), SHA-256
+  `add1830caae1242674100ec209f38c968a5d60377974edd6f8f760d01928c4fb`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut-metric`
+  (25 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_metric_fixtures.py tests/test_icp_contract.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-five metric and worker-safety tests passed, 153
+  upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, normalization range, unit scale, rounding, rubric band, confidence/
   verification threshold, consent, period or threshold is inferred.

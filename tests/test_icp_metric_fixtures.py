@@ -189,6 +189,22 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "governance_representation_full",
         "land_stewardship_basic",
         "land_stewardship_zero",
+        "ebf_air_quality_basic",
+        "ebf_air_quality_zero",
+        "ebf_water_management_basic",
+        "ebf_water_management_zero",
+        "ebf_soil_health_basic",
+        "ebf_soil_health_zero",
+        "ebf_biodiversity_basic",
+        "ebf_biodiversity_zero",
+        "ebf_carbon_sequestration_basic",
+        "ebf_carbon_sequestration_zero",
+        "ebf_equity_community_basic",
+        "ebf_equity_community_zero",
+        "ebf_implementation_quality_basic",
+        "ebf_implementation_quality_zero",
+        "ebf_overall_basic",
+        "ebf_overall_zero",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (
