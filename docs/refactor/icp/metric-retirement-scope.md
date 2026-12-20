@@ -28,11 +28,15 @@ batch-one metric family selection and metadata were confirmed on 19 December
 [grant network family proposal](metric-grant-network-family-proposal.md) and
 [emergency response family proposal](metric-emergency-response-family-proposal.md);
 all ten formulas are implemented and `capital_provider_utility_score` remains
-deferred for this family. Documentation-only candidate
+deferred for this family. Next batch-two metric family selection and metadata
+were confirmed on 19 December 2026 for seven keys in
+[demand analysis family proposal](metric-demand-analysis-family-proposal.md)
+(four arithmetic keys; three complex demand keys deferred) and
+[well-being family proposal](metric-wellbeing-family-proposal.md)
+(three arithmetic/count keys; four qualitative score keys deferred);
+implementation is pending a separate focused PR. Documentation-only candidate
 next-family proposals (not selected) are prepared in
-[demand analysis family proposal](metric-demand-analysis-family-proposal.md),
-[IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-[well-being family proposal](metric-wellbeing-family-proposal.md) and
+[IF efficiency family proposal](metric-if-efficiency-family-proposal.md) and
 [EBF rubric family proposal](metric-ebf-rubric-family-proposal.md).
 This document records the scope and inventory; it does not invent unknown
 fields or mark the Metrics domain retired.
