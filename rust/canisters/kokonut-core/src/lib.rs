@@ -247,6 +247,8 @@ mod memory_id {
     pub const BIO_FACTORY_QUALITY_TESTS: u8 = 73;
     // Phase 8 T5 worker-safety observations. Appended, never renumbered.
     pub const WORKER_SAFETY_OBSERVATIONS: u8 = 74;
+    // Phase 8 T5 materiality assessments. Appended, never renumbered.
+    pub const MATERIALITY_ASSESSMENTS: u8 = 75;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -938,6 +940,8 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::BIO_FACTORY_QUALITY_TESTS));
     static WORKER_SAFETY_OBSERVATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::WORKER_SAFETY_OBSERVATIONS));
+    static MATERIALITY_ASSESSMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::MATERIALITY_ASSESSMENTS));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -15478,6 +15482,332 @@ fn list_worker_safety_observations(
     Ok(WorkerSafetyObservationPage {
         entries,
         next_after_observation_key,
+        scanned,
+    })
+}
+
+// Phase 8 T5 materiality assessments: bounded owner-managed record with a
+// derived priority level and Draft -> Published terminal transition. Legacy
+// free-text notes and GRI compliance/materiality report formulas remain
+// reporting-only and are not ported.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MaterialityStakeholderGroup {
+    Farmers,
+    Workers,
+    Community,
+    Funders,
+    Buyers,
+    Regulators,
+    Other,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MaterialityTopicCategory {
+    Environmental,
+    Social,
+    Economic,
+    Governance,
+    Other,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MaterialityPriorityLevel {
+    High,
+    Medium,
+    Low,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MaterialityAssessmentStatus {
+    Draft,
+    Published,
+}
+impl MaterialityAssessmentStatus {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Published => "published",
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MaterialityAssessmentInput {
+    pub organization_id: String,
+    pub assessment_key: String,
+    pub location_id: String,
+    pub assessment_date: String,
+    pub stakeholder_group: MaterialityStakeholderGroup,
+    pub material_topic: String,
+    pub topic_category: MaterialityTopicCategory,
+    pub importance_to_stakeholder: u8,
+    pub importance_to_business: u8,
+    pub current_performance: Option<u8>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MaterialityAssessment {
+    pub organization_id: String,
+    pub assessment_key: String,
+    pub location_id: String,
+    pub assessment_date: String,
+    pub stakeholder_group: MaterialityStakeholderGroup,
+    pub material_topic: String,
+    pub topic_category: MaterialityTopicCategory,
+    pub importance_to_stakeholder: u8,
+    pub importance_to_business: u8,
+    pub current_performance: Option<u8>,
+    pub priority_level: MaterialityPriorityLevel,
+    pub status: MaterialityAssessmentStatus,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MaterialityAssessmentPage {
+    pub entries: Vec<MaterialityAssessment>,
+    pub next_after_assessment_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct MaterialityAssessmentCreateReceipt {
+    input: MaterialityAssessmentInput,
+    result: MaterialityAssessment,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct MaterialityAssessmentPublishReceipt {
+    request_json: String,
+    result: MaterialityAssessment,
+}
+
+fn materiality_assessment_storage_key(organization_id: &str, assessment_key: &str) -> String {
+    format!("materialityassessment:{organization_id}:{assessment_key}")
+}
+
+fn materiality_subject(organization_id: &str, assessment_key: &str) -> AuditSubject {
+    true_cost_subject(organization_id, &format!("materiality/{assessment_key}"))
+}
+
+fn materiality_priority_level(
+    importance_to_stakeholder: u8,
+    importance_to_business: u8,
+) -> MaterialityPriorityLevel {
+    if importance_to_stakeholder >= 4 && importance_to_business >= 4 {
+        MaterialityPriorityLevel::High
+    } else if importance_to_stakeholder >= 3 || importance_to_business >= 3 {
+        MaterialityPriorityLevel::Medium
+    } else {
+        MaterialityPriorityLevel::Low
+    }
+}
+
+fn load_materiality_assessment(
+    organization_id: &str,
+    assessment_key: &str,
+) -> ApiResult<MaterialityAssessment> {
+    let key = materiality_assessment_storage_key(organization_id, assessment_key);
+    let stored = record_map_get(&MATERIALITY_ASSESSMENTS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_materiality_assessment(
+    input: MaterialityAssessmentInput,
+    idempotency_key: String,
+) -> ApiResult<MaterialityAssessment> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("materiality_assessment_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: MaterialityAssessmentCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let assessment_key = checked_inventory_id(&input.assessment_key, "assessment_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let assessment_date =
+        checked_certificate_date(&input.assessment_date, "assessment_date", true)?.ok_or_else(
+            || CoreError::InvalidInput("assessment_date must not be empty".to_owned()),
+        )?;
+    let material_topic = checked_inventory_text(&input.material_topic, "material_topic", 200)?;
+    if !(1..=5).contains(&input.importance_to_stakeholder) {
+        return Err(CoreError::InvalidInput(
+            "importance_to_stakeholder must be between 1 and 5".to_owned(),
+        ));
+    }
+    if !(1..=5).contains(&input.importance_to_business) {
+        return Err(CoreError::InvalidInput(
+            "importance_to_business must be between 1 and 5".to_owned(),
+        ));
+    }
+    if let Some(performance) = input.current_performance {
+        if !(1..=5).contains(&performance) {
+            return Err(CoreError::InvalidInput(
+                "current_performance must be between 1 and 5".to_owned(),
+            ));
+        }
+    }
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    let key = materiality_assessment_storage_key(&organization_id, &assessment_key);
+    if record_map_contains(&MATERIALITY_ASSESSMENTS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let priority_level = materiality_priority_level(
+        input.importance_to_stakeholder,
+        input.importance_to_business,
+    );
+    let result = MaterialityAssessment {
+        organization_id: organization_id.clone(),
+        assessment_key,
+        location_id,
+        assessment_date,
+        stakeholder_group: input.stakeholder_group,
+        material_topic,
+        topic_category: input.topic_category,
+        importance_to_stakeholder: input.importance_to_stakeholder,
+        importance_to_business: input.importance_to_business,
+        current_performance: input.current_performance,
+        priority_level,
+        status: MaterialityAssessmentStatus::Draft,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&MaterialityAssessmentCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &MATERIALITY_ASSESSMENTS,
+        materiality_assessment_storage_key(&result.organization_id, &result.assessment_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "materiality_assessment_created",
+        materiality_subject(&result.organization_id, &result.assessment_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn publish_materiality_assessment(
+    organization_id: String,
+    assessment_key: String,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<MaterialityAssessment> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let assessment_key = checked_inventory_id(&assessment_key, "assessment_key")?;
+    let reason = checked_inventory_text(&reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs)?;
+    let request_json = inventory_request_json(&serde_json::json!({
+        "organization_id": organization_id,
+        "assessment_key": assessment_key,
+        "reason": reason,
+        "evidence_refs": evidence_refs
+    }))?;
+    let receipt_key = receipt_key("materiality_assessment_publish", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: MaterialityAssessmentPublishReceipt = decode(&bytes.0)?;
+        if receipt.request_json != request_json {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    farm_manage_access(&organization_id, caller)?;
+    let mut assessment = load_materiality_assessment(&organization_id, &assessment_key)?;
+    if assessment.status != MaterialityAssessmentStatus::Draft {
+        return Err(CoreError::InvalidInput(format!(
+            "materiality assessment transition from {} to published is not allowed",
+            assessment.status.as_str()
+        )));
+    }
+    assessment.status = MaterialityAssessmentStatus::Published;
+    let record_bytes = encode_record(&assessment)?;
+    let receipt_bytes = encode_record(&MaterialityAssessmentPublishReceipt {
+        request_json,
+        result: assessment.clone(),
+    })?;
+    record_map_put(
+        &MATERIALITY_ASSESSMENTS,
+        materiality_assessment_storage_key(&organization_id, &assessment_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "materiality_assessment_published",
+        materiality_subject(&organization_id, &assessment_key),
+        api::time(),
+    )?;
+    Ok(assessment)
+}
+
+#[query]
+fn get_materiality_assessment(
+    organization_id: String,
+    assessment_key: String,
+) -> ApiResult<MaterialityAssessment> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let assessment_key = checked_inventory_id(&assessment_key, "assessment_key")?;
+    load_materiality_assessment(&organization_id, &assessment_key)
+}
+
+#[query]
+fn list_materiality_assessments(
+    organization_id: String,
+    after_assessment_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<MaterialityAssessmentPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("materialityassessment:{organization_id}:");
+    let start = match after_assessment_key.as_deref() {
+        Some(after) => {
+            RangeBound::Excluded(materiality_assessment_storage_key(&organization_id, after))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = MATERIALITY_ASSESSMENTS.with(|assessments| {
+        let assessments = assessments.borrow();
+        assessments
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<MaterialityAssessment>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_assessment_key = if has_more {
+        entries.last().map(|entry| entry.assessment_key.clone())
+    } else {
+        None
+    };
+    Ok(MaterialityAssessmentPage {
+        entries,
+        next_after_assessment_key,
         scanned,
     })
 }

@@ -1285,6 +1285,56 @@ export interface MarketPenetrationPctInput {
   'achieved_revenue_cents' : bigint,
   'som_value_cents' : bigint,
 }
+export interface MaterialityAssessment {
+  'location_id' : string,
+  'status' : MaterialityAssessmentStatus,
+  'assessment_date' : string,
+  'importance_to_business' : number,
+  'stakeholder_group' : MaterialityStakeholderGroup,
+  'priority_level' : MaterialityPriorityLevel,
+  'material_topic' : string,
+  'assessment_key' : string,
+  'topic_category' : MaterialityTopicCategory,
+  'current_performance' : [] | [number],
+  'created_by' : Principal,
+  'importance_to_stakeholder' : number,
+  'created_at_ns' : bigint,
+  'organization_id' : string,
+}
+export interface MaterialityAssessmentInput {
+  'location_id' : string,
+  'assessment_date' : string,
+  'importance_to_business' : number,
+  'stakeholder_group' : MaterialityStakeholderGroup,
+  'material_topic' : string,
+  'assessment_key' : string,
+  'topic_category' : MaterialityTopicCategory,
+  'current_performance' : [] | [number],
+  'importance_to_stakeholder' : number,
+  'organization_id' : string,
+}
+export interface MaterialityAssessmentPage {
+  'scanned' : number,
+  'entries' : Array<MaterialityAssessment>,
+  'next_after_assessment_key' : [] | [string],
+}
+export type MaterialityAssessmentStatus = { 'Draft' : null } |
+  { 'Published' : null };
+export type MaterialityPriorityLevel = { 'Low' : null } |
+  { 'High' : null } |
+  { 'Medium' : null };
+export type MaterialityStakeholderGroup = { 'Buyers' : null } |
+  { 'Farmers' : null } |
+  { 'Regulators' : null } |
+  { 'Workers' : null } |
+  { 'Funders' : null } |
+  { 'Other' : null } |
+  { 'Community' : null };
+export type MaterialityTopicCategory = { 'Social' : null } |
+  { 'Economic' : null } |
+  { 'Governance' : null } |
+  { 'Other' : null } |
+  { 'Environmental' : null };
 export interface Membership {
   'role' : MembershipRole,
   'created_at_ns' : bigint,
@@ -1938,6 +1988,12 @@ export type ResultLocation = { 'Ok' : Location } |
 export type ResultLocationFarmSetup = { 'Ok' : LocationFarmSetup } |
   { 'Err' : CoreError };
 export type ResultLocationPage = { 'Ok' : LocationPage } |
+  { 'Err' : CoreError };
+export type ResultMaterialityAssessment = { 'Ok' : MaterialityAssessment } |
+  { 'Err' : CoreError };
+export type ResultMaterialityAssessmentPage = {
+    'Ok' : MaterialityAssessmentPage
+  } |
   { 'Err' : CoreError };
 export type ResultMembership = { 'Ok' : Membership } |
   { 'Err' : CoreError };
@@ -2652,6 +2708,10 @@ export interface _SERVICE {
     [LivingWageBenchmarkInput, string],
     ResultLivingWageBenchmark
   >,
+  'create_materiality_assessment' : ActorMethod<
+    [MaterialityAssessmentInput, string],
+    ResultMaterialityAssessment
+  >,
   'create_my_farm' : ActorMethod<[FarmInput, string], ResultFarm>,
   'create_my_location' : ActorMethod<[LocationInput, string], ResultLocation>,
   'create_my_location_with_farm' : ActorMethod<
@@ -2771,6 +2831,10 @@ export interface _SERVICE {
   'get_living_wage_benchmark' : ActorMethod<
     [string, string],
     ResultLivingWageBenchmark
+  >,
+  'get_materiality_assessment' : ActorMethod<
+    [string, string],
+    ResultMaterialityAssessment
   >,
   'get_my_attestation_intent' : ActorMethod<
     [string, string],
@@ -2936,6 +3000,10 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultLivingWageBenchmarkPage
   >,
+  'list_materiality_assessments' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultMaterialityAssessmentPage
+  >,
   'list_metric_definitions' : ActorMethod<[], ResultMetricDefinitionList>,
   'list_my_attestation_intents' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -3040,6 +3108,10 @@ export interface _SERVICE {
   'publish_harvest' : ActorMethod<
     [string, string, [] | [string], string],
     ResultHarvest
+  >,
+  'publish_materiality_assessment' : ActorMethod<
+    [string, string, string, Array<string>, string],
+    ResultMaterialityAssessment
   >,
   'publish_true_cost_entry' : ActorMethod<
     [string, string, string, string],
