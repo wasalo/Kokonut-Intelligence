@@ -17785,3 +17785,331 @@ fn metric_batch_two_matches_confirmed_metadata_and_public_gates() {
         8
     );
 }
+
+#[test]
+fn metric_batch_three_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-three-owner",
+        "Kokonut Adelphi",
+        "metric-batch-three",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-three-reviewer",
+        &format!("metric-batch-three-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-three-controller");
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+    let cases = vec![
+        (
+            "anti_capture_policy_count",
+            "Anti-Capture Policy Count",
+            FormulaId::AntiCapturePolicyCount,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::AntiCapturePolicyCount(kokonut_core::AntiCapturePolicyCountInput {
+                published_anti_capture_policy_count: 5,
+            }),
+            5,
+            "anti_capture_governance_policy",
+        ),
+        (
+            "federation_protocol_count",
+            "Federation Protocol Count",
+            FormulaId::FederationProtocolCount,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::FederationProtocolCount(
+                kokonut_core::FederationProtocolCountInput {
+                    published_federation_protocol_count: 3,
+                },
+            ),
+            3,
+            "federation_protocol",
+        ),
+        (
+            "mutual_aid_support_count",
+            "Mutual Aid Support Count",
+            FormulaId::MutualAidSupportCount,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::MutualAidSupportCount(kokonut_core::MutualAidSupportCountInput {
+                public_mutual_aid_commitment_count: 7,
+            }),
+            7,
+            "federation_protocol",
+        ),
+        (
+            "redistribution_mechanism_count",
+            "Redistribution Mechanism Count",
+            FormulaId::RedistributionMechanismCount,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::RedistributionMechanismCount(
+                kokonut_core::RedistributionMechanismCountInput {
+                    published_redistribution_mechanism_count: 2,
+                },
+            ),
+            2,
+            "algorithmic_redistribution_mechanism",
+        ),
+        (
+            "participatory_signal_experiment_count",
+            "Participatory Signal Experiment Count",
+            FormulaId::ParticipatorySignalExperimentCount,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::ParticipatorySignalExperimentCount(
+                kokonut_core::ParticipatorySignalExperimentCountInput {
+                    published_participatory_signal_experiment_count: 4,
+                },
+            ),
+            4,
+            "participatory_signal_experiment",
+        ),
+        (
+            "commons_redistribution_pct",
+            "Commons Redistribution %",
+            FormulaId::CommonsRedistributionPct,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::CommonsRedistribution(
+                kokonut_core::CommonsRedistributionPctInput {
+                    commons_allocation_pct_hundredths: 2_500,
+                },
+            ),
+            2_500,
+            "commons_redistribution_policy",
+        ),
+        (
+            "operator_or_community_allocation_pct",
+            "Operator Or Community Allocation %",
+            FormulaId::OperatorOrCommunityAllocationPct,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::OperatorOrCommunityAllocation(
+                kokonut_core::OperatorOrCommunityAllocationPctInput {
+                    operator_allocation_pct_hundredths: 2_500,
+                    local_cooperative_allocation_pct_hundredths: 1_500,
+                },
+            ),
+            4_000,
+            "commons_redistribution_policy",
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, unit, scale, payload, expected, kind) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, kind, metric_key),
+            &format!("batch-three-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let policy_value = computed[0].clone();
+    let policy_request = request(
+        "anti_capture_policy_count",
+        MetricInputPayload::AntiCapturePolicyCount(kokonut_core::AntiCapturePolicyCountInput {
+            published_anti_capture_policy_count: 5,
+        }),
+        "anti_capture_governance_policy",
+        "anti_capture_policy_count",
+    );
+    let policy_key = format!("batch-three-replay-{}", organization.id);
+    let replay =
+        compute_metric(&pic, canister, owner, policy_request.clone(), &policy_key).unwrap();
+    assert_eq!(replay.value, Some(5));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, policy_request.clone(), &policy_key).unwrap(),
+        replay
+    );
+    let mut changed = policy_request;
+    changed.input.source_records[0].id = "policy-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &policy_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &policy_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &policy_value.id,
+            "self",
+            &format!("batch-three-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &policy_value.id,
+        "independently checked against anti-capture policy records",
+        &format!("batch-three-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(5));
+    assert_eq!(public_value.unit, MetricUnit::Count);
+    assert_eq!(public_value.scale, 0);
+
+    let invalid_cases = vec![
+        (
+            "anti_capture_policy_count",
+            MetricInputPayload::AntiCapturePolicyCount(kokonut_core::AntiCapturePolicyCountInput {
+                published_anti_capture_policy_count: u64::MAX,
+            }),
+            "anti-capture-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "federation_protocol_count",
+            MetricInputPayload::FederationProtocolCount(
+                kokonut_core::FederationProtocolCountInput {
+                    published_federation_protocol_count: u64::MAX,
+                },
+            ),
+            "federation-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "mutual_aid_support_count",
+            MetricInputPayload::MutualAidSupportCount(kokonut_core::MutualAidSupportCountInput {
+                public_mutual_aid_commitment_count: u64::MAX,
+            }),
+            "mutual-aid-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "redistribution_mechanism_count",
+            MetricInputPayload::RedistributionMechanismCount(
+                kokonut_core::RedistributionMechanismCountInput {
+                    published_redistribution_mechanism_count: u64::MAX,
+                },
+            ),
+            "mechanism-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "participatory_signal_experiment_count",
+            MetricInputPayload::ParticipatorySignalExperimentCount(
+                kokonut_core::ParticipatorySignalExperimentCountInput {
+                    published_participatory_signal_experiment_count: u64::MAX,
+                },
+            ),
+            "signal-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "commons_redistribution_pct",
+            MetricInputPayload::CommonsRedistribution(
+                kokonut_core::CommonsRedistributionPctInput {
+                    commons_allocation_pct_hundredths: 10_001,
+                },
+            ),
+            "commons-over-100",
+            "commons redistribution percentage must be between 0 and 100",
+        ),
+        (
+            "operator_or_community_allocation_pct",
+            MetricInputPayload::OperatorOrCommunityAllocation(
+                kokonut_core::OperatorOrCommunityAllocationPctInput {
+                    operator_allocation_pct_hundredths: 4_000,
+                    local_cooperative_allocation_pct_hundredths: 6_001,
+                },
+            ),
+            "allocation-over-100",
+            "operator or community allocation percentage must be between 0 and 100",
+        ),
+        (
+            "operator_or_community_allocation_pct",
+            MetricInputPayload::OperatorOrCommunityAllocation(
+                kokonut_core::OperatorOrCommunityAllocationPctInput {
+                    operator_allocation_pct_hundredths: u64::MAX,
+                    local_cooperative_allocation_pct_hundredths: 1,
+                },
+            ),
+            "allocation-overflow",
+            "metric arithmetic overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, "metric_batch_three", suffix),
+                &format!("batch-three-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        8
+    );
+}

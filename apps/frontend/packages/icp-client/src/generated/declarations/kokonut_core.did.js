@@ -413,6 +413,9 @@ export const idlFactory = ({ IDL }) => {
     'material_risks' : IDL.Nat64,
     'mitigated_material_risks' : IDL.Nat64,
   });
+  const FederationProtocolCountInput = IDL.Record({
+    'published_federation_protocol_count' : IDL.Nat64,
+  });
   const TrainingAccessHoursInput = IDL.Record({
     'total_training_hours_hundredths' : IDL.Nat64,
   });
@@ -424,6 +427,16 @@ export const idlFactory = ({ IDL }) => {
     'planned_farm_count' : IDL.Nat64,
     'total_launch_cost_cents' : IDL.Nat64,
   });
+  const RedistributionMechanismCountInput = IDL.Record({
+    'published_redistribution_mechanism_count' : IDL.Nat64,
+  });
+  const OperatorOrCommunityAllocationPctInput = IDL.Record({
+    'operator_allocation_pct_hundredths' : IDL.Nat64,
+    'local_cooperative_allocation_pct_hundredths' : IDL.Nat64,
+  });
+  const MutualAidSupportCountInput = IDL.Record({
+    'public_mutual_aid_commitment_count' : IDL.Nat64,
+  });
   const PracticePaybackMonthsInput = IDL.Record({
     'monthly_savings_or_incremental_value_cents' : IDL.Nat64,
     'implementation_cost_cents' : IDL.Nat64,
@@ -432,6 +445,9 @@ export const idlFactory = ({ IDL }) => {
     'total_barrier_count' : IDL.Nat64,
     'mitigating_barrier_count' : IDL.Nat64,
     'resolved_barrier_count' : IDL.Nat64,
+  });
+  const ParticipatorySignalExperimentCountInput = IDL.Record({
+    'published_participatory_signal_experiment_count' : IDL.Nat64,
   });
   const ReinvestmentRatePctInput = IDL.Record({
     'reinvestment_value' : IDL.Nat64,
@@ -476,6 +492,9 @@ export const idlFactory = ({ IDL }) => {
     'input_kg_hundredths' : IDL.Nat64,
     'output_kg_hundredths' : IDL.Nat64,
   });
+  const CommonsRedistributionPctInput = IDL.Record({
+    'commons_allocation_pct_hundredths' : IDL.Nat64,
+  });
   const SustainabilityRunwayMonthsInput = IDL.Record({
     'monthly_net_burn_cents' : IDL.Nat64,
     'running_balance_cents' : IDL.Nat64,
@@ -516,6 +535,9 @@ export const idlFactory = ({ IDL }) => {
   const GrantDependencyPctInput = IDL.Record({
     'grants_received' : IDL.Nat64,
     'total_inflows' : IDL.Nat64,
+  });
+  const AntiCapturePolicyCountInput = IDL.Record({
+    'published_anti_capture_policy_count' : IDL.Nat64,
   });
   const NeedsResolutionRateInput = IDL.Record({
     'resolved_need_count' : IDL.Nat64,
@@ -582,11 +604,16 @@ export const idlFactory = ({ IDL }) => {
   const MetricInputPayload = IDL.Variant({
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput,
     'RiskMitigationCoverage' : RiskMitigationCoveragePctInput,
+    'FederationProtocolCount' : FederationProtocolCountInput,
     'TrainingAccessHours' : TrainingAccessHoursInput,
     'ProjectedRoi' : ProjectedRoiPctInput,
     'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput,
+    'RedistributionMechanismCount' : RedistributionMechanismCountInput,
+    'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput,
+    'MutualAidSupportCount' : MutualAidSupportCountInput,
     'PracticePayback' : PracticePaybackMonthsInput,
     'AdoptionBarrierResolution' : AdoptionBarrierResolutionPctInput,
+    'ParticipatorySignalExperimentCount' : ParticipatorySignalExperimentCountInput,
     'ReinvestmentRate' : ReinvestmentRatePctInput,
     'BioLacInputShare' : BioLacInputShareInput,
     'FirstTimeThroughYield' : FirstTimeThroughYieldInput,
@@ -598,6 +625,7 @@ export const idlFactory = ({ IDL }) => {
     'BioInputProvenanceRate' : BioInputProvenanceRateInput,
     'LossRate' : LossRateInput,
     'BioBatchYield' : BioBatchYieldInput,
+    'CommonsRedistribution' : CommonsRedistributionPctInput,
     'SustainabilityRunway' : SustainabilityRunwayMonthsInput,
     'FarmLaunchCost' : FarmLaunchCostUsdInput,
     'TrainingImprovement' : TrainingImprovementPctInput,
@@ -609,6 +637,7 @@ export const idlFactory = ({ IDL }) => {
     'BioRecipeReuseCount' : BioRecipeReuseCountInput,
     'BuyerRetention' : BuyerRetentionRateInput,
     'GrantDependency' : GrantDependencyPctInput,
+    'AntiCapturePolicyCount' : AntiCapturePolicyCountInput,
     'NeedsResolution' : NeedsResolutionRateInput,
     'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput,
     'GovernanceDecisionLatency' : GovernanceDecisionLatencyDaysInput,
@@ -2106,15 +2135,20 @@ export const idlFactory = ({ IDL }) => {
     'Err' : CoreError,
   });
   const FormulaId = IDL.Variant({
+    'FederationProtocolCount' : IDL.Null,
     'TrainingAccessHours' : IDL.Null,
     'EmergencyResponseTimeDays' : IDL.Null,
+    'RedistributionMechanismCount' : IDL.Null,
     'CapitalEfficiencyUsdPerOutput' : IDL.Null,
+    'OperatorOrCommunityAllocationPct' : IDL.Null,
     'ForecastAccuracyPct' : IDL.Null,
+    'MutualAidSupportCount' : IDL.Null,
     'ReinvestmentRatePct' : IDL.Null,
     'RiskMitigationCoveragePct' : IDL.Null,
     'LossRatePct' : IDL.Null,
     'PracticePaybackMonths' : IDL.Null,
     'FarmLaunchCostUsd' : IDL.Null,
+    'ParticipatorySignalExperimentCount' : IDL.Null,
     'ProjectedRoiPct' : IDL.Null,
     'BuyerRetentionRate' : IDL.Null,
     'BioInputProvenanceRatePct' : IDL.Null,
@@ -2130,8 +2164,10 @@ export const idlFactory = ({ IDL }) => {
     'SustainabilityRunwayMonths' : IDL.Null,
     'ReworkRatePct' : IDL.Null,
     'BioRecipeReuseCount' : IDL.Null,
+    'CommonsRedistributionPct' : IDL.Null,
     'BioLacInputSharePct' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
+    'AntiCapturePolicyCount' : IDL.Null,
     'CostPerPlannedFarmUsd' : IDL.Null,
     'OpenSourceArtifactReuseCount' : IDL.Null,
     'RevenuePerAcreUsd' : IDL.Null,

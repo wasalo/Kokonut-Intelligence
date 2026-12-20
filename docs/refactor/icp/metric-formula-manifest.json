@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 45,
+    "implemented_icp_formulas": 52,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -285,11 +285,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "published_anti_capture_policy_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "attestation_coverage",
@@ -1264,11 +1264,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "commons_allocation_pct_hundredths pass-through (exact 10^-2 percent); scale 2; reject > 10000; result 0..100"
     },
     {
       "metric_key": "community_governance_participation_pct",
@@ -2672,11 +2672,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "published_federation_protocol_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "feed_conversion_ratio",
@@ -3853,11 +3853,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "public_mutual_aid_commitment_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "needs_resolution_rate",
@@ -4279,11 +4279,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "operator_allocation_pct_hundredths + local_cooperative_allocation_pct_hundredths; scale 2; reject sum > 10000 or overflow; result 0..100"
     },
     {
       "metric_key": "operator_time_reclaimed_hours",
@@ -4453,11 +4453,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "published_participatory_signal_experiment_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "peace_and_safety_signal",
@@ -4907,11 +4907,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "published_redistribution_mechanism_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "regenerative_cost_savings_pct",
@@ -6699,6 +6699,69 @@
       "unit": "count",
       "scale": 0,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/035_holistic_wellbeing.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "anti_capture_policy_count",
+      "formula_version": 1,
+      "formula": "published_anti_capture_policy_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/042_kokonut_commons_governance.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "federation_protocol_count",
+      "formula_version": 1,
+      "formula": "published_federation_protocol_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/042_kokonut_commons_governance.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "mutual_aid_support_count",
+      "formula_version": 1,
+      "formula": "public_mutual_aid_commitment_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/042_kokonut_commons_governance.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "redistribution_mechanism_count",
+      "formula_version": 1,
+      "formula": "published_redistribution_mechanism_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/042_kokonut_commons_governance.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "participatory_signal_experiment_count",
+      "formula_version": 1,
+      "formula": "published_participatory_signal_experiment_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/042_kokonut_commons_governance.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "commons_redistribution_pct",
+      "formula_version": 1,
+      "formula": "commons_allocation_pct_hundredths pass-through (exact 10^-2 percent); scale 2; reject > 10000; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/042_kokonut_commons_governance.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "operator_or_community_allocation_pct",
+      "formula_version": 1,
+      "formula": "operator_allocation_pct_hundredths + local_cooperative_allocation_pct_hundredths; scale 2; reject sum > 10000 or overflow; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/042_kokonut_commons_governance.sql",
       "status": "implemented"
     }
   ],

@@ -1,16 +1,19 @@
 use crate::error::MetricError;
 use crate::model::{
-    AdoptionBarrierResolutionPctInput, BioBatchYieldInput, BuyerRetentionRateInput,
-    CapitalEfficiencyUsdPerOutputInput, CapitalLeverageRatioInput, ComputationRun,
-    CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput,
-    CulturalCapitalActivityCountInput, DemandCoveragePctInput, DemandSupplyGapTonnesInput,
-    DownsideRunwayMonthsInput, EmergencyResponseTimeDaysInput, FarmLaunchCostUsdInput,
+    AdoptionBarrierResolutionPctInput, AntiCapturePolicyCountInput, BioBatchYieldInput,
+    BuyerRetentionRateInput, CapitalEfficiencyUsdPerOutputInput, CapitalLeverageRatioInput,
+    CommonsRedistributionPctInput, ComputationRun, CostPerBeneficiaryUsdInput,
+    CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput, CulturalCapitalActivityCountInput,
+    DemandCoveragePctInput, DemandSupplyGapTonnesInput, DownsideRunwayMonthsInput,
+    EmergencyResponseTimeDaysInput, FarmLaunchCostUsdInput, FederationProtocolCountInput,
     FirstTimeThroughYieldInput, ForecastAccuracyPctInput, ForecastMaeInput, FormulaId, FormulaSpec,
     FormulaVersion, GovernanceDecisionLatencyDaysInput, GovernedLeadTimeInput,
     GrantFundingRateInput, LocalLanguageReportingCoverageInput, LossRateInput,
     MarketPenetrationPctInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
-    NeedsResolutionRateInput, NetworkSpeciesDiversityInput, ObjectiveCompletionPctInput,
-    OpenSourceArtifactReuseCountInput, PracticePaybackMonthsInput, ProjectedRoiPctInput,
+    MutualAidSupportCountInput, NeedsResolutionRateInput, NetworkSpeciesDiversityInput,
+    ObjectiveCompletionPctInput, OpenSourceArtifactReuseCountInput,
+    OperatorOrCommunityAllocationPctInput, ParticipatorySignalExperimentCountInput,
+    PracticePaybackMonthsInput, ProjectedRoiPctInput, RedistributionMechanismCountInput,
     RegenerativeCostSavingsPctInput, RevenuePerAcreUsdInput, ReworkRateInput,
     SustainabilityRunwayMonthsInput, TrainingAccessHoursInput, TrainingImprovementPctInput,
     COUNT_SCALE, HECTARES_TO_ACRES_NUMERATOR, HOURS_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
@@ -428,6 +431,69 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: COUNT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "anti_capture_policy_count",
+        version: 1,
+        formula: FormulaId::AntiCapturePolicyCount,
+        display_name: "Anti-Capture Policy Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "federation_protocol_count",
+        version: 1,
+        formula: FormulaId::FederationProtocolCount,
+        display_name: "Federation Protocol Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "mutual_aid_support_count",
+        version: 1,
+        formula: FormulaId::MutualAidSupportCount,
+        display_name: "Mutual Aid Support Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "redistribution_mechanism_count",
+        version: 1,
+        formula: FormulaId::RedistributionMechanismCount,
+        display_name: "Redistribution Mechanism Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "participatory_signal_experiment_count",
+        version: 1,
+        formula: FormulaId::ParticipatorySignalExperimentCount,
+        display_name: "Participatory Signal Experiment Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "commons_redistribution_pct",
+        version: 1,
+        formula: FormulaId::CommonsRedistributionPct,
+        display_name: "Commons Redistribution %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "operator_or_community_allocation_pct",
+        version: 1,
+        formula: FormulaId::OperatorOrCommunityAllocationPct,
+        display_name: "Operator Or Community Allocation %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -572,6 +638,27 @@ pub fn compute(
         }
         MetricInputPayload::CulturalCapitalActivity(input) => {
             Some(compute_cultural_capital_activity_count(input)?)
+        }
+        MetricInputPayload::AntiCapturePolicyCount(input) => {
+            Some(compute_anti_capture_policy_count(input)?)
+        }
+        MetricInputPayload::FederationProtocolCount(input) => {
+            Some(compute_federation_protocol_count(input)?)
+        }
+        MetricInputPayload::MutualAidSupportCount(input) => {
+            Some(compute_mutual_aid_support_count(input)?)
+        }
+        MetricInputPayload::RedistributionMechanismCount(input) => {
+            Some(compute_redistribution_mechanism_count(input)?)
+        }
+        MetricInputPayload::ParticipatorySignalExperimentCount(input) => {
+            Some(compute_participatory_signal_experiment_count(input)?)
+        }
+        MetricInputPayload::CommonsRedistribution(input) => {
+            Some(compute_commons_redistribution_pct(input)?)
+        }
+        MetricInputPayload::OperatorOrCommunityAllocation(input) => {
+            Some(compute_operator_or_community_allocation_pct(input)?)
         }
     };
 
@@ -1033,6 +1120,62 @@ fn compute_cultural_capital_activity_count(
     compute_nonnegative_count(input.published_cultural_context_record_count)
 }
 
+fn compute_anti_capture_policy_count(
+    input: &AntiCapturePolicyCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.published_anti_capture_policy_count)
+}
+
+fn compute_federation_protocol_count(
+    input: &FederationProtocolCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.published_federation_protocol_count)
+}
+
+fn compute_mutual_aid_support_count(
+    input: &MutualAidSupportCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.public_mutual_aid_commitment_count)
+}
+
+fn compute_redistribution_mechanism_count(
+    input: &RedistributionMechanismCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.published_redistribution_mechanism_count)
+}
+
+fn compute_participatory_signal_experiment_count(
+    input: &ParticipatorySignalExperimentCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.published_participatory_signal_experiment_count)
+}
+
+fn compute_commons_redistribution_pct(
+    input: &CommonsRedistributionPctInput,
+) -> Result<i64, MetricError> {
+    if input.commons_allocation_pct_hundredths > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "commons redistribution percentage must be between 0 and 100".to_owned(),
+        ));
+    }
+    i64::try_from(input.commons_allocation_pct_hundredths).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_operator_or_community_allocation_pct(
+    input: &OperatorOrCommunityAllocationPctInput,
+) -> Result<i64, MetricError> {
+    let total = input
+        .operator_allocation_pct_hundredths
+        .checked_add(input.local_cooperative_allocation_pct_hundredths)
+        .ok_or(MetricError::Overflow)?;
+    if total > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "operator or community allocation percentage must be between 0 and 100".to_owned(),
+        ));
+    }
+    i64::try_from(total).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -1080,7 +1223,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 45);
+        assert_eq!(FORMULA_SPECS.len(), 52);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -1127,6 +1270,13 @@ mod tests {
         assert!(formula_spec("local_language_reporting_coverage", 1).is_some());
         assert!(formula_spec("training_access_hours", 1).is_some());
         assert!(formula_spec("cultural_capital_activity_count", 1).is_some());
+        assert!(formula_spec("anti_capture_policy_count", 1).is_some());
+        assert!(formula_spec("federation_protocol_count", 1).is_some());
+        assert!(formula_spec("mutual_aid_support_count", 1).is_some());
+        assert!(formula_spec("redistribution_mechanism_count", 1).is_some());
+        assert!(formula_spec("participatory_signal_experiment_count", 1).is_some());
+        assert!(formula_spec("commons_redistribution_pct", 1).is_some());
+        assert!(formula_spec("operator_or_community_allocation_pct", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("capital_provider_utility_score", 1).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
@@ -3019,6 +3169,183 @@ fn demand_and_wellbeing_metrics_match_confirmed_metadata() {
     ));
     assert!(matches!(
         compute("demand_coverage_pct", 1, penetration(1, 1), 0),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn commons_governance_metrics_match_confirmed_metadata() {
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+
+    let count_metrics = [
+        (
+            "anti_capture_policy_count",
+            FormulaId::AntiCapturePolicyCount,
+        ),
+        (
+            "federation_protocol_count",
+            FormulaId::FederationProtocolCount,
+        ),
+        ("mutual_aid_support_count", FormulaId::MutualAidSupportCount),
+        (
+            "redistribution_mechanism_count",
+            FormulaId::RedistributionMechanismCount,
+        ),
+        (
+            "participatory_signal_experiment_count",
+            FormulaId::ParticipatorySignalExperimentCount,
+        ),
+    ];
+    for (metric_key, formula) in count_metrics {
+        assert_eq!(formula_spec(metric_key, 1).unwrap().formula, formula);
+        assert_eq!(formula_spec(metric_key, 1).unwrap().unit, MetricUnit::Count);
+        assert_eq!(formula_spec(metric_key, 1).unwrap().scale, 0);
+    }
+    let count_input = |metric_key: &str, value: u64| match metric_key {
+        "anti_capture_policy_count" => make(MetricInputPayload::AntiCapturePolicyCount(
+            AntiCapturePolicyCountInput {
+                published_anti_capture_policy_count: value,
+            },
+        )),
+        "federation_protocol_count" => make(MetricInputPayload::FederationProtocolCount(
+            FederationProtocolCountInput {
+                published_federation_protocol_count: value,
+            },
+        )),
+        "mutual_aid_support_count" => make(MetricInputPayload::MutualAidSupportCount(
+            MutualAidSupportCountInput {
+                public_mutual_aid_commitment_count: value,
+            },
+        )),
+        "redistribution_mechanism_count" => make(MetricInputPayload::RedistributionMechanismCount(
+            RedistributionMechanismCountInput {
+                published_redistribution_mechanism_count: value,
+            },
+        )),
+        _ => make(MetricInputPayload::ParticipatorySignalExperimentCount(
+            ParticipatorySignalExperimentCountInput {
+                published_participatory_signal_experiment_count: value,
+            },
+        )),
+    };
+    for (metric_key, _) in count_metrics {
+        let run = compute(metric_key, 1, count_input(metric_key, 7), 0).unwrap();
+        assert_eq!(run.value.value, Some(7));
+        assert_eq!(run.value.unit, MetricUnit::Count);
+        assert_eq!(run.value.scale, 0);
+        assert_eq!(
+            compute(metric_key, 1, count_input(metric_key, 0), 0)
+                .unwrap()
+                .value
+                .value,
+            Some(0)
+        );
+        assert!(matches!(
+            compute(metric_key, 1, count_input(metric_key, u64::MAX), 0),
+            Err(MetricError::Overflow)
+        ));
+    }
+
+    let commons = |commons_allocation_pct_hundredths| {
+        make(MetricInputPayload::CommonsRedistribution(
+            CommonsRedistributionPctInput {
+                commons_allocation_pct_hundredths,
+            },
+        ))
+    };
+    let commons_run = compute("commons_redistribution_pct", 1, commons(2_500), 0).unwrap();
+    assert_eq!(commons_run.value.value, Some(2_500));
+    assert_eq!(commons_run.value.unit, MetricUnit::Percent);
+    assert_eq!(commons_run.value.scale, 2);
+    assert_eq!(
+        compute("commons_redistribution_pct", 1, commons(0), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute("commons_redistribution_pct", 1, commons(10_000), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(10_000)
+    );
+    assert_eq!(
+        compute("commons_redistribution_pct", 1, commons(10_001), 0),
+        Err(MetricError::InvalidInput(
+            "commons redistribution percentage must be between 0 and 100".to_owned()
+        ))
+    );
+
+    let allocation = |operator_allocation_pct_hundredths,
+                      local_cooperative_allocation_pct_hundredths| {
+        make(MetricInputPayload::OperatorOrCommunityAllocation(
+            OperatorOrCommunityAllocationPctInput {
+                operator_allocation_pct_hundredths,
+                local_cooperative_allocation_pct_hundredths,
+            },
+        ))
+    };
+    let allocation_run = compute(
+        "operator_or_community_allocation_pct",
+        1,
+        allocation(2_500, 1_500),
+        0,
+    )
+    .unwrap();
+    assert_eq!(allocation_run.value.value, Some(4_000));
+    assert_eq!(allocation_run.value.unit, MetricUnit::Percent);
+    assert_eq!(allocation_run.value.scale, 2);
+    assert_eq!(
+        compute(
+            "operator_or_community_allocation_pct",
+            1,
+            allocation(4_000, 6_000),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(10_000)
+    );
+    assert_eq!(
+        compute(
+            "operator_or_community_allocation_pct",
+            1,
+            allocation(0, 0),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute(
+            "operator_or_community_allocation_pct",
+            1,
+            allocation(4_000, 6_001),
+            0
+        ),
+        Err(MetricError::InvalidInput(
+            "operator or community allocation percentage must be between 0 and 100".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "operator_or_community_allocation_pct",
+            1,
+            allocation(u64::MAX, 1),
+            0
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert!(matches!(
+        compute("commons_redistribution_pct", 1, allocation(1_000, 1_000), 0),
         Err(MetricError::FormulaMismatch { .. })
     ));
 }
