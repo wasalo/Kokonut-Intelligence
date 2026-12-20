@@ -17021,3 +17021,402 @@ fn economic_social_enhancement_metrics_match_confirmed_metadata_and_public_gates
         2
     );
 }
+
+#[test]
+fn metric_batch_one_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-one-owner",
+        "Kokonut Adelphi",
+        "metric-batch-one",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-one-reviewer",
+        &format!("metric-batch-one-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-one-controller");
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+    let cases = vec![
+        (
+            "capital_efficiency_usd_per_output",
+            "Capital Efficiency USD Per Output",
+            FormulaId::CapitalEfficiencyUsdPerOutput,
+            MetricUnit::Ratio,
+            4,
+            MetricInputPayload::CapitalEfficiency(
+                kokonut_core::CapitalEfficiencyUsdPerOutputInput {
+                    gross_output_value_cents: 2_000_000,
+                    capital_deployed_cents: 1_000_000,
+                },
+            ),
+            20_000,
+            "capital_efficiency_scenario",
+        ),
+        (
+            "regenerative_cost_savings_pct",
+            "Regenerative Cost Savings %",
+            FormulaId::RegenerativeCostSavingsPct,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::RegenerativeCostSavings(
+                kokonut_core::RegenerativeCostSavingsPctInput {
+                    baseline_cost_cents: 1_000_000,
+                    observed_cost_cents: 750_000,
+                },
+            ),
+            2_500,
+            "regenerative_efficiency_observation",
+        ),
+        (
+            "practice_payback_months",
+            "Practice Payback Months",
+            FormulaId::PracticePaybackMonths,
+            MetricUnit::Months,
+            4,
+            MetricInputPayload::PracticePayback(kokonut_core::PracticePaybackMonthsInput {
+                implementation_cost_cents: 1_000_000,
+                monthly_savings_or_incremental_value_cents: 250_000,
+            }),
+            40_000,
+            "regenerative_efficiency_observation",
+        ),
+        (
+            "governance_decision_latency_days",
+            "Governance Decision Latency Days",
+            FormulaId::GovernanceDecisionLatencyDays,
+            MetricUnit::Days,
+            4,
+            MetricInputPayload::GovernanceDecisionLatency(
+                kokonut_core::GovernanceDecisionLatencyDaysInput {
+                    decision_count: 2,
+                    total_elapsed_seconds: 172_800,
+                },
+            ),
+            10_000,
+            "governance_throughput_observation",
+        ),
+        (
+            "capital_leverage_ratio",
+            "Capital Leverage Ratio",
+            FormulaId::CapitalLeverageRatio,
+            MetricUnit::Ratio,
+            4,
+            MetricInputPayload::CapitalLeverage(kokonut_core::CapitalLeverageRatioInput {
+                gross_output_value_cents: 1_500_000,
+                public_goods_value_cents: 500_000,
+                capital_deployed_cents: 1_000_000,
+            }),
+            20_000,
+            "capital_efficiency_scenario",
+        ),
+        (
+            "objective_completion_pct",
+            "Objective Completion %",
+            FormulaId::ObjectiveCompletionPct,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::ObjectiveCompletion(kokonut_core::ObjectiveCompletionPctInput {
+                progress_pct_total_hundredths: 15_000,
+                objective_count: 2,
+            }),
+            7_500,
+            "objective",
+        ),
+        (
+            "needs_resolution_rate",
+            "Needs Resolution Rate",
+            FormulaId::NeedsResolutionRate,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::NeedsResolution(kokonut_core::NeedsResolutionRateInput {
+                resolved_need_count: 2,
+                total_need_count: 3,
+            }),
+            6_667,
+            "needs_assessment",
+        ),
+        (
+            "grant_funding_rate",
+            "Grant Funding Rate",
+            FormulaId::GrantFundingRate,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::GrantFunding(kokonut_core::GrantFundingRateInput {
+                funded_application_count: 1,
+                total_application_count: 4,
+            }),
+            2_500,
+            "grant_application_history",
+        ),
+        (
+            "network_species_diversity",
+            "Network Species Diversity",
+            FormulaId::NetworkSpeciesDiversity,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::NetworkSpeciesDiversity(
+                kokonut_core::NetworkSpeciesDiversityInput {
+                    distinct_species_count: 29,
+                },
+            ),
+            29,
+            "species_observation",
+        ),
+        (
+            "emergency_response_time_days",
+            "Emergency Response Time",
+            FormulaId::EmergencyResponseTimeDays,
+            MetricUnit::Days,
+            4,
+            MetricInputPayload::EmergencyResponseTime(
+                kokonut_core::EmergencyResponseTimeDaysInput {
+                    total_response_days: 42,
+                    resolved_incident_count: 2,
+                },
+            ),
+            210_000,
+            "emergency_incident",
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, unit, scale, payload, expected, kind) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, kind, metric_key),
+            &format!("batch-one-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let efficiency_value = computed[0].clone();
+    let efficiency_request = request(
+        "capital_efficiency_usd_per_output",
+        MetricInputPayload::CapitalEfficiency(kokonut_core::CapitalEfficiencyUsdPerOutputInput {
+            gross_output_value_cents: 2_000_000,
+            capital_deployed_cents: 1_000_000,
+        }),
+        "capital_efficiency_scenario",
+        "capital_efficiency_usd_per_output",
+    );
+    let efficiency_key = format!("batch-one-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        efficiency_request.clone(),
+        &efficiency_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(20_000));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            efficiency_request.clone(),
+            &efficiency_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = efficiency_request;
+    changed.input.source_records[0].id = "scenario-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &efficiency_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &efficiency_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &efficiency_value.id,
+            "self",
+            &format!("batch-one-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &efficiency_value.id,
+        "independently checked against capital efficiency scenarios",
+        &format!("batch-one-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(20_000));
+    assert_eq!(public_value.unit, MetricUnit::Ratio);
+    assert_eq!(public_value.scale, 4);
+
+    let invalid_cases = vec![
+        (
+            "capital_efficiency_usd_per_output",
+            MetricInputPayload::CapitalEfficiency(
+                kokonut_core::CapitalEfficiencyUsdPerOutputInput {
+                    gross_output_value_cents: 1,
+                    capital_deployed_cents: 0,
+                },
+            ),
+            "zero-capital",
+            "capital efficiency capital deployed must be positive",
+        ),
+        (
+            "regenerative_cost_savings_pct",
+            MetricInputPayload::RegenerativeCostSavings(
+                kokonut_core::RegenerativeCostSavingsPctInput {
+                    baseline_cost_cents: 0,
+                    observed_cost_cents: 1,
+                },
+            ),
+            "zero-baseline",
+            "regenerative cost savings baseline cost must be positive",
+        ),
+        (
+            "practice_payback_months",
+            MetricInputPayload::PracticePayback(kokonut_core::PracticePaybackMonthsInput {
+                implementation_cost_cents: 1,
+                monthly_savings_or_incremental_value_cents: 0,
+            }),
+            "zero-monthly",
+            "practice payback monthly savings or incremental value must be positive",
+        ),
+        (
+            "governance_decision_latency_days",
+            MetricInputPayload::GovernanceDecisionLatency(
+                kokonut_core::GovernanceDecisionLatencyDaysInput {
+                    decision_count: 0,
+                    total_elapsed_seconds: 0,
+                },
+            ),
+            "zero-decisions",
+            "governance decision latency decision count must be positive",
+        ),
+        (
+            "capital_leverage_ratio",
+            MetricInputPayload::CapitalLeverage(kokonut_core::CapitalLeverageRatioInput {
+                gross_output_value_cents: 1,
+                public_goods_value_cents: 1,
+                capital_deployed_cents: 0,
+            }),
+            "zero-leverage-capital",
+            "capital leverage capital deployed must be positive",
+        ),
+        (
+            "objective_completion_pct",
+            MetricInputPayload::ObjectiveCompletion(kokonut_core::ObjectiveCompletionPctInput {
+                progress_pct_total_hundredths: 10_001,
+                objective_count: 1,
+            }),
+            "over-objective",
+            "objective completion progress total cannot exceed 100 percent per objective",
+        ),
+        (
+            "needs_resolution_rate",
+            MetricInputPayload::NeedsResolution(kokonut_core::NeedsResolutionRateInput {
+                resolved_need_count: 2,
+                total_need_count: 1,
+            }),
+            "over-needs",
+            "resolved needs cannot exceed total needs",
+        ),
+        (
+            "grant_funding_rate",
+            MetricInputPayload::GrantFunding(kokonut_core::GrantFundingRateInput {
+                funded_application_count: 2,
+                total_application_count: 1,
+            }),
+            "over-grants",
+            "funded applications cannot exceed total applications",
+        ),
+        (
+            "emergency_response_time_days",
+            MetricInputPayload::EmergencyResponseTime(
+                kokonut_core::EmergencyResponseTimeDaysInput {
+                    total_response_days: 1,
+                    resolved_incident_count: 0,
+                },
+            ),
+            "zero-incidents",
+            "emergency response incident count must be positive",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, "metric_batch_one", suffix),
+                &format!("batch-one-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        11
+    );
+}

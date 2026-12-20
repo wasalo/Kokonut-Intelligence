@@ -27,7 +27,8 @@ batch-one metric family selection and metadata were confirmed on 19 December
 [configurable containers family proposal](metric-configurable-containers-family-proposal.md),
 [grant network family proposal](metric-grant-network-family-proposal.md) and
 [emergency response family proposal](metric-emergency-response-family-proposal.md);
-implementation is pending a separate focused PR. Documentation-only candidate
+all ten formulas are implemented and `capital_provider_utility_score` remains
+deferred for this family. Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md),
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
@@ -52,7 +53,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **28** ICP-implemented formulas:
+- **38** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -81,7 +82,17 @@ or acceptance.
   - `open_source_artifact_reuse_count` — v1, count, scale 0
   - `training_improvement_pct` — v1, percent, scale 2
   - `revenue_per_acre_usd` — v1, usd_per_acre, scale 2
-- **113** seeded keys remain `not_ported` in the manifest.
+  - `capital_efficiency_usd_per_output` — v1, ratio, scale 4
+  - `regenerative_cost_savings_pct` — v1, percent, scale 2
+  - `practice_payback_months` — v1, months, scale 4
+  - `governance_decision_latency_days` — v1, days, scale 4
+  - `capital_leverage_ratio` — v1, ratio, scale 4
+  - `objective_completion_pct` — v1, percent, scale 2
+  - `needs_resolution_rate` — v1, percent, scale 2
+  - `grant_funding_rate` — v1, percent, scale 2
+  - `network_species_diversity` — v1, count, scale 0
+  - `emergency_response_time_days` — v1, days, scale 4
+- **103** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -165,8 +176,8 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `buyer_diversification_score` | Buyer Diversification Score | score | monthly | not_ported | UNKNOWN | in scope |
 | `buyer_pipeline_value` | Buyer Pipeline Value | currency | weekly | not_ported | UNKNOWN | in scope |
 | `buyer_retention_rate` | Buyer Retention Rate | percentage | monthly | not_ported | UNKNOWN | in scope |
-| `capital_efficiency_usd_per_output` | Capital Efficiency USD Per Output | ratio | quarterly | not_ported | UNKNOWN | in scope |
-| `capital_leverage_ratio` | Capital Leverage Ratio | ratio | quarterly | not_ported | UNKNOWN | in scope |
+| `capital_efficiency_usd_per_output` | Capital Efficiency USD Per Output | ratio | quarterly | implemented | UNKNOWN | in scope |
+| `capital_leverage_ratio` | Capital Leverage Ratio | ratio | quarterly | implemented | UNKNOWN | in scope |
 | `capital_provider_utility_score` | Capital Provider Utility Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `chemical_use_reduction_pct` | Chemical Use Reduction % | % | quarterly | not_ported | UNKNOWN | in scope |
 | `commons_redistribution_pct` | Commons Redistribution % | percentage | quarterly | not_ported | UNKNOWN | in scope |
@@ -197,7 +208,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `ebf_soil_health_score` | EBF Soil Health Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
 | `ebf_water_management_score` | EBF Water Management Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
 | `ecological_interaction_count` | Ecological Interaction Count | count | quarterly | not_ported | UNKNOWN | in scope |
-| `emergency_response_time_days` | Emergency Response Time | days | quarterly | not_ported | UNKNOWN | in scope |
+| `emergency_response_time_days` | Emergency Response Time | days | quarterly | implemented | UNKNOWN | in scope |
 | `energy_flow_efficiency_pct` | Energy Flow Efficiency % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `energy_use_efficiency_kg_kwh` | Energy Use Efficiency (kg/kWh) | kg/kWh | seasonal | not_ported | UNKNOWN | in scope |
 | `extractive_capital_risk_count` | Extractive Capital Risk Count | count | quarterly | not_ported | UNKNOWN | in scope |
@@ -212,11 +223,11 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `fossil_energy_displacement_estimate` | Fossil Energy Displacement Estimate | tCO2e | quarterly | not_ported | UNKNOWN | in scope |
 | `foundational_wellbeing_score` | Foundational Well-being Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `gnh_alignment_score` | GNH Alignment Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
-| `governance_decision_latency_days` | Governance Decision Latency Days | days | monthly | not_ported | UNKNOWN | in scope |
+| `governance_decision_latency_days` | Governance Decision Latency Days | days | monthly | implemented | UNKNOWN | in scope |
 | `governance_representation_coverage_pct` | Governance Representation Coverage % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `governed_lead_time_days` | Governed Lead Time (days) | days | daily | implemented | services/metrics/calculators/governed_lead_time.py | in scope |
 | `grant_dependency_pct` | Grant Dependency % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `grant_funding_rate` | Grant Funding Rate | percentage | annually | not_ported | UNKNOWN | in scope |
+| `grant_funding_rate` | Grant Funding Rate | percentage | annually | implemented | UNKNOWN | in scope |
 | `hectares_restored` | Hectares Restored | hectares | quarterly | not_ported | UNKNOWN | in scope |
 | `ipm_compliance_score` | IPM Compliance Score | score | quarterly | not_ported | UNKNOWN | in scope |
 | `irr_pct` | Internal Rate of Return | percentage | quarterly | not_ported | UNKNOWN | in scope |
@@ -231,12 +242,12 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `market_penetration_pct` | Market Penetration % | percentage | monthly | not_ported | UNKNOWN | in scope |
 | `modified_irr_pct` | Modified Internal Rate of Return | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `mutual_aid_support_count` | Mutual Aid Support Count | count | quarterly | not_ported | UNKNOWN | in scope |
-| `needs_resolution_rate` | Needs Resolution Rate | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `needs_resolution_rate` | Needs Resolution Rate | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `net_crop_revenue` | Net Crop Revenue | currency | daily | not_ported | services/metrics/calculators/net_crop_revenue.py | in scope |
-| `network_species_diversity` | Network Species Diversity | count | quarterly | not_ported | UNKNOWN | in scope |
+| `network_species_diversity` | Network Species Diversity | count | quarterly | implemented | UNKNOWN | in scope |
 | `npv_usd` | Net Present Value | currency | quarterly | not_ported | UNKNOWN | in scope |
 | `nutrient_use_efficiency_pct` | Nutrient Use Efficiency % | % | seasonal | not_ported | UNKNOWN | in scope |
-| `objective_completion_pct` | Objective Completion % | percentage | monthly | not_ported | UNKNOWN | in scope |
+| `objective_completion_pct` | Objective Completion % | percentage | monthly | implemented | UNKNOWN | in scope |
 | `open_source_artifact_reuse_count` | Open Source Artifact Reuse Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `operating_margin_pct` | Operating Margin % | percentage | daily | not_ported | services/metrics/calculators/operating_margin.py | in scope |
 | `operator_capability_score` | Operator Capability Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
@@ -249,14 +260,14 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `pest_outbreak_probability` | Pest Outbreak Probability | percentage | monthly | not_ported | UNKNOWN | in scope |
 | `pesticide_intensity_kg_ha` | Pesticide Intensity (kg active ingredient/ha) | kg/ha | monthly | not_ported | UNKNOWN | in scope |
 | `population_stability_index` | Population Stability Index | index | quarterly | not_ported | UNKNOWN | in scope |
-| `practice_payback_months` | Practice Payback Months | months | quarterly | not_ported | UNKNOWN | in scope |
+| `practice_payback_months` | Practice Payback Months | months | quarterly | implemented | UNKNOWN | in scope |
 | `predation_rate_per_day` | Predation Rate (per day) | events_per_day | monthly | not_ported | UNKNOWN | in scope |
 | `projected_roi_pct` | Projected ROI % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `pseudonymous_participation_enabled` | Pseudonymous Participation Enabled | boolean | quarterly | not_ported | UNKNOWN | in scope |
 | `public_goods_allocation_pct` | Public Goods Allocation % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `rainfall_irrigation_delta_mm` | Rainfall minus Irrigation (mm) | mm | quarterly | not_ported | UNKNOWN | in scope |
 | `redistribution_mechanism_count` | Redistribution Mechanism Count | count | quarterly | not_ported | UNKNOWN | in scope |
-| `regenerative_cost_savings_pct` | Regenerative Cost Savings % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `regenerative_cost_savings_pct` | Regenerative Cost Savings % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `reinvestment_rate_pct` | Reinvestment Rate % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `renewable_energy_share_pct` | Renewable Energy Share % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `replication_readiness_score` | Replication Readiness Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |

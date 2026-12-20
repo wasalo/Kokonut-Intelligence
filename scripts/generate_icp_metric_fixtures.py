@@ -132,6 +132,38 @@ def scaled_revenue_per_acre(
     return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
 
 
+def scaled_savings_pct(baseline_cost_cents: int, observed_cost_cents: int) -> int:
+    value = (
+        Decimal(baseline_cost_cents - observed_cost_cents)
+        * SCALE_FACTOR
+        / Decimal(baseline_cost_cents)
+    )
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+
+
+def scaled_governance_days(decision_count: int, total_elapsed_seconds: int) -> int:
+    value = (
+        Decimal(total_elapsed_seconds)
+        * SCALE_FACTOR
+        / (Decimal(decision_count) * Decimal(86_400))
+    )
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+
+
+def scaled_objective_completion(total_hundredths: int, objective_count: int) -> int:
+    value = Decimal(total_hundredths) / Decimal(objective_count)
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+
+
+def scaled_emergency_days(total_response_days: int, resolved_incident_count: int) -> int:
+    value = (
+        Decimal(total_response_days)
+        * SCALE_FACTOR
+        / Decimal(resolved_incident_count)
+    )
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+
+
 def scaled_lead_time(total_elapsed_seconds: int, published_count: int) -> int:
     value = (
         Decimal(total_elapsed_seconds)
@@ -429,6 +461,7 @@ def build_fixtures() -> dict[str, Any]:
             "USD/beneficiary": 2,
             "USD/hectare": 2,
             "usd_per_acre": 2,
+            "ratio": 4,
         },
         "rounding": "half-even",
         "cases": [
@@ -1435,6 +1468,546 @@ def build_fixtures() -> dict[str, Any]:
                 "usd_per_acre",
                 scaled_revenue_per_acre(100, 30_000),
                 "revenue_event",
+                [],
+            ),
+            metric_case(
+                "capital_efficiency_basic",
+                "capital_efficiency_usd_per_output",
+                "CapitalEfficiency",
+                {
+                    "gross_output_value_cents": 2000000,
+                    "capital_deployed_cents": 1000000,
+                },
+                {
+                    "gross_output_value_cents": 2000000,
+                    "capital_deployed_cents": 1000000,
+                },
+                4,
+                "ratio",
+                scaled_ratio(2_000_000, 1_000_000),
+                "capital_efficiency_scenario",
+                ["scenario-1"],
+            ),
+            metric_case(
+                "capital_efficiency_half_even_down",
+                "capital_efficiency_usd_per_output",
+                "CapitalEfficiency",
+                {
+                    "gross_output_value_cents": 1,
+                    "capital_deployed_cents": 20000,
+                },
+                {
+                    "gross_output_value_cents": 1,
+                    "capital_deployed_cents": 20000,
+                },
+                4,
+                "ratio",
+                scaled_ratio(1, 20_000),
+                "capital_efficiency_scenario",
+                [],
+            ),
+            metric_case(
+                "capital_efficiency_half_even_up",
+                "capital_efficiency_usd_per_output",
+                "CapitalEfficiency",
+                {
+                    "gross_output_value_cents": 3,
+                    "capital_deployed_cents": 20000,
+                },
+                {
+                    "gross_output_value_cents": 3,
+                    "capital_deployed_cents": 20000,
+                },
+                4,
+                "ratio",
+                scaled_ratio(3, 20_000),
+                "capital_efficiency_scenario",
+                [],
+            ),
+            metric_case(
+                "capital_efficiency_repeating",
+                "capital_efficiency_usd_per_output",
+                "CapitalEfficiency",
+                {
+                    "gross_output_value_cents": 1,
+                    "capital_deployed_cents": 3,
+                },
+                {
+                    "gross_output_value_cents": 1,
+                    "capital_deployed_cents": 3,
+                },
+                4,
+                "ratio",
+                scaled_ratio(1, 3),
+                "capital_efficiency_scenario",
+                [],
+            ),
+            metric_case(
+                "capital_leverage_basic",
+                "capital_leverage_ratio",
+                "CapitalLeverage",
+                {
+                    "gross_output_value_cents": 1500000,
+                    "public_goods_value_cents": 500000,
+                    "capital_deployed_cents": 1000000,
+                },
+                {
+                    "gross_output_value_cents": 1500000,
+                    "public_goods_value_cents": 500000,
+                    "capital_deployed_cents": 1000000,
+                },
+                4,
+                "ratio",
+                scaled_ratio(2_000_000, 1_000_000),
+                "capital_efficiency_scenario",
+                ["scenario-1"],
+            ),
+            metric_case(
+                "capital_leverage_half_even_up",
+                "capital_leverage_ratio",
+                "CapitalLeverage",
+                {
+                    "gross_output_value_cents": 2,
+                    "public_goods_value_cents": 1,
+                    "capital_deployed_cents": 20000,
+                },
+                {
+                    "gross_output_value_cents": 2,
+                    "public_goods_value_cents": 1,
+                    "capital_deployed_cents": 20000,
+                },
+                4,
+                "ratio",
+                scaled_ratio(3, 20_000),
+                "capital_efficiency_scenario",
+                [],
+            ),
+            metric_case(
+                "regenerative_cost_savings_basic",
+                "regenerative_cost_savings_pct",
+                "RegenerativeCostSavings",
+                {
+                    "baseline_cost_cents": 1000000,
+                    "observed_cost_cents": 750000,
+                },
+                {
+                    "baseline_cost_cents": 1000000,
+                    "observed_cost_cents": 750000,
+                },
+                2,
+                "percent",
+                scaled_savings_pct(1_000_000, 750_000),
+                "regenerative_efficiency_observation",
+                ["observation-1"],
+            ),
+            metric_case(
+                "regenerative_cost_savings_negative",
+                "regenerative_cost_savings_pct",
+                "RegenerativeCostSavings",
+                {
+                    "baseline_cost_cents": 1000000,
+                    "observed_cost_cents": 1250000,
+                },
+                {
+                    "baseline_cost_cents": 1000000,
+                    "observed_cost_cents": 1250000,
+                },
+                2,
+                "percent",
+                scaled_savings_pct(1_000_000, 1_250_000),
+                "regenerative_efficiency_observation",
+                [],
+            ),
+            metric_case(
+                "regenerative_cost_savings_half_even_down",
+                "regenerative_cost_savings_pct",
+                "RegenerativeCostSavings",
+                {
+                    "baseline_cost_cents": 20000,
+                    "observed_cost_cents": 19999,
+                },
+                {
+                    "baseline_cost_cents": 20000,
+                    "observed_cost_cents": 19999,
+                },
+                2,
+                "percent",
+                scaled_savings_pct(20_000, 19_999),
+                "regenerative_efficiency_observation",
+                [],
+            ),
+            metric_case(
+                "regenerative_cost_savings_half_even_up",
+                "regenerative_cost_savings_pct",
+                "RegenerativeCostSavings",
+                {
+                    "baseline_cost_cents": 20000,
+                    "observed_cost_cents": 19997,
+                },
+                {
+                    "baseline_cost_cents": 20000,
+                    "observed_cost_cents": 19997,
+                },
+                2,
+                "percent",
+                scaled_savings_pct(20_000, 19_997),
+                "regenerative_efficiency_observation",
+                [],
+            ),
+            metric_case(
+                "practice_payback_basic",
+                "practice_payback_months",
+                "PracticePayback",
+                {
+                    "implementation_cost_cents": 1000000,
+                    "monthly_savings_or_incremental_value_cents": 250000,
+                },
+                {
+                    "implementation_cost_cents": 1000000,
+                    "monthly_savings_or_incremental_value_cents": 250000,
+                },
+                4,
+                "months",
+                scaled_ratio(1_000_000, 250_000),
+                "regenerative_efficiency_observation",
+                ["observation-1"],
+            ),
+            metric_case(
+                "practice_payback_half_even_down",
+                "practice_payback_months",
+                "PracticePayback",
+                {
+                    "implementation_cost_cents": 1,
+                    "monthly_savings_or_incremental_value_cents": 20000,
+                },
+                {
+                    "implementation_cost_cents": 1,
+                    "monthly_savings_or_incremental_value_cents": 20000,
+                },
+                4,
+                "months",
+                scaled_ratio(1, 20_000),
+                "regenerative_efficiency_observation",
+                [],
+            ),
+            metric_case(
+                "practice_payback_half_even_up",
+                "practice_payback_months",
+                "PracticePayback",
+                {
+                    "implementation_cost_cents": 3,
+                    "monthly_savings_or_incremental_value_cents": 20000,
+                },
+                {
+                    "implementation_cost_cents": 3,
+                    "monthly_savings_or_incremental_value_cents": 20000,
+                },
+                4,
+                "months",
+                scaled_ratio(3, 20_000),
+                "regenerative_efficiency_observation",
+                [],
+            ),
+            metric_case(
+                "practice_payback_repeating",
+                "practice_payback_months",
+                "PracticePayback",
+                {
+                    "implementation_cost_cents": 1,
+                    "monthly_savings_or_incremental_value_cents": 3000,
+                },
+                {
+                    "implementation_cost_cents": 1,
+                    "monthly_savings_or_incremental_value_cents": 3000,
+                },
+                4,
+                "months",
+                scaled_ratio(1, 3_000),
+                "regenerative_efficiency_observation",
+                [],
+            ),
+            metric_case(
+                "governance_latency_basic",
+                "governance_decision_latency_days",
+                "GovernanceDecisionLatency",
+                {
+                    "decision_count": 2,
+                    "total_elapsed_seconds": 172800,
+                },
+                {
+                    "decision_count": 2,
+                    "total_elapsed_seconds": 172800,
+                },
+                4,
+                "days",
+                scaled_governance_days(2, 172_800),
+                "governance_throughput_observation",
+                ["proposal-1"],
+            ),
+            metric_case(
+                "governance_latency_repeating",
+                "governance_decision_latency_days",
+                "GovernanceDecisionLatency",
+                {
+                    "decision_count": 3,
+                    "total_elapsed_seconds": 86400,
+                },
+                {
+                    "decision_count": 3,
+                    "total_elapsed_seconds": 86400,
+                },
+                4,
+                "days",
+                scaled_governance_days(3, 86_400),
+                "governance_throughput_observation",
+                [],
+            ),
+            metric_case(
+                "objective_completion_basic",
+                "objective_completion_pct",
+                "ObjectiveCompletion",
+                {
+                    "progress_pct_total_hundredths": 15000,
+                    "objective_count": 2,
+                },
+                {
+                    "progress_pct_total_hundredths": 15000,
+                    "objective_count": 2,
+                },
+                2,
+                "percent",
+                scaled_objective_completion(15_000, 2),
+                "objective",
+                ["objective-1"],
+            ),
+            metric_case(
+                "objective_completion_half_even_down",
+                "objective_completion_pct",
+                "ObjectiveCompletion",
+                {
+                    "progress_pct_total_hundredths": 1,
+                    "objective_count": 2,
+                },
+                {
+                    "progress_pct_total_hundredths": 1,
+                    "objective_count": 2,
+                },
+                2,
+                "percent",
+                scaled_objective_completion(1, 2),
+                "objective",
+                [],
+            ),
+            metric_case(
+                "objective_completion_half_even_up",
+                "objective_completion_pct",
+                "ObjectiveCompletion",
+                {
+                    "progress_pct_total_hundredths": 3,
+                    "objective_count": 2,
+                },
+                {
+                    "progress_pct_total_hundredths": 3,
+                    "objective_count": 2,
+                },
+                2,
+                "percent",
+                scaled_objective_completion(3, 2),
+                "objective",
+                [],
+            ),
+            metric_case(
+                "needs_resolution_basic",
+                "needs_resolution_rate",
+                "NeedsResolution",
+                {
+                    "resolved_need_count": 2,
+                    "total_need_count": 3,
+                },
+                {
+                    "resolved_need_count": 2,
+                    "total_need_count": 3,
+                },
+                2,
+                "percent",
+                scaled_ratio(2, 3),
+                "needs_assessment",
+                ["need-1"],
+            ),
+            metric_case(
+                "needs_resolution_half_even_down",
+                "needs_resolution_rate",
+                "NeedsResolution",
+                {
+                    "resolved_need_count": 1,
+                    "total_need_count": 32,
+                },
+                {
+                    "resolved_need_count": 1,
+                    "total_need_count": 32,
+                },
+                2,
+                "percent",
+                scaled_ratio(1, 32),
+                "needs_assessment",
+                [],
+            ),
+            metric_case(
+                "needs_resolution_half_even_up",
+                "needs_resolution_rate",
+                "NeedsResolution",
+                {
+                    "resolved_need_count": 3,
+                    "total_need_count": 32,
+                },
+                {
+                    "resolved_need_count": 3,
+                    "total_need_count": 32,
+                },
+                2,
+                "percent",
+                scaled_ratio(3, 32),
+                "needs_assessment",
+                [],
+            ),
+            metric_case(
+                "grant_funding_basic",
+                "grant_funding_rate",
+                "GrantFunding",
+                {
+                    "funded_application_count": 1,
+                    "total_application_count": 4,
+                },
+                {
+                    "funded_application_count": 1,
+                    "total_application_count": 4,
+                },
+                2,
+                "percent",
+                scaled_ratio(1, 4),
+                "grant_application_history",
+                ["grant-1"],
+            ),
+            metric_case(
+                "grant_funding_repeating",
+                "grant_funding_rate",
+                "GrantFunding",
+                {
+                    "funded_application_count": 1,
+                    "total_application_count": 3,
+                },
+                {
+                    "funded_application_count": 1,
+                    "total_application_count": 3,
+                },
+                2,
+                "percent",
+                scaled_ratio(1, 3),
+                "grant_application_history",
+                [],
+            ),
+            metric_case(
+                "network_species_basic",
+                "network_species_diversity",
+                "NetworkSpeciesDiversity",
+                {
+                    "distinct_species_count": 29,
+                },
+                {
+                    "distinct_species_count": 29,
+                },
+                0,
+                "count",
+                29,
+                "species_observation",
+                ["species-1"],
+            ),
+            metric_case(
+                "network_species_zero",
+                "network_species_diversity",
+                "NetworkSpeciesDiversity",
+                {
+                    "distinct_species_count": 0,
+                },
+                {
+                    "distinct_species_count": 0,
+                },
+                0,
+                "count",
+                0,
+                "species_observation",
+                [],
+            ),
+            metric_case(
+                "emergency_response_basic",
+                "emergency_response_time_days",
+                "EmergencyResponseTime",
+                {
+                    "total_response_days": 42,
+                    "resolved_incident_count": 2,
+                },
+                {
+                    "total_response_days": 42,
+                    "resolved_incident_count": 2,
+                },
+                4,
+                "days",
+                scaled_emergency_days(42, 2),
+                "emergency_incident",
+                ["incident-1"],
+            ),
+            metric_case(
+                "emergency_response_half_even_down",
+                "emergency_response_time_days",
+                "EmergencyResponseTime",
+                {
+                    "total_response_days": 1,
+                    "resolved_incident_count": 2,
+                },
+                {
+                    "total_response_days": 1,
+                    "resolved_incident_count": 2,
+                },
+                4,
+                "days",
+                scaled_emergency_days(1, 2),
+                "emergency_incident",
+                [],
+            ),
+            metric_case(
+                "emergency_response_half_even_up",
+                "emergency_response_time_days",
+                "EmergencyResponseTime",
+                {
+                    "total_response_days": 3,
+                    "resolved_incident_count": 2,
+                },
+                {
+                    "total_response_days": 3,
+                    "resolved_incident_count": 2,
+                },
+                4,
+                "days",
+                scaled_emergency_days(3, 2),
+                "emergency_incident",
+                [],
+            ),
+            metric_case(
+                "emergency_response_repeating",
+                "emergency_response_time_days",
+                "EmergencyResponseTime",
+                {
+                    "total_response_days": 10,
+                    "resolved_incident_count": 3,
+                },
+                {
+                    "total_response_days": 10,
+                    "resolved_incident_count": 3,
+                },
+                4,
+                "days",
+                scaled_emergency_days(10, 3),
+                "emergency_incident",
                 [],
             ),
         ],

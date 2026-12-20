@@ -1,11 +1,11 @@
 # Capital efficiency and utility metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (19 Dec 2026);
-**the five arithmetic formulas are selected with metadata confirmed,
-`capital_provider_utility_score` is deferred pending normalization metadata,
-no formula is implemented yet, and the Metrics domain remains
+**Status:** owner-selected and implemented (19 Dec 2026); **the five arithmetic
+formulas are implemented in `kokonut-metric`, `capital_provider_utility_score`
+is deferred pending normalization metadata, and the Metrics domain remains
 evidence-collection / owner decision pending.** This document records source
-facts, owner questions and confirmed decisions for the focused OD-03 family.
+facts, owner questions, confirmed decisions and implementation evidence for the
+focused OD-03 family.
 
 Source references: `schemas/seeds/037_capital_efficiency_and_utility.sql`,
 `schemas/postgres/036_capital_efficiency_and_utility.sql`,
@@ -177,10 +177,47 @@ Seed-record facts across the six definitions:
   unchanged. No legacy code, data or reports are deleted and the Metrics domain
   is not retired.
 
+## Formula implementation (19 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Ratio` (`ratio`) and five
+  v1 `FormulaId`/`FORMULA_SPECS` entries: `CapitalEfficiencyUsdPerOutput`
+  (`capital_efficiency_usd_per_output`, ratio scale 4 half-even),
+  `RegenerativeCostSavingsPct` (`regenerative_cost_savings_pct`, percent
+  scale 2 half-even signed `-100..100`), `PracticePaybackMonths`
+  (`practice_payback_months`, months scale 4 half-even),
+  `GovernanceDecisionLatencyDays` (`governance_decision_latency_days`, days
+  scale 4 half-even) and `CapitalLeverageRatio` (`capital_leverage_ratio`,
+  ratio scale 4 half-even).
+- `MetricInputPayload` adds the five fixed-point aggregate inputs with
+  zero-denominator/sum-overflow/range/overflow rejection and canonical JSON
+  input keys/digests; no new public service method is added (218 core methods
+  unchanged). Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 125 cases (30 batch-one cases
+  covering all ten batch-one formulas including 14 capital-efficiency cases);
+  `cargo test --locked -p kokonut-metric` passes 21 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_one_matches_confirmed_metadata_and_public_gates` covers all ten
+  batch-one formulas, including the five capital-efficiency formulas, replay,
+  independent review, public gate, invalid inputs and upgrade persistence.
+
+- Budget: manifest-equivalent `kokonut_core` Wasm is **3776.5 KiB**
+  (3,867,114 bytes; **319.5 KiB** headroom under the unchanged 4096 KiB
+  budget), SHA-256
+  `ed66bf6913c19db55f61888d5262f2ce848b6e367934aaf508e67e0b93df4399`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut-metric`
+  (21 unit + 1 differential), `python3 -m pytest tests/test_icp_metric_fixtures.py
+  tests/test_icp_contract.py tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck` and `npm test` (262 passed), retirement evidence/fixture
+  checks, `scripts/check-tracked-secrets.sh`, `git diff --check`, and full
+  `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/contract
+  artifacts valid, **218 core service methods** and **149 upgrade tests passed
+  (3 ignored)**.
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred.

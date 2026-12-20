@@ -26,6 +26,10 @@ pub const HECTARES_TO_ACRES_NUMERATOR: u128 = 247_105;
 pub const HECTARES_TO_ACRES_DENOMINATOR: u128 = 100_000;
 /// 10^4 (hectare scale) * 10^5 (conversion denominator) for USD-per-acre cents.
 pub const REVENUE_PER_ACRE_NUMERATOR_FACTOR: u128 = 1_000_000_000;
+pub const RATIO_SCALE: u8 = 4;
+pub const RATIO_SCALE_FACTOR: u128 = 10_000;
+pub const REGENERATIVE_COST_SAVINGS_MIN_SCALED: i64 = -10_000;
+pub const REGENERATIVE_COST_SAVINGS_MAX_SCALED: i64 = 10_000;
 pub const SECONDS_PER_DAY: u64 = 86_400;
 pub const MAX_SOURCE_RECORDS: usize = 100;
 pub const MAX_SOURCE_KIND_BYTES: usize = 64;
@@ -54,6 +58,8 @@ pub enum MetricUnit {
     UsdPerHectare,
     /// US dollars per acre; repository legacy unit `usd_per_acre`.
     UsdPerAcre,
+    /// Dimensionless ratio; repository legacy unit `ratio`.
+    Ratio,
 }
 
 impl MetricUnit {
@@ -70,6 +76,7 @@ impl MetricUnit {
             Self::UsdPerBeneficiary => "USD/beneficiary",
             Self::UsdPerHectare => "USD/hectare",
             Self::UsdPerAcre => "usd_per_acre",
+            Self::Ratio => "ratio",
         }
     }
 }
@@ -155,6 +162,26 @@ pub enum FormulaId {
     /// Repository `revenue_per_acre_usd`, v1:
     /// revenue divided by hectare area converted to acres at 2.47105.
     RevenuePerAcreUsd,
+    /// Repository `capital_efficiency_usd_per_output`, v1.
+    CapitalEfficiencyUsdPerOutput,
+    /// Repository `regenerative_cost_savings_pct`, v1.
+    RegenerativeCostSavingsPct,
+    /// Repository `practice_payback_months`, v1.
+    PracticePaybackMonths,
+    /// Repository `governance_decision_latency_days`, v1.
+    GovernanceDecisionLatencyDays,
+    /// Repository `capital_leverage_ratio`, v1.
+    CapitalLeverageRatio,
+    /// Repository `objective_completion_pct`, v1.
+    ObjectiveCompletionPct,
+    /// Repository `needs_resolution_rate`, v1.
+    NeedsResolutionRate,
+    /// Repository `grant_funding_rate`, v1.
+    GrantFundingRate,
+    /// Repository `network_species_diversity`, v1.
+    NetworkSpeciesDiversity,
+    /// Repository `emergency_response_time_days`, v1.
+    EmergencyResponseTimeDays,
 }
 
 impl FormulaId {
@@ -188,6 +215,16 @@ impl FormulaId {
             Self::OpenSourceArtifactReuseCount => "open_source_artifact_reuse_count",
             Self::TrainingImprovementPct => "training_improvement_pct",
             Self::RevenuePerAcreUsd => "revenue_per_acre_usd",
+            Self::CapitalEfficiencyUsdPerOutput => "capital_efficiency_usd_per_output",
+            Self::RegenerativeCostSavingsPct => "regenerative_cost_savings_pct",
+            Self::PracticePaybackMonths => "practice_payback_months",
+            Self::GovernanceDecisionLatencyDays => "governance_decision_latency_days",
+            Self::CapitalLeverageRatio => "capital_leverage_ratio",
+            Self::ObjectiveCompletionPct => "objective_completion_pct",
+            Self::NeedsResolutionRate => "needs_resolution_rate",
+            Self::GrantFundingRate => "grant_funding_rate",
+            Self::NetworkSpeciesDiversity => "network_species_diversity",
+            Self::EmergencyResponseTimeDays => "emergency_response_time_days",
         }
     }
 }
@@ -455,6 +492,66 @@ pub struct RevenuePerAcreUsdInput {
     pub total_area_hectares_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalEfficiencyUsdPerOutputInput {
+    pub gross_output_value_cents: u64,
+    pub capital_deployed_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RegenerativeCostSavingsPctInput {
+    pub baseline_cost_cents: u64,
+    pub observed_cost_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PracticePaybackMonthsInput {
+    pub implementation_cost_cents: u64,
+    pub monthly_savings_or_incremental_value_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceDecisionLatencyDaysInput {
+    pub decision_count: u64,
+    pub total_elapsed_seconds: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalLeverageRatioInput {
+    pub gross_output_value_cents: u64,
+    pub public_goods_value_cents: u64,
+    pub capital_deployed_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ObjectiveCompletionPctInput {
+    pub progress_pct_total_hundredths: u64,
+    pub objective_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NeedsResolutionRateInput {
+    pub resolved_need_count: u64,
+    pub total_need_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GrantFundingRateInput {
+    pub funded_application_count: u64,
+    pub total_application_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NetworkSpeciesDiversityInput {
+    pub distinct_species_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EmergencyResponseTimeDaysInput {
+    pub total_response_days: u64,
+    pub resolved_incident_count: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -485,6 +582,16 @@ pub enum MetricInputPayload {
     OpenSourceArtifactReuse(OpenSourceArtifactReuseCountInput),
     TrainingImprovement(TrainingImprovementPctInput),
     RevenuePerAcre(RevenuePerAcreUsdInput),
+    CapitalEfficiency(CapitalEfficiencyUsdPerOutputInput),
+    RegenerativeCostSavings(RegenerativeCostSavingsPctInput),
+    PracticePayback(PracticePaybackMonthsInput),
+    GovernanceDecisionLatency(GovernanceDecisionLatencyDaysInput),
+    CapitalLeverage(CapitalLeverageRatioInput),
+    ObjectiveCompletion(ObjectiveCompletionPctInput),
+    NeedsResolution(NeedsResolutionRateInput),
+    GrantFunding(GrantFundingRateInput),
+    NetworkSpeciesDiversity(NetworkSpeciesDiversityInput),
+    EmergencyResponseTime(EmergencyResponseTimeDaysInput),
 }
 
 impl MetricInputPayload {
@@ -518,6 +625,16 @@ impl MetricInputPayload {
             Self::OpenSourceArtifactReuse(_) => FormulaId::OpenSourceArtifactReuseCount,
             Self::TrainingImprovement(_) => FormulaId::TrainingImprovementPct,
             Self::RevenuePerAcre(_) => FormulaId::RevenuePerAcreUsd,
+            Self::CapitalEfficiency(_) => FormulaId::CapitalEfficiencyUsdPerOutput,
+            Self::RegenerativeCostSavings(_) => FormulaId::RegenerativeCostSavingsPct,
+            Self::PracticePayback(_) => FormulaId::PracticePaybackMonths,
+            Self::GovernanceDecisionLatency(_) => FormulaId::GovernanceDecisionLatencyDays,
+            Self::CapitalLeverage(_) => FormulaId::CapitalLeverageRatio,
+            Self::ObjectiveCompletion(_) => FormulaId::ObjectiveCompletionPct,
+            Self::NeedsResolution(_) => FormulaId::NeedsResolutionRate,
+            Self::GrantFunding(_) => FormulaId::GrantFundingRate,
+            Self::NetworkSpeciesDiversity(_) => FormulaId::NetworkSpeciesDiversity,
+            Self::EmergencyResponseTime(_) => FormulaId::EmergencyResponseTimeDays,
         }
     }
 }
@@ -750,6 +867,93 @@ impl MetricInput {
                 if input.total_area_hectares_scaled == 0 {
                     return Err(MetricError::InvalidInput(
                         "revenue per acre total area hectares must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::CapitalEfficiency(input) => {
+                if input.capital_deployed_cents == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "capital efficiency capital deployed must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::RegenerativeCostSavings(input) => {
+                if input.baseline_cost_cents == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "regenerative cost savings baseline cost must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::PracticePayback(input) => {
+                if input.monthly_savings_or_incremental_value_cents == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "practice payback monthly savings or incremental value must be positive"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::GovernanceDecisionLatency(input) => {
+                if input.decision_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "governance decision latency decision count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::CapitalLeverage(input) => {
+                if input.capital_deployed_cents == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "capital leverage capital deployed must be positive".to_owned(),
+                    ));
+                }
+                input
+                    .gross_output_value_cents
+                    .checked_add(input.public_goods_value_cents)
+                    .ok_or(MetricError::Overflow)?;
+            }
+            MetricInputPayload::ObjectiveCompletion(input) => {
+                if input.objective_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "objective completion objective count must be positive".to_owned(),
+                    ));
+                }
+                let max_total = u128::from(input.objective_count)
+                    .checked_mul(10_000)
+                    .ok_or(MetricError::Overflow)?;
+                if u128::from(input.progress_pct_total_hundredths) > max_total {
+                    return Err(MetricError::InvalidInput(
+                        "objective completion progress total cannot exceed 100 percent per objective".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::NeedsResolution(input) => {
+                if input.total_need_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "needs resolution total need count must be positive".to_owned(),
+                    ));
+                }
+                if input.resolved_need_count > input.total_need_count {
+                    return Err(MetricError::InvalidInput(
+                        "resolved needs cannot exceed total needs".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::GrantFunding(input) => {
+                if input.total_application_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "grant funding total application count must be positive".to_owned(),
+                    ));
+                }
+                if input.funded_application_count > input.total_application_count {
+                    return Err(MetricError::InvalidInput(
+                        "funded applications cannot exceed total applications".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::NetworkSpeciesDiversity(_) => {}
+            MetricInputPayload::EmergencyResponseTime(input) => {
+                if input.resolved_incident_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "emergency response incident count must be positive".to_owned(),
                     ));
                 }
             }
@@ -1013,6 +1217,106 @@ impl MetricInput {
                 input.insert(
                     "total_area_hectares_scaled",
                     Value::String(value.total_area_hectares_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::CapitalEfficiency(value) => {
+                input.insert(
+                    "gross_output_value_cents",
+                    Value::String(value.gross_output_value_cents.to_string()),
+                );
+                input.insert(
+                    "capital_deployed_cents",
+                    Value::String(value.capital_deployed_cents.to_string()),
+                );
+            }
+            MetricInputPayload::RegenerativeCostSavings(value) => {
+                input.insert(
+                    "baseline_cost_cents",
+                    Value::String(value.baseline_cost_cents.to_string()),
+                );
+                input.insert(
+                    "observed_cost_cents",
+                    Value::String(value.observed_cost_cents.to_string()),
+                );
+            }
+            MetricInputPayload::PracticePayback(value) => {
+                input.insert(
+                    "implementation_cost_cents",
+                    Value::String(value.implementation_cost_cents.to_string()),
+                );
+                input.insert(
+                    "monthly_savings_or_incremental_value_cents",
+                    Value::String(value.monthly_savings_or_incremental_value_cents.to_string()),
+                );
+            }
+            MetricInputPayload::GovernanceDecisionLatency(value) => {
+                input.insert(
+                    "decision_count",
+                    Value::String(value.decision_count.to_string()),
+                );
+                input.insert(
+                    "total_elapsed_seconds",
+                    Value::String(value.total_elapsed_seconds.to_string()),
+                );
+            }
+            MetricInputPayload::CapitalLeverage(value) => {
+                input.insert(
+                    "gross_output_value_cents",
+                    Value::String(value.gross_output_value_cents.to_string()),
+                );
+                input.insert(
+                    "public_goods_value_cents",
+                    Value::String(value.public_goods_value_cents.to_string()),
+                );
+                input.insert(
+                    "capital_deployed_cents",
+                    Value::String(value.capital_deployed_cents.to_string()),
+                );
+            }
+            MetricInputPayload::ObjectiveCompletion(value) => {
+                input.insert(
+                    "progress_pct_total_hundredths",
+                    Value::String(value.progress_pct_total_hundredths.to_string()),
+                );
+                input.insert(
+                    "objective_count",
+                    Value::String(value.objective_count.to_string()),
+                );
+            }
+            MetricInputPayload::NeedsResolution(value) => {
+                input.insert(
+                    "resolved_need_count",
+                    Value::String(value.resolved_need_count.to_string()),
+                );
+                input.insert(
+                    "total_need_count",
+                    Value::String(value.total_need_count.to_string()),
+                );
+            }
+            MetricInputPayload::GrantFunding(value) => {
+                input.insert(
+                    "funded_application_count",
+                    Value::String(value.funded_application_count.to_string()),
+                );
+                input.insert(
+                    "total_application_count",
+                    Value::String(value.total_application_count.to_string()),
+                );
+            }
+            MetricInputPayload::NetworkSpeciesDiversity(value) => {
+                input.insert(
+                    "distinct_species_count",
+                    Value::String(value.distinct_species_count.to_string()),
+                );
+            }
+            MetricInputPayload::EmergencyResponseTime(value) => {
+                input.insert(
+                    "total_response_days",
+                    Value::String(value.total_response_days.to_string()),
+                );
+                input.insert(
+                    "resolved_incident_count",
+                    Value::String(value.resolved_incident_count.to_string()),
                 );
             }
         }

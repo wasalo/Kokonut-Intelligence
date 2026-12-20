@@ -1,16 +1,22 @@
 use crate::error::MetricError;
 use crate::model::{
-    AdoptionBarrierResolutionPctInput, BioBatchYieldInput, ComputationRun,
-    CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput,
-    DownsideRunwayMonthsInput, FarmLaunchCostUsdInput, FirstTimeThroughYieldInput,
+    AdoptionBarrierResolutionPctInput, BioBatchYieldInput, CapitalEfficiencyUsdPerOutputInput,
+    CapitalLeverageRatioInput, ComputationRun, CostPerBeneficiaryUsdInput,
+    CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput, DownsideRunwayMonthsInput,
+    EmergencyResponseTimeDaysInput, FarmLaunchCostUsdInput, FirstTimeThroughYieldInput,
     ForecastAccuracyPctInput, ForecastMaeInput, FormulaId, FormulaSpec, FormulaVersion,
-    GovernedLeadTimeInput, LossRateInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
-    OpenSourceArtifactReuseCountInput, ProjectedRoiPctInput, RevenuePerAcreUsdInput,
-    ReworkRateInput, SustainabilityRunwayMonthsInput, TrainingImprovementPctInput, COUNT_SCALE,
+    GovernanceDecisionLatencyDaysInput, GovernedLeadTimeInput, GrantFundingRateInput,
+    LossRateInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
+    NeedsResolutionRateInput, NetworkSpeciesDiversityInput, ObjectiveCompletionPctInput,
+    OpenSourceArtifactReuseCountInput, PracticePaybackMonthsInput, ProjectedRoiPctInput,
+    RegenerativeCostSavingsPctInput, RevenuePerAcreUsdInput, ReworkRateInput,
+    SustainabilityRunwayMonthsInput, TrainingImprovementPctInput, COUNT_SCALE,
     HECTARES_TO_ACRES_NUMERATOR, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR, MAE_SCALE, MONTHS_SCALE,
     MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR, PLANNED_HECTARES_SCALE_FACTOR,
-    REVENUE_PER_ACRE_NUMERATOR_FACTOR, ROI_PERCENT_SCALE, ROI_PERCENT_SCALE_FACTOR,
-    SECONDS_PER_DAY, TRAINING_IMPROVEMENT_MAX_SCALED, TRAINING_IMPROVEMENT_MIN_SCALED, USD_SCALE,
+    RATIO_SCALE, RATIO_SCALE_FACTOR, REGENERATIVE_COST_SAVINGS_MAX_SCALED,
+    REGENERATIVE_COST_SAVINGS_MIN_SCALED, REVENUE_PER_ACRE_NUMERATOR_FACTOR, ROI_PERCENT_SCALE,
+    ROI_PERCENT_SCALE_FACTOR, SECONDS_PER_DAY, TRAINING_IMPROVEMENT_MAX_SCALED,
+    TRAINING_IMPROVEMENT_MIN_SCALED, USD_SCALE,
 };
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
@@ -266,6 +272,96 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: USD_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "capital_efficiency_usd_per_output",
+        version: 1,
+        formula: FormulaId::CapitalEfficiencyUsdPerOutput,
+        display_name: "Capital Efficiency USD Per Output",
+        unit: MetricUnit::Ratio,
+        scale: RATIO_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "regenerative_cost_savings_pct",
+        version: 1,
+        formula: FormulaId::RegenerativeCostSavingsPct,
+        display_name: "Regenerative Cost Savings %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "practice_payback_months",
+        version: 1,
+        formula: FormulaId::PracticePaybackMonths,
+        display_name: "Practice Payback Months",
+        unit: MetricUnit::Months,
+        scale: MONTHS_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "governance_decision_latency_days",
+        version: 1,
+        formula: FormulaId::GovernanceDecisionLatencyDays,
+        display_name: "Governance Decision Latency Days",
+        unit: MetricUnit::Days,
+        scale: LEAD_TIME_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "capital_leverage_ratio",
+        version: 1,
+        formula: FormulaId::CapitalLeverageRatio,
+        display_name: "Capital Leverage Ratio",
+        unit: MetricUnit::Ratio,
+        scale: RATIO_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "objective_completion_pct",
+        version: 1,
+        formula: FormulaId::ObjectiveCompletionPct,
+        display_name: "Objective Completion %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "needs_resolution_rate",
+        version: 1,
+        formula: FormulaId::NeedsResolutionRate,
+        display_name: "Needs Resolution Rate",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "grant_funding_rate",
+        version: 1,
+        formula: FormulaId::GrantFundingRate,
+        display_name: "Grant Funding Rate",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "network_species_diversity",
+        version: 1,
+        formula: FormulaId::NetworkSpeciesDiversity,
+        display_name: "Network Species Diversity",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "emergency_response_time_days",
+        version: 1,
+        formula: FormulaId::EmergencyResponseTimeDays,
+        display_name: "Emergency Response Time",
+        unit: MetricUnit::Days,
+        scale: LEAD_TIME_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -372,6 +468,28 @@ pub fn compute(
             Some(compute_training_improvement_pct(input)?)
         }
         MetricInputPayload::RevenuePerAcre(input) => Some(compute_revenue_per_acre_usd(input)?),
+        MetricInputPayload::CapitalEfficiency(input) => {
+            Some(compute_capital_efficiency_usd_per_output(input)?)
+        }
+        MetricInputPayload::RegenerativeCostSavings(input) => {
+            Some(compute_regenerative_cost_savings_pct(input)?)
+        }
+        MetricInputPayload::PracticePayback(input) => Some(compute_practice_payback_months(input)?),
+        MetricInputPayload::GovernanceDecisionLatency(input) => {
+            Some(compute_governance_decision_latency_days(input)?)
+        }
+        MetricInputPayload::CapitalLeverage(input) => Some(compute_capital_leverage_ratio(input)?),
+        MetricInputPayload::ObjectiveCompletion(input) => {
+            Some(compute_objective_completion_pct(input)?)
+        }
+        MetricInputPayload::NeedsResolution(input) => Some(compute_needs_resolution_rate(input)?),
+        MetricInputPayload::GrantFunding(input) => Some(compute_grant_funding_rate(input)?),
+        MetricInputPayload::NetworkSpeciesDiversity(input) => {
+            Some(compute_network_species_diversity(input)?)
+        }
+        MetricInputPayload::EmergencyResponseTime(input) => {
+            Some(compute_emergency_response_time_days(input)?)
+        }
     };
 
     let metric_value = MetricValue {
@@ -655,6 +773,137 @@ fn compute_revenue_per_acre_usd(input: &RevenuePerAcreUsdInput) -> Result<i64, M
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn signed_scaled_ratio(
+    numerator: i128,
+    denominator: u128,
+    factor: u128,
+) -> Result<i128, MetricError> {
+    let scaled = div_round_half_even(
+        numerator
+            .unsigned_abs()
+            .checked_mul(factor)
+            .ok_or(MetricError::Overflow)?,
+        denominator,
+    )?;
+    let magnitude = i128::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if numerator < 0 {
+        magnitude.checked_neg().ok_or(MetricError::Overflow)
+    } else {
+        Ok(magnitude)
+    }
+}
+
+fn compute_capital_efficiency_usd_per_output(
+    input: &CapitalEfficiencyUsdPerOutputInput,
+) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.gross_output_value_cents)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.capital_deployed_cents),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_capital_leverage_ratio(input: &CapitalLeverageRatioInput) -> Result<i64, MetricError> {
+    let total_value = input
+        .gross_output_value_cents
+        .checked_add(input.public_goods_value_cents)
+        .ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(
+        u128::from(total_value)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.capital_deployed_cents),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_regenerative_cost_savings_pct(
+    input: &RegenerativeCostSavingsPctInput,
+) -> Result<i64, MetricError> {
+    let baseline = i128::from(input.baseline_cost_cents);
+    let observed = i128::from(input.observed_cost_cents);
+    let difference = baseline
+        .checked_sub(observed)
+        .ok_or(MetricError::Overflow)?;
+    let value = signed_scaled_ratio(
+        difference,
+        u128::from(input.baseline_cost_cents),
+        PERCENT_SCALE_FACTOR,
+    )?;
+    if value < i128::from(REGENERATIVE_COST_SAVINGS_MIN_SCALED)
+        || value > i128::from(REGENERATIVE_COST_SAVINGS_MAX_SCALED)
+    {
+        return Err(MetricError::InvalidInput(
+            "regenerative cost savings percentage must be between -100 and 100 percent".to_owned(),
+        ));
+    }
+    i64::try_from(value).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_practice_payback_months(input: &PracticePaybackMonthsInput) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.implementation_cost_cents)
+            .checked_mul(MONTHS_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.monthly_savings_or_incremental_value_cents),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_governance_decision_latency_days(
+    input: &GovernanceDecisionLatencyDaysInput,
+) -> Result<i64, MetricError> {
+    let numerator = u128::from(input.total_elapsed_seconds)
+        .checked_mul(LEAD_TIME_SCALE_FACTOR)
+        .ok_or(MetricError::Overflow)?;
+    let denominator = u128::from(input.decision_count)
+        .checked_mul(u128::from(SECONDS_PER_DAY))
+        .ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(numerator, denominator)?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_objective_completion_pct(
+    input: &ObjectiveCompletionPctInput,
+) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.progress_pct_total_hundredths),
+        u128::from(input.objective_count),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_needs_resolution_rate(input: &NeedsResolutionRateInput) -> Result<i64, MetricError> {
+    compute_ratio_percent(input.resolved_need_count, input.total_need_count)
+}
+
+fn compute_grant_funding_rate(input: &GrantFundingRateInput) -> Result<i64, MetricError> {
+    compute_ratio_percent(
+        input.funded_application_count,
+        input.total_application_count,
+    )
+}
+
+fn compute_network_species_diversity(
+    input: &NetworkSpeciesDiversityInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.distinct_species_count)
+}
+
+fn compute_emergency_response_time_days(
+    input: &EmergencyResponseTimeDaysInput,
+) -> Result<i64, MetricError> {
+    let scaled = div_round_half_even(
+        u128::from(input.total_response_days)
+            .checked_mul(LEAD_TIME_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(input.resolved_incident_count),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -702,7 +951,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 28);
+        assert_eq!(FORMULA_SPECS.len(), 38);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -732,7 +981,18 @@ mod tests {
         assert!(formula_spec("open_source_artifact_reuse_count", 1).is_some());
         assert!(formula_spec("training_improvement_pct", 1).is_some());
         assert!(formula_spec("revenue_per_acre_usd", 1).is_some());
+        assert!(formula_spec("capital_efficiency_usd_per_output", 1).is_some());
+        assert!(formula_spec("regenerative_cost_savings_pct", 1).is_some());
+        assert!(formula_spec("practice_payback_months", 1).is_some());
+        assert!(formula_spec("governance_decision_latency_days", 1).is_some());
+        assert!(formula_spec("capital_leverage_ratio", 1).is_some());
+        assert!(formula_spec("objective_completion_pct", 1).is_some());
+        assert!(formula_spec("needs_resolution_rate", 1).is_some());
+        assert!(formula_spec("grant_funding_rate", 1).is_some());
+        assert!(formula_spec("network_species_diversity", 1).is_some());
+        assert!(formula_spec("emergency_response_time_days", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
+        assert!(formula_spec("capital_provider_utility_score", 1).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
@@ -1925,4 +2185,414 @@ mod tests {
             Err(MetricError::FormulaMismatch { .. })
         ));
     }
+}
+
+#[test]
+#[allow(clippy::too_many_lines)]
+fn capital_efficiency_and_clean_trio_metrics_match_confirmed_metadata() {
+    assert_eq!(MetricUnit::Ratio.as_str(), "ratio");
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+
+    let efficiency = |gross_output_value_cents, capital_deployed_cents| {
+        make(MetricInputPayload::CapitalEfficiency(
+            CapitalEfficiencyUsdPerOutputInput {
+                gross_output_value_cents,
+                capital_deployed_cents,
+            },
+        ))
+    };
+    let efficiency_run = compute(
+        "capital_efficiency_usd_per_output",
+        1,
+        efficiency(2_000_000, 1_000_000),
+        0,
+    )
+    .unwrap();
+    assert_eq!(efficiency_run.value.value, Some(20_000));
+    assert_eq!(efficiency_run.value.unit, MetricUnit::Ratio);
+    assert_eq!(efficiency_run.value.scale, 4);
+    assert_eq!(
+        compute(
+            "capital_efficiency_usd_per_output",
+            1,
+            efficiency(1, 20_000),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute(
+            "capital_efficiency_usd_per_output",
+            1,
+            efficiency(3, 20_000),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(2)
+    );
+    assert!(matches!(
+        compute("capital_efficiency_usd_per_output", 1, efficiency(1, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute(
+            "capital_efficiency_usd_per_output",
+            1,
+            efficiency(u64::MAX, 1),
+            0
+        ),
+        Err(MetricError::Overflow)
+    ));
+
+    let leverage = |gross_output_value_cents, public_goods_value_cents, capital_deployed_cents| {
+        make(MetricInputPayload::CapitalLeverage(
+            CapitalLeverageRatioInput {
+                gross_output_value_cents,
+                public_goods_value_cents,
+                capital_deployed_cents,
+            },
+        ))
+    };
+    let leverage_run = compute(
+        "capital_leverage_ratio",
+        1,
+        leverage(1_500_000, 500_000, 1_000_000),
+        0,
+    )
+    .unwrap();
+    assert_eq!(leverage_run.value.value, Some(20_000));
+    assert_eq!(leverage_run.value.unit, MetricUnit::Ratio);
+    assert_eq!(leverage_run.value.scale, 4);
+    assert!(matches!(
+        compute("capital_leverage_ratio", 1, leverage(u64::MAX, 1, 1), 0),
+        Err(MetricError::Overflow)
+    ));
+    assert!(matches!(
+        compute("capital_leverage_ratio", 1, leverage(1, 1, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let savings = |baseline_cost_cents, observed_cost_cents| {
+        make(MetricInputPayload::RegenerativeCostSavings(
+            RegenerativeCostSavingsPctInput {
+                baseline_cost_cents,
+                observed_cost_cents,
+            },
+        ))
+    };
+    let savings_run = compute(
+        "regenerative_cost_savings_pct",
+        1,
+        savings(1_000_000, 750_000),
+        0,
+    )
+    .unwrap();
+    assert_eq!(savings_run.value.value, Some(2_500));
+    assert_eq!(savings_run.value.unit, MetricUnit::Percent);
+    assert_eq!(savings_run.value.scale, 2);
+    assert_eq!(
+        compute(
+            "regenerative_cost_savings_pct",
+            1,
+            savings(1_000_000, 1_250_000),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-2_500)
+    );
+    assert_eq!(
+        compute("regenerative_cost_savings_pct", 1, savings(1_000_000, 0), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(10_000)
+    );
+    assert_eq!(
+        compute(
+            "regenerative_cost_savings_pct",
+            1,
+            savings(1_000_000, 2_000_000),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-10_000)
+    );
+    assert_eq!(
+        compute(
+            "regenerative_cost_savings_pct",
+            1,
+            savings(20_000, 19_999),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute(
+            "regenerative_cost_savings_pct",
+            1,
+            savings(20_000, 19_997),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(2)
+    );
+    assert_eq!(
+        compute(
+            "regenerative_cost_savings_pct",
+            1,
+            savings(20_000, 20_003),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-2)
+    );
+    assert!(matches!(
+        compute("regenerative_cost_savings_pct", 1, savings(0, 1), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute(
+            "regenerative_cost_savings_pct",
+            1,
+            savings(1_000_000, 2_000_100),
+            0
+        ),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let payback = |implementation_cost_cents, monthly_savings_or_incremental_value_cents| {
+        make(MetricInputPayload::PracticePayback(
+            PracticePaybackMonthsInput {
+                implementation_cost_cents,
+                monthly_savings_or_incremental_value_cents,
+            },
+        ))
+    };
+    let payback_run =
+        compute("practice_payback_months", 1, payback(1_000_000, 250_000), 0).unwrap();
+    assert_eq!(payback_run.value.value, Some(40_000));
+    assert_eq!(payback_run.value.unit, MetricUnit::Months);
+    assert_eq!(payback_run.value.scale, 4);
+    assert_eq!(
+        compute("practice_payback_months", 1, payback(1, 20_000), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute("practice_payback_months", 1, payback(3, 20_000), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(2)
+    );
+    assert!(matches!(
+        compute("practice_payback_months", 1, payback(1, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("practice_payback_months", 1, payback(u64::MAX, 1), 0),
+        Err(MetricError::Overflow)
+    ));
+
+    let latency = |decision_count, total_elapsed_seconds| {
+        make(MetricInputPayload::GovernanceDecisionLatency(
+            GovernanceDecisionLatencyDaysInput {
+                decision_count,
+                total_elapsed_seconds,
+            },
+        ))
+    };
+    let latency_run = compute(
+        "governance_decision_latency_days",
+        1,
+        latency(2, 172_800),
+        0,
+    )
+    .unwrap();
+    assert_eq!(latency_run.value.value, Some(10_000));
+    assert_eq!(latency_run.value.unit, MetricUnit::Days);
+    assert_eq!(latency_run.value.scale, 4);
+    assert_eq!(
+        compute("governance_decision_latency_days", 1, latency(3, 86_400), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(3_333)
+    );
+    assert!(matches!(
+        compute("governance_decision_latency_days", 1, latency(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let objective = |progress_pct_total_hundredths, objective_count| {
+        make(MetricInputPayload::ObjectiveCompletion(
+            ObjectiveCompletionPctInput {
+                progress_pct_total_hundredths,
+                objective_count,
+            },
+        ))
+    };
+    let objective_run = compute("objective_completion_pct", 1, objective(15_000, 2), 0).unwrap();
+    assert_eq!(objective_run.value.value, Some(7_500));
+    assert_eq!(objective_run.value.unit, MetricUnit::Percent);
+    assert_eq!(objective_run.value.scale, 2);
+    assert_eq!(
+        compute("objective_completion_pct", 1, objective(1, 2), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute("objective_completion_pct", 1, objective(3, 2), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(2)
+    );
+    assert!(matches!(
+        compute("objective_completion_pct", 1, objective(1, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("objective_completion_pct", 1, objective(10_001, 1), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let needs = |resolved_need_count, total_need_count| {
+        make(MetricInputPayload::NeedsResolution(
+            NeedsResolutionRateInput {
+                resolved_need_count,
+                total_need_count,
+            },
+        ))
+    };
+    let needs_run = compute("needs_resolution_rate", 1, needs(2, 3), 0).unwrap();
+    assert_eq!(needs_run.value.value, Some(6_667));
+    assert_eq!(needs_run.value.unit, MetricUnit::Percent);
+    assert_eq!(needs_run.value.scale, 2);
+    assert_eq!(
+        compute("needs_resolution_rate", 1, needs(1, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute("needs_resolution_rate", 1, needs(3, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(938)
+    );
+    assert!(matches!(
+        compute("needs_resolution_rate", 1, needs(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("needs_resolution_rate", 1, needs(3, 2), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let grant = |funded_application_count, total_application_count| {
+        make(MetricInputPayload::GrantFunding(GrantFundingRateInput {
+            funded_application_count,
+            total_application_count,
+        }))
+    };
+    let grant_run = compute("grant_funding_rate", 1, grant(1, 4), 0).unwrap();
+    assert_eq!(grant_run.value.value, Some(2_500));
+    assert_eq!(grant_run.value.unit, MetricUnit::Percent);
+    assert_eq!(grant_run.value.scale, 2);
+    assert!(matches!(
+        compute("grant_funding_rate", 1, grant(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("grant_funding_rate", 1, grant(2, 1), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let species = |distinct_species_count| {
+        make(MetricInputPayload::NetworkSpeciesDiversity(
+            NetworkSpeciesDiversityInput {
+                distinct_species_count,
+            },
+        ))
+    };
+    let species_run = compute("network_species_diversity", 1, species(29), 0).unwrap();
+    assert_eq!(species_run.value.value, Some(29));
+    assert_eq!(species_run.value.unit, MetricUnit::Count);
+    assert_eq!(species_run.value.scale, 0);
+    assert_eq!(
+        compute("network_species_diversity", 1, species(0), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert!(matches!(
+        compute("network_species_diversity", 1, species(u64::MAX), 0),
+        Err(MetricError::Overflow)
+    ));
+
+    let emergency = |total_response_days, resolved_incident_count| {
+        make(MetricInputPayload::EmergencyResponseTime(
+            EmergencyResponseTimeDaysInput {
+                total_response_days,
+                resolved_incident_count,
+            },
+        ))
+    };
+    let emergency_run = compute("emergency_response_time_days", 1, emergency(42, 2), 0).unwrap();
+    assert_eq!(emergency_run.value.value, Some(210_000));
+    assert_eq!(emergency_run.value.unit, MetricUnit::Days);
+    assert_eq!(emergency_run.value.scale, 4);
+    assert_eq!(
+        compute("emergency_response_time_days", 1, emergency(1, 2), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(5_000)
+    );
+    assert_eq!(
+        compute("emergency_response_time_days", 1, emergency(3, 2), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(15_000)
+    );
+    assert!(matches!(
+        compute("emergency_response_time_days", 1, emergency(1, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("emergency_response_time_days", 1, emergency(u64::MAX, 1), 0),
+        Err(MetricError::Overflow)
+    ));
+    assert!(matches!(
+        compute("grant_funding_rate", 1, needs(1, 1), 0),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
 }
