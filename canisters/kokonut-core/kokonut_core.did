@@ -576,7 +576,9 @@ type FormulaId = variant {
   ObjectiveCompletionPct; NeedsResolutionRate; GrantFundingRate; NetworkSpeciesDiversity;
   EmergencyResponseTimeDays; DemandCoveragePct; MarketPenetrationPct; DemandSupplyGapTonnes;
   BuyerRetentionRate; LocalLanguageReportingCoverage; TrainingAccessHours;
-  CulturalCapitalActivityCount
+  CulturalCapitalActivityCount; AntiCapturePolicyCount; FederationProtocolCount;
+  MutualAidSupportCount; RedistributionMechanismCount; ParticipatorySignalExperimentCount;
+  CommonsRedistributionPct; OperatorOrCommunityAllocationPct
 };
 
 type MetricDefinition = record {
@@ -813,6 +815,35 @@ type CulturalCapitalActivityCountInput = record {
   published_cultural_context_record_count : nat64;
 };
 
+type AntiCapturePolicyCountInput = record {
+  published_anti_capture_policy_count : nat64;
+};
+
+type FederationProtocolCountInput = record {
+  published_federation_protocol_count : nat64;
+};
+
+type MutualAidSupportCountInput = record {
+  public_mutual_aid_commitment_count : nat64;
+};
+
+type RedistributionMechanismCountInput = record {
+  published_redistribution_mechanism_count : nat64;
+};
+
+type ParticipatorySignalExperimentCountInput = record {
+  published_participatory_signal_experiment_count : nat64;
+};
+
+type CommonsRedistributionPctInput = record {
+  commons_allocation_pct_hundredths : nat64;
+};
+
+type OperatorOrCommunityAllocationPctInput = record {
+  operator_allocation_pct_hundredths : nat64;
+  local_cooperative_allocation_pct_hundredths : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -859,6 +890,13 @@ type MetricInputPayload = variant {
   LocalLanguageReporting : LocalLanguageReportingCoverageInput;
   TrainingAccessHours : TrainingAccessHoursInput;
   CulturalCapitalActivity : CulturalCapitalActivityCountInput;
+  AntiCapturePolicyCount : AntiCapturePolicyCountInput;
+  FederationProtocolCount : FederationProtocolCountInput;
+  MutualAidSupportCount : MutualAidSupportCountInput;
+  RedistributionMechanismCount : RedistributionMechanismCountInput;
+  ParticipatorySignalExperimentCount : ParticipatorySignalExperimentCountInput;
+  CommonsRedistribution : CommonsRedistributionPctInput;
+  OperatorOrCommunityAllocation : OperatorOrCommunityAllocationPctInput;
 };
 
 type MetricInput = record {

@@ -4889,6 +4889,530 @@
       "input_digest": "a8d7af2d2ba64159f124f996c5b2b4244f0c5ef6ce99869fc196ca07218b3615",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "anti_capture_policy_basic",
+      "metric_key": "anti_capture_policy_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "AntiCapturePolicyCount": {
+            "published_anti_capture_policy_count": 5
+          }
+        },
+        "source_records": [
+          {
+            "kind": "anti_capture_governance_policy",
+            "id": "policy-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "anti_capture_policy_count",
+        "formula_version": 1,
+        "metric_key": "anti_capture_policy_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_anti_capture_policy_count": "5"
+        },
+        "source_records": [
+          {
+            "kind": "anti_capture_governance_policy",
+            "id": "policy-1"
+          }
+        ]
+      },
+      "input_digest": "bfde39ac2de4b6dd5f1ca64193e2f1fe3e5882576060fb0f30e44e8fe4966668",
+      "expected_scaled": 5,
+      "legacy_scaled": 5
+    },
+    {
+      "name": "anti_capture_policy_zero",
+      "metric_key": "anti_capture_policy_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "AntiCapturePolicyCount": {
+            "published_anti_capture_policy_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "anti_capture_policy_count",
+        "formula_version": 1,
+        "metric_key": "anti_capture_policy_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_anti_capture_policy_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "6abf4d6ec4066dd98b03cf4d6210e88d41014a38df2c698173b2a700a53be684",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "federation_protocol_basic",
+      "metric_key": "federation_protocol_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "FederationProtocolCount": {
+            "published_federation_protocol_count": 3
+          }
+        },
+        "source_records": [
+          {
+            "kind": "federation_protocol",
+            "id": "protocol-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "federation_protocol_count",
+        "formula_version": 1,
+        "metric_key": "federation_protocol_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_federation_protocol_count": "3"
+        },
+        "source_records": [
+          {
+            "kind": "federation_protocol",
+            "id": "protocol-1"
+          }
+        ]
+      },
+      "input_digest": "bdafcf515641a37ae32274ccad063e6f96895946ab23ed2f2f2c89a4563c8f0e",
+      "expected_scaled": 3,
+      "legacy_scaled": 3
+    },
+    {
+      "name": "federation_protocol_zero",
+      "metric_key": "federation_protocol_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "FederationProtocolCount": {
+            "published_federation_protocol_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "federation_protocol_count",
+        "formula_version": 1,
+        "metric_key": "federation_protocol_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_federation_protocol_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "403c99d52e4115e96cc6794c3ce18bdca609d55f871227f3f9e5b52b5f6357e5",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "mutual_aid_support_basic",
+      "metric_key": "mutual_aid_support_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "MutualAidSupportCount": {
+            "public_mutual_aid_commitment_count": 7
+          }
+        },
+        "source_records": [
+          {
+            "kind": "federation_protocol",
+            "id": "protocol-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "mutual_aid_support_count",
+        "formula_version": 1,
+        "metric_key": "mutual_aid_support_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "public_mutual_aid_commitment_count": "7"
+        },
+        "source_records": [
+          {
+            "kind": "federation_protocol",
+            "id": "protocol-1"
+          }
+        ]
+      },
+      "input_digest": "a05f9ca79779943518d0cc140c8978b93ebc019d7b1b2ea280827568c1ccb544",
+      "expected_scaled": 7,
+      "legacy_scaled": 7
+    },
+    {
+      "name": "mutual_aid_support_zero",
+      "metric_key": "mutual_aid_support_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "MutualAidSupportCount": {
+            "public_mutual_aid_commitment_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "mutual_aid_support_count",
+        "formula_version": 1,
+        "metric_key": "mutual_aid_support_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "public_mutual_aid_commitment_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "03162d8105cfc48a9c7df1c0a0109cced40e49a72af5af61d6618ad61b2b9939",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "redistribution_mechanism_basic",
+      "metric_key": "redistribution_mechanism_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "RedistributionMechanismCount": {
+            "published_redistribution_mechanism_count": 2
+          }
+        },
+        "source_records": [
+          {
+            "kind": "algorithmic_redistribution_mechanism",
+            "id": "mechanism-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "redistribution_mechanism_count",
+        "formula_version": 1,
+        "metric_key": "redistribution_mechanism_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_redistribution_mechanism_count": "2"
+        },
+        "source_records": [
+          {
+            "kind": "algorithmic_redistribution_mechanism",
+            "id": "mechanism-1"
+          }
+        ]
+      },
+      "input_digest": "cc614410fce04cca99a3486bd53e1b75543289e0647df16fa035915077a18553",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "redistribution_mechanism_zero",
+      "metric_key": "redistribution_mechanism_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "RedistributionMechanismCount": {
+            "published_redistribution_mechanism_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "redistribution_mechanism_count",
+        "formula_version": 1,
+        "metric_key": "redistribution_mechanism_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_redistribution_mechanism_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "1547f41fa956b1a16f515de9ee4c1c54dbe01c3468828bc96ddc02f1af7f2f4e",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "participatory_signal_basic",
+      "metric_key": "participatory_signal_experiment_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "ParticipatorySignalExperimentCount": {
+            "published_participatory_signal_experiment_count": 4
+          }
+        },
+        "source_records": [
+          {
+            "kind": "participatory_signal_experiment",
+            "id": "experiment-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "participatory_signal_experiment_count",
+        "formula_version": 1,
+        "metric_key": "participatory_signal_experiment_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_participatory_signal_experiment_count": "4"
+        },
+        "source_records": [
+          {
+            "kind": "participatory_signal_experiment",
+            "id": "experiment-1"
+          }
+        ]
+      },
+      "input_digest": "d03c6b45535c59b02fe1a253a18c39e6edc4d1a1826ba372e02be143fb3da34d",
+      "expected_scaled": 4,
+      "legacy_scaled": 4
+    },
+    {
+      "name": "participatory_signal_zero",
+      "metric_key": "participatory_signal_experiment_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "ParticipatorySignalExperimentCount": {
+            "published_participatory_signal_experiment_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "participatory_signal_experiment_count",
+        "formula_version": 1,
+        "metric_key": "participatory_signal_experiment_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_participatory_signal_experiment_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "9c87356dd6af064f7523d6bfa57f2bc5dc0dc342f15d3796f7cb27dcd0ba021e",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "commons_redistribution_basic",
+      "metric_key": "commons_redistribution_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CommonsRedistribution": {
+            "commons_allocation_pct_hundredths": 2500
+          }
+        },
+        "source_records": [
+          {
+            "kind": "commons_redistribution_policy",
+            "id": "redistribution-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "commons_redistribution_pct",
+        "formula_version": 1,
+        "metric_key": "commons_redistribution_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "commons_allocation_pct_hundredths": "2500"
+        },
+        "source_records": [
+          {
+            "kind": "commons_redistribution_policy",
+            "id": "redistribution-1"
+          }
+        ]
+      },
+      "input_digest": "0b9fe11fa63e9420d82ca9e24e0a9c57156fcefecdab0765c97f691421c973ed",
+      "expected_scaled": 2500,
+      "legacy_scaled": 2500
+    },
+    {
+      "name": "commons_redistribution_zero",
+      "metric_key": "commons_redistribution_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CommonsRedistribution": {
+            "commons_allocation_pct_hundredths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "commons_redistribution_pct",
+        "formula_version": 1,
+        "metric_key": "commons_redistribution_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "commons_allocation_pct_hundredths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "1d54f54fcc1fafeee70155884fa113178b3df447fd5fc64bf977420ec9b74f33",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "commons_redistribution_full",
+      "metric_key": "commons_redistribution_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CommonsRedistribution": {
+            "commons_allocation_pct_hundredths": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "commons_redistribution_pct",
+        "formula_version": 1,
+        "metric_key": "commons_redistribution_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "commons_allocation_pct_hundredths": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "c3b675b199133f3b86a2aaedca3a308917c8abfcd87f10f751b0fd1a66b34d26",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "operator_or_community_basic",
+      "metric_key": "operator_or_community_allocation_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatorOrCommunityAllocation": {
+            "operator_allocation_pct_hundredths": 2500,
+            "local_cooperative_allocation_pct_hundredths": 1500
+          }
+        },
+        "source_records": [
+          {
+            "kind": "commons_redistribution_policy",
+            "id": "redistribution-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "operator_or_community_allocation_pct",
+        "formula_version": 1,
+        "metric_key": "operator_or_community_allocation_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "operator_allocation_pct_hundredths": "2500",
+          "local_cooperative_allocation_pct_hundredths": "1500"
+        },
+        "source_records": [
+          {
+            "kind": "commons_redistribution_policy",
+            "id": "redistribution-1"
+          }
+        ]
+      },
+      "input_digest": "8185b588a2fc9bc3c09df1362667598eb725058af6c89c9a445234c2e65c701c",
+      "expected_scaled": 4000,
+      "legacy_scaled": 4000
+    },
+    {
+      "name": "operator_or_community_zero",
+      "metric_key": "operator_or_community_allocation_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatorOrCommunityAllocation": {
+            "operator_allocation_pct_hundredths": 0,
+            "local_cooperative_allocation_pct_hundredths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operator_or_community_allocation_pct",
+        "formula_version": 1,
+        "metric_key": "operator_or_community_allocation_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "operator_allocation_pct_hundredths": "0",
+          "local_cooperative_allocation_pct_hundredths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "a9abd24c5f0cf4c78ce4bf2d9c4ff32fd838040ae6ad54987b75d55f41d0139d",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "operator_or_community_full",
+      "metric_key": "operator_or_community_allocation_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatorOrCommunityAllocation": {
+            "operator_allocation_pct_hundredths": 4000,
+            "local_cooperative_allocation_pct_hundredths": 6000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operator_or_community_allocation_pct",
+        "formula_version": 1,
+        "metric_key": "operator_or_community_allocation_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "operator_allocation_pct_hundredths": "4000",
+          "local_cooperative_allocation_pct_hundredths": "6000"
+        },
+        "source_records": []
+      },
+      "input_digest": "692ca1cca8120398a67a550419e24d984037fb62ae02d080bc3aaea3042099d8",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
     }
   ]
 }

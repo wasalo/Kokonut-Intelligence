@@ -1,12 +1,11 @@
 # Kokonut Commons governance metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (19 Dec 2026);
-**seven numeric formulas are selected with metadata confirmed,
-`community_veto_enabled` is deferred pending value-model/unit and
-per-policy-vs-aggregate decisions, no formula is implemented yet, and the
-Metrics domain remains evidence-collection / owner decision pending.** This
-document records source facts, owner questions and confirmed decisions for
-this focused OD-03 family.
+**Status:** owner-selected and implemented (19 Dec 2026); **the seven numeric
+formulas are implemented in `kokonut-metric`, `community_veto_enabled` is
+deferred pending value-model/unit and per-policy-vs-aggregate decisions, and
+the Metrics domain remains evidence-collection / owner decision pending.** This
+document records source facts, owner questions, confirmed decisions and
+implementation evidence for this focused OD-03 family.
 
 Source references:
 `schemas/seeds/042_kokonut_commons_governance.sql`,
@@ -334,11 +333,46 @@ Seed-record facts across the eight definitions:
   excluded from public claims. No legacy deletion and the Metrics domain is
   not retired.
 
+## Formula implementation (19 Dec 2026)
+
+- `kokonut-metric` closed registry adds seven v1 `FormulaId`/`FORMULA_SPECS`
+  entries: `AntiCapturePolicyCount` (`anti_capture_policy_count`, count
+  scale 0), `FederationProtocolCount` (`federation_protocol_count`, count
+  scale 0), `MutualAidSupportCount` (`mutual_aid_support_count`, count
+  scale 0), `RedistributionMechanismCount`
+  (`redistribution_mechanism_count`, count scale 0),
+  `ParticipatorySignalExperimentCount`
+  (`participatory_signal_experiment_count`, count scale 0),
+  `CommonsRedistributionPct` (`commons_redistribution_pct`, percent scale
+  2) and `OperatorOrCommunityAllocationPct`
+  (`operator_or_community_allocation_pct`, percent scale 2).
+- `MetricInputPayload` adds the seven fixed-point aggregate inputs with
+  above-100, sum-overflow and output-overflow rejection, canonical JSON input
+  keys and SHA-256 input digests; no new `MetricUnit` and no new public
+  service method is added (218 core methods unchanged). Candid/meta and
+  generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 162 cases (16 batch-three
+  cases covering all seven commons-governance formulas);
+  `cargo test --locked -p kokonut-metric` passes 23 unit + 1 differential
+  test.
+- Core PocketIC test
+  `metric_batch_three_matches_confirmed_metadata_and_public_gates` covers all
+  seven batch-three formulas, replay/conflict, independent review, public gate,
+  invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **3853.8 KiB** (3,946,339 bytes; **242.2 KiB** headroom under the unchanged 4096 KiB budget), SHA-256 `6a0b5bc4a05b60bce2908696ed971bfed284c036473be6afab667974cd1688e3`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut-metric`
+  (23 unit + 1 differential), `python3 -m pytest tests/test_icp_metric_fixtures.py
+  tests/test_icp_contract.py tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/contract artifacts valid, **218 core service methods** and **151 upgrade tests passed (3 ignored)**.
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, unit mapping, boolean encoding, scale, rounding, duplicate-key
   disposition, confidence/verification threshold, consent, period or threshold
   is inferred.

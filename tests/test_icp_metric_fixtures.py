@@ -155,6 +155,22 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "training_access_hours_zero",
         "cultural_capital_activity_basic",
         "cultural_capital_activity_zero",
+        "anti_capture_policy_basic",
+        "anti_capture_policy_zero",
+        "federation_protocol_basic",
+        "federation_protocol_zero",
+        "mutual_aid_support_basic",
+        "mutual_aid_support_zero",
+        "redistribution_mechanism_basic",
+        "redistribution_mechanism_zero",
+        "participatory_signal_basic",
+        "participatory_signal_zero",
+        "commons_redistribution_basic",
+        "commons_redistribution_zero",
+        "commons_redistribution_full",
+        "operator_or_community_basic",
+        "operator_or_community_zero",
+        "operator_or_community_full",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

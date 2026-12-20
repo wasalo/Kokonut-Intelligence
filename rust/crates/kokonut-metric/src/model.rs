@@ -204,6 +204,20 @@ pub enum FormulaId {
     TrainingAccessHours,
     /// Repository `cultural_capital_activity_count`, v1.
     CulturalCapitalActivityCount,
+    /// Repository `anti_capture_policy_count`, v1.
+    AntiCapturePolicyCount,
+    /// Repository `federation_protocol_count`, v1.
+    FederationProtocolCount,
+    /// Repository `mutual_aid_support_count`, v1.
+    MutualAidSupportCount,
+    /// Repository `redistribution_mechanism_count`, v1.
+    RedistributionMechanismCount,
+    /// Repository `participatory_signal_experiment_count`, v1.
+    ParticipatorySignalExperimentCount,
+    /// Repository `commons_redistribution_pct`, v1.
+    CommonsRedistributionPct,
+    /// Repository `operator_or_community_allocation_pct`, v1.
+    OperatorOrCommunityAllocationPct,
 }
 
 impl FormulaId {
@@ -254,6 +268,13 @@ impl FormulaId {
             Self::LocalLanguageReportingCoverage => "local_language_reporting_coverage",
             Self::TrainingAccessHours => "training_access_hours",
             Self::CulturalCapitalActivityCount => "cultural_capital_activity_count",
+            Self::AntiCapturePolicyCount => "anti_capture_policy_count",
+            Self::FederationProtocolCount => "federation_protocol_count",
+            Self::MutualAidSupportCount => "mutual_aid_support_count",
+            Self::RedistributionMechanismCount => "redistribution_mechanism_count",
+            Self::ParticipatorySignalExperimentCount => "participatory_signal_experiment_count",
+            Self::CommonsRedistributionPct => "commons_redistribution_pct",
+            Self::OperatorOrCommunityAllocationPct => "operator_or_community_allocation_pct",
         }
     }
 }
@@ -624,6 +645,45 @@ pub struct CulturalCapitalActivityCountInput {
     pub published_cultural_context_record_count: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AntiCapturePolicyCountInput {
+    pub published_anti_capture_policy_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FederationProtocolCountInput {
+    pub published_federation_protocol_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MutualAidSupportCountInput {
+    pub public_mutual_aid_commitment_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RedistributionMechanismCountInput {
+    pub published_redistribution_mechanism_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ParticipatorySignalExperimentCountInput {
+    pub published_participatory_signal_experiment_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CommonsRedistributionPctInput {
+    /// Commons allocation percentage in exact 10^-2 percent.
+    pub commons_allocation_pct_hundredths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OperatorOrCommunityAllocationPctInput {
+    /// Operator allocation percentage in exact 10^-2 percent.
+    pub operator_allocation_pct_hundredths: u64,
+    /// Local cooperative allocation percentage in exact 10^-2 percent.
+    pub local_cooperative_allocation_pct_hundredths: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -671,6 +731,13 @@ pub enum MetricInputPayload {
     LocalLanguageReporting(LocalLanguageReportingCoverageInput),
     TrainingAccessHours(TrainingAccessHoursInput),
     CulturalCapitalActivity(CulturalCapitalActivityCountInput),
+    AntiCapturePolicyCount(AntiCapturePolicyCountInput),
+    FederationProtocolCount(FederationProtocolCountInput),
+    MutualAidSupportCount(MutualAidSupportCountInput),
+    RedistributionMechanismCount(RedistributionMechanismCountInput),
+    ParticipatorySignalExperimentCount(ParticipatorySignalExperimentCountInput),
+    CommonsRedistribution(CommonsRedistributionPctInput),
+    OperatorOrCommunityAllocation(OperatorOrCommunityAllocationPctInput),
 }
 
 impl MetricInputPayload {
@@ -721,6 +788,15 @@ impl MetricInputPayload {
             Self::LocalLanguageReporting(_) => FormulaId::LocalLanguageReportingCoverage,
             Self::TrainingAccessHours(_) => FormulaId::TrainingAccessHours,
             Self::CulturalCapitalActivity(_) => FormulaId::CulturalCapitalActivityCount,
+            Self::AntiCapturePolicyCount(_) => FormulaId::AntiCapturePolicyCount,
+            Self::FederationProtocolCount(_) => FormulaId::FederationProtocolCount,
+            Self::MutualAidSupportCount(_) => FormulaId::MutualAidSupportCount,
+            Self::RedistributionMechanismCount(_) => FormulaId::RedistributionMechanismCount,
+            Self::ParticipatorySignalExperimentCount(_) => {
+                FormulaId::ParticipatorySignalExperimentCount
+            }
+            Self::CommonsRedistribution(_) => FormulaId::CommonsRedistributionPct,
+            Self::OperatorOrCommunityAllocation(_) => FormulaId::OperatorOrCommunityAllocationPct,
         }
     }
 }
@@ -1094,6 +1170,30 @@ impl MetricInput {
             }
             MetricInputPayload::TrainingAccessHours(_)
             | MetricInputPayload::CulturalCapitalActivity(_) => {}
+            MetricInputPayload::AntiCapturePolicyCount(_)
+            | MetricInputPayload::FederationProtocolCount(_)
+            | MetricInputPayload::MutualAidSupportCount(_)
+            | MetricInputPayload::RedistributionMechanismCount(_)
+            | MetricInputPayload::ParticipatorySignalExperimentCount(_) => {}
+            MetricInputPayload::CommonsRedistribution(input) => {
+                if input.commons_allocation_pct_hundredths > 10_000 {
+                    return Err(MetricError::InvalidInput(
+                        "commons redistribution percentage must be between 0 and 100".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::OperatorOrCommunityAllocation(input) => {
+                let total = input
+                    .operator_allocation_pct_hundredths
+                    .checked_add(input.local_cooperative_allocation_pct_hundredths)
+                    .ok_or(MetricError::Overflow)?;
+                if total > 10_000 {
+                    return Err(MetricError::InvalidInput(
+                        "operator or community allocation percentage must be between 0 and 100"
+                            .to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -1516,6 +1616,60 @@ impl MetricInput {
                 input.insert(
                     "published_cultural_context_record_count",
                     Value::String(value.published_cultural_context_record_count.to_string()),
+                );
+            }
+            MetricInputPayload::AntiCapturePolicyCount(value) => {
+                input.insert(
+                    "published_anti_capture_policy_count",
+                    Value::String(value.published_anti_capture_policy_count.to_string()),
+                );
+            }
+            MetricInputPayload::FederationProtocolCount(value) => {
+                input.insert(
+                    "published_federation_protocol_count",
+                    Value::String(value.published_federation_protocol_count.to_string()),
+                );
+            }
+            MetricInputPayload::MutualAidSupportCount(value) => {
+                input.insert(
+                    "public_mutual_aid_commitment_count",
+                    Value::String(value.public_mutual_aid_commitment_count.to_string()),
+                );
+            }
+            MetricInputPayload::RedistributionMechanismCount(value) => {
+                input.insert(
+                    "published_redistribution_mechanism_count",
+                    Value::String(value.published_redistribution_mechanism_count.to_string()),
+                );
+            }
+            MetricInputPayload::ParticipatorySignalExperimentCount(value) => {
+                input.insert(
+                    "published_participatory_signal_experiment_count",
+                    Value::String(
+                        value
+                            .published_participatory_signal_experiment_count
+                            .to_string(),
+                    ),
+                );
+            }
+            MetricInputPayload::CommonsRedistribution(value) => {
+                input.insert(
+                    "commons_allocation_pct_hundredths",
+                    Value::String(value.commons_allocation_pct_hundredths.to_string()),
+                );
+            }
+            MetricInputPayload::OperatorOrCommunityAllocation(value) => {
+                input.insert(
+                    "operator_allocation_pct_hundredths",
+                    Value::String(value.operator_allocation_pct_hundredths.to_string()),
+                );
+                input.insert(
+                    "local_cooperative_allocation_pct_hundredths",
+                    Value::String(
+                        value
+                            .local_cooperative_allocation_pct_hundredths
+                            .to_string(),
+                    ),
                 );
             }
         }

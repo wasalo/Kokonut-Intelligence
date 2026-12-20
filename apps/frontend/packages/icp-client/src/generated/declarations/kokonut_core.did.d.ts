@@ -149,6 +149,9 @@ export type AgentTaskStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Accepted' : null } |
   { 'Submitted' : null };
+export interface AntiCapturePolicyCountInput {
+  'published_anti_capture_policy_count' : bigint,
+}
 export interface Assignment {
   'status' : AssignmentStatus,
   'principal' : Principal,
@@ -564,6 +567,9 @@ export interface Circle {
   'purpose' : string,
   'scope_id' : [] | [string],
 }
+export interface CommonsRedistributionPctInput {
+  'commons_allocation_pct_hundredths' : bigint,
+}
 export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'InvalidInput' : string } |
   { 'NotFound' : null } |
@@ -766,6 +772,9 @@ export interface FarmPage {
  * location id: both are derived from the location created in the same call.
  */
 export interface FarmSetupInput { 'name' : string, 'slug' : string }
+export interface FederationProtocolCountInput {
+  'published_federation_protocol_count' : bigint,
+}
 export interface FirstTimeThroughYieldInput {
   'published' : bigint,
   'published_without_rejection' : bigint,
@@ -778,15 +787,20 @@ export interface ForecastMaeInput {
   'sample_count' : bigint,
   'absolute_error_total_scaled' : bigint,
 }
-export type FormulaId = { 'TrainingAccessHours' : null } |
+export type FormulaId = { 'FederationProtocolCount' : null } |
+  { 'TrainingAccessHours' : null } |
   { 'EmergencyResponseTimeDays' : null } |
+  { 'RedistributionMechanismCount' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
+  { 'OperatorOrCommunityAllocationPct' : null } |
   { 'ForecastAccuracyPct' : null } |
+  { 'MutualAidSupportCount' : null } |
   { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
   { 'LossRatePct' : null } |
   { 'PracticePaybackMonths' : null } |
   { 'FarmLaunchCostUsd' : null } |
+  { 'ParticipatorySignalExperimentCount' : null } |
   { 'ProjectedRoiPct' : null } |
   { 'BuyerRetentionRate' : null } |
   { 'BioInputProvenanceRatePct' : null } |
@@ -802,8 +816,10 @@ export type FormulaId = { 'TrainingAccessHours' : null } |
   { 'SustainabilityRunwayMonths' : null } |
   { 'ReworkRatePct' : null } |
   { 'BioRecipeReuseCount' : null } |
+  { 'CommonsRedistributionPct' : null } |
   { 'BioLacInputSharePct' : null } |
   { 'FirstTimeThroughYieldPct' : null } |
+  { 'AntiCapturePolicyCount' : null } |
   { 'CostPerPlannedFarmUsd' : null } |
   { 'OpenSourceArtifactReuseCount' : null } |
   { 'RevenuePerAcreUsd' : null } |
@@ -1336,11 +1352,18 @@ export type MetricInputPayload = {
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput
   } |
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
+  { 'FederationProtocolCount' : FederationProtocolCountInput } |
   { 'TrainingAccessHours' : TrainingAccessHoursInput } |
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
+  { 'RedistributionMechanismCount' : RedistributionMechanismCountInput } |
+  { 'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput } |
+  { 'MutualAidSupportCount' : MutualAidSupportCountInput } |
   { 'PracticePayback' : PracticePaybackMonthsInput } |
   { 'AdoptionBarrierResolution' : AdoptionBarrierResolutionPctInput } |
+  {
+    'ParticipatorySignalExperimentCount' : ParticipatorySignalExperimentCountInput
+  } |
   { 'ReinvestmentRate' : ReinvestmentRatePctInput } |
   { 'BioLacInputShare' : BioLacInputShareInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
@@ -1352,6 +1375,7 @@ export type MetricInputPayload = {
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
   { 'LossRate' : LossRateInput } |
   { 'BioBatchYield' : BioBatchYieldInput } |
+  { 'CommonsRedistribution' : CommonsRedistributionPctInput } |
   { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
   { 'FarmLaunchCost' : FarmLaunchCostUsdInput } |
   { 'TrainingImprovement' : TrainingImprovementPctInput } |
@@ -1363,6 +1387,7 @@ export type MetricInputPayload = {
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
   { 'BuyerRetention' : BuyerRetentionRateInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
+  { 'AntiCapturePolicyCount' : AntiCapturePolicyCountInput } |
   { 'NeedsResolution' : NeedsResolutionRateInput } |
   { 'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput } |
   { 'GovernanceDecisionLatency' : GovernanceDecisionLatencyDaysInput } |
@@ -1423,6 +1448,9 @@ export interface MetricValuePage {
 export type MetricValueStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Verified' : null };
+export interface MutualAidSupportCountInput {
+  'public_mutual_aid_commitment_count' : bigint,
+}
 export interface NeedsResolutionRateInput {
   'resolved_need_count' : bigint,
   'total_need_count' : bigint,
@@ -1497,6 +1525,10 @@ export type ObservationStatus = { 'Rework' : null } |
   { 'Submitted' : null } |
   { 'Verified' : null };
 export interface OpenSourceArtifactReuseCountInput { 'reuse_count' : bigint }
+export interface OperatorOrCommunityAllocationPctInput {
+  'operator_allocation_pct_hundredths' : bigint,
+  'local_cooperative_allocation_pct_hundredths' : bigint,
+}
 export interface Organization {
   'id' : string,
   'owner' : Principal,
@@ -1538,6 +1570,9 @@ export type OutboxStatus = { 'Delivered' : null } |
   { 'Leased' : null } |
   { 'Discarded' : null } |
   { 'Pending' : null };
+export interface ParticipatorySignalExperimentCountInput {
+  'published_participatory_signal_experiment_count' : bigint,
+}
 export interface PracticePaybackMonthsInput {
   'monthly_savings_or_incremental_value_cents' : bigint,
   'implementation_cost_cents' : bigint,
@@ -1712,6 +1747,9 @@ export interface RecoveryPolicy {
 export type RecusalStatus = { 'Recused' : null } |
   { 'Declared' : null } |
   { 'Clear' : null };
+export interface RedistributionMechanismCountInput {
+  'published_redistribution_mechanism_count' : bigint,
+}
 export interface RegenerativeCostSavingsPctInput {
   'observed_cost_cents' : bigint,
   'baseline_cost_cents' : bigint,
