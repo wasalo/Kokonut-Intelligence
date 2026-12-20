@@ -28,6 +28,8 @@ pub const HECTARES_TO_ACRES_DENOMINATOR: u128 = 100_000;
 pub const REVENUE_PER_ACRE_NUMERATOR_FACTOR: u128 = 1_000_000_000;
 pub const RATIO_SCALE: u8 = 4;
 pub const RATIO_SCALE_FACTOR: u128 = 10_000;
+pub const TONNES_SCALE: u8 = 4;
+pub const HOURS_SCALE: u8 = 2;
 pub const REGENERATIVE_COST_SAVINGS_MIN_SCALED: i64 = -10_000;
 pub const REGENERATIVE_COST_SAVINGS_MAX_SCALED: i64 = 10_000;
 pub const SECONDS_PER_DAY: u64 = 86_400;
@@ -60,6 +62,10 @@ pub enum MetricUnit {
     UsdPerAcre,
     /// Dimensionless ratio; repository legacy unit `ratio`.
     Ratio,
+    /// Tonnes; repository legacy unit `tonnes`.
+    Tonnes,
+    /// Hours; repository legacy unit `hours`.
+    Hours,
 }
 
 impl MetricUnit {
@@ -77,6 +83,8 @@ impl MetricUnit {
             Self::UsdPerHectare => "USD/hectare",
             Self::UsdPerAcre => "usd_per_acre",
             Self::Ratio => "ratio",
+            Self::Tonnes => "tonnes",
+            Self::Hours => "hours",
         }
     }
 }
@@ -182,6 +190,20 @@ pub enum FormulaId {
     NetworkSpeciesDiversity,
     /// Repository `emergency_response_time_days`, v1.
     EmergencyResponseTimeDays,
+    /// Repository `demand_coverage_pct`, v1.
+    DemandCoveragePct,
+    /// Repository `market_penetration_pct`, v1.
+    MarketPenetrationPct,
+    /// Repository `demand_supply_gap_tonnes`, v1.
+    DemandSupplyGapTonnes,
+    /// Repository `buyer_retention_rate`, v1.
+    BuyerRetentionRate,
+    /// Repository `local_language_reporting_coverage`, v1.
+    LocalLanguageReportingCoverage,
+    /// Repository `training_access_hours`, v1.
+    TrainingAccessHours,
+    /// Repository `cultural_capital_activity_count`, v1.
+    CulturalCapitalActivityCount,
 }
 
 impl FormulaId {
@@ -225,6 +247,13 @@ impl FormulaId {
             Self::GrantFundingRate => "grant_funding_rate",
             Self::NetworkSpeciesDiversity => "network_species_diversity",
             Self::EmergencyResponseTimeDays => "emergency_response_time_days",
+            Self::DemandCoveragePct => "demand_coverage_pct",
+            Self::MarketPenetrationPct => "market_penetration_pct",
+            Self::DemandSupplyGapTonnes => "demand_supply_gap_tonnes",
+            Self::BuyerRetentionRate => "buyer_retention_rate",
+            Self::LocalLanguageReportingCoverage => "local_language_reporting_coverage",
+            Self::TrainingAccessHours => "training_access_hours",
+            Self::CulturalCapitalActivityCount => "cultural_capital_activity_count",
         }
     }
 }
@@ -552,6 +581,49 @@ pub struct EmergencyResponseTimeDaysInput {
     pub resolved_incident_count: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DemandCoveragePctInput {
+    /// Confirmed demand in exact 10^-4 tonnes.
+    pub confirmed_demand_tonnes_scaled: u64,
+    /// Projected production in exact 10^-4 tonnes.
+    pub projected_production_tonnes_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MarketPenetrationPctInput {
+    pub achieved_revenue_cents: u64,
+    pub som_value_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DemandSupplyGapTonnesInput {
+    pub total_demand_tonnes_scaled: u64,
+    pub projected_production_tonnes_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BuyerRetentionRateInput {
+    pub buyers_active_both_periods: u64,
+    pub buyers_active_prior_period: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LocalLanguageReportingCoverageInput {
+    pub local_language_summaries_delivered: u64,
+    pub expected_operator_summaries: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TrainingAccessHoursInput {
+    /// Summed training hours in exact 10^-2 hours.
+    pub total_training_hours_hundredths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CulturalCapitalActivityCountInput {
+    pub published_cultural_context_record_count: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -592,6 +664,13 @@ pub enum MetricInputPayload {
     GrantFunding(GrantFundingRateInput),
     NetworkSpeciesDiversity(NetworkSpeciesDiversityInput),
     EmergencyResponseTime(EmergencyResponseTimeDaysInput),
+    DemandCoverage(DemandCoveragePctInput),
+    MarketPenetration(MarketPenetrationPctInput),
+    DemandSupplyGap(DemandSupplyGapTonnesInput),
+    BuyerRetention(BuyerRetentionRateInput),
+    LocalLanguageReporting(LocalLanguageReportingCoverageInput),
+    TrainingAccessHours(TrainingAccessHoursInput),
+    CulturalCapitalActivity(CulturalCapitalActivityCountInput),
 }
 
 impl MetricInputPayload {
@@ -635,6 +714,13 @@ impl MetricInputPayload {
             Self::GrantFunding(_) => FormulaId::GrantFundingRate,
             Self::NetworkSpeciesDiversity(_) => FormulaId::NetworkSpeciesDiversity,
             Self::EmergencyResponseTime(_) => FormulaId::EmergencyResponseTimeDays,
+            Self::DemandCoverage(_) => FormulaId::DemandCoveragePct,
+            Self::MarketPenetration(_) => FormulaId::MarketPenetrationPct,
+            Self::DemandSupplyGap(_) => FormulaId::DemandSupplyGapTonnes,
+            Self::BuyerRetention(_) => FormulaId::BuyerRetentionRate,
+            Self::LocalLanguageReporting(_) => FormulaId::LocalLanguageReportingCoverage,
+            Self::TrainingAccessHours(_) => FormulaId::TrainingAccessHours,
+            Self::CulturalCapitalActivity(_) => FormulaId::CulturalCapitalActivityCount,
         }
     }
 }
@@ -957,6 +1043,57 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::DemandCoverage(input) => {
+                if input.projected_production_tonnes_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "demand coverage projected production must be positive".to_owned(),
+                    ));
+                }
+                if input.confirmed_demand_tonnes_scaled > input.projected_production_tonnes_scaled {
+                    return Err(MetricError::InvalidInput(
+                        "confirmed demand cannot exceed projected production".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::MarketPenetration(input) => {
+                if input.som_value_cents == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "market penetration SOM value must be positive".to_owned(),
+                    ));
+                }
+                if input.achieved_revenue_cents > input.som_value_cents {
+                    return Err(MetricError::InvalidInput(
+                        "achieved revenue cannot exceed SOM value".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::DemandSupplyGap(_) => {}
+            MetricInputPayload::BuyerRetention(input) => {
+                if input.buyers_active_prior_period == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "buyer retention prior period count must be positive".to_owned(),
+                    ));
+                }
+                if input.buyers_active_both_periods > input.buyers_active_prior_period {
+                    return Err(MetricError::InvalidInput(
+                        "retained buyers cannot exceed prior period buyers".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::LocalLanguageReporting(input) => {
+                if input.expected_operator_summaries == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "local language coverage expected summaries must be positive".to_owned(),
+                    ));
+                }
+                if input.local_language_summaries_delivered > input.expected_operator_summaries {
+                    return Err(MetricError::InvalidInput(
+                        "delivered summaries cannot exceed expected summaries".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::TrainingAccessHours(_)
+            | MetricInputPayload::CulturalCapitalActivity(_) => {}
         }
         Ok(())
     }
@@ -1317,6 +1454,68 @@ impl MetricInput {
                 input.insert(
                     "resolved_incident_count",
                     Value::String(value.resolved_incident_count.to_string()),
+                );
+            }
+            MetricInputPayload::DemandCoverage(value) => {
+                input.insert(
+                    "confirmed_demand_tonnes_scaled",
+                    Value::String(value.confirmed_demand_tonnes_scaled.to_string()),
+                );
+                input.insert(
+                    "projected_production_tonnes_scaled",
+                    Value::String(value.projected_production_tonnes_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::MarketPenetration(value) => {
+                input.insert(
+                    "achieved_revenue_cents",
+                    Value::String(value.achieved_revenue_cents.to_string()),
+                );
+                input.insert(
+                    "som_value_cents",
+                    Value::String(value.som_value_cents.to_string()),
+                );
+            }
+            MetricInputPayload::DemandSupplyGap(value) => {
+                input.insert(
+                    "total_demand_tonnes_scaled",
+                    Value::String(value.total_demand_tonnes_scaled.to_string()),
+                );
+                input.insert(
+                    "projected_production_tonnes_scaled",
+                    Value::String(value.projected_production_tonnes_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::BuyerRetention(value) => {
+                input.insert(
+                    "buyers_active_both_periods",
+                    Value::String(value.buyers_active_both_periods.to_string()),
+                );
+                input.insert(
+                    "buyers_active_prior_period",
+                    Value::String(value.buyers_active_prior_period.to_string()),
+                );
+            }
+            MetricInputPayload::LocalLanguageReporting(value) => {
+                input.insert(
+                    "local_language_summaries_delivered",
+                    Value::String(value.local_language_summaries_delivered.to_string()),
+                );
+                input.insert(
+                    "expected_operator_summaries",
+                    Value::String(value.expected_operator_summaries.to_string()),
+                );
+            }
+            MetricInputPayload::TrainingAccessHours(value) => {
+                input.insert(
+                    "total_training_hours_hundredths",
+                    Value::String(value.total_training_hours_hundredths.to_string()),
+                );
+            }
+            MetricInputPayload::CulturalCapitalActivity(value) => {
+                input.insert(
+                    "published_cultural_context_record_count",
+                    Value::String(value.published_cultural_context_record_count.to_string()),
                 );
             }
         }

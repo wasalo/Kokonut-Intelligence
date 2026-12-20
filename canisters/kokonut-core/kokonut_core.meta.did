@@ -480,7 +480,7 @@ migrated_through_sequence:opt nat64;
 };
 type MetricUnit=variant{
 Percent;TonnesPerHectare;Days;Count;Months;UnitOfMetric;Usd;UsdPerFarm;
-UsdPerBeneficiary;UsdPerHectare;UsdPerAcre;Ratio
+UsdPerBeneficiary;UsdPerHectare;UsdPerAcre;Ratio;Tonnes;Hours
 };
 type FormulaId=variant{
 LossRatePct;FirstTimeThroughYieldPct;SoilCarbonDelta;GovernedLeadTimeDays;ReworkRatePct;
@@ -493,7 +493,9 @@ AdoptionBarrierResolutionPct;OpenSourceArtifactReuseCount;TrainingImprovementPct
 RevenuePerAcreUsd;CapitalEfficiencyUsdPerOutput;RegenerativeCostSavingsPct;
 PracticePaybackMonths;GovernanceDecisionLatencyDays;CapitalLeverageRatio;
 ObjectiveCompletionPct;NeedsResolutionRate;GrantFundingRate;NetworkSpeciesDiversity;
-EmergencyResponseTimeDays
+EmergencyResponseTimeDays;DemandCoveragePct;MarketPenetrationPct;DemandSupplyGapTonnes;
+BuyerRetentionRate;LocalLanguageReportingCoverage;TrainingAccessHours;
+CulturalCapitalActivityCount
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -656,6 +658,32 @@ type EmergencyResponseTimeDaysInput=record{
 total_response_days:nat64;
 resolved_incident_count:nat64;
 };
+type DemandCoveragePctInput=record{
+confirmed_demand_tonnes_scaled:nat64;
+projected_production_tonnes_scaled:nat64;
+};
+type MarketPenetrationPctInput=record{
+achieved_revenue_cents:nat64;
+som_value_cents:nat64;
+};
+type DemandSupplyGapTonnesInput=record{
+total_demand_tonnes_scaled:nat64;
+projected_production_tonnes_scaled:nat64;
+};
+type BuyerRetentionRateInput=record{
+buyers_active_both_periods:nat64;
+buyers_active_prior_period:nat64;
+};
+type LocalLanguageReportingCoverageInput=record{
+local_language_summaries_delivered:nat64;
+expected_operator_summaries:nat64;
+};
+type TrainingAccessHoursInput=record{
+total_training_hours_hundredths:nat64;
+};
+type CulturalCapitalActivityCountInput=record{
+published_cultural_context_record_count:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -695,6 +723,13 @@ NeedsResolution:NeedsResolutionRateInput;
 GrantFunding:GrantFundingRateInput;
 NetworkSpeciesDiversity:NetworkSpeciesDiversityInput;
 EmergencyResponseTime:EmergencyResponseTimeDaysInput;
+DemandCoverage:DemandCoveragePctInput;
+MarketPenetration:MarketPenetrationPctInput;
+DemandSupplyGap:DemandSupplyGapTonnesInput;
+BuyerRetention:BuyerRetentionRateInput;
+LocalLanguageReporting:LocalLanguageReportingCoverageInput;
+TrainingAccessHours:TrainingAccessHoursInput;
+CulturalCapitalActivity:CulturalCapitalActivityCountInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;

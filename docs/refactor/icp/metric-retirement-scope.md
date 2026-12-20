@@ -34,10 +34,23 @@ were confirmed on 19 December 2026 for seven keys in
 (four arithmetic keys; three complex demand keys deferred) and
 [well-being family proposal](metric-wellbeing-family-proposal.md)
 (three arithmetic/count keys; four qualitative score keys deferred);
-implementation is pending a separate focused PR. Documentation-only candidate
+all seven formulas are implemented and the deferred keys remain pending
+metadata. Documentation-only candidate
 next-family proposals (not selected) are prepared in
-[IF efficiency family proposal](metric-if-efficiency-family-proposal.md) and
-[EBF rubric family proposal](metric-ebf-rubric-family-proposal.md).
+[IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
+[EBF rubric family proposal](metric-ebf-rubric-family-proposal.md),
+[commons liberation family proposal](metric-commons-liberation-family-proposal.md),
+[GNH family proposal](metric-gnh-family-proposal.md),
+[regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md),
+[Kokonut commons governance family proposal](metric-kokonut-commons-governance-family-proposal.md),
+[ecological modeling family proposal](metric-ecological-modeling-family-proposal.md),
+[ecological modeling v2 family proposal](metric-ecological-modeling-v2-family-proposal.md),
+[remaining gaps family proposal](metric-remaining-gaps-family-proposal.md),
+[gap closures family proposal](metric-gap-closures-family-proposal.md) and
+[organic/tree/financial family proposal](metric-organic-tree-financial-family-proposal.md).
+Source-governance and helper disposition questions are recorded in
+[C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
+and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
 This document records the scope and inventory; it does not invent unknown
 fields or mark the Metrics domain retired.
 
@@ -57,7 +70,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **38** ICP-implemented formulas:
+- **45** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -96,7 +109,14 @@ or acceptance.
   - `grant_funding_rate` — v1, percent, scale 2
   - `network_species_diversity` — v1, count, scale 0
   - `emergency_response_time_days` — v1, days, scale 4
-- **103** seeded keys remain `not_ported` in the manifest.
+  - `demand_coverage_pct` — v1, percent, scale 2
+  - `market_penetration_pct` — v1, percent, scale 2
+  - `demand_supply_gap_tonnes` — v1, tonnes, scale 4
+  - `buyer_retention_rate` — v1, percent, scale 2
+  - `local_language_reporting_coverage` — v1, percent, scale 2
+  - `training_access_hours` — v1, hours, scale 2
+  - `cultural_capital_activity_count` — v1, count, scale 0
+- **96** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -179,7 +199,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `biological_control_pct` | Biological Control Share % | % | quarterly | not_ported | UNKNOWN | in scope |
 | `buyer_diversification_score` | Buyer Diversification Score | score | monthly | not_ported | UNKNOWN | in scope |
 | `buyer_pipeline_value` | Buyer Pipeline Value | currency | weekly | not_ported | UNKNOWN | in scope |
-| `buyer_retention_rate` | Buyer Retention Rate | percentage | monthly | not_ported | UNKNOWN | in scope |
+| `buyer_retention_rate` | Buyer Retention Rate | percentage | monthly | implemented | UNKNOWN | in scope |
 | `capital_efficiency_usd_per_output` | Capital Efficiency USD Per Output | ratio | quarterly | implemented | UNKNOWN | in scope |
 | `capital_leverage_ratio` | Capital Leverage Ratio | ratio | quarterly | implemented | UNKNOWN | in scope |
 | `capital_provider_utility_score` | Capital Provider Utility Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
@@ -193,12 +213,12 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `cost_per_planned_farm_usd` | Cost Per Planned Farm USD | USD/farm | quarterly | implemented | UNKNOWN | in scope |
 | `crop_noi` | Crop NOI | currency | daily | not_ported | services/metrics/calculators/crop_noi.py | in scope |
 | `crop_revenue` | Crop Revenue | currency | daily | not_ported | services/metrics/calculators/crop_revenue.py | in scope |
-| `cultural_capital_activity_count` | Cultural Capital Activity Count | count | quarterly | not_ported | UNKNOWN | in scope |
+| `cultural_capital_activity_count` | Cultural Capital Activity Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `cultural_preservation_activity_count` | Cultural Preservation Activity Count | count | quarterly | not_ported | UNKNOWN | in scope |
 | `decomposition_rate_pct_per_day` | Decomposition Rate (%/day) | percentage_per_day | monthly | not_ported | UNKNOWN | in scope |
-| `demand_coverage_pct` | Demand Coverage % | percentage | weekly | not_ported | UNKNOWN | in scope |
+| `demand_coverage_pct` | Demand Coverage % | percentage | weekly | implemented | UNKNOWN | in scope |
 | `demand_seasonality_index` | Demand Seasonality Index | ratio | quarterly | not_ported | UNKNOWN | in scope |
-| `demand_supply_gap_tonnes` | Demand-Supply Gap (tonnes) | tonnes | weekly | not_ported | UNKNOWN | in scope |
+| `demand_supply_gap_tonnes` | Demand-Supply Gap (tonnes) | tonnes | weekly | implemented | UNKNOWN | in scope |
 | `digital_lego_usage` | Digital Lego Usage | count | weekly | not_ported | services/metrics/calculators/digital_lego.py | in scope |
 | `direct_crop_cost` | Direct Crop Cost | currency | daily | not_ported | services/metrics/calculators/direct_crop_cost.py | in scope |
 | `discount_rate_pct` | Discount Rate | percentage | quarterly | not_ported | UNKNOWN | in scope |
@@ -241,9 +261,9 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `landlord_dependency_risk_level` | Landlord Dependency Risk Level | risk_level | quarterly | not_ported | UNKNOWN | in scope |
 | `leaf_litter_rate_kg_per_day` | Leaf Litter Rate (kg/day) | kg_per_day | monthly | not_ported | UNKNOWN | in scope |
 | `local_language_access_coverage_pct` | Local-Language Access Coverage % | percentage | monthly | not_ported | UNKNOWN | in scope |
-| `local_language_reporting_coverage` | Local-Language Reporting Coverage | percentage | monthly | not_ported | UNKNOWN | in scope |
+| `local_language_reporting_coverage` | Local-Language Reporting Coverage | percentage | monthly | implemented | UNKNOWN | in scope |
 | `loss_rate_pct` | Loss Rate % | percentage | daily | implemented | services/metrics/calculators/loss_rate_pct.py | in scope |
-| `market_penetration_pct` | Market Penetration % | percentage | monthly | not_ported | UNKNOWN | in scope |
+| `market_penetration_pct` | Market Penetration % | percentage | monthly | implemented | UNKNOWN | in scope |
 | `modified_irr_pct` | Modified Internal Rate of Return | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `mutual_aid_support_count` | Mutual Aid Support Count | count | quarterly | not_ported | UNKNOWN | in scope |
 | `needs_resolution_rate` | Needs Resolution Rate | percentage | quarterly | implemented | UNKNOWN | in scope |
@@ -287,7 +307,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `species_richness_per_ha` | Species Richness per Hectare | species_per_ha | quarterly | not_ported | UNKNOWN | in scope |
 | `sustainability_runway_months` | Sustainability Runway Months | months | quarterly | implemented | UNKNOWN | in scope |
 | `token_rewards_per_epoch` | Token Rewards per Epoch | token_amount | monthly | not_ported | UNKNOWN | in scope |
-| `training_access_hours` | Training Access Hours | hours | monthly | not_ported | UNKNOWN | in scope |
+| `training_access_hours` | Training Access Hours | hours | monthly | implemented | UNKNOWN | in scope |
 | `training_improvement_pct` | Training Improvement % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `tree_density_per_ha` | Tree Density per Hectare | trees_per_hectare | quarterly | not_ported | UNKNOWN | in scope |
 | `tree_survival_rate_pct` | Tree Survival Rate % | percentage | quarterly | not_ported | UNKNOWN | in scope |

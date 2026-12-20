@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 38,
+    "implemented_icp_formulas": 45,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -1061,11 +1061,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "buyers_active_both_periods / buyers_active_prior_period * 100; scale 2 half-even; reject prior == 0 or retained > prior; result 0..100"
     },
     {
       "metric_key": "capital_efficiency_usd_per_output",
@@ -1656,11 +1656,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "published_cultural_context_record_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "cultural_preservation_activity_count",
@@ -1782,11 +1782,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "confirmed_demand_tonnes_scaled / projected_production_tonnes_scaled * 100; scale 2 half-even; reject projected == 0 or confirmed > projected; result 0..100"
     },
     {
       "metric_key": "demand_seasonality_index",
@@ -1862,11 +1862,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "tonnes",
+      "icp_scale": 4,
+      "icp_formula": "total_demand_tonnes_scaled - projected_production_tonnes_scaled; scale 4 half-even; signed result with negative surplus allowed; reject output overflow"
     },
     {
       "metric_key": "digital_lego_usage",
@@ -3682,11 +3682,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "local_language_summaries_delivered / expected_operator_summaries * 100; scale 2 half-even; reject expected == 0 or delivered > expected; result 0..100"
     },
     {
       "metric_key": "loss_rate_pct",
@@ -3771,11 +3771,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "achieved_revenue_cents / som_value_cents * 100; scale 2 half-even; reject som_value_cents == 0 or achieved > som; result 0..100"
     },
     {
       "metric_key": "modified_irr_pct",
@@ -5628,11 +5628,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "hours",
+      "icp_scale": 2,
+      "icp_formula": "total_training_hours_hundredths pass-through; scale 2; reject output overflow"
     },
     {
       "metric_key": "training_improvement_pct",
@@ -6636,6 +6636,69 @@
       "unit": "days",
       "scale": 4,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/056_emergency_response.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "demand_coverage_pct",
+      "formula_version": 1,
+      "formula": "confirmed_demand_tonnes_scaled / projected_production_tonnes_scaled * 100; scale 2 half-even; reject projected == 0 or confirmed > projected; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/069_demand_analysis.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "market_penetration_pct",
+      "formula_version": 1,
+      "formula": "achieved_revenue_cents / som_value_cents * 100; scale 2 half-even; reject som_value_cents == 0 or achieved > som; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/069_demand_analysis.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "demand_supply_gap_tonnes",
+      "formula_version": 1,
+      "formula": "total_demand_tonnes_scaled - projected_production_tonnes_scaled; scale 4 half-even; signed result with negative surplus allowed; reject output overflow",
+      "unit": "tonnes",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/069_demand_analysis.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "buyer_retention_rate",
+      "formula_version": 1,
+      "formula": "buyers_active_both_periods / buyers_active_prior_period * 100; scale 2 half-even; reject prior == 0 or retained > prior; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/069_demand_analysis.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "local_language_reporting_coverage",
+      "formula_version": 1,
+      "formula": "local_language_summaries_delivered / expected_operator_summaries * 100; scale 2 half-even; reject expected == 0 or delivered > expected; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/035_holistic_wellbeing.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "training_access_hours",
+      "formula_version": 1,
+      "formula": "total_training_hours_hundredths pass-through; scale 2; reject output overflow",
+      "unit": "hours",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/035_holistic_wellbeing.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "cultural_capital_activity_count",
+      "formula_version": 1,
+      "formula": "published_cultural_context_record_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/035_holistic_wellbeing.sql",
       "status": "implemented"
     }
   ],

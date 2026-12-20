@@ -17420,3 +17420,368 @@ fn metric_batch_one_matches_confirmed_metadata_and_public_gates() {
         11
     );
 }
+
+#[test]
+fn metric_batch_two_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-two-owner",
+        "Kokonut Adelphi",
+        "metric-batch-two",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-two-reviewer",
+        &format!("metric-batch-two-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-two-controller");
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+    let cases = vec![
+        (
+            "demand_coverage_pct",
+            "Demand Coverage %",
+            FormulaId::DemandCoveragePct,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::DemandCoverage(kokonut_core::DemandCoveragePctInput {
+                confirmed_demand_tonnes_scaled: 3_000,
+                projected_production_tonnes_scaled: 4_000,
+            }),
+            7_500,
+            "production_market_match",
+        ),
+        (
+            "market_penetration_pct",
+            "Market Penetration %",
+            FormulaId::MarketPenetrationPct,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::MarketPenetration(kokonut_core::MarketPenetrationPctInput {
+                achieved_revenue_cents: 1_250,
+                som_value_cents: 5_000,
+            }),
+            2_500,
+            "market_size_estimate",
+        ),
+        (
+            "demand_supply_gap_tonnes",
+            "Demand-Supply Gap (tonnes)",
+            FormulaId::DemandSupplyGapTonnes,
+            MetricUnit::Tonnes,
+            4,
+            MetricInputPayload::DemandSupplyGap(kokonut_core::DemandSupplyGapTonnesInput {
+                total_demand_tonnes_scaled: 7_500,
+                projected_production_tonnes_scaled: 10_000,
+            }),
+            -2_500,
+            "production_market_match",
+        ),
+        (
+            "buyer_retention_rate",
+            "Buyer Retention Rate",
+            FormulaId::BuyerRetentionRate,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::BuyerRetention(kokonut_core::BuyerRetentionRateInput {
+                buyers_active_both_periods: 3,
+                buyers_active_prior_period: 4,
+            }),
+            7_500,
+            "sales_event",
+        ),
+        (
+            "local_language_reporting_coverage",
+            "Local-Language Reporting Coverage",
+            FormulaId::LocalLanguageReportingCoverage,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::LocalLanguageReporting(
+                kokonut_core::LocalLanguageReportingCoverageInput {
+                    local_language_summaries_delivered: 2,
+                    expected_operator_summaries: 5,
+                },
+            ),
+            4_000,
+            "report_snapshot",
+        ),
+        (
+            "training_access_hours",
+            "Training Access Hours",
+            FormulaId::TrainingAccessHours,
+            MetricUnit::Hours,
+            2,
+            MetricInputPayload::TrainingAccessHours(kokonut_core::TrainingAccessHoursInput {
+                total_training_hours_hundredths: 12_345,
+            }),
+            12_345,
+            "guild_contribution",
+        ),
+        (
+            "cultural_capital_activity_count",
+            "Cultural Capital Activity Count",
+            FormulaId::CulturalCapitalActivityCount,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::CulturalCapitalActivity(
+                kokonut_core::CulturalCapitalActivityCountInput {
+                    published_cultural_context_record_count: 17,
+                },
+            ),
+            17,
+            "cultural_context_record",
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, unit, scale, payload, expected, kind) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, kind, metric_key),
+            &format!("batch-two-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let coverage_value = computed[0].clone();
+    let coverage_request = request(
+        "demand_coverage_pct",
+        MetricInputPayload::DemandCoverage(kokonut_core::DemandCoveragePctInput {
+            confirmed_demand_tonnes_scaled: 3_000,
+            projected_production_tonnes_scaled: 4_000,
+        }),
+        "production_market_match",
+        "demand_coverage_pct",
+    );
+    let coverage_key = format!("batch-two-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        coverage_request.clone(),
+        &coverage_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(7_500));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            coverage_request.clone(),
+            &coverage_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = coverage_request;
+    changed.input.source_records[0].id = "match-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &coverage_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &coverage_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &coverage_value.id,
+            "self",
+            &format!("batch-two-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &coverage_value.id,
+        "independently checked against demand coverage scenarios",
+        &format!("batch-two-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(7_500));
+    assert_eq!(public_value.unit, MetricUnit::Percent);
+    assert_eq!(public_value.scale, 2);
+
+    let invalid_cases = vec![
+        (
+            "demand_coverage_pct",
+            MetricInputPayload::DemandCoverage(kokonut_core::DemandCoveragePctInput {
+                confirmed_demand_tonnes_scaled: 0,
+                projected_production_tonnes_scaled: 0,
+            }),
+            "zero-demand-production",
+            "demand coverage projected production must be positive",
+        ),
+        (
+            "demand_coverage_pct",
+            MetricInputPayload::DemandCoverage(kokonut_core::DemandCoveragePctInput {
+                confirmed_demand_tonnes_scaled: 2,
+                projected_production_tonnes_scaled: 1,
+            }),
+            "over-demand-production",
+            "confirmed demand cannot exceed projected production",
+        ),
+        (
+            "market_penetration_pct",
+            MetricInputPayload::MarketPenetration(kokonut_core::MarketPenetrationPctInput {
+                achieved_revenue_cents: 0,
+                som_value_cents: 0,
+            }),
+            "zero-som",
+            "market penetration SOM value must be positive",
+        ),
+        (
+            "market_penetration_pct",
+            MetricInputPayload::MarketPenetration(kokonut_core::MarketPenetrationPctInput {
+                achieved_revenue_cents: 2,
+                som_value_cents: 1,
+            }),
+            "over-som",
+            "achieved revenue cannot exceed SOM value",
+        ),
+        (
+            "demand_supply_gap_tonnes",
+            MetricInputPayload::DemandSupplyGap(kokonut_core::DemandSupplyGapTonnesInput {
+                total_demand_tonnes_scaled: 0,
+                projected_production_tonnes_scaled: u64::MAX,
+            }),
+            "gap-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "buyer_retention_rate",
+            MetricInputPayload::BuyerRetention(kokonut_core::BuyerRetentionRateInput {
+                buyers_active_both_periods: 0,
+                buyers_active_prior_period: 0,
+            }),
+            "zero-prior-buyers",
+            "buyer retention prior period count must be positive",
+        ),
+        (
+            "buyer_retention_rate",
+            MetricInputPayload::BuyerRetention(kokonut_core::BuyerRetentionRateInput {
+                buyers_active_both_periods: 2,
+                buyers_active_prior_period: 1,
+            }),
+            "over-prior-buyers",
+            "retained buyers cannot exceed prior period buyers",
+        ),
+        (
+            "local_language_reporting_coverage",
+            MetricInputPayload::LocalLanguageReporting(
+                kokonut_core::LocalLanguageReportingCoverageInput {
+                    local_language_summaries_delivered: 0,
+                    expected_operator_summaries: 0,
+                },
+            ),
+            "zero-summaries",
+            "local language coverage expected summaries must be positive",
+        ),
+        (
+            "local_language_reporting_coverage",
+            MetricInputPayload::LocalLanguageReporting(
+                kokonut_core::LocalLanguageReportingCoverageInput {
+                    local_language_summaries_delivered: 2,
+                    expected_operator_summaries: 1,
+                },
+            ),
+            "over-summaries",
+            "delivered summaries cannot exceed expected summaries",
+        ),
+        (
+            "training_access_hours",
+            MetricInputPayload::TrainingAccessHours(kokonut_core::TrainingAccessHoursInput {
+                total_training_hours_hundredths: u64::MAX,
+            }),
+            "hours-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "cultural_capital_activity_count",
+            MetricInputPayload::CulturalCapitalActivity(
+                kokonut_core::CulturalCapitalActivityCountInput {
+                    published_cultural_context_record_count: u64::MAX,
+                },
+            ),
+            "culture-overflow",
+            "metric arithmetic overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, "metric_batch_two", suffix),
+                &format!("batch-two-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        8
+    );
+}

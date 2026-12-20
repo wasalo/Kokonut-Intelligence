@@ -1,11 +1,11 @@
 # Holistic well-being and cultural capital metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (19 Dec 2026);
-**three arithmetic/count formulas are selected with metadata confirmed, four
-qualitative normalized scores are deferred, no formula is implemented yet,
-and the Metrics domain remains evidence-collection / owner decision
-pending.** This document records source facts, owner questions and confirmed
-decisions for this focused OD-03 family.
+**Status:** owner-selected and implemented (19 Dec 2026); **the three
+arithmetic/count formulas are implemented in `kokonut-metric`, four
+qualitative normalized scores are deferred, and the Metrics domain remains
+evidence-collection / owner decision pending.** This document records source
+facts, owner questions, confirmed decisions and implementation evidence for
+this focused OD-03 family.
 
 Source references: `schemas/seeds/035_holistic_wellbeing.sql`,
 `schemas/postgres/034_holistic_wellbeing.sql`,
@@ -160,10 +160,42 @@ Seed-record facts across the seven definitions:
   private feedback/cultural knowledge remains excluded from public claims. No
   legacy deletion and the Metrics domain is not retired.
 
+## Formula implementation (19 Dec 2026)
+
+- `kokonut-metric` closed registry adds three v1 `FormulaId`/`FORMULA_SPECS`
+  entries: `LocalLanguageReportingCoverage`
+  (`local_language_reporting_coverage`, percent scale 2 half-even),
+  `TrainingAccessHours` (`training_access_hours`, new
+  `MetricUnit::Hours` matching legacy `hours`, scale 2 pass-through) and
+  `CulturalCapitalActivityCount` (`cultural_capital_activity_count`, count
+  scale 0 pass-through).
+- `MetricInputPayload` adds the three fixed-point aggregate inputs with
+  zero-denominator, above-total and overflow rejection, canonical JSON input
+  keys and SHA-256 input digests; no new public service method is added
+  (218 core methods unchanged). Candid/meta and generated TypeScript bindings
+  are synced.
+- Python-reference differential fixture grows to 146 cases (7 batch-two
+  well-being cases covering all three well-being formulas);
+  `cargo test --locked -p kokonut-metric` passes 22 unit + 1 differential
+  test.
+- Core PocketIC test
+  `metric_batch_two_matches_confirmed_metadata_and_public_gates` covers all
+  seven batch-two formulas, including the three well-being formulas,
+  replay/conflict, independent review, public gate, invalid inputs and upgrade
+  persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **3817.3 KiB** (3,908,920 bytes; **278.7 KiB** headroom under the unchanged 4096 KiB budget), SHA-256 `69e648a7091ea091e1c76ca514e8e9c91b82be33fdb2f28e17570213355af03e`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut-metric`
+  (22 unit + 1 differential), `python3 -m pytest tests/test_icp_metric_fixtures.py
+  tests/test_icp_contract.py tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/contract artifacts valid, **218 core service methods** and **150 upgrade tests passed (3 ignored)**.
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, normalization rule, unit scale, rounding, confidence/
   verification threshold, consent, period or threshold is inferred.
