@@ -1,12 +1,12 @@
 # Kokonut Commons governance metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory, financial-resilience,
-model-validation, open-source capitalist scaling, economic and social
-enhancement and batch-one families.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**seven numeric formulas are selected with metadata confirmed,
+`community_veto_enabled` is deferred pending value-model/unit and
+per-policy-vs-aggregate decisions, no formula is implemented yet, and the
+Metrics domain remains evidence-collection / owner decision pending.** This
+document records source facts, owner questions and confirmed decisions for
+this focused OD-03 family.
 
 Source references:
 `schemas/seeds/042_kokonut_commons_governance.sql`,
@@ -284,11 +284,61 @@ Seed-record facts across the eight definitions:
    values only. No schema, bindings, storage layout, report or legacy deletion
    is proposed here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected the seven numeric keys
+  (`anti_capture_policy_count`, `federation_protocol_count`,
+  `mutual_aid_support_count`, `redistribution_mechanism_count`,
+  `participatory_signal_experiment_count`, `commons_redistribution_pct`,
+  `operator_or_community_allocation_pct`) for implementation in a separate
+  focused PR. `community_veto_enabled` is deferred pending a boolean
+  value-model/unit decision and per-policy-versus-aggregate semantics; no
+  boolean encoding or formula is invented here.
+- **Count pass-through keys:** existing `count` unit and scale 0:
+  - `anti_capture_policy_count`: u64
+    `published_anti_capture_policy_count` pass-through; reject output
+    overflow.
+  - `federation_protocol_count`: u64
+    `published_federation_protocol_count` pass-through; reject output
+    overflow.
+  - `mutual_aid_support_count`: u64
+    `public_mutual_aid_commitment_count` pass-through representing summed
+    listed commitments across published protocols; empty arrays count 0 at
+    source assembly; reject output overflow.
+  - `redistribution_mechanism_count`: u64
+    `published_redistribution_mechanism_count` pass-through; reject output
+    overflow.
+  - `participatory_signal_experiment_count`: u64
+    `published_participatory_signal_experiment_count` pass-through; reject
+    output overflow.
+- **Percentage keys:** existing `percent` unit and scale 2 half-even:
+  - `commons_redistribution_pct`: u64
+    `commons_allocation_pct_hundredths` in exact `10^-2` percent,
+    pass-through; reject greater than `10_000` (above 100%); result
+    `0..100`.
+  - `operator_or_community_allocation_pct`: u64
+    `operator_allocation_pct_hundredths` and
+    `local_cooperative_allocation_pct_hundredths` in exact `10^-2`
+    percent; source assembly maps a null component to 0; sum components and
+    reject total greater than `10_000` (above 100%) or overflow; result
+    `0..100`.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; no new `MetricUnit`; seed
+  published/public-summary/privacy-safeguard/anti-extractive-safeguard/
+  safety-boundary/status/period inclusion rules remain source-assembly
+  responsibilities; existing metric replay/conflict, independent human
+  verification, self-verification denial, consent/public-summary publication,
+  paging, cross-tenant isolation and retention gates apply unchanged. Private
+  beneficiary identities, private commitments and unsupported claims remain
+  excluded from public claims. No legacy deletion and the Metrics domain is
+  not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit mapping, boolean encoding, scale, rounding, duplicate-key
   disposition, confidence/verification threshold, consent, period or threshold
   is inferred.
