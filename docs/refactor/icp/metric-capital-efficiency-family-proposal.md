@@ -1,11 +1,10 @@
 # Capital efficiency and utility metric family scope proposal (OD-03)
 
-**Status:** owner-selected and implemented (19 Dec 2026) for the five
-arithmetic formulas; **the five arithmetic formulas are implemented in
-`kokonut-metric`, `capital_provider_utility_score` was selected with confirmed
-metadata on 20 Dec 2026 in the [batch-six score
-proposal](metric-score-batch-six-family-proposal.md) pending implementation,
-and the Metrics domain remains evidence-collection / owner decision pending.**
+**Status:** owner-selected and implemented (19-20 Dec 2026); **the five
+arithmetic formulas and `capital_provider_utility_score` are implemented in
+`kokonut-metric` (`capital_provider_utility_score` per the 20 Dec 2026
+[batch-six score proposal](metric-score-batch-six-family-proposal.md)), and
+the Metrics domain remains evidence-collection / owner decision pending.**
 This document records source facts, owner questions, confirmed decisions and
 implementation evidence for the focused OD-03 family.
 
@@ -183,8 +182,8 @@ Seed-record facts across the six definitions:
 
 Owner selected the previously deferred `capital_provider_utility_score` with
 confirmed metadata in the [batch-six score
-proposal](metric-score-batch-six-family-proposal.md); implementation is
-pending a separate focused PR and reuses the existing `MetricUnit::Score0To10`
+proposal](metric-score-batch-six-family-proposal.md); the formula is
+implemented on 20 Dec 2026 reusing the existing `MetricUnit::Score0To10`
 scale 1 stored-score pass-through contract.
 
 ## Formula implementation (19 Dec 2026)

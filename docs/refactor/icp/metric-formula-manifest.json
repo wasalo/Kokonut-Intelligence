@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 66,
+    "implemented_icp_formulas": 72,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -565,11 +565,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "bio_batch_yield_pct",
@@ -1184,11 +1184,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "chemical_use_reduction_pct",
@@ -1349,11 +1349,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "community_veto_enabled",
@@ -4239,11 +4239,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "operator_or_community_allocation_pct",
@@ -5327,11 +5327,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "soil_carbon_delta",
@@ -6014,11 +6014,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "yield_delta_kg",
@@ -6888,6 +6888,60 @@
       "unit": "score_0_10",
       "scale": 1,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "benefit_distribution_transparency",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/035_holistic_wellbeing.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "community_trust_signal",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/035_holistic_wellbeing.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "operator_capability_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/035_holistic_wellbeing.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "worker_safety_signal",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/035_holistic_wellbeing.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "scaling_readiness_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/036_financial_resilience_and_scaling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "capital_provider_utility_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/037_capital_efficiency_and_utility.sql",
       "status": "implemented"
     }
   ],

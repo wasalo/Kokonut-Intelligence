@@ -3217,6 +3217,198 @@ def build_fixtures() -> dict[str, Any]:
                 "ebf_scorecard",
                 [],
             ),
+            metric_case(
+                "benefit_distribution_basic",
+                "benefit_distribution_transparency",
+                "BenefitDistributionTransparency",
+                {
+                 "normalized_score_tenths": 55
+                },
+                {
+                 "normalized_score_tenths": 55
+                },
+                1,
+                "score_0_10",
+                55,
+                "score_observation",
+                ["score-1"],
+            ),
+            metric_case(
+                "benefit_distribution_zero",
+                "benefit_distribution_transparency",
+                "BenefitDistributionTransparency",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "score_observation",
+                [],
+            ),
+            metric_case(
+                "community_trust_basic",
+                "community_trust_signal",
+                "CommunityTrustSignal",
+                {
+                 "normalized_score_tenths": 63
+                },
+                {
+                 "normalized_score_tenths": 63
+                },
+                1,
+                "score_0_10",
+                63,
+                "score_observation",
+                ["score-1"],
+            ),
+            metric_case(
+                "community_trust_zero",
+                "community_trust_signal",
+                "CommunityTrustSignal",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "score_observation",
+                [],
+            ),
+            metric_case(
+                "operator_capability_basic",
+                "operator_capability_score",
+                "OperatorCapabilityScore",
+                {
+                 "normalized_score_tenths": 72
+                },
+                {
+                 "normalized_score_tenths": 72
+                },
+                1,
+                "score_0_10",
+                72,
+                "score_observation",
+                ["score-1"],
+            ),
+            metric_case(
+                "operator_capability_zero",
+                "operator_capability_score",
+                "OperatorCapabilityScore",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "score_observation",
+                [],
+            ),
+            metric_case(
+                "worker_safety_signal_basic",
+                "worker_safety_signal",
+                "WorkerSafetySignal",
+                {
+                 "normalized_score_tenths": 81
+                },
+                {
+                 "normalized_score_tenths": 81
+                },
+                1,
+                "score_0_10",
+                81,
+                "score_observation",
+                ["score-1"],
+            ),
+            metric_case(
+                "worker_safety_signal_zero",
+                "worker_safety_signal",
+                "WorkerSafetySignal",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "score_observation",
+                [],
+            ),
+            metric_case(
+                "scaling_readiness_basic",
+                "scaling_readiness_score",
+                "ScalingReadinessScore",
+                {
+                 "normalized_score_tenths": 47
+                },
+                {
+                 "normalized_score_tenths": 47
+                },
+                1,
+                "score_0_10",
+                47,
+                "score_observation",
+                ["score-1"],
+            ),
+            metric_case(
+                "scaling_readiness_zero",
+                "scaling_readiness_score",
+                "ScalingReadinessScore",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "score_observation",
+                [],
+            ),
+            metric_case(
+                "capital_provider_utility_basic",
+                "capital_provider_utility_score",
+                "CapitalProviderUtilityScore",
+                {
+                 "normalized_score_tenths": 90
+                },
+                {
+                 "normalized_score_tenths": 90
+                },
+                1,
+                "score_0_10",
+                90,
+                "score_observation",
+                ["score-1"],
+            ),
+            metric_case(
+                "capital_provider_utility_zero",
+                "capital_provider_utility_score",
+                "CapitalProviderUtilityScore",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "score_observation",
+                [],
+            ),
         ],
     }
 

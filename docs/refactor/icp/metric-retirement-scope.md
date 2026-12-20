@@ -8,9 +8,9 @@ all five minimal source records and all six bio-factory formula ports are
 implemented. Next financial-resilience family selection and five-formula
 metadata were confirmed on 18 December 2026 in
 [financial resilience family proposal](metric-financial-resilience-family-proposal.md);
-all five formulas are implemented and `scaling_readiness_score` was later
-selected with confirmed metadata 20 Dec 2026 pending implementation. Next
-model-validation family selection and two-formula
+all five formulas are implemented and `scaling_readiness_score` was
+implemented on 20 Dec 2026. Next model-validation family selection and
+two-formula
 metadata were confirmed on 19 December 2026 in
 [model validation family proposal](metric-model-validation-family-proposal.md);
 both formulas are implemented and no score is deferred for this family. Next
@@ -24,23 +24,21 @@ confirmed on 19 December 2026 in
 both formulas are implemented and no key is deferred for this family. Next
 batch-one metric family selection and metadata were confirmed on 19 December
 2026 for ten keys in [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md)
-(five arithmetic keys; `capital_provider_utility_score` later selected with
-confirmed metadata 20 Dec 2026 pending implementation),
+(five arithmetic keys; `capital_provider_utility_score` implemented 20 Dec
+2026),
 [configurable containers family proposal](metric-configurable-containers-family-proposal.md),
 [grant network family proposal](metric-grant-network-family-proposal.md) and
 [emergency response family proposal](metric-emergency-response-family-proposal.md);
-all ten formulas are implemented; `capital_provider_utility_score` was later
-selected with confirmed metadata 20 Dec 2026 pending implementation. Next
-batch-two metric family selection and metadata were confirmed on 19 December
-2026 for seven keys in
+all ten formulas are implemented and `capital_provider_utility_score` was
+implemented on 20 Dec 2026. Next batch-two metric family selection and
+metadata were confirmed on 19 December 2026 for seven keys in
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md)
 (four arithmetic keys; three complex demand keys deferred) and
 [well-being family proposal](metric-wellbeing-family-proposal.md)
-(three arithmetic/count keys; four qualitative score keys later selected with
-confirmed metadata 20 Dec 2026 pending implementation); all seven formulas are
-implemented; the four score keys were later selected pending implementation
-and the three complex demand keys remain pending metadata. Next batch-three
-metric family selection and metadata were confirmed
+(three arithmetic/count keys; four qualitative score keys implemented on
+20 Dec 2026); all seven formulas are implemented and the three complex demand
+keys remain pending metadata. Next batch-three metric family selection and
+metadata were confirmed
 on 19 December 2026 for seven numeric keys in
 [Kokonut commons governance family proposal](metric-kokonut-commons-governance-family-proposal.md)
 (five count pass-through keys and two percentage keys;
@@ -64,8 +62,8 @@ six remaining `score_0_10` keys (`benefit_distribution_transparency`,
 `capital_provider_utility_score`) in
 [batch-six score proposal](metric-score-batch-six-family-proposal.md) (reuse
 `score_0_10` unit, scale 1; stored-score pass-through; no recomputation,
-averaging, weights or normalization); implementation is pending a separate
-focused PR. Documentation-only candidate
+averaging, weights or normalization); all six formulas are implemented.
+Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [GNH family proposal](metric-gnh-family-proposal.md),
@@ -97,7 +95,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **66** ICP-implemented formulas:
+- **72** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -164,9 +162,13 @@ or acceptance.
   - `ebf_equity_community_score` — v1, score_0_10, scale 1
   - `ebf_implementation_quality_score` — v1, score_0_10, scale 1
   - `ebf_overall_score` — v1, score_0_10, scale 1
-- **75** seeded keys remain `not_ported` in the manifest (six batch-six score
-  keys selected with metadata confirmed pending implementation; 69 remain
-  needing metadata confirmation or disposition).
+  - `benefit_distribution_transparency` — v1, score_0_10, scale 1
+  - `community_trust_signal` — v1, score_0_10, scale 1
+  - `operator_capability_score` — v1, score_0_10, scale 1
+  - `worker_safety_signal` — v1, score_0_10, scale 1
+  - `scaling_readiness_score` — v1, score_0_10, scale 1
+  - `capital_provider_utility_score` — v1, score_0_10, scale 1
+- **69** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 

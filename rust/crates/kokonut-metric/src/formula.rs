@@ -623,6 +623,60 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: SCORE_0_TO_10_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "benefit_distribution_transparency",
+        version: 1,
+        formula: FormulaId::BenefitDistributionTransparency,
+        display_name: "Benefit Distribution Transparency",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "community_trust_signal",
+        version: 1,
+        formula: FormulaId::CommunityTrustSignal,
+        display_name: "Community Trust Signal",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "operator_capability_score",
+        version: 1,
+        formula: FormulaId::OperatorCapabilityScore,
+        display_name: "Operator Capability Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "worker_safety_signal",
+        version: 1,
+        formula: FormulaId::WorkerSafetySignal,
+        display_name: "Worker Safety Signal",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "scaling_readiness_score",
+        version: 1,
+        formula: FormulaId::ScalingReadinessScore,
+        display_name: "Scaling Readiness Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "capital_provider_utility_score",
+        version: 1,
+        formula: FormulaId::CapitalProviderUtilityScore,
+        display_name: "Capital Provider Utility Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -807,37 +861,61 @@ pub fn compute(
         MetricInputPayload::LandStewardshipCommitmentCount(input) => {
             Some(compute_land_stewardship_commitment_count(input)?)
         }
-        MetricInputPayload::EbfAirQuality(input) => Some(compute_ebf_score(
+        MetricInputPayload::EbfAirQuality(input) => Some(compute_score_0_to_10(
             input.normalized_score_tenths,
             "ebf air quality score",
         )?),
-        MetricInputPayload::EbfWaterManagement(input) => Some(compute_ebf_score(
+        MetricInputPayload::EbfWaterManagement(input) => Some(compute_score_0_to_10(
             input.normalized_score_tenths,
             "ebf water management score",
         )?),
-        MetricInputPayload::EbfSoilHealth(input) => Some(compute_ebf_score(
+        MetricInputPayload::EbfSoilHealth(input) => Some(compute_score_0_to_10(
             input.normalized_score_tenths,
             "ebf soil health score",
         )?),
-        MetricInputPayload::EbfBiodiversity(input) => Some(compute_ebf_score(
+        MetricInputPayload::EbfBiodiversity(input) => Some(compute_score_0_to_10(
             input.normalized_score_tenths,
             "ebf biodiversity score",
         )?),
-        MetricInputPayload::EbfCarbonSequestration(input) => Some(compute_ebf_score(
+        MetricInputPayload::EbfCarbonSequestration(input) => Some(compute_score_0_to_10(
             input.normalized_score_tenths,
             "ebf carbon sequestration score",
         )?),
-        MetricInputPayload::EbfEquityCommunity(input) => Some(compute_ebf_score(
+        MetricInputPayload::EbfEquityCommunity(input) => Some(compute_score_0_to_10(
             input.normalized_score_tenths,
             "ebf equity community score",
         )?),
-        MetricInputPayload::EbfImplementationQuality(input) => Some(compute_ebf_score(
+        MetricInputPayload::EbfImplementationQuality(input) => Some(compute_score_0_to_10(
             input.normalized_score_tenths,
             "ebf implementation quality score",
         )?),
-        MetricInputPayload::EbfOverall(input) => Some(compute_ebf_score(
+        MetricInputPayload::EbfOverall(input) => Some(compute_score_0_to_10(
             input.overall_score_tenths,
             "ebf overall score",
+        )?),
+        MetricInputPayload::BenefitDistributionTransparency(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "benefit distribution transparency",
+        )?),
+        MetricInputPayload::CommunityTrustSignal(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "community trust signal",
+        )?),
+        MetricInputPayload::OperatorCapabilityScore(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "operator capability score",
+        )?),
+        MetricInputPayload::WorkerSafetySignal(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "worker safety signal",
+        )?),
+        MetricInputPayload::ScalingReadinessScore(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "scaling readiness score",
+        )?),
+        MetricInputPayload::CapitalProviderUtilityScore(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "capital provider utility score",
         )?),
     };
 
@@ -1417,7 +1495,7 @@ fn compute_land_stewardship_commitment_count(
     compute_nonnegative_count(input.published_land_stewardship_commitment_count)
 }
 
-fn compute_ebf_score(value: u64, label: &str) -> Result<i64, MetricError> {
+fn compute_score_0_to_10(value: u64, label: &str) -> Result<i64, MetricError> {
     if value > SCORE_0_TO_10_MAX_TENTHS {
         return Err(MetricError::InvalidInput(format!(
             "{label} must be between 0 and 10"
@@ -1473,7 +1551,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 66);
+        assert_eq!(FORMULA_SPECS.len(), 72);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -1490,7 +1568,6 @@ mod tests {
         assert!(formula_spec("public_goods_allocation_pct", 1).is_some());
         assert!(formula_spec("sustainability_runway_months", 1).is_some());
         assert!(formula_spec("risk_mitigation_coverage_pct", 1).is_some());
-        assert!(formula_spec("scaling_readiness_score", 1).is_none());
         assert!(formula_spec("forecast_mae", 1).is_some());
         assert!(formula_spec("forecast_accuracy_pct", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 1).is_some());
@@ -1541,8 +1618,13 @@ mod tests {
         assert!(formula_spec("ebf_equity_community_score", 1).is_some());
         assert!(formula_spec("ebf_implementation_quality_score", 1).is_some());
         assert!(formula_spec("ebf_overall_score", 1).is_some());
+        assert!(formula_spec("benefit_distribution_transparency", 1).is_some());
+        assert!(formula_spec("community_trust_signal", 1).is_some());
+        assert!(formula_spec("operator_capability_score", 1).is_some());
+        assert!(formula_spec("worker_safety_signal", 1).is_some());
+        assert!(formula_spec("scaling_readiness_score", 1).is_some());
+        assert!(formula_spec("capital_provider_utility_score", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
-        assert!(formula_spec("capital_provider_utility_score", 1).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
         assert!(formula_spec("operating_margin_pct", 1).is_none());
@@ -4042,6 +4124,193 @@ fn ebf_rubric_metrics_match_confirmed_metadata() {
             make(MetricInputPayload::EbfAirQuality(EbfAirQualityScoreInput {
                 normalized_score_tenths: 50,
             })),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn remaining_score_0_to_10_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        BenefitDistributionTransparencyInput, CapitalProviderUtilityScoreInput,
+        CommunityTrustSignalInput, OperatorCapabilityScoreInput, ScalingReadinessScoreInput,
+        WorkerSafetySignalInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let cases: Vec<(&str, FormulaId, MetricInput, i64)> = vec![
+        (
+            "benefit_distribution_transparency",
+            FormulaId::BenefitDistributionTransparency,
+            make(MetricInputPayload::BenefitDistributionTransparency(
+                BenefitDistributionTransparencyInput {
+                    normalized_score_tenths: 55,
+                },
+            )),
+            55,
+        ),
+        (
+            "community_trust_signal",
+            FormulaId::CommunityTrustSignal,
+            make(MetricInputPayload::CommunityTrustSignal(
+                CommunityTrustSignalInput {
+                    normalized_score_tenths: 63,
+                },
+            )),
+            63,
+        ),
+        (
+            "operator_capability_score",
+            FormulaId::OperatorCapabilityScore,
+            make(MetricInputPayload::OperatorCapabilityScore(
+                OperatorCapabilityScoreInput {
+                    normalized_score_tenths: 72,
+                },
+            )),
+            72,
+        ),
+        (
+            "worker_safety_signal",
+            FormulaId::WorkerSafetySignal,
+            make(MetricInputPayload::WorkerSafetySignal(
+                WorkerSafetySignalInput {
+                    normalized_score_tenths: 81,
+                },
+            )),
+            81,
+        ),
+        (
+            "scaling_readiness_score",
+            FormulaId::ScalingReadinessScore,
+            make(MetricInputPayload::ScalingReadinessScore(
+                ScalingReadinessScoreInput {
+                    normalized_score_tenths: 47,
+                },
+            )),
+            47,
+        ),
+        (
+            "capital_provider_utility_score",
+            FormulaId::CapitalProviderUtilityScore,
+            make(MetricInputPayload::CapitalProviderUtilityScore(
+                CapitalProviderUtilityScoreInput {
+                    normalized_score_tenths: 90,
+                },
+            )),
+            90,
+        ),
+    ];
+    for (metric_key, formula, payload, expected) in cases {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, MetricUnit::Score0To10);
+        assert_eq!(spec.scale, 1);
+        let run = compute(metric_key, 1, payload, 0).unwrap();
+        assert_eq!(run.value.value, Some(expected));
+        assert_eq!(run.value.unit, MetricUnit::Score0To10);
+        assert_eq!(run.value.scale, 1);
+    }
+    let zero = compute(
+        "benefit_distribution_transparency",
+        1,
+        make(MetricInputPayload::BenefitDistributionTransparency(
+            BenefitDistributionTransparencyInput {
+                normalized_score_tenths: 0,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(zero.value.value, Some(0));
+    let max = compute(
+        "capital_provider_utility_score",
+        1,
+        make(MetricInputPayload::CapitalProviderUtilityScore(
+            CapitalProviderUtilityScoreInput {
+                normalized_score_tenths: 100,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(max.value.value, Some(100));
+    let invalid = vec![
+        (
+            "benefit_distribution_transparency",
+            MetricInputPayload::BenefitDistributionTransparency(
+                BenefitDistributionTransparencyInput {
+                    normalized_score_tenths: 101,
+                },
+            ),
+            "benefit distribution transparency must be between 0 and 10",
+        ),
+        (
+            "community_trust_signal",
+            MetricInputPayload::CommunityTrustSignal(CommunityTrustSignalInput {
+                normalized_score_tenths: 101,
+            }),
+            "community trust signal must be between 0 and 10",
+        ),
+        (
+            "operator_capability_score",
+            MetricInputPayload::OperatorCapabilityScore(OperatorCapabilityScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "operator capability score must be between 0 and 10",
+        ),
+        (
+            "worker_safety_signal",
+            MetricInputPayload::WorkerSafetySignal(WorkerSafetySignalInput {
+                normalized_score_tenths: 101,
+            }),
+            "worker safety signal must be between 0 and 10",
+        ),
+        (
+            "scaling_readiness_score",
+            MetricInputPayload::ScalingReadinessScore(ScalingReadinessScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "scaling readiness score must be between 0 and 10",
+        ),
+        (
+            "capital_provider_utility_score",
+            MetricInputPayload::CapitalProviderUtilityScore(CapitalProviderUtilityScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "capital provider utility score must be between 0 and 10",
+        ),
+    ];
+    for (metric_key, payload, message) in invalid {
+        assert_eq!(
+            compute(metric_key, 1, make(payload), 0),
+            Err(MetricError::InvalidInput(message.to_owned()))
+        );
+    }
+    assert!(matches!(
+        compute(
+            "scaling_readiness_score",
+            1,
+            make(MetricInputPayload::ScalingReadinessScore(
+                ScalingReadinessScoreInput {
+                    normalized_score_tenths: 50,
+                },
+            )),
+            0,
+        ),
+        Ok(_)
+    ));
+    assert!(matches!(
+        compute(
+            "scaling_readiness_score",
+            1,
+            make(MetricInputPayload::CommunityTrustSignal(
+                CommunityTrustSignalInput {
+                    normalized_score_tenths: 50,
+                },
+            )),
             0,
         ),
         Err(MetricError::FormulaMismatch { .. })

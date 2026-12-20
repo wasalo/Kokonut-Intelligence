@@ -602,7 +602,9 @@ type FormulaId = variant {
   ExtractiveCapitalRiskCount; GovernanceRepresentationCoveragePct;
   LandStewardshipCommitmentCount; EbfAirQualityScore; EbfWaterManagementScore; EbfSoilHealthScore;
   EbfBiodiversityScore; EbfCarbonSequestrationScore; EbfEquityCommunityScore;
-  EbfImplementationQualityScore; EbfOverallScore
+  EbfImplementationQualityScore; EbfOverallScore; BenefitDistributionTransparency;
+  CommunityTrustSignal; OperatorCapabilityScore; WorkerSafetySignal; ScalingReadinessScore;
+  CapitalProviderUtilityScore
 };
 
 type MetricDefinition = record {
@@ -928,6 +930,30 @@ type EbfOverallScoreInput = record {
   overall_score_tenths : nat64;
 };
 
+type BenefitDistributionTransparencyInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type CommunityTrustSignalInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type OperatorCapabilityScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type WorkerSafetySignalInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type ScalingReadinessScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type CapitalProviderUtilityScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -995,6 +1021,12 @@ type MetricInputPayload = variant {
   EbfEquityCommunity : EbfEquityCommunityScoreInput;
   EbfImplementationQuality : EbfImplementationQualityScoreInput;
   EbfOverall : EbfOverallScoreInput;
+  BenefitDistributionTransparency : BenefitDistributionTransparencyInput;
+  CommunityTrustSignal : CommunityTrustSignalInput;
+  OperatorCapabilityScore : OperatorCapabilityScoreInput;
+  WorkerSafetySignal : WorkerSafetySignalInput;
+  ScalingReadinessScore : ScalingReadinessScoreInput;
+  CapitalProviderUtilityScore : CapitalProviderUtilityScoreInput;
 };
 
 type MetricInput = record {
