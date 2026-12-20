@@ -1280,6 +1280,63 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : LivingWageBenchmark,
     'Err' : CoreError,
   });
+  const MaterialityStakeholderGroup = IDL.Variant({
+    'Buyers' : IDL.Null,
+    'Farmers' : IDL.Null,
+    'Regulators' : IDL.Null,
+    'Workers' : IDL.Null,
+    'Funders' : IDL.Null,
+    'Other' : IDL.Null,
+    'Community' : IDL.Null,
+  });
+  const MaterialityTopicCategory = IDL.Variant({
+    'Social' : IDL.Null,
+    'Economic' : IDL.Null,
+    'Governance' : IDL.Null,
+    'Other' : IDL.Null,
+    'Environmental' : IDL.Null,
+  });
+  const MaterialityAssessmentInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'assessment_date' : IDL.Text,
+    'importance_to_business' : IDL.Nat8,
+    'stakeholder_group' : MaterialityStakeholderGroup,
+    'material_topic' : IDL.Text,
+    'assessment_key' : IDL.Text,
+    'topic_category' : MaterialityTopicCategory,
+    'current_performance' : IDL.Opt(IDL.Nat8),
+    'importance_to_stakeholder' : IDL.Nat8,
+    'organization_id' : IDL.Text,
+  });
+  const MaterialityAssessmentStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Published' : IDL.Null,
+  });
+  const MaterialityPriorityLevel = IDL.Variant({
+    'Low' : IDL.Null,
+    'High' : IDL.Null,
+    'Medium' : IDL.Null,
+  });
+  const MaterialityAssessment = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : MaterialityAssessmentStatus,
+    'assessment_date' : IDL.Text,
+    'importance_to_business' : IDL.Nat8,
+    'stakeholder_group' : MaterialityStakeholderGroup,
+    'priority_level' : MaterialityPriorityLevel,
+    'material_topic' : IDL.Text,
+    'assessment_key' : IDL.Text,
+    'topic_category' : MaterialityTopicCategory,
+    'current_performance' : IDL.Opt(IDL.Nat8),
+    'created_by' : IDL.Principal,
+    'importance_to_stakeholder' : IDL.Nat8,
+    'created_at_ns' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+  });
+  const ResultMaterialityAssessment = IDL.Variant({
+    'Ok' : MaterialityAssessment,
+    'Err' : CoreError,
+  });
   const FarmInput = IDL.Record({
     'location_id' : IDL.Text,
     'name' : IDL.Text,
@@ -2208,6 +2265,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : LivingWageBenchmarkPage,
     'Err' : CoreError,
   });
+  const MaterialityAssessmentPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(MaterialityAssessment),
+    'next_after_assessment_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultMaterialityAssessmentPage = IDL.Variant({
+    'Ok' : MaterialityAssessmentPage,
+    'Err' : CoreError,
+  });
   const FormulaId = IDL.Variant({
     'FederationProtocolCount' : IDL.Null,
     'TrainingAccessHours' : IDL.Null,
@@ -2937,6 +3003,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultLivingWageBenchmark],
         [],
       ),
+    'create_materiality_assessment' : IDL.Func(
+        [MaterialityAssessmentInput, IDL.Text],
+        [ResultMaterialityAssessment],
+        [],
+      ),
     'create_my_farm' : IDL.Func([FarmInput, IDL.Text], [ResultFarm], []),
     'create_my_location' : IDL.Func(
         [LocationInput, IDL.Text],
@@ -3144,6 +3215,11 @@ export const idlFactory = ({ IDL }) => {
     'get_living_wage_benchmark' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultLivingWageBenchmark],
+        ['query'],
+      ),
+    'get_materiality_assessment' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultMaterialityAssessment],
         ['query'],
       ),
     'get_my_attestation_intent' : IDL.Func(
@@ -3364,6 +3440,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultLivingWageBenchmarkPage],
         ['query'],
       ),
+    'list_materiality_assessments' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultMaterialityAssessmentPage],
+        ['query'],
+      ),
     'list_metric_definitions' : IDL.Func(
         [],
         [ResultMetricDefinitionList],
@@ -3497,6 +3578,11 @@ export const idlFactory = ({ IDL }) => {
     'publish_harvest' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Opt(IDL.Text), IDL.Text],
         [ResultHarvest],
+        [],
+      ),
+    'publish_materiality_assessment' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
+        [ResultMaterialityAssessment],
         [],
       ),
     'publish_true_cost_entry' : IDL.Func(

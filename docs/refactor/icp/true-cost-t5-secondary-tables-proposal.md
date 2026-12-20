@@ -3,14 +3,15 @@
 **Status:** documentation-only source-inventory proposal prepared 17 Dec 2026
 in response to the OD-13 T5 scope decision. Owner selected and implemented the
 `living_wage_benchmark` bounded core record first slice on 17 Dec 2026 in
-[living-wage-benchmark.md](living-wage-benchmark.md) and the
+[living-wage-benchmark.md](living-wage-benchmark.md), the
 `worker_safety_observation` bounded core record second slice on 19 Dec 2026
-in [worker-safety-observation.md](worker-safety-observation.md). The three
-remaining tables `lca_assessment`, `gri_indicator` and
-`materiality_assessment` remain owner-decision pending. **This document itself
-implements no core record, schema, field, formula, unit/scale/rounding,
-lifecycle, human gate, report or legacy retirement; True cost + controls
-remains evidence-collection / owner decision pending.**
+in [worker-safety-observation.md](worker-safety-observation.md), and the
+`materiality_assessment` bounded core record third slice on 20 Dec 2026 in
+[materiality-assessment.md](materiality-assessment.md). The two remaining
+tables `lca_assessment` and `gri_indicator` remain owner-decision pending.
+**This document itself implements no core record, schema, field, formula,
+unit/scale/rounding, lifecycle, human gate, report or legacy retirement; True
+cost + controls remains evidence-collection / owner decision pending.**
 
 Source basis: `schemas/postgres/062_true_cost_accounting.sql`,
 `schemas/seeds/062_true_cost_accounting.sql`,
@@ -219,6 +220,21 @@ Owner questions:
    permissions;
 4. Whether category averages/order/reporting formulas are reporting-only;
    reporting/consumer prerequisites.
+
+### Owner selection (20 Dec 2026)
+
+Owner selected a **bounded core materiality assessment record** as the third
+T5 implementation slice in [materiality-assessment.md](materiality-assessment.md):
+stable `assessment_key`, `location_id`, `assessment_date` YYYY-MM-DD, closed
+`MaterialityStakeholderGroup` and `MaterialityTopicCategory` enums,
+`material_topic` max 200 bytes, `importance_to_stakeholder` and
+`importance_to_business` 1..5, optional `current_performance` 1..5, derived
+`MaterialityPriorityLevel` High/Medium/Low, `Draft` -> `Published` terminal
+publish transition with bounded reason/evidence, create/publish/get/list,
+`ManageRegistry`/`ReadRegistry` with registered-agent rejection,
+replay/conflict/audit/paging/tenant isolation and storage map 75; legacy
+`notes` free text and GRI compliance/materiality report formulas remain
+reporting-only.
 
 ## Non-claims
 

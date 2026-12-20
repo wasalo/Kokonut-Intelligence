@@ -4,13 +4,14 @@
 remaining True-cost T5 secondary tables `worker_safety_observation`,
 `lca_assessment`, `gri_indicator` and `materiality_assessment`. **The owner
 selected and implemented the bounded core `WorkerSafetyObservation` record on
-19 Dec 2026 in [worker-safety observation](worker-safety-observation.md); LCA
-assessment, GRI indicator and materiality assessment remain unselected. No
-legacy table/row migration, legacy schema change, formula, unit/scale/rounding,
-human gate, public view, reporting parity, legacy deletion, runtime grant
-change, domain retirement, cutover or production acceptance is approved or
-claimed here.** True cost + controls remains evidence-collection / owner
-decision pending.
+19 Dec 2026 in [worker-safety observation](worker-safety-observation.md) and
+the bounded core `MaterialityAssessment` record on 20 Dec 2026 in
+[materiality assessment](materiality-assessment.md); LCA assessment and GRI
+indicator remain unselected. No legacy table/row migration, legacy schema
+change, formula, unit/scale/rounding, human gate, public view, reporting
+parity, legacy deletion, runtime grant change, domain retirement, cutover or
+production acceptance is approved or claimed here.** True cost + controls
+remains evidence-collection / owner decision pending.
 
 Source basis: [true-cost T5 secondary tables proposal](true-cost-t5-secondary-tables-proposal.md),
 [incremental scope True cost](incremental-scope-true-cost.md),
@@ -31,28 +32,30 @@ Source basis: [true-cost T5 secondary tables proposal](true-cost-t5-secondary-ta
   proposals with explicit field/lifecycle/formula input; no code was included
   in that batch ([true-cost T5/T6 dispositions](true-cost-t5-t6-disposition.md)).
 - The owner selected and implemented the bounded `LivingWageBenchmark` core
-  record on 17 Dec 2026 ([living-wage-benchmark.md](living-wage-benchmark.md))
-  and the bounded `WorkerSafetyObservation` core record on 19 Dec 2026
-  ([worker-safety-observation.md](worker-safety-observation.md)); LCA
-  assessment, GRI indicator and materiality assessment remain owner-decision
-  pending
+  record on 17 Dec 2026 ([living-wage-benchmark.md](living-wage-benchmark.md)),
+  the bounded `WorkerSafetyObservation` core record on 19 Dec 2026
+  ([worker-safety-observation.md](worker-safety-observation.md)) and the
+  bounded `MaterialityAssessment` core record on 20 Dec 2026
+  ([materiality-assessment.md](materiality-assessment.md)); LCA assessment and
+  GRI indicator remain owner-decision pending
   ([true-cost T5 secondary tables proposal](true-cost-t5-secondary-tables-proposal.md)).
 - The crosswalk records `worker_safety_observation` as `partially-mapped` to
-  `WorkerSafetyObservation` and the three remaining tables as
+  `WorkerSafetyObservation`, `materiality_assessment` as `partially-mapped` to
+  `MaterialityAssessment`, and the two remaining tables as
   `unmapped-owner-decision` with target `none in core true-cost ledger`
   (`tests/fixtures/icp/true_cost_crosswalk.json`). Core has `LedgerEntry`,
   cost allocations, budgets, capital flows, reserves, reconciliation and
-  `TrueCostStatement` using checked integer cents, plus living-wage and
-  worker-safety records; it has no direct core record for these three tables
-  ([incremental scope True cost](incremental-scope-true-cost.md)).
+  `TrueCostStatement` using checked integer cents, plus living-wage,
+  worker-safety and materiality records; it has no direct core record for these
+  two tables ([incremental scope True cost](incremental-scope-true-cost.md)).
 - Legacy schema uses UUID IDs, `NUMERIC`/`TIMESTAMPTZ`, free-text JSONB
   metadata/source-raw fields and table-specific status sets. Core uses stable
   string keys, integer `UsdCents`, nanoseconds, bounded text/evidence refs and
   typed enums (`tests/fixtures/icp/true_cost_crosswalk.json`,
   `boundary_notes`).
 - The retirement evidence records G1 as partially decided: T1/T4 fields and
-  the T5 living-wage and worker-safety records are implemented; LCA/GRI/
-  materiality remain pending T5, and `observation_date`, `updated_at`,
+  the T5 living-wage, worker-safety and materiality records are implemented;
+  LCA/GRI remain pending T5, and `observation_date`, `updated_at`,
   `updated_by`, `metadata`, `source_raw` and legacy source-lineage mapping
   are deferred ([true-cost retirement evidence](retirement/true-cost.md)).
 - T6/reporting facts, views and legacy analytics consumers remain legacy
@@ -364,11 +367,30 @@ per-category counts and averages of stakeholder/business importance rounded to
   same PR without marking the domain retired or deleting legacy code; no
   option selected here changes runtime privilege boundaries.
 
+### Owner selection (20 Dec 2026)
+
+Owner selected **Option A — bounded core materiality record** and confirmed the
+contract implemented in [materiality-assessment.md](materiality-assessment.md):
+stable `assessment_key`, required `location_id`, `assessment_date` YYYY-MM-DD,
+closed `MaterialityStakeholderGroup` and `MaterialityTopicCategory` enums,
+`material_topic` max 200 bytes, `importance_to_stakeholder` and
+`importance_to_business` 1..5, optional `current_performance` 1..5, derived
+`MaterialityPriorityLevel` High/Medium/Low per the legacy schema rule,
+`MaterialityAssessmentStatus` `Draft` -> `Published` terminal
+`publish_materiality_assessment` transition with bounded reason/evidence,
+create/publish/get/list methods, `ManageRegistry`/`ReadRegistry` with
+registered-agent rejection, replay/conflict/audit/paging/tenant isolation and
+storage map 75. Legacy `notes` free text, metadata/source fields,
+updated_at/updated_by and GRI compliance/materiality report formulas remain
+reporting-only and are not ported.
+
 ## Non-claims
 
-No option is selected for LCA, GRI or materiality; worker-safety Option A is
-selected and implemented in [worker-safety-observation.md](worker-safety-observation.md).
-No legacy table/row migration, legacy schema change, formula,
-unit/scale/rounding, human gate, public view, reporting parity, legacy
-deletion, domain retirement, runtime grant change, cutover or production
-acceptance is approved or claimed by this packet.
+No option is selected for LCA or GRI; worker-safety and materiality Option A
+are selected and implemented in
+[worker-safety-observation.md](worker-safety-observation.md) and
+[materiality-assessment.md](materiality-assessment.md). No legacy table/row
+migration, legacy schema change, formula, unit/scale/rounding, human gate,
+public view, reporting parity, legacy deletion, domain retirement, runtime
+grant change, cutover or production acceptance is approved or claimed by this
+packet.

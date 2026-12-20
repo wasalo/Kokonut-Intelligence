@@ -300,6 +300,15 @@ type WorkerSafetyObservation=record{organization_id:text;observation_key:text;lo
 type ResultWorkerSafetyObservation=variant{Ok:WorkerSafetyObservation;Err:CoreError};
 type WorkerSafetyObservationPage=record{entries:vec WorkerSafetyObservation;next_after_observation_key:opt text;scanned:nat32};
 type ResultWorkerSafetyObservationPage=variant{Ok:WorkerSafetyObservationPage;Err:CoreError};
+type MaterialityStakeholderGroup=variant{Farmers;Workers;Community;Funders;Buyers;Regulators;Other};
+type MaterialityTopicCategory=variant{Environmental;Social;Economic;Governance;Other};
+type MaterialityPriorityLevel=variant{High;Medium;Low};
+type MaterialityAssessmentStatus=variant{Draft;Published};
+type MaterialityAssessmentInput=record{organization_id:text;assessment_key:text;location_id:text;assessment_date:text;stakeholder_group:MaterialityStakeholderGroup;material_topic:text;topic_category:MaterialityTopicCategory;importance_to_stakeholder:nat8;importance_to_business:nat8;current_performance:opt nat8};
+type MaterialityAssessment=record{organization_id:text;assessment_key:text;location_id:text;assessment_date:text;stakeholder_group:MaterialityStakeholderGroup;material_topic:text;topic_category:MaterialityTopicCategory;importance_to_stakeholder:nat8;importance_to_business:nat8;current_performance:opt nat8;priority_level:MaterialityPriorityLevel;status:MaterialityAssessmentStatus;created_by:principal;created_at_ns:nat64};
+type ResultMaterialityAssessment=variant{Ok:MaterialityAssessment;Err:CoreError};
+type MaterialityAssessmentPage=record{entries:vec MaterialityAssessment;next_after_assessment_key:opt text;scanned:nat32};
+type ResultMaterialityAssessmentPage=variant{Ok:MaterialityAssessmentPage;Err:CoreError};
 type SupplierStatus=variant{Active;Inactive;Suspended;Blacklisted};
 type SupplierProfileInput=record{organization_id:text;supplier_key:text;name:text;supplier_type:opt text;product_categories:vec text;quality_rating:opt nat32;reliability_score:opt nat32;delivery_lead_time_days:opt nat32;payment_terms:opt text;status:opt SupplierStatus};
 type SupplierProfile=record{organization_id:text;supplier_key:text;name:text;supplier_type:opt text;product_categories:vec text;quality_rating:nat32;reliability_score:nat32;delivery_lead_time_days:nat32;payment_terms:opt text;status:SupplierStatus};
@@ -1531,6 +1540,10 @@ create_worker_safety_observation:(WorkerSafetyObservationInput,text)->(ResultWor
 update_worker_safety_observation_status:(text,text,WorkerSafetyObservationStatus,text,vec text,text)->(ResultWorkerSafetyObservation);
 get_worker_safety_observation:(text,text)->(ResultWorkerSafetyObservation)query;
 list_worker_safety_observations:(text,opt text,opt nat16)->(ResultWorkerSafetyObservationPage)query;
+create_materiality_assessment:(MaterialityAssessmentInput,text)->(ResultMaterialityAssessment);
+publish_materiality_assessment:(text,text,text,vec text,text)->(ResultMaterialityAssessment);
+get_materiality_assessment:(text,text)->(ResultMaterialityAssessment)query;
+list_materiality_assessments:(text,opt text,opt nat16)->(ResultMaterialityAssessmentPage)query;
 create_supplier_profile:(SupplierProfileInput,text)->(ResultSupplierProfile);
 get_supplier_profile:(text,text)->(ResultSupplierProfile)query;
 list_supplier_profiles:(text,opt text,opt nat16)->(ResultSupplierProfilePage)query;
