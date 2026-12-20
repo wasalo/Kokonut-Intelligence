@@ -416,6 +416,10 @@ export const idlFactory = ({ IDL }) => {
   const FederationProtocolCountInput = IDL.Record({
     'published_federation_protocol_count' : IDL.Nat64,
   });
+  const GovernanceRepresentationCoveragePctInput = IDL.Record({
+    'represented_group_count' : IDL.Nat64,
+    'target_group_count' : IDL.Nat64,
+  });
   const TrainingAccessHoursInput = IDL.Record({
     'total_training_hours_hundredths' : IDL.Nat64,
   });
@@ -429,6 +433,9 @@ export const idlFactory = ({ IDL }) => {
   });
   const RedistributionMechanismCountInput = IDL.Record({
     'published_redistribution_mechanism_count' : IDL.Nat64,
+  });
+  const ExtractiveCapitalRiskCountInput = IDL.Record({
+    'published_extractive_capital_risk_count' : IDL.Nat64,
   });
   const OperatorOrCommunityAllocationPctInput = IDL.Record({
     'operator_allocation_pct_hundredths' : IDL.Nat64,
@@ -460,6 +467,9 @@ export const idlFactory = ({ IDL }) => {
   const FirstTimeThroughYieldInput = IDL.Record({
     'published' : IDL.Nat64,
     'published_without_rejection' : IDL.Nat64,
+  });
+  const LandStewardshipCommitmentCountInput = IDL.Record({
+    'published_land_stewardship_commitment_count' : IDL.Nat64,
   });
   const EmergencyResponseTimeDaysInput = IDL.Record({
     'resolved_incident_count' : IDL.Nat64,
@@ -525,6 +535,14 @@ export const idlFactory = ({ IDL }) => {
   const OpenSourceArtifactReuseCountInput = IDL.Record({
     'reuse_count' : IDL.Nat64,
   });
+  const AlignedCapitalSharePctInput = IDL.Record({
+    'aligned_or_conditional_assessment_count' : IDL.Nat64,
+    'total_assessment_count' : IDL.Nat64,
+  });
+  const OperatorTimeReclaimedHoursInput = IDL.Record({
+    'baseline_hours_scaled' : IDL.Nat64,
+    'observed_hours_scaled' : IDL.Nat64,
+  });
   const BioRecipeReuseCountInput = IDL.Record({
     'recipe_batch_count' : IDL.Nat64,
   });
@@ -538,6 +556,10 @@ export const idlFactory = ({ IDL }) => {
   });
   const AntiCapturePolicyCountInput = IDL.Record({
     'published_anti_capture_policy_count' : IDL.Nat64,
+  });
+  const FieldReportingBurdenReductionPctInput = IDL.Record({
+    'baseline_hours_scaled' : IDL.Nat64,
+    'observed_hours_scaled' : IDL.Nat64,
   });
   const NeedsResolutionRateInput = IDL.Record({
     'resolved_need_count' : IDL.Nat64,
@@ -605,10 +627,12 @@ export const idlFactory = ({ IDL }) => {
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput,
     'RiskMitigationCoverage' : RiskMitigationCoveragePctInput,
     'FederationProtocolCount' : FederationProtocolCountInput,
+    'GovernanceRepresentationCoverage' : GovernanceRepresentationCoveragePctInput,
     'TrainingAccessHours' : TrainingAccessHoursInput,
     'ProjectedRoi' : ProjectedRoiPctInput,
     'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput,
     'RedistributionMechanismCount' : RedistributionMechanismCountInput,
+    'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput,
     'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput,
     'MutualAidSupportCount' : MutualAidSupportCountInput,
     'PracticePayback' : PracticePaybackMonthsInput,
@@ -617,6 +641,7 @@ export const idlFactory = ({ IDL }) => {
     'ReinvestmentRate' : ReinvestmentRatePctInput,
     'BioLacInputShare' : BioLacInputShareInput,
     'FirstTimeThroughYield' : FirstTimeThroughYieldInput,
+    'LandStewardshipCommitmentCount' : LandStewardshipCommitmentCountInput,
     'EmergencyResponseTime' : EmergencyResponseTimeDaysInput,
     'RegenerativeCostSavings' : RegenerativeCostSavingsPctInput,
     'CostPerBeneficiary' : CostPerBeneficiaryUsdInput,
@@ -634,10 +659,13 @@ export const idlFactory = ({ IDL }) => {
     'CapitalLeverage' : CapitalLeverageRatioInput,
     'CulturalCapitalActivity' : CulturalCapitalActivityCountInput,
     'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput,
+    'AlignedCapitalShare' : AlignedCapitalSharePctInput,
+    'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput,
     'BioRecipeReuseCount' : BioRecipeReuseCountInput,
     'BuyerRetention' : BuyerRetentionRateInput,
     'GrantDependency' : GrantDependencyPctInput,
     'AntiCapturePolicyCount' : AntiCapturePolicyCountInput,
+    'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput,
     'NeedsResolution' : NeedsResolutionRateInput,
     'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput,
     'GovernanceDecisionLatency' : GovernanceDecisionLatencyDaysInput,
@@ -2187,18 +2215,23 @@ export const idlFactory = ({ IDL }) => {
     'RedistributionMechanismCount' : IDL.Null,
     'CapitalEfficiencyUsdPerOutput' : IDL.Null,
     'OperatorOrCommunityAllocationPct' : IDL.Null,
+    'ExtractiveCapitalRiskCount' : IDL.Null,
     'ForecastAccuracyPct' : IDL.Null,
+    'OperatorTimeReclaimedHours' : IDL.Null,
     'MutualAidSupportCount' : IDL.Null,
     'ReinvestmentRatePct' : IDL.Null,
     'RiskMitigationCoveragePct' : IDL.Null,
     'LossRatePct' : IDL.Null,
     'PracticePaybackMonths' : IDL.Null,
     'FarmLaunchCostUsd' : IDL.Null,
+    'GovernanceRepresentationCoveragePct' : IDL.Null,
     'ParticipatorySignalExperimentCount' : IDL.Null,
     'ProjectedRoiPct' : IDL.Null,
     'BuyerRetentionRate' : IDL.Null,
+    'LandStewardshipCommitmentCount' : IDL.Null,
     'BioInputProvenanceRatePct' : IDL.Null,
     'DownsideRunwayMonths' : IDL.Null,
+    'AlignedCapitalSharePct' : IDL.Null,
     'BioDistributionRecipientCount' : IDL.Null,
     'BioQualityTestPassRatePct' : IDL.Null,
     'CapitalLeverageRatio' : IDL.Null,
@@ -2219,6 +2252,7 @@ export const idlFactory = ({ IDL }) => {
     'RevenuePerAcreUsd' : IDL.Null,
     'CostPerBeneficiaryUsd' : IDL.Null,
     'CostPerHectareRestoredUsd' : IDL.Null,
+    'FieldReportingBurdenReductionPct' : IDL.Null,
     'DemandSupplyGapTonnes' : IDL.Null,
     'GrantFundingRate' : IDL.Null,
     'GovernanceDecisionLatencyDays' : IDL.Null,

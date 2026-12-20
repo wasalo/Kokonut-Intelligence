@@ -30,6 +30,8 @@ pub const RATIO_SCALE: u8 = 4;
 pub const RATIO_SCALE_FACTOR: u128 = 10_000;
 pub const TONNES_SCALE: u8 = 4;
 pub const HOURS_SCALE: u8 = 2;
+pub const FIELD_REPORTING_BURDEN_MIN_SCALED: i64 = -1_000_000;
+pub const FIELD_REPORTING_BURDEN_MAX_SCALED: i64 = 1_000_000;
 pub const REGENERATIVE_COST_SAVINGS_MIN_SCALED: i64 = -10_000;
 pub const REGENERATIVE_COST_SAVINGS_MAX_SCALED: i64 = 10_000;
 pub const SECONDS_PER_DAY: u64 = 86_400;
@@ -218,6 +220,18 @@ pub enum FormulaId {
     CommonsRedistributionPct,
     /// Repository `operator_or_community_allocation_pct`, v1.
     OperatorOrCommunityAllocationPct,
+    /// Repository `operator_time_reclaimed_hours`, v1.
+    OperatorTimeReclaimedHours,
+    /// Repository `field_reporting_burden_reduction_pct`, v1.
+    FieldReportingBurdenReductionPct,
+    /// Repository `aligned_capital_share_pct`, v1.
+    AlignedCapitalSharePct,
+    /// Repository `extractive_capital_risk_count`, v1.
+    ExtractiveCapitalRiskCount,
+    /// Repository `governance_representation_coverage_pct`, v1.
+    GovernanceRepresentationCoveragePct,
+    /// Repository `land_stewardship_commitment_count`, v1.
+    LandStewardshipCommitmentCount,
 }
 
 impl FormulaId {
@@ -275,6 +289,12 @@ impl FormulaId {
             Self::ParticipatorySignalExperimentCount => "participatory_signal_experiment_count",
             Self::CommonsRedistributionPct => "commons_redistribution_pct",
             Self::OperatorOrCommunityAllocationPct => "operator_or_community_allocation_pct",
+            Self::OperatorTimeReclaimedHours => "operator_time_reclaimed_hours",
+            Self::FieldReportingBurdenReductionPct => "field_reporting_burden_reduction_pct",
+            Self::AlignedCapitalSharePct => "aligned_capital_share_pct",
+            Self::ExtractiveCapitalRiskCount => "extractive_capital_risk_count",
+            Self::GovernanceRepresentationCoveragePct => "governance_representation_coverage_pct",
+            Self::LandStewardshipCommitmentCount => "land_stewardship_commitment_count",
         }
     }
 }
@@ -684,6 +704,44 @@ pub struct OperatorOrCommunityAllocationPctInput {
     pub local_cooperative_allocation_pct_hundredths: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OperatorTimeReclaimedHoursInput {
+    /// Baseline hours in exact 10^-4 hours.
+    pub baseline_hours_scaled: u64,
+    /// Observed hours in exact 10^-4 hours.
+    pub observed_hours_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FieldReportingBurdenReductionPctInput {
+    /// Baseline hours in exact 10^-4 hours.
+    pub baseline_hours_scaled: u64,
+    /// Observed hours in exact 10^-4 hours.
+    pub observed_hours_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AlignedCapitalSharePctInput {
+    pub aligned_or_conditional_assessment_count: u64,
+    pub total_assessment_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ExtractiveCapitalRiskCountInput {
+    pub published_extractive_capital_risk_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GovernanceRepresentationCoveragePctInput {
+    pub represented_group_count: u64,
+    pub target_group_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LandStewardshipCommitmentCountInput {
+    pub published_land_stewardship_commitment_count: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -738,6 +796,12 @@ pub enum MetricInputPayload {
     ParticipatorySignalExperimentCount(ParticipatorySignalExperimentCountInput),
     CommonsRedistribution(CommonsRedistributionPctInput),
     OperatorOrCommunityAllocation(OperatorOrCommunityAllocationPctInput),
+    OperatorTimeReclaimed(OperatorTimeReclaimedHoursInput),
+    FieldReportingBurdenReduction(FieldReportingBurdenReductionPctInput),
+    AlignedCapitalShare(AlignedCapitalSharePctInput),
+    ExtractiveCapitalRiskCount(ExtractiveCapitalRiskCountInput),
+    GovernanceRepresentationCoverage(GovernanceRepresentationCoveragePctInput),
+    LandStewardshipCommitmentCount(LandStewardshipCommitmentCountInput),
 }
 
 impl MetricInputPayload {
@@ -797,6 +861,14 @@ impl MetricInputPayload {
             }
             Self::CommonsRedistribution(_) => FormulaId::CommonsRedistributionPct,
             Self::OperatorOrCommunityAllocation(_) => FormulaId::OperatorOrCommunityAllocationPct,
+            Self::OperatorTimeReclaimed(_) => FormulaId::OperatorTimeReclaimedHours,
+            Self::FieldReportingBurdenReduction(_) => FormulaId::FieldReportingBurdenReductionPct,
+            Self::AlignedCapitalShare(_) => FormulaId::AlignedCapitalSharePct,
+            Self::ExtractiveCapitalRiskCount(_) => FormulaId::ExtractiveCapitalRiskCount,
+            Self::GovernanceRepresentationCoverage(_) => {
+                FormulaId::GovernanceRepresentationCoveragePct
+            }
+            Self::LandStewardshipCommitmentCount(_) => FormulaId::LandStewardshipCommitmentCount,
         }
     }
 }
@@ -1194,6 +1266,47 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::OperatorTimeReclaimed(input) => {
+                if input.observed_hours_scaled > input.baseline_hours_scaled {
+                    return Err(MetricError::InvalidInput(
+                        "observed hours cannot exceed baseline hours".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::FieldReportingBurdenReduction(input) => {
+                if input.baseline_hours_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "field reporting burden baseline hours must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::AlignedCapitalShare(input) => {
+                if input.total_assessment_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "aligned capital share total assessments must be positive".to_owned(),
+                    ));
+                }
+                if input.aligned_or_conditional_assessment_count > input.total_assessment_count {
+                    return Err(MetricError::InvalidInput(
+                        "aligned or conditional assessments cannot exceed total assessments"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ExtractiveCapitalRiskCount(_) => {}
+            MetricInputPayload::GovernanceRepresentationCoverage(input) => {
+                if input.target_group_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "governance representation target groups must be positive".to_owned(),
+                    ));
+                }
+                if input.represented_group_count > input.target_group_count {
+                    return Err(MetricError::InvalidInput(
+                        "represented groups cannot exceed target groups".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::LandStewardshipCommitmentCount(_) => {}
         }
         Ok(())
     }
@@ -1668,6 +1781,62 @@ impl MetricInput {
                     Value::String(
                         value
                             .local_cooperative_allocation_pct_hundredths
+                            .to_string(),
+                    ),
+                );
+            }
+            MetricInputPayload::OperatorTimeReclaimed(value) => {
+                input.insert(
+                    "baseline_hours_scaled",
+                    Value::String(value.baseline_hours_scaled.to_string()),
+                );
+                input.insert(
+                    "observed_hours_scaled",
+                    Value::String(value.observed_hours_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::FieldReportingBurdenReduction(value) => {
+                input.insert(
+                    "baseline_hours_scaled",
+                    Value::String(value.baseline_hours_scaled.to_string()),
+                );
+                input.insert(
+                    "observed_hours_scaled",
+                    Value::String(value.observed_hours_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::AlignedCapitalShare(value) => {
+                input.insert(
+                    "aligned_or_conditional_assessment_count",
+                    Value::String(value.aligned_or_conditional_assessment_count.to_string()),
+                );
+                input.insert(
+                    "total_assessment_count",
+                    Value::String(value.total_assessment_count.to_string()),
+                );
+            }
+            MetricInputPayload::ExtractiveCapitalRiskCount(value) => {
+                input.insert(
+                    "published_extractive_capital_risk_count",
+                    Value::String(value.published_extractive_capital_risk_count.to_string()),
+                );
+            }
+            MetricInputPayload::GovernanceRepresentationCoverage(value) => {
+                input.insert(
+                    "represented_group_count",
+                    Value::String(value.represented_group_count.to_string()),
+                );
+                input.insert(
+                    "target_group_count",
+                    Value::String(value.target_group_count.to_string()),
+                );
+            }
+            MetricInputPayload::LandStewardshipCommitmentCount(value) => {
+                input.insert(
+                    "published_land_stewardship_commitment_count",
+                    Value::String(
+                        value
+                            .published_land_stewardship_commitment_count
                             .to_string(),
                     ),
                 );

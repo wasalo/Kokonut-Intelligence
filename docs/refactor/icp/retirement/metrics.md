@@ -54,8 +54,8 @@ liberation numeric 6 (six numeric keys: `operator_time_reclaimed_hours`,
 and `landlord_dependency_risk_level` deferred) were owner-selected with
 metadata confirmed on 19 December 2026 in
 [commons liberation family proposal](../metric-commons-liberation-family-proposal.md),
-with implementation pending; Metrics remains evidence-collection / owner
-decision pending.
+all six formulas implemented on 19 December 2026; Metrics remains
+evidence-collection / owner decision pending.
 
 ## Scope and source lineage
 
@@ -109,16 +109,16 @@ decision pending.
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`, `grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`, `forecast_mae`, `forecast_accuracy_pct`, `farm_launch_cost_usd`, `cost_per_planned_farm_usd`, `projected_roi_pct`, `cost_per_beneficiary_usd`, `cost_per_hectare_restored_usd`, `downside_runway_months`, `adoption_barrier_resolution_pct`, `open_source_artifact_reuse_count`, `training_improvement_pct`, `revenue_per_acre_usd`, `capital_efficiency_usd_per_output`, `regenerative_cost_savings_pct`, `practice_payback_months`, `governance_decision_latency_days`, `capital_leverage_ratio`, `objective_completion_pct`, `needs_resolution_rate`, `grant_funding_rate`, `network_species_diversity`, `emergency_response_time_days`, `demand_coverage_pct`, `market_penetration_pct`, `demand_supply_gap_tonnes`, `buyer_retention_rate`, `local_language_reporting_coverage`, `training_access_hours`, `cultural_capital_activity_count`, `anti_capture_policy_count`, `federation_protocol_count`, `mutual_aid_support_count`, `redistribution_mechanism_count`, `participatory_signal_experiment_count`, `commons_redistribution_pct`, `operator_or_community_allocation_pct`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 52 of 141 seeded keys are `implemented` (including flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling, economic and social enhancement, batch-one, batch-two and batch-three families); 89 are `not_ported` under the owner's full-coverage decision (six batch-four keys selected 19 Dec 2026 with metadata confirmed pending implementation; `community_veto_enabled`, `pseudonymous_participation_enabled`, `landlord_dependency_risk_level`, `capital_provider_utility_score` and `scaling_readiness_score` deferred pending metadata) |
+| Formula registry and deterministic computation | partial | Closed `kokonut-metric` registry supports implemented formulas (`loss_rate_pct`, `first_time_through_yield_pct`, `soil_carbon_delta`, `governed_lead_time_days`, `rework_rate_pct`, `bio_batch_yield_pct`, `bio_input_provenance_rate_pct`, `bio_lac_input_share_pct`, `bio_quality_test_pass_rate_pct`, `bio_recipe_reuse_count`, `bio_distribution_recipient_count`, `grant_dependency_pct`, `reinvestment_rate_pct`, `public_goods_allocation_pct`, `sustainability_runway_months`, `risk_mitigation_coverage_pct`, `forecast_mae`, `forecast_accuracy_pct`, `farm_launch_cost_usd`, `cost_per_planned_farm_usd`, `projected_roi_pct`, `cost_per_beneficiary_usd`, `cost_per_hectare_restored_usd`, `downside_runway_months`, `adoption_barrier_resolution_pct`, `open_source_artifact_reuse_count`, `training_improvement_pct`, `revenue_per_acre_usd`, `capital_efficiency_usd_per_output`, `regenerative_cost_savings_pct`, `practice_payback_months`, `governance_decision_latency_days`, `capital_leverage_ratio`, `objective_completion_pct`, `needs_resolution_rate`, `grant_funding_rate`, `network_species_diversity`, `emergency_response_time_days`, `demand_coverage_pct`, `market_penetration_pct`, `demand_supply_gap_tonnes`, `buyer_retention_rate`, `local_language_reporting_coverage`, `training_access_hours`, `cultural_capital_activity_count`, `anti_capture_policy_count`, `federation_protocol_count`, `mutual_aid_support_count`, `redistribution_mechanism_count`, `participatory_signal_experiment_count`, `commons_redistribution_pct`, `operator_or_community_allocation_pct`, `operator_time_reclaimed_hours`, `field_reporting_burden_reduction_pct`, `aligned_capital_share_pct`, `extractive_capital_risk_count`, `governance_representation_coverage_pct`, `land_stewardship_commitment_count`), integer/rational arithmetic, canonical input digest, version checks, unit/scale, and Python differential fixtures; core compute/replay/conflict/validation tests | G1: 58 of 141 seeded keys are `implemented` (including flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling, economic and social enhancement, batch-one, batch-two, batch-three and batch-four families); 83 are `not_ported` under the owner's full-coverage decision (`community_veto_enabled`, `pseudonymous_participation_enabled`, `landlord_dependency_risk_level`, `capital_provider_utility_score` and `scaling_readiness_score` deferred pending metadata) |
 | Formula expression, source, period, inclusion/exclusion, evidence | partial | Source manifest captures seeded fields and unknowns; implemented formulas have explicit formula/unit/scale/source evidence | G2: per-formula scale/rounding is UNKNOWN unless explicit in source; 9 inclusion and 9 exclusion rules, 26 version/active/owner fields, and 17 validation_tests entries are unknown/empty in inventory; period/evidence/source-version/retention/aggregation rules require per-key review |
-| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 89 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
+| Units, scale, rounding | partial | Implemented formulas encode explicit scale/rounding in kernel; manifest preserves `UNKNOWN` rather than inferring policy | G2: all 83 unported keys need owner/source-confirmed unit, scale, rounding, data type, and validation bounds before porting |
 | Independent review, reject/rework, replay, public consent | covered for implemented formulas | Core `compute_metric` draft, independent `verify_metric_value`/`reject_metric_value`, self-review denial, replay/conflict, paging, cross-tenant denial, public projection requires Verified + public consent + non-empty summary; tests cover; no formula invented; agents cannot verify/publish | — |
 | Legacy calculator/helper parity | partial | Manifest maps 20 legacy calculator modules and 221 ad hoc helpers; no automatic port claim | G3: 20 calculator modules and 221 ad hoc helpers require source-by-source disposition and explicit mapping; unknown formulas remain source-only |
 | Replay, idempotency, conflict | covered for implemented formulas | Core metric receipt replay/conflict and input-digest tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | G1: per-formula ports must carry replay/conflict fixtures |
 | Paging and bounded queries | covered | Core metric list values/pages bounded; audit/listing tests; metric budget limits documented | — |
 | Audit and cross-tenant denial | covered | Core metric audit/projection tests include cross-tenant denial with positive controls, member reads, public gates, and upgrade persistence | — |
 | Reporting/export and public projections | partial | Public `get_public_metric_value` allowlisted projection and existing dashboard consumers in legacy services | G4: legacy metric/analytics/report/dashboard/export consumers and reporting/export-manifest parity are not mapped to ICP evidence |
-| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; core manifest-equivalent artifact 3853.8 KiB < 4096 KiB; production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure and keep 4096 KiB budget with focused PRs |
+| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; core manifest-equivalent artifact 3938.3 KiB < 4096 KiB; production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure and keep 4096 KiB budget with focused PRs |
 | Browser/user workflow | partial | `/ops/metrics` rendered/draft/review/public tests (`metricData.test.ts`, MetricEnginePage/MetricListPage tests); prior Orca metric screen pass exists at earlier slice | G5: signed-in Orca browser pass at the current head and full metric catalogue workflow capture remain open |
 
 ## Consumer inventory
@@ -163,7 +163,7 @@ rollback evidence.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Full coverage decision leaves 89 of 141 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling, economic and social enhancement, batch-one, batch-two and batch-three families implemented; six batch-four keys selected 19 Dec 2026 with metadata confirmed pending implementation; `community_veto_enabled`, `pseudonymous_participation_enabled`, `landlord_dependency_risk_level`, `capital_provider_utility_score` and `scaling_readiness_score` deferred pending metadata; remaining per-formula family PRs pending |
+| G1: Full coverage decision leaves 83 of 141 seeded metric keys `not_ported`; each needs an approved formula port or explicit owner deferral | yes | open | Owner scope recorded full coverage; flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling, economic and social enhancement, batch-one, batch-two, batch-three and batch-four families implemented; `community_veto_enabled`, `pseudonymous_participation_enabled`, `landlord_dependency_risk_level`, `capital_provider_utility_score` and `scaling_readiness_score` deferred pending metadata; remaining per-formula family PRs pending |
 | G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | yes | open | Pending owner/domain metadata review and per-formula gap-fix PRs |
 | G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | yes | open | Pending gap-fix PRs and owner disposition |
 | G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Pending gap-fix PR; OD-04 minimal batch posture recorded 19 Dec 2026 (mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover); reporting-reader/consent/privacy, retention/legal-hold and selected report/projection/digest mapping remain open owner inputs; see [reporting disposition](../reporting-export-retention-disposition.md) and [owner decision packet](../owner-decision-packet.md) |
@@ -180,7 +180,7 @@ rollback evidence.
   `cd apps/frontend && npm test` and typecheck/lint/build; optional
   `./scripts/measure-icp-metric-budget.sh`.
 - Full gate: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight
-  manifest/contract artifacts valid, **218 core service methods**, and the full
+  manifest/contract artifacts valid, **222 core service methods**, and the full
   Rust/PocketIC suite including
   `bio_factory_metrics_match_confirmed_metadata_and_public_gates`,
   `financial_resilience_metrics_match_confirmed_metadata_and_public_gates`,
@@ -189,23 +189,24 @@ rollback evidence.
   `economic_social_enhancement_metrics_match_confirmed_metadata_and_public_gates`,
   `metric_batch_one_matches_confirmed_metadata_and_public_gates`,
   `metric_batch_two_matches_confirmed_metadata_and_public_gates`,
-  `metric_batch_three_matches_confirmed_metadata_and_public_gates` and **151
+  `metric_batch_three_matches_confirmed_metadata_and_public_gates`,
+  `metric_batch_four_matches_confirmed_metadata_and_public_gates` and **152
   upgrade tests passed (3 ignored)**.
 - Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
-  artifact 3853.8 KiB (3,946,339 bytes; 242.2 KiB headroom with pinned
+  artifact 3938.3 KiB (4,032,852 bytes; 157.7 KiB headroom with pinned
   Binaryen 132 wasm-opt packaging, including all five bio-factory source
   records, all six bio-factory formulas, all five financial-resilience formulas,
   both model-validation formulas, all eight open-source capitalist scaling
   formulas, both economic and social enhancement formulas, all ten batch-one
-  formulas, all seven batch-two formulas and all seven batch-three formulas;
-  SHA-256
-  `6a0b5bc4a05b60bce2908696ed971bfed284c036473be6afab667974cd1688e3`);
+  formulas, all seven batch-two formulas, all seven batch-three formulas and
+  all six batch-four formulas; SHA-256
+  `b3ddaacac1acd0223c2cda69baf4fd6dc303a2e37aff61ffdc7650f989db7ce1`);
   refresh at merged domain head.
 - Browser/role evidence: rendered metric draft/review/public tests exist;
   signed-in Orca capture is open (G5).
 - Readiness classification:
   [metric readiness classification](../metric-readiness-classification.md)
-  classifies all 141 keys (52 implemented, 65 source-record-present owner
+  classifies all 141 keys (58 implemented, 59 source-record-present owner
   metadata pending, 15 C1 and 9 C2 source-record gaps); owner selected and
   confirmed flow-family metadata in
   [flow family metadata](../metric-flow-family-metadata.md) on 16 Dec 2026 and
@@ -242,8 +243,8 @@ rollback evidence.
   all seven formulas implemented on 19 Dec 2026; the batch-four six-key
   selection with metadata confirmed on 19 Dec 2026 is recorded in
   [commons liberation family proposal](../metric-commons-liberation-family-proposal.md),
-  with implementation pending; the remaining 83 keys still need OD-03 metadata
-  confirmation or disposition.
+  all six formulas implemented on 19 Dec 2026; the remaining 83 keys still
+  need OD-03 metadata confirmation or disposition.
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (218
   core methods) and `npm run generate:icp-bindings` diff gate; metric formula
   PRs must add Candid input/unit variants and regenerated bindings without new

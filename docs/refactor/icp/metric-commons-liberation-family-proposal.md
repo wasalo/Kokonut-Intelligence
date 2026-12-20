@@ -1,12 +1,12 @@
 # Commons liberation and stewardship metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (19 Dec 2026);
-**six numeric formulas are selected with metadata confirmed,
-`pseudonymous_participation_enabled` and `landlord_dependency_risk_level`
-are deferred pending value-model/unit decisions, no formula is implemented yet,
-and the Metrics domain remains evidence-collection / owner decision pending.**
-This document records source facts, owner questions and confirmed decisions
-for this focused OD-03 family.
+**Status:** owner-selected and implemented (19 Dec 2026); **the six numeric
+formulas are implemented in `kokonut-metric`,
+`pseudonymous_participation_enabled` and `landlord_dependency_risk_level` are
+deferred pending value-model/unit decisions, and the Metrics domain remains
+evidence-collection / owner decision pending.** This document records source
+facts, owner questions, confirmed decisions and implementation evidence for
+this focused OD-03 family.
 
 Source references: `schemas/seeds/038_commons_liberation_and_stewardship.sql`,
 `schemas/seeds/038_pilot_commons_liberation.sql`,
@@ -307,10 +307,46 @@ Seed-record facts across the eight definitions:
   unsupported ownership claims remain excluded from public claims. No legacy
   deletion and the Metrics domain is not retired.
 
+## Formula implementation (19 Dec 2026)
+
+- `kokonut-metric` closed registry adds six v1 `FormulaId`/`FORMULA_SPECS`
+  entries: `OperatorTimeReclaimedHours` (`operator_time_reclaimed_hours`,
+  hours scale 4), `FieldReportingBurdenReductionPct`
+  (`field_reporting_burden_reduction_pct`, percent scale 4 half-even signed
+  `-100..100`), `AlignedCapitalSharePct` (`aligned_capital_share_pct`,
+  percent scale 2 half-even), `ExtractiveCapitalRiskCount`
+  (`extractive_capital_risk_count`, count scale 0),
+  `GovernanceRepresentationCoveragePct`
+  (`governance_representation_coverage_pct`, percent scale 2 half-even) and
+  `LandStewardshipCommitmentCount`
+  (`land_stewardship_commitment_count`, count scale 0).
+- `MetricInputPayload` adds the six fixed-point aggregate inputs with
+  zero-denominator, above-total, range and overflow rejection, canonical JSON
+  input keys and SHA-256 input digests; no new `MetricUnit` and no new public
+  service method is added (222 core methods unchanged). Candid/meta and
+  generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 180 cases (18 batch-four
+  cases covering all six commons-liberation formulas);
+  `cargo test --locked -p kokonut-metric` passes 24 unit + 1 differential
+  test.
+- Core PocketIC test
+  `metric_batch_four_matches_confirmed_metadata_and_public_gates` covers all
+  six batch-four formulas, replay/conflict, independent review, public gate,
+  invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **3938.3 KiB** (4,032,852 bytes; **157.7 KiB** headroom under the unchanged 4096 KiB budget), SHA-256 `b3ddaacac1acd0223c2cda69baf4fd6dc303a2e37aff61ffdc7650f989db7ce1`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut-metric`
+  (24 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_metric_fixtures.py tests/test_icp_contract.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/contract artifacts valid, **222 core service methods**, full Rust/PocketIC suite including batch-four acceptance tests, and **152 upgrade tests passed (3 ignored)**.
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, unit mapping, encoding, scale, rounding, confidence/verification
   threshold, consent, period or threshold is inferred.

@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 52,
+    "implemented_icp_formulas": 58,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -196,11 +196,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "aligned_or_conditional_assessment_count / total_assessment_count * 100; scale 2 half-even; reject total == 0 or aligned > total; result 0..100"
     },
     {
       "metric_key": "allocated_shared_cost",
@@ -2588,11 +2588,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "published_extractive_capital_risk_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "farm_launch_cost_usd",
@@ -2794,11 +2794,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 4,
+      "icp_formula": "(baseline_hours_scaled - observed_hours_scaled) / baseline_hours_scaled * 100; scale 4 half-even; reject baseline == 0, result outside -100..100 or overflow"
     },
     {
       "metric_key": "first_time_through_yield_pct",
@@ -3130,11 +3130,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "represented_group_count / target_group_count * 100; scale 2 half-even; reject target == 0 or represented > target; result 0..100"
     },
     {
       "metric_key": "governed_lead_time_days",
@@ -3512,11 +3512,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "published_land_stewardship_commitment_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "landlord_dependency_risk_level",
@@ -4323,11 +4323,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "hours",
+      "icp_scale": 4,
+      "icp_formula": "baseline_hours_scaled - observed_hours_scaled; scale 4; reject observed > baseline or output overflow"
     },
     {
       "metric_key": "organic_input_compliance_pct",
@@ -6762,6 +6762,60 @@
       "unit": "percent",
       "scale": 2,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/042_kokonut_commons_governance.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "operator_time_reclaimed_hours",
+      "formula_version": 1,
+      "formula": "baseline_hours_scaled - observed_hours_scaled; scale 4; reject observed > baseline or output overflow",
+      "unit": "hours",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/038_commons_liberation_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "field_reporting_burden_reduction_pct",
+      "formula_version": 1,
+      "formula": "(baseline_hours_scaled - observed_hours_scaled) / baseline_hours_scaled * 100; scale 4 half-even; reject baseline == 0, result outside -100..100 or overflow",
+      "unit": "percent",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/038_commons_liberation_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "aligned_capital_share_pct",
+      "formula_version": 1,
+      "formula": "aligned_or_conditional_assessment_count / total_assessment_count * 100; scale 2 half-even; reject total == 0 or aligned > total; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/038_commons_liberation_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "extractive_capital_risk_count",
+      "formula_version": 1,
+      "formula": "published_extractive_capital_risk_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/038_commons_liberation_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "governance_representation_coverage_pct",
+      "formula_version": 1,
+      "formula": "represented_group_count / target_group_count * 100; scale 2 half-even; reject target == 0 or represented > target; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/038_commons_liberation_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "land_stewardship_commitment_count",
+      "formula_version": 1,
+      "formula": "published_land_stewardship_commitment_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/038_commons_liberation_and_stewardship.sql",
       "status": "implemented"
     }
   ],

@@ -505,7 +505,10 @@ EmergencyResponseTimeDays;DemandCoveragePct;MarketPenetrationPct;DemandSupplyGap
 BuyerRetentionRate;LocalLanguageReportingCoverage;TrainingAccessHours;
 CulturalCapitalActivityCount;AntiCapturePolicyCount;FederationProtocolCount;
 MutualAidSupportCount;RedistributionMechanismCount;ParticipatorySignalExperimentCount;
-CommonsRedistributionPct;OperatorOrCommunityAllocationPct
+CommonsRedistributionPct;OperatorOrCommunityAllocationPct;
+OperatorTimeReclaimedHours;FieldReportingBurdenReductionPct;AlignedCapitalSharePct;
+ExtractiveCapitalRiskCount;GovernanceRepresentationCoveragePct;
+LandStewardshipCommitmentCount
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -716,6 +719,28 @@ type OperatorOrCommunityAllocationPctInput=record{
 operator_allocation_pct_hundredths:nat64;
 local_cooperative_allocation_pct_hundredths:nat64;
 };
+type OperatorTimeReclaimedHoursInput=record{
+baseline_hours_scaled:nat64;
+observed_hours_scaled:nat64;
+};
+type FieldReportingBurdenReductionPctInput=record{
+baseline_hours_scaled:nat64;
+observed_hours_scaled:nat64;
+};
+type AlignedCapitalSharePctInput=record{
+aligned_or_conditional_assessment_count:nat64;
+total_assessment_count:nat64;
+};
+type ExtractiveCapitalRiskCountInput=record{
+published_extractive_capital_risk_count:nat64;
+};
+type GovernanceRepresentationCoveragePctInput=record{
+represented_group_count:nat64;
+target_group_count:nat64;
+};
+type LandStewardshipCommitmentCountInput=record{
+published_land_stewardship_commitment_count:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -769,6 +794,12 @@ RedistributionMechanismCount:RedistributionMechanismCountInput;
 ParticipatorySignalExperimentCount:ParticipatorySignalExperimentCountInput;
 CommonsRedistribution:CommonsRedistributionPctInput;
 OperatorOrCommunityAllocation:OperatorOrCommunityAllocationPctInput;
+OperatorTimeReclaimed:OperatorTimeReclaimedHoursInput;
+FieldReportingBurdenReduction:FieldReportingBurdenReductionPctInput;
+AlignedCapitalShare:AlignedCapitalSharePctInput;
+ExtractiveCapitalRiskCount:ExtractiveCapitalRiskCountInput;
+GovernanceRepresentationCoverage:GovernanceRepresentationCoveragePctInput;
+LandStewardshipCommitmentCount:LandStewardshipCommitmentCountInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;
