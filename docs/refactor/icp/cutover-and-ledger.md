@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#355)
+## 1. Exact-commit evidence ledger (#249–#359)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -119,6 +119,9 @@ substituted for reviewed-head evidence.
 | #353 | Ecological modeling, remaining gaps, gap closures, organic/tree/financial proposals and C1/G3 dispositions (OD-03) | `a77e87caff18171f16be0f7d8dca749b731ee1e4` | `3cdf3123d84d72816bfd3d96fc2d84e8bd4e8d77` | `50567927383` | `50567927254` | `50567927335` |
 | #354 | True-cost T5 and Forms vocabulary owner packets | `51be5a55074f7489061b77b37675c86c808930e3` | `63f211cd4e647145476117c2b19d9fd873707cfa` | `50567934476` | `50567934370` | `50567934530` |
 | #355 | Batch-two metric families (OD-03) | `b2730da3707f482972d7538ffce7fd78a17047d0` | `c862b68da2019d7da895d628a54b663e1f6b640f` | `50570384411` | `50570384595` | `50570384535` |
+| #357 | Batch-three metric scope and owner decisions (OD-03) | `4d64ba6bc10d624680bdd7788279c710fd28eec9` | `45dbf2b08eeca799aea84d4c0c9aca56436eb976` | `50582910591` | `50582910600` | `50582910556` |
+| #358 | OD disposition gap-register sync | `665785c2c2f4af542057e92ca42e3be0befe7915` | `f2d37a482593dd16d78f8d0bed69cace34cee7ff` | `50583187524` | `50583187525` | `50583187483` |
+| #359 | Batch-three metric families (OD-03) | `ef6e93cc37d427d9f580a1ad0c84c3bedd734dd3` | `fd08f02c4f847223225eea36aaaecda9384b452e` | `50585448111` | `50585448092` | `50585448060` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -268,6 +271,9 @@ Remaining owner inputs and decisions are consolidated in the
 | #353 | Documentation-only OD-03 proposals for ecological modeling v1/v2, remaining gaps, gap closures and organic/tree/financial; 15 C1 source-governance keys and G3 20 calculator modules / 221 helper disposition questions; no metadata selection |
 | #354 | Documentation-only true-cost T5 owner decision packet for four remaining tables and Forms vocabulary write-authority proposal; options, questions and non-claims only; no option selected |
 | #355 | OD-03 seven owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::Tonnes`/`Hours`, canonical JSON/digests, Candid/meta/TS bindings, 146-case differential fixture, batch-two PocketIC test; 45 implemented manifest keys (45 A / 72 B / 15 C1 / 9 C2), 96 not_ported on 141-key baseline; 218 core methods unchanged; manifest-equivalent wasm 3817.3 KiB (278.7 KiB headroom); no domain retired or legacy deleted |
+| #357 | OD-03 owner-selected seven numeric Kokonut commons governance keys (five count pass-through keys and two percentage keys) with confirmed metadata; `community_veto_enabled` deferred pending value-model/unit and per-policy-vs-aggregate decisions; docs-only |
+| #358 | Applied recorded OD-01, OD-02, OD-04 and OD-08 owner dispositions to the retirement gap registers and owner-decision narratives for nine domains; gap statuses, blocking flags, domain statuses and owner decisions kept unchanged; docs-only |
+| #359 | OD-03 seven owner-confirmed formulas in `kokonut-metric`, canonical JSON/digests, Candid/meta/TS bindings, 162-case differential fixture, batch-three PocketIC test; 52 implemented manifest keys (52 A / 65 B / 15 C1 / 9 C2), 89 not_ported on 141-key baseline; 218 core methods unchanged; Metrics OD-01/OD-02/OD-04 gap-register notes recorded; manifest-equivalent wasm 3853.8 KiB (242.2 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
