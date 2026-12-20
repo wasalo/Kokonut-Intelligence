@@ -1451,6 +1451,52 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : SupplierQualityAssessment,
     'Err' : CoreError,
   });
+  const WorkerSafetySeverity = IDL.Variant({
+    'Critical' : IDL.Null,
+    'Minor' : IDL.Null,
+    'Moderate' : IDL.Null,
+    'Serious' : IDL.Null,
+  });
+  const WorkerSafetyIncidentType = IDL.Variant({
+    'NearMiss' : IDL.Null,
+    'Illness' : IDL.Null,
+    'Other' : IDL.Null,
+    'Injury' : IDL.Null,
+    'Exposure' : IDL.Null,
+  });
+  const WorkerSafetyObservationInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'observation_key' : IDL.Text,
+    'medical_cost_cents' : IDL.Int64,
+    'days_lost' : IDL.Nat32,
+    'severity' : WorkerSafetySeverity,
+    'organization_id' : IDL.Text,
+    'incident_type' : WorkerSafetyIncidentType,
+    'observation_date' : IDL.Text,
+  });
+  const WorkerSafetyObservationStatus = IDL.Variant({
+    'Open' : IDL.Null,
+    'Closed' : IDL.Null,
+    'Investigating' : IDL.Null,
+    'Resolved' : IDL.Null,
+  });
+  const WorkerSafetyObservation = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : WorkerSafetyObservationStatus,
+    'observation_key' : IDL.Text,
+    'medical_cost_cents' : IDL.Int64,
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'days_lost' : IDL.Nat32,
+    'severity' : WorkerSafetySeverity,
+    'organization_id' : IDL.Text,
+    'incident_type' : WorkerSafetyIncidentType,
+    'observation_date' : IDL.Text,
+  });
+  const ResultWorkerSafetyObservation = IDL.Variant({
+    'Ok' : WorkerSafetyObservation,
+    'Err' : CoreError,
+  });
   const AgentCapability = IDL.Variant({
     'GovernanceSnapshotRead' : IDL.Null,
     'GovernanceDraft' : IDL.Null,
@@ -2396,6 +2442,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : TrueCostEntryPage,
     'Err' : CoreError,
   });
+  const WorkerSafetyObservationPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(WorkerSafetyObservation),
+    'next_after_observation_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultWorkerSafetyObservationPage = IDL.Variant({
+    'Ok' : WorkerSafetyObservationPage,
+    'Err' : CoreError,
+  });
   const WorkflowOutboxPage = IDL.Record({
     'next_after_event_id' : IDL.Opt(IDL.Text),
     'scanned' : IDL.Nat32,
@@ -2885,6 +2940,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultSupplierQualityAssessment],
         [],
       ),
+    'create_worker_safety_observation' : IDL.Func(
+        [WorkerSafetyObservationInput, IDL.Text],
+        [ResultWorkerSafetyObservation],
+        [],
+      ),
     'delegate_agent_capabilities' : IDL.Func(
         [
           IDL.Text,
@@ -3130,6 +3190,11 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'get_vetkey_policy' : IDL.Func([], [ResultVetKeyPolicy], ['query']),
+    'get_worker_safety_observation' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultWorkerSafetyObservation],
+        ['query'],
+      ),
     'implement_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultProposal],
@@ -3348,6 +3413,11 @@ export const idlFactory = ({ IDL }) => {
     'list_true_cost_entries' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultTrueCostEntryPage],
+        ['query'],
+      ),
+    'list_worker_safety_observations' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultWorkerSafetyObservationPage],
         ['query'],
       ),
     'list_workflow_outbox' : IDL.Func(
@@ -3740,6 +3810,18 @@ export const idlFactory = ({ IDL }) => {
     'triage_governance_tension' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultTension],
+        [],
+      ),
+    'update_worker_safety_observation_status' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          WorkerSafetyObservationStatus,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultWorkerSafetyObservation],
         [],
       ),
     'verify_attestation_chain' : IDL.Func(

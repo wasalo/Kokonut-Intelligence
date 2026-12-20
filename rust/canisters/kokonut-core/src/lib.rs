@@ -242,6 +242,8 @@ mod memory_id {
     // Phase 8 OD-03 bio-factory phase 2 source records.
     pub const BIO_FACTORY_DISTRIBUTIONS: u8 = 72;
     pub const BIO_FACTORY_QUALITY_TESTS: u8 = 73;
+    // Phase 8 T5 worker-safety observations. Appended, never renumbered.
+    pub const WORKER_SAFETY_OBSERVATIONS: u8 = 74;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -931,6 +933,8 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::BIO_FACTORY_DISTRIBUTIONS));
     static BIO_FACTORY_QUALITY_TESTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::BIO_FACTORY_QUALITY_TESTS));
+    static WORKER_SAFETY_OBSERVATIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::WORKER_SAFETY_OBSERVATIONS));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -15173,6 +15177,304 @@ fn list_living_wage_benchmarks(
     Ok(LivingWageBenchmarkPage {
         entries,
         next_after_benchmark_key,
+        scanned,
+    })
+}
+
+// Phase 8 T5 worker-safety observations: bounded owner-managed record.
+// Legacy free-text/worker-identity fields and human-capital safety-score
+// formulas remain reporting-only and are not ported.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum WorkerSafetyIncidentType {
+    Injury,
+    NearMiss,
+    Illness,
+    Exposure,
+    Other,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum WorkerSafetySeverity {
+    Minor,
+    Moderate,
+    Serious,
+    Critical,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum WorkerSafetyObservationStatus {
+    Open,
+    Investigating,
+    Resolved,
+    Closed,
+}
+impl WorkerSafetyObservationStatus {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Investigating => "investigating",
+            Self::Resolved => "resolved",
+            Self::Closed => "closed",
+        }
+    }
+
+    fn rank(self) -> u8 {
+        match self {
+            Self::Open => 0,
+            Self::Investigating => 1,
+            Self::Resolved => 2,
+            Self::Closed => 3,
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkerSafetyObservationInput {
+    pub organization_id: String,
+    pub observation_key: String,
+    pub location_id: String,
+    pub observation_date: String,
+    pub incident_type: WorkerSafetyIncidentType,
+    pub severity: WorkerSafetySeverity,
+    pub days_lost: u32,
+    pub medical_cost_cents: i64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkerSafetyObservation {
+    pub organization_id: String,
+    pub observation_key: String,
+    pub location_id: String,
+    pub observation_date: String,
+    pub incident_type: WorkerSafetyIncidentType,
+    pub severity: WorkerSafetySeverity,
+    pub days_lost: u32,
+    pub medical_cost_cents: i64,
+    pub status: WorkerSafetyObservationStatus,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkerSafetyObservationPage {
+    pub entries: Vec<WorkerSafetyObservation>,
+    pub next_after_observation_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct WorkerSafetyObservationCreateReceipt {
+    input: WorkerSafetyObservationInput,
+    result: WorkerSafetyObservation,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct WorkerSafetyObservationTransitionReceipt {
+    request_json: String,
+    result: WorkerSafetyObservation,
+}
+
+fn worker_safety_observation_storage_key(organization_id: &str, observation_key: &str) -> String {
+    format!("workersafetyobservation:{organization_id}:{observation_key}")
+}
+
+fn worker_safety_subject(organization_id: &str, observation_key: &str) -> AuditSubject {
+    true_cost_subject(organization_id, &format!("worker_safety/{observation_key}"))
+}
+
+fn load_worker_safety_observation(
+    organization_id: &str,
+    observation_key: &str,
+) -> ApiResult<WorkerSafetyObservation> {
+    let key = worker_safety_observation_storage_key(organization_id, observation_key);
+    let stored = record_map_get(&WORKER_SAFETY_OBSERVATIONS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_worker_safety_observation(
+    input: WorkerSafetyObservationInput,
+    idempotency_key: String,
+) -> ApiResult<WorkerSafetyObservation> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("worker_safety_observation_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: WorkerSafetyObservationCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let observation_key = checked_inventory_id(&input.observation_key, "observation_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let observation_date =
+        checked_certificate_date(&input.observation_date, "observation_date", true)?.ok_or_else(
+            || CoreError::InvalidInput("observation_date must not be empty".to_owned()),
+        )?;
+    if input.medical_cost_cents < 0 {
+        return Err(CoreError::InvalidInput(
+            "medical_cost_cents must be non-negative".to_owned(),
+        ));
+    }
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    let key = worker_safety_observation_storage_key(&organization_id, &observation_key);
+    if record_map_contains(&WORKER_SAFETY_OBSERVATIONS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = WorkerSafetyObservation {
+        organization_id: organization_id.clone(),
+        observation_key,
+        location_id,
+        observation_date,
+        incident_type: input.incident_type,
+        severity: input.severity,
+        days_lost: input.days_lost,
+        medical_cost_cents: input.medical_cost_cents,
+        status: WorkerSafetyObservationStatus::Open,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&WorkerSafetyObservationCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &WORKER_SAFETY_OBSERVATIONS,
+        worker_safety_observation_storage_key(&result.organization_id, &result.observation_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "worker_safety_observation_created",
+        worker_safety_subject(&result.organization_id, &result.observation_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn update_worker_safety_observation_status(
+    organization_id: String,
+    observation_key: String,
+    new_status: WorkerSafetyObservationStatus,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<WorkerSafetyObservation> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let observation_key = checked_inventory_id(&observation_key, "observation_key")?;
+    let reason = checked_inventory_text(&reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs)?;
+    let request_json = inventory_request_json(&serde_json::json!({
+        "organization_id": organization_id,
+        "observation_key": observation_key,
+        "new_status": new_status.as_str(),
+        "reason": reason,
+        "evidence_refs": evidence_refs
+    }))?;
+    let receipt_key = receipt_key(
+        "worker_safety_observation_status_update",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: WorkerSafetyObservationTransitionReceipt = decode(&bytes.0)?;
+        if receipt.request_json != request_json {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    farm_manage_access(&organization_id, caller)?;
+    let mut observation = load_worker_safety_observation(&organization_id, &observation_key)?;
+    if new_status.rank() <= observation.status.rank() {
+        return Err(CoreError::InvalidInput(format!(
+            "worker-safety observation transition from {} to {} is not allowed",
+            observation.status.as_str(),
+            new_status.as_str()
+        )));
+    }
+    observation.status = new_status;
+    let record_bytes = encode_record(&observation)?;
+    let receipt_bytes = encode_record(&WorkerSafetyObservationTransitionReceipt {
+        request_json,
+        result: observation.clone(),
+    })?;
+    record_map_put(
+        &WORKER_SAFETY_OBSERVATIONS,
+        worker_safety_observation_storage_key(&organization_id, &observation_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "worker_safety_observation_status_updated",
+        worker_safety_subject(&organization_id, &observation_key),
+        api::time(),
+    )?;
+    Ok(observation)
+}
+
+#[query]
+fn get_worker_safety_observation(
+    organization_id: String,
+    observation_key: String,
+) -> ApiResult<WorkerSafetyObservation> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let observation_key = checked_inventory_id(&observation_key, "observation_key")?;
+    load_worker_safety_observation(&organization_id, &observation_key)
+}
+
+#[query]
+fn list_worker_safety_observations(
+    organization_id: String,
+    after_observation_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<WorkerSafetyObservationPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("workersafetyobservation:{organization_id}:");
+    let start = match after_observation_key.as_deref() {
+        Some(after) => RangeBound::Excluded(worker_safety_observation_storage_key(
+            &organization_id,
+            after,
+        )),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = WORKER_SAFETY_OBSERVATIONS.with(|observations| {
+        let observations = observations.borrow();
+        observations
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<WorkerSafetyObservation>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_observation_key = if has_more {
+        entries.last().map(|entry| entry.observation_key.clone())
+    } else {
+        None
+    };
+    Ok(WorkerSafetyObservationPage {
+        entries,
+        next_after_observation_key,
         scanned,
     })
 }

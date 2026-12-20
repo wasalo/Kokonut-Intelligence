@@ -2001,6 +2001,12 @@ export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
   { 'Err' : CoreError };
+export type ResultWorkerSafetyObservation = { 'Ok' : WorkerSafetyObservation } |
+  { 'Err' : CoreError };
+export type ResultWorkerSafetyObservationPage = {
+    'Ok' : WorkerSafetyObservationPage
+  } |
+  { 'Err' : CoreError };
 export type ResultWorkflowAdapterDispatch = { 'Ok' : WorkflowAdapterDispatch } |
   { 'Err' : CoreError };
 export type ResultWorkflowOutboxPage = { 'Ok' : WorkflowOutboxPage } |
@@ -2390,6 +2396,47 @@ export interface VetKeyUsage {
   'cycles_reserved' : bigint,
   'window_started_at_ns' : bigint,
 }
+export type WorkerSafetyIncidentType = { 'NearMiss' : null } |
+  { 'Illness' : null } |
+  { 'Other' : null } |
+  { 'Injury' : null } |
+  { 'Exposure' : null };
+export interface WorkerSafetyObservation {
+  'location_id' : string,
+  'status' : WorkerSafetyObservationStatus,
+  'observation_key' : string,
+  'medical_cost_cents' : bigint,
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'days_lost' : number,
+  'severity' : WorkerSafetySeverity,
+  'organization_id' : string,
+  'incident_type' : WorkerSafetyIncidentType,
+  'observation_date' : string,
+}
+export interface WorkerSafetyObservationInput {
+  'location_id' : string,
+  'observation_key' : string,
+  'medical_cost_cents' : bigint,
+  'days_lost' : number,
+  'severity' : WorkerSafetySeverity,
+  'organization_id' : string,
+  'incident_type' : WorkerSafetyIncidentType,
+  'observation_date' : string,
+}
+export interface WorkerSafetyObservationPage {
+  'scanned' : number,
+  'entries' : Array<WorkerSafetyObservation>,
+  'next_after_observation_key' : [] | [string],
+}
+export type WorkerSafetyObservationStatus = { 'Open' : null } |
+  { 'Closed' : null } |
+  { 'Investigating' : null } |
+  { 'Resolved' : null };
+export type WorkerSafetySeverity = { 'Critical' : null } |
+  { 'Minor' : null } |
+  { 'Moderate' : null } |
+  { 'Serious' : null };
 export interface WorkflowAdapterDispatch {
   'outbox_event' : OutboxEvent,
   'adapter_record' : AdapterRecord,
@@ -2590,6 +2637,10 @@ export interface _SERVICE {
     [SupplierQualityAssessmentInput, string],
     ResultSupplierQualityAssessment
   >,
+  'create_worker_safety_observation' : ActorMethod<
+    [WorkerSafetyObservationInput, string],
+    ResultWorkerSafetyObservation
+  >,
   'delegate_agent_capabilities' : ActorMethod<
     [string, string, Principal, Array<AgentCapability>, bigint, string],
     ResultAgentDelegation
@@ -2737,6 +2788,10 @@ export interface _SERVICE {
     ResultTrueCostStatement
   >,
   'get_vetkey_policy' : ActorMethod<[], ResultVetKeyPolicy>,
+  'get_worker_safety_observation' : ActorMethod<
+    [string, string],
+    ResultWorkerSafetyObservation
+  >,
   'implement_governance_proposal' : ActorMethod<
     [string, string, string, string, string, string],
     ResultProposal
@@ -2909,6 +2964,10 @@ export interface _SERVICE {
   'list_true_cost_entries' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultTrueCostEntryPage
+  >,
+  'list_worker_safety_observations' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultWorkerSafetyObservationPage
   >,
   'list_workflow_outbox' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -3206,6 +3265,17 @@ export interface _SERVICE {
   'triage_governance_tension' : ActorMethod<
     [string, string, string, string],
     ResultTension
+  >,
+  'update_worker_safety_observation_status' : ActorMethod<
+    [
+      string,
+      string,
+      WorkerSafetyObservationStatus,
+      string,
+      Array<string>,
+      string,
+    ],
+    ResultWorkerSafetyObservation
   >,
   'verify_attestation_chain' : ActorMethod<[], ResultAttestationChainConfig>,
   'verify_farm_activity' : ActorMethod<

@@ -603,9 +603,9 @@
         "created_by",
         "updated_by"
       ],
-      "target": "none in core true-cost ledger",
-      "disposition": "unmapped-owner-decision",
-      "note": "Legacy worker safety incident tracking (severity/days_lost/medical_cost/status open/investigating/resolved/closed) has no direct core true-cost record; candidate HiddenCost/Health mapping requires owner decision."
+      "target": "WorkerSafetyObservation (bounded core record)",
+      "disposition": "partially-mapped",
+      "note": "Owner-selected T5 bounded core worker-safety observation implemented (stable observation_key, location_id, observation_date YYYY-MM-DD, closed incident_type/severity enums, non-negative days_lost and medical_cost_cents, Open/Investigating/Resolved/Closed strictly forward-only status updates with bounded reason/evidence, ManageRegistry writes/ReadRegistry reads, registered agents rejected, replay/audit/paging/tenant isolation); legacy free-text/private worker fields, metadata/source fields, updated_at/updated_by and human-capital safety-score formulas remain deferred/reporting-only."
     },
     "living_wage_benchmark": {
       "columns": [
@@ -813,16 +813,17 @@
   },
   "boundary_notes": [
     "Legacy true-cost schema uses UUID IDs, NUMERIC/USD floats, TIMESTAMPTZ dates, free-text metadata/source_raw and table-specific status sets; core uses stable string keys, integer UsdCents, nanoseconds, bounded text/evidence refs and typed enums.",
-    "Legacy worker safety, living wage, LCA, GRI indicator and materiality tables have no direct core true-cost ledger/control record; living wage now has the owner-selected bounded T5 LivingWageBenchmark record; worker safety, LCA, GRI and materiality have no direct core record; no new schema or report model is invented here.",
+    "Legacy worker safety, living wage, LCA, GRI indicator and materiality tables have no direct core true-cost ledger/control record; living wage and worker safety now have owner-selected bounded T5 LivingWageBenchmark and WorkerSafetyObservation records; LCA, GRI and materiality have no direct core record; no new schema or report model is invented here.",
     "Legacy public views and analytics summaries/report consumers remain reporting G3 owner-decision scope; no public/report parity is claimed.",
     "Core true-cost controls (allocations, budgets, capital flows, reserves, reconciliation) exist separately; legacy capital_flow_observation maps partially to core CapitalFlow with T4 selected location/flow_type/status/source_record/created_by/created_at_ns fields; observation_date/updated_at/updated_by/metadata/source_raw and legacy source_system/source_id lineage mapping remain deferred."
   ],
   "owner_decisions": [
     "OD-13 True-cost field mapping: UUID-to-key, TIMESTAMPTZ-to-ns, NUMERIC/float-to-UsdCents scale/rounding, source metadata/source_raw mapping, category/method vocabularies, status lifecycle/review/rework and updated_by/approver fields.",
-    "OD-13 True-cost unmapped tables: worker safety, LCA assessment, GRI indicator and materiality assessment require owner scope/defer/retirement decision; living wage benchmark selected and implemented as the bounded T5 LivingWageBenchmark record; no other core records exist.",
+    "OD-13 True-cost unmapped tables: worker safety and living wage selected and implemented as bounded T5 WorkerSafetyObservation and LivingWageBenchmark records; LCA assessment, GRI indicator and materiality assessment require owner scope/defer/retirement decision; no other core records exist.",
     "OD-13 True-cost reporting/analytics: legacy views, summary functions, report outputs/margins/denominators and public projections require owner reporting/export disposition and formula/rounding confirmation.",
     "OD-13 T1 decision 17 Dec 2026: bounded three-field subset added to LedgerEntry (cost_subcategory validated legacy 16 values, affected_population max 200 bytes, uncertainty_level low/medium/high); updated_by/source lineage/metadata/source_raw/observation-date period deferred.",
     "OD-13 T4 decision 17 Dec 2026: added CapitalFlow optional location_id, flow_type (investment/depletion/regeneration/transfer), status (existing Draft/Verified/Published/Rejected), source_record, created_by, created_at_ns; observation_date/updated_at/updated_by/metadata/source_raw and legacy source lineage mapping deferred; no credit/payment/treasury execution.",
-    "OD-13 T5 decision 17 Dec 2026: implemented bounded core LivingWageBenchmark (stable benchmark_key, location_id, benchmark_date, country max 100 bytes, positive integer USD cents living/minimum wage, optional source max 200 bytes, Active/Superseded terminal owner supersede with bounded reason/evidence/replay/audit/paging/tenant isolation, one active row per location); legacy metadata/source lineage/updated_at/updated_by and 5.0 fallback/first-row/wage-score formulas remain deferred/reporting-only; worker safety, LCA, GRI and materiality remain owner-decision pending."
+    "OD-13 T5 decision 17 Dec 2026: implemented bounded core LivingWageBenchmark (stable benchmark_key, location_id, benchmark_date, country max 100 bytes, positive integer USD cents living/minimum wage, optional source max 200 bytes, Active/Superseded terminal owner supersede with bounded reason/evidence/replay/audit/paging/tenant isolation, one active row per location); legacy metadata/source lineage/updated_at/updated_by and 5.0 fallback/first-row/wage-score formulas remain deferred/reporting-only; worker safety, LCA, GRI and materiality remain owner-decision pending.",
+    "OD-13 T5 decision 19 Dec 2026: implemented bounded core WorkerSafetyObservation (stable observation_key, location_id, observation_date YYYY-MM-DD, closed incident_type Injury/NearMiss/Illness/Exposure/Other and severity Minor/Moderate/Serious/Critical, non-negative days_lost u32 and medical_cost_cents i64 integer USD cents, status Open/Investigating/Resolved/Closed with strictly forward-only status updates carrying bounded reason/evidence, ManageRegistry writes/ReadRegistry reads, registered agents rejected, replay/audit/paging/tenant isolation, storage map 74); legacy free-text/private worker fields, metadata/source lineage/updated_at/updated_by and human-capital safety-score formulas remain reporting-only."
   ]
 }

@@ -3,8 +3,10 @@
 **Status:** documentation-only source-inventory proposal prepared 17 Dec 2026
 in response to the OD-13 T5 scope decision. Owner selected and implemented the
 `living_wage_benchmark` bounded core record first slice on 17 Dec 2026 in
-[living-wage-benchmark.md](living-wage-benchmark.md). The other four tables
-`worker_safety_observation`, `lca_assessment`, `gri_indicator` and
+[living-wage-benchmark.md](living-wage-benchmark.md) and the
+`worker_safety_observation` bounded core record second slice on 19 Dec 2026
+in [worker-safety-observation.md](worker-safety-observation.md). The three
+remaining tables `lca_assessment`, `gri_indicator` and
 `materiality_assessment` remain owner-decision pending. **This document itself
 implements no core record, schema, field, formula, unit/scale/rounding,
 lifecycle, human gate, report or legacy retirement; True cost + controls
@@ -69,6 +71,20 @@ Owner questions:
    legacy;
 4. Whether the safety-score formula/thresholds are reporting-only or ported,
    and reporting/consumer cutover prerequisites.
+
+### Owner selection (19 Dec 2026)
+
+Owner selected a **bounded core worker-safety observation record** as the
+second T5 implementation slice, modeled on the living-wage slice and recorded
+in [worker-safety-observation.md](worker-safety-observation.md): stable
+`observation_key`, required `location_id`, `observation_date` YYYY-MM-DD,
+closed incident/severity enums, non-negative `days_lost` and
+`medical_cost_cents` integer USD cents, `Open`/`Investigating`/`Resolved`/`Closed`
+strictly forward-only status updates with bounded reason/evidence,
+create/update_status/get/list, `ManageRegistry`/`ReadRegistry` with
+registered-agent rejection, replay/conflict/audit/paging/tenant isolation and
+storage map 74; legacy free-text/private worker fields and human-capital
+safety-score formulas remain reporting-only.
 
 ## 2. `living_wage_benchmark`
 
