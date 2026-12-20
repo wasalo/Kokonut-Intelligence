@@ -12,7 +12,9 @@
     "USD/beneficiary": 2,
     "USD/hectare": 2,
     "usd_per_acre": 2,
-    "ratio": 4
+    "ratio": 4,
+    "tonnes": 4,
+    "hours": 2
   },
   "rounding": "half-even",
   "cases": [
@@ -4195,6 +4197,698 @@
       "input_digest": "7800befb93532417912f2c1f9ccd1aabe957b68eac26ddc2012e093c828d6ca0",
       "expected_scaled": 33333,
       "legacy_scaled": 33333
+    },
+    {
+      "name": "demand_coverage_basic",
+      "metric_key": "demand_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DemandCoverage": {
+            "confirmed_demand_tonnes_scaled": 3000,
+            "projected_production_tonnes_scaled": 4000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "production_market_match",
+            "id": "match-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "demand_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "demand_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "confirmed_demand_tonnes_scaled": "3000",
+          "projected_production_tonnes_scaled": "4000"
+        },
+        "source_records": [
+          {
+            "kind": "production_market_match",
+            "id": "match-1"
+          }
+        ]
+      },
+      "input_digest": "6f74b911deecee23cdde60b573fee443cbc75787ef10cef399376449c2f834a5",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "demand_coverage_half_even_down",
+      "metric_key": "demand_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DemandCoverage": {
+            "confirmed_demand_tonnes_scaled": 1,
+            "projected_production_tonnes_scaled": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "demand_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "demand_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "confirmed_demand_tonnes_scaled": "1",
+          "projected_production_tonnes_scaled": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "fde2cae63c63c049e0f5f4ee3bb385585c2a9aab14f0269318e65cc36a52e57e",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "demand_coverage_half_even_up",
+      "metric_key": "demand_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DemandCoverage": {
+            "confirmed_demand_tonnes_scaled": 3,
+            "projected_production_tonnes_scaled": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "demand_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "demand_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "confirmed_demand_tonnes_scaled": "3",
+          "projected_production_tonnes_scaled": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "164d84c8f126351508075651cb41f1bde33c3fc3423a5dfaf0ea23a1a66586a9",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "demand_coverage_repeating",
+      "metric_key": "demand_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DemandCoverage": {
+            "confirmed_demand_tonnes_scaled": 1,
+            "projected_production_tonnes_scaled": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "demand_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "demand_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "confirmed_demand_tonnes_scaled": "1",
+          "projected_production_tonnes_scaled": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "0179699c45f41a9b93c288b270504559107a2adeccafcb3d11b587fc1694de27",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
+    },
+    {
+      "name": "market_penetration_basic",
+      "metric_key": "market_penetration_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "MarketPenetration": {
+            "achieved_revenue_cents": 1250,
+            "som_value_cents": 5000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "market_size_estimate",
+            "id": "market-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "market_penetration_pct",
+        "formula_version": 1,
+        "metric_key": "market_penetration_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "achieved_revenue_cents": "1250",
+          "som_value_cents": "5000"
+        },
+        "source_records": [
+          {
+            "kind": "market_size_estimate",
+            "id": "market-1"
+          }
+        ]
+      },
+      "input_digest": "e3b9425bfc9b752fd5272e7c56db60bcc6ee64fb99343a9ac419ca4e78aaff0f",
+      "expected_scaled": 2500,
+      "legacy_scaled": 2500
+    },
+    {
+      "name": "market_penetration_half_even_down",
+      "metric_key": "market_penetration_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "MarketPenetration": {
+            "achieved_revenue_cents": 1,
+            "som_value_cents": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "market_penetration_pct",
+        "formula_version": 1,
+        "metric_key": "market_penetration_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "achieved_revenue_cents": "1",
+          "som_value_cents": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "d597290159f042b8157577b2ce866f88f5fb235fddf5b33abc732f0491307ea2",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "market_penetration_half_even_up",
+      "metric_key": "market_penetration_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "MarketPenetration": {
+            "achieved_revenue_cents": 3,
+            "som_value_cents": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "market_penetration_pct",
+        "formula_version": 1,
+        "metric_key": "market_penetration_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "achieved_revenue_cents": "3",
+          "som_value_cents": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "97707f8e1ffbb6e25aac910427bcd0b1fc5482ab98f0ba06f6baacd8079f04c0",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "market_penetration_full",
+      "metric_key": "market_penetration_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "MarketPenetration": {
+            "achieved_revenue_cents": 5000,
+            "som_value_cents": 5000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "market_penetration_pct",
+        "formula_version": 1,
+        "metric_key": "market_penetration_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "achieved_revenue_cents": "5000",
+          "som_value_cents": "5000"
+        },
+        "source_records": []
+      },
+      "input_digest": "67f20983d000bf011ad62f50ca64f6f063a32edbed5520cfacf513be7f416911",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "demand_supply_gap_positive",
+      "metric_key": "demand_supply_gap_tonnes",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DemandSupplyGap": {
+            "total_demand_tonnes_scaled": 12500,
+            "projected_production_tonnes_scaled": 10000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "production_market_match",
+            "id": "match-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "demand_supply_gap_tonnes",
+        "formula_version": 1,
+        "metric_key": "demand_supply_gap_tonnes",
+        "scale": 4,
+        "unit": "tonnes",
+        "input": {
+          "total_demand_tonnes_scaled": "12500",
+          "projected_production_tonnes_scaled": "10000"
+        },
+        "source_records": [
+          {
+            "kind": "production_market_match",
+            "id": "match-1"
+          }
+        ]
+      },
+      "input_digest": "a90e9e9eb4accd09c46a2ec261d1655be2d01ce35f70b2baad671588bb4317c6",
+      "expected_scaled": 2500,
+      "legacy_scaled": 2500
+    },
+    {
+      "name": "demand_supply_gap_negative",
+      "metric_key": "demand_supply_gap_tonnes",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DemandSupplyGap": {
+            "total_demand_tonnes_scaled": 7500,
+            "projected_production_tonnes_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "demand_supply_gap_tonnes",
+        "formula_version": 1,
+        "metric_key": "demand_supply_gap_tonnes",
+        "scale": 4,
+        "unit": "tonnes",
+        "input": {
+          "total_demand_tonnes_scaled": "7500",
+          "projected_production_tonnes_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "e3050ab88477b3823f6a56ec2405d77a7f575923667affe04d7def90d65b53d7",
+      "expected_scaled": -2500,
+      "legacy_scaled": -2500
+    },
+    {
+      "name": "demand_supply_gap_zero",
+      "metric_key": "demand_supply_gap_tonnes",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DemandSupplyGap": {
+            "total_demand_tonnes_scaled": 10000,
+            "projected_production_tonnes_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "demand_supply_gap_tonnes",
+        "formula_version": 1,
+        "metric_key": "demand_supply_gap_tonnes",
+        "scale": 4,
+        "unit": "tonnes",
+        "input": {
+          "total_demand_tonnes_scaled": "10000",
+          "projected_production_tonnes_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "12036b220f6d38abbc0412b19e3f5cfdb68dd4d531e764a86ae78dbacb48beff",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "buyer_retention_basic",
+      "metric_key": "buyer_retention_rate",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BuyerRetention": {
+            "buyers_active_both_periods": 3,
+            "buyers_active_prior_period": 4
+          }
+        },
+        "source_records": [
+          {
+            "kind": "sales_event",
+            "id": "buyer-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "buyer_retention_rate",
+        "formula_version": 1,
+        "metric_key": "buyer_retention_rate",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "buyers_active_both_periods": "3",
+          "buyers_active_prior_period": "4"
+        },
+        "source_records": [
+          {
+            "kind": "sales_event",
+            "id": "buyer-1"
+          }
+        ]
+      },
+      "input_digest": "fadab9c7a518209b0aca0f805290853aaa6e91b5b4b684c18bf2a6c77534f4d7",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "buyer_retention_half_even_down",
+      "metric_key": "buyer_retention_rate",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BuyerRetention": {
+            "buyers_active_both_periods": 1,
+            "buyers_active_prior_period": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "buyer_retention_rate",
+        "formula_version": 1,
+        "metric_key": "buyer_retention_rate",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "buyers_active_both_periods": "1",
+          "buyers_active_prior_period": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "1c42db28f38aaaa4123118e67e6efa21100cc181c114204f7d19aa77d8d8bbe3",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "buyer_retention_half_even_up",
+      "metric_key": "buyer_retention_rate",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BuyerRetention": {
+            "buyers_active_both_periods": 3,
+            "buyers_active_prior_period": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "buyer_retention_rate",
+        "formula_version": 1,
+        "metric_key": "buyer_retention_rate",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "buyers_active_both_periods": "3",
+          "buyers_active_prior_period": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "3b2b7124ed9965115380fd63da809d438c9bc80519d7dc852c3cdf8577dbab7f",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "local_language_basic",
+      "metric_key": "local_language_reporting_coverage",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LocalLanguageReporting": {
+            "local_language_summaries_delivered": 2,
+            "expected_operator_summaries": 5
+          }
+        },
+        "source_records": [
+          {
+            "kind": "report_snapshot",
+            "id": "report-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "local_language_reporting_coverage",
+        "formula_version": 1,
+        "metric_key": "local_language_reporting_coverage",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "local_language_summaries_delivered": "2",
+          "expected_operator_summaries": "5"
+        },
+        "source_records": [
+          {
+            "kind": "report_snapshot",
+            "id": "report-1"
+          }
+        ]
+      },
+      "input_digest": "1cad2613018faac7fc0ae04ce82c8c2b6b042b1855c1dc4fe342ea950e48fa8c",
+      "expected_scaled": 4000,
+      "legacy_scaled": 4000
+    },
+    {
+      "name": "local_language_half_even_down",
+      "metric_key": "local_language_reporting_coverage",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LocalLanguageReporting": {
+            "local_language_summaries_delivered": 1,
+            "expected_operator_summaries": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "local_language_reporting_coverage",
+        "formula_version": 1,
+        "metric_key": "local_language_reporting_coverage",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "local_language_summaries_delivered": "1",
+          "expected_operator_summaries": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "e2fcc7b24aad94f9b1399f1ce81b864f34e5c6678cb83cbdc76c7314c18477b3",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "local_language_half_even_up",
+      "metric_key": "local_language_reporting_coverage",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LocalLanguageReporting": {
+            "local_language_summaries_delivered": 3,
+            "expected_operator_summaries": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "local_language_reporting_coverage",
+        "formula_version": 1,
+        "metric_key": "local_language_reporting_coverage",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "local_language_summaries_delivered": "3",
+          "expected_operator_summaries": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "a3185c7774095674961ebab736176b4dd2e39b7828b0f0aa667d9c64161fe6c6",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "training_access_hours_basic",
+      "metric_key": "training_access_hours",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingAccessHours": {
+            "total_training_hours_hundredths": 12345
+          }
+        },
+        "source_records": [
+          {
+            "kind": "guild_contribution",
+            "id": "training-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "training_access_hours",
+        "formula_version": 1,
+        "metric_key": "training_access_hours",
+        "scale": 2,
+        "unit": "hours",
+        "input": {
+          "total_training_hours_hundredths": "12345"
+        },
+        "source_records": [
+          {
+            "kind": "guild_contribution",
+            "id": "training-1"
+          }
+        ]
+      },
+      "input_digest": "2efae48e220fff8a2402971d862d104f7c8b9ae2c95df880374af9a5233c3be3",
+      "expected_scaled": 12345,
+      "legacy_scaled": 12345
+    },
+    {
+      "name": "training_access_hours_zero",
+      "metric_key": "training_access_hours",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TrainingAccessHours": {
+            "total_training_hours_hundredths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "training_access_hours",
+        "formula_version": 1,
+        "metric_key": "training_access_hours",
+        "scale": 2,
+        "unit": "hours",
+        "input": {
+          "total_training_hours_hundredths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "c84f39dfcb9018d4a2183684857597303a6e486ba6001ee08eb3229a2d668b9f",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "cultural_capital_activity_basic",
+      "metric_key": "cultural_capital_activity_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "CulturalCapitalActivity": {
+            "published_cultural_context_record_count": 17
+          }
+        },
+        "source_records": [
+          {
+            "kind": "cultural_context_record",
+            "id": "cultural-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "cultural_capital_activity_count",
+        "formula_version": 1,
+        "metric_key": "cultural_capital_activity_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_cultural_context_record_count": "17"
+        },
+        "source_records": [
+          {
+            "kind": "cultural_context_record",
+            "id": "cultural-1"
+          }
+        ]
+      },
+      "input_digest": "8b59bf7c7195bf2ae7ef6e55f070f1f2313a56f99ec96ad3d73f709ed0767e64",
+      "expected_scaled": 17,
+      "legacy_scaled": 17
+    },
+    {
+      "name": "cultural_capital_activity_zero",
+      "metric_key": "cultural_capital_activity_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "CulturalCapitalActivity": {
+            "published_cultural_context_record_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cultural_capital_activity_count",
+        "formula_version": 1,
+        "metric_key": "cultural_capital_activity_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_cultural_context_record_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "a8d7af2d2ba64159f124f996c5b2b4244f0c5ef6ce99869fc196ca07218b3615",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }

@@ -1,21 +1,24 @@
 use crate::error::MetricError;
 use crate::model::{
-    AdoptionBarrierResolutionPctInput, BioBatchYieldInput, CapitalEfficiencyUsdPerOutputInput,
-    CapitalLeverageRatioInput, ComputationRun, CostPerBeneficiaryUsdInput,
-    CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput, DownsideRunwayMonthsInput,
-    EmergencyResponseTimeDaysInput, FarmLaunchCostUsdInput, FirstTimeThroughYieldInput,
-    ForecastAccuracyPctInput, ForecastMaeInput, FormulaId, FormulaSpec, FormulaVersion,
-    GovernanceDecisionLatencyDaysInput, GovernedLeadTimeInput, GrantFundingRateInput,
-    LossRateInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
+    AdoptionBarrierResolutionPctInput, BioBatchYieldInput, BuyerRetentionRateInput,
+    CapitalEfficiencyUsdPerOutputInput, CapitalLeverageRatioInput, ComputationRun,
+    CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput,
+    CulturalCapitalActivityCountInput, DemandCoveragePctInput, DemandSupplyGapTonnesInput,
+    DownsideRunwayMonthsInput, EmergencyResponseTimeDaysInput, FarmLaunchCostUsdInput,
+    FirstTimeThroughYieldInput, ForecastAccuracyPctInput, ForecastMaeInput, FormulaId, FormulaSpec,
+    FormulaVersion, GovernanceDecisionLatencyDaysInput, GovernedLeadTimeInput,
+    GrantFundingRateInput, LocalLanguageReportingCoverageInput, LossRateInput,
+    MarketPenetrationPctInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
     NeedsResolutionRateInput, NetworkSpeciesDiversityInput, ObjectiveCompletionPctInput,
     OpenSourceArtifactReuseCountInput, PracticePaybackMonthsInput, ProjectedRoiPctInput,
     RegenerativeCostSavingsPctInput, RevenuePerAcreUsdInput, ReworkRateInput,
-    SustainabilityRunwayMonthsInput, TrainingImprovementPctInput, COUNT_SCALE,
-    HECTARES_TO_ACRES_NUMERATOR, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR, MAE_SCALE, MONTHS_SCALE,
-    MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR, PLANNED_HECTARES_SCALE_FACTOR,
-    RATIO_SCALE, RATIO_SCALE_FACTOR, REGENERATIVE_COST_SAVINGS_MAX_SCALED,
-    REGENERATIVE_COST_SAVINGS_MIN_SCALED, REVENUE_PER_ACRE_NUMERATOR_FACTOR, ROI_PERCENT_SCALE,
-    ROI_PERCENT_SCALE_FACTOR, SECONDS_PER_DAY, TRAINING_IMPROVEMENT_MAX_SCALED,
+    SustainabilityRunwayMonthsInput, TrainingAccessHoursInput, TrainingImprovementPctInput,
+    COUNT_SCALE, HECTARES_TO_ACRES_NUMERATOR, HOURS_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
+    MAE_SCALE, MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR,
+    PLANNED_HECTARES_SCALE_FACTOR, RATIO_SCALE, RATIO_SCALE_FACTOR,
+    REGENERATIVE_COST_SAVINGS_MAX_SCALED, REGENERATIVE_COST_SAVINGS_MIN_SCALED,
+    REVENUE_PER_ACRE_NUMERATOR_FACTOR, ROI_PERCENT_SCALE, ROI_PERCENT_SCALE_FACTOR,
+    SECONDS_PER_DAY, TONNES_SCALE, TRAINING_IMPROVEMENT_MAX_SCALED,
     TRAINING_IMPROVEMENT_MIN_SCALED, USD_SCALE,
 };
 
@@ -362,6 +365,69 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: LEAD_TIME_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "demand_coverage_pct",
+        version: 1,
+        formula: FormulaId::DemandCoveragePct,
+        display_name: "Demand Coverage %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "market_penetration_pct",
+        version: 1,
+        formula: FormulaId::MarketPenetrationPct,
+        display_name: "Market Penetration %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "demand_supply_gap_tonnes",
+        version: 1,
+        formula: FormulaId::DemandSupplyGapTonnes,
+        display_name: "Demand-Supply Gap (tonnes)",
+        unit: MetricUnit::Tonnes,
+        scale: TONNES_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "buyer_retention_rate",
+        version: 1,
+        formula: FormulaId::BuyerRetentionRate,
+        display_name: "Buyer Retention Rate",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "local_language_reporting_coverage",
+        version: 1,
+        formula: FormulaId::LocalLanguageReportingCoverage,
+        display_name: "Local-Language Reporting Coverage",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "training_access_hours",
+        version: 1,
+        formula: FormulaId::TrainingAccessHours,
+        display_name: "Training Access Hours",
+        unit: MetricUnit::Hours,
+        scale: HOURS_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "cultural_capital_activity_count",
+        version: 1,
+        formula: FormulaId::CulturalCapitalActivityCount,
+        display_name: "Cultural Capital Activity Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -489,6 +555,23 @@ pub fn compute(
         }
         MetricInputPayload::EmergencyResponseTime(input) => {
             Some(compute_emergency_response_time_days(input)?)
+        }
+        MetricInputPayload::DemandCoverage(input) => Some(compute_demand_coverage_pct(input)?),
+        MetricInputPayload::MarketPenetration(input) => {
+            Some(compute_market_penetration_pct(input)?)
+        }
+        MetricInputPayload::DemandSupplyGap(input) => {
+            Some(compute_demand_supply_gap_tonnes(input)?)
+        }
+        MetricInputPayload::BuyerRetention(input) => Some(compute_buyer_retention_rate(input)?),
+        MetricInputPayload::LocalLanguageReporting(input) => {
+            Some(compute_local_language_reporting_coverage(input)?)
+        }
+        MetricInputPayload::TrainingAccessHours(input) => {
+            Some(compute_training_access_hours(input)?)
+        }
+        MetricInputPayload::CulturalCapitalActivity(input) => {
+            Some(compute_cultural_capital_activity_count(input)?)
         }
     };
 
@@ -904,6 +987,52 @@ fn compute_emergency_response_time_days(
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_demand_coverage_pct(input: &DemandCoveragePctInput) -> Result<i64, MetricError> {
+    compute_ratio_percent(
+        input.confirmed_demand_tonnes_scaled,
+        input.projected_production_tonnes_scaled,
+    )
+}
+
+fn compute_market_penetration_pct(input: &MarketPenetrationPctInput) -> Result<i64, MetricError> {
+    compute_ratio_percent(input.achieved_revenue_cents, input.som_value_cents)
+}
+
+fn compute_demand_supply_gap_tonnes(
+    input: &DemandSupplyGapTonnesInput,
+) -> Result<i64, MetricError> {
+    let total = i128::from(input.total_demand_tonnes_scaled);
+    let projected = i128::from(input.projected_production_tonnes_scaled);
+    let difference = total.checked_sub(projected).ok_or(MetricError::Overflow)?;
+    i64::try_from(difference).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_buyer_retention_rate(input: &BuyerRetentionRateInput) -> Result<i64, MetricError> {
+    compute_ratio_percent(
+        input.buyers_active_both_periods,
+        input.buyers_active_prior_period,
+    )
+}
+
+fn compute_local_language_reporting_coverage(
+    input: &LocalLanguageReportingCoverageInput,
+) -> Result<i64, MetricError> {
+    compute_ratio_percent(
+        input.local_language_summaries_delivered,
+        input.expected_operator_summaries,
+    )
+}
+
+fn compute_training_access_hours(input: &TrainingAccessHoursInput) -> Result<i64, MetricError> {
+    i64::try_from(input.total_training_hours_hundredths).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_cultural_capital_activity_count(
+    input: &CulturalCapitalActivityCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.published_cultural_context_record_count)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -951,7 +1080,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 38);
+        assert_eq!(FORMULA_SPECS.len(), 45);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -991,6 +1120,13 @@ mod tests {
         assert!(formula_spec("grant_funding_rate", 1).is_some());
         assert!(formula_spec("network_species_diversity", 1).is_some());
         assert!(formula_spec("emergency_response_time_days", 1).is_some());
+        assert!(formula_spec("demand_coverage_pct", 1).is_some());
+        assert!(formula_spec("market_penetration_pct", 1).is_some());
+        assert!(formula_spec("demand_supply_gap_tonnes", 1).is_some());
+        assert!(formula_spec("buyer_retention_rate", 1).is_some());
+        assert!(formula_spec("local_language_reporting_coverage", 1).is_some());
+        assert!(formula_spec("training_access_hours", 1).is_some());
+        assert!(formula_spec("cultural_capital_activity_count", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("capital_provider_utility_score", 1).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
@@ -2593,6 +2729,296 @@ fn capital_efficiency_and_clean_trio_metrics_match_confirmed_metadata() {
     ));
     assert!(matches!(
         compute("grant_funding_rate", 1, needs(1, 1), 0),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn demand_and_wellbeing_metrics_match_confirmed_metadata() {
+    assert_eq!(MetricUnit::Tonnes.as_str(), "tonnes");
+    assert_eq!(MetricUnit::Hours.as_str(), "hours");
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+
+    let coverage = |confirmed_demand_tonnes_scaled, projected_production_tonnes_scaled| {
+        make(MetricInputPayload::DemandCoverage(DemandCoveragePctInput {
+            confirmed_demand_tonnes_scaled,
+            projected_production_tonnes_scaled,
+        }))
+    };
+    let coverage_run = compute("demand_coverage_pct", 1, coverage(3_000, 4_000), 0).unwrap();
+    assert_eq!(coverage_run.value.value, Some(7_500));
+    assert_eq!(coverage_run.value.unit, MetricUnit::Percent);
+    assert_eq!(coverage_run.value.scale, 2);
+    assert_eq!(
+        compute("demand_coverage_pct", 1, coverage(1, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute("demand_coverage_pct", 1, coverage(3, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(938)
+    );
+    assert_eq!(
+        compute("demand_coverage_pct", 1, coverage(4_000, 4_000), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(10_000)
+    );
+    assert!(matches!(
+        compute("demand_coverage_pct", 1, coverage(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("demand_coverage_pct", 1, coverage(2, 1), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let penetration = |achieved_revenue_cents, som_value_cents| {
+        make(MetricInputPayload::MarketPenetration(
+            MarketPenetrationPctInput {
+                achieved_revenue_cents,
+                som_value_cents,
+            },
+        ))
+    };
+    let penetration_run =
+        compute("market_penetration_pct", 1, penetration(1_250, 5_000), 0).unwrap();
+    assert_eq!(penetration_run.value.value, Some(2_500));
+    assert_eq!(penetration_run.value.unit, MetricUnit::Percent);
+    assert_eq!(penetration_run.value.scale, 2);
+    assert_eq!(
+        compute("market_penetration_pct", 1, penetration(1, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute("market_penetration_pct", 1, penetration(3, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(938)
+    );
+    assert!(matches!(
+        compute("market_penetration_pct", 1, penetration(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("market_penetration_pct", 1, penetration(2, 1), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let gap = |total_demand_tonnes_scaled, projected_production_tonnes_scaled| {
+        make(MetricInputPayload::DemandSupplyGap(
+            DemandSupplyGapTonnesInput {
+                total_demand_tonnes_scaled,
+                projected_production_tonnes_scaled,
+            },
+        ))
+    };
+    let gap_run = compute("demand_supply_gap_tonnes", 1, gap(12_500, 10_000), 0).unwrap();
+    assert_eq!(gap_run.value.value, Some(2_500));
+    assert_eq!(gap_run.value.unit, MetricUnit::Tonnes);
+    assert_eq!(gap_run.value.scale, 4);
+    assert_eq!(
+        compute("demand_supply_gap_tonnes", 1, gap(7_500, 10_000), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(-2_500)
+    );
+    assert_eq!(
+        compute("demand_supply_gap_tonnes", 1, gap(10_000, 10_000), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute("demand_supply_gap_tonnes", 1, gap(i64::MAX as u64, 0), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(i64::MAX)
+    );
+    assert_eq!(
+        compute("demand_supply_gap_tonnes", 1, gap(0, i64::MAX as u64), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(-i64::MAX)
+    );
+    assert!(matches!(
+        compute("demand_supply_gap_tonnes", 1, gap(0, 1), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(-1)
+    ));
+    assert!(matches!(
+        compute("demand_supply_gap_tonnes", 1, gap(u64::MAX, u64::MAX), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    ));
+    assert!(matches!(
+        compute("demand_supply_gap_tonnes", 1, gap(u64::MAX, 0), 0),
+        Err(MetricError::Overflow)
+    ));
+    assert!(matches!(
+        compute(
+            "demand_supply_gap_tonnes",
+            1,
+            gap(0, (i64::MAX as u64) + 1),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(i64::MIN)
+    ));
+    assert!(matches!(
+        compute(
+            "demand_supply_gap_tonnes",
+            1,
+            gap(0, (i64::MAX as u64) + 2),
+            0
+        ),
+        Err(MetricError::Overflow)
+    ));
+    assert!(matches!(
+        compute("demand_supply_gap_tonnes", 1, gap(0, u64::MAX), 0),
+        Err(MetricError::Overflow)
+    ));
+
+    let retention = |buyers_active_both_periods, buyers_active_prior_period| {
+        make(MetricInputPayload::BuyerRetention(
+            BuyerRetentionRateInput {
+                buyers_active_both_periods,
+                buyers_active_prior_period,
+            },
+        ))
+    };
+    let retention_run = compute("buyer_retention_rate", 1, retention(3, 4), 0).unwrap();
+    assert_eq!(retention_run.value.value, Some(7_500));
+    assert_eq!(retention_run.value.unit, MetricUnit::Percent);
+    assert_eq!(retention_run.value.scale, 2);
+    assert_eq!(
+        compute("buyer_retention_rate", 1, retention(1, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute("buyer_retention_rate", 1, retention(3, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(938)
+    );
+    assert!(matches!(
+        compute("buyer_retention_rate", 1, retention(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("buyer_retention_rate", 1, retention(2, 1), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let language = |local_language_summaries_delivered, expected_operator_summaries| {
+        make(MetricInputPayload::LocalLanguageReporting(
+            LocalLanguageReportingCoverageInput {
+                local_language_summaries_delivered,
+                expected_operator_summaries,
+            },
+        ))
+    };
+    let language_run = compute("local_language_reporting_coverage", 1, language(2, 5), 0).unwrap();
+    assert_eq!(language_run.value.value, Some(4_000));
+    assert_eq!(language_run.value.unit, MetricUnit::Percent);
+    assert_eq!(language_run.value.scale, 2);
+    assert_eq!(
+        compute("local_language_reporting_coverage", 1, language(1, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute("local_language_reporting_coverage", 1, language(3, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(938)
+    );
+    assert!(matches!(
+        compute("local_language_reporting_coverage", 1, language(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("local_language_reporting_coverage", 1, language(2, 1), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let training = |total_training_hours_hundredths| {
+        make(MetricInputPayload::TrainingAccessHours(
+            TrainingAccessHoursInput {
+                total_training_hours_hundredths,
+            },
+        ))
+    };
+    let training_run = compute("training_access_hours", 1, training(12_345), 0).unwrap();
+    assert_eq!(training_run.value.value, Some(12_345));
+    assert_eq!(training_run.value.unit, MetricUnit::Hours);
+    assert_eq!(training_run.value.scale, 2);
+    assert_eq!(
+        compute("training_access_hours", 1, training(0), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert!(matches!(
+        compute("training_access_hours", 1, training(u64::MAX), 0),
+        Err(MetricError::Overflow)
+    ));
+
+    let cultural = |published_cultural_context_record_count| {
+        make(MetricInputPayload::CulturalCapitalActivity(
+            CulturalCapitalActivityCountInput {
+                published_cultural_context_record_count,
+            },
+        ))
+    };
+    let cultural_run = compute("cultural_capital_activity_count", 1, cultural(17), 0).unwrap();
+    assert_eq!(cultural_run.value.value, Some(17));
+    assert_eq!(cultural_run.value.unit, MetricUnit::Count);
+    assert_eq!(cultural_run.value.scale, 0);
+    assert_eq!(
+        compute("cultural_capital_activity_count", 1, cultural(0), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert!(matches!(
+        compute("cultural_capital_activity_count", 1, cultural(u64::MAX), 0),
+        Err(MetricError::Overflow)
+    ));
+    assert!(matches!(
+        compute("demand_coverage_pct", 1, penetration(1, 1), 0),
         Err(MetricError::FormulaMismatch { .. })
     ));
 }

@@ -496,6 +496,10 @@ export interface BudgetInput {
   'period_end_ns' : bigint,
   'reason' : string,
 }
+export interface BuyerRetentionRateInput {
+  'buyers_active_both_periods' : bigint,
+  'buyers_active_prior_period' : bigint,
+}
 export interface CapitalEfficiencyUsdPerOutputInput {
   'capital_deployed_cents' : bigint,
   'gross_output_value_cents' : bigint,
@@ -604,6 +608,9 @@ export interface CostPerPlannedFarmUsdInput {
   'planned_farm_count' : bigint,
   'total_launch_cost_cents' : bigint,
 }
+export interface CulturalCapitalActivityCountInput {
+  'published_cultural_context_record_count' : bigint,
+}
 export interface Custody {
   'to' : Principal,
   'evidence_refs' : Array<string>,
@@ -620,6 +627,14 @@ export interface Custody {
 }
 export type DelegationStatus = { 'Active' : null } |
   { 'Revoked' : null };
+export interface DemandCoveragePctInput {
+  'confirmed_demand_tonnes_scaled' : bigint,
+  'projected_production_tonnes_scaled' : bigint,
+}
+export interface DemandSupplyGapTonnesInput {
+  'projected_production_tonnes_scaled' : bigint,
+  'total_demand_tonnes_scaled' : bigint,
+}
 export interface DownsideRunwayMonthsInput {
   'downside_runway_months_scaled' : bigint,
 }
@@ -763,7 +778,8 @@ export interface ForecastMaeInput {
   'sample_count' : bigint,
   'absolute_error_total_scaled' : bigint,
 }
-export type FormulaId = { 'EmergencyResponseTimeDays' : null } |
+export type FormulaId = { 'TrainingAccessHours' : null } |
+  { 'EmergencyResponseTimeDays' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
   { 'ForecastAccuracyPct' : null } |
   { 'ReinvestmentRatePct' : null } |
@@ -772,14 +788,17 @@ export type FormulaId = { 'EmergencyResponseTimeDays' : null } |
   { 'PracticePaybackMonths' : null } |
   { 'FarmLaunchCostUsd' : null } |
   { 'ProjectedRoiPct' : null } |
+  { 'BuyerRetentionRate' : null } |
   { 'BioInputProvenanceRatePct' : null } |
   { 'DownsideRunwayMonths' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'CapitalLeverageRatio' : null } |
   { 'ObjectiveCompletionPct' : null } |
+  { 'LocalLanguageReportingCoverage' : null } |
   { 'ForecastMae' : null } |
   { 'GrantDependencyPct' : null } |
+  { 'CulturalCapitalActivityCount' : null } |
   { 'SustainabilityRunwayMonths' : null } |
   { 'ReworkRatePct' : null } |
   { 'BioRecipeReuseCount' : null } |
@@ -790,6 +809,7 @@ export type FormulaId = { 'EmergencyResponseTimeDays' : null } |
   { 'RevenuePerAcreUsd' : null } |
   { 'CostPerBeneficiaryUsd' : null } |
   { 'CostPerHectareRestoredUsd' : null } |
+  { 'DemandSupplyGapTonnes' : null } |
   { 'GrantFundingRate' : null } |
   { 'GovernanceDecisionLatencyDays' : null } |
   { 'TrainingImprovementPct' : null } |
@@ -800,7 +820,9 @@ export type FormulaId = { 'EmergencyResponseTimeDays' : null } |
   { 'SoilCarbonDelta' : null } |
   { 'NeedsResolutionRate' : null } |
   { 'NetworkSpeciesDiversity' : null } |
-  { 'BioBatchYieldPct' : null };
+  { 'MarketPenetrationPct' : null } |
+  { 'BioBatchYieldPct' : null } |
+  { 'DemandCoveragePct' : null };
 export interface GeoContainment {
   'x' : bigint,
   'y' : bigint,
@@ -1167,6 +1189,10 @@ export interface LivingWageBenchmarkPage {
 }
 export type LivingWageBenchmarkStatus = { 'Superseded' : null } |
   { 'Active' : null };
+export interface LocalLanguageReportingCoverageInput {
+  'local_language_summaries_delivered' : bigint,
+  'expected_operator_summaries' : bigint,
+}
 /**
  * Point-only. ADR-ICP-010 is Deferred: there is deliberately no boundary, polygon or
  * geometry field here, because none has been measured against the reviewed PostGIS
@@ -1214,6 +1240,10 @@ export interface LocationPage {
 export interface LossRateInput {
   'gross_harvest' : bigint,
   'net_harvest' : bigint,
+}
+export interface MarketPenetrationPctInput {
+  'achieved_revenue_cents' : bigint,
+  'som_value_cents' : bigint,
 }
 export interface Membership {
   'role' : MembershipRole,
@@ -1306,6 +1336,7 @@ export type MetricInputPayload = {
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput
   } |
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
+  { 'TrainingAccessHours' : TrainingAccessHoursInput } |
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
   { 'PracticePayback' : PracticePaybackMonthsInput } |
@@ -1324,20 +1355,26 @@ export type MetricInputPayload = {
   { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
   { 'FarmLaunchCost' : FarmLaunchCostUsdInput } |
   { 'TrainingImprovement' : TrainingImprovementPctInput } |
+  { 'DemandSupplyGap' : DemandSupplyGapTonnesInput } |
   { 'ForecastMae' : ForecastMaeInput } |
   { 'CapitalLeverage' : CapitalLeverageRatioInput } |
+  { 'CulturalCapitalActivity' : CulturalCapitalActivityCountInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
+  { 'BuyerRetention' : BuyerRetentionRateInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'NeedsResolution' : NeedsResolutionRateInput } |
   { 'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput } |
   { 'GovernanceDecisionLatency' : GovernanceDecisionLatencyDaysInput } |
+  { 'DemandCoverage' : DemandCoveragePctInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'CostPerHectareRestored' : CostPerHectareRestoredUsdInput } |
   { 'GrantFunding' : GrantFundingRateInput } |
+  { 'MarketPenetration' : MarketPenetrationPctInput } |
   { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
+  { 'LocalLanguageReporting' : LocalLanguageReportingCoverageInput } |
   { 'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput } |
   { 'ObjectiveCompletion' : ObjectiveCompletionPctInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
@@ -1351,6 +1388,8 @@ export type MetricUnit = { 'Usd' : null } |
   { 'Percent' : null } |
   { 'Ratio' : null } |
   { 'TonnesPerHectare' : null } |
+  { 'Hours' : null } |
+  { 'Tonnes' : null } |
   { 'Count' : null } |
   { 'UsdPerBeneficiary' : null } |
   { 'Months' : null };
@@ -2225,6 +2264,9 @@ export type TraceabilityEventType = { 'Quality' : null } |
   { 'BatchStatus' : null } |
   { 'Provenance' : null } |
   { 'Certificate' : null };
+export interface TrainingAccessHoursInput {
+  'total_training_hours_hundredths' : bigint,
+}
 export interface TrainingImprovementPctInput {
   'pre_score_total_hundredths' : bigint,
   'post_score_total_hundredths' : bigint,
