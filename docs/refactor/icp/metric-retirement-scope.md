@@ -41,11 +41,15 @@ on 19 December 2026 for seven numeric keys in
 (five count pass-through keys and two percentage keys;
 `community_veto_enabled` deferred pending value-model/unit and
 per-policy-vs-aggregate decisions); all seven formulas are implemented and the
-deferred key remains pending metadata. Documentation-only candidate
+deferred key remains pending metadata. Next batch-four metric family selection
+and metadata were confirmed on 19 December 2026 for six numeric keys in
+[commons liberation family proposal](metric-commons-liberation-family-proposal.md)
+(`pseudonymous_participation_enabled` and
+`landlord_dependency_risk_level` deferred pending value-model/unit decisions);
+implementation is pending a separate focused PR. Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [EBF rubric family proposal](metric-ebf-rubric-family-proposal.md),
-[commons liberation family proposal](metric-commons-liberation-family-proposal.md),
 [GNH family proposal](metric-gnh-family-proposal.md),
 [regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md),
 [ecological modeling family proposal](metric-ecological-modeling-family-proposal.md),
@@ -128,7 +132,7 @@ or acceptance.
   - `participatory_signal_experiment_count` — v1, count, scale 0
   - `commons_redistribution_pct` — v1, percent, scale 2
   - `operator_or_community_allocation_pct` — v1, percent, scale 2
-- **89** seeded keys remain `not_ported` in the manifest.
+- **89** seeded keys remain `not_ported` in the manifest (six batch-four keys selected with metadata confirmed pending implementation; 83 remain needing metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
