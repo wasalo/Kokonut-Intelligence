@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#340)
+## 1. Exact-commit evidence ledger (#249–#347)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -105,6 +105,13 @@ substituted for reviewed-head evidence.
 | #338 | Ledger refresh through #337 | `82b896a6aeb97e9aff8eadcdeb7d4cb8c7ff7c4c` | `22bddd2bc78f808571726252d6f9605d708cab4c` | `50520706786` | `50520706800` | `50520706791` |
 | #339 | Economic and social enhancement metric scope (OD-03) | `900297e694f85e7c3bc7566469dd69808006e2e5` | `eddbefecf112e946b15978cb6618340da7e42da5` | `50529451728` | `50529451806` | `50529451496` |
 | #340 | Economic and social enhancement metric family (OD-03) | `734e23568a1a2796500e2a736356524653e57850` | `e4ca970f5f82e0660d672af3bb845e9e191ab079` | `50534954260` | `50534954376` | `50534954251` |
+| #341 | Ledger refresh through #340 | `2babd9860d293c49cba0c21b1fe5ea48e2ab3bbd` | `f080f4ac4aa4c243c77a4ff14fcd89f1cd364e17` | `50538108972` | `50538108936` | `50538108946` |
+| #342 | EBF metric coverage reconciliation (OD-03) | `432642b40403668ad285a7022e917c6d31d4d249` | `f041858bddbc9f3ab01c0d3b4b35c3d4e2e363e8` | `50546857779` | `50546857719` | `50546857939` |
+| #343 | Clean-trio and EBF metric proposals (OD-03) | `358dc3286c2c9e8aa3439d911ad4def893df527a` | `6f8c478bf40c588b8dc9cbba94e622e8ffc23951` | `50547932076` | `50547932036` | `50547932023` |
+| #344 | Five non-metric domain scope proposals | `c3524fa508e748feda4680567dbf28cb1a90df5e` | `a654b9623b3d9aed05669b5acf151797c83cdd40` | `50548384139` | `50548384138` | `50548384155` |
+| #345 | Farm activity details and draft-edit UI | `b373fbbb1eeb069967a6d2f93d02b36ae17b5914` | `b0d7f481c8625d91e77956c8ae709b3b9fb1aca9` | `50547942971` | `50547943015` | `50547943114` |
+| #346 | Batch-one metric scope and owner decisions (OD-03) | `b85fa20df8d0a84c40dff6c2f3813bde981ea64a` | `5c48526cdb6768579e0efd198165fbb4b9d45246` | `50549996625` | `50549996534` | `50549996721` |
+| #347 | Batch-one metric families (OD-03) | `99545ea0a9d9c4b57fe1822bbb4fce0c27c9bbb6` | `83bb068909aa717f0e56092743ab1ada440e67b0` | `50554066685` | `50554066537` | `50554066541` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -178,7 +185,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #278 | Browser acceptance runbook | Owner-run signed-in Orca route/role/evidence checklist and deferral process; gate remains open |
 | #279 | Production readiness evidence | Owner-run backup/restore/canary/rollback templates and security/crypto/domain/operations review packets; all fields pending |
 
-### Owner-decision implementation tranche (#281–#340)
+### Owner-decision implementation tranche (#281–#347)
 
 | PR | Concern | Outcome / remaining dependency |
 |---:|---|---|
@@ -240,6 +247,13 @@ Remaining owner inputs and decisions are consolidated in the
 | #338 | Ledger refresh through #337 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #334–#337; no evidence repointed |
 | #339 | Economic and social enhancement metric scope | OD-03 owner-selected two formulas with metadata confirmed (percent scale 2 half-even signed `-100..500` training improvement; new `usd_per_acre` unit scale 2 half-even with exact legacy `2.47105` hectares-to-acres conversion; fixed-point inputs with zero/range/overflow rejection; formula-only aggregates; existing metric gates unchanged); docs-only |
 | #340 | Economic and social enhancement metric family | OD-03 two owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::UsdPerAcre`, canonical JSON/digests, Candid/meta/TS bindings, 95-case differential fixture, economic-and-social PocketIC test; 28 implemented manifest keys (28 A / 85 B / 15 C1 / 9 C2), 109 not_ported; 218 core methods unchanged; manifest-equivalent wasm 3719.0 KiB (377.0 KiB headroom); no domain retired or legacy deleted |
+| #341 | Ledger refresh through #340 | Exact reviewed heads, squash merges and CI/Security/ICP run IDs recorded for #338–#340; no evidence repointed |
+| #342 | EBF metric coverage reconciliation | Owner-approved baseline correction added four previously omitted `032_ebf_rubric.sql` keys (`ebf_carbon_sequestration_score`, `ebf_equity_community_score`, `ebf_implementation_quality_score`, `ebf_overall_score`); manifest 141 unique keys / 158 rows, classification 28 A / 89 B / 15 C1 / 9 C2, 113 not_ported; docs-only; no formula or metadata invented |
+| #343 | Clean-trio and EBF metric proposals | OD-03 documentation-only proposals for configurable containers (2), grant network (2), emergency response (1) and EBF rubric family with manifest drift audit; source facts and owner questions only |
+| #344 | Five non-metric domain scope proposals | Documentation-only incremental scope proposals for inventory + harvest, governance core, strategy + Delphi, analytics + reporting and supervised agents; no owner selection, port or deletion |
+| #345 | Farm activity details and draft-edit UI | Frontend exposes confirmed OD-06 `FarmActivityDetails` fields and draft-only edit flow with bounded validation, reason and idempotency snapshot; frontend-only, no core/Candid change |
+| #346 | Batch-one metric scope and owner decisions | OD-03 owner-selected ten keys (capital-efficiency arithmetic 5 with utility score deferred, configurable containers 2, grant network 2, emergency response 1) with confirmed metadata; OD-02 explicit batch deferral and OD-04 minimal batch posture recorded; docs-only |
+| #347 | Batch-one metric families | OD-03 ten owner-confirmed formulas in `kokonut-metric`, new `MetricUnit::Ratio`, canonical JSON/digests, Candid/meta/TS bindings, 125-case differential fixture, batch-one PocketIC test; 38 implemented manifest keys (38 A / 79 B / 15 C1 / 9 C2), 103 not_ported on 141-key baseline; 218 core methods unchanged; manifest-equivalent wasm 3776.5 KiB (319.5 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
