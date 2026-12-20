@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 58,
+    "implemented_icp_formulas": 66,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -2083,11 +2083,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "ebf_biodiversity_score",
@@ -2126,11 +2126,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "ebf_carbon_sequestration_score",
@@ -2169,11 +2169,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "ebf_equity_community_score",
@@ -2213,11 +2213,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "ebf_implementation_quality_score",
@@ -2257,11 +2257,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "ebf_overall_score",
@@ -2299,11 +2299,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "overall_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "ebf_soil_health_score",
@@ -2342,11 +2342,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "ebf_water_management_score",
@@ -2385,11 +2385,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "ecological_interaction_count",
@@ -6816,6 +6816,78 @@
       "unit": "count",
       "scale": 0,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/038_commons_liberation_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ebf_air_quality_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ebf_water_management_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ebf_soil_health_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ebf_biodiversity_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ebf_carbon_sequestration_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ebf_equity_community_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ebf_implementation_quality_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ebf_overall_score",
+      "formula_version": 1,
+      "formula": "overall_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/032_ebf_rubric.sql",
       "status": "implemented"
     }
   ],

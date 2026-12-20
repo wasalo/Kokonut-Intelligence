@@ -51,8 +51,8 @@ Next batch-five metric family selection and metadata were confirmed on
 19 December 2026 for eight EBF rubric scorecard keys in
 [EBF rubric family proposal](metric-ebf-rubric-family-proposal.md) (new
 `score_0_10` unit, scale 1; stored-score pass-through; no recomputation or
-rubric-band lookup); implementation is pending a separate focused PR.
-Documentation-only candidate
+rubric-band lookup); all eight formulas are implemented. Documentation-only
+candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [GNH family proposal](metric-gnh-family-proposal.md),
@@ -84,7 +84,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **58** ICP-implemented formulas:
+- **66** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -143,7 +143,15 @@ or acceptance.
   - `extractive_capital_risk_count` — v1, count, scale 0
   - `governance_representation_coverage_pct` — v1, percent, scale 2
   - `land_stewardship_commitment_count` — v1, count, scale 0
-- **83** seeded keys remain `not_ported` in the manifest (eight batch-five EBF keys selected with metadata confirmed pending implementation; 75 remain needing metadata confirmation or disposition).
+  - `ebf_air_quality_score` — v1, score_0_10, scale 1
+  - `ebf_water_management_score` — v1, score_0_10, scale 1
+  - `ebf_soil_health_score` — v1, score_0_10, scale 1
+  - `ebf_biodiversity_score` — v1, score_0_10, scale 1
+  - `ebf_carbon_sequestration_score` — v1, score_0_10, scale 1
+  - `ebf_equity_community_score` — v1, score_0_10, scale 1
+  - `ebf_implementation_quality_score` — v1, score_0_10, scale 1
+  - `ebf_overall_score` — v1, score_0_10, scale 1
+- **75** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -250,14 +258,14 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `direct_crop_cost` | Direct Crop Cost | currency | daily | not_ported | services/metrics/calculators/direct_crop_cost.py | in scope |
 | `discount_rate_pct` | Discount Rate | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `downside_runway_months` | Downside Runway Months | months | quarterly | implemented | UNKNOWN | in scope |
-| `ebf_air_quality_score` | EBF Air Quality Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
-| `ebf_biodiversity_score` | EBF Biodiversity Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
-| `ebf_carbon_sequestration_score` | EBF Carbon Sequestration Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
-| `ebf_equity_community_score` | EBF Equity & Community Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
-| `ebf_implementation_quality_score` | EBF Implementation Quality Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
-| `ebf_overall_score` | EBF Overall Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
-| `ebf_soil_health_score` | EBF Soil Health Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
-| `ebf_water_management_score` | EBF Water Management Score | score_0_10 | annually | not_ported | UNKNOWN | in scope |
+| `ebf_air_quality_score` | EBF Air Quality Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
+| `ebf_biodiversity_score` | EBF Biodiversity Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
+| `ebf_carbon_sequestration_score` | EBF Carbon Sequestration Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
+| `ebf_equity_community_score` | EBF Equity & Community Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
+| `ebf_implementation_quality_score` | EBF Implementation Quality Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
+| `ebf_overall_score` | EBF Overall Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
+| `ebf_soil_health_score` | EBF Soil Health Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
+| `ebf_water_management_score` | EBF Water Management Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
 | `ecological_interaction_count` | Ecological Interaction Count | count | quarterly | not_ported | UNKNOWN | in scope |
 | `emergency_response_time_days` | Emergency Response Time | days | quarterly | implemented | UNKNOWN | in scope |
 | `energy_flow_efficiency_pct` | Energy Flow Efficiency % | percentage | quarterly | not_ported | UNKNOWN | in scope |

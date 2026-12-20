@@ -24,8 +24,8 @@ use crate::model::{
     PLANNED_HECTARES_SCALE_FACTOR, RATIO_SCALE, RATIO_SCALE_FACTOR,
     REGENERATIVE_COST_SAVINGS_MAX_SCALED, REGENERATIVE_COST_SAVINGS_MIN_SCALED,
     REVENUE_PER_ACRE_NUMERATOR_FACTOR, ROI_PERCENT_SCALE, ROI_PERCENT_SCALE_FACTOR,
-    SECONDS_PER_DAY, TONNES_SCALE, TRAINING_IMPROVEMENT_MAX_SCALED,
-    TRAINING_IMPROVEMENT_MIN_SCALED, USD_SCALE,
+    SCORE_0_TO_10_MAX_TENTHS, SCORE_0_TO_10_SCALE, SECONDS_PER_DAY, TONNES_SCALE,
+    TRAINING_IMPROVEMENT_MAX_SCALED, TRAINING_IMPROVEMENT_MIN_SCALED, USD_SCALE,
 };
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
@@ -551,6 +551,78 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: COUNT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "ebf_air_quality_score",
+        version: 1,
+        formula: FormulaId::EbfAirQualityScore,
+        display_name: "EBF Air Quality Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "ebf_water_management_score",
+        version: 1,
+        formula: FormulaId::EbfWaterManagementScore,
+        display_name: "EBF Water Management Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "ebf_soil_health_score",
+        version: 1,
+        formula: FormulaId::EbfSoilHealthScore,
+        display_name: "EBF Soil Health Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "ebf_biodiversity_score",
+        version: 1,
+        formula: FormulaId::EbfBiodiversityScore,
+        display_name: "EBF Biodiversity Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "ebf_carbon_sequestration_score",
+        version: 1,
+        formula: FormulaId::EbfCarbonSequestrationScore,
+        display_name: "EBF Carbon Sequestration Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "ebf_equity_community_score",
+        version: 1,
+        formula: FormulaId::EbfEquityCommunityScore,
+        display_name: "EBF Equity & Community Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "ebf_implementation_quality_score",
+        version: 1,
+        formula: FormulaId::EbfImplementationQualityScore,
+        display_name: "EBF Implementation Quality Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "ebf_overall_score",
+        version: 1,
+        formula: FormulaId::EbfOverallScore,
+        display_name: "EBF Overall Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -735,6 +807,38 @@ pub fn compute(
         MetricInputPayload::LandStewardshipCommitmentCount(input) => {
             Some(compute_land_stewardship_commitment_count(input)?)
         }
+        MetricInputPayload::EbfAirQuality(input) => Some(compute_ebf_score(
+            input.normalized_score_tenths,
+            "ebf air quality score",
+        )?),
+        MetricInputPayload::EbfWaterManagement(input) => Some(compute_ebf_score(
+            input.normalized_score_tenths,
+            "ebf water management score",
+        )?),
+        MetricInputPayload::EbfSoilHealth(input) => Some(compute_ebf_score(
+            input.normalized_score_tenths,
+            "ebf soil health score",
+        )?),
+        MetricInputPayload::EbfBiodiversity(input) => Some(compute_ebf_score(
+            input.normalized_score_tenths,
+            "ebf biodiversity score",
+        )?),
+        MetricInputPayload::EbfCarbonSequestration(input) => Some(compute_ebf_score(
+            input.normalized_score_tenths,
+            "ebf carbon sequestration score",
+        )?),
+        MetricInputPayload::EbfEquityCommunity(input) => Some(compute_ebf_score(
+            input.normalized_score_tenths,
+            "ebf equity community score",
+        )?),
+        MetricInputPayload::EbfImplementationQuality(input) => Some(compute_ebf_score(
+            input.normalized_score_tenths,
+            "ebf implementation quality score",
+        )?),
+        MetricInputPayload::EbfOverall(input) => Some(compute_ebf_score(
+            input.overall_score_tenths,
+            "ebf overall score",
+        )?),
     };
 
     let metric_value = MetricValue {
@@ -1313,6 +1417,15 @@ fn compute_land_stewardship_commitment_count(
     compute_nonnegative_count(input.published_land_stewardship_commitment_count)
 }
 
+fn compute_ebf_score(value: u64, label: &str) -> Result<i64, MetricError> {
+    if value > SCORE_0_TO_10_MAX_TENTHS {
+        return Err(MetricError::InvalidInput(format!(
+            "{label} must be between 0 and 10"
+        )));
+    }
+    i64::try_from(value).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -1360,7 +1473,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 58);
+        assert_eq!(FORMULA_SPECS.len(), 66);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -1420,6 +1533,14 @@ mod tests {
         assert!(formula_spec("extractive_capital_risk_count", 1).is_some());
         assert!(formula_spec("governance_representation_coverage_pct", 1).is_some());
         assert!(formula_spec("land_stewardship_commitment_count", 1).is_some());
+        assert!(formula_spec("ebf_air_quality_score", 1).is_some());
+        assert!(formula_spec("ebf_water_management_score", 1).is_some());
+        assert!(formula_spec("ebf_soil_health_score", 1).is_some());
+        assert!(formula_spec("ebf_biodiversity_score", 1).is_some());
+        assert!(formula_spec("ebf_carbon_sequestration_score", 1).is_some());
+        assert!(formula_spec("ebf_equity_community_score", 1).is_some());
+        assert!(formula_spec("ebf_implementation_quality_score", 1).is_some());
+        assert!(formula_spec("ebf_overall_score", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("capital_provider_utility_score", 1).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
@@ -3749,6 +3870,180 @@ fn commons_liberation_metrics_match_confirmed_metadata() {
     ));
     assert!(matches!(
         compute("operator_time_reclaimed_hours", 1, aligned(1, 1), 0),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn ebf_rubric_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        EbfAirQualityScoreInput, EbfBiodiversityScoreInput, EbfCarbonSequestrationScoreInput,
+        EbfEquityCommunityScoreInput, EbfImplementationQualityScoreInput, EbfOverallScoreInput,
+        EbfSoilHealthScoreInput, EbfWaterManagementScoreInput,
+    };
+    assert_eq!(MetricUnit::Score0To10.as_str(), "score_0_10");
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let pillar_specs = [
+        (
+            "ebf_air_quality_score",
+            FormulaId::EbfAirQualityScore,
+            "ebf air quality score",
+            85,
+        ),
+        (
+            "ebf_water_management_score",
+            FormulaId::EbfWaterManagementScore,
+            "ebf water management score",
+            72,
+        ),
+        (
+            "ebf_soil_health_score",
+            FormulaId::EbfSoilHealthScore,
+            "ebf soil health score",
+            68,
+        ),
+        (
+            "ebf_biodiversity_score",
+            FormulaId::EbfBiodiversityScore,
+            "ebf biodiversity score",
+            91,
+        ),
+        (
+            "ebf_carbon_sequestration_score",
+            FormulaId::EbfCarbonSequestrationScore,
+            "ebf carbon sequestration score",
+            44,
+        ),
+        (
+            "ebf_equity_community_score",
+            FormulaId::EbfEquityCommunityScore,
+            "ebf equity community score",
+            80,
+        ),
+        (
+            "ebf_implementation_quality_score",
+            FormulaId::EbfImplementationQualityScore,
+            "ebf implementation quality score",
+            77,
+        ),
+    ];
+    for (metric_key, formula, _label, value) in pillar_specs {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, MetricUnit::Score0To10);
+        assert_eq!(spec.scale, 1);
+        let payload = match metric_key {
+            "ebf_air_quality_score" => {
+                make(MetricInputPayload::EbfAirQuality(EbfAirQualityScoreInput {
+                    normalized_score_tenths: value,
+                }))
+            }
+            "ebf_water_management_score" => make(MetricInputPayload::EbfWaterManagement(
+                EbfWaterManagementScoreInput {
+                    normalized_score_tenths: value,
+                },
+            )),
+            "ebf_soil_health_score" => {
+                make(MetricInputPayload::EbfSoilHealth(EbfSoilHealthScoreInput {
+                    normalized_score_tenths: value,
+                }))
+            }
+            "ebf_biodiversity_score" => make(MetricInputPayload::EbfBiodiversity(
+                EbfBiodiversityScoreInput {
+                    normalized_score_tenths: value,
+                },
+            )),
+            "ebf_carbon_sequestration_score" => make(MetricInputPayload::EbfCarbonSequestration(
+                EbfCarbonSequestrationScoreInput {
+                    normalized_score_tenths: value,
+                },
+            )),
+            "ebf_equity_community_score" => make(MetricInputPayload::EbfEquityCommunity(
+                EbfEquityCommunityScoreInput {
+                    normalized_score_tenths: value,
+                },
+            )),
+            _ => make(MetricInputPayload::EbfImplementationQuality(
+                EbfImplementationQualityScoreInput {
+                    normalized_score_tenths: value,
+                },
+            )),
+        };
+        let run = compute(metric_key, 1, payload, 0).unwrap();
+        assert_eq!(run.value.value, Some(value as i64));
+        assert_eq!(run.value.unit, MetricUnit::Score0To10);
+        assert_eq!(run.value.scale, 1);
+    }
+    let air_zero = compute(
+        "ebf_air_quality_score",
+        1,
+        make(MetricInputPayload::EbfAirQuality(EbfAirQualityScoreInput {
+            normalized_score_tenths: 0,
+        })),
+        0,
+    )
+    .unwrap();
+    assert_eq!(air_zero.value.value, Some(0));
+    let air_max = compute(
+        "ebf_air_quality_score",
+        1,
+        make(MetricInputPayload::EbfAirQuality(EbfAirQualityScoreInput {
+            normalized_score_tenths: 100,
+        })),
+        0,
+    )
+    .unwrap();
+    assert_eq!(air_max.value.value, Some(100));
+    assert_eq!(
+        compute(
+            "ebf_air_quality_score",
+            1,
+            make(MetricInputPayload::EbfAirQuality(EbfAirQualityScoreInput {
+                normalized_score_tenths: 101,
+            })),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "ebf air quality score must be between 0 and 10".to_owned()
+        ))
+    );
+    let overall_run = compute(
+        "ebf_overall_score",
+        1,
+        make(MetricInputPayload::EbfOverall(EbfOverallScoreInput {
+            overall_score_tenths: 74,
+        })),
+        0,
+    )
+    .unwrap();
+    assert_eq!(overall_run.value.value, Some(74));
+    assert_eq!(overall_run.value.unit, MetricUnit::Score0To10);
+    assert_eq!(overall_run.value.scale, 1);
+    assert_eq!(
+        compute(
+            "ebf_overall_score",
+            1,
+            make(MetricInputPayload::EbfOverall(EbfOverallScoreInput {
+                overall_score_tenths: 101,
+            })),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "ebf overall score must be between 0 and 10".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "ebf_overall_score",
+            1,
+            make(MetricInputPayload::EbfAirQuality(EbfAirQualityScoreInput {
+                normalized_score_tenths: 50,
+            })),
+            0,
+        ),
         Err(MetricError::FormulaMismatch { .. })
     ));
 }

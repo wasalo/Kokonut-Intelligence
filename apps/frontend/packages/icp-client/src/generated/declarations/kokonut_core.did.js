@@ -405,6 +405,9 @@ export const idlFactory = ({ IDL }) => {
     'Err' : CoreError,
   });
   const SourceRecordRef = IDL.Record({ 'id' : IDL.Text, 'kind' : IDL.Text });
+  const EbfBiodiversityScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
+  });
   const PublicGoodsAllocationPctInput = IDL.Record({
     'eligible_revenue' : IDL.Nat64,
     'public_goods_allocation' : IDL.Nat64,
@@ -434,6 +437,9 @@ export const idlFactory = ({ IDL }) => {
   const RedistributionMechanismCountInput = IDL.Record({
     'published_redistribution_mechanism_count' : IDL.Nat64,
   });
+  const EbfCarbonSequestrationScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
+  });
   const ExtractiveCapitalRiskCountInput = IDL.Record({
     'published_extractive_capital_risk_count' : IDL.Nat64,
   });
@@ -444,6 +450,9 @@ export const idlFactory = ({ IDL }) => {
   const MutualAidSupportCountInput = IDL.Record({
     'public_mutual_aid_commitment_count' : IDL.Nat64,
   });
+  const EbfAirQualityScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
+  });
   const PracticePaybackMonthsInput = IDL.Record({
     'monthly_savings_or_incremental_value_cents' : IDL.Nat64,
     'implementation_cost_cents' : IDL.Nat64,
@@ -452,6 +461,9 @@ export const idlFactory = ({ IDL }) => {
     'total_barrier_count' : IDL.Nat64,
     'mitigating_barrier_count' : IDL.Nat64,
     'resolved_barrier_count' : IDL.Nat64,
+  });
+  const EbfImplementationQualityScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
   });
   const ParticipatorySignalExperimentCountInput = IDL.Record({
     'published_participatory_signal_experiment_count' : IDL.Nat64,
@@ -478,6 +490,9 @@ export const idlFactory = ({ IDL }) => {
   const RegenerativeCostSavingsPctInput = IDL.Record({
     'observed_cost_cents' : IDL.Nat64,
     'baseline_cost_cents' : IDL.Nat64,
+  });
+  const EbfSoilHealthScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
   });
   const CostPerBeneficiaryUsdInput = IDL.Record({
     'total_launch_cost_cents' : IDL.Nat64,
@@ -524,6 +539,9 @@ export const idlFactory = ({ IDL }) => {
     'sample_count' : IDL.Nat64,
     'absolute_error_total_scaled' : IDL.Nat64,
   });
+  const EbfWaterManagementScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
+  });
   const CapitalLeverageRatioInput = IDL.Record({
     'capital_deployed_cents' : IDL.Nat64,
     'public_goods_value_cents' : IDL.Nat64,
@@ -545,6 +563,9 @@ export const idlFactory = ({ IDL }) => {
   });
   const BioRecipeReuseCountInput = IDL.Record({
     'recipe_batch_count' : IDL.Nat64,
+  });
+  const EbfEquityCommunityScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
   });
   const BuyerRetentionRateInput = IDL.Record({
     'buyers_active_both_periods' : IDL.Nat64,
@@ -597,6 +618,9 @@ export const idlFactory = ({ IDL }) => {
     'total_area_hectares_scaled' : IDL.Nat64,
     'total_revenue_cents' : IDL.Nat64,
   });
+  const EbfOverallScoreInput = IDL.Record({
+    'overall_score_tenths' : IDL.Nat64,
+  });
   const ReworkRateInput = IDL.Record({
     'published' : IDL.Nat64,
     'published_with_rejection' : IDL.Nat64,
@@ -624,6 +648,7 @@ export const idlFactory = ({ IDL }) => {
     'downside_runway_months_scaled' : IDL.Nat64,
   });
   const MetricInputPayload = IDL.Variant({
+    'EbfBiodiversity' : EbfBiodiversityScoreInput,
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput,
     'RiskMitigationCoverage' : RiskMitigationCoveragePctInput,
     'FederationProtocolCount' : FederationProtocolCountInput,
@@ -632,11 +657,14 @@ export const idlFactory = ({ IDL }) => {
     'ProjectedRoi' : ProjectedRoiPctInput,
     'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput,
     'RedistributionMechanismCount' : RedistributionMechanismCountInput,
+    'EbfCarbonSequestration' : EbfCarbonSequestrationScoreInput,
     'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput,
     'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput,
     'MutualAidSupportCount' : MutualAidSupportCountInput,
+    'EbfAirQuality' : EbfAirQualityScoreInput,
     'PracticePayback' : PracticePaybackMonthsInput,
     'AdoptionBarrierResolution' : AdoptionBarrierResolutionPctInput,
+    'EbfImplementationQuality' : EbfImplementationQualityScoreInput,
     'ParticipatorySignalExperimentCount' : ParticipatorySignalExperimentCountInput,
     'ReinvestmentRate' : ReinvestmentRatePctInput,
     'BioLacInputShare' : BioLacInputShareInput,
@@ -644,6 +672,7 @@ export const idlFactory = ({ IDL }) => {
     'LandStewardshipCommitmentCount' : LandStewardshipCommitmentCountInput,
     'EmergencyResponseTime' : EmergencyResponseTimeDaysInput,
     'RegenerativeCostSavings' : RegenerativeCostSavingsPctInput,
+    'EbfSoilHealth' : EbfSoilHealthScoreInput,
     'CostPerBeneficiary' : CostPerBeneficiaryUsdInput,
     'BioDistributionRecipientCount' : BioDistributionRecipientCountInput,
     'ForecastAccuracy' : ForecastAccuracyPctInput,
@@ -656,12 +685,14 @@ export const idlFactory = ({ IDL }) => {
     'TrainingImprovement' : TrainingImprovementPctInput,
     'DemandSupplyGap' : DemandSupplyGapTonnesInput,
     'ForecastMae' : ForecastMaeInput,
+    'EbfWaterManagement' : EbfWaterManagementScoreInput,
     'CapitalLeverage' : CapitalLeverageRatioInput,
     'CulturalCapitalActivity' : CulturalCapitalActivityCountInput,
     'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput,
     'AlignedCapitalShare' : AlignedCapitalSharePctInput,
     'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput,
     'BioRecipeReuseCount' : BioRecipeReuseCountInput,
+    'EbfEquityCommunity' : EbfEquityCommunityScoreInput,
     'BuyerRetention' : BuyerRetentionRateInput,
     'GrantDependency' : GrantDependencyPctInput,
     'AntiCapturePolicyCount' : AntiCapturePolicyCountInput,
@@ -675,6 +706,7 @@ export const idlFactory = ({ IDL }) => {
     'GrantFunding' : GrantFundingRateInput,
     'MarketPenetration' : MarketPenetrationPctInput,
     'RevenuePerAcre' : RevenuePerAcreUsdInput,
+    'EbfOverall' : EbfOverallScoreInput,
     'ReworkRate' : ReworkRateInput,
     'SoilCarbonDelta' : SoilCarbonDeltaInput,
     'LocalLanguageReporting' : LocalLanguageReportingCoverageInput,
@@ -712,6 +744,7 @@ export const idlFactory = ({ IDL }) => {
     'UsdPerHectare' : IDL.Null,
     'Percent' : IDL.Null,
     'Ratio' : IDL.Null,
+    'Score0To10' : IDL.Null,
     'TonnesPerHectare' : IDL.Null,
     'Hours' : IDL.Null,
     'Tonnes' : IDL.Null,
@@ -2278,8 +2311,11 @@ export const idlFactory = ({ IDL }) => {
     'FederationProtocolCount' : IDL.Null,
     'TrainingAccessHours' : IDL.Null,
     'EmergencyResponseTimeDays' : IDL.Null,
+    'EbfImplementationQualityScore' : IDL.Null,
     'RedistributionMechanismCount' : IDL.Null,
+    'EbfCarbonSequestrationScore' : IDL.Null,
     'CapitalEfficiencyUsdPerOutput' : IDL.Null,
+    'EbfSoilHealthScore' : IDL.Null,
     'OperatorOrCommunityAllocationPct' : IDL.Null,
     'ExtractiveCapitalRiskCount' : IDL.Null,
     'ForecastAccuracyPct' : IDL.Null,
@@ -2301,7 +2337,10 @@ export const idlFactory = ({ IDL }) => {
     'BioDistributionRecipientCount' : IDL.Null,
     'BioQualityTestPassRatePct' : IDL.Null,
     'CapitalLeverageRatio' : IDL.Null,
+    'EbfOverallScore' : IDL.Null,
+    'EbfEquityCommunityScore' : IDL.Null,
     'ObjectiveCompletionPct' : IDL.Null,
+    'EbfAirQualityScore' : IDL.Null,
     'LocalLanguageReportingCoverage' : IDL.Null,
     'ForecastMae' : IDL.Null,
     'GrantDependencyPct' : IDL.Null,
@@ -2320,12 +2359,14 @@ export const idlFactory = ({ IDL }) => {
     'CostPerHectareRestoredUsd' : IDL.Null,
     'FieldReportingBurdenReductionPct' : IDL.Null,
     'DemandSupplyGapTonnes' : IDL.Null,
+    'EbfWaterManagementScore' : IDL.Null,
     'GrantFundingRate' : IDL.Null,
     'GovernanceDecisionLatencyDays' : IDL.Null,
     'TrainingImprovementPct' : IDL.Null,
     'RegenerativeCostSavingsPct' : IDL.Null,
     'PublicGoodsAllocationPct' : IDL.Null,
     'AdoptionBarrierResolutionPct' : IDL.Null,
+    'EbfBiodiversityScore' : IDL.Null,
     'GovernedLeadTimeDays' : IDL.Null,
     'SoilCarbonDelta' : IDL.Null,
     'NeedsResolutionRate' : IDL.Null,

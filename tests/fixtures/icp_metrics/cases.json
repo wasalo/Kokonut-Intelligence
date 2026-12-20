@@ -14,7 +14,8 @@
     "usd_per_acre": 2,
     "ratio": 4,
     "tonnes": 4,
-    "hours": 2
+    "hours": 2,
+    "score_0_10": 1
   },
   "rounding": "half-even",
   "cases": [
@@ -6003,6 +6004,534 @@
         "source_records": []
       },
       "input_digest": "4e73d4927c53c9b6b77dfde42c2f43e928a300ed8334a7842209ed3ef402c56f",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ebf_air_quality_basic",
+      "metric_key": "ebf_air_quality_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfAirQuality": {
+            "normalized_score_tenths": 85
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ebf_air_quality_score",
+        "formula_version": 1,
+        "metric_key": "ebf_air_quality_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "85"
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "input_digest": "6576484c43f499fe048b8d95edce330bbcce4a57f3f5626af8bddd3dfc5cc22a",
+      "expected_scaled": 85,
+      "legacy_scaled": 85
+    },
+    {
+      "name": "ebf_air_quality_zero",
+      "metric_key": "ebf_air_quality_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfAirQuality": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ebf_air_quality_score",
+        "formula_version": 1,
+        "metric_key": "ebf_air_quality_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "01d7ddab8063f041f713e97ef551122249e7273ea5b867adbef41c5afa13ad46",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ebf_water_management_basic",
+      "metric_key": "ebf_water_management_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfWaterManagement": {
+            "normalized_score_tenths": 72
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ebf_water_management_score",
+        "formula_version": 1,
+        "metric_key": "ebf_water_management_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "72"
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "input_digest": "afa43b7946d42f6dfec4b39b4e6149fa7e5be880eb89b30cc31c77e22f2b5f1f",
+      "expected_scaled": 72,
+      "legacy_scaled": 72
+    },
+    {
+      "name": "ebf_water_management_zero",
+      "metric_key": "ebf_water_management_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfWaterManagement": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ebf_water_management_score",
+        "formula_version": 1,
+        "metric_key": "ebf_water_management_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "26ad23b8c8d0205c0075f2fe9fe76403e96dec707b09f2086aa6ad14b62caaed",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ebf_soil_health_basic",
+      "metric_key": "ebf_soil_health_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfSoilHealth": {
+            "normalized_score_tenths": 68
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ebf_soil_health_score",
+        "formula_version": 1,
+        "metric_key": "ebf_soil_health_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "68"
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "input_digest": "9c8718f14b1375ae06c4fafa3f6d6a9fb25f3f9177649c7b5c28a6a3e7010c24",
+      "expected_scaled": 68,
+      "legacy_scaled": 68
+    },
+    {
+      "name": "ebf_soil_health_zero",
+      "metric_key": "ebf_soil_health_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfSoilHealth": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ebf_soil_health_score",
+        "formula_version": 1,
+        "metric_key": "ebf_soil_health_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "08771d83c65f1ea9a65d3603ea41c5beaef85608cb291d03e994d572291e9d48",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ebf_biodiversity_basic",
+      "metric_key": "ebf_biodiversity_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfBiodiversity": {
+            "normalized_score_tenths": 91
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ebf_biodiversity_score",
+        "formula_version": 1,
+        "metric_key": "ebf_biodiversity_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "91"
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "input_digest": "788b27c6b356080208c55729ec97f9fd917693ca20340d5aa81b884d7f5ae622",
+      "expected_scaled": 91,
+      "legacy_scaled": 91
+    },
+    {
+      "name": "ebf_biodiversity_zero",
+      "metric_key": "ebf_biodiversity_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfBiodiversity": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ebf_biodiversity_score",
+        "formula_version": 1,
+        "metric_key": "ebf_biodiversity_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "039f543318af7a2bcb252f4927ced0b799c1492217fe6c332a7e265dc61a05d4",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ebf_carbon_sequestration_basic",
+      "metric_key": "ebf_carbon_sequestration_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfCarbonSequestration": {
+            "normalized_score_tenths": 44
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ebf_carbon_sequestration_score",
+        "formula_version": 1,
+        "metric_key": "ebf_carbon_sequestration_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "44"
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "input_digest": "166fba884c91d66ba65935fc4fe6da3ad699296e357e07926b0c09fe65dfccee",
+      "expected_scaled": 44,
+      "legacy_scaled": 44
+    },
+    {
+      "name": "ebf_carbon_sequestration_zero",
+      "metric_key": "ebf_carbon_sequestration_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfCarbonSequestration": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ebf_carbon_sequestration_score",
+        "formula_version": 1,
+        "metric_key": "ebf_carbon_sequestration_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "0f7db72ece07b7194d350afe889b8f62c0dbe3559a0f61bcc358f083c7d39c42",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ebf_equity_community_basic",
+      "metric_key": "ebf_equity_community_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfEquityCommunity": {
+            "normalized_score_tenths": 80
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ebf_equity_community_score",
+        "formula_version": 1,
+        "metric_key": "ebf_equity_community_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "80"
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "input_digest": "f10e955dee5f2bbddcb590418e01a0eef7ba0f70e9284bbb137d2e076ae79830",
+      "expected_scaled": 80,
+      "legacy_scaled": 80
+    },
+    {
+      "name": "ebf_equity_community_zero",
+      "metric_key": "ebf_equity_community_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfEquityCommunity": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ebf_equity_community_score",
+        "formula_version": 1,
+        "metric_key": "ebf_equity_community_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "9059bac60f4d01ca2c5186c2425a070020f18472ded876e1cf7e97c58b0d95ab",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ebf_implementation_quality_basic",
+      "metric_key": "ebf_implementation_quality_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfImplementationQuality": {
+            "normalized_score_tenths": 77
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ebf_implementation_quality_score",
+        "formula_version": 1,
+        "metric_key": "ebf_implementation_quality_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "77"
+        },
+        "source_records": [
+          {
+            "kind": "ebf_score",
+            "id": "ebf-1"
+          }
+        ]
+      },
+      "input_digest": "94ef3dd226e0dbcd3c96e8aea9a0515b425fe26833136e4f861806c614d1248b",
+      "expected_scaled": 77,
+      "legacy_scaled": 77
+    },
+    {
+      "name": "ebf_implementation_quality_zero",
+      "metric_key": "ebf_implementation_quality_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfImplementationQuality": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ebf_implementation_quality_score",
+        "formula_version": 1,
+        "metric_key": "ebf_implementation_quality_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "f262a07c85d47373d5319f220d7ddb9c0ac81662759cf675bd66a1edf71bb89d",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ebf_overall_basic",
+      "metric_key": "ebf_overall_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfOverall": {
+            "overall_score_tenths": 74
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ebf_scorecard",
+            "id": "scorecard-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ebf_overall_score",
+        "formula_version": 1,
+        "metric_key": "ebf_overall_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "overall_score_tenths": "74"
+        },
+        "source_records": [
+          {
+            "kind": "ebf_scorecard",
+            "id": "scorecard-1"
+          }
+        ]
+      },
+      "input_digest": "f366ffb3e21e89b51c92b667f178d4412810841d84d09357ee9a45c4653d086b",
+      "expected_scaled": 74,
+      "legacy_scaled": 74
+    },
+    {
+      "name": "ebf_overall_zero",
+      "metric_key": "ebf_overall_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "EbfOverall": {
+            "overall_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ebf_overall_score",
+        "formula_version": 1,
+        "metric_key": "ebf_overall_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "overall_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "5df68ad9f6be8b9fe9e790a3709d9df0fde5964835068b5229e0259dda7921ad",
       "expected_scaled": 0,
       "legacy_scaled": 0
     }

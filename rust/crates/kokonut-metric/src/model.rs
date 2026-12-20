@@ -30,6 +30,8 @@ pub const RATIO_SCALE: u8 = 4;
 pub const RATIO_SCALE_FACTOR: u128 = 10_000;
 pub const TONNES_SCALE: u8 = 4;
 pub const HOURS_SCALE: u8 = 2;
+pub const SCORE_0_TO_10_SCALE: u8 = 1;
+pub const SCORE_0_TO_10_MAX_TENTHS: u64 = 100;
 pub const FIELD_REPORTING_BURDEN_MIN_SCALED: i64 = -1_000_000;
 pub const FIELD_REPORTING_BURDEN_MAX_SCALED: i64 = 1_000_000;
 pub const REGENERATIVE_COST_SAVINGS_MIN_SCALED: i64 = -10_000;
@@ -68,6 +70,8 @@ pub enum MetricUnit {
     Tonnes,
     /// Hours; repository legacy unit `hours`.
     Hours,
+    /// Normalized 0-10 score; repository legacy unit `score_0_10`.
+    Score0To10,
 }
 
 impl MetricUnit {
@@ -87,6 +91,7 @@ impl MetricUnit {
             Self::Ratio => "ratio",
             Self::Tonnes => "tonnes",
             Self::Hours => "hours",
+            Self::Score0To10 => "score_0_10",
         }
     }
 }
@@ -232,6 +237,22 @@ pub enum FormulaId {
     GovernanceRepresentationCoveragePct,
     /// Repository `land_stewardship_commitment_count`, v1.
     LandStewardshipCommitmentCount,
+    /// Repository `ebf_air_quality_score`, v1.
+    EbfAirQualityScore,
+    /// Repository `ebf_water_management_score`, v1.
+    EbfWaterManagementScore,
+    /// Repository `ebf_soil_health_score`, v1.
+    EbfSoilHealthScore,
+    /// Repository `ebf_biodiversity_score`, v1.
+    EbfBiodiversityScore,
+    /// Repository `ebf_carbon_sequestration_score`, v1.
+    EbfCarbonSequestrationScore,
+    /// Repository `ebf_equity_community_score`, v1.
+    EbfEquityCommunityScore,
+    /// Repository `ebf_implementation_quality_score`, v1.
+    EbfImplementationQualityScore,
+    /// Repository `ebf_overall_score`, v1.
+    EbfOverallScore,
 }
 
 impl FormulaId {
@@ -295,6 +316,14 @@ impl FormulaId {
             Self::ExtractiveCapitalRiskCount => "extractive_capital_risk_count",
             Self::GovernanceRepresentationCoveragePct => "governance_representation_coverage_pct",
             Self::LandStewardshipCommitmentCount => "land_stewardship_commitment_count",
+            Self::EbfAirQualityScore => "ebf_air_quality_score",
+            Self::EbfWaterManagementScore => "ebf_water_management_score",
+            Self::EbfSoilHealthScore => "ebf_soil_health_score",
+            Self::EbfBiodiversityScore => "ebf_biodiversity_score",
+            Self::EbfCarbonSequestrationScore => "ebf_carbon_sequestration_score",
+            Self::EbfEquityCommunityScore => "ebf_equity_community_score",
+            Self::EbfImplementationQualityScore => "ebf_implementation_quality_score",
+            Self::EbfOverallScore => "ebf_overall_score",
         }
     }
 }
@@ -742,6 +771,46 @@ pub struct LandStewardshipCommitmentCountInput {
     pub published_land_stewardship_commitment_count: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EbfAirQualityScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EbfWaterManagementScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EbfSoilHealthScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EbfBiodiversityScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EbfCarbonSequestrationScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EbfEquityCommunityScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EbfImplementationQualityScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EbfOverallScoreInput {
+    pub overall_score_tenths: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -802,6 +871,14 @@ pub enum MetricInputPayload {
     ExtractiveCapitalRiskCount(ExtractiveCapitalRiskCountInput),
     GovernanceRepresentationCoverage(GovernanceRepresentationCoveragePctInput),
     LandStewardshipCommitmentCount(LandStewardshipCommitmentCountInput),
+    EbfAirQuality(EbfAirQualityScoreInput),
+    EbfWaterManagement(EbfWaterManagementScoreInput),
+    EbfSoilHealth(EbfSoilHealthScoreInput),
+    EbfBiodiversity(EbfBiodiversityScoreInput),
+    EbfCarbonSequestration(EbfCarbonSequestrationScoreInput),
+    EbfEquityCommunity(EbfEquityCommunityScoreInput),
+    EbfImplementationQuality(EbfImplementationQualityScoreInput),
+    EbfOverall(EbfOverallScoreInput),
 }
 
 impl MetricInputPayload {
@@ -869,6 +946,14 @@ impl MetricInputPayload {
                 FormulaId::GovernanceRepresentationCoveragePct
             }
             Self::LandStewardshipCommitmentCount(_) => FormulaId::LandStewardshipCommitmentCount,
+            Self::EbfAirQuality(_) => FormulaId::EbfAirQualityScore,
+            Self::EbfWaterManagement(_) => FormulaId::EbfWaterManagementScore,
+            Self::EbfSoilHealth(_) => FormulaId::EbfSoilHealthScore,
+            Self::EbfBiodiversity(_) => FormulaId::EbfBiodiversityScore,
+            Self::EbfCarbonSequestration(_) => FormulaId::EbfCarbonSequestrationScore,
+            Self::EbfEquityCommunity(_) => FormulaId::EbfEquityCommunityScore,
+            Self::EbfImplementationQuality(_) => FormulaId::EbfImplementationQualityScore,
+            Self::EbfOverall(_) => FormulaId::EbfOverallScore,
         }
     }
 }
@@ -1307,6 +1392,36 @@ impl MetricInput {
                 }
             }
             MetricInputPayload::LandStewardshipCommitmentCount(_) => {}
+            MetricInputPayload::EbfAirQuality(input) => {
+                validate_ebf_score(input.normalized_score_tenths, "ebf air quality score")?;
+            }
+            MetricInputPayload::EbfWaterManagement(input) => {
+                validate_ebf_score(input.normalized_score_tenths, "ebf water management score")?;
+            }
+            MetricInputPayload::EbfSoilHealth(input) => {
+                validate_ebf_score(input.normalized_score_tenths, "ebf soil health score")?;
+            }
+            MetricInputPayload::EbfBiodiversity(input) => {
+                validate_ebf_score(input.normalized_score_tenths, "ebf biodiversity score")?;
+            }
+            MetricInputPayload::EbfCarbonSequestration(input) => {
+                validate_ebf_score(
+                    input.normalized_score_tenths,
+                    "ebf carbon sequestration score",
+                )?;
+            }
+            MetricInputPayload::EbfEquityCommunity(input) => {
+                validate_ebf_score(input.normalized_score_tenths, "ebf equity community score")?;
+            }
+            MetricInputPayload::EbfImplementationQuality(input) => {
+                validate_ebf_score(
+                    input.normalized_score_tenths,
+                    "ebf implementation quality score",
+                )?;
+            }
+            MetricInputPayload::EbfOverall(input) => {
+                validate_ebf_score(input.overall_score_tenths, "ebf overall score")?;
+            }
         }
         Ok(())
     }
@@ -1841,6 +1956,54 @@ impl MetricInput {
                     ),
                 );
             }
+            MetricInputPayload::EbfAirQuality(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::EbfWaterManagement(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::EbfSoilHealth(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::EbfBiodiversity(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::EbfCarbonSequestration(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::EbfEquityCommunity(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::EbfImplementationQuality(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::EbfOverall(value) => {
+                input.insert(
+                    "overall_score_tenths",
+                    Value::String(value.overall_score_tenths.to_string()),
+                );
+            }
         }
         root.insert(
             "input",
@@ -1894,4 +2057,13 @@ fn hex(bytes: &[u8]) -> String {
         output.push(HEX[(byte & 0x0f) as usize] as char);
     }
     output
+}
+
+fn validate_ebf_score(value: u64, label: &str) -> Result<(), MetricError> {
+    if value > SCORE_0_TO_10_MAX_TENTHS {
+        return Err(MetricError::InvalidInput(format!(
+            "{label} must be between 0 and 10"
+        )));
+    }
+    Ok(())
 }

@@ -18458,3 +18458,309 @@ fn metric_batch_four_matches_confirmed_metadata_and_public_gates() {
         7
     );
 }
+
+#[test]
+fn metric_batch_five_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-five-owner",
+        "Kokonut Adelphi",
+        "metric-batch-five",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-five-reviewer",
+        &format!("metric-batch-five-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-five-controller");
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+    let cases = vec![
+        (
+            "ebf_air_quality_score",
+            "EBF Air Quality Score",
+            FormulaId::EbfAirQualityScore,
+            MetricInputPayload::EbfAirQuality(kokonut_core::EbfAirQualityScoreInput {
+                normalized_score_tenths: 85,
+            }),
+            85,
+            "ebf_score",
+        ),
+        (
+            "ebf_water_management_score",
+            "EBF Water Management Score",
+            FormulaId::EbfWaterManagementScore,
+            MetricInputPayload::EbfWaterManagement(kokonut_core::EbfWaterManagementScoreInput {
+                normalized_score_tenths: 72,
+            }),
+            72,
+            "ebf_score",
+        ),
+        (
+            "ebf_soil_health_score",
+            "EBF Soil Health Score",
+            FormulaId::EbfSoilHealthScore,
+            MetricInputPayload::EbfSoilHealth(kokonut_core::EbfSoilHealthScoreInput {
+                normalized_score_tenths: 68,
+            }),
+            68,
+            "ebf_score",
+        ),
+        (
+            "ebf_biodiversity_score",
+            "EBF Biodiversity Score",
+            FormulaId::EbfBiodiversityScore,
+            MetricInputPayload::EbfBiodiversity(kokonut_core::EbfBiodiversityScoreInput {
+                normalized_score_tenths: 91,
+            }),
+            91,
+            "ebf_score",
+        ),
+        (
+            "ebf_carbon_sequestration_score",
+            "EBF Carbon Sequestration Score",
+            FormulaId::EbfCarbonSequestrationScore,
+            MetricInputPayload::EbfCarbonSequestration(
+                kokonut_core::EbfCarbonSequestrationScoreInput {
+                    normalized_score_tenths: 44,
+                },
+            ),
+            44,
+            "ebf_score",
+        ),
+        (
+            "ebf_equity_community_score",
+            "EBF Equity & Community Score",
+            FormulaId::EbfEquityCommunityScore,
+            MetricInputPayload::EbfEquityCommunity(kokonut_core::EbfEquityCommunityScoreInput {
+                normalized_score_tenths: 80,
+            }),
+            80,
+            "ebf_score",
+        ),
+        (
+            "ebf_implementation_quality_score",
+            "EBF Implementation Quality Score",
+            FormulaId::EbfImplementationQualityScore,
+            MetricInputPayload::EbfImplementationQuality(
+                kokonut_core::EbfImplementationQualityScoreInput {
+                    normalized_score_tenths: 77,
+                },
+            ),
+            77,
+            "ebf_score",
+        ),
+        (
+            "ebf_overall_score",
+            "EBF Overall Score",
+            FormulaId::EbfOverallScore,
+            MetricInputPayload::EbfOverall(kokonut_core::EbfOverallScoreInput {
+                overall_score_tenths: 74,
+            }),
+            74,
+            "ebf_scorecard",
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, kind) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit: MetricUnit::Score0To10,
+            scale: 1,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, kind, metric_key),
+            &format!("batch-five-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, MetricUnit::Score0To10);
+        assert_eq!(value.scale, 1);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let air_value = computed[0].clone();
+    let air_request = request(
+        "ebf_air_quality_score",
+        MetricInputPayload::EbfAirQuality(kokonut_core::EbfAirQualityScoreInput {
+            normalized_score_tenths: 85,
+        }),
+        "ebf_score",
+        "ebf_air_quality_score",
+    );
+    let air_key = format!("batch-five-replay-{}", organization.id);
+    let replay = compute_metric(&pic, canister, owner, air_request.clone(), &air_key).unwrap();
+    assert_eq!(replay.value, Some(85));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, air_request.clone(), &air_key).unwrap(),
+        replay
+    );
+    let mut changed = air_request;
+    changed.input.source_records[0].id = "ebf-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &air_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &air_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &air_value.id,
+            "self",
+            &format!("batch-five-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &air_value.id,
+        "independently checked against EBF scorecard evidence",
+        &format!("batch-five-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(85));
+    assert_eq!(public_value.unit, MetricUnit::Score0To10);
+    assert_eq!(public_value.scale, 1);
+
+    let invalid_cases = vec![
+        (
+            "ebf_air_quality_score",
+            MetricInputPayload::EbfAirQuality(kokonut_core::EbfAirQualityScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "air-over-10",
+            "ebf air quality score must be between 0 and 10",
+        ),
+        (
+            "ebf_water_management_score",
+            MetricInputPayload::EbfWaterManagement(kokonut_core::EbfWaterManagementScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "water-over-10",
+            "ebf water management score must be between 0 and 10",
+        ),
+        (
+            "ebf_soil_health_score",
+            MetricInputPayload::EbfSoilHealth(kokonut_core::EbfSoilHealthScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "soil-over-10",
+            "ebf soil health score must be between 0 and 10",
+        ),
+        (
+            "ebf_biodiversity_score",
+            MetricInputPayload::EbfBiodiversity(kokonut_core::EbfBiodiversityScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "biodiversity-over-10",
+            "ebf biodiversity score must be between 0 and 10",
+        ),
+        (
+            "ebf_carbon_sequestration_score",
+            MetricInputPayload::EbfCarbonSequestration(
+                kokonut_core::EbfCarbonSequestrationScoreInput {
+                    normalized_score_tenths: 101,
+                },
+            ),
+            "carbon-over-10",
+            "ebf carbon sequestration score must be between 0 and 10",
+        ),
+        (
+            "ebf_equity_community_score",
+            MetricInputPayload::EbfEquityCommunity(kokonut_core::EbfEquityCommunityScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "equity-over-10",
+            "ebf equity community score must be between 0 and 10",
+        ),
+        (
+            "ebf_implementation_quality_score",
+            MetricInputPayload::EbfImplementationQuality(
+                kokonut_core::EbfImplementationQualityScoreInput {
+                    normalized_score_tenths: 101,
+                },
+            ),
+            "implementation-over-10",
+            "ebf implementation quality score must be between 0 and 10",
+        ),
+        (
+            "ebf_overall_score",
+            MetricInputPayload::EbfOverall(kokonut_core::EbfOverallScoreInput {
+                overall_score_tenths: 101,
+            }),
+            "overall-over-10",
+            "ebf overall score must be between 0 and 10",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, "metric_batch_five", suffix),
+                &format!("batch-five-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        9
+    );
+}
