@@ -1,23 +1,26 @@
 use crate::error::MetricError;
 use crate::model::{
-    AdoptionBarrierResolutionPctInput, AntiCapturePolicyCountInput, BioBatchYieldInput,
-    BuyerRetentionRateInput, CapitalEfficiencyUsdPerOutputInput, CapitalLeverageRatioInput,
-    CommonsRedistributionPctInput, ComputationRun, CostPerBeneficiaryUsdInput,
-    CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput, CulturalCapitalActivityCountInput,
-    DemandCoveragePctInput, DemandSupplyGapTonnesInput, DownsideRunwayMonthsInput,
-    EmergencyResponseTimeDaysInput, FarmLaunchCostUsdInput, FederationProtocolCountInput,
+    AdoptionBarrierResolutionPctInput, AlignedCapitalSharePctInput, AntiCapturePolicyCountInput,
+    BioBatchYieldInput, BuyerRetentionRateInput, CapitalEfficiencyUsdPerOutputInput,
+    CapitalLeverageRatioInput, CommonsRedistributionPctInput, ComputationRun,
+    CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput,
+    CulturalCapitalActivityCountInput, DemandCoveragePctInput, DemandSupplyGapTonnesInput,
+    DownsideRunwayMonthsInput, EmergencyResponseTimeDaysInput, ExtractiveCapitalRiskCountInput,
+    FarmLaunchCostUsdInput, FederationProtocolCountInput, FieldReportingBurdenReductionPctInput,
     FirstTimeThroughYieldInput, ForecastAccuracyPctInput, ForecastMaeInput, FormulaId, FormulaSpec,
-    FormulaVersion, GovernanceDecisionLatencyDaysInput, GovernedLeadTimeInput,
-    GrantFundingRateInput, LocalLanguageReportingCoverageInput, LossRateInput,
-    MarketPenetrationPctInput, MetricInput, MetricInputPayload, MetricUnit, MetricValue,
-    MutualAidSupportCountInput, NeedsResolutionRateInput, NetworkSpeciesDiversityInput,
-    ObjectiveCompletionPctInput, OpenSourceArtifactReuseCountInput,
-    OperatorOrCommunityAllocationPctInput, ParticipatorySignalExperimentCountInput,
+    FormulaVersion, GovernanceDecisionLatencyDaysInput, GovernanceRepresentationCoveragePctInput,
+    GovernedLeadTimeInput, GrantFundingRateInput, LandStewardshipCommitmentCountInput,
+    LocalLanguageReportingCoverageInput, LossRateInput, MarketPenetrationPctInput, MetricInput,
+    MetricInputPayload, MetricUnit, MetricValue, MutualAidSupportCountInput,
+    NeedsResolutionRateInput, NetworkSpeciesDiversityInput, ObjectiveCompletionPctInput,
+    OpenSourceArtifactReuseCountInput, OperatorOrCommunityAllocationPctInput,
+    OperatorTimeReclaimedHoursInput, ParticipatorySignalExperimentCountInput,
     PracticePaybackMonthsInput, ProjectedRoiPctInput, RedistributionMechanismCountInput,
     RegenerativeCostSavingsPctInput, RevenuePerAcreUsdInput, ReworkRateInput,
     SustainabilityRunwayMonthsInput, TrainingAccessHoursInput, TrainingImprovementPctInput,
-    COUNT_SCALE, HECTARES_TO_ACRES_NUMERATOR, HOURS_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR,
-    MAE_SCALE, MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR,
+    COUNT_SCALE, FIELD_REPORTING_BURDEN_MAX_SCALED, FIELD_REPORTING_BURDEN_MIN_SCALED,
+    HECTARES_TO_ACRES_NUMERATOR, HOURS_SCALE, LEAD_TIME_SCALE, LEAD_TIME_SCALE_FACTOR, MAE_SCALE,
+    MONTHS_SCALE, MONTHS_SCALE_FACTOR, PERCENT_SCALE, PERCENT_SCALE_FACTOR,
     PLANNED_HECTARES_SCALE_FACTOR, RATIO_SCALE, RATIO_SCALE_FACTOR,
     REGENERATIVE_COST_SAVINGS_MAX_SCALED, REGENERATIVE_COST_SAVINGS_MIN_SCALED,
     REVENUE_PER_ACRE_NUMERATOR_FACTOR, ROI_PERCENT_SCALE, ROI_PERCENT_SCALE_FACTOR,
@@ -494,6 +497,60 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: PERCENT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "operator_time_reclaimed_hours",
+        version: 1,
+        formula: FormulaId::OperatorTimeReclaimedHours,
+        display_name: "Operator Time Reclaimed Hours",
+        unit: MetricUnit::Hours,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "field_reporting_burden_reduction_pct",
+        version: 1,
+        formula: FormulaId::FieldReportingBurdenReductionPct,
+        display_name: "Field Reporting Burden Reduction %",
+        unit: MetricUnit::Percent,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "aligned_capital_share_pct",
+        version: 1,
+        formula: FormulaId::AlignedCapitalSharePct,
+        display_name: "Aligned Capital Share %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "extractive_capital_risk_count",
+        version: 1,
+        formula: FormulaId::ExtractiveCapitalRiskCount,
+        display_name: "Extractive Capital Risk Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "governance_representation_coverage_pct",
+        version: 1,
+        formula: FormulaId::GovernanceRepresentationCoveragePct,
+        display_name: "Governance Representation Coverage %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "land_stewardship_commitment_count",
+        version: 1,
+        formula: FormulaId::LandStewardshipCommitmentCount,
+        display_name: "Land Stewardship Commitment Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -659,6 +716,24 @@ pub fn compute(
         }
         MetricInputPayload::OperatorOrCommunityAllocation(input) => {
             Some(compute_operator_or_community_allocation_pct(input)?)
+        }
+        MetricInputPayload::OperatorTimeReclaimed(input) => {
+            Some(compute_operator_time_reclaimed_hours(input)?)
+        }
+        MetricInputPayload::FieldReportingBurdenReduction(input) => {
+            Some(compute_field_reporting_burden_reduction_pct(input)?)
+        }
+        MetricInputPayload::AlignedCapitalShare(input) => {
+            Some(compute_aligned_capital_share_pct(input)?)
+        }
+        MetricInputPayload::ExtractiveCapitalRiskCount(input) => {
+            Some(compute_extractive_capital_risk_count(input)?)
+        }
+        MetricInputPayload::GovernanceRepresentationCoverage(input) => {
+            Some(compute_governance_representation_coverage_pct(input)?)
+        }
+        MetricInputPayload::LandStewardshipCommitmentCount(input) => {
+            Some(compute_land_stewardship_commitment_count(input)?)
         }
     };
 
@@ -1176,6 +1251,68 @@ fn compute_operator_or_community_allocation_pct(
     i64::try_from(total).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_operator_time_reclaimed_hours(
+    input: &OperatorTimeReclaimedHoursInput,
+) -> Result<i64, MetricError> {
+    let difference = input
+        .baseline_hours_scaled
+        .checked_sub(input.observed_hours_scaled)
+        .ok_or_else(|| {
+            MetricError::InvalidInput("observed hours cannot exceed baseline hours".to_owned())
+        })?;
+    i64::try_from(difference).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_field_reporting_burden_reduction_pct(
+    input: &FieldReportingBurdenReductionPctInput,
+) -> Result<i64, MetricError> {
+    let baseline = i128::from(input.baseline_hours_scaled);
+    let observed = i128::from(input.observed_hours_scaled);
+    let difference = baseline
+        .checked_sub(observed)
+        .ok_or(MetricError::Overflow)?;
+    let value = signed_scaled_ratio(
+        difference,
+        u128::from(input.baseline_hours_scaled),
+        ROI_PERCENT_SCALE_FACTOR,
+    )?;
+    if value < i128::from(FIELD_REPORTING_BURDEN_MIN_SCALED)
+        || value > i128::from(FIELD_REPORTING_BURDEN_MAX_SCALED)
+    {
+        return Err(MetricError::InvalidInput(
+            "field reporting burden reduction percentage must be between -100 and 100".to_owned(),
+        ));
+    }
+    i64::try_from(value).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_aligned_capital_share_pct(
+    input: &AlignedCapitalSharePctInput,
+) -> Result<i64, MetricError> {
+    compute_ratio_percent(
+        input.aligned_or_conditional_assessment_count,
+        input.total_assessment_count,
+    )
+}
+
+fn compute_extractive_capital_risk_count(
+    input: &ExtractiveCapitalRiskCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.published_extractive_capital_risk_count)
+}
+
+fn compute_governance_representation_coverage_pct(
+    input: &GovernanceRepresentationCoveragePctInput,
+) -> Result<i64, MetricError> {
+    compute_ratio_percent(input.represented_group_count, input.target_group_count)
+}
+
+fn compute_land_stewardship_commitment_count(
+    input: &LandStewardshipCommitmentCountInput,
+) -> Result<i64, MetricError> {
+    compute_nonnegative_count(input.published_land_stewardship_commitment_count)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -1223,7 +1360,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 52);
+        assert_eq!(FORMULA_SPECS.len(), 58);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -1277,6 +1414,12 @@ mod tests {
         assert!(formula_spec("participatory_signal_experiment_count", 1).is_some());
         assert!(formula_spec("commons_redistribution_pct", 1).is_some());
         assert!(formula_spec("operator_or_community_allocation_pct", 1).is_some());
+        assert!(formula_spec("operator_time_reclaimed_hours", 1).is_some());
+        assert!(formula_spec("field_reporting_burden_reduction_pct", 1).is_some());
+        assert!(formula_spec("aligned_capital_share_pct", 1).is_some());
+        assert!(formula_spec("extractive_capital_risk_count", 1).is_some());
+        assert!(formula_spec("governance_representation_coverage_pct", 1).is_some());
+        assert!(formula_spec("land_stewardship_commitment_count", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("capital_provider_utility_score", 1).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
@@ -3346,6 +3489,266 @@ fn commons_governance_metrics_match_confirmed_metadata() {
     );
     assert!(matches!(
         compute("commons_redistribution_pct", 1, allocation(1_000, 1_000), 0),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn commons_liberation_metrics_match_confirmed_metadata() {
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+
+    let reclaimed = |baseline_hours_scaled, observed_hours_scaled| {
+        make(MetricInputPayload::OperatorTimeReclaimed(
+            OperatorTimeReclaimedHoursInput {
+                baseline_hours_scaled,
+                observed_hours_scaled,
+            },
+        ))
+    };
+    let reclaimed_run = compute(
+        "operator_time_reclaimed_hours",
+        1,
+        reclaimed(100_000, 25_000),
+        0,
+    )
+    .unwrap();
+    assert_eq!(reclaimed_run.value.value, Some(75_000));
+    assert_eq!(reclaimed_run.value.unit, MetricUnit::Hours);
+    assert_eq!(reclaimed_run.value.scale, 4);
+    assert_eq!(
+        compute(
+            "operator_time_reclaimed_hours",
+            1,
+            reclaimed(10_000, 10_000),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(0)
+    );
+    assert!(matches!(
+        compute("operator_time_reclaimed_hours", 1, reclaimed(1, 2), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert_eq!(
+        compute(
+            "operator_time_reclaimed_hours",
+            1,
+            reclaimed(u64::MAX, 0),
+            0
+        ),
+        Err(MetricError::Overflow)
+    );
+
+    let burden = |baseline_hours_scaled, observed_hours_scaled| {
+        make(MetricInputPayload::FieldReportingBurdenReduction(
+            FieldReportingBurdenReductionPctInput {
+                baseline_hours_scaled,
+                observed_hours_scaled,
+            },
+        ))
+    };
+    let burden_run = compute(
+        "field_reporting_burden_reduction_pct",
+        1,
+        burden(100_000, 25_000),
+        0,
+    )
+    .unwrap();
+    assert_eq!(burden_run.value.value, Some(750_000));
+    assert_eq!(burden_run.value.unit, MetricUnit::Percent);
+    assert_eq!(burden_run.value.scale, 4);
+    assert_eq!(
+        compute(
+            "field_reporting_burden_reduction_pct",
+            1,
+            burden(100_000, 200_000),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-1_000_000)
+    );
+    assert_eq!(
+        compute(
+            "field_reporting_burden_reduction_pct",
+            1,
+            burden(30_000, 10_000),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(666_667)
+    );
+    assert!(matches!(
+        compute("field_reporting_burden_reduction_pct", 1, burden(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute(
+            "field_reporting_burden_reduction_pct",
+            1,
+            burden(100_000, 200_001),
+            0
+        ),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let aligned = |aligned_or_conditional_assessment_count, total_assessment_count| {
+        make(MetricInputPayload::AlignedCapitalShare(
+            AlignedCapitalSharePctInput {
+                aligned_or_conditional_assessment_count,
+                total_assessment_count,
+            },
+        ))
+    };
+    let aligned_run = compute("aligned_capital_share_pct", 1, aligned(3, 4), 0).unwrap();
+    assert_eq!(aligned_run.value.value, Some(7_500));
+    assert_eq!(aligned_run.value.unit, MetricUnit::Percent);
+    assert_eq!(aligned_run.value.scale, 2);
+    assert_eq!(
+        compute("aligned_capital_share_pct", 1, aligned(1, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute("aligned_capital_share_pct", 1, aligned(3, 32), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(938)
+    );
+    assert!(matches!(
+        compute("aligned_capital_share_pct", 1, aligned(0, 0), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute("aligned_capital_share_pct", 1, aligned(2, 1), 0),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let extractive = |published_extractive_capital_risk_count| {
+        make(MetricInputPayload::ExtractiveCapitalRiskCount(
+            ExtractiveCapitalRiskCountInput {
+                published_extractive_capital_risk_count,
+            },
+        ))
+    };
+    let extractive_run = compute("extractive_capital_risk_count", 1, extractive(2), 0).unwrap();
+    assert_eq!(extractive_run.value.value, Some(2));
+    assert_eq!(extractive_run.value.unit, MetricUnit::Count);
+    assert_eq!(extractive_run.value.scale, 0);
+    assert_eq!(
+        compute("extractive_capital_risk_count", 1, extractive(0), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert!(matches!(
+        compute("extractive_capital_risk_count", 1, extractive(u64::MAX), 0),
+        Err(MetricError::Overflow)
+    ));
+
+    let representation = |represented_group_count, target_group_count| {
+        make(MetricInputPayload::GovernanceRepresentationCoverage(
+            GovernanceRepresentationCoveragePctInput {
+                represented_group_count,
+                target_group_count,
+            },
+        ))
+    };
+    let representation_run = compute(
+        "governance_representation_coverage_pct",
+        1,
+        representation(3, 4),
+        0,
+    )
+    .unwrap();
+    assert_eq!(representation_run.value.value, Some(7_500));
+    assert_eq!(representation_run.value.unit, MetricUnit::Percent);
+    assert_eq!(representation_run.value.scale, 2);
+    assert_eq!(
+        compute(
+            "governance_representation_coverage_pct",
+            1,
+            representation(1, 32),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute(
+            "governance_representation_coverage_pct",
+            1,
+            representation(3, 32),
+            0
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(938)
+    );
+    assert!(matches!(
+        compute(
+            "governance_representation_coverage_pct",
+            1,
+            representation(0, 0),
+            0
+        ),
+        Err(MetricError::InvalidInput(_))
+    ));
+    assert!(matches!(
+        compute(
+            "governance_representation_coverage_pct",
+            1,
+            representation(2, 1),
+            0
+        ),
+        Err(MetricError::InvalidInput(_))
+    ));
+
+    let stewardship = |published_land_stewardship_commitment_count| {
+        make(MetricInputPayload::LandStewardshipCommitmentCount(
+            LandStewardshipCommitmentCountInput {
+                published_land_stewardship_commitment_count,
+            },
+        ))
+    };
+    let stewardship_run =
+        compute("land_stewardship_commitment_count", 1, stewardship(5), 0).unwrap();
+    assert_eq!(stewardship_run.value.value, Some(5));
+    assert_eq!(stewardship_run.value.unit, MetricUnit::Count);
+    assert_eq!(stewardship_run.value.scale, 0);
+    assert_eq!(
+        compute("land_stewardship_commitment_count", 1, stewardship(0), 0)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert!(matches!(
+        compute(
+            "land_stewardship_commitment_count",
+            1,
+            stewardship(u64::MAX),
+            0
+        ),
+        Err(MetricError::Overflow)
+    ));
+    assert!(matches!(
+        compute("operator_time_reclaimed_hours", 1, aligned(1, 1), 0),
         Err(MetricError::FormulaMismatch { .. })
     ));
 }

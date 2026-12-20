@@ -149,6 +149,10 @@ export type AgentTaskStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Accepted' : null } |
   { 'Submitted' : null };
+export interface AlignedCapitalSharePctInput {
+  'aligned_or_conditional_assessment_count' : bigint,
+  'total_assessment_count' : bigint,
+}
 export interface AntiCapturePolicyCountInput {
   'published_anti_capture_policy_count' : bigint,
 }
@@ -671,6 +675,9 @@ export interface EncryptedObservationPayload {
   'ciphertext_digest' : string,
   'plaintext_digest' : string,
 }
+export interface ExtractiveCapitalRiskCountInput {
+  'published_extractive_capital_risk_count' : bigint,
+}
 export interface Farm {
   'id' : string,
   'location_id' : string,
@@ -775,6 +782,10 @@ export interface FarmSetupInput { 'name' : string, 'slug' : string }
 export interface FederationProtocolCountInput {
   'published_federation_protocol_count' : bigint,
 }
+export interface FieldReportingBurdenReductionPctInput {
+  'baseline_hours_scaled' : bigint,
+  'observed_hours_scaled' : bigint,
+}
 export interface FirstTimeThroughYieldInput {
   'published' : bigint,
   'published_without_rejection' : bigint,
@@ -793,18 +804,23 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'RedistributionMechanismCount' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
   { 'OperatorOrCommunityAllocationPct' : null } |
+  { 'ExtractiveCapitalRiskCount' : null } |
   { 'ForecastAccuracyPct' : null } |
+  { 'OperatorTimeReclaimedHours' : null } |
   { 'MutualAidSupportCount' : null } |
   { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
   { 'LossRatePct' : null } |
   { 'PracticePaybackMonths' : null } |
   { 'FarmLaunchCostUsd' : null } |
+  { 'GovernanceRepresentationCoveragePct' : null } |
   { 'ParticipatorySignalExperimentCount' : null } |
   { 'ProjectedRoiPct' : null } |
   { 'BuyerRetentionRate' : null } |
+  { 'LandStewardshipCommitmentCount' : null } |
   { 'BioInputProvenanceRatePct' : null } |
   { 'DownsideRunwayMonths' : null } |
+  { 'AlignedCapitalSharePct' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'CapitalLeverageRatio' : null } |
@@ -825,6 +841,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'RevenuePerAcreUsd' : null } |
   { 'CostPerBeneficiaryUsd' : null } |
   { 'CostPerHectareRestoredUsd' : null } |
+  { 'FieldReportingBurdenReductionPct' : null } |
   { 'DemandSupplyGapTonnes' : null } |
   { 'GrantFundingRate' : null } |
   { 'GovernanceDecisionLatencyDays' : null } |
@@ -956,6 +973,10 @@ export interface GovernanceProposalPage {
   'scanned' : number,
   'entries' : Array<Proposal>,
   'next_after_proposal_key' : [] | [string],
+}
+export interface GovernanceRepresentationCoveragePctInput {
+  'represented_group_count' : bigint,
+  'target_group_count' : bigint,
 }
 export interface GovernanceReviewInput {
   'status' : ReviewStatus,
@@ -1161,6 +1182,9 @@ export interface InventoryItemPage {
   'scanned' : number,
   'entries' : Array<InventoryItem>,
 }
+export interface LandStewardshipCommitmentCountInput {
+  'published_land_stewardship_commitment_count' : bigint,
+}
 export interface Lease {
   'token' : string,
   'owner' : string,
@@ -1353,10 +1377,14 @@ export type MetricInputPayload = {
   } |
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
   { 'FederationProtocolCount' : FederationProtocolCountInput } |
+  {
+    'GovernanceRepresentationCoverage' : GovernanceRepresentationCoveragePctInput
+  } |
   { 'TrainingAccessHours' : TrainingAccessHoursInput } |
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
   { 'RedistributionMechanismCount' : RedistributionMechanismCountInput } |
+  { 'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput } |
   { 'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput } |
   { 'MutualAidSupportCount' : MutualAidSupportCountInput } |
   { 'PracticePayback' : PracticePaybackMonthsInput } |
@@ -1367,6 +1395,7 @@ export type MetricInputPayload = {
   { 'ReinvestmentRate' : ReinvestmentRatePctInput } |
   { 'BioLacInputShare' : BioLacInputShareInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
+  { 'LandStewardshipCommitmentCount' : LandStewardshipCommitmentCountInput } |
   { 'EmergencyResponseTime' : EmergencyResponseTimeDaysInput } |
   { 'RegenerativeCostSavings' : RegenerativeCostSavingsPctInput } |
   { 'CostPerBeneficiary' : CostPerBeneficiaryUsdInput } |
@@ -1384,10 +1413,13 @@ export type MetricInputPayload = {
   { 'CapitalLeverage' : CapitalLeverageRatioInput } |
   { 'CulturalCapitalActivity' : CulturalCapitalActivityCountInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
+  { 'AlignedCapitalShare' : AlignedCapitalSharePctInput } |
+  { 'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
   { 'BuyerRetention' : BuyerRetentionRateInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'AntiCapturePolicyCount' : AntiCapturePolicyCountInput } |
+  { 'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput } |
   { 'NeedsResolution' : NeedsResolutionRateInput } |
   { 'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput } |
   { 'GovernanceDecisionLatency' : GovernanceDecisionLatencyDaysInput } |
@@ -1528,6 +1560,10 @@ export interface OpenSourceArtifactReuseCountInput { 'reuse_count' : bigint }
 export interface OperatorOrCommunityAllocationPctInput {
   'operator_allocation_pct_hundredths' : bigint,
   'local_cooperative_allocation_pct_hundredths' : bigint,
+}
+export interface OperatorTimeReclaimedHoursInput {
+  'baseline_hours_scaled' : bigint,
+  'observed_hours_scaled' : bigint,
 }
 export interface Organization {
   'id' : string,

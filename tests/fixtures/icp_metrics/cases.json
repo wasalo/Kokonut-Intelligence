@@ -5413,6 +5413,598 @@
       "input_digest": "692ca1cca8120398a67a550419e24d984037fb62ae02d080bc3aaea3042099d8",
       "expected_scaled": 10000,
       "legacy_scaled": 10000
+    },
+    {
+      "name": "operator_time_reclaimed_basic",
+      "metric_key": "operator_time_reclaimed_hours",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "OperatorTimeReclaimed": {
+            "baseline_hours_scaled": 100000,
+            "observed_hours_scaled": 25000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "time_liberation_observation",
+            "id": "time-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "operator_time_reclaimed_hours",
+        "formula_version": 1,
+        "metric_key": "operator_time_reclaimed_hours",
+        "scale": 4,
+        "unit": "hours",
+        "input": {
+          "baseline_hours_scaled": "100000",
+          "observed_hours_scaled": "25000"
+        },
+        "source_records": [
+          {
+            "kind": "time_liberation_observation",
+            "id": "time-1"
+          }
+        ]
+      },
+      "input_digest": "e3bd9e5320da690e7d0b956edcd3a397c5cda4e912ab3a47968f9e9a65c22579",
+      "expected_scaled": 75000,
+      "legacy_scaled": 75000
+    },
+    {
+      "name": "operator_time_reclaimed_zero",
+      "metric_key": "operator_time_reclaimed_hours",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "OperatorTimeReclaimed": {
+            "baseline_hours_scaled": 10000,
+            "observed_hours_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operator_time_reclaimed_hours",
+        "formula_version": 1,
+        "metric_key": "operator_time_reclaimed_hours",
+        "scale": 4,
+        "unit": "hours",
+        "input": {
+          "baseline_hours_scaled": "10000",
+          "observed_hours_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "9ef2e9dd9c514fba4b93d4ff864bb294772f8efa32ab85d19731d4c841a4df45",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "field_reporting_burden_basic",
+      "metric_key": "field_reporting_burden_reduction_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FieldReportingBurdenReduction": {
+            "baseline_hours_scaled": 100000,
+            "observed_hours_scaled": 25000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "time_liberation_observation",
+            "id": "time-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "field_reporting_burden_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "field_reporting_burden_reduction_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "baseline_hours_scaled": "100000",
+          "observed_hours_scaled": "25000"
+        },
+        "source_records": [
+          {
+            "kind": "time_liberation_observation",
+            "id": "time-1"
+          }
+        ]
+      },
+      "input_digest": "24a85ba1a670bacc89dceac903671f0a7ca4fc540cd2a6a7ce38a26fea29c1d5",
+      "expected_scaled": 750000,
+      "legacy_scaled": 750000
+    },
+    {
+      "name": "field_reporting_burden_negative",
+      "metric_key": "field_reporting_burden_reduction_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FieldReportingBurdenReduction": {
+            "baseline_hours_scaled": 100000,
+            "observed_hours_scaled": 200000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "field_reporting_burden_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "field_reporting_burden_reduction_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "baseline_hours_scaled": "100000",
+          "observed_hours_scaled": "200000"
+        },
+        "source_records": []
+      },
+      "input_digest": "678bb91af6735adf2f57409773e2c1414528094ada3cdb12550eca5c4c9837ea",
+      "expected_scaled": -1000000,
+      "legacy_scaled": -1000000
+    },
+    {
+      "name": "field_reporting_burden_zero",
+      "metric_key": "field_reporting_burden_reduction_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FieldReportingBurdenReduction": {
+            "baseline_hours_scaled": 100000,
+            "observed_hours_scaled": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "field_reporting_burden_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "field_reporting_burden_reduction_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "baseline_hours_scaled": "100000",
+          "observed_hours_scaled": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "3539c7c2f4ddebf26b2a0d7672a95a64b4aa5f5ea78d845d4d30196484e209f0",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "field_reporting_burden_repeating",
+      "metric_key": "field_reporting_burden_reduction_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FieldReportingBurdenReduction": {
+            "baseline_hours_scaled": 30000,
+            "observed_hours_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "field_reporting_burden_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "field_reporting_burden_reduction_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "baseline_hours_scaled": "30000",
+          "observed_hours_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "46e6e6826d4aa95815e5931e6caee1908e4c74b509c44d6ee54967fbfbfac606",
+      "expected_scaled": 666667,
+      "legacy_scaled": 666667
+    },
+    {
+      "name": "aligned_capital_basic",
+      "metric_key": "aligned_capital_share_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AlignedCapitalShare": {
+            "aligned_or_conditional_assessment_count": 3,
+            "total_assessment_count": 4
+          }
+        },
+        "source_records": [
+          {
+            "kind": "capital_alignment_assessment",
+            "id": "assessment-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "aligned_capital_share_pct",
+        "formula_version": 1,
+        "metric_key": "aligned_capital_share_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "aligned_or_conditional_assessment_count": "3",
+          "total_assessment_count": "4"
+        },
+        "source_records": [
+          {
+            "kind": "capital_alignment_assessment",
+            "id": "assessment-1"
+          }
+        ]
+      },
+      "input_digest": "3ae07b92ff2ef4ae1e9e5fc91d9815416ab305d4fc0e83425b5caaf3fb5702ee",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "aligned_capital_half_even_down",
+      "metric_key": "aligned_capital_share_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AlignedCapitalShare": {
+            "aligned_or_conditional_assessment_count": 1,
+            "total_assessment_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "aligned_capital_share_pct",
+        "formula_version": 1,
+        "metric_key": "aligned_capital_share_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "aligned_or_conditional_assessment_count": "1",
+          "total_assessment_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "54c835f8f2ea3894e66e3c0ddb1d55d7236bcb87804468408863f9768e79fc4b",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "aligned_capital_half_even_up",
+      "metric_key": "aligned_capital_share_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AlignedCapitalShare": {
+            "aligned_or_conditional_assessment_count": 3,
+            "total_assessment_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "aligned_capital_share_pct",
+        "formula_version": 1,
+        "metric_key": "aligned_capital_share_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "aligned_or_conditional_assessment_count": "3",
+          "total_assessment_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "91a71e1c4795ed02e1ae7e802bf4c72d387fc93b17af8ee12296fe03c6bab57c",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "aligned_capital_full",
+      "metric_key": "aligned_capital_share_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AlignedCapitalShare": {
+            "aligned_or_conditional_assessment_count": 4,
+            "total_assessment_count": 4
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "aligned_capital_share_pct",
+        "formula_version": 1,
+        "metric_key": "aligned_capital_share_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "aligned_or_conditional_assessment_count": "4",
+          "total_assessment_count": "4"
+        },
+        "source_records": []
+      },
+      "input_digest": "faa935c1cc25ba403f1f884df67ad93d8ca93d6188b785dd81d9d81a89337c8c",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "extractive_capital_risk_basic",
+      "metric_key": "extractive_capital_risk_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "ExtractiveCapitalRiskCount": {
+            "published_extractive_capital_risk_count": 2
+          }
+        },
+        "source_records": [
+          {
+            "kind": "capital_alignment_assessment",
+            "id": "assessment-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "extractive_capital_risk_count",
+        "formula_version": 1,
+        "metric_key": "extractive_capital_risk_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_extractive_capital_risk_count": "2"
+        },
+        "source_records": [
+          {
+            "kind": "capital_alignment_assessment",
+            "id": "assessment-1"
+          }
+        ]
+      },
+      "input_digest": "4e0d875309edfa87965742aa7ec42f24703713e8fef8b552c12f2b48a84aaccc",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "extractive_capital_risk_zero",
+      "metric_key": "extractive_capital_risk_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "ExtractiveCapitalRiskCount": {
+            "published_extractive_capital_risk_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "extractive_capital_risk_count",
+        "formula_version": 1,
+        "metric_key": "extractive_capital_risk_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_extractive_capital_risk_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "40192bf28a636128edcb61ff4927ad8e50d97a238a497b979f1b14700399b049",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "governance_representation_basic",
+      "metric_key": "governance_representation_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "GovernanceRepresentationCoverage": {
+            "represented_group_count": 3,
+            "target_group_count": 4
+          }
+        },
+        "source_records": [
+          {
+            "kind": "governance_inclusion_observation",
+            "id": "inclusion-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "governance_representation_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "governance_representation_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "represented_group_count": "3",
+          "target_group_count": "4"
+        },
+        "source_records": [
+          {
+            "kind": "governance_inclusion_observation",
+            "id": "inclusion-1"
+          }
+        ]
+      },
+      "input_digest": "aa1514a07a0c6f27e32e7751e5f3f001ea1858f9ecb1e3baa9afea897fb0f03f",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "governance_representation_half_even_down",
+      "metric_key": "governance_representation_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "GovernanceRepresentationCoverage": {
+            "represented_group_count": 1,
+            "target_group_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "governance_representation_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "governance_representation_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "represented_group_count": "1",
+          "target_group_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "47e75f4f9c9faa38b2a1ec525844eb5f1f04f71553d810e41a0a6820d69a5496",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "governance_representation_half_even_up",
+      "metric_key": "governance_representation_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "GovernanceRepresentationCoverage": {
+            "represented_group_count": 3,
+            "target_group_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "governance_representation_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "governance_representation_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "represented_group_count": "3",
+          "target_group_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "40d019277fd48a8c2d2510344eb825023af547004e634228321bbeffc4ef4fbe",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "governance_representation_full",
+      "metric_key": "governance_representation_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "GovernanceRepresentationCoverage": {
+            "represented_group_count": 5,
+            "target_group_count": 5
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "governance_representation_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "governance_representation_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "represented_group_count": "5",
+          "target_group_count": "5"
+        },
+        "source_records": []
+      },
+      "input_digest": "d16c1b5f87a39feef5393ae7095dfae14a90f5dc05ab686abec194213001e46d",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "land_stewardship_basic",
+      "metric_key": "land_stewardship_commitment_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "LandStewardshipCommitmentCount": {
+            "published_land_stewardship_commitment_count": 5
+          }
+        },
+        "source_records": [
+          {
+            "kind": "land_stewardship_commitment",
+            "id": "commitment-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "land_stewardship_commitment_count",
+        "formula_version": 1,
+        "metric_key": "land_stewardship_commitment_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_land_stewardship_commitment_count": "5"
+        },
+        "source_records": [
+          {
+            "kind": "land_stewardship_commitment",
+            "id": "commitment-1"
+          }
+        ]
+      },
+      "input_digest": "6388abe44a159a230ebd9bfd5f28b1cb792c085565b2e6e4ceb01459787deab1",
+      "expected_scaled": 5,
+      "legacy_scaled": 5
+    },
+    {
+      "name": "land_stewardship_zero",
+      "metric_key": "land_stewardship_commitment_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "LandStewardshipCommitmentCount": {
+            "published_land_stewardship_commitment_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "land_stewardship_commitment_count",
+        "formula_version": 1,
+        "metric_key": "land_stewardship_commitment_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_land_stewardship_commitment_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "4e73d4927c53c9b6b77dfde42c2f43e928a300ed8334a7842209ed3ef402c56f",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }

@@ -46,7 +46,8 @@ and metadata were confirmed on 19 December 2026 for six numeric keys in
 [commons liberation family proposal](metric-commons-liberation-family-proposal.md)
 (`pseudonymous_participation_enabled` and
 `landlord_dependency_risk_level` deferred pending value-model/unit decisions);
-implementation is pending a separate focused PR. Documentation-only candidate
+all six formulas are implemented and the deferred keys remain pending metadata.
+Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [EBF rubric family proposal](metric-ebf-rubric-family-proposal.md),
@@ -79,7 +80,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **52** ICP-implemented formulas:
+- **58** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -132,7 +133,13 @@ or acceptance.
   - `participatory_signal_experiment_count` — v1, count, scale 0
   - `commons_redistribution_pct` — v1, percent, scale 2
   - `operator_or_community_allocation_pct` — v1, percent, scale 2
-- **89** seeded keys remain `not_ported` in the manifest (six batch-four keys selected with metadata confirmed pending implementation; 83 remain needing metadata confirmation or disposition).
+  - `operator_time_reclaimed_hours` — v1, hours, scale 4
+  - `field_reporting_burden_reduction_pct` — v1, percent, scale 4
+  - `aligned_capital_share_pct` — v1, percent, scale 2
+  - `extractive_capital_risk_count` — v1, count, scale 0
+  - `governance_representation_coverage_pct` — v1, percent, scale 2
+  - `land_stewardship_commitment_count` — v1, count, scale 0
+- **83** seeded keys remain `not_ported` in the manifest.
 
 ### Source-field gaps carried from the manifest
 
@@ -195,7 +202,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 |---|---|---|---|---|---|---|
 | `adaptive_stewardship_action_completion_pct` | Adaptive Stewardship Action Completion % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `adoption_barrier_resolution_pct` | Adoption Barrier Resolution % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `aligned_capital_share_pct` | Aligned Capital Share % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `aligned_capital_share_pct` | Aligned Capital Share % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `allocated_shared_cost` | Allocated Shared Cost | currency | daily | not_ported | services/metrics/calculators/allocated_shared_cost.py | in scope |
 | `anti_capture_policy_count` | Anti-Capture Policy Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `attestation_coverage` | Attestation Coverage | percentage | monthly | not_ported | services/metrics/calculators/attestation_coverage.py | in scope |
@@ -251,12 +258,12 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `emergency_response_time_days` | Emergency Response Time | days | quarterly | implemented | UNKNOWN | in scope |
 | `energy_flow_efficiency_pct` | Energy Flow Efficiency % | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `energy_use_efficiency_kg_kwh` | Energy Use Efficiency (kg/kWh) | kg/kWh | seasonal | not_ported | UNKNOWN | in scope |
-| `extractive_capital_risk_count` | Extractive Capital Risk Count | count | quarterly | not_ported | UNKNOWN | in scope |
+| `extractive_capital_risk_count` | Extractive Capital Risk Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `farm_launch_cost_usd` | Farm Launch Cost USD | USD | quarterly | implemented | UNKNOWN | in scope |
 | `federation_protocol_count` | Federation Protocol Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `feed_conversion_ratio` | Feed Conversion Ratio | ratio | monthly | not_ported | UNKNOWN | in scope |
 | `fertilizer_use_efficiency_kg_kg` | Fertilizer Use Efficiency (kg yield/kg input) | kg/kg | seasonal | not_ported | UNKNOWN | in scope |
-| `field_reporting_burden_reduction_pct` | Field Reporting Burden Reduction % | percentage | monthly | not_ported | UNKNOWN | in scope |
+| `field_reporting_burden_reduction_pct` | Field Reporting Burden Reduction % | percentage | monthly | implemented | UNKNOWN | in scope |
 | `first_time_through_yield_pct` | First-Time-Through Yield (%) | percent | daily | implemented | services/metrics/calculators/first_time_through_yield.py | in scope |
 | `forecast_accuracy_pct` | Forecast Accuracy % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `forecast_mae` | Forecast Mean Absolute Error | unit_of_metric | quarterly | implemented | UNKNOWN | in scope |
@@ -264,7 +271,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `foundational_wellbeing_score` | Foundational Well-being Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `gnh_alignment_score` | GNH Alignment Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `governance_decision_latency_days` | Governance Decision Latency Days | days | monthly | implemented | UNKNOWN | in scope |
-| `governance_representation_coverage_pct` | Governance Representation Coverage % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `governance_representation_coverage_pct` | Governance Representation Coverage % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `governed_lead_time_days` | Governed Lead Time (days) | days | daily | implemented | services/metrics/calculators/governed_lead_time.py | in scope |
 | `grant_dependency_pct` | Grant Dependency % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `grant_funding_rate` | Grant Funding Rate | percentage | annually | implemented | UNKNOWN | in scope |
@@ -273,7 +280,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `irr_pct` | Internal Rate of Return | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `labor_efficiency_kg_per_hour` | Labor Efficiency (kg/hour) | kg_per_hour | quarterly | not_ported | UNKNOWN | in scope |
 | `land_productivity_usd_ha` | Land Productivity (USD/ha) | USD/ha | seasonal | not_ported | UNKNOWN | in scope |
-| `land_stewardship_commitment_count` | Land Stewardship Commitment Count | count | quarterly | not_ported | UNKNOWN | in scope |
+| `land_stewardship_commitment_count` | Land Stewardship Commitment Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `landlord_dependency_risk_level` | Landlord Dependency Risk Level | risk_level | quarterly | not_ported | UNKNOWN | in scope |
 | `leaf_litter_rate_kg_per_day` | Leaf Litter Rate (kg/day) | kg_per_day | monthly | not_ported | UNKNOWN | in scope |
 | `local_language_access_coverage_pct` | Local-Language Access Coverage % | percentage | monthly | not_ported | UNKNOWN | in scope |
@@ -292,7 +299,7 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `operating_margin_pct` | Operating Margin % | percentage | daily | not_ported | services/metrics/calculators/operating_margin.py | in scope |
 | `operator_capability_score` | Operator Capability Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
 | `operator_or_community_allocation_pct` | Operator Or Community Allocation % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `operator_time_reclaimed_hours` | Operator Time Reclaimed Hours | hours | monthly | not_ported | UNKNOWN | in scope |
+| `operator_time_reclaimed_hours` | Operator Time Reclaimed Hours | hours | monthly | implemented | UNKNOWN | in scope |
 | `organic_input_compliance_pct` | Organic Input Compliance Percentage | percentage | quarterly | not_ported | UNKNOWN | in scope |
 | `organic_readiness_score` | Organic Readiness Score | score | quarterly | not_ported | UNKNOWN | in scope |
 | `participatory_signal_experiment_count` | Participatory Signal Experiment Count | count | quarterly | implemented | UNKNOWN | in scope |

@@ -18113,3 +18113,348 @@ fn metric_batch_three_matches_confirmed_metadata_and_public_gates() {
         8
     );
 }
+
+#[test]
+fn metric_batch_four_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-four-owner",
+        "Kokonut Adelphi",
+        "metric-batch-four",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-four-reviewer",
+        &format!("metric-batch-four-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-four-controller");
+    let request = |metric_key: &str, payload: MetricInputPayload, kind: &str, id: &str| {
+        MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: kind.to_owned(),
+                    id: id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        }
+    };
+    let cases = vec![
+        (
+            "operator_time_reclaimed_hours",
+            "Operator Time Reclaimed Hours",
+            FormulaId::OperatorTimeReclaimedHours,
+            MetricUnit::Hours,
+            4,
+            MetricInputPayload::OperatorTimeReclaimed(
+                kokonut_core::OperatorTimeReclaimedHoursInput {
+                    baseline_hours_scaled: 100_000,
+                    observed_hours_scaled: 25_000,
+                },
+            ),
+            75_000,
+            "time_liberation_observation",
+        ),
+        (
+            "field_reporting_burden_reduction_pct",
+            "Field Reporting Burden Reduction %",
+            FormulaId::FieldReportingBurdenReductionPct,
+            MetricUnit::Percent,
+            4,
+            MetricInputPayload::FieldReportingBurdenReduction(
+                kokonut_core::FieldReportingBurdenReductionPctInput {
+                    baseline_hours_scaled: 100_000,
+                    observed_hours_scaled: 25_000,
+                },
+            ),
+            750_000,
+            "time_liberation_observation",
+        ),
+        (
+            "aligned_capital_share_pct",
+            "Aligned Capital Share %",
+            FormulaId::AlignedCapitalSharePct,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::AlignedCapitalShare(kokonut_core::AlignedCapitalSharePctInput {
+                aligned_or_conditional_assessment_count: 3,
+                total_assessment_count: 4,
+            }),
+            7_500,
+            "capital_alignment_assessment",
+        ),
+        (
+            "extractive_capital_risk_count",
+            "Extractive Capital Risk Count",
+            FormulaId::ExtractiveCapitalRiskCount,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::ExtractiveCapitalRiskCount(
+                kokonut_core::ExtractiveCapitalRiskCountInput {
+                    published_extractive_capital_risk_count: 2,
+                },
+            ),
+            2,
+            "capital_alignment_assessment",
+        ),
+        (
+            "governance_representation_coverage_pct",
+            "Governance Representation Coverage %",
+            FormulaId::GovernanceRepresentationCoveragePct,
+            MetricUnit::Percent,
+            2,
+            MetricInputPayload::GovernanceRepresentationCoverage(
+                kokonut_core::GovernanceRepresentationCoveragePctInput {
+                    represented_group_count: 3,
+                    target_group_count: 4,
+                },
+            ),
+            7_500,
+            "governance_inclusion_observation",
+        ),
+        (
+            "land_stewardship_commitment_count",
+            "Land Stewardship Commitment Count",
+            FormulaId::LandStewardshipCommitmentCount,
+            MetricUnit::Count,
+            0,
+            MetricInputPayload::LandStewardshipCommitmentCount(
+                kokonut_core::LandStewardshipCommitmentCountInput {
+                    published_land_stewardship_commitment_count: 5,
+                },
+            ),
+            5,
+            "land_stewardship_commitment",
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, unit, scale, payload, expected, kind) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, kind, metric_key),
+            &format!("batch-four-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let time_value = computed[0].clone();
+    let time_request = request(
+        "operator_time_reclaimed_hours",
+        MetricInputPayload::OperatorTimeReclaimed(kokonut_core::OperatorTimeReclaimedHoursInput {
+            baseline_hours_scaled: 100_000,
+            observed_hours_scaled: 25_000,
+        }),
+        "time_liberation_observation",
+        "operator_time_reclaimed_hours",
+    );
+    let time_key = format!("batch-four-replay-{}", organization.id);
+    let replay = compute_metric(&pic, canister, owner, time_request.clone(), &time_key).unwrap();
+    assert_eq!(replay.value, Some(75_000));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, time_request.clone(), &time_key).unwrap(),
+        replay
+    );
+    let mut changed = time_request;
+    changed.input.source_records[0].id = "time-2".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &time_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &time_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &time_value.id,
+            "self",
+            &format!("batch-four-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &time_value.id,
+        "independently checked against time liberation observations",
+        &format!("batch-four-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(75_000));
+    assert_eq!(public_value.unit, MetricUnit::Hours);
+    assert_eq!(public_value.scale, 4);
+
+    let invalid_cases = vec![
+        (
+            "operator_time_reclaimed_hours",
+            MetricInputPayload::OperatorTimeReclaimed(
+                kokonut_core::OperatorTimeReclaimedHoursInput {
+                    baseline_hours_scaled: 1,
+                    observed_hours_scaled: 2,
+                },
+            ),
+            "observed-over-baseline",
+            "observed hours cannot exceed baseline hours",
+        ),
+        (
+            "operator_time_reclaimed_hours",
+            MetricInputPayload::OperatorTimeReclaimed(
+                kokonut_core::OperatorTimeReclaimedHoursInput {
+                    baseline_hours_scaled: u64::MAX,
+                    observed_hours_scaled: 0,
+                },
+            ),
+            "reclaimed-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "field_reporting_burden_reduction_pct",
+            MetricInputPayload::FieldReportingBurdenReduction(
+                kokonut_core::FieldReportingBurdenReductionPctInput {
+                    baseline_hours_scaled: 0,
+                    observed_hours_scaled: 0,
+                },
+            ),
+            "burden-zero-baseline",
+            "field reporting burden baseline hours must be positive",
+        ),
+        (
+            "field_reporting_burden_reduction_pct",
+            MetricInputPayload::FieldReportingBurdenReduction(
+                kokonut_core::FieldReportingBurdenReductionPctInput {
+                    baseline_hours_scaled: 100_000,
+                    observed_hours_scaled: 200_001,
+                },
+            ),
+            "burden-under-minus-100",
+            "field reporting burden reduction percentage must be between -100 and 100",
+        ),
+        (
+            "aligned_capital_share_pct",
+            MetricInputPayload::AlignedCapitalShare(kokonut_core::AlignedCapitalSharePctInput {
+                aligned_or_conditional_assessment_count: 0,
+                total_assessment_count: 0,
+            }),
+            "aligned-zero-total",
+            "aligned capital share total assessments must be positive",
+        ),
+        (
+            "aligned_capital_share_pct",
+            MetricInputPayload::AlignedCapitalShare(kokonut_core::AlignedCapitalSharePctInput {
+                aligned_or_conditional_assessment_count: 2,
+                total_assessment_count: 1,
+            }),
+            "aligned-over-total",
+            "aligned or conditional assessments cannot exceed total assessments",
+        ),
+        (
+            "extractive_capital_risk_count",
+            MetricInputPayload::ExtractiveCapitalRiskCount(
+                kokonut_core::ExtractiveCapitalRiskCountInput {
+                    published_extractive_capital_risk_count: u64::MAX,
+                },
+            ),
+            "extractive-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "governance_representation_coverage_pct",
+            MetricInputPayload::GovernanceRepresentationCoverage(
+                kokonut_core::GovernanceRepresentationCoveragePctInput {
+                    represented_group_count: 0,
+                    target_group_count: 0,
+                },
+            ),
+            "representation-zero-target",
+            "governance representation target groups must be positive",
+        ),
+        (
+            "governance_representation_coverage_pct",
+            MetricInputPayload::GovernanceRepresentationCoverage(
+                kokonut_core::GovernanceRepresentationCoveragePctInput {
+                    represented_group_count: 2,
+                    target_group_count: 1,
+                },
+            ),
+            "representation-over-target",
+            "represented groups cannot exceed target groups",
+        ),
+        (
+            "land_stewardship_commitment_count",
+            MetricInputPayload::LandStewardshipCommitmentCount(
+                kokonut_core::LandStewardshipCommitmentCountInput {
+                    published_land_stewardship_commitment_count: u64::MAX,
+                },
+            ),
+            "stewardship-overflow",
+            "metric arithmetic overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, "metric_batch_four", suffix),
+                &format!("batch-four-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        7
+    );
+}
