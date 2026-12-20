@@ -1,12 +1,12 @@
 # Commons liberation and stewardship metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory, financial-resilience,
-model-validation, open-source capitalist scaling, economic and social
-enhancement and batch-one families.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**six numeric formulas are selected with metadata confirmed,
+`pseudonymous_participation_enabled` and `landlord_dependency_risk_level`
+are deferred pending value-model/unit decisions, no formula is implemented yet,
+and the Metrics domain remains evidence-collection / owner decision pending.**
+This document records source facts, owner questions and confirmed decisions
+for this focused OD-03 family.
 
 Source references: `schemas/seeds/038_commons_liberation_and_stewardship.sql`,
 `schemas/seeds/038_pilot_commons_liberation.sql`,
@@ -258,10 +258,59 @@ Seed-record facts across the eight definitions:
    values only. No schema, bindings, storage layout, report or legacy deletion
    is proposed here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected the six numeric keys
+  (`operator_time_reclaimed_hours`, `field_reporting_burden_reduction_pct`,
+  `aligned_capital_share_pct`, `extractive_capital_risk_count`,
+  `governance_representation_coverage_pct`,
+  `land_stewardship_commitment_count`) for implementation in a separate
+  focused PR. `pseudonymous_participation_enabled` is deferred pending a
+  boolean value-model/unit decision, and
+  `landlord_dependency_risk_level` is deferred pending a risk-level
+  value-model/unit and mapping decision; no encoding or risk mapping is
+  invented here.
+- **`operator_time_reclaimed_hours`:** existing `hours` unit, scale 4
+  half-even; u64 `baseline_hours_scaled` and `observed_hours_scaled` in
+  exact `10^-4` hours; compute baseline minus observed; reject observed
+  greater than baseline (negative result; seed validation `value >= 0`) and
+  output overflow; result non-negative.
+- **`field_reporting_burden_reduction_pct`:** existing `percent` unit,
+  scale 4 half-even; u64 `baseline_hours_scaled` and
+  `observed_hours_scaled` in exact `10^-4` hours; compute
+  `(baseline - observed) / baseline * 100`; reject baseline equal to zero,
+  result outside `-100..100`, and overflow; signed result.
+- **`aligned_capital_share_pct`:** existing `percent` unit, scale 2
+  half-even; u64 `aligned_or_conditional_assessment_count` and
+  `total_assessment_count`; reject total count zero or aligned count greater
+  than total; result `0..100`.
+- **`extractive_capital_risk_count`:** existing `count` unit, scale 0
+  pass-through of u64 `published_extractive_capital_risk_count`; reject
+  output overflow.
+- **`governance_representation_coverage_pct`:** existing `percent` unit,
+  scale 2 half-even; u64 `represented_group_count` and
+  `target_group_count`; reject target count zero or represented count greater
+  than target; result `0..100`. Source assembly derives target groups (for
+  example represented plus missing) and owns the legacy 75%-stored mismatch
+  and privacy-safe representation rules.
+- **`land_stewardship_commitment_count`:** existing `count` unit, scale 0
+  pass-through of u64 `published_land_stewardship_commitment_count`; reject
+  output overflow.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; no new `MetricUnit`; seed published/evidence/
+  summary/privacy/public-record/period inclusion rules remain source-assembly
+  responsibilities; existing metric replay/conflict, independent human
+  verification, self-verification denial, consent/public-summary publication,
+  paging, cross-tenant isolation and retention gates apply unchanged. Private
+  labor data, raw identity/protected-class details, private terms and
+  unsupported ownership claims remain excluded from public claims. No legacy
+  deletion and the Metrics domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit mapping, encoding, scale, rounding, confidence/verification
   threshold, consent, period or threshold is inferred.
