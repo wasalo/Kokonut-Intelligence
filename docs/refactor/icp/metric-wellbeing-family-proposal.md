@@ -1,11 +1,11 @@
 # Holistic well-being and cultural capital metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory and financial-resilience
-families.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**three arithmetic/count formulas are selected with metadata confirmed, four
+qualitative normalized scores are deferred, no formula is implemented yet,
+and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions and confirmed
+decisions for this focused OD-03 family.
 
 Source references: `schemas/seeds/035_holistic_wellbeing.sql`,
 `schemas/postgres/034_holistic_wellbeing.sql`,
@@ -129,10 +129,41 @@ Seed-record facts across the seven definitions:
    No schema, bindings, storage layout, report or legacy deletion is proposed
    here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected the three arithmetic/count keys
+  (`local_language_reporting_coverage`, `training_access_hours`,
+  `cultural_capital_activity_count`) for implementation in a separate focused
+  PR. `operator_capability_score`, `community_trust_signal`,
+  `worker_safety_signal` and `benefit_distribution_transparency` are deferred
+  pending exact normalization/weights metadata; no score formula or input is
+  invented.
+- **`local_language_reporting_coverage`:** existing `percent` unit, scale 2
+  half-even; u64 `local_language_summaries_delivered` and
+  `expected_operator_summaries`; compute delivered / expected * 100; reject
+  zero expected, delivered greater than expected (result >100), and overflow;
+  result `0..100`.
+- **`training_access_hours`:** add new `MetricUnit::Hours` matching legacy
+  unit `hours`; scale 2 half-even; pass-through of u64
+  `total_training_hours_hundredths` representing summed training hours in
+  exact `10^-2` hours; reject output overflow.
+- **`cultural_capital_activity_count`:** existing `count` unit, scale 0
+  pass-through of u64 `published_cultural_context_record_count`; reject
+  output overflow.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; seed language/consent/public-record/source-lineage
+  and inclusion/exclusion/period/evidence rules remain source-assembly
+  responsibilities; existing metric replay/conflict, independent human
+  verification, self-verification denial, consent/public-summary publication,
+  paging, cross-tenant isolation and retention gates apply unchanged. Raw
+  private feedback/cultural knowledge remains excluded from public claims. No
+  legacy deletion and the Metrics domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, normalization rule, unit scale, rounding, confidence/
   verification threshold, consent, period or threshold is inferred.

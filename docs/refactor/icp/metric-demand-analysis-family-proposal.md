@@ -1,11 +1,11 @@
 # Demand analysis metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**four arithmetic formulas are selected with metadata confirmed, three
+complex keys are deferred, no formula is implemented yet, and the Metrics
 domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory and financial-resilience
-families.
+records source facts, owner questions and confirmed decisions for this focused
+OD-03 family.
 
 Source references: `schemas/seeds/069_demand_analysis.sql`,
 `schemas/postgres/069_demand_analysis.sql`,
@@ -139,10 +139,46 @@ Seed-record facts across the seven definitions:
    should start with caller-supplied aggregate values/counts only. No schema,
    bindings, storage layout, report or legacy deletion is proposed here.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected the four arithmetic keys
+  (`demand_coverage_pct`, `market_penetration_pct`,
+  `demand_supply_gap_tonnes`, `buyer_retention_rate`) for implementation in
+  a separate focused PR. `buyer_pipeline_value`,
+  `demand_seasonality_index` and `buyer_diversification_score` are deferred
+  pending input/aggregation/currency/share semantics; no formula is invented
+  for them.
+- **`demand_coverage_pct`:** existing `percent` unit, scale 2 half-even; u64
+  `confirmed_demand_tonnes_scaled` and
+  `projected_production_tonnes_scaled` in exact `10^-4` tonnes; compute
+  confirmed / projected * 100; reject zero production, confirmed greater than
+  projected (result >100), and overflow; result `0..100`.
+- **`market_penetration_pct`:** existing `percent` unit, scale 2 half-even;
+  u64 `achieved_revenue_cents` and `som_value_cents`; compute achieved / SOM
+  * 100; reject zero SOM, achieved greater than SOM (result >100), and
+  overflow; result `0..100`.
+- **`demand_supply_gap_tonnes`:** add new `MetricUnit::Tonnes` matching
+  legacy unit `tonnes`; scale 4 half-even; u64
+  `total_demand_tonnes_scaled` and `projected_production_tonnes_scaled` in
+  exact `10^-4` tonnes; signed result `total - projected` (negative surplus
+  allowed, no seed bound); reject output overflow.
+- **`buyer_retention_rate`:** existing `percent` unit, scale 2 half-even; u64
+  `buyers_active_both_periods` and `buyers_active_prior_period`; compute
+  retained / prior * 100; reject zero prior count, retained greater than prior
+  (result >100), and overflow; result `0..100`.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; seed inclusion/exclusion/status/source-table/
+  period/evidence rules remain source-assembly responsibilities; existing
+  metric replay/conflict, independent human verification, self-verification
+  denial, consent/public-summary publication, paging, cross-tenant isolation
+  and retention gates apply unchanged. No legacy deletion and the Metrics
+  domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred.
