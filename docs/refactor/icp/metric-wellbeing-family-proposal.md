@@ -1,11 +1,13 @@
 # Holistic well-being and cultural capital metric family scope proposal (OD-03)
 
-**Status:** owner-selected and implemented (19 Dec 2026); **the three
-arithmetic/count formulas are implemented in `kokonut-metric`, four
-qualitative normalized scores are deferred, and the Metrics domain remains
-evidence-collection / owner decision pending.** This document records source
-facts, owner questions, confirmed decisions and implementation evidence for
-this focused OD-03 family.
+**Status:** owner-selected and implemented (19 Dec 2026) for the three
+arithmetic/count formulas; **the three arithmetic/count formulas are
+implemented in `kokonut-metric`, the four deferred normalized score keys were
+selected with confirmed metadata on 20 Dec 2026 in the [batch-six score
+proposal](metric-score-batch-six-family-proposal.md) pending implementation,
+and the Metrics domain remains evidence-collection / owner decision pending.**
+This document records source facts, owner questions, confirmed decisions and
+implementation evidence for this focused OD-03 family.
 
 Source references: `schemas/seeds/035_holistic_wellbeing.sql`,
 `schemas/postgres/034_holistic_wellbeing.sql`,
@@ -159,6 +161,15 @@ Seed-record facts across the seven definitions:
   paging, cross-tenant isolation and retention gates apply unchanged. Raw
   private feedback/cultural knowledge remains excluded from public claims. No
   legacy deletion and the Metrics domain is not retired.
+
+## Batch-six owner selection (20 Dec 2026)
+
+Owner selected the four previously deferred normalized score keys
+(`operator_capability_score`, `community_trust_signal`,
+`worker_safety_signal`, `benefit_distribution_transparency`) with confirmed
+metadata in the [batch-six score proposal](metric-score-batch-six-family-proposal.md);
+implementation is pending a separate focused PR and reuses the existing
+`MetricUnit::Score0To10` scale 1 stored-score pass-through contract.
 
 ## Formula implementation (19 Dec 2026)
 
