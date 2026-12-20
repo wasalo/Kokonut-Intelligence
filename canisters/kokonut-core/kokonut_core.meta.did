@@ -292,6 +292,14 @@ type LivingWageBenchmark=record{organization_id:text;benchmark_key:text;location
 type ResultLivingWageBenchmark=variant{Ok:LivingWageBenchmark;Err:CoreError};
 type LivingWageBenchmarkPage=record{entries:vec LivingWageBenchmark;next_after_benchmark_key:opt text;scanned:nat32};
 type ResultLivingWageBenchmarkPage=variant{Ok:LivingWageBenchmarkPage;Err:CoreError};
+type WorkerSafetyIncidentType=variant{Injury;NearMiss;Illness;Exposure;Other};
+type WorkerSafetySeverity=variant{Minor;Moderate;Serious;Critical};
+type WorkerSafetyObservationStatus=variant{Open;Investigating;Resolved;Closed};
+type WorkerSafetyObservationInput=record{organization_id:text;observation_key:text;location_id:text;observation_date:text;incident_type:WorkerSafetyIncidentType;severity:WorkerSafetySeverity;days_lost:nat32;medical_cost_cents:int64};
+type WorkerSafetyObservation=record{organization_id:text;observation_key:text;location_id:text;observation_date:text;incident_type:WorkerSafetyIncidentType;severity:WorkerSafetySeverity;days_lost:nat32;medical_cost_cents:int64;status:WorkerSafetyObservationStatus;created_by:principal;created_at_ns:nat64};
+type ResultWorkerSafetyObservation=variant{Ok:WorkerSafetyObservation;Err:CoreError};
+type WorkerSafetyObservationPage=record{entries:vec WorkerSafetyObservation;next_after_observation_key:opt text;scanned:nat32};
+type ResultWorkerSafetyObservationPage=variant{Ok:WorkerSafetyObservationPage;Err:CoreError};
 type SupplierStatus=variant{Active;Inactive;Suspended;Blacklisted};
 type SupplierProfileInput=record{organization_id:text;supplier_key:text;name:text;supplier_type:opt text;product_categories:vec text;quality_rating:opt nat32;reliability_score:opt nat32;delivery_lead_time_days:opt nat32;payment_terms:opt text;status:opt SupplierStatus};
 type SupplierProfile=record{organization_id:text;supplier_key:text;name:text;supplier_type:opt text;product_categories:vec text;quality_rating:nat32;reliability_score:nat32;delivery_lead_time_days:nat32;payment_terms:opt text;status:SupplierStatus};
@@ -1488,6 +1496,10 @@ create_living_wage_benchmark:(LivingWageBenchmarkInput,text)->(ResultLivingWageB
 supersede_living_wage_benchmark:(text,text,text,vec text,text)->(ResultLivingWageBenchmark);
 get_living_wage_benchmark:(text,text)->(ResultLivingWageBenchmark)query;
 list_living_wage_benchmarks:(text,opt text,opt nat16)->(ResultLivingWageBenchmarkPage)query;
+create_worker_safety_observation:(WorkerSafetyObservationInput,text)->(ResultWorkerSafetyObservation);
+update_worker_safety_observation_status:(text,text,WorkerSafetyObservationStatus,text,vec text,text)->(ResultWorkerSafetyObservation);
+get_worker_safety_observation:(text,text)->(ResultWorkerSafetyObservation)query;
+list_worker_safety_observations:(text,opt text,opt nat16)->(ResultWorkerSafetyObservationPage)query;
 create_supplier_profile:(SupplierProfileInput,text)->(ResultSupplierProfile);
 get_supplier_profile:(text,text)->(ResultSupplierProfile)query;
 list_supplier_profiles:(text,opt text,opt nat16)->(ResultSupplierProfilePage)query;

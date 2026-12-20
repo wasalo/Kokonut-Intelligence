@@ -23,7 +23,7 @@
   related analytics/export tests.
 - ICP source: `kokonut_core` stable IDs **53** true-cost ledger, **54** cost
   allocations, **55** true-cost controls, **60** living-wage benchmarks, **61**
-  living-wage active-location index; methods
+  living-wage active-location index, **74** worker-safety observations; methods
   `record_true_cost_entry`, `verify_true_cost_entry`, `reject_true_cost_entry`,
   `rework_true_cost_entry`, `publish_true_cost_entry`,
   `list_true_cost_entries`, `get_true_cost_statement`, `record_cost_allocation`,
@@ -31,11 +31,15 @@
   `approve_true_cost_reserve`, `reject_true_cost_reserve`,
   `reconcile_true_cost`, `create_living_wage_benchmark`,
   `supersede_living_wage_benchmark`, `get_living_wage_benchmark`,
-  `list_living_wage_benchmarks`; pure `rust/crates/kokonut-true-cost`; Control
+  `list_living_wage_benchmarks`, `create_worker_safety_observation`,
+  `update_worker_safety_observation_status`,
+  `get_worker_safety_observation`, `list_worker_safety_observations`; pure
+  `rust/crates/kokonut-true-cost`; Control
   Plane `/ops/true-cost` (`TrueCostPage.tsx`, `TrueCostControls.tsx`,
   `trueCostData.ts`); tests
   `rust/canisters/kokonut-core/tests/true_cost_accounting.rs`,
-  `true_cost_controls.rs`, `living_wage.rs`, and frontend tests.
+  `true_cost_controls.rs`, `living_wage.rs`, `worker_safety.rs`, and
+  frontend tests.
 - Source lineage: synthetic fixture only
   (`tests/fixtures/icp-retirement/adelphi/true-cost.json`); real legacy source
   version/checksum/row count and field mapping require separate owner input.
@@ -44,17 +48,17 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Field and record shape | partial | Core ledger entries cover market cost/revenue, hidden cost, natural capital, social capital, verification/rejection/rework/publication, allocations, budgets, capital flows, reserves, reconciliation, plus owner-selected T1 metadata fields (`cost_subcategory` validated legacy 16 values, `affected_population` max 200 bytes, `uncertainty_level` low/medium/high), T4 `CapitalFlow` fields (optional `location_id`, `flow_type` investment/depletion/regeneration/transfer, `status` existing Draft/Verified/Published/Rejected, `source_record`, `created_by`, `created_at_ns`) and T5 bounded living-wage `LivingWageBenchmark` record (`benchmark_key`, `location_id`, `benchmark_date` YYYY-MM-DD, `country` max 100 bytes, positive integer USD cents hourly living/minimum wage, optional `source` max 200 bytes, `Active`/`Superseded`, server `created_by`/`created_at_ns`, one active row per location); `true_cost_accounting.rs`, `true_cost_controls.rs` and `living_wage.rs`; field/computation crosswalk in `tests/fixtures/icp/true_cost_crosswalk.json` | G1: T1/T4 fields and T5 living-wage bounded core record implemented per [living-wage-benchmark.md](../living-wage-benchmark.md); legacy worker-safety/LCA/GRI/materiality tables pending T5; `observation_date`, `updated_at`, `updated_by`, metadata/`source_raw` and legacy `source_system`/`source_id` lineage mapping deferred; crosswalk records exact dispositions |
-| Lifecycle transitions | covered | Core Draft → Verified/Rejected → Rework → Published ledger transitions, independent review rules, replay/conflict, upgrade tests, and living-wage `Active -> Superseded` terminal transition with bounded reason/evidence/replay/conflict/audit | — |
-| Permissions and human gates | partial | Core authoring uses organization management capability; review uses independent review capability; reserve approval/rejection requires independent review; living-wage writes use `ManageRegistry` with registered-agent rejection and reads use `ReadRegistry`; tests cover replay/denial/independent approval/agent rejection | G2: legacy Gateway `true_cost_accounting` route scope and operator roles need mapping to ICP capabilities and consumer cutover |
-| Evidence and consent | partial | Core evidence refs, source record/version fields, bounded T1/T4 metadata fields and living-wage bounded supersede reason/evidence refs; tests cover evidence and metadata behavior | G1/G3: legacy source evidence blobs, metadata/source_raw, source lineage mapping, observation_date and updated_by remain deferred; no private leakage claim beyond bounded references |
+| Field and record shape | partial | Core ledger entries cover market cost/revenue, hidden cost, natural capital, social capital, verification/rejection/rework/publication, allocations, budgets, capital flows, reserves, reconciliation, plus owner-selected T1 metadata fields (`cost_subcategory` validated legacy 16 values, `affected_population` max 200 bytes, `uncertainty_level` low/medium/high), T4 `CapitalFlow` fields (optional `location_id`, `flow_type` investment/depletion/regeneration/transfer, `status` existing Draft/Verified/Published/Rejected, `source_record`, `created_by`, `created_at_ns`) and T5 bounded living-wage `LivingWageBenchmark` record (`benchmark_key`, `location_id`, `benchmark_date` YYYY-MM-DD, `country` max 100 bytes, positive integer USD cents hourly living/minimum wage, optional `source` max 200 bytes, `Active`/`Superseded`, server `created_by`/`created_at_ns`, one active row per location) and bounded worker-safety `WorkerSafetyObservation` record (`observation_key`, `location_id`, `observation_date` YYYY-MM-DD, closed incident/severity enums, non-negative `days_lost` u32 and `medical_cost_cents` i64 integer USD cents, `Open`/`Investigating`/`Resolved`/`Closed` strictly forward-only status updates, server `created_by`/`created_at_ns`); `true_cost_accounting.rs`, `true_cost_controls.rs`, `living_wage.rs` and `worker_safety.rs`; field/computation crosswalk in `tests/fixtures/icp/true_cost_crosswalk.json` | G1: T1/T4 fields and T5 living-wage + worker-safety bounded core records implemented per [living-wage-benchmark.md](../living-wage-benchmark.md) and [worker-safety-observation.md](../worker-safety-observation.md); legacy LCA/GRI/materiality tables pending T5; `observation_date`, `updated_at`, `updated_by`, metadata/`source_raw` and legacy `source_system`/`source_id` lineage mapping deferred; crosswalk records exact dispositions |
+| Lifecycle transitions | covered | Core Draft → Verified/Rejected → Rework → Published ledger transitions, independent review rules, replay/conflict, upgrade tests, living-wage `Active -> Superseded` terminal transition and worker-safety strictly forward-only `Open -> Investigating -> Resolved -> Closed` updates with bounded reason/evidence/replay/conflict/audit | — |
+| Permissions and human gates | partial | Core authoring uses organization management capability; review uses independent review capability; reserve approval/rejection requires independent review; living-wage and worker-safety writes use `ManageRegistry` with registered-agent rejection and reads use `ReadRegistry`; tests cover replay/denial/independent approval/agent rejection | G2: legacy Gateway `true_cost_accounting` route scope and operator roles need mapping to ICP capabilities and consumer cutover |
+| Evidence and consent | partial | Core evidence refs, source record/version fields, bounded T1/T4 metadata fields, living-wage bounded supersede reason/evidence refs and worker-safety bounded status-update reason/evidence refs; tests cover evidence and metadata behavior | G1/G3: legacy source evidence blobs, metadata/source_raw, source lineage mapping, observation_date and updated_by remain deferred; no private leakage claim beyond bounded references |
 | No credit / no financial execution | covered | Core ledger records accounting entries, allocations, budgets, capital flows, reserve records, and reconciliation only; no credit issuance, payment, or treasury execution method exists; tests cover controls | — |
 | Allocation, budget, capital flow, reserve, reconciliation | covered | Core controls methods and tests cover allocations, budget variance, capital flows, proposed/approved/rejected reserves, independent approval, replay, reconciliation `balanced()`, paging, and upgrade persistence | — |
 | Replay, idempotency, conflict | covered | Core receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
-| Paging and bounded queries | covered | `list_true_cost_entries` and `list_living_wage_benchmarks` cursor/limit tests and statement bounded reads | — |
-| Audit and cross-tenant denial | covered | Core audit and cross-tenant denial paired with positive controls in true-cost and living-wage tests | — |
+| Paging and bounded queries | covered | `list_true_cost_entries`, `list_living_wage_benchmarks` and `list_worker_safety_observations` cursor/limit tests and statement bounded reads | — |
+| Audit and cross-tenant denial | covered | Core audit and cross-tenant denial paired with positive controls in true-cost, living-wage and worker-safety tests | — |
 | Source lineage and reporting/export | partial | Core source record/version fields and statement calculation tests; synthetic import fixture/drill; crosswalk records legacy statement/analytics/views behavior | G3: legacy Gateway summary, analytics true-cost accounting, export/report/dashboard/public-view consumers are crosswalked but float/rounding/status filters, report fields/margins/denominators and report consumer parity require owner decision OD-13 and reporting scope |
-| Upgrade, recovery, and budget | covered | Upgrade persistence in true-cost and living-wage tests; core manifest-equivalent artifact 3683.5 KiB < 4096 KiB (412.5 KiB headroom with pinned Binaryen 132 wasm-opt packaging); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Upgrade persistence in true-cost, living-wage and worker-safety tests; core manifest-equivalent artifact 3907.3 KiB < 4096 KiB (188.7 KiB headroom with pinned Binaryen 132 wasm-opt packaging); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/true-cost` rendered states in frontend tests; `TrueCostControls.tsx` covers controls | G4: signed-in Orca browser pass and true-cost workflow capture remain open |
 
 ## Consumer inventory
@@ -109,6 +113,7 @@ prerequisites for cutover.
   `cargo test --locked -p kokonut-core --test true_cost_accounting`;
   `cargo test --locked -p kokonut-core --test true_cost_controls`;
   `cargo test --locked -p kokonut-core --test living_wage`;
+  `cargo test --locked -p kokonut-core --test worker_safety`;
   `cargo test --locked -p kokonut-true-cost`;
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
   T2/T3 mapping: [true-cost-status-and-amount-mapping.md](../true-cost-status-and-amount-mapping.md);
@@ -118,23 +123,31 @@ prerequisites for cutover.
 - Crosswalk fixture: `tests/fixtures/icp/true_cost_crosswalk.json`
   accounts for every legacy hidden/natural/social/capital-flow column and
   core `LedgerEntry`/`CapitalFlow` field, secondary safety/wage/LCA/GRI/
-  materiality tables (living-wage bounded core record partially-mapped),
-  views, vocabularies and statement facts; owner decision OD-13.
+  materiality tables (living-wage and worker-safety bounded core records
+  partially-mapped), views, vocabularies and statement facts; owner decision
+  OD-13.
 - Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
-  artifact 3683.5 KiB (412.5 KiB headroom at this PR head with pinned
-  Binaryen 132 wasm-opt packaging, [wasm-opt-packaging.md](../wasm-opt-packaging.md));
-  refresh at the merged domain head.
+  artifact 3907.3 KiB (4,001,084 bytes; 188.7 KiB headroom at this PR head with
+  pinned Binaryen 132 wasm-opt packaging,
+  [wasm-opt-packaging.md](../wasm-opt-packaging.md)); refresh at the merged
+  domain head.
 - Browser/role evidence: rendered true-cost states and controls tests; no
   signed-in Orca capture yet (G4).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
-  (192 core methods) and `npm run generate:icp-bindings` diff gate; T1 adds
+  (222 core methods) and `npm run generate:icp-bindings` diff gate; T1 adds
   metadata fields to `TrueCostEntryInput`/`TrueCostEntry`, T4 adds
-  `CapitalFlowType` plus fields on `CapitalFlowInput`/`CapitalFlow`, and T5
+  `CapitalFlowType` plus fields on `CapitalFlowInput`/`CapitalFlow`, T5
   adds `LivingWageBenchmarkStatus`/`LivingWageBenchmarkInput`/
   `LivingWageBenchmark`/`LivingWageBenchmarkPage`,
   `create_living_wage_benchmark`, `supersede_living_wage_benchmark`,
-  `get_living_wage_benchmark` and `list_living_wage_benchmarks`, with
-  regenerated bindings.
+  `get_living_wage_benchmark` and `list_living_wage_benchmarks`, and
+  worker-safety adds `WorkerSafetyIncidentType`/`WorkerSafetySeverity`/
+  `WorkerSafetyObservationStatus`/`WorkerSafetyObservationInput`/
+  `WorkerSafetyObservation`/`WorkerSafetyObservationPage`,
+  `create_worker_safety_observation`,
+  `update_worker_safety_observation_status`,
+  `get_worker_safety_observation` and `list_worker_safety_observations`,
+  with regenerated bindings.
 
 ## Owner decision
 
@@ -168,8 +181,19 @@ Recorded owner scope input (16 Dec 2026):
   `Active -> Superseded` terminal transition with bounded reason/evidence,
   replay/conflict, audit, paging and cross-tenant isolation); legacy `5.0`
   fallback, first-active-row selection and wage-score formulas remain
-  reporting-only. Worker-safety, LCA, GRI and materiality tables remain pending
-  owner input.
+  reporting-only.
+- OD-13 T5 worker-safety selection recorded and implemented 19 Dec 2026 in
+  [worker-safety-observation.md](../worker-safety-observation.md) (selection in
+  [true-cost T5 owner-decision packet](../true-cost-t5-owner-decision-packet.md)):
+  bounded core `WorkerSafetyObservation` record (stable `observation_key`,
+  `location_id`, `observation_date`, closed incident/severity enums,
+  non-negative `days_lost` and `medical_cost_cents`, `Open`/`Investigating`/
+  `Resolved`/`Closed` strictly forward-only status updates with bounded
+  reason/evidence, create/update_status/get/list, `ManageRegistry` writes and
+  `ReadRegistry` reads with registered-agent rejection, replay/conflict/audit/
+  paging/tenant isolation, storage map 74); legacy free-text/private worker
+  fields and human-capital safety-score formulas remain reporting-only. LCA,
+  GRI and materiality tables remain pending owner input.
 
 Recorded batch dispositions (owner decision remains pending; gap statuses/blocking unchanged):
 - OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
