@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#359)
+## 1. Exact-commit evidence ledger (#249–#363)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -122,6 +122,9 @@ substituted for reviewed-head evidence.
 | #357 | Batch-three metric scope and owner decisions (OD-03) | `4d64ba6bc10d624680bdd7788279c710fd28eec9` | `45dbf2b08eeca799aea84d4c0c9aca56436eb976` | `50582910591` | `50582910600` | `50582910556` |
 | #358 | OD disposition gap-register sync | `665785c2c2f4af542057e92ca42e3be0befe7915` | `f2d37a482593dd16d78f8d0bed69cace34cee7ff` | `50583187524` | `50583187525` | `50583187483` |
 | #359 | Batch-three metric families (OD-03) | `ef6e93cc37d427d9f580a1ad0c84c3bedd734dd3` | `fd08f02c4f847223225eea36aaaecda9384b452e` | `50585448111` | `50585448092` | `50585448060` |
+| #361 | Batch-four metric scope and owner decisions (OD-03) | `3f7ca6a5d415bfefc7c21358e043619240cf1939` | `46af5f9720363d7f29a58ccf9356a4878c7baf9a` | `50590268027` | `50590267975` | `50590268011` |
+| #362 | Worker-safety observation core record (OD-13 T5) | `48e6af9aa89cee76d4553f15a93d6d651a51e6a7` | `14f420c7598cd6e5c8636d75d5fdb21a3f665ff3` | `50594428936` | `50594428976` | `50594428939` |
+| #363 | Batch-four metric families (OD-03) | `c57367f49b9e1d25b5516c6e52779a626a4a1950` | `f9833ae52e9fe376404e361ffa5ad2dcc9520729` | `50642455852` | `50642455825` | `50642455805` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -274,6 +277,9 @@ Remaining owner inputs and decisions are consolidated in the
 | #357 | OD-03 owner-selected seven numeric Kokonut commons governance keys (five count pass-through keys and two percentage keys) with confirmed metadata; `community_veto_enabled` deferred pending value-model/unit and per-policy-vs-aggregate decisions; docs-only |
 | #358 | Applied recorded OD-01, OD-02, OD-04 and OD-08 owner dispositions to the retirement gap registers and owner-decision narratives for nine domains; gap statuses, blocking flags, domain statuses and owner decisions kept unchanged; docs-only |
 | #359 | OD-03 seven owner-confirmed formulas in `kokonut-metric`, canonical JSON/digests, Candid/meta/TS bindings, 162-case differential fixture, batch-three PocketIC test; 52 implemented manifest keys (52 A / 65 B / 15 C1 / 9 C2), 89 not_ported on 141-key baseline; 218 core methods unchanged; Metrics OD-01/OD-02/OD-04 gap-register notes recorded; manifest-equivalent wasm 3853.8 KiB (242.2 KiB headroom); no domain retired or legacy deleted |
+| #361 | OD-03 owner-selected six numeric commons liberation keys (operator_time_reclaimed_hours, field_reporting_burden_reduction_pct, aligned_capital_share_pct, extractive_capital_risk_count, governance_representation_coverage_pct, land_stewardship_commitment_count) with confirmed metadata; pseudonymous_participation_enabled and landlord_dependency_risk_level deferred; docs-only |
+| #362 | Bounded OD-13 T5 WorkerSafetyObservation core record with storage map 74, create/forward-only status update/get/list, ManageRegistry/ReadRegistry and agent rejection, replay/audit/paging/tenant isolation, PocketIC worker-safety tests and crosswalk/evidence docs; 222 core methods; manifest-equivalent wasm 3907.3 KiB (188.7 KiB headroom); no domain retired or legacy deleted |
+| #363 | OD-03 six owner-confirmed commons-liberation formulas in `kokonut-metric`, canonical JSON/digests, Candid/meta/TS bindings, 180-case differential fixture, batch-four PocketIC test; 58 implemented manifest keys (58 A / 59 B / 15 C1 / 9 C2), 83 not_ported on 141-key baseline; 222 core methods unchanged; manifest-equivalent wasm 3938.3 KiB (157.7 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
