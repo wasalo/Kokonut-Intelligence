@@ -47,10 +47,14 @@ and metadata were confirmed on 19 December 2026 for six numeric keys in
 (`pseudonymous_participation_enabled` and
 `landlord_dependency_risk_level` deferred pending value-model/unit decisions);
 all six formulas are implemented and the deferred keys remain pending metadata.
+Next batch-five metric family selection and metadata were confirmed on
+19 December 2026 for eight EBF rubric scorecard keys in
+[EBF rubric family proposal](metric-ebf-rubric-family-proposal.md) (new
+`score_0_10` unit, scale 1; stored-score pass-through; no recomputation or
+rubric-band lookup); implementation is pending a separate focused PR.
 Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-[EBF rubric family proposal](metric-ebf-rubric-family-proposal.md),
 [GNH family proposal](metric-gnh-family-proposal.md),
 [regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md),
 [ecological modeling family proposal](metric-ecological-modeling-family-proposal.md),
@@ -139,7 +143,7 @@ or acceptance.
   - `extractive_capital_risk_count` — v1, count, scale 0
   - `governance_representation_coverage_pct` — v1, percent, scale 2
   - `land_stewardship_commitment_count` — v1, count, scale 0
-- **83** seeded keys remain `not_ported` in the manifest.
+- **83** seeded keys remain `not_ported` in the manifest (eight batch-five EBF keys selected with metadata confirmed pending implementation; 75 remain needing metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

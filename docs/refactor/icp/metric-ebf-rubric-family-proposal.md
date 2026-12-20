@@ -1,11 +1,11 @@
 # EBF rubric scorecard metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **owner selected inclusion
-of all eight EBF rubric keys in the 141-key source baseline on 19 Dec 2026 and
-manifest reconciliation was recorded separately; no EBF metadata/formula is
-selected or implemented, and the Metrics domain remains evidence-collection /
-owner decision pending.** This document records source facts, manifest drift
-resolution and owner questions for a possible EBF scorecard family.
+**Status:** owner-selected documentation-only scope record (19 Dec 2026);
+**all eight EBF rubric score keys are selected with metadata confirmed, no
+formula is implemented yet, and the Metrics domain remains evidence-collection
+/ owner decision pending.** This document records source facts, manifest drift
+resolution, owner questions and confirmed decisions for the EBF scorecard
+family.
 
 Source references: `schemas/seeds/032_ebf_rubric.sql`,
 `schemas/postgres/032_ebf_scorecard.sql`,
@@ -269,11 +269,40 @@ Seed-record facts across the eight definitions:
   unit scale, rounding, normalization or source-record scope is confirmed by
   this baseline decision; EBF metadata remains a separate owner input.
 
+## Owner decisions recorded 19 Dec 2026
+
+- **Family scope:** owner selected all eight EBF rubric score keys
+  (`ebf_air_quality_score`, `ebf_water_management_score`,
+  `ebf_soil_health_score`, `ebf_biodiversity_score`,
+  `ebf_carbon_sequestration_score`, `ebf_equity_community_score`,
+  `ebf_implementation_quality_score`, `ebf_overall_score`) for implementation
+  in a separate focused PR.
+- **Unit and scale:** add new `MetricUnit::Score0To10` matching legacy unit
+  `score_0_10`; all eight formulas v1 active with scale 1 half-even and value
+  range 0.0..10.0 represented as 0..100 tenths.
+- **Seven pillar keys:** u64 `normalized_score_tenths` pass-through of a
+  caller-supplied governed stored score in exact 0.1 units; reject greater
+  than 100 (above 10.0) or output overflow.
+- **`ebf_overall_score`:** u64 `overall_score_tenths` pass-through of a
+  caller-supplied governed stored calibrated scorecard score in exact 0.1
+  units; reject greater than 100 (above 10.0) or output overflow. No
+  recomputation or averaging, no rubric-band lookup and no raw-input
+  normalization in the closed metric kernel; source assembly owns seven-pillar
+  availability, evidence maturity >=4 (and carbon =6) gates,
+  calibration/confidence/caveats, consent-safe equity aggregates and period
+  rules.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  scores; no new ICP core source records, schema changes, public service
+  methods, import or reports; existing metric replay/conflict, independent
+  human verification, self-verification denial, consent/public-summary
+  publication, paging, cross-tenant isolation and retention gates apply
+  unchanged. Raw private feedback and cultural data remain excluded from public
+  claims. No legacy deletion and the Metrics domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement, and does not edit shared manifest,
-  readiness, retirement, owner-decision or ledger documents.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, normalization range, unit scale, rounding, rubric band, confidence/
   verification threshold, consent, period or threshold is inferred.
