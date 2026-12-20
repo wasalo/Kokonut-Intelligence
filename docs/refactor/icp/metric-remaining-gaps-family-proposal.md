@@ -1,0 +1,211 @@
+# Remaining gaps metric family scope proposal (OD-03)
+
+**Status:** documentation-only candidate proposal; **no owner selection or
+metadata confirmation is recorded, no formula is implemented, and the Metrics
+domain remains evidence-collection / owner decision pending.** This document
+records source facts and owner questions for the six seeded
+`050_remaining_gaps.sql` metrics.
+
+Source references: `schemas/seeds/050_remaining_gaps.sql`,
+`schemas/postgres/050_remaining_gaps.sql`,
+`services/analytics/livestock_feed.py`,
+`services/analytics/reward_calibration.py`,
+`services/analytics/ecological_modeling_v2.py`,
+`docs/refactor/icp/metric-formula-manifest.json`,
+`docs/refactor/icp/metric-readiness-classification.md`,
+`docs/refactor/icp/metric-retirement-scope.md`.
+
+## Candidate source family
+
+The candidate is the six seeded metrics in
+`schemas/seeds/050_remaining_gaps.sql`. All six are manifest class B (source
+record present; owner metadata pending), `not_ported`, and have no legacy
+`services/metrics/calculators` module in the manifest.
+
+| Metric key | Seed formula/expression | Seed unit | Seed validation tests | Seed source tables |
+|---|---|---|---|---|
+| `leaf_litter_rate_kg_per_day` | `avg(litter_rate_kg_per_day) from leaf_litter_measurement where status in verified/published` | `kg_per_day` | `value >= 0` | `leaf_litter_measurement` |
+| `feed_conversion_ratio` | `sum(feed_kg) / sum(weight_gain_kg) from feed_intake_record` | `ratio` | `value > 0` | `feed_intake_record`, `livestock_group` |
+| `decomposition_rate_pct_per_day` | `avg(mass_loss_pct / deployment_days) from decomposition_measurement where status in verified/published` | `percentage_per_day` | `0 <= value <= 100` | `decomposition_measurement` |
+| `predation_rate_per_day` | `sum(predation_count) / count(distinct observation_date) from pest_observation where status in verified/published` | `events_per_day` | `value >= 0` | `pest_observation` |
+| `token_rewards_per_epoch` | `sum(token_amount) from token_reward_distribution where status in verified/published` | `token_amount` | `value >= 0` | `token_reward_distribution` |
+| `reward_calibration_score` | `calibration_score from reward_calibration_model where status in verified/published` | `score_0_1` | `0 <= value <= 1` | `reward_calibration_model` |
+
+Seed-record facts:
+
+- All six seed `version = 1`, `active = TRUE`, and deprecation policy
+  "Supersede through metric_version before changing public interpretation."
+- Owners: `Ecology Guild` for `leaf_litter_rate_kg_per_day`,
+  `feed_conversion_ratio`, `decomposition_rate_pct_per_day` and
+  `predation_rate_per_day`; `Governance Guild` for
+  `token_rewards_per_epoch` and `reward_calibration_score`.
+- Update frequencies: monthly for `leaf_litter_rate_kg_per_day`,
+  `feed_conversion_ratio`, `decomposition_rate_pct_per_day`,
+  `predation_rate_per_day` and `token_rewards_per_epoch`; quarterly for
+  `reward_calibration_score`.
+- Report usage: `ecological_modeling` plus `nutrient_cycling` for leaf litter
+  and decomposition, `livestock_management` for feed conversion,
+  `pest_management` for predation, `token_rewards`/`governance` for token
+  rewards, and `reward_calibration`/`governance` for reward calibration.
+- Inclusion/exclusion rules in the seed:
+  - `leaf_litter_rate_kg_per_day`: use published leaf litter measurements with
+    valid `litter_rate_kg_per_day`; exclude records without it.
+  - `feed_conversion_ratio`: use published feed intake records linked to
+    active livestock groups; exclude records without weight gain data.
+  - `decomposition_rate_pct_per_day`: use published decomposition
+    measurements with retrieval data; exclude records without `retrieval_date`
+    or `final_dry_weight_g`.
+  - `predation_rate_per_day`: use published pest observations with
+    `predation_count` data; exclude records without `predation_count`.
+  - `token_rewards_per_epoch`: use published token reward distribution
+    records; exclude draft or rejected records.
+  - `reward_calibration_score`: use published reward calibration model runs;
+    exclude records without `calibration_score`.
+- No per-formula ICP formula version, unit scale, rounding mode,
+  zero-denominator behavior, period semantics, evidence/consent/verification/
+  publication/retention rules are recorded in the seed; those remain owner
+  inputs.
+
+## Legacy source/schema facts
+
+- `schemas/postgres/050_remaining_gaps.sql` defines:
+  - `leaf_litter_measurement` with `measurement_date`, `litter_trap_id`,
+    `fresh_weight_g`, `dry_weight_g`, `area_m2`,
+    `litter_rate_kg_per_day NUMERIC(8,4)`, `species_source`,
+    `decomposition_stage`, `status` constrained to
+    `draft/submitted/verified/published/rejected`, and public view
+    `v_public_leaf_litter_measurements` gated on active location, status
+    `verified`/`published`, and an existing `verified`/`published` farm
+    registry record.
+  - `livestock_group` with `species`, `animal_count`, `average_weight_kg`,
+    `feed_type`, status constrained to
+    `active/inactive/sold/deceased/transferred`, and `feed_intake_record` with
+    `record_date`, `feed_type`, `quantity_kg NUMERIC(10,3)`,
+    `per_animal_kg`, and status constrained to
+    `draft/submitted/verified/published/rejected`. `feed_intake_record` has
+    no `weight_gain_kg` column (the seed formula references it).
+  - `decomposition_measurement` with `initial_dry_weight_g NOT NULL`,
+    `final_dry_weight_g`, `deployment_date`, `retrieval_date`, generated
+    columns `deployment_days` (`retrieval_date - deployment_date`),
+    `decomposition_rate_kg_per_day`, and `mass_loss_pct`
+    (`((initial - final) / initial) * 100`), status constrained to
+    `draft/submitted/verified/published/rejected`; there is no constraint
+    preventing `final_dry_weight_g > initial_dry_weight_g` or
+    `deployment_days <= 0`.
+  - `token_reward_distribution` with `reward_type`, `token_type`,
+    `token_amount NUMERIC(18,8) NOT NULL`, `usd_value`, `distribution_date`,
+    `epoch VARCHAR(100)`, `linked_metric_key`, `linked_metric_value`,
+    `is_onchain`, status constrained to `draft/submitted/verified/published/
+    rejected`, and no uniqueness constraint on `epoch`.
+  - `reward_calibration_model` with `model_name`, `model_type` constrained to
+    `linear_weighted/threshold_based/proportional/custom`, `run_date`,
+    `input_metrics`/`output_weights` JSONB, `calibration_score NUMERIC(6,4)`
+    (no `0..1` constraint), `confidence_level NUMERIC(5,2)` constrained to
+    `0..100`, status constrained to `draft/submitted/verified/published/
+    rejected`.
+  - The schema also extends `pest_observation` with `predation_count INTEGER`
+    and `predation_rate_per_day NUMERIC(8,4)`.
+  - Public views `v_public_livestock_feed_intake`,
+    `v_public_decomposition_measurements`,
+    `v_public_token_reward_distribution` and `v_public_reward_calibration`
+    require an active location, record status `verified`/`published`, and an
+    existing `verified`/`published` `farm_registry_record`.
+- Pilot seed facts: the seed inserts three `published` leaf-litter
+  measurements, one active livestock group, two `published` feed-intake
+  records (90 kg and 85 kg), two `published` decomposition measurements
+  (146-day deployments; notes cite 64% and 70.7% mass loss), three `published`
+  token reward distributions, and one `published` reward calibration model
+  run; it also updates two `pest_observation` rows with predation count/rate
+  values.
+- `services/analytics/livestock_feed.py` helper facts:
+  - `compute_feed_conversion_ratio` filters feed records to status
+    `verified`/`published` and active livestock groups, returns per-group
+    feed totals, feeding days, average per-animal feed and daily totals; it
+    does not compute a feed per weight-gain ratio and does not read
+    `weight_gain_kg` (the column is absent from the schema).
+  - `compute_feed_intake_summary` aggregates feed quantities and
+    per-animal consumption per group.
+- `services/analytics/reward_calibration.py` helper facts:
+  - `compute_reward_calibration` filters `token_reward_distribution` to status
+    `verified`/`published` and aggregates by reward type, token type, linked
+    metric and distribution method (not by `epoch`), returning total tokens
+    (8 decimals) and USD; it does not produce a per-epoch total.
+  - `compute_reward_calibration_model` reads status `verified`/`published`
+    model runs ordered by `run_date DESC`, returns the latest stored
+    `calibration_score` rounded to 4 decimals, and uses `0` when the stored
+    score is null; the seed excludes records without `calibration_score` and
+    does not state a latest-run selection rule.
+  - `compute_reward_metric_correlation` computes SQL `CORR` between linked
+    metric value and token amount with `HAVING COUNT(*) >= 2`;
+    `detect_overjustification_risk` is an advisory helper using a `0.8`
+    correlation threshold (not named `compute_*`/`calculate_*`).
+- The manifest's `ad_hoc_compute_helpers` list includes
+  `compute_feed_intake_summary`, `compute_feed_conversion_ratio`,
+  `compute_reward_calibration`, `compute_reward_metric_correlation` and
+  `compute_reward_calibration_model`; it lists no `compute_*`/`calculate_*`
+  helper for leaf litter, decomposition rate, predation rate or per-epoch
+  token rewards. None is mapped as a canonical calculator.
+
+## Candidate scope questions (owner confirmation required)
+
+1. **Family scope and order:** implement all six keys together, or split the
+   ecological subfamily (leaf litter, feed conversion, decomposition,
+   predation), token-reward subfamily (`token_rewards_per_epoch`), and
+   `reward_calibration_score` if their inputs and owners need separate
+   agreement?
+2. **Exact formulas and versions:** confirm canonical expressions, versions
+   and input representation:
+   - for `leaf_litter_rate_kg_per_day`, whether the mean is over records,
+     traps, plots or periods, and whether the stored rate or raw
+     weights/area/period should be the input;
+   - for `feed_conversion_ratio`, the source of `feed_kg` and
+     `weight_gain_kg` (the schema has no weight-gain column), the populations
+     and period linkage, and whether the result is overall or per group;
+   - for `decomposition_rate_pct_per_day`, whether it is the mean of
+     per-record `mass_loss_pct / deployment_days` or pooled mass loss over
+     pooled days, and how `deployment_days` is defined;
+   - for `predation_rate_per_day`, whether the denominator is distinct
+     observation dates across the location/plot/pest population and whether
+     zero/blank predation counts are excluded;
+   - for `token_rewards_per_epoch`, how an epoch is defined and selected
+     (`epoch`, date range, or input), whether multiple token types are summed
+     or separated, and whether the formula groups by epoch;
+   - for `reward_calibration_score`, whether one latest run is selected,
+     which run/date/model ordering applies, and whether the stored score is
+     used directly.
+3. **Unit, scale and rounding:** the seed records unit only; confirm scales
+   and rounding modes for `kg_per_day`, `ratio`, `percentage_per_day`,
+   `events_per_day`, `token_amount` (including token decimals/type) and
+   `score_0_1`, plus validation bounds for fields not constrained in schema
+   (`calibration_score`, `predation_rate_per_day`, decomposition values).
+4. **Zero and edge behavior:** confirm handling for empty populations, zero
+   `weight_gain_kg`, `deployment_days <= 0`, `final_dry_weight_g >
+   initial_dry_weight_g` (negative mass loss), zero distinct observation
+   dates, null/blank values, non-positive `token_amount` or
+   `calibration_score`, and overflow; state explicitly whether invalid
+   populations reject as `InvalidInput` or return null.
+5. **Period, source and inclusion semantics:** confirm period start/end,
+   location/plot/group/epoch grouping, record status filters
+   (`verified`/`published` versus `published`), active livestock group
+   semantics, decomposition retrieval-data eligibility, follow-up date/epoch
+   handling and how existing metric period/evidence fields map to these rules.
+   No period or threshold is inferred.
+6. **Evidence, privacy and gates:** confirm evidence/provenance requirements,
+   consent/public-summary eligibility, independent verification, reject/rework,
+   replay/conflict, paging, cross-tenant isolation, publication and retention
+   for each key; existing metric kernel gates are not assumed to define
+   per-key metadata.
+7. **Source-record scope:** none of the six keys has an ICP source record
+   today; confirm whether bounded core source records are needed for inputs
+   (and, if so, their minimal fields/bounds/authorization) or whether formula
+   ports should start with caller-supplied aggregate values/counts only. No
+   schema, bindings, storage layout, report or legacy deletion is proposed
+   here.
+
+## Non-claims
+
+- This proposal does not select the family, confirm metadata, implement code,
+  schema, formulas, Candid/bindings, import, public report, retention policy,
+  legacy deletion or domain retirement.
+- No formula, unit scale, rounding, confidence/verification threshold, consent,
+  period or threshold is inferred.
