@@ -1,9 +1,10 @@
 # Ecological modeling v2 metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for the four seeded
+**Status:** owner-selected documentation-only scope record (21 Dec 2026);
+**four ecological modeling v2 keys are selected with metadata confirmed, no
+formula is implemented yet, and the Metrics domain remains evidence-collection
+/ owner decision pending.** This document records source facts, owner
+questions, confirmed decisions and non-claims for the four seeded
 `047_ecological_modeling_v2.sql` metrics.
 
 Source references: `schemas/seeds/047_ecological_modeling_v2.sql`,
@@ -195,10 +196,52 @@ Seed-record facts:
    schema, bindings, storage layout, report or legacy deletion is proposed
    here.
 
+## Owner decisions recorded 21 Dec 2026
+
+- **Family scope:** owner selected all four keys
+  (`pest_outbreak_probability`, `biocontrol_effectiveness_pct`,
+  `labor_efficiency_kg_per_hour`, `resource_intensity_index`) for
+  implementation in a separate focused PR.
+- **`pest_outbreak_probability`:** existing `percent` unit, scale 2
+  half-even; u64 `total_outbreak_probability_pct_hundredths` and
+  `observation_count`; compute rounded average of total hundredths over
+  observation count; reject zero observation count, result outside 0..100 or
+  overflow; no per-plot/month weighting is added in the kernel.
+- **`biocontrol_effectiveness_pct`:** existing `percent` unit, scale 2
+  half-even; u64 `total_pest_reduction_pct_hundredths` and `release_count`;
+  compute rounded average of total hundredths over release count; reject zero
+  release count, result outside 0..100 or overflow; no release weighting is
+  added in the kernel.
+- **`labor_efficiency_kg_per_hour`:** add new `MetricUnit::KilogramsPerHour`
+  matching legacy unit `kg_per_hour`; v1 active scale 4 half-even; u64
+  `total_harvest_kg_hundredths` and `total_labor_hours_hundredths`; compute
+  harvest kilograms / labor hours scaled to scale 4 with half-even rounding;
+  reject zero labor hours or overflow.
+- **`resource_intensity_index`:** reuse existing `MetricUnit::Index`
+  (`index`), v1 active scale 4 half-even; u64
+  `total_energy_kwh_scaled`, `total_water_liters_scaled` and
+  `total_harvest_kg_scaled` in the same exact `10^-4` units; compute
+  `(energy_kwh + water_liters / 1000) / harvest_kg` scaled to scale 4 with
+  half-even rounding; reject zero harvest or overflow; no additional unit
+  conversion is added in the kernel.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates/counts; no new ICP core source records, schema changes, public
+  service methods, import or reports; existing metric replay/conflict,
+  independent human verification, self-verification denial, consent/
+  public-summary publication, paging, cross-tenant isolation and retention
+  gates apply unchanged. Status verified/published eligibility, published
+  observation/release filters, follow-up data, harvest/labor linkage via crop
+  cycle, harvest unit matching to kilograms, non-estimated resource filters,
+  matching resource/harvest periods, null exclusions and
+  ecological_modeling/pest_management/resource_efficiency report semantics
+  remain source-assembly responsibilities. No legacy deletion and the Metrics
+  domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
-  threshold, consent, period or threshold is inferred.
+  threshold, consent, period or threshold is inferred beyond the recorded
+  owner decisions.
