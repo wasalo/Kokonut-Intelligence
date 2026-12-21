@@ -677,6 +677,69 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: SCORE_0_TO_10_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "gnh_alignment_score",
+        version: 1,
+        formula: FormulaId::GnhAlignmentScore,
+        display_name: "GNH Alignment Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "cultural_preservation_activity_count",
+        version: 1,
+        formula: FormulaId::CulturalPreservationActivityCount,
+        display_name: "Cultural Preservation Activity Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "local_language_access_coverage_pct",
+        version: 1,
+        formula: FormulaId::LocalLanguageAccessCoveragePct,
+        display_name: "Local-Language Access Coverage %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "renewable_energy_share_pct",
+        version: 1,
+        formula: FormulaId::RenewableEnergySharePct,
+        display_name: "Renewable Energy Share %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "vulnerable_group_access_coverage_pct",
+        version: 1,
+        formula: FormulaId::VulnerableGroupAccessCoveragePct,
+        display_name: "Vulnerable Group Access Coverage %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "foundational_wellbeing_score",
+        version: 1,
+        formula: FormulaId::FoundationalWellbeingScore,
+        display_name: "Foundational Well-being Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "peace_and_safety_signal",
+        version: 1,
+        formula: FormulaId::PeaceAndSafetySignal,
+        display_name: "Peace And Safety Signal",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -916,6 +979,33 @@ pub fn compute(
         MetricInputPayload::CapitalProviderUtilityScore(input) => Some(compute_score_0_to_10(
             input.normalized_score_tenths,
             "capital provider utility score",
+        )?),
+        MetricInputPayload::GnhAlignmentScore(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "gnh alignment score",
+        )?),
+        MetricInputPayload::CulturalPreservationActivityCount(input) => Some(
+            compute_nonnegative_count(input.published_cultural_preservation_plan_count)?,
+        ),
+        MetricInputPayload::LocalLanguageAccessCoverage(input) => Some(compute_ratio_percent(
+            input.local_language_accessible_workflows,
+            input.target_workflows,
+        )?),
+        MetricInputPayload::RenewableEnergyShare(input) => Some(compute_ratio_percent(
+            input.renewable_kwh,
+            input.total_energy_kwh,
+        )?),
+        MetricInputPayload::VulnerableGroupAccessCoverage(input) => Some(compute_ratio_percent(
+            input.addressed_access_barriers,
+            input.identified_access_barriers,
+        )?),
+        MetricInputPayload::FoundationalWellbeingScore(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "foundational wellbeing score",
+        )?),
+        MetricInputPayload::PeaceAndSafetySignal(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "peace and safety signal",
         )?),
     };
 
@@ -1551,7 +1641,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 72);
+        assert_eq!(FORMULA_SPECS.len(), 79);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -1624,6 +1714,13 @@ mod tests {
         assert!(formula_spec("worker_safety_signal", 1).is_some());
         assert!(formula_spec("scaling_readiness_score", 1).is_some());
         assert!(formula_spec("capital_provider_utility_score", 1).is_some());
+        assert!(formula_spec("gnh_alignment_score", 1).is_some());
+        assert!(formula_spec("cultural_preservation_activity_count", 1).is_some());
+        assert!(formula_spec("local_language_access_coverage_pct", 1).is_some());
+        assert!(formula_spec("renewable_energy_share_pct", 1).is_some());
+        assert!(formula_spec("vulnerable_group_access_coverage_pct", 1).is_some());
+        assert!(formula_spec("foundational_wellbeing_score", 1).is_some());
+        assert!(formula_spec("peace_and_safety_signal", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -4307,6 +4404,276 @@ fn remaining_score_0_to_10_metrics_match_confirmed_metadata() {
             make(MetricInputPayload::CommunityTrustSignal(
                 CommunityTrustSignalInput {
                     normalized_score_tenths: 50,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn gnh_batch_seven_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        CulturalPreservationActivityCountInput, FoundationalWellbeingScoreInput,
+        GnhAlignmentScoreInput, LocalLanguageAccessCoveragePctInput, PeaceAndSafetySignalInput,
+        RenewableEnergySharePctInput, VulnerableGroupAccessCoveragePctInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let score_cases: Vec<(&str, FormulaId, MetricInput, i64)> = vec![
+        (
+            "gnh_alignment_score",
+            FormulaId::GnhAlignmentScore,
+            make(MetricInputPayload::GnhAlignmentScore(
+                GnhAlignmentScoreInput {
+                    normalized_score_tenths: 82,
+                },
+            )),
+            82,
+        ),
+        (
+            "foundational_wellbeing_score",
+            FormulaId::FoundationalWellbeingScore,
+            make(MetricInputPayload::FoundationalWellbeingScore(
+                FoundationalWellbeingScoreInput {
+                    normalized_score_tenths: 74,
+                },
+            )),
+            74,
+        ),
+        (
+            "peace_and_safety_signal",
+            FormulaId::PeaceAndSafetySignal,
+            make(MetricInputPayload::PeaceAndSafetySignal(
+                PeaceAndSafetySignalInput {
+                    normalized_score_tenths: 68,
+                },
+            )),
+            68,
+        ),
+    ];
+    for (metric_key, formula, payload, expected) in score_cases {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, MetricUnit::Score0To10);
+        assert_eq!(spec.scale, 1);
+        let run = compute(metric_key, 1, payload, 0).unwrap();
+        assert_eq!(run.value.value, Some(expected));
+        assert_eq!(run.value.unit, MetricUnit::Score0To10);
+        assert_eq!(run.value.scale, 1);
+    }
+    let count_spec = formula_spec("cultural_preservation_activity_count", 1).unwrap();
+    assert_eq!(
+        count_spec.formula,
+        FormulaId::CulturalPreservationActivityCount
+    );
+    assert_eq!(count_spec.unit, MetricUnit::Count);
+    assert_eq!(count_spec.scale, 0);
+    let count_run = compute(
+        "cultural_preservation_activity_count",
+        1,
+        make(MetricInputPayload::CulturalPreservationActivityCount(
+            CulturalPreservationActivityCountInput {
+                published_cultural_preservation_plan_count: 5,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(count_run.value.value, Some(5));
+    assert_eq!(
+        compute(
+            "cultural_preservation_activity_count",
+            1,
+            make(MetricInputPayload::CulturalPreservationActivityCount(
+                CulturalPreservationActivityCountInput {
+                    published_cultural_preservation_plan_count: u64::MAX,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let percent_cases: Vec<(&str, FormulaId, MetricInput, i64)> = vec![
+        (
+            "local_language_access_coverage_pct",
+            FormulaId::LocalLanguageAccessCoveragePct,
+            make(MetricInputPayload::LocalLanguageAccessCoverage(
+                LocalLanguageAccessCoveragePctInput {
+                    local_language_accessible_workflows: 3,
+                    target_workflows: 8,
+                },
+            )),
+            3750,
+        ),
+        (
+            "renewable_energy_share_pct",
+            FormulaId::RenewableEnergySharePct,
+            make(MetricInputPayload::RenewableEnergyShare(
+                RenewableEnergySharePctInput {
+                    renewable_kwh: 1,
+                    total_energy_kwh: 3,
+                },
+            )),
+            3333,
+        ),
+        (
+            "vulnerable_group_access_coverage_pct",
+            FormulaId::VulnerableGroupAccessCoveragePct,
+            make(MetricInputPayload::VulnerableGroupAccessCoverage(
+                VulnerableGroupAccessCoveragePctInput {
+                    addressed_access_barriers: 7,
+                    identified_access_barriers: 9,
+                },
+            )),
+            7778,
+        ),
+    ];
+    for (metric_key, formula, payload, expected) in percent_cases {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, MetricUnit::Percent);
+        assert_eq!(spec.scale, 2);
+        let run = compute(metric_key, 1, payload, 0).unwrap();
+        assert_eq!(run.value.value, Some(expected));
+        assert_eq!(run.value.unit, MetricUnit::Percent);
+        assert_eq!(run.value.scale, 2);
+    }
+    let invalid_scores = vec![
+        (
+            "gnh_alignment_score",
+            MetricInputPayload::GnhAlignmentScore(GnhAlignmentScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "gnh alignment score must be between 0 and 10",
+        ),
+        (
+            "foundational_wellbeing_score",
+            MetricInputPayload::FoundationalWellbeingScore(FoundationalWellbeingScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "foundational wellbeing score must be between 0 and 10",
+        ),
+        (
+            "peace_and_safety_signal",
+            MetricInputPayload::PeaceAndSafetySignal(PeaceAndSafetySignalInput {
+                normalized_score_tenths: 101,
+            }),
+            "peace and safety signal must be between 0 and 10",
+        ),
+    ];
+    for (metric_key, payload, message) in invalid_scores {
+        assert_eq!(
+            compute(metric_key, 1, make(payload), 0),
+            Err(MetricError::InvalidInput(message.to_owned()))
+        );
+    }
+    assert_eq!(
+        compute(
+            "local_language_access_coverage_pct",
+            1,
+            make(MetricInputPayload::LocalLanguageAccessCoverage(
+                LocalLanguageAccessCoveragePctInput {
+                    local_language_accessible_workflows: 1,
+                    target_workflows: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "local language access target workflows must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "local_language_access_coverage_pct",
+            1,
+            make(MetricInputPayload::LocalLanguageAccessCoverage(
+                LocalLanguageAccessCoveragePctInput {
+                    local_language_accessible_workflows: 2,
+                    target_workflows: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "accessible workflows cannot exceed target workflows".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "renewable_energy_share_pct",
+            1,
+            make(MetricInputPayload::RenewableEnergyShare(
+                RenewableEnergySharePctInput {
+                    renewable_kwh: 1,
+                    total_energy_kwh: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "renewable energy total energy must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "renewable_energy_share_pct",
+            1,
+            make(MetricInputPayload::RenewableEnergyShare(
+                RenewableEnergySharePctInput {
+                    renewable_kwh: 2,
+                    total_energy_kwh: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "renewable energy cannot exceed total energy".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "vulnerable_group_access_coverage_pct",
+            1,
+            make(MetricInputPayload::VulnerableGroupAccessCoverage(
+                VulnerableGroupAccessCoveragePctInput {
+                    addressed_access_barriers: 1,
+                    identified_access_barriers: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "vulnerable access identified barriers must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "vulnerable_group_access_coverage_pct",
+            1,
+            make(MetricInputPayload::VulnerableGroupAccessCoverage(
+                VulnerableGroupAccessCoveragePctInput {
+                    addressed_access_barriers: 2,
+                    identified_access_barriers: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "addressed access barriers cannot exceed identified access barriers".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "gnh_alignment_score",
+            1,
+            make(MetricInputPayload::CulturalPreservationActivityCount(
+                CulturalPreservationActivityCountInput {
+                    published_cultural_preservation_plan_count: 1,
                 },
             )),
             0,

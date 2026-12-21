@@ -630,6 +630,9 @@ export interface CostPerPlannedFarmUsdInput {
 export interface CulturalCapitalActivityCountInput {
   'published_cultural_context_record_count' : bigint,
 }
+export interface CulturalPreservationActivityCountInput {
+  'published_cultural_preservation_plan_count' : bigint,
+}
 export interface Custody {
   'to' : Principal,
   'evidence_refs' : Array<string>,
@@ -855,9 +858,11 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'AlignedCapitalSharePct' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'WorkerSafetySignal' : null } |
+  { 'PeaceAndSafetySignal' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'CapitalLeverageRatio' : null } |
   { 'EbfOverallScore' : null } |
+  { 'GnhAlignmentScore' : null } |
   { 'EbfEquityCommunityScore' : null } |
   { 'ObjectiveCompletionPct' : null } |
   { 'EbfAirQualityScore' : null } |
@@ -868,6 +873,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'CulturalCapitalActivityCount' : null } |
   { 'SustainabilityRunwayMonths' : null } |
   { 'ScalingReadinessScore' : null } |
+  { 'VulnerableGroupAccessCoveragePct' : null } |
   { 'ReworkRatePct' : null } |
   { 'BioRecipeReuseCount' : null } |
   { 'CommonsRedistributionPct' : null } |
@@ -890,13 +896,20 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'AdoptionBarrierResolutionPct' : null } |
   { 'EbfBiodiversityScore' : null } |
   { 'GovernedLeadTimeDays' : null } |
+  { 'LocalLanguageAccessCoveragePct' : null } |
   { 'SoilCarbonDelta' : null } |
+  { 'CulturalPreservationActivityCount' : null } |
   { 'NeedsResolutionRate' : null } |
   { 'CommunityTrustSignal' : null } |
   { 'NetworkSpeciesDiversity' : null } |
   { 'MarketPenetrationPct' : null } |
+  { 'FoundationalWellbeingScore' : null } |
+  { 'RenewableEnergySharePct' : null } |
   { 'BioBatchYieldPct' : null } |
   { 'DemandCoveragePct' : null };
+export interface FoundationalWellbeingScoreInput {
+  'normalized_score_tenths' : bigint,
+}
 export interface GeoContainment {
   'x' : bigint,
   'y' : bigint,
@@ -927,6 +940,7 @@ export interface GeoPolygonRecord {
   'created_at_ns' : bigint,
   'organization_id' : string,
 }
+export interface GnhAlignmentScoreInput { 'normalized_score_tenths' : bigint }
 export interface GovernanceAssignmentInput {
   'circle_key' : string,
   'principal' : Principal,
@@ -1270,6 +1284,10 @@ export interface LivingWageBenchmarkPage {
 }
 export type LivingWageBenchmarkStatus = { 'Superseded' : null } |
   { 'Active' : null };
+export interface LocalLanguageAccessCoveragePctInput {
+  'target_workflows' : bigint,
+  'local_language_accessible_workflows' : bigint,
+}
 export interface LocalLanguageReportingCoverageInput {
   'local_language_summaries_delivered' : bigint,
   'expected_operator_summaries' : bigint,
@@ -1501,6 +1519,8 @@ export type MetricInputPayload = {
   { 'WorkerSafetySignal' : WorkerSafetySignalInput } |
   { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
+  { 'PeaceAndSafetySignal' : PeaceAndSafetySignalInput } |
+  { 'GnhAlignmentScore' : GnhAlignmentScoreInput } |
   { 'LossRate' : LossRateInput } |
   { 'BioBatchYield' : BioBatchYieldInput } |
   { 'CommonsRedistribution' : CommonsRedistributionPctInput } |
@@ -1513,10 +1533,12 @@ export type MetricInputPayload = {
   { 'EbfWaterManagement' : EbfWaterManagementScoreInput } |
   { 'CapitalLeverage' : CapitalLeverageRatioInput } |
   { 'CulturalCapitalActivity' : CulturalCapitalActivityCountInput } |
+  { 'RenewableEnergyShare' : RenewableEnergySharePctInput } |
   { 'ScalingReadinessScore' : ScalingReadinessScoreInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'AlignedCapitalShare' : AlignedCapitalSharePctInput } |
   { 'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput } |
+  { 'VulnerableGroupAccessCoverage' : VulnerableGroupAccessCoveragePctInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
   { 'EbfEquityCommunity' : EbfEquityCommunityScoreInput } |
   { 'BuyerRetention' : BuyerRetentionRateInput } |
@@ -1535,9 +1557,14 @@ export type MetricInputPayload = {
   { 'EbfOverall' : EbfOverallScoreInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
+  {
+    'CulturalPreservationActivityCount' : CulturalPreservationActivityCountInput
+  } |
   { 'CommunityTrustSignal' : CommunityTrustSignalInput } |
   { 'LocalLanguageReporting' : LocalLanguageReportingCoverageInput } |
   { 'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput } |
+  { 'FoundationalWellbeingScore' : FoundationalWellbeingScoreInput } |
+  { 'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput } |
   { 'ObjectiveCompletion' : ObjectiveCompletionPctInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
   { 'DownsideRunway' : DownsideRunwayMonthsInput };
@@ -1717,6 +1744,9 @@ export type OutboxStatus = { 'Delivered' : null } |
   { 'Pending' : null };
 export interface ParticipatorySignalExperimentCountInput {
   'published_participatory_signal_experiment_count' : bigint,
+}
+export interface PeaceAndSafetySignalInput {
+  'normalized_score_tenths' : bigint,
 }
 export interface PracticePaybackMonthsInput {
   'monthly_savings_or_incremental_value_cents' : bigint,
@@ -1902,6 +1932,10 @@ export interface RegenerativeCostSavingsPctInput {
 export interface ReinvestmentRatePctInput {
   'reinvestment_value' : bigint,
   'eligible_value_flowed' : bigint,
+}
+export interface RenewableEnergySharePctInput {
+  'renewable_kwh' : bigint,
+  'total_energy_kwh' : bigint,
 }
 export interface Reserve {
   'status' : ReserveStatus,
@@ -2549,6 +2583,10 @@ export interface VetKeyPolicyView {
 export interface VetKeyUsage {
   'cycles_reserved' : bigint,
   'window_started_at_ns' : bigint,
+}
+export interface VulnerableGroupAccessCoveragePctInput {
+  'identified_access_barriers' : bigint,
+  'addressed_access_barriers' : bigint,
 }
 export type WorkerSafetyIncidentType = { 'NearMiss' : null } |
   { 'Illness' : null } |

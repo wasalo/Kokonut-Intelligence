@@ -67,9 +67,9 @@ batch-seven GNH alignment/inclusion family selection and metadata were
 confirmed on 20 December 2026 for seven keys in
 [GNH family proposal](metric-gnh-family-proposal.md) (three `score_0_10`
 stored-score pass-throughs, one count pass-through, three percent scale 2
-half-even ratio keys); `fossil_energy_displacement_estimate` deferred pending
-`tCO2e` unit/factor metadata; implementation is pending a separate focused PR.
-Documentation-only candidate
+half-even ratio keys); all seven formulas are implemented;
+`fossil_energy_displacement_estimate` deferred pending `tCO2e` unit/factor
+metadata. Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md),
@@ -100,7 +100,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **72** ICP-implemented formulas:
+- **79** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -173,10 +173,16 @@ or acceptance.
   - `worker_safety_signal` — v1, score_0_10, scale 1
   - `scaling_readiness_score` — v1, score_0_10, scale 1
   - `capital_provider_utility_score` — v1, score_0_10, scale 1
-- **69** seeded keys remain `not_ported` in the manifest (seven batch-seven
-  GNH keys selected with metadata confirmed pending implementation;
-  `fossil_energy_displacement_estimate` deferred pending `tCO2e` unit/factor
-  metadata; 62 remain needing metadata confirmation or disposition).
+  - `gnh_alignment_score` — v1, score_0_10, scale 1
+  - `cultural_preservation_activity_count` — v1, count, scale 0
+  - `local_language_access_coverage_pct` — v1, percent, scale 2
+  - `renewable_energy_share_pct` — v1, percent, scale 2
+  - `vulnerable_group_access_coverage_pct` — v1, percent, scale 2
+  - `foundational_wellbeing_score` — v1, score_0_10, scale 1
+  - `peace_and_safety_signal` — v1, score_0_10, scale 1
+- **62** seeded keys remain `not_ported` in the manifest
+  (`fossil_energy_displacement_estimate` deferred pending `tCO2e` unit/factor
+  metadata).
 
 ### Source-field gaps carried from the manifest
 

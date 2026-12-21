@@ -6930,6 +6930,480 @@
       "input_digest": "ef516574c4988c449587b66008f3c3779482f3fd8ca88876060d42c4d31a0570",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "gnh_alignment_basic",
+      "metric_key": "gnh_alignment_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "GnhAlignmentScore": {
+            "normalized_score_tenths": 82
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "gnh_alignment_score",
+        "formula_version": 1,
+        "metric_key": "gnh_alignment_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "82"
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "input_digest": "8cee3bbae97c0864a3405ea2968f22a9e93b8671ba4f0427e2adcacdd0b647f5",
+      "expected_scaled": 82,
+      "legacy_scaled": 82
+    },
+    {
+      "name": "gnh_alignment_zero",
+      "metric_key": "gnh_alignment_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "GnhAlignmentScore": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "gnh_alignment_score",
+        "formula_version": 1,
+        "metric_key": "gnh_alignment_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "c4c09cafc159de21971f6f6386bb4fcac48bf6cb14c177b5ba1c71ecc1d8680b",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "foundational_wellbeing_basic",
+      "metric_key": "foundational_wellbeing_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "FoundationalWellbeingScore": {
+            "normalized_score_tenths": 74
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "foundational_wellbeing_score",
+        "formula_version": 1,
+        "metric_key": "foundational_wellbeing_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "74"
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "input_digest": "dabedfb1db4fd483d81ac7a0eab2e97291923af28c3b4cb421b7931aa415b48d",
+      "expected_scaled": 74,
+      "legacy_scaled": 74
+    },
+    {
+      "name": "foundational_wellbeing_zero",
+      "metric_key": "foundational_wellbeing_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "FoundationalWellbeingScore": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "foundational_wellbeing_score",
+        "formula_version": 1,
+        "metric_key": "foundational_wellbeing_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "53a9ed3e683f5125da827566c211bb2155257d62b93d7c37b566367418ec0095",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "peace_and_safety_signal_basic",
+      "metric_key": "peace_and_safety_signal",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "PeaceAndSafetySignal": {
+            "normalized_score_tenths": 68
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "peace_and_safety_signal",
+        "formula_version": 1,
+        "metric_key": "peace_and_safety_signal",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "68"
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "input_digest": "1d5a1bc6ebc97f1b3b957db64b31129987922e49e9b37ebe2f37f51704e7a0be",
+      "expected_scaled": 68,
+      "legacy_scaled": 68
+    },
+    {
+      "name": "peace_and_safety_signal_zero",
+      "metric_key": "peace_and_safety_signal",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "PeaceAndSafetySignal": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "peace_and_safety_signal",
+        "formula_version": 1,
+        "metric_key": "peace_and_safety_signal",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "d2c050269b949019e1dfe88a8ca8df61fad592b4d632a828edd86b05fbf4d8ba",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "cultural_preservation_basic",
+      "metric_key": "cultural_preservation_activity_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "CulturalPreservationActivityCount": {
+            "published_cultural_preservation_plan_count": 5
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "cultural_preservation_activity_count",
+        "formula_version": 1,
+        "metric_key": "cultural_preservation_activity_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_cultural_preservation_plan_count": "5"
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "input_digest": "74c1fdc6be7931b37f77e572febbfe958ee70f2ff395b5376437833ee1dc97b0",
+      "expected_scaled": 5,
+      "legacy_scaled": 5
+    },
+    {
+      "name": "cultural_preservation_zero",
+      "metric_key": "cultural_preservation_activity_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "CulturalPreservationActivityCount": {
+            "published_cultural_preservation_plan_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "cultural_preservation_activity_count",
+        "formula_version": 1,
+        "metric_key": "cultural_preservation_activity_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_cultural_preservation_plan_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "198e08bd634e8999e86e8bd0d1419daf6fb9b87ab136c5bcbc176750abdd415a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "local_language_access_basic",
+      "metric_key": "local_language_access_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LocalLanguageAccessCoverage": {
+            "local_language_accessible_workflows": 3,
+            "target_workflows": 8
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "local_language_access_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "local_language_access_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "local_language_accessible_workflows": "3",
+          "target_workflows": "8"
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "input_digest": "eebfd4cc293698c792d5681fb6fb7ff031db19174ed85ab91222a6abf43c0ece",
+      "expected_scaled": 3750,
+      "legacy_scaled": 3750
+    },
+    {
+      "name": "local_language_access_zero",
+      "metric_key": "local_language_access_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LocalLanguageAccessCoverage": {
+            "local_language_accessible_workflows": 0,
+            "target_workflows": 10
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "local_language_access_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "local_language_access_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "local_language_accessible_workflows": "0",
+          "target_workflows": "10"
+        },
+        "source_records": []
+      },
+      "input_digest": "6a0036fdc5d4690b74ba2f5429cbe89c477a85dc67c033ecc30a867a6305eb18",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "renewable_energy_share_basic",
+      "metric_key": "renewable_energy_share_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RenewableEnergyShare": {
+            "renewable_kwh": 1,
+            "total_energy_kwh": 3
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "renewable_energy_share_pct",
+        "formula_version": 1,
+        "metric_key": "renewable_energy_share_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "renewable_kwh": "1",
+          "total_energy_kwh": "3"
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "input_digest": "0a84e12ae160c0784d108317c7df2c10a69021809badacda10439ef0d8c92558",
+      "expected_scaled": 3333,
+      "legacy_scaled": 3333
+    },
+    {
+      "name": "renewable_energy_share_zero",
+      "metric_key": "renewable_energy_share_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RenewableEnergyShare": {
+            "renewable_kwh": 0,
+            "total_energy_kwh": 10
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "renewable_energy_share_pct",
+        "formula_version": 1,
+        "metric_key": "renewable_energy_share_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "renewable_kwh": "0",
+          "total_energy_kwh": "10"
+        },
+        "source_records": []
+      },
+      "input_digest": "ab23063a714ce8f753ddce76b80b166a7d3c02486fc2af1ef6fc098e47f4afc7",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "vulnerable_group_access_basic",
+      "metric_key": "vulnerable_group_access_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "VulnerableGroupAccessCoverage": {
+            "addressed_access_barriers": 7,
+            "identified_access_barriers": 9
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "vulnerable_group_access_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "vulnerable_group_access_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "addressed_access_barriers": "7",
+          "identified_access_barriers": "9"
+        },
+        "source_records": [
+          {
+            "kind": "gnh_source",
+            "id": "gnh-1"
+          }
+        ]
+      },
+      "input_digest": "421017eb48a3a230163d70840ab1d81df171e1239d2d3a40c49bd73156adfd3d",
+      "expected_scaled": 7778,
+      "legacy_scaled": 7778
+    },
+    {
+      "name": "vulnerable_group_access_zero",
+      "metric_key": "vulnerable_group_access_coverage_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "VulnerableGroupAccessCoverage": {
+            "addressed_access_barriers": 0,
+            "identified_access_barriers": 10
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "vulnerable_group_access_coverage_pct",
+        "formula_version": 1,
+        "metric_key": "vulnerable_group_access_coverage_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "addressed_access_barriers": "0",
+          "identified_access_barriers": "10"
+        },
+        "source_records": []
+      },
+      "input_digest": "f7f82bfd1669ced538e4aeb0baf68b045245934cfc1f57a3ae7ca0fb0b1ef9f4",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }
