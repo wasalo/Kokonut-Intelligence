@@ -8,8 +8,9 @@ all five minimal source records and all six bio-factory formula ports are
 implemented. Next financial-resilience family selection and five-formula
 metadata were confirmed on 18 December 2026 in
 [financial resilience family proposal](metric-financial-resilience-family-proposal.md);
-all five formulas are implemented and `scaling_readiness_score` is deferred
-pending metadata. Next model-validation family selection and two-formula
+all five formulas are implemented and `scaling_readiness_score` was later
+selected with confirmed metadata 20 Dec 2026 pending implementation. Next
+model-validation family selection and two-formula
 metadata were confirmed on 19 December 2026 in
 [model validation family proposal](metric-model-validation-family-proposal.md);
 both formulas are implemented and no score is deferred for this family. Next
@@ -23,19 +24,23 @@ confirmed on 19 December 2026 in
 both formulas are implemented and no key is deferred for this family. Next
 batch-one metric family selection and metadata were confirmed on 19 December
 2026 for ten keys in [capital efficiency family proposal](metric-capital-efficiency-family-proposal.md)
-(five arithmetic keys; `capital_provider_utility_score` deferred),
+(five arithmetic keys; `capital_provider_utility_score` later selected with
+confirmed metadata 20 Dec 2026 pending implementation),
 [configurable containers family proposal](metric-configurable-containers-family-proposal.md),
 [grant network family proposal](metric-grant-network-family-proposal.md) and
 [emergency response family proposal](metric-emergency-response-family-proposal.md);
-all ten formulas are implemented and `capital_provider_utility_score` remains
-deferred for this family. Next batch-two metric family selection and metadata
-were confirmed on 19 December 2026 for seven keys in
+all ten formulas are implemented; `capital_provider_utility_score` was later
+selected with confirmed metadata 20 Dec 2026 pending implementation. Next
+batch-two metric family selection and metadata were confirmed on 19 December
+2026 for seven keys in
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md)
 (four arithmetic keys; three complex demand keys deferred) and
 [well-being family proposal](metric-wellbeing-family-proposal.md)
-(three arithmetic/count keys; four qualitative score keys deferred);
-all seven formulas are implemented and the deferred keys remain pending
-metadata. Next batch-three metric family selection and metadata were confirmed
+(three arithmetic/count keys; four qualitative score keys later selected with
+confirmed metadata 20 Dec 2026 pending implementation); all seven formulas are
+implemented; the four score keys were later selected pending implementation
+and the three complex demand keys remain pending metadata. Next batch-three
+metric family selection and metadata were confirmed
 on 19 December 2026 for seven numeric keys in
 [Kokonut commons governance family proposal](metric-kokonut-commons-governance-family-proposal.md)
 (five count pass-through keys and two percentage keys;
@@ -51,8 +56,16 @@ Next batch-five metric family selection and metadata were confirmed on
 19 December 2026 for eight EBF rubric scorecard keys in
 [EBF rubric family proposal](metric-ebf-rubric-family-proposal.md) (new
 `score_0_10` unit, scale 1; stored-score pass-through; no recomputation or
-rubric-band lookup); all eight formulas are implemented. Documentation-only
-candidate
+rubric-band lookup); all eight formulas are implemented. Next batch-six score
+metric family selection and metadata were confirmed on 20 December 2026 for the
+six remaining `score_0_10` keys (`benefit_distribution_transparency`,
+`community_trust_signal`, `operator_capability_score`,
+`worker_safety_signal`, `scaling_readiness_score` and
+`capital_provider_utility_score`) in
+[batch-six score proposal](metric-score-batch-six-family-proposal.md) (reuse
+`score_0_10` unit, scale 1; stored-score pass-through; no recomputation,
+averaging, weights or normalization); implementation is pending a separate
+focused PR. Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [GNH family proposal](metric-gnh-family-proposal.md),
@@ -151,7 +164,9 @@ or acceptance.
   - `ebf_equity_community_score` — v1, score_0_10, scale 1
   - `ebf_implementation_quality_score` — v1, score_0_10, scale 1
   - `ebf_overall_score` — v1, score_0_10, scale 1
-- **75** seeded keys remain `not_ported` in the manifest.
+- **75** seeded keys remain `not_ported` in the manifest (six batch-six score
+  keys selected with metadata confirmed pending implementation; 69 remain
+  needing metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
