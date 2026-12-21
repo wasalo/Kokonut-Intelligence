@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#376)
+## 1. Exact-commit evidence ledger (#249–#380)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -134,6 +134,9 @@ substituted for reviewed-head evidence.
 | #373 | Batch-seven GNH metric families (OD-03) | `d32ddb5714201c8455f7108ee4fc2335066f4957` | `0838c3121c87325247084a3dfbf7158db4e3cb67` | `50724532738` | `50724532609` | `50724532679` |
 | #375 | Batch-eight metric scope and owner decisions (OD-03) | `217685892d477f27cd85e05a7424afef20116d12` | `3106d1a710fa5c19b0dcbf75204bc1a2acf65619` | `50827223645` | `50827223540` | `50827223565` |
 | #376 | Batch-eight regenerative outcomes metric families (OD-03) | `3c0dd6dbad0b57db894e8768d4e8ad92c75c65fe` | `f9f48369d229a2b076b8b89185f98d0accdd0e97` | `50853645775` | `50853645879` | `50853645747` |
+| #378 | Core Wasm budget raised to 5120 KiB and AGENTS ICP limits | `3228dc05aff2ddb68a8f9cffb5c63dccfbe4a62a` | `f24be0c892f3b8958c52a13d9c7bfa996a1a4d3a` | `50883259634` | `50883259587` | `50883259824` |
+| #379 | Batch-nine ecological modeling scope and owner decisions (OD-03) | `de69a0d617624c1f5817e1ef601b0b654d9df148` | `f7a0f27e7f0f65d10cfbebb6b7fac246242835b8` | `50893649157` | `50893649332` | `50893648982` |
+| #380 | Batch-nine ecological modeling metric families (OD-03) | `2ce6c50432250af78bed2dec1276525b3d48120f` | `d0dd0713a1e120d52ac8a96d6f88f7e21cb71f48` | `50896287367` | `50896287369` | `50896287644` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -298,6 +301,9 @@ Remaining owner inputs and decisions are consolidated in the
 | #373 | OD-03 seven owner-confirmed GNH formulas in `kokonut-metric` (reuse existing `Score0To10`/`Count`/`Percent` units, canonical JSON/digests, Candid/meta/TS bindings, 222-case differential fixture, batch-seven PocketIC test); 79 implemented manifest keys (79 A / 38 B / 15 C1 / 9 C2), 62 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4062.0 KiB (34.0 KiB headroom); no domain retired or legacy deleted |
 | #375 | OD-03 owner-selected five regenerative outcomes keys (`tree_survival_rate_pct`, `community_governance_participation_pct`, `adaptive_stewardship_action_completion_pct`, `replication_readiness_score`, `hectares_restored`) with confirmed metadata (three `Percent` scale 2 half-even ratios, one `Score0To10` scale 1 stored-score pass-through, new `Hectares` scale 4 stored-area pass-through); `species_diversity_delta` and `soil_carbon_delta_t_ha` deferred pending metadata; docs-only |
 | #376 | OD-03 five owner-confirmed regenerative outcomes formulas in `kokonut-metric` (new `MetricUnit::Hectares`, reuse `Percent`/`Score0To10`, canonical JSON/digests, Candid/meta/TS bindings, 232-case differential fixture, batch-eight PocketIC test); 84 implemented manifest keys (84 A / 33 B / 15 C1 / 9 C2), 57 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4091.6 KiB (4.4 KiB headroom); no domain retired or legacy deleted |
+| #378 | Owner-approved core Wasm budget increase from 4096 KiB to 5120 KiB (5,242,880 bytes) after batch-eight measured 4091.6 KiB (4.4 KiB headroom); updated default contract gate and active docs and recorded official ICP Wasm/upload limits in `AGENTS.md`; packaging recipe/shrink/runtime unchanged; no domain retired or legacy deleted |
+| #379 | OD-03 owner-selected four ecological modeling keys (`ecological_interaction_count`, `trophic_balance_index`, `energy_flow_efficiency_pct`, `population_stability_index`) with confirmed metadata (Count scale 0 pass-through, Ratio scale 4 half-even, Percent scale 2 half-even average, new `Index` scale 4 half-even); docs-only |
+| #380 | OD-03 four owner-confirmed ecological modeling formulas in `kokonut-metric` (new `MetricUnit::Index`, reuse `Count`/`Ratio`/`Percent`, canonical JSON/digests, Candid/meta/TS bindings, 240-case differential fixture, batch-nine PocketIC test); 88 implemented manifest keys (88 A / 29 B / 15 C1 / 9 C2), 53 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4114.8 KiB (1005.2 KiB headroom under 5120 KiB); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
