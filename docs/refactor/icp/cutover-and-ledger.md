@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#367)
+## 1. Exact-commit evidence ledger (#249–#370)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -128,6 +128,8 @@ substituted for reviewed-head evidence.
 | #365 | Batch-five metric scope and owner decisions (OD-03) | `a60467ba07928d527012fb4189b0a68bcbf0f827` | `9914117ee87a7b934a41f342ed1996d4d1ad99db` | `50669745968` | `50669745980` | `50669746003` |
 | #366 | Materiality assessment core record (OD-13 T5) | `cc4183b735005bf5af54114377912c8397f767cd` | `11bc0e7ab773fce08d79c0e5cc61dbfd143e8fba` | `50673284853` | `50673284842` | `50673284707` |
 | #367 | Batch-five EBF rubric metric families (OD-03) | `a218ccaafb182dc01ec345814644d79f1faee4d6` | `96936b704ba598c900633f38fdf157025503a938` | `50680695680` | `50680695712` | `50680695700` |
+| #369 | Batch-six metric scope and owner decisions (OD-03) | `afecf24422d7f3963738574eb710ced7a8cf3ae8` | `e895568bf447f63e0d7dc8d2c669658788de7e71` | `50690826988` | `50690827047` | `50690827073` |
+| #370 | Batch-six score_0_10 metric families (OD-03) | `759e4d78b7e90bf3bd64a3c166482d114d8bc269` | `7488243e7dad2949d03ecd50f2b5d03a3074ae71` | `50703400696` | `50703400711` | `50703400727` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -286,6 +288,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #365 | OD-03 owner-selected eight EBF rubric scorecard keys (`ebf_air_quality_score`, `ebf_water_management_score`, `ebf_soil_health_score`, `ebf_biodiversity_score`, `ebf_carbon_sequestration_score`, `ebf_equity_community_score`, `ebf_implementation_quality_score`, `ebf_overall_score`) with confirmed metadata (new `score_0_10` unit scale 1; stored-score pass-through; no recomputation, averaging, rubric-band lookup or raw-input normalization); docs-only |
 | #366 | Bounded OD-13 T5 `MaterialityAssessment` core record with storage map 75, create/publish/get/list, derived priority High/Medium/Low, `Draft` -> `Published` terminal publish transition with bounded reason/evidence, `ManageRegistry`/`ReadRegistry` and agent rejection, replay/conflict/audit/paging/tenant isolation, PocketIC materiality tests and crosswalk/evidence docs; 226 core methods; manifest-equivalent wasm 3997.7 KiB (98.3 KiB headroom); no domain retired or legacy deleted |
 | #367 | OD-03 eight owner-confirmed EBF rubric formulas in `kokonut-metric`, new `MetricUnit::Score0To10`, canonical JSON/digests, Candid/meta/TS bindings, 196-case differential fixture, batch-five PocketIC test; 66 implemented manifest keys (66 A / 51 B / 15 C1 / 9 C2), 75 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4018.8 KiB (77.2 KiB headroom); no domain retired or legacy deleted |
+| #369 | OD-03 owner-selected six remaining `score_0_10` keys (`benefit_distribution_transparency`, `community_trust_signal`, `operator_capability_score`, `worker_safety_signal`, `scaling_readiness_score`, `capital_provider_utility_score`) with confirmed metadata (reuse `score_0_10` unit scale 1; stored-score pass-through; no recomputation, averaging, weights or normalization); docs-only |
+| #370 | OD-03 six owner-confirmed `score_0_10` formulas in `kokonut-metric` (reuse existing `MetricUnit::Score0To10`, canonical JSON/digests, Candid/meta/TS bindings, 208-case differential fixture, batch-six PocketIC test); 72 implemented manifest keys (72 A / 45 B / 15 C1 / 9 C2), 69 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4032.5 KiB (63.5 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
