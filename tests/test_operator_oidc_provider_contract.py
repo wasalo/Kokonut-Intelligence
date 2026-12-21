@@ -395,6 +395,7 @@ def test_oidc_callback_fails_closed_when_provider_rejects_nonce(
 def test_authlib_rejects_signed_id_token_with_wrong_nonce(monkeypatch):
     pytest.importorskip("joserfc")
     pytest.importorskip("cryptography.hazmat.primitives.asymmetric.rsa")
+    from authlib.integrations.base_client.errors import OAuthError
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.hazmat.primitives.serialization import (
         Encoding,
@@ -443,7 +444,9 @@ def test_authlib_rejects_signed_id_token_with_wrong_nonce(monkeypatch):
     monkeypatch.setattr(client, "load_server_metadata", server_metadata)
     monkeypatch.setattr(client, "fetch_jwk_set", jwk_set)
 
-    with pytest.raises(InvalidClaimError, match="nonce"):
+    # Authlib 1.10 wraps Joserfc validation failures in InvalidIDTokenError
+    # (an OAuthError); earlier releases propagate InvalidClaimError unchanged.
+    with pytest.raises((InvalidClaimError, OAuthError), match="nonce"):
         asyncio.run(
             client.parse_id_token(
                 {"id_token": id_token, "access_token": "synthetic-access-token"},
