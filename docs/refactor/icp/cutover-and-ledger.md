@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#370)
+## 1. Exact-commit evidence ledger (#249–#373)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -130,6 +130,8 @@ substituted for reviewed-head evidence.
 | #367 | Batch-five EBF rubric metric families (OD-03) | `a218ccaafb182dc01ec345814644d79f1faee4d6` | `96936b704ba598c900633f38fdf157025503a938` | `50680695680` | `50680695712` | `50680695700` |
 | #369 | Batch-six metric scope and owner decisions (OD-03) | `afecf24422d7f3963738574eb710ced7a8cf3ae8` | `e895568bf447f63e0d7dc8d2c669658788de7e71` | `50690826988` | `50690827047` | `50690827073` |
 | #370 | Batch-six score_0_10 metric families (OD-03) | `759e4d78b7e90bf3bd64a3c166482d114d8bc269` | `7488243e7dad2949d03ecd50f2b5d03a3074ae71` | `50703400696` | `50703400711` | `50703400727` |
+| #372 | Batch-seven metric scope and owner decisions (OD-03) | `b3e6fd08173ecd876d1df36651b36c9d4d3153f1` | `f7c430366d9e53622ca0514a1edb4a52f0512c08` | `50712729293` | `50712729319` | `50712729295` |
+| #373 | Batch-seven GNH metric families (OD-03) | `d32ddb5714201c8455f7108ee4fc2335066f4957` | `0838c3121c87325247084a3dfbf7158db4e3cb67` | `50724532738` | `50724532609` | `50724532679` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -290,6 +292,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #367 | OD-03 eight owner-confirmed EBF rubric formulas in `kokonut-metric`, new `MetricUnit::Score0To10`, canonical JSON/digests, Candid/meta/TS bindings, 196-case differential fixture, batch-five PocketIC test; 66 implemented manifest keys (66 A / 51 B / 15 C1 / 9 C2), 75 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4018.8 KiB (77.2 KiB headroom); no domain retired or legacy deleted |
 | #369 | OD-03 owner-selected six remaining `score_0_10` keys (`benefit_distribution_transparency`, `community_trust_signal`, `operator_capability_score`, `worker_safety_signal`, `scaling_readiness_score`, `capital_provider_utility_score`) with confirmed metadata (reuse `score_0_10` unit scale 1; stored-score pass-through; no recomputation, averaging, weights or normalization); docs-only |
 | #370 | OD-03 six owner-confirmed `score_0_10` formulas in `kokonut-metric` (reuse existing `MetricUnit::Score0To10`, canonical JSON/digests, Candid/meta/TS bindings, 208-case differential fixture, batch-six PocketIC test); 72 implemented manifest keys (72 A / 45 B / 15 C1 / 9 C2), 69 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4032.5 KiB (63.5 KiB headroom); no domain retired or legacy deleted |
+| #372 | OD-03 owner-selected seven GNH alignment/inclusion keys (`gnh_alignment_score`, `foundational_wellbeing_score`, `peace_and_safety_signal`, `cultural_preservation_activity_count`, `local_language_access_coverage_pct`, `renewable_energy_share_pct`, `vulnerable_group_access_coverage_pct`) with confirmed metadata (three `Score0To10` scale 1 stored-score pass-throughs, one `Count` scale 0 pass-through, three `Percent` scale 2 half-even ratios); `fossil_energy_displacement_estimate` deferred pending `tCO2e` unit/factor metadata; docs-only |
+| #373 | OD-03 seven owner-confirmed GNH formulas in `kokonut-metric` (reuse existing `Score0To10`/`Count`/`Percent` units, canonical JSON/digests, Candid/meta/TS bindings, 222-case differential fixture, batch-seven PocketIC test); 79 implemented manifest keys (79 A / 38 B / 15 C1 / 9 C2), 62 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4062.0 KiB (34.0 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
