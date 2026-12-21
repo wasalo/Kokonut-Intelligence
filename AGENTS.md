@@ -49,6 +49,12 @@ The ICP-native PRD is the target architecture. The PostgreSQL/Coolify Kernel rul
 - The durable database-backed scheduler/worker is the owned orchestration path. Redis, Prefect, Mosquitto, gRPC, and Caddy are optional/replaceable adapters or overlays; demonstrate replacement before retiring a service.
 - Python services live under services/; PostgreSQL schemas under schemas/postgres/; seeds under schemas/seeds/; Directus hooks under extensions/kokonut-hooks/; Solidity contracts under contracts/.
 
+### ICP canister Wasm limits and repository budget
+
+- The `kokonut_core` Wasm budget enforced by `scripts/check_icp_contract.py` is a repository self-imposed safety gate, not an ICP protocol limit. The owner set it to **5120 KiB** on 21 December 2026 (previously 4096 KiB); changing a numeric budget requires an explicit owner decision recorded here and in [wasm-opt-packaging.md](docs/refactor/icp/wasm-opt-packaging.md).
+- Current official ICP limits (checked 21 December 2026 against [ICP resource limits](https://docs.internetcomputer.org/references/resource-limits)): 100 MiB Wasm total per canister, 12 MiB code section, 1 MiB custom sections across at most 16 sections, 50,000 declared functions, 1,000 globals, 1,000,000 instructions per function body, 1,000 exported update/query/composite methods, and 20,000 combined characters across exported method names. Re-check the current official docs before changing limits or planning large canisters.
+- Uploading via `install_code` is also subject to the 2 MiB ingress message payload limit (3.5 MiB on the NNS subnet); modules larger than 2 MiB require gzip upload or chunked installation (`upload_chunk` in up to 1 MiB chunks plus `install_chunked_code`; current `icp` CLI chunks automatically above 2 MiB). Same-subnet inter-canister request payloads are limited to 10 MiB. These protocol limits are separate from the repository budget. See [Large Wasm modules](https://docs.internetcomputer.org/guides/canister-management/large-wasm/).
+
 ## Existing candidate database, data, and lifecycle integrity
 
 The migration and SQL rules here govern the PostgreSQL/Coolify candidate during transition. The ICP-native implementation uses its own Candid and stable-memory versioning rules as documented in the ICP PRD.
