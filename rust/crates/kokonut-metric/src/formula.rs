@@ -4289,19 +4289,17 @@ fn remaining_score_0_to_10_metrics_match_confirmed_metadata() {
             Err(MetricError::InvalidInput(message.to_owned()))
         );
     }
-    assert!(matches!(
-        compute(
-            "scaling_readiness_score",
-            1,
-            make(MetricInputPayload::ScalingReadinessScore(
-                ScalingReadinessScoreInput {
-                    normalized_score_tenths: 50,
-                },
-            )),
-            0,
-        ),
-        Ok(_)
-    ));
+    assert!(compute(
+        "scaling_readiness_score",
+        1,
+        make(MetricInputPayload::ScalingReadinessScore(
+            ScalingReadinessScoreInput {
+                normalized_score_tenths: 50,
+            },
+        )),
+        0,
+    )
+    .is_ok());
     assert!(matches!(
         compute(
             "scaling_readiness_score",
