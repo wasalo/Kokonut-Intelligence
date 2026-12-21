@@ -1,12 +1,12 @@
 # Regenerative outcomes and stewardship metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory, financial-resilience,
-model-validation, open-source capitalist scaling, economic and social
-enhancement and batch-one families.
+**Status:** owner-selected documentation-only scope record (21 Dec 2026);
+**five regenerative outcomes keys are selected with metadata confirmed,
+`species_diversity_delta` and `soil_carbon_delta_t_ha` are deferred pending
+metadata, no formula is implemented yet, and the Metrics domain remains
+evidence-collection / owner decision pending.** This document records source
+facts, owner questions, confirmed decisions and non-claims for the
+regenerative outcomes and stewardship family.
 
 Source references:
 `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql`,
@@ -304,11 +304,58 @@ Seed-record facts across the seven definitions:
    values only. No schema, bindings, storage layout, report or legacy deletion
    is proposed here.
 
+## Owner decisions recorded 21 Dec 2026
+
+- **Family scope:** owner selected five keys (`tree_survival_rate_pct`,
+  `community_governance_participation_pct`,
+  `adaptive_stewardship_action_completion_pct`,
+  `replication_readiness_score`, `hectares_restored`) for implementation in a
+  separate focused PR; `species_diversity_delta` and
+  `soil_carbon_delta_t_ha` are deferred pending metadata.
+- **Percentage keys:** `tree_survival_rate_pct`,
+  `community_governance_participation_pct` and
+  `adaptive_stewardship_action_completion_pct` use existing `percent` unit,
+  scale 2 half-even:
+  - `tree_survival_rate_pct`: u64 `trees_surviving_count` /
+    `trees_planted_count` * 100; reject zero planted, numerator greater than
+    denominator and overflow; result 0..100.
+  - `community_governance_participation_pct`: u64 `represented_groups` /
+    `target_groups` * 100; reject zero target, numerator greater than
+    denominator and overflow; result 0..100.
+  - `adaptive_stewardship_action_completion_pct`: u64
+    `completed_corrective_actions` / `corrective_actions` * 100; reject zero
+    actions, numerator greater than denominator and overflow; result 0..100.
+- **`replication_readiness_score`:** reuse existing `MetricUnit::Score0To10`
+  (`score_0_10`), v1 active scale 1, as u64 `normalized_score_tenths`
+  stored-score pass-through in exact 0.1 units; reject greater than 100
+  (above 10.0) or output overflow. No recomputation, averaging, weights, caps,
+  defaults or raw-input normalization is added in the closed metric kernel.
+- **`hectares_restored`:** add new `MetricUnit::Hectares` matching legacy unit
+  `hectares`; v1 active scale 4 half-even; u64 `hectares_restored_scaled`
+  pass-through of a caller-supplied stored area in exact `10^-4` hectares;
+  reject output overflow.
+- **Overlapping keys:** the selected keys remain distinct canonical seeded keys
+  under the full-coverage decision; no alias, dedup or shared-formula mapping
+  to earlier holistic-wellbeing, commons-governance, financial-resilience or
+  soil-carbon keys is defined; source assembly owns distinctness and source
+  selection.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates/stored values; no new ICP core source records, schema changes,
+  public service methods, import or reports; existing metric replay/conflict,
+  independent human verification, self-verification denial, consent/
+  public-summary publication, paging, cross-tenant isolation and retention
+  gates apply unchanged. Survey date, review cadence, methodology, source
+  lineage, published/verified status, privacy-safe group summaries,
+  intervention evidence, barriers/enablers and quarterly/period rules remain
+  source-assembly responsibilities; raw private identity observations and
+  unsupported/planned claims remain excluded from public claims. No legacy
+  deletion and the Metrics domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, normalization rule, unit mapping, conversion, scale, rounding,
   duplicate-key disposition, confidence/verification threshold, consent,
-  period or threshold is inferred.
+  period or threshold is inferred beyond the recorded owner decisions.

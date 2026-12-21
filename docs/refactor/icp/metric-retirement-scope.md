@@ -69,10 +69,15 @@ confirmed on 20 December 2026 for seven keys in
 stored-score pass-throughs, one count pass-through, three percent scale 2
 half-even ratio keys); all seven formulas are implemented;
 `fossil_energy_displacement_estimate` deferred pending `tCO2e` unit/factor
-metadata. Documentation-only candidate
-next-family proposals (not selected) are prepared in
+metadata. Next batch-eight regenerative outcomes family selection and metadata
+were confirmed on 21 December 2026 for five keys in
+[regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md)
+(three percent scale 2 half-even ratios, one `score_0_10` stored-score
+pass-through, new `hectares` scale 4 stored-area pass-through);
+`species_diversity_delta` and `soil_carbon_delta_t_ha` deferred pending
+metadata; implementation is pending a separate focused PR. Documentation-only
+candidate next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-[regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md),
 [ecological modeling family proposal](metric-ecological-modeling-family-proposal.md),
 [ecological modeling v2 family proposal](metric-ecological-modeling-v2-family-proposal.md),
 [remaining gaps family proposal](metric-remaining-gaps-family-proposal.md),
@@ -180,9 +185,11 @@ or acceptance.
   - `vulnerable_group_access_coverage_pct` — v1, percent, scale 2
   - `foundational_wellbeing_score` — v1, score_0_10, scale 1
   - `peace_and_safety_signal` — v1, score_0_10, scale 1
-- **62** seeded keys remain `not_ported` in the manifest
-  (`fossil_energy_displacement_estimate` deferred pending `tCO2e` unit/factor
-  metadata).
+- **62** seeded keys remain `not_ported` in the manifest (five batch-eight
+  regenerative outcomes keys selected with metadata confirmed pending
+  implementation; `fossil_energy_displacement_estimate`,
+  `species_diversity_delta` and `soil_carbon_delta_t_ha` deferred pending
+  metadata; 57 remain needing metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
