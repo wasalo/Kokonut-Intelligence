@@ -249,6 +249,14 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "energy_flow_efficiency_zero",
         "population_stability_basic",
         "population_stability_zero",
+        "pest_outbreak_basic",
+        "pest_outbreak_zero",
+        "biocontrol_effectiveness_basic",
+        "biocontrol_effectiveness_zero",
+        "labor_efficiency_basic",
+        "labor_efficiency_zero",
+        "resource_intensity_basic",
+        "resource_intensity_zero",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

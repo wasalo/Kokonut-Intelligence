@@ -8022,6 +8022,290 @@
       "input_digest": "7cef3ade752280b36b26ac7fdcad019686c3b071e5f96b3471cceb2975c18980",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "pest_outbreak_basic",
+      "metric_key": "pest_outbreak_probability",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "PestOutbreakProbability": {
+            "total_outbreak_probability_pct_hundredths": 11500,
+            "observation_count": 3
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling_v2",
+            "id": "eco-v2-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "pest_outbreak_probability",
+        "formula_version": 1,
+        "metric_key": "pest_outbreak_probability",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "total_outbreak_probability_pct_hundredths": "11500",
+          "observation_count": "3"
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling_v2",
+            "id": "eco-v2-1"
+          }
+        ]
+      },
+      "input_digest": "975ea555b168fa4d73d15916efb595fd93669d788db6413da749f92c9283937f",
+      "expected_scaled": 3833,
+      "legacy_scaled": 3833
+    },
+    {
+      "name": "pest_outbreak_zero",
+      "metric_key": "pest_outbreak_probability",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "PestOutbreakProbability": {
+            "total_outbreak_probability_pct_hundredths": 0,
+            "observation_count": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "pest_outbreak_probability",
+        "formula_version": 1,
+        "metric_key": "pest_outbreak_probability",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "total_outbreak_probability_pct_hundredths": "0",
+          "observation_count": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "26d8a71d3335566e6d2dadad328609dd0d22236324593a6ec05b20c8c3d4bc92",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "biocontrol_effectiveness_basic",
+      "metric_key": "biocontrol_effectiveness_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BiocontrolEffectiveness": {
+            "total_pest_reduction_pct_hundredths": 11000,
+            "release_count": 2
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling_v2",
+            "id": "eco-v2-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "biocontrol_effectiveness_pct",
+        "formula_version": 1,
+        "metric_key": "biocontrol_effectiveness_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "total_pest_reduction_pct_hundredths": "11000",
+          "release_count": "2"
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling_v2",
+            "id": "eco-v2-1"
+          }
+        ]
+      },
+      "input_digest": "effdd436417a6d1c84f0b67b35755b51acceb10f990cd2c105a5091215ed7b04",
+      "expected_scaled": 5500,
+      "legacy_scaled": 5500
+    },
+    {
+      "name": "biocontrol_effectiveness_zero",
+      "metric_key": "biocontrol_effectiveness_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BiocontrolEffectiveness": {
+            "total_pest_reduction_pct_hundredths": 0,
+            "release_count": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "biocontrol_effectiveness_pct",
+        "formula_version": 1,
+        "metric_key": "biocontrol_effectiveness_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "total_pest_reduction_pct_hundredths": "0",
+          "release_count": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "135ed1ef615d685f92e1c67188d09711a510ab409fd1e47702e633f6cf898c30",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "labor_efficiency_basic",
+      "metric_key": "labor_efficiency_kg_per_hour",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "LaborEfficiency": {
+            "total_harvest_kg_hundredths": 123400,
+            "total_labor_hours_hundredths": 10000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling_v2",
+            "id": "eco-v2-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "labor_efficiency_kg_per_hour",
+        "formula_version": 1,
+        "metric_key": "labor_efficiency_kg_per_hour",
+        "scale": 4,
+        "unit": "kg_per_hour",
+        "input": {
+          "total_harvest_kg_hundredths": "123400",
+          "total_labor_hours_hundredths": "10000"
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling_v2",
+            "id": "eco-v2-1"
+          }
+        ]
+      },
+      "input_digest": "eb4c0184eb007de0f5e7c3658cd1f9a434aea45f4e812595ca3fbaebf6c0fc5d",
+      "expected_scaled": 123400,
+      "legacy_scaled": 123400
+    },
+    {
+      "name": "labor_efficiency_zero",
+      "metric_key": "labor_efficiency_kg_per_hour",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "LaborEfficiency": {
+            "total_harvest_kg_hundredths": 0,
+            "total_labor_hours_hundredths": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "labor_efficiency_kg_per_hour",
+        "formula_version": 1,
+        "metric_key": "labor_efficiency_kg_per_hour",
+        "scale": 4,
+        "unit": "kg_per_hour",
+        "input": {
+          "total_harvest_kg_hundredths": "0",
+          "total_labor_hours_hundredths": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "83a852f21a152b50cdd7f2e2fc6120ae6a35e17cd793a4aed8346f12c9f1acf8",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "resource_intensity_basic",
+      "metric_key": "resource_intensity_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ResourceIntensity": {
+            "total_energy_kwh_scaled": 450000,
+            "total_water_liters_scaled": 150000000,
+            "total_harvest_kg_scaled": 10000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling_v2",
+            "id": "eco-v2-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "resource_intensity_index",
+        "formula_version": 1,
+        "metric_key": "resource_intensity_index",
+        "scale": 4,
+        "unit": "index",
+        "input": {
+          "total_energy_kwh_scaled": "450000",
+          "total_water_liters_scaled": "150000000",
+          "total_harvest_kg_scaled": "10000000"
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling_v2",
+            "id": "eco-v2-1"
+          }
+        ]
+      },
+      "input_digest": "d48189e0d2d22b5c1e08e494d98d57953b6928694207c2d0c4122e8eb91045ce",
+      "expected_scaled": 600,
+      "legacy_scaled": 600
+    },
+    {
+      "name": "resource_intensity_zero",
+      "metric_key": "resource_intensity_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ResourceIntensity": {
+            "total_energy_kwh_scaled": 0,
+            "total_water_liters_scaled": 0,
+            "total_harvest_kg_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "resource_intensity_index",
+        "formula_version": 1,
+        "metric_key": "resource_intensity_index",
+        "scale": 4,
+        "unit": "index",
+        "input": {
+          "total_energy_kwh_scaled": "0",
+          "total_water_liters_scaled": "0",
+          "total_harvest_kg_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "c23ef05619a5970edad29ac51b3900a75b4318821c8ff9cab06967fc80b5ef16",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }

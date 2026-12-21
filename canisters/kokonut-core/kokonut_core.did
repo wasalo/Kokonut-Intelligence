@@ -580,7 +580,8 @@ type StorageState = record {
 
 type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
-  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10; Hectares; Index
+  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10; Hectares; Index;
+  KilogramsPerHour
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -609,7 +610,9 @@ type FormulaId = variant {
   FoundationalWellbeingScore; PeaceAndSafetySignal; TreeSurvivalRatePct;
   CommunityGovernanceParticipationPct; AdaptiveStewardshipActionCompletionPct;
   ReplicationReadinessScore; HectaresRestored; EcologicalInteractionCount;
-  TrophicBalanceIndex; EnergyFlowEfficiencyPct; PopulationStabilityIndex
+  TrophicBalanceIndex; EnergyFlowEfficiencyPct; PopulationStabilityIndex;
+  PestOutbreakProbability; BiocontrolEffectivenessPct; LaborEfficiencyKgPerHour;
+  ResourceIntensityIndex
 };
 
 type MetricDefinition = record {
@@ -1032,6 +1035,27 @@ type PopulationStabilityIndexInput = record {
   population_mean_scaled : nat64;
 };
 
+type PestOutbreakProbabilityInput = record {
+  total_outbreak_probability_pct_hundredths : nat64;
+  observation_count : nat64;
+};
+
+type BiocontrolEffectivenessPctInput = record {
+  total_pest_reduction_pct_hundredths : nat64;
+  release_count : nat64;
+};
+
+type LaborEfficiencyKgPerHourInput = record {
+  total_harvest_kg_hundredths : nat64;
+  total_labor_hours_hundredths : nat64;
+};
+
+type ResourceIntensityIndexInput = record {
+  total_energy_kwh_scaled : nat64;
+  total_water_liters_scaled : nat64;
+  total_harvest_kg_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1121,6 +1145,10 @@ type MetricInputPayload = variant {
   TrophicBalance : TrophicBalanceIndexInput;
   EnergyFlowEfficiency : EnergyFlowEfficiencyPctInput;
   PopulationStability : PopulationStabilityIndexInput;
+  PestOutbreakProbability : PestOutbreakProbabilityInput;
+  BiocontrolEffectiveness : BiocontrolEffectivenessPctInput;
+  LaborEfficiency : LaborEfficiencyKgPerHourInput;
+  ResourceIntensity : ResourceIntensityIndexInput;
 };
 
 type MetricInput = record {

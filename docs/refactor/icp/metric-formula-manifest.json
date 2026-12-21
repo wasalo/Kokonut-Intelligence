@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 88,
+    "implemented_icp_formulas": 92,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -854,11 +854,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(total_pest_reduction_pct_hundredths / release_count); scale 2; reject zero count, result > 100 or overflow"
     },
     {
       "metric_key": "biodiversity_delta",
@@ -3431,11 +3431,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "kg_per_hour",
+      "icp_scale": 4,
+      "icp_formula": "total_harvest_kg_hundredths / total_labor_hours_hundredths scaled to 10^-4; scale 4 half-even; reject zero hours or overflow"
     },
     {
       "metric_key": "land_productivity_usd_ha",
@@ -4537,11 +4537,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(total_outbreak_probability_pct_hundredths / observation_count); scale 2; reject zero count, result > 100 or overflow"
     },
     {
       "metric_key": "pesticide_intensity_kg_ha",
@@ -5117,11 +5117,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "index",
+      "icp_scale": 4,
+      "icp_formula": "(energy_kwh + water_liters / 1000) / harvest_kg from 10^-4 scaled aggregates; scale 4 half-even; reject zero harvest or overflow"
     },
     {
       "metric_key": "revenue_per_acre_usd",
@@ -7086,6 +7086,42 @@
       "unit": "index",
       "scale": 4,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/046_ecological_modeling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "pest_outbreak_probability",
+      "formula_version": 1,
+      "formula": "round_half_even(total_outbreak_probability_pct_hundredths / observation_count); scale 2; reject zero count, result > 100 or overflow",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/047_ecological_modeling_v2.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "biocontrol_effectiveness_pct",
+      "formula_version": 1,
+      "formula": "round_half_even(total_pest_reduction_pct_hundredths / release_count); scale 2; reject zero count, result > 100 or overflow",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/047_ecological_modeling_v2.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "labor_efficiency_kg_per_hour",
+      "formula_version": 1,
+      "formula": "total_harvest_kg_hundredths / total_labor_hours_hundredths scaled to 10^-4; scale 4 half-even; reject zero hours or overflow",
+      "unit": "kg_per_hour",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/047_ecological_modeling_v2.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "resource_intensity_index",
+      "formula_version": 1,
+      "formula": "(energy_kwh + water_liters / 1000) / harvest_kg from 10^-4 scaled aggregates; scale 4 half-even; reject zero harvest or overflow",
+      "unit": "index",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/047_ecological_modeling_v2.sql",
       "status": "implemented"
     }
   ],

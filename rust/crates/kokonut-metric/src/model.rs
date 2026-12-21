@@ -76,6 +76,8 @@ pub enum MetricUnit {
     Hectares,
     /// Dimensionless index; repository legacy unit `index`.
     Index,
+    /// Kilograms per hour; repository legacy unit `kg_per_hour`.
+    KilogramsPerHour,
 }
 
 impl MetricUnit {
@@ -98,6 +100,7 @@ impl MetricUnit {
             Self::Score0To10 => "score_0_10",
             Self::Hectares => "hectares",
             Self::Index => "index",
+            Self::KilogramsPerHour => "kg_per_hour",
         }
     }
 }
@@ -303,6 +306,14 @@ pub enum FormulaId {
     EnergyFlowEfficiencyPct,
     /// Repository `population_stability_index`, v1.
     PopulationStabilityIndex,
+    /// Repository `pest_outbreak_probability`, v1.
+    PestOutbreakProbability,
+    /// Repository `biocontrol_effectiveness_pct`, v1.
+    BiocontrolEffectivenessPct,
+    /// Repository `labor_efficiency_kg_per_hour`, v1.
+    LaborEfficiencyKgPerHour,
+    /// Repository `resource_intensity_index`, v1.
+    ResourceIntensityIndex,
 }
 
 impl FormulaId {
@@ -398,6 +409,10 @@ impl FormulaId {
             Self::TrophicBalanceIndex => "trophic_balance_index",
             Self::EnergyFlowEfficiencyPct => "energy_flow_efficiency_pct",
             Self::PopulationStabilityIndex => "population_stability_index",
+            Self::PestOutbreakProbability => "pest_outbreak_probability",
+            Self::BiocontrolEffectivenessPct => "biocontrol_effectiveness_pct",
+            Self::LaborEfficiencyKgPerHour => "labor_efficiency_kg_per_hour",
+            Self::ResourceIntensityIndex => "resource_intensity_index",
         }
     }
 }
@@ -1004,6 +1019,31 @@ pub struct PopulationStabilityIndexInput {
     pub population_mean_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PestOutbreakProbabilityInput {
+    pub total_outbreak_probability_pct_hundredths: u64,
+    pub observation_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BiocontrolEffectivenessPctInput {
+    pub total_pest_reduction_pct_hundredths: u64,
+    pub release_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LaborEfficiencyKgPerHourInput {
+    pub total_harvest_kg_hundredths: u64,
+    pub total_labor_hours_hundredths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ResourceIntensityIndexInput {
+    pub total_energy_kwh_scaled: u64,
+    pub total_water_liters_scaled: u64,
+    pub total_harvest_kg_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1094,6 +1134,10 @@ pub enum MetricInputPayload {
     TrophicBalance(TrophicBalanceIndexInput),
     EnergyFlowEfficiency(EnergyFlowEfficiencyPctInput),
     PopulationStability(PopulationStabilityIndexInput),
+    PestOutbreakProbability(PestOutbreakProbabilityInput),
+    BiocontrolEffectiveness(BiocontrolEffectivenessPctInput),
+    LaborEfficiency(LaborEfficiencyKgPerHourInput),
+    ResourceIntensity(ResourceIntensityIndexInput),
 }
 
 impl MetricInputPayload {
@@ -1197,6 +1241,10 @@ impl MetricInputPayload {
             Self::TrophicBalance(_) => FormulaId::TrophicBalanceIndex,
             Self::EnergyFlowEfficiency(_) => FormulaId::EnergyFlowEfficiencyPct,
             Self::PopulationStability(_) => FormulaId::PopulationStabilityIndex,
+            Self::PestOutbreakProbability(_) => FormulaId::PestOutbreakProbability,
+            Self::BiocontrolEffectiveness(_) => FormulaId::BiocontrolEffectivenessPct,
+            Self::LaborEfficiency(_) => FormulaId::LaborEfficiencyKgPerHour,
+            Self::ResourceIntensity(_) => FormulaId::ResourceIntensityIndex,
         }
     }
 }
@@ -1814,6 +1862,34 @@ impl MetricInput {
                 if input.population_mean_scaled == 0 {
                     return Err(MetricError::InvalidInput(
                         "population stability mean population must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::PestOutbreakProbability(input) => {
+                if input.observation_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "pest outbreak probability observation count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::BiocontrolEffectiveness(input) => {
+                if input.release_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "biocontrol effectiveness release count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::LaborEfficiency(input) => {
+                if input.total_labor_hours_hundredths == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "labor efficiency labor hours must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ResourceIntensity(input) => {
+                if input.total_harvest_kg_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "resource intensity harvest quantity must be positive".to_owned(),
                     ));
                 }
             }
@@ -2565,6 +2641,50 @@ impl MetricInput {
                 input.insert(
                     "population_mean_scaled",
                     Value::String(value.population_mean_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::PestOutbreakProbability(value) => {
+                input.insert(
+                    "total_outbreak_probability_pct_hundredths",
+                    Value::String(value.total_outbreak_probability_pct_hundredths.to_string()),
+                );
+                input.insert(
+                    "observation_count",
+                    Value::String(value.observation_count.to_string()),
+                );
+            }
+            MetricInputPayload::BiocontrolEffectiveness(value) => {
+                input.insert(
+                    "total_pest_reduction_pct_hundredths",
+                    Value::String(value.total_pest_reduction_pct_hundredths.to_string()),
+                );
+                input.insert(
+                    "release_count",
+                    Value::String(value.release_count.to_string()),
+                );
+            }
+            MetricInputPayload::LaborEfficiency(value) => {
+                input.insert(
+                    "total_harvest_kg_hundredths",
+                    Value::String(value.total_harvest_kg_hundredths.to_string()),
+                );
+                input.insert(
+                    "total_labor_hours_hundredths",
+                    Value::String(value.total_labor_hours_hundredths.to_string()),
+                );
+            }
+            MetricInputPayload::ResourceIntensity(value) => {
+                input.insert(
+                    "total_energy_kwh_scaled",
+                    Value::String(value.total_energy_kwh_scaled.to_string()),
+                );
+                input.insert(
+                    "total_water_liters_scaled",
+                    Value::String(value.total_water_liters_scaled.to_string()),
+                );
+                input.insert(
+                    "total_harvest_kg_scaled",
+                    Value::String(value.total_harvest_kg_scaled.to_string()),
                 );
             }
         }
