@@ -518,6 +518,12 @@ export const idlFactory = ({ IDL }) => {
     'verified_count' : IDL.Nat64,
     'total_count' : IDL.Nat64,
   });
+  const PeaceAndSafetySignalInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
+  });
+  const GnhAlignmentScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
+  });
   const LossRateInput = IDL.Record({
     'gross_harvest' : IDL.Nat64,
     'net_harvest' : IDL.Nat64,
@@ -562,6 +568,10 @@ export const idlFactory = ({ IDL }) => {
   const CulturalCapitalActivityCountInput = IDL.Record({
     'published_cultural_context_record_count' : IDL.Nat64,
   });
+  const RenewableEnergySharePctInput = IDL.Record({
+    'renewable_kwh' : IDL.Nat64,
+    'total_energy_kwh' : IDL.Nat64,
+  });
   const ScalingReadinessScoreInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
   });
@@ -575,6 +585,10 @@ export const idlFactory = ({ IDL }) => {
   const OperatorTimeReclaimedHoursInput = IDL.Record({
     'baseline_hours_scaled' : IDL.Nat64,
     'observed_hours_scaled' : IDL.Nat64,
+  });
+  const VulnerableGroupAccessCoveragePctInput = IDL.Record({
+    'identified_access_barriers' : IDL.Nat64,
+    'addressed_access_barriers' : IDL.Nat64,
   });
   const BioRecipeReuseCountInput = IDL.Record({
     'recipe_batch_count' : IDL.Nat64,
@@ -644,6 +658,9 @@ export const idlFactory = ({ IDL }) => {
     'baseline_scaled' : IDL.Int64,
     'after_scaled' : IDL.Int64,
   });
+  const CulturalPreservationActivityCountInput = IDL.Record({
+    'published_cultural_preservation_plan_count' : IDL.Nat64,
+  });
   const CommunityTrustSignalInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
   });
@@ -653,6 +670,13 @@ export const idlFactory = ({ IDL }) => {
   });
   const NetworkSpeciesDiversityInput = IDL.Record({
     'distinct_species_count' : IDL.Nat64,
+  });
+  const FoundationalWellbeingScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
+  });
+  const LocalLanguageAccessCoveragePctInput = IDL.Record({
+    'target_workflows' : IDL.Nat64,
+    'local_language_accessible_workflows' : IDL.Nat64,
   });
   const ObjectiveCompletionPctInput = IDL.Record({
     'progress_pct_total_hundredths' : IDL.Nat64,
@@ -698,6 +722,8 @@ export const idlFactory = ({ IDL }) => {
     'WorkerSafetySignal' : WorkerSafetySignalInput,
     'ForecastAccuracy' : ForecastAccuracyPctInput,
     'BioInputProvenanceRate' : BioInputProvenanceRateInput,
+    'PeaceAndSafetySignal' : PeaceAndSafetySignalInput,
+    'GnhAlignmentScore' : GnhAlignmentScoreInput,
     'LossRate' : LossRateInput,
     'BioBatchYield' : BioBatchYieldInput,
     'CommonsRedistribution' : CommonsRedistributionPctInput,
@@ -710,10 +736,12 @@ export const idlFactory = ({ IDL }) => {
     'EbfWaterManagement' : EbfWaterManagementScoreInput,
     'CapitalLeverage' : CapitalLeverageRatioInput,
     'CulturalCapitalActivity' : CulturalCapitalActivityCountInput,
+    'RenewableEnergyShare' : RenewableEnergySharePctInput,
     'ScalingReadinessScore' : ScalingReadinessScoreInput,
     'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput,
     'AlignedCapitalShare' : AlignedCapitalSharePctInput,
     'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput,
+    'VulnerableGroupAccessCoverage' : VulnerableGroupAccessCoveragePctInput,
     'BioRecipeReuseCount' : BioRecipeReuseCountInput,
     'EbfEquityCommunity' : EbfEquityCommunityScoreInput,
     'BuyerRetention' : BuyerRetentionRateInput,
@@ -732,9 +760,12 @@ export const idlFactory = ({ IDL }) => {
     'EbfOverall' : EbfOverallScoreInput,
     'ReworkRate' : ReworkRateInput,
     'SoilCarbonDelta' : SoilCarbonDeltaInput,
+    'CulturalPreservationActivityCount' : CulturalPreservationActivityCountInput,
     'CommunityTrustSignal' : CommunityTrustSignalInput,
     'LocalLanguageReporting' : LocalLanguageReportingCoverageInput,
     'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput,
+    'FoundationalWellbeingScore' : FoundationalWellbeingScoreInput,
+    'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput,
     'ObjectiveCompletion' : ObjectiveCompletionPctInput,
     'GovernedLeadTime' : GovernedLeadTimeInput,
     'DownsideRunway' : DownsideRunwayMonthsInput,
@@ -2362,9 +2393,11 @@ export const idlFactory = ({ IDL }) => {
     'AlignedCapitalSharePct' : IDL.Null,
     'BioDistributionRecipientCount' : IDL.Null,
     'WorkerSafetySignal' : IDL.Null,
+    'PeaceAndSafetySignal' : IDL.Null,
     'BioQualityTestPassRatePct' : IDL.Null,
     'CapitalLeverageRatio' : IDL.Null,
     'EbfOverallScore' : IDL.Null,
+    'GnhAlignmentScore' : IDL.Null,
     'EbfEquityCommunityScore' : IDL.Null,
     'ObjectiveCompletionPct' : IDL.Null,
     'EbfAirQualityScore' : IDL.Null,
@@ -2375,6 +2408,7 @@ export const idlFactory = ({ IDL }) => {
     'CulturalCapitalActivityCount' : IDL.Null,
     'SustainabilityRunwayMonths' : IDL.Null,
     'ScalingReadinessScore' : IDL.Null,
+    'VulnerableGroupAccessCoveragePct' : IDL.Null,
     'ReworkRatePct' : IDL.Null,
     'BioRecipeReuseCount' : IDL.Null,
     'CommonsRedistributionPct' : IDL.Null,
@@ -2397,11 +2431,15 @@ export const idlFactory = ({ IDL }) => {
     'AdoptionBarrierResolutionPct' : IDL.Null,
     'EbfBiodiversityScore' : IDL.Null,
     'GovernedLeadTimeDays' : IDL.Null,
+    'LocalLanguageAccessCoveragePct' : IDL.Null,
     'SoilCarbonDelta' : IDL.Null,
+    'CulturalPreservationActivityCount' : IDL.Null,
     'NeedsResolutionRate' : IDL.Null,
     'CommunityTrustSignal' : IDL.Null,
     'NetworkSpeciesDiversity' : IDL.Null,
     'MarketPenetrationPct' : IDL.Null,
+    'FoundationalWellbeingScore' : IDL.Null,
+    'RenewableEnergySharePct' : IDL.Null,
     'BioBatchYieldPct' : IDL.Null,
     'DemandCoveragePct' : IDL.Null,
   });

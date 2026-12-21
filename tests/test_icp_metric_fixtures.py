@@ -217,6 +217,20 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "scaling_readiness_zero",
         "capital_provider_utility_basic",
         "capital_provider_utility_zero",
+        "gnh_alignment_basic",
+        "gnh_alignment_zero",
+        "foundational_wellbeing_basic",
+        "foundational_wellbeing_zero",
+        "peace_and_safety_signal_basic",
+        "peace_and_safety_signal_zero",
+        "cultural_preservation_basic",
+        "cultural_preservation_zero",
+        "local_language_access_basic",
+        "local_language_access_zero",
+        "renewable_energy_share_basic",
+        "renewable_energy_share_zero",
+        "vulnerable_group_access_basic",
+        "vulnerable_group_access_zero",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

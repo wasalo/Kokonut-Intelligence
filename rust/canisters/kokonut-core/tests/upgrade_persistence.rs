@@ -19030,3 +19030,355 @@ fn metric_batch_six_matches_confirmed_metadata_and_public_gates() {
         7
     );
 }
+
+#[test]
+fn metric_batch_seven_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-seven-owner",
+        "Kokonut Adelphi",
+        "metric-batch-seven",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-seven-reviewer",
+        &format!("metric-batch-seven-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-seven-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "gnh_source".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "gnh_alignment_score",
+            "GNH Alignment Score",
+            FormulaId::GnhAlignmentScore,
+            MetricInputPayload::GnhAlignmentScore(kokonut_core::GnhAlignmentScoreInput {
+                normalized_score_tenths: 82,
+            }),
+            82,
+            MetricUnit::Score0To10,
+            1,
+        ),
+        (
+            "cultural_preservation_activity_count",
+            "Cultural Preservation Activity Count",
+            FormulaId::CulturalPreservationActivityCount,
+            MetricInputPayload::CulturalPreservationActivityCount(
+                kokonut_core::CulturalPreservationActivityCountInput {
+                    published_cultural_preservation_plan_count: 5,
+                },
+            ),
+            5,
+            MetricUnit::Count,
+            0,
+        ),
+        (
+            "local_language_access_coverage_pct",
+            "Local-Language Access Coverage %",
+            FormulaId::LocalLanguageAccessCoveragePct,
+            MetricInputPayload::LocalLanguageAccessCoverage(
+                kokonut_core::LocalLanguageAccessCoveragePctInput {
+                    local_language_accessible_workflows: 3,
+                    target_workflows: 8,
+                },
+            ),
+            3750,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "renewable_energy_share_pct",
+            "Renewable Energy Share %",
+            FormulaId::RenewableEnergySharePct,
+            MetricInputPayload::RenewableEnergyShare(kokonut_core::RenewableEnergySharePctInput {
+                renewable_kwh: 1,
+                total_energy_kwh: 3,
+            }),
+            3333,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "vulnerable_group_access_coverage_pct",
+            "Vulnerable Group Access Coverage %",
+            FormulaId::VulnerableGroupAccessCoveragePct,
+            MetricInputPayload::VulnerableGroupAccessCoverage(
+                kokonut_core::VulnerableGroupAccessCoveragePctInput {
+                    addressed_access_barriers: 7,
+                    identified_access_barriers: 9,
+                },
+            ),
+            7778,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "foundational_wellbeing_score",
+            "Foundational Well-being Score",
+            FormulaId::FoundationalWellbeingScore,
+            MetricInputPayload::FoundationalWellbeingScore(
+                kokonut_core::FoundationalWellbeingScoreInput {
+                    normalized_score_tenths: 74,
+                },
+            ),
+            74,
+            MetricUnit::Score0To10,
+            1,
+        ),
+        (
+            "peace_and_safety_signal",
+            "Peace And Safety Signal",
+            FormulaId::PeaceAndSafetySignal,
+            MetricInputPayload::PeaceAndSafetySignal(kokonut_core::PeaceAndSafetySignalInput {
+                normalized_score_tenths: 68,
+            }),
+            68,
+            MetricUnit::Score0To10,
+            1,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-seven-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let alignment_value = computed[0].clone();
+    let alignment_request = request(
+        "gnh_alignment_score",
+        MetricInputPayload::GnhAlignmentScore(kokonut_core::GnhAlignmentScoreInput {
+            normalized_score_tenths: 82,
+        }),
+        "gnh_alignment_score-1",
+    );
+    let alignment_key = format!("batch-seven-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        alignment_request.clone(),
+        &alignment_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(82));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            alignment_request.clone(),
+            &alignment_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = alignment_request;
+    changed.input.source_records[0].id = "gnh-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &alignment_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &alignment_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &alignment_value.id,
+            "self",
+            &format!("batch-seven-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &alignment_value.id,
+        "independently checked against GNH review evidence",
+        &format!("batch-seven-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(82));
+    assert_eq!(public_value.unit, MetricUnit::Score0To10);
+    assert_eq!(public_value.scale, 1);
+
+    let invalid_cases = vec![
+        (
+            "gnh_alignment_score",
+            MetricInputPayload::GnhAlignmentScore(kokonut_core::GnhAlignmentScoreInput {
+                normalized_score_tenths: 101,
+            }),
+            "gnh-over-10",
+            "gnh alignment score must be between 0 and 10",
+        ),
+        (
+            "foundational_wellbeing_score",
+            MetricInputPayload::FoundationalWellbeingScore(
+                kokonut_core::FoundationalWellbeingScoreInput {
+                    normalized_score_tenths: 101,
+                },
+            ),
+            "wellbeing-over-10",
+            "foundational wellbeing score must be between 0 and 10",
+        ),
+        (
+            "peace_and_safety_signal",
+            MetricInputPayload::PeaceAndSafetySignal(kokonut_core::PeaceAndSafetySignalInput {
+                normalized_score_tenths: 101,
+            }),
+            "peace-over-10",
+            "peace and safety signal must be between 0 and 10",
+        ),
+        (
+            "cultural_preservation_activity_count",
+            MetricInputPayload::CulturalPreservationActivityCount(
+                kokonut_core::CulturalPreservationActivityCountInput {
+                    published_cultural_preservation_plan_count: u64::MAX,
+                },
+            ),
+            "cultural-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "local_language_access_coverage_pct",
+            MetricInputPayload::LocalLanguageAccessCoverage(
+                kokonut_core::LocalLanguageAccessCoveragePctInput {
+                    local_language_accessible_workflows: 1,
+                    target_workflows: 0,
+                },
+            ),
+            "language-zero-target",
+            "local language access target workflows must be positive",
+        ),
+        (
+            "local_language_access_coverage_pct",
+            MetricInputPayload::LocalLanguageAccessCoverage(
+                kokonut_core::LocalLanguageAccessCoveragePctInput {
+                    local_language_accessible_workflows: 2,
+                    target_workflows: 1,
+                },
+            ),
+            "language-over-target",
+            "accessible workflows cannot exceed target workflows",
+        ),
+        (
+            "renewable_energy_share_pct",
+            MetricInputPayload::RenewableEnergyShare(kokonut_core::RenewableEnergySharePctInput {
+                renewable_kwh: 1,
+                total_energy_kwh: 0,
+            }),
+            "renewable-zero-total",
+            "renewable energy total energy must be positive",
+        ),
+        (
+            "renewable_energy_share_pct",
+            MetricInputPayload::RenewableEnergyShare(kokonut_core::RenewableEnergySharePctInput {
+                renewable_kwh: 2,
+                total_energy_kwh: 1,
+            }),
+            "renewable-over-total",
+            "renewable energy cannot exceed total energy",
+        ),
+        (
+            "vulnerable_group_access_coverage_pct",
+            MetricInputPayload::VulnerableGroupAccessCoverage(
+                kokonut_core::VulnerableGroupAccessCoveragePctInput {
+                    addressed_access_barriers: 1,
+                    identified_access_barriers: 0,
+                },
+            ),
+            "access-zero-identified",
+            "vulnerable access identified barriers must be positive",
+        ),
+        (
+            "vulnerable_group_access_coverage_pct",
+            MetricInputPayload::VulnerableGroupAccessCoverage(
+                kokonut_core::VulnerableGroupAccessCoveragePctInput {
+                    addressed_access_barriers: 2,
+                    identified_access_barriers: 1,
+                },
+            ),
+            "access-over-identified",
+            "addressed access barriers cannot exceed identified access barriers",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("gnh-{suffix}")),
+                &format!("batch-seven-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        8
+    );
+}

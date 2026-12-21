@@ -3409,6 +3409,242 @@ def build_fixtures() -> dict[str, Any]:
                 "score_observation",
                 [],
             ),
+            metric_case(
+                "gnh_alignment_basic",
+                "gnh_alignment_score",
+                "GnhAlignmentScore",
+                {
+                 "normalized_score_tenths": 82
+                },
+                {
+                 "normalized_score_tenths": 82
+                },
+                1,
+                "score_0_10",
+                82,
+                "gnh_source",
+                ["gnh-1"],
+            ),
+            metric_case(
+                "gnh_alignment_zero",
+                "gnh_alignment_score",
+                "GnhAlignmentScore",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "gnh_source",
+                [],
+            ),
+            metric_case(
+                "foundational_wellbeing_basic",
+                "foundational_wellbeing_score",
+                "FoundationalWellbeingScore",
+                {
+                 "normalized_score_tenths": 74
+                },
+                {
+                 "normalized_score_tenths": 74
+                },
+                1,
+                "score_0_10",
+                74,
+                "gnh_source",
+                ["gnh-1"],
+            ),
+            metric_case(
+                "foundational_wellbeing_zero",
+                "foundational_wellbeing_score",
+                "FoundationalWellbeingScore",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "gnh_source",
+                [],
+            ),
+            metric_case(
+                "peace_and_safety_signal_basic",
+                "peace_and_safety_signal",
+                "PeaceAndSafetySignal",
+                {
+                 "normalized_score_tenths": 68
+                },
+                {
+                 "normalized_score_tenths": 68
+                },
+                1,
+                "score_0_10",
+                68,
+                "gnh_source",
+                ["gnh-1"],
+            ),
+            metric_case(
+                "peace_and_safety_signal_zero",
+                "peace_and_safety_signal",
+                "PeaceAndSafetySignal",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "gnh_source",
+                [],
+            ),
+            metric_case(
+                "cultural_preservation_basic",
+                "cultural_preservation_activity_count",
+                "CulturalPreservationActivityCount",
+                {
+                 "published_cultural_preservation_plan_count": 5
+                },
+                {
+                 "published_cultural_preservation_plan_count": 5
+                },
+                0,
+                "count",
+                5,
+                "gnh_source",
+                ["gnh-1"],
+            ),
+            metric_case(
+                "cultural_preservation_zero",
+                "cultural_preservation_activity_count",
+                "CulturalPreservationActivityCount",
+                {
+                 "published_cultural_preservation_plan_count": 0
+                },
+                {
+                 "published_cultural_preservation_plan_count": 0
+                },
+                0,
+                "count",
+                0,
+                "gnh_source",
+                [],
+            ),
+            metric_case(
+                "local_language_access_basic",
+                "local_language_access_coverage_pct",
+                "LocalLanguageAccessCoverage",
+                {
+                 "local_language_accessible_workflows": 3,
+                 "target_workflows": 8
+                },
+                {
+                 "local_language_accessible_workflows": 3,
+                 "target_workflows": 8
+                },
+                2,
+                "percent",
+                3750,
+                "gnh_source",
+                ["gnh-1"],
+            ),
+            metric_case(
+                "local_language_access_zero",
+                "local_language_access_coverage_pct",
+                "LocalLanguageAccessCoverage",
+                {
+                 "local_language_accessible_workflows": 0,
+                 "target_workflows": 10
+                },
+                {
+                 "local_language_accessible_workflows": 0,
+                 "target_workflows": 10
+                },
+                2,
+                "percent",
+                0,
+                "gnh_source",
+                [],
+            ),
+            metric_case(
+                "renewable_energy_share_basic",
+                "renewable_energy_share_pct",
+                "RenewableEnergyShare",
+                {
+                 "renewable_kwh": 1,
+                 "total_energy_kwh": 3
+                },
+                {
+                 "renewable_kwh": 1,
+                 "total_energy_kwh": 3
+                },
+                2,
+                "percent",
+                3333,
+                "gnh_source",
+                ["gnh-1"],
+            ),
+            metric_case(
+                "renewable_energy_share_zero",
+                "renewable_energy_share_pct",
+                "RenewableEnergyShare",
+                {
+                 "renewable_kwh": 0,
+                 "total_energy_kwh": 10
+                },
+                {
+                 "renewable_kwh": 0,
+                 "total_energy_kwh": 10
+                },
+                2,
+                "percent",
+                0,
+                "gnh_source",
+                [],
+            ),
+            metric_case(
+                "vulnerable_group_access_basic",
+                "vulnerable_group_access_coverage_pct",
+                "VulnerableGroupAccessCoverage",
+                {
+                 "addressed_access_barriers": 7,
+                 "identified_access_barriers": 9
+                },
+                {
+                 "addressed_access_barriers": 7,
+                 "identified_access_barriers": 9
+                },
+                2,
+                "percent",
+                7778,
+                "gnh_source",
+                ["gnh-1"],
+            ),
+            metric_case(
+                "vulnerable_group_access_zero",
+                "vulnerable_group_access_coverage_pct",
+                "VulnerableGroupAccessCoverage",
+                {
+                 "addressed_access_barriers": 0,
+                 "identified_access_barriers": 10
+                },
+                {
+                 "addressed_access_barriers": 0,
+                 "identified_access_barriers": 10
+                },
+                2,
+                "percent",
+                0,
+                "gnh_source",
+                [],
+            ),
         ],
     }
 

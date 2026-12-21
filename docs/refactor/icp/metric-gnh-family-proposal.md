@@ -1,12 +1,12 @@
 # GNH alignment and inclusion metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (20 Dec 2026);
-**seven GNH alignment/inclusion keys are selected with metadata confirmed,
-`fossil_energy_displacement_estimate` is deferred pending `tCO2e` unit/factor
-metadata, no formula is implemented yet, and the Metrics domain remains
-evidence-collection / owner decision pending.** This document records source
-facts, owner questions, confirmed decisions and non-claims for the GNH
-alignment/inclusion family.
+**Status:** owner-selected and implemented (20 Dec 2026); **seven GNH
+alignment/inclusion formulas are implemented in `kokonut-metric`,
+`fossil_energy_displacement_estimate` remains deferred pending `tCO2e`
+unit/factor metadata, and the Metrics domain remains evidence-collection /
+owner decision pending.** This document records source facts, owner
+questions, confirmed decisions, implementation evidence and non-claims for
+the GNH alignment/inclusion family.
 
 Source references: `schemas/seeds/039_gnh_alignment_and_inclusion.sql`,
 `schemas/seeds/039_pilot_gnh_alignment.sql`,
@@ -328,11 +328,47 @@ Seed-record facts across the eight definitions:
   data, private cultural knowledge and unreviewed allegations remain excluded
   from public claims. No legacy deletion and the Metrics domain is not retired.
 
+## Formula implementation (20 Dec 2026)
+
+- `kokonut-metric` closed registry adds seven v1 `FormulaId`/`FORMULA_SPECS`
+  entries reusing existing units: `GnhAlignmentScore`,
+  `FoundationalWellbeingScore` and `PeaceAndSafetySignal` (`Score0To10`
+  scale 1 stored-score pass-through), `CulturalPreservationActivityCount`
+  (`Count` scale 0 pass-through), and `LocalLanguageAccessCoveragePct`,
+  `RenewableEnergySharePct` and `VulnerableGroupAccessCoveragePct`
+  (`Percent` scale 2 half-even ratios).
+- `MetricInputPayload` adds the seven fixed-point inputs with zero-denominator,
+  above-total and overflow rejection, canonical JSON input keys and SHA-256
+  input digests; no new unit and no new public service method (226 core
+  methods unchanged). Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 222 cases (14 batch-seven
+  cases covering all seven GNH formulas); `cargo test --locked -p kokonut-metric`
+  passes 27 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_seven_matches_confirmed_metadata_and_public_gates` covers all
+  seven batch-seven formulas, replay/conflict, independent review, public gate,
+  invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4062.0 KiB**
+  (4,159,461 bytes; **34.0 KiB** headroom under the unchanged 4096 KiB
+  budget), SHA-256
+  `e6583581ca8d3ed6bb11c582bee35106c33989666b12a506bf96700e3ea5546d`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (27 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_metric_fixtures.py tests/test_icp_contract.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-seven metric and worker-safety tests passed, 155
+  upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, normalization rule, unit mapping, conversion, scale, rounding,
   confidence/verification threshold, consent, period or threshold is inferred
   beyond the recorded owner decisions.

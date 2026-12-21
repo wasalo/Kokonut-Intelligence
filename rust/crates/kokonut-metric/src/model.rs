@@ -265,6 +265,20 @@ pub enum FormulaId {
     ScalingReadinessScore,
     /// Repository `capital_provider_utility_score`, v1.
     CapitalProviderUtilityScore,
+    /// Repository `gnh_alignment_score`, v1.
+    GnhAlignmentScore,
+    /// Repository `cultural_preservation_activity_count`, v1.
+    CulturalPreservationActivityCount,
+    /// Repository `local_language_access_coverage_pct`, v1.
+    LocalLanguageAccessCoveragePct,
+    /// Repository `renewable_energy_share_pct`, v1.
+    RenewableEnergySharePct,
+    /// Repository `vulnerable_group_access_coverage_pct`, v1.
+    VulnerableGroupAccessCoveragePct,
+    /// Repository `foundational_wellbeing_score`, v1.
+    FoundationalWellbeingScore,
+    /// Repository `peace_and_safety_signal`, v1.
+    PeaceAndSafetySignal,
 }
 
 impl FormulaId {
@@ -342,6 +356,13 @@ impl FormulaId {
             Self::WorkerSafetySignal => "worker_safety_signal",
             Self::ScalingReadinessScore => "scaling_readiness_score",
             Self::CapitalProviderUtilityScore => "capital_provider_utility_score",
+            Self::GnhAlignmentScore => "gnh_alignment_score",
+            Self::CulturalPreservationActivityCount => "cultural_preservation_activity_count",
+            Self::LocalLanguageAccessCoveragePct => "local_language_access_coverage_pct",
+            Self::RenewableEnergySharePct => "renewable_energy_share_pct",
+            Self::VulnerableGroupAccessCoveragePct => "vulnerable_group_access_coverage_pct",
+            Self::FoundationalWellbeingScore => "foundational_wellbeing_score",
+            Self::PeaceAndSafetySignal => "peace_and_safety_signal",
         }
     }
 }
@@ -859,6 +880,44 @@ pub struct CapitalProviderUtilityScoreInput {
     pub normalized_score_tenths: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct GnhAlignmentScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CulturalPreservationActivityCountInput {
+    pub published_cultural_preservation_plan_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LocalLanguageAccessCoveragePctInput {
+    pub local_language_accessible_workflows: u64,
+    pub target_workflows: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RenewableEnergySharePctInput {
+    pub renewable_kwh: u64,
+    pub total_energy_kwh: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct VulnerableGroupAccessCoveragePctInput {
+    pub addressed_access_barriers: u64,
+    pub identified_access_barriers: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FoundationalWellbeingScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PeaceAndSafetySignalInput {
+    pub normalized_score_tenths: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -933,6 +992,13 @@ pub enum MetricInputPayload {
     WorkerSafetySignal(WorkerSafetySignalInput),
     ScalingReadinessScore(ScalingReadinessScoreInput),
     CapitalProviderUtilityScore(CapitalProviderUtilityScoreInput),
+    GnhAlignmentScore(GnhAlignmentScoreInput),
+    CulturalPreservationActivityCount(CulturalPreservationActivityCountInput),
+    LocalLanguageAccessCoverage(LocalLanguageAccessCoveragePctInput),
+    RenewableEnergyShare(RenewableEnergySharePctInput),
+    VulnerableGroupAccessCoverage(VulnerableGroupAccessCoveragePctInput),
+    FoundationalWellbeingScore(FoundationalWellbeingScoreInput),
+    PeaceAndSafetySignal(PeaceAndSafetySignalInput),
 }
 
 impl MetricInputPayload {
@@ -1014,6 +1080,15 @@ impl MetricInputPayload {
             Self::WorkerSafetySignal(_) => FormulaId::WorkerSafetySignal,
             Self::ScalingReadinessScore(_) => FormulaId::ScalingReadinessScore,
             Self::CapitalProviderUtilityScore(_) => FormulaId::CapitalProviderUtilityScore,
+            Self::GnhAlignmentScore(_) => FormulaId::GnhAlignmentScore,
+            Self::CulturalPreservationActivityCount(_) => {
+                FormulaId::CulturalPreservationActivityCount
+            }
+            Self::LocalLanguageAccessCoverage(_) => FormulaId::LocalLanguageAccessCoveragePct,
+            Self::RenewableEnergyShare(_) => FormulaId::RenewableEnergySharePct,
+            Self::VulnerableGroupAccessCoverage(_) => FormulaId::VulnerableGroupAccessCoveragePct,
+            Self::FoundationalWellbeingScore(_) => FormulaId::FoundationalWellbeingScore,
+            Self::PeaceAndSafetySignal(_) => FormulaId::PeaceAndSafetySignal,
         }
     }
 }
@@ -1511,6 +1586,56 @@ impl MetricInput {
                     input.normalized_score_tenths,
                     "capital provider utility score",
                 )?;
+            }
+            MetricInputPayload::GnhAlignmentScore(input) => {
+                validate_score_0_to_10(input.normalized_score_tenths, "gnh alignment score")?;
+            }
+            MetricInputPayload::CulturalPreservationActivityCount(_) => {}
+            MetricInputPayload::LocalLanguageAccessCoverage(input) => {
+                if input.target_workflows == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "local language access target workflows must be positive".to_owned(),
+                    ));
+                }
+                if input.local_language_accessible_workflows > input.target_workflows {
+                    return Err(MetricError::InvalidInput(
+                        "accessible workflows cannot exceed target workflows".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::RenewableEnergyShare(input) => {
+                if input.total_energy_kwh == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "renewable energy total energy must be positive".to_owned(),
+                    ));
+                }
+                if input.renewable_kwh > input.total_energy_kwh {
+                    return Err(MetricError::InvalidInput(
+                        "renewable energy cannot exceed total energy".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::VulnerableGroupAccessCoverage(input) => {
+                if input.identified_access_barriers == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "vulnerable access identified barriers must be positive".to_owned(),
+                    ));
+                }
+                if input.addressed_access_barriers > input.identified_access_barriers {
+                    return Err(MetricError::InvalidInput(
+                        "addressed access barriers cannot exceed identified access barriers"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::FoundationalWellbeingScore(input) => {
+                validate_score_0_to_10(
+                    input.normalized_score_tenths,
+                    "foundational wellbeing score",
+                )?;
+            }
+            MetricInputPayload::PeaceAndSafetySignal(input) => {
+                validate_score_0_to_10(input.normalized_score_tenths, "peace and safety signal")?;
             }
         }
         Ok(())
@@ -2125,6 +2250,60 @@ impl MetricInput {
                 );
             }
             MetricInputPayload::CapitalProviderUtilityScore(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::GnhAlignmentScore(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::CulturalPreservationActivityCount(value) => {
+                input.insert(
+                    "published_cultural_preservation_plan_count",
+                    Value::String(value.published_cultural_preservation_plan_count.to_string()),
+                );
+            }
+            MetricInputPayload::LocalLanguageAccessCoverage(value) => {
+                input.insert(
+                    "local_language_accessible_workflows",
+                    Value::String(value.local_language_accessible_workflows.to_string()),
+                );
+                input.insert(
+                    "target_workflows",
+                    Value::String(value.target_workflows.to_string()),
+                );
+            }
+            MetricInputPayload::RenewableEnergyShare(value) => {
+                input.insert(
+                    "renewable_kwh",
+                    Value::String(value.renewable_kwh.to_string()),
+                );
+                input.insert(
+                    "total_energy_kwh",
+                    Value::String(value.total_energy_kwh.to_string()),
+                );
+            }
+            MetricInputPayload::VulnerableGroupAccessCoverage(value) => {
+                input.insert(
+                    "addressed_access_barriers",
+                    Value::String(value.addressed_access_barriers.to_string()),
+                );
+                input.insert(
+                    "identified_access_barriers",
+                    Value::String(value.identified_access_barriers.to_string()),
+                );
+            }
+            MetricInputPayload::FoundationalWellbeingScore(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::PeaceAndSafetySignal(value) => {
                 input.insert(
                     "normalized_score_tenths",
                     Value::String(value.normalized_score_tenths.to_string()),

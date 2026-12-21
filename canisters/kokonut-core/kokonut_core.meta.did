@@ -521,7 +521,9 @@ LandStewardshipCommitmentCount;EbfAirQualityScore;EbfWaterManagementScore;EbfSoi
 EbfBiodiversityScore;EbfCarbonSequestrationScore;EbfEquityCommunityScore;
 EbfImplementationQualityScore;EbfOverallScore;BenefitDistributionTransparency;
 CommunityTrustSignal;OperatorCapabilityScore;WorkerSafetySignal;ScalingReadinessScore;
-CapitalProviderUtilityScore
+CapitalProviderUtilityScore;GnhAlignmentScore;CulturalPreservationActivityCount;
+LocalLanguageAccessCoveragePct;RenewableEnergySharePct;VulnerableGroupAccessCoveragePct;
+FoundationalWellbeingScore;PeaceAndSafetySignal
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -796,6 +798,30 @@ normalized_score_tenths:nat64;
 type CapitalProviderUtilityScoreInput=record{
 normalized_score_tenths:nat64;
 };
+type GnhAlignmentScoreInput=record{
+normalized_score_tenths:nat64;
+};
+type CulturalPreservationActivityCountInput=record{
+published_cultural_preservation_plan_count:nat64;
+};
+type LocalLanguageAccessCoveragePctInput=record{
+local_language_accessible_workflows:nat64;
+target_workflows:nat64;
+};
+type RenewableEnergySharePctInput=record{
+renewable_kwh:nat64;
+total_energy_kwh:nat64;
+};
+type VulnerableGroupAccessCoveragePctInput=record{
+addressed_access_barriers:nat64;
+identified_access_barriers:nat64;
+};
+type FoundationalWellbeingScoreInput=record{
+normalized_score_tenths:nat64;
+};
+type PeaceAndSafetySignalInput=record{
+normalized_score_tenths:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -869,6 +895,13 @@ OperatorCapabilityScore:OperatorCapabilityScoreInput;
 WorkerSafetySignal:WorkerSafetySignalInput;
 ScalingReadinessScore:ScalingReadinessScoreInput;
 CapitalProviderUtilityScore:CapitalProviderUtilityScoreInput;
+GnhAlignmentScore:GnhAlignmentScoreInput;
+CulturalPreservationActivityCount:CulturalPreservationActivityCountInput;
+LocalLanguageAccessCoverage:LocalLanguageAccessCoveragePctInput;
+RenewableEnergyShare:RenewableEnergySharePctInput;
+VulnerableGroupAccessCoverage:VulnerableGroupAccessCoveragePctInput;
+FoundationalWellbeingScore:FoundationalWellbeingScoreInput;
+PeaceAndSafetySignal:PeaceAndSafetySignalInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;
