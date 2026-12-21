@@ -75,10 +75,14 @@ were confirmed on 21 December 2026 for five keys in
 (three percent scale 2 half-even ratios, one `score_0_10` stored-score
 pass-through, new `hectares` scale 4 stored-area pass-through); all five
 formulas are implemented; `species_diversity_delta` and
-`soil_carbon_delta_t_ha` deferred pending metadata. Documentation-only
-candidate next-family proposals (not selected) are prepared in
+`soil_carbon_delta_t_ha` deferred pending metadata. Next batch-nine ecological
+modeling family selection and metadata were confirmed on 21 December 2026 for
+four keys in [ecological modeling family proposal](metric-ecological-modeling-family-proposal.md)
+(count scale 0 pass-through, ratio scale 4 half-even, percent scale 2
+half-even average, new `index` scale 4 half-even); implementation is pending a
+separate focused PR. Documentation-only candidate next-family proposals (not
+selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-[ecological modeling family proposal](metric-ecological-modeling-family-proposal.md),
 [ecological modeling v2 family proposal](metric-ecological-modeling-v2-family-proposal.md),
 [remaining gaps family proposal](metric-remaining-gaps-family-proposal.md),
 [gap closures family proposal](metric-gap-closures-family-proposal.md) and
@@ -190,10 +194,11 @@ or acceptance.
   - `adaptive_stewardship_action_completion_pct` — v1, percent, scale 2
   - `replication_readiness_score` — v1, score_0_10, scale 1
   - `hectares_restored` — v1, hectares, scale 4
-- **57** seeded keys remain `not_ported` in the manifest (includes deferred
-  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
-  confirmation or disposition).
+- **57** seeded keys remain `not_ported` in the manifest (four batch-nine
+  ecological modeling keys selected with metadata confirmed pending
+  implementation; includes deferred `fossil_energy_displacement_estimate`,
+  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
+  boolean/risk keys; 53 remain needing metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

@@ -1,9 +1,10 @@
 # Ecological modeling metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for the four seeded
+**Status:** owner-selected documentation-only scope record (21 Dec 2026);
+**four ecological modeling keys are selected with metadata confirmed, no
+formula is implemented yet, and the Metrics domain remains evidence-collection
+/ owner decision pending.** This document records source facts, owner
+questions, confirmed decisions and non-claims for the four seeded
 `046_ecological_modeling.sql` metrics.
 
 Source references: `schemas/seeds/046_ecological_modeling.sql`,
@@ -173,10 +174,46 @@ Seed-record facts:
    schema, bindings, storage layout, report or legacy deletion is proposed
    here.
 
+## Owner decisions recorded 21 Dec 2026
+
+- **Family scope:** owner selected all four keys (`ecological_interaction_count`,
+  `trophic_balance_index`, `energy_flow_efficiency_pct`,
+  `population_stability_index`) for implementation in a separate focused PR.
+- **`ecological_interaction_count`:** existing `count` unit, scale 0
+  pass-through of u64 `published_ecological_interaction_count`; reject output
+  overflow.
+- **`trophic_balance_index`:** existing `ratio` unit, scale 4 half-even;
+  u64 `mutualism_count` and `competition_count`; compute
+  `mutualism_count / (mutualism_count + competition_count)`, reject zero
+  denominator or overflow; result 0..1 represented as 0..10000.
+- **`energy_flow_efficiency_pct`:** existing `percent` unit, scale 2
+  half-even; u64 `total_conversion_efficiency_pct_hundredths` and
+  `measurement_count`; compute rounded average of total hundredths over
+  measurement count; reject zero measurement count, result outside 0..100 or
+  overflow; no biomass weighting is added in the kernel.
+- **`population_stability_index`:** add new `MetricUnit::Index` matching
+  legacy unit `index`; v1 active scale 4 half-even; u64
+  `population_stddev_scaled` and `population_mean_scaled` in the same exact
+  `10^-4` count scale; compute `stddev / mean` scaled to scale 4 with
+  half-even rounding; reject zero mean or overflow; result non-negative index.
+  No `1 - mean(CV)` transform, per-species averaging or statistical
+  computation is added in the kernel; source assembly enforces 3+
+  observations per species and supplies governed aggregates.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates/counts; no new ICP core source records, schema changes, public
+  service methods, import or reports; existing metric replay/conflict,
+  independent human verification, self-verification denial, consent/
+  public-summary publication, paging, cross-tenant isolation and retention
+  gates apply unchanged. Evidence maturity >=3, published/verified status,
+  location/registry gates, interaction-type classification, null-efficiency
+  exclusion, period/quarterly rules, 3+ observation/species calculation and
+  ecological_modeling/green_paper report semantics remain source-assembly
+  responsibilities. No legacy deletion and the Metrics domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
-  period or threshold is inferred.
+  period or threshold is inferred beyond the recorded owner decisions.
