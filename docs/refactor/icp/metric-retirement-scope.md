@@ -73,9 +73,9 @@ metadata. Next batch-eight regenerative outcomes family selection and metadata
 were confirmed on 21 December 2026 for five keys in
 [regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md)
 (three percent scale 2 half-even ratios, one `score_0_10` stored-score
-pass-through, new `hectares` scale 4 stored-area pass-through);
-`species_diversity_delta` and `soil_carbon_delta_t_ha` deferred pending
-metadata; implementation is pending a separate focused PR. Documentation-only
+pass-through, new `hectares` scale 4 stored-area pass-through); all five
+formulas are implemented; `species_diversity_delta` and
+`soil_carbon_delta_t_ha` deferred pending metadata. Documentation-only
 candidate next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [ecological modeling family proposal](metric-ecological-modeling-family-proposal.md),
@@ -105,7 +105,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **79** ICP-implemented formulas:
+- **84** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -185,11 +185,15 @@ or acceptance.
   - `vulnerable_group_access_coverage_pct` — v1, percent, scale 2
   - `foundational_wellbeing_score` — v1, score_0_10, scale 1
   - `peace_and_safety_signal` — v1, score_0_10, scale 1
-- **62** seeded keys remain `not_ported` in the manifest (five batch-eight
-  regenerative outcomes keys selected with metadata confirmed pending
-  implementation; `fossil_energy_displacement_estimate`,
-  `species_diversity_delta` and `soil_carbon_delta_t_ha` deferred pending
-  metadata; 57 remain needing metadata confirmation or disposition).
+  - `tree_survival_rate_pct` — v1, percent, scale 2
+  - `community_governance_participation_pct` — v1, percent, scale 2
+  - `adaptive_stewardship_action_completion_pct` — v1, percent, scale 2
+  - `replication_readiness_score` — v1, score_0_10, scale 1
+  - `hectares_restored` — v1, hectares, scale 4
+- **57** seeded keys remain `not_ported` in the manifest (includes deferred
+  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

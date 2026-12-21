@@ -35,6 +35,10 @@ export interface AdapterRecord {
   'source_record' : string,
   'idempotency_key' : string,
 }
+export interface AdaptiveStewardshipActionCompletionPctInput {
+  'completed_corrective_actions' : bigint,
+  'corrective_actions' : bigint,
+}
 export interface AdoptionBarrierResolutionPctInput {
   'total_barrier_count' : bigint,
   'mitigating_barrier_count' : bigint,
@@ -580,6 +584,10 @@ export interface Circle {
 export interface CommonsRedistributionPctInput {
   'commons_allocation_pct_hundredths' : bigint,
 }
+export interface CommunityGovernanceParticipationPctInput {
+  'represented_groups' : bigint,
+  'target_groups' : bigint,
+}
 export interface CommunityTrustSignalInput {
   'normalized_score_tenths' : bigint,
 }
@@ -845,6 +853,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
   { 'CapitalProviderUtilityScore' : null } |
+  { 'CommunityGovernanceParticipationPct' : null } |
   { 'LossRatePct' : null } |
   { 'PracticePaybackMonths' : null } |
   { 'FarmLaunchCostUsd' : null } |
@@ -860,10 +869,12 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'WorkerSafetySignal' : null } |
   { 'PeaceAndSafetySignal' : null } |
   { 'BioQualityTestPassRatePct' : null } |
+  { 'HectaresRestored' : null } |
   { 'CapitalLeverageRatio' : null } |
   { 'EbfOverallScore' : null } |
   { 'GnhAlignmentScore' : null } |
   { 'EbfEquityCommunityScore' : null } |
+  { 'TreeSurvivalRatePct' : null } |
   { 'ObjectiveCompletionPct' : null } |
   { 'EbfAirQualityScore' : null } |
   { 'OperatorCapabilityScore' : null } |
@@ -897,6 +908,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'EbfBiodiversityScore' : null } |
   { 'GovernedLeadTimeDays' : null } |
   { 'LocalLanguageAccessCoveragePct' : null } |
+  { 'AdaptiveStewardshipActionCompletionPct' : null } |
   { 'SoilCarbonDelta' : null } |
   { 'CulturalPreservationActivityCount' : null } |
   { 'NeedsResolutionRate' : null } |
@@ -904,6 +916,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'NetworkSpeciesDiversity' : null } |
   { 'MarketPenetrationPct' : null } |
   { 'FoundationalWellbeingScore' : null } |
+  { 'ReplicationReadinessScore' : null } |
   { 'RenewableEnergySharePct' : null } |
   { 'BioBatchYieldPct' : null } |
   { 'DemandCoveragePct' : null };
@@ -1161,6 +1174,7 @@ export type HarvestStatus = { 'Draft' : null } |
   { 'Submitted' : null } |
   { 'Published' : null } |
   { 'Verified' : null };
+export interface HectaresRestoredInput { 'hectares_restored_scaled' : bigint }
 export type HumanDisposition = { 'HumanIntervention' : null } |
   { 'PendingReview' : null } |
   { 'Rejected' : null } |
@@ -1490,6 +1504,9 @@ export type MetricInputPayload = {
   {
     'GovernanceRepresentationCoverage' : GovernanceRepresentationCoveragePctInput
   } |
+  {
+    'AdaptiveStewardshipActionCompletion' : AdaptiveStewardshipActionCompletionPctInput
+  } |
   { 'TrainingAccessHours' : TrainingAccessHoursInput } |
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
@@ -1520,6 +1537,7 @@ export type MetricInputPayload = {
   { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
   { 'PeaceAndSafetySignal' : PeaceAndSafetySignalInput } |
+  { 'HectaresRestored' : HectaresRestoredInput } |
   { 'GnhAlignmentScore' : GnhAlignmentScoreInput } |
   { 'LossRate' : LossRateInput } |
   { 'BioBatchYield' : BioBatchYieldInput } |
@@ -1560,16 +1578,22 @@ export type MetricInputPayload = {
   {
     'CulturalPreservationActivityCount' : CulturalPreservationActivityCountInput
   } |
+  { 'TreeSurvivalRate' : TreeSurvivalRatePctInput } |
   { 'CommunityTrustSignal' : CommunityTrustSignalInput } |
   { 'LocalLanguageReporting' : LocalLanguageReportingCoverageInput } |
   { 'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput } |
   { 'FoundationalWellbeingScore' : FoundationalWellbeingScoreInput } |
   { 'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput } |
   { 'ObjectiveCompletion' : ObjectiveCompletionPctInput } |
+  { 'ReplicationReadinessScore' : ReplicationReadinessScoreInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
-  { 'DownsideRunway' : DownsideRunwayMonthsInput };
+  { 'DownsideRunway' : DownsideRunwayMonthsInput } |
+  {
+    'CommunityGovernanceParticipation' : CommunityGovernanceParticipationPctInput
+  };
 export type MetricUnit = { 'Usd' : null } |
   { 'UnitOfMetric' : null } |
+  { 'Hectares' : null } |
   { 'UsdPerAcre' : null } |
   { 'UsdPerFarm' : null } |
   { 'Days' : null } |
@@ -1936,6 +1960,9 @@ export interface ReinvestmentRatePctInput {
 export interface RenewableEnergySharePctInput {
   'renewable_kwh' : bigint,
   'total_energy_kwh' : bigint,
+}
+export interface ReplicationReadinessScoreInput {
+  'normalized_score_tenths' : bigint,
 }
 export interface Reserve {
   'status' : ReserveStatus,
@@ -2502,6 +2529,10 @@ export interface TrainingAccessHoursInput {
 export interface TrainingImprovementPctInput {
   'pre_score_total_hundredths' : bigint,
   'post_score_total_hundredths' : bigint,
+}
+export interface TreeSurvivalRatePctInput {
+  'trees_planted_count' : bigint,
+  'trees_surviving_count' : bigint,
 }
 export interface TrueCostEntry {
   'location_id' : string,

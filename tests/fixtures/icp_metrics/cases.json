@@ -7404,6 +7404,348 @@
       "input_digest": "f7f82bfd1669ced538e4aeb0baf68b045245934cfc1f57a3ae7ca0fb0b1ef9f4",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "tree_survival_basic",
+      "metric_key": "tree_survival_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TreeSurvivalRate": {
+            "trees_surviving_count": 7,
+            "trees_planted_count": 9
+          }
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "tree_survival_rate_pct",
+        "formula_version": 1,
+        "metric_key": "tree_survival_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "trees_surviving_count": "7",
+          "trees_planted_count": "9"
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "input_digest": "b69780d982790a6dd76038c63dff5f5f932b03b81be69a878bb9dd96b8f3f91d",
+      "expected_scaled": 7778,
+      "legacy_scaled": 7778
+    },
+    {
+      "name": "tree_survival_zero",
+      "metric_key": "tree_survival_rate_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TreeSurvivalRate": {
+            "trees_surviving_count": 0,
+            "trees_planted_count": 10
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "tree_survival_rate_pct",
+        "formula_version": 1,
+        "metric_key": "tree_survival_rate_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "trees_surviving_count": "0",
+          "trees_planted_count": "10"
+        },
+        "source_records": []
+      },
+      "input_digest": "b71a88f126a7555fd19a7eb991c202834fd6e4b33e3dcad83c00e06ad596f9ae",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "community_governance_participation_basic",
+      "metric_key": "community_governance_participation_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CommunityGovernanceParticipation": {
+            "represented_groups": 3,
+            "target_groups": 8
+          }
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "community_governance_participation_pct",
+        "formula_version": 1,
+        "metric_key": "community_governance_participation_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "represented_groups": "3",
+          "target_groups": "8"
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "input_digest": "f22faf9c72f3088b28c6fcb6ed703a23f71607f5e2e547f280cf8cc7d3eb3f02",
+      "expected_scaled": 3750,
+      "legacy_scaled": 3750
+    },
+    {
+      "name": "community_governance_participation_zero",
+      "metric_key": "community_governance_participation_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CommunityGovernanceParticipation": {
+            "represented_groups": 0,
+            "target_groups": 10
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "community_governance_participation_pct",
+        "formula_version": 1,
+        "metric_key": "community_governance_participation_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "represented_groups": "0",
+          "target_groups": "10"
+        },
+        "source_records": []
+      },
+      "input_digest": "c2920d6e2b5a388662074530821a0ddacdda792cd8454cd5bf5e79439dcde767",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "adaptive_stewardship_completion_basic",
+      "metric_key": "adaptive_stewardship_action_completion_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AdaptiveStewardshipActionCompletion": {
+            "completed_corrective_actions": 5,
+            "corrective_actions": 8
+          }
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "adaptive_stewardship_action_completion_pct",
+        "formula_version": 1,
+        "metric_key": "adaptive_stewardship_action_completion_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "completed_corrective_actions": "5",
+          "corrective_actions": "8"
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "input_digest": "bba6872fae67f1e4ed5a58118ab31ae05d4430d3827e5c39645e4d77fd5b9ef5",
+      "expected_scaled": 6250,
+      "legacy_scaled": 6250
+    },
+    {
+      "name": "adaptive_stewardship_completion_zero",
+      "metric_key": "adaptive_stewardship_action_completion_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AdaptiveStewardshipActionCompletion": {
+            "completed_corrective_actions": 0,
+            "corrective_actions": 10
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "adaptive_stewardship_action_completion_pct",
+        "formula_version": 1,
+        "metric_key": "adaptive_stewardship_action_completion_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "completed_corrective_actions": "0",
+          "corrective_actions": "10"
+        },
+        "source_records": []
+      },
+      "input_digest": "1d7b4f1fb6494dfe03b28a9c7c9d8884cb77ddfae7a7f7f0669ef7840fe8bf71",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "replication_readiness_basic",
+      "metric_key": "replication_readiness_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "ReplicationReadinessScore": {
+            "normalized_score_tenths": 77
+          }
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "replication_readiness_score",
+        "formula_version": 1,
+        "metric_key": "replication_readiness_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "77"
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "input_digest": "25f5e75275b4217340fc5b3ad0ea8c0dbdae94baf225625b503bd290d9b98370",
+      "expected_scaled": 77,
+      "legacy_scaled": 77
+    },
+    {
+      "name": "replication_readiness_zero",
+      "metric_key": "replication_readiness_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "ReplicationReadinessScore": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "replication_readiness_score",
+        "formula_version": 1,
+        "metric_key": "replication_readiness_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "04b1464a7f6d3433c40aee00b33f6125149239057421b374794edacdc066198e",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "hectares_restored_basic",
+      "metric_key": "hectares_restored",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "HectaresRestored": {
+            "hectares_restored_scaled": 13838
+          }
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "hectares_restored",
+        "formula_version": 1,
+        "metric_key": "hectares_restored",
+        "scale": 4,
+        "unit": "hectares",
+        "input": {
+          "hectares_restored_scaled": "13838"
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome",
+            "id": "regen-1"
+          }
+        ]
+      },
+      "input_digest": "cdf23a587c3a03b0a32a73a1ea3d47b50a5b1360700ff1b48f7b8ff96301c245",
+      "expected_scaled": 13838,
+      "legacy_scaled": 13838
+    },
+    {
+      "name": "hectares_restored_zero",
+      "metric_key": "hectares_restored",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "HectaresRestored": {
+            "hectares_restored_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "hectares_restored",
+        "formula_version": 1,
+        "metric_key": "hectares_restored",
+        "scale": 4,
+        "unit": "hectares",
+        "input": {
+          "hectares_restored_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "b856bf6af0e7926a57d69bffc1a7be612d146d4ddd5a4966b947ce78e7d8de81",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }

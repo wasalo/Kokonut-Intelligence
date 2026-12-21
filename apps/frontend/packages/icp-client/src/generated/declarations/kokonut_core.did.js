@@ -423,6 +423,10 @@ export const idlFactory = ({ IDL }) => {
     'represented_group_count' : IDL.Nat64,
     'target_group_count' : IDL.Nat64,
   });
+  const AdaptiveStewardshipActionCompletionPctInput = IDL.Record({
+    'completed_corrective_actions' : IDL.Nat64,
+    'corrective_actions' : IDL.Nat64,
+  });
   const TrainingAccessHoursInput = IDL.Record({
     'total_training_hours_hundredths' : IDL.Nat64,
   });
@@ -520,6 +524,9 @@ export const idlFactory = ({ IDL }) => {
   });
   const PeaceAndSafetySignalInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
+  });
+  const HectaresRestoredInput = IDL.Record({
+    'hectares_restored_scaled' : IDL.Nat64,
   });
   const GnhAlignmentScoreInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
@@ -661,6 +668,10 @@ export const idlFactory = ({ IDL }) => {
   const CulturalPreservationActivityCountInput = IDL.Record({
     'published_cultural_preservation_plan_count' : IDL.Nat64,
   });
+  const TreeSurvivalRatePctInput = IDL.Record({
+    'trees_planted_count' : IDL.Nat64,
+    'trees_surviving_count' : IDL.Nat64,
+  });
   const CommunityTrustSignalInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
   });
@@ -682,6 +693,9 @@ export const idlFactory = ({ IDL }) => {
     'progress_pct_total_hundredths' : IDL.Nat64,
     'objective_count' : IDL.Nat64,
   });
+  const ReplicationReadinessScoreInput = IDL.Record({
+    'normalized_score_tenths' : IDL.Nat64,
+  });
   const GovernedLeadTimeInput = IDL.Record({
     'total_elapsed_seconds' : IDL.Nat64,
     'published_count' : IDL.Nat64,
@@ -689,12 +703,17 @@ export const idlFactory = ({ IDL }) => {
   const DownsideRunwayMonthsInput = IDL.Record({
     'downside_runway_months_scaled' : IDL.Nat64,
   });
+  const CommunityGovernanceParticipationPctInput = IDL.Record({
+    'represented_groups' : IDL.Nat64,
+    'target_groups' : IDL.Nat64,
+  });
   const MetricInputPayload = IDL.Variant({
     'EbfBiodiversity' : EbfBiodiversityScoreInput,
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput,
     'RiskMitigationCoverage' : RiskMitigationCoveragePctInput,
     'FederationProtocolCount' : FederationProtocolCountInput,
     'GovernanceRepresentationCoverage' : GovernanceRepresentationCoveragePctInput,
+    'AdaptiveStewardshipActionCompletion' : AdaptiveStewardshipActionCompletionPctInput,
     'TrainingAccessHours' : TrainingAccessHoursInput,
     'ProjectedRoi' : ProjectedRoiPctInput,
     'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput,
@@ -723,6 +742,7 @@ export const idlFactory = ({ IDL }) => {
     'ForecastAccuracy' : ForecastAccuracyPctInput,
     'BioInputProvenanceRate' : BioInputProvenanceRateInput,
     'PeaceAndSafetySignal' : PeaceAndSafetySignalInput,
+    'HectaresRestored' : HectaresRestoredInput,
     'GnhAlignmentScore' : GnhAlignmentScoreInput,
     'LossRate' : LossRateInput,
     'BioBatchYield' : BioBatchYieldInput,
@@ -761,14 +781,17 @@ export const idlFactory = ({ IDL }) => {
     'ReworkRate' : ReworkRateInput,
     'SoilCarbonDelta' : SoilCarbonDeltaInput,
     'CulturalPreservationActivityCount' : CulturalPreservationActivityCountInput,
+    'TreeSurvivalRate' : TreeSurvivalRatePctInput,
     'CommunityTrustSignal' : CommunityTrustSignalInput,
     'LocalLanguageReporting' : LocalLanguageReportingCoverageInput,
     'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput,
     'FoundationalWellbeingScore' : FoundationalWellbeingScoreInput,
     'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput,
     'ObjectiveCompletion' : ObjectiveCompletionPctInput,
+    'ReplicationReadinessScore' : ReplicationReadinessScoreInput,
     'GovernedLeadTime' : GovernedLeadTimeInput,
     'DownsideRunway' : DownsideRunwayMonthsInput,
+    'CommunityGovernanceParticipation' : CommunityGovernanceParticipationPctInput,
   });
   const MetricInput = IDL.Record({
     'source_records' : IDL.Vec(SourceRecordRef),
@@ -793,6 +816,7 @@ export const idlFactory = ({ IDL }) => {
   const MetricUnit = IDL.Variant({
     'Usd' : IDL.Null,
     'UnitOfMetric' : IDL.Null,
+    'Hectares' : IDL.Null,
     'UsdPerAcre' : IDL.Null,
     'UsdPerFarm' : IDL.Null,
     'Days' : IDL.Null,
@@ -2380,6 +2404,7 @@ export const idlFactory = ({ IDL }) => {
     'ReinvestmentRatePct' : IDL.Null,
     'RiskMitigationCoveragePct' : IDL.Null,
     'CapitalProviderUtilityScore' : IDL.Null,
+    'CommunityGovernanceParticipationPct' : IDL.Null,
     'LossRatePct' : IDL.Null,
     'PracticePaybackMonths' : IDL.Null,
     'FarmLaunchCostUsd' : IDL.Null,
@@ -2395,10 +2420,12 @@ export const idlFactory = ({ IDL }) => {
     'WorkerSafetySignal' : IDL.Null,
     'PeaceAndSafetySignal' : IDL.Null,
     'BioQualityTestPassRatePct' : IDL.Null,
+    'HectaresRestored' : IDL.Null,
     'CapitalLeverageRatio' : IDL.Null,
     'EbfOverallScore' : IDL.Null,
     'GnhAlignmentScore' : IDL.Null,
     'EbfEquityCommunityScore' : IDL.Null,
+    'TreeSurvivalRatePct' : IDL.Null,
     'ObjectiveCompletionPct' : IDL.Null,
     'EbfAirQualityScore' : IDL.Null,
     'OperatorCapabilityScore' : IDL.Null,
@@ -2432,6 +2459,7 @@ export const idlFactory = ({ IDL }) => {
     'EbfBiodiversityScore' : IDL.Null,
     'GovernedLeadTimeDays' : IDL.Null,
     'LocalLanguageAccessCoveragePct' : IDL.Null,
+    'AdaptiveStewardshipActionCompletionPct' : IDL.Null,
     'SoilCarbonDelta' : IDL.Null,
     'CulturalPreservationActivityCount' : IDL.Null,
     'NeedsResolutionRate' : IDL.Null,
@@ -2439,6 +2467,7 @@ export const idlFactory = ({ IDL }) => {
     'NetworkSpeciesDiversity' : IDL.Null,
     'MarketPenetrationPct' : IDL.Null,
     'FoundationalWellbeingScore' : IDL.Null,
+    'ReplicationReadinessScore' : IDL.Null,
     'RenewableEnergySharePct' : IDL.Null,
     'BioBatchYieldPct' : IDL.Null,
     'DemandCoveragePct' : IDL.Null,
