@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#373)
+## 1. Exact-commit evidence ledger (#249–#376)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -132,6 +132,8 @@ substituted for reviewed-head evidence.
 | #370 | Batch-six score_0_10 metric families (OD-03) | `759e4d78b7e90bf3bd64a3c166482d114d8bc269` | `7488243e7dad2949d03ecd50f2b5d03a3074ae71` | `50703400696` | `50703400711` | `50703400727` |
 | #372 | Batch-seven metric scope and owner decisions (OD-03) | `b3e6fd08173ecd876d1df36651b36c9d4d3153f1` | `f7c430366d9e53622ca0514a1edb4a52f0512c08` | `50712729293` | `50712729319` | `50712729295` |
 | #373 | Batch-seven GNH metric families (OD-03) | `d32ddb5714201c8455f7108ee4fc2335066f4957` | `0838c3121c87325247084a3dfbf7158db4e3cb67` | `50724532738` | `50724532609` | `50724532679` |
+| #375 | Batch-eight metric scope and owner decisions (OD-03) | `217685892d477f27cd85e05a7424afef20116d12` | `3106d1a710fa5c19b0dcbf75204bc1a2acf65619` | `50827223645` | `50827223540` | `50827223565` |
+| #376 | Batch-eight regenerative outcomes metric families (OD-03) | `3c0dd6dbad0b57db894e8768d4e8ad92c75c65fe` | `f9f48369d229a2b076b8b89185f98d0accdd0e97` | `50853645775` | `50853645879` | `50853645747` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -294,6 +296,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #370 | OD-03 six owner-confirmed `score_0_10` formulas in `kokonut-metric` (reuse existing `MetricUnit::Score0To10`, canonical JSON/digests, Candid/meta/TS bindings, 208-case differential fixture, batch-six PocketIC test); 72 implemented manifest keys (72 A / 45 B / 15 C1 / 9 C2), 69 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4032.5 KiB (63.5 KiB headroom); no domain retired or legacy deleted |
 | #372 | OD-03 owner-selected seven GNH alignment/inclusion keys (`gnh_alignment_score`, `foundational_wellbeing_score`, `peace_and_safety_signal`, `cultural_preservation_activity_count`, `local_language_access_coverage_pct`, `renewable_energy_share_pct`, `vulnerable_group_access_coverage_pct`) with confirmed metadata (three `Score0To10` scale 1 stored-score pass-throughs, one `Count` scale 0 pass-through, three `Percent` scale 2 half-even ratios); `fossil_energy_displacement_estimate` deferred pending `tCO2e` unit/factor metadata; docs-only |
 | #373 | OD-03 seven owner-confirmed GNH formulas in `kokonut-metric` (reuse existing `Score0To10`/`Count`/`Percent` units, canonical JSON/digests, Candid/meta/TS bindings, 222-case differential fixture, batch-seven PocketIC test); 79 implemented manifest keys (79 A / 38 B / 15 C1 / 9 C2), 62 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4062.0 KiB (34.0 KiB headroom); no domain retired or legacy deleted |
+| #375 | OD-03 owner-selected five regenerative outcomes keys (`tree_survival_rate_pct`, `community_governance_participation_pct`, `adaptive_stewardship_action_completion_pct`, `replication_readiness_score`, `hectares_restored`) with confirmed metadata (three `Percent` scale 2 half-even ratios, one `Score0To10` scale 1 stored-score pass-through, new `Hectares` scale 4 stored-area pass-through); `species_diversity_delta` and `soil_carbon_delta_t_ha` deferred pending metadata; docs-only |
+| #376 | OD-03 five owner-confirmed regenerative outcomes formulas in `kokonut-metric` (new `MetricUnit::Hectares`, reuse `Percent`/`Score0To10`, canonical JSON/digests, Candid/meta/TS bindings, 232-case differential fixture, batch-eight PocketIC test); 84 implemented manifest keys (84 A / 33 B / 15 C1 / 9 C2), 57 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4091.6 KiB (4.4 KiB headroom); no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
