@@ -173,8 +173,8 @@ Each domain PR should add or update:
   - **Gap register:** every blocking gap with owner/status/linked PR or owner
     decision; no “passed” gate while a blocking gap is open;
   - **Evidence:** exact tests/commands and artifact measurements within the
-    unchanged **4096 KiB** budget, Candid/bindings reproducibility, and
-    browser/role evidence status;
+    current **5120 KiB** budget (owner-raised 21 Dec 2026; prior 4096 KiB),
+    Candid/bindings reproducibility, and browser/role evidence status;
   - **Owner decision:** `pending` until the owner records proceed, repeat
     evidence, defer, or stop.
 - fixture/test additions that lock the evidence;
@@ -189,7 +189,8 @@ When a domain inventory finds a real parity gap:
 1. Add the gap to that domain's gap register; do not mark the domain ready.
 2. Open a focused fix PR with its own tests and exact-head evidence.
 3. Keep changes smallest possible. No new canister unless separately measured
-   and owner-approved. Do not weaken the 4096 KiB artifact budget. Do not
+   and owner-approved. Do not weaken the artifact budget (5120 KiB;
+   owner-raised 21 Dec 2026 from 4096 KiB). Do not
    invent formulas, units, scales, rounding, consent, thresholds, or
    production claims.
 4. Do not switch authority, dual-write, or delete legacy code while evidence

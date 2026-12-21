@@ -117,7 +117,8 @@ sizes and the unchanged budget.
   wasm and runs the canister tests without the ICP CLI. The script validates
   and tests the manifest-equivalent Candid-metadata, `ic-wasm shrink` and pinned
   Binaryen 132 `wasm-opt -Oz` artifact, matching the checked-in Rust recipe; it
-  does not lower the 4096 KiB budget or rely on the unshrunk Cargo output. See
+  does not lower the core Wasm budget (5120 KiB; owner-raised 21 Dec 2026
+  from 4096 KiB) or rely on the unshrunk Cargo output. See
   [pinned wasm-opt packaging](wasm-opt-packaging.md).
 
 ## Progress
