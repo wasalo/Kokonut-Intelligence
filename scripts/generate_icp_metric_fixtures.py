@@ -3817,6 +3817,146 @@ def build_fixtures() -> dict[str, Any]:
                 "regenerative_outcome",
                 [],
             ),
+            metric_case(
+                "ecological_interaction_basic",
+                "ecological_interaction_count",
+                "EcologicalInteractionCount",
+                {
+                 "published_ecological_interaction_count": 5
+                },
+                {
+                 "published_ecological_interaction_count": 5
+                },
+                0,
+                "count",
+                5,
+                "ecological_modeling",
+                ["eco-1"],
+            ),
+            metric_case(
+                "ecological_interaction_zero",
+                "ecological_interaction_count",
+                "EcologicalInteractionCount",
+                {
+                 "published_ecological_interaction_count": 0
+                },
+                {
+                 "published_ecological_interaction_count": 0
+                },
+                0,
+                "count",
+                0,
+                "ecological_modeling",
+                [],
+            ),
+            metric_case(
+                "trophic_balance_basic",
+                "trophic_balance_index",
+                "TrophicBalance",
+                {
+                 "mutualism_count": 3,
+                 "competition_count": 5
+                },
+                {
+                 "mutualism_count": 3,
+                 "competition_count": 5
+                },
+                4,
+                "ratio",
+                3750,
+                "ecological_modeling",
+                ["eco-1"],
+            ),
+            metric_case(
+                "trophic_balance_zero",
+                "trophic_balance_index",
+                "TrophicBalance",
+                {
+                 "mutualism_count": 0,
+                 "competition_count": 5
+                },
+                {
+                 "mutualism_count": 0,
+                 "competition_count": 5
+                },
+                4,
+                "ratio",
+                0,
+                "ecological_modeling",
+                [],
+            ),
+            metric_case(
+                "energy_flow_efficiency_basic",
+                "energy_flow_efficiency_pct",
+                "EnergyFlowEfficiency",
+                {
+                 "total_conversion_efficiency_pct_hundredths": 1687,
+                 "measurement_count": 3
+                },
+                {
+                 "total_conversion_efficiency_pct_hundredths": 1687,
+                 "measurement_count": 3
+                },
+                2,
+                "percent",
+                562,
+                "ecological_modeling",
+                ["eco-1"],
+            ),
+            metric_case(
+                "energy_flow_efficiency_zero",
+                "energy_flow_efficiency_pct",
+                "EnergyFlowEfficiency",
+                {
+                 "total_conversion_efficiency_pct_hundredths": 0,
+                 "measurement_count": 1
+                },
+                {
+                 "total_conversion_efficiency_pct_hundredths": 0,
+                 "measurement_count": 1
+                },
+                2,
+                "percent",
+                0,
+                "ecological_modeling",
+                [],
+            ),
+            metric_case(
+                "population_stability_basic",
+                "population_stability_index",
+                "PopulationStability",
+                {
+                 "population_stddev_scaled": 1500000,
+                 "population_mean_scaled": 12000000
+                },
+                {
+                 "population_stddev_scaled": 1500000,
+                 "population_mean_scaled": 12000000
+                },
+                4,
+                "index",
+                1250,
+                "ecological_modeling",
+                ["eco-1"],
+            ),
+            metric_case(
+                "population_stability_zero",
+                "population_stability_index",
+                "PopulationStability",
+                {
+                 "population_stddev_scaled": 0,
+                 "population_mean_scaled": 10000
+                },
+                {
+                 "population_stddev_scaled": 0,
+                 "population_mean_scaled": 10000
+                },
+                4,
+                "index",
+                0,
+                "ecological_modeling",
+                [],
+            ),
         ],
     }
 

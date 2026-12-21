@@ -497,7 +497,7 @@ migrated_through_sequence:opt nat64;
 };
 type MetricUnit=variant{
 Percent;TonnesPerHectare;Days;Count;Months;UnitOfMetric;Usd;UsdPerFarm;
-UsdPerBeneficiary;UsdPerHectare;UsdPerAcre;Ratio;Tonnes;Hours;Score0To10;Hectares
+UsdPerBeneficiary;UsdPerHectare;UsdPerAcre;Ratio;Tonnes;Hours;Score0To10;Hectares;Index
 };
 type FormulaId=variant{
 LossRatePct;FirstTimeThroughYieldPct;SoilCarbonDelta;GovernedLeadTimeDays;ReworkRatePct;
@@ -525,7 +525,8 @@ CapitalProviderUtilityScore;GnhAlignmentScore;CulturalPreservationActivityCount;
 LocalLanguageAccessCoveragePct;RenewableEnergySharePct;VulnerableGroupAccessCoveragePct;
 FoundationalWellbeingScore;PeaceAndSafetySignal;TreeSurvivalRatePct;
 CommunityGovernanceParticipationPct;AdaptiveStewardshipActionCompletionPct;
-ReplicationReadinessScore;HectaresRestored
+ReplicationReadinessScore;HectaresRestored;EcologicalInteractionCount;
+TrophicBalanceIndex;EnergyFlowEfficiencyPct;PopulationStabilityIndex
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -842,6 +843,21 @@ normalized_score_tenths:nat64;
 type HectaresRestoredInput=record{
 hectares_restored_scaled:nat64;
 };
+type EcologicalInteractionCountInput=record{
+published_ecological_interaction_count:nat64;
+};
+type TrophicBalanceIndexInput=record{
+mutualism_count:nat64;
+competition_count:nat64;
+};
+type EnergyFlowEfficiencyPctInput=record{
+total_conversion_efficiency_pct_hundredths:nat64;
+measurement_count:nat64;
+};
+type PopulationStabilityIndexInput=record{
+population_stddev_scaled:nat64;
+population_mean_scaled:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -927,6 +943,10 @@ CommunityGovernanceParticipation:CommunityGovernanceParticipationPctInput;
 AdaptiveStewardshipActionCompletion:AdaptiveStewardshipActionCompletionPctInput;
 ReplicationReadinessScore:ReplicationReadinessScoreInput;
 HectaresRestored:HectaresRestoredInput;
+EcologicalInteractionCount:EcologicalInteractionCountInput;
+TrophicBalance:TrophicBalanceIndexInput;
+EnergyFlowEfficiency:EnergyFlowEfficiencyPctInput;
+PopulationStability:PopulationStabilityIndexInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;

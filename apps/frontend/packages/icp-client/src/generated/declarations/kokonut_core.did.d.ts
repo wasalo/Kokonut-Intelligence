@@ -686,6 +686,9 @@ export interface EbfSoilHealthScoreInput { 'normalized_score_tenths' : bigint }
 export interface EbfWaterManagementScoreInput {
   'normalized_score_tenths' : bigint,
 }
+export interface EcologicalInteractionCountInput {
+  'published_ecological_interaction_count' : bigint,
+}
 export interface EmergencyResponseTimeDaysInput {
   'resolved_incident_count' : bigint,
   'total_response_days' : bigint,
@@ -712,6 +715,10 @@ export interface EncryptedObservationPayload {
   'payload_id' : string,
   'ciphertext_digest' : string,
   'plaintext_digest' : string,
+}
+export interface EnergyFlowEfficiencyPctInput {
+  'measurement_count' : bigint,
+  'total_conversion_efficiency_pct_hundredths' : bigint,
 }
 export interface ExtractiveCapitalRiskCountInput {
   'published_extractive_capital_risk_count' : bigint,
@@ -864,9 +871,11 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'LandStewardshipCommitmentCount' : null } |
   { 'BioInputProvenanceRatePct' : null } |
   { 'DownsideRunwayMonths' : null } |
+  { 'TrophicBalanceIndex' : null } |
   { 'AlignedCapitalSharePct' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'WorkerSafetySignal' : null } |
+  { 'PopulationStabilityIndex' : null } |
   { 'PeaceAndSafetySignal' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'HectaresRestored' : null } |
@@ -889,12 +898,14 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'BioRecipeReuseCount' : null } |
   { 'CommonsRedistributionPct' : null } |
   { 'BioLacInputSharePct' : null } |
+  { 'EcologicalInteractionCount' : null } |
   { 'FirstTimeThroughYieldPct' : null } |
   { 'AntiCapturePolicyCount' : null } |
   { 'CostPerPlannedFarmUsd' : null } |
   { 'OpenSourceArtifactReuseCount' : null } |
   { 'RevenuePerAcreUsd' : null } |
   { 'CostPerBeneficiaryUsd' : null } |
+  { 'EnergyFlowEfficiencyPct' : null } |
   { 'CostPerHectareRestoredUsd' : null } |
   { 'FieldReportingBurdenReductionPct' : null } |
   { 'DemandSupplyGapTonnes' : null } |
@@ -1552,12 +1563,15 @@ export type MetricInputPayload = {
   { 'CapitalLeverage' : CapitalLeverageRatioInput } |
   { 'CulturalCapitalActivity' : CulturalCapitalActivityCountInput } |
   { 'RenewableEnergyShare' : RenewableEnergySharePctInput } |
+  { 'TrophicBalance' : TrophicBalanceIndexInput } |
   { 'ScalingReadinessScore' : ScalingReadinessScoreInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
+  { 'PopulationStability' : PopulationStabilityIndexInput } |
   { 'AlignedCapitalShare' : AlignedCapitalSharePctInput } |
   { 'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput } |
   { 'VulnerableGroupAccessCoverage' : VulnerableGroupAccessCoveragePctInput } |
   { 'BioRecipeReuseCount' : BioRecipeReuseCountInput } |
+  { 'EcologicalInteractionCount' : EcologicalInteractionCountInput } |
   { 'EbfEquityCommunity' : EbfEquityCommunityScoreInput } |
   { 'BuyerRetention' : BuyerRetentionRateInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
@@ -1590,7 +1604,8 @@ export type MetricInputPayload = {
   { 'DownsideRunway' : DownsideRunwayMonthsInput } |
   {
     'CommunityGovernanceParticipation' : CommunityGovernanceParticipationPctInput
-  };
+  } |
+  { 'EnergyFlowEfficiency' : EnergyFlowEfficiencyPctInput };
 export type MetricUnit = { 'Usd' : null } |
   { 'UnitOfMetric' : null } |
   { 'Hectares' : null } |
@@ -1599,6 +1614,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'Days' : null } |
   { 'UsdPerHectare' : null } |
   { 'Percent' : null } |
+  { 'Index' : null } |
   { 'Ratio' : null } |
   { 'Score0To10' : null } |
   { 'TonnesPerHectare' : null } |
@@ -1771,6 +1787,10 @@ export interface ParticipatorySignalExperimentCountInput {
 }
 export interface PeaceAndSafetySignalInput {
   'normalized_score_tenths' : bigint,
+}
+export interface PopulationStabilityIndexInput {
+  'population_stddev_scaled' : bigint,
+  'population_mean_scaled' : bigint,
 }
 export interface PracticePaybackMonthsInput {
   'monthly_savings_or_incremental_value_cents' : bigint,
@@ -2533,6 +2553,10 @@ export interface TrainingImprovementPctInput {
 export interface TreeSurvivalRatePctInput {
   'trees_planted_count' : bigint,
   'trees_surviving_count' : bigint,
+}
+export interface TrophicBalanceIndexInput {
+  'mutualism_count' : bigint,
+  'competition_count' : bigint,
 }
 export interface TrueCostEntry {
   'location_id' : string,

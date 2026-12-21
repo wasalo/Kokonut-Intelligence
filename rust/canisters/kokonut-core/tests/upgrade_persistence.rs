@@ -19692,3 +19692,292 @@ fn metric_batch_eight_matches_confirmed_metadata_and_public_gates() {
         6
     );
 }
+
+#[test]
+fn metric_batch_nine_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-nine-owner",
+        "Kokonut Adelphi",
+        "metric-batch-nine",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-nine-reviewer",
+        &format!("metric-batch-nine-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-nine-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "ecological_modeling".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "ecological_interaction_count",
+            "Ecological Interaction Count",
+            FormulaId::EcologicalInteractionCount,
+            MetricInputPayload::EcologicalInteractionCount(
+                kokonut_core::EcologicalInteractionCountInput {
+                    published_ecological_interaction_count: 5,
+                },
+            ),
+            5,
+            MetricUnit::Count,
+            0,
+        ),
+        (
+            "trophic_balance_index",
+            "Trophic Balance Index",
+            FormulaId::TrophicBalanceIndex,
+            MetricInputPayload::TrophicBalance(kokonut_core::TrophicBalanceIndexInput {
+                mutualism_count: 3,
+                competition_count: 5,
+            }),
+            3750,
+            MetricUnit::Ratio,
+            4,
+        ),
+        (
+            "energy_flow_efficiency_pct",
+            "Energy Flow Efficiency %",
+            FormulaId::EnergyFlowEfficiencyPct,
+            MetricInputPayload::EnergyFlowEfficiency(kokonut_core::EnergyFlowEfficiencyPctInput {
+                total_conversion_efficiency_pct_hundredths: 1_687,
+                measurement_count: 3,
+            }),
+            562,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "population_stability_index",
+            "Population Stability Index",
+            FormulaId::PopulationStabilityIndex,
+            MetricInputPayload::PopulationStability(kokonut_core::PopulationStabilityIndexInput {
+                population_stddev_scaled: 1_500_000,
+                population_mean_scaled: 12_000_000,
+            }),
+            1250,
+            MetricUnit::Index,
+            4,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-nine-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let stability_value = computed[3].clone();
+    let stability_request = request(
+        "population_stability_index",
+        MetricInputPayload::PopulationStability(kokonut_core::PopulationStabilityIndexInput {
+            population_stddev_scaled: 1_500_000,
+            population_mean_scaled: 12_000_000,
+        }),
+        "population_stability_index-1",
+    );
+    let stability_key = format!("batch-nine-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        stability_request.clone(),
+        &stability_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(1250));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            stability_request.clone(),
+            &stability_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = stability_request;
+    changed.input.source_records[0].id = "eco-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &stability_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &stability_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &stability_value.id,
+            "self",
+            &format!("batch-nine-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &stability_value.id,
+        "independently checked against ecological modeling evidence",
+        &format!("batch-nine-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(1250));
+    assert_eq!(public_value.unit, MetricUnit::Index);
+    assert_eq!(public_value.scale, 4);
+
+    let invalid_cases = vec![
+        (
+            "ecological_interaction_count",
+            MetricInputPayload::EcologicalInteractionCount(
+                kokonut_core::EcologicalInteractionCountInput {
+                    published_ecological_interaction_count: u64::MAX,
+                },
+            ),
+            "interaction-count-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "trophic_balance_index",
+            MetricInputPayload::TrophicBalance(kokonut_core::TrophicBalanceIndexInput {
+                mutualism_count: 0,
+                competition_count: 0,
+            }),
+            "trophic-zero-total",
+            "trophic balance total interaction count must be positive",
+        ),
+        (
+            "trophic_balance_index",
+            MetricInputPayload::TrophicBalance(kokonut_core::TrophicBalanceIndexInput {
+                mutualism_count: u64::MAX,
+                competition_count: 1,
+            }),
+            "trophic-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "energy_flow_efficiency_pct",
+            MetricInputPayload::EnergyFlowEfficiency(kokonut_core::EnergyFlowEfficiencyPctInput {
+                total_conversion_efficiency_pct_hundredths: 10,
+                measurement_count: 0,
+            }),
+            "energy-zero-count",
+            "energy flow efficiency measurement count must be positive",
+        ),
+        (
+            "energy_flow_efficiency_pct",
+            MetricInputPayload::EnergyFlowEfficiency(kokonut_core::EnergyFlowEfficiencyPctInput {
+                total_conversion_efficiency_pct_hundredths: 20_002,
+                measurement_count: 2,
+            }),
+            "energy-over-100",
+            "energy flow efficiency percentage must be between 0 and 100",
+        ),
+        (
+            "energy_flow_efficiency_pct",
+            MetricInputPayload::EnergyFlowEfficiency(kokonut_core::EnergyFlowEfficiencyPctInput {
+                total_conversion_efficiency_pct_hundredths: u64::MAX,
+                measurement_count: 1,
+            }),
+            "energy-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "population_stability_index",
+            MetricInputPayload::PopulationStability(kokonut_core::PopulationStabilityIndexInput {
+                population_stddev_scaled: 1,
+                population_mean_scaled: 0,
+            }),
+            "stability-zero-mean",
+            "population stability mean population must be positive",
+        ),
+        (
+            "population_stability_index",
+            MetricInputPayload::PopulationStability(kokonut_core::PopulationStabilityIndexInput {
+                population_stddev_scaled: u64::MAX,
+                population_mean_scaled: 1,
+            }),
+            "stability-overflow",
+            "metric arithmetic overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("eco-{suffix}")),
+                &format!("batch-nine-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        5
+    );
+}
