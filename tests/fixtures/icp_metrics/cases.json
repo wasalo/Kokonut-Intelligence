@@ -7746,6 +7746,282 @@
       "input_digest": "b856bf6af0e7926a57d69bffc1a7be612d146d4ddd5a4966b947ce78e7d8de81",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "ecological_interaction_basic",
+      "metric_key": "ecological_interaction_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "EcologicalInteractionCount": {
+            "published_ecological_interaction_count": 5
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling",
+            "id": "eco-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ecological_interaction_count",
+        "formula_version": 1,
+        "metric_key": "ecological_interaction_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_ecological_interaction_count": "5"
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling",
+            "id": "eco-1"
+          }
+        ]
+      },
+      "input_digest": "3ea6b0a4df12f15b06be36d4c28d5373cf3c5a78d29eae21af9d42fe100f2595",
+      "expected_scaled": 5,
+      "legacy_scaled": 5
+    },
+    {
+      "name": "ecological_interaction_zero",
+      "metric_key": "ecological_interaction_count",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "EcologicalInteractionCount": {
+            "published_ecological_interaction_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ecological_interaction_count",
+        "formula_version": 1,
+        "metric_key": "ecological_interaction_count",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "published_ecological_interaction_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "26fa01318b68daf6f9791047a1ac537258ed3338d3457eea586d7a1b958bcbc6",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "trophic_balance_basic",
+      "metric_key": "trophic_balance_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "TrophicBalance": {
+            "mutualism_count": 3,
+            "competition_count": 5
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling",
+            "id": "eco-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "trophic_balance_index",
+        "formula_version": 1,
+        "metric_key": "trophic_balance_index",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "mutualism_count": "3",
+          "competition_count": "5"
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling",
+            "id": "eco-1"
+          }
+        ]
+      },
+      "input_digest": "df7861192b94d249c94691043a51c8a6ce98093e486268593f51b9187ff52f11",
+      "expected_scaled": 3750,
+      "legacy_scaled": 3750
+    },
+    {
+      "name": "trophic_balance_zero",
+      "metric_key": "trophic_balance_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "TrophicBalance": {
+            "mutualism_count": 0,
+            "competition_count": 5
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "trophic_balance_index",
+        "formula_version": 1,
+        "metric_key": "trophic_balance_index",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "mutualism_count": "0",
+          "competition_count": "5"
+        },
+        "source_records": []
+      },
+      "input_digest": "18ac85aed2bebcd1a0cd3d64a656cab83f352c5379afdb25ee70a24347685a0a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "energy_flow_efficiency_basic",
+      "metric_key": "energy_flow_efficiency_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "EnergyFlowEfficiency": {
+            "total_conversion_efficiency_pct_hundredths": 1687,
+            "measurement_count": 3
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling",
+            "id": "eco-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "energy_flow_efficiency_pct",
+        "formula_version": 1,
+        "metric_key": "energy_flow_efficiency_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "total_conversion_efficiency_pct_hundredths": "1687",
+          "measurement_count": "3"
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling",
+            "id": "eco-1"
+          }
+        ]
+      },
+      "input_digest": "4c26c0e832e8db943fca542c651fc66c03f220f577518eb6483d395e25cfae86",
+      "expected_scaled": 562,
+      "legacy_scaled": 562
+    },
+    {
+      "name": "energy_flow_efficiency_zero",
+      "metric_key": "energy_flow_efficiency_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "EnergyFlowEfficiency": {
+            "total_conversion_efficiency_pct_hundredths": 0,
+            "measurement_count": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "energy_flow_efficiency_pct",
+        "formula_version": 1,
+        "metric_key": "energy_flow_efficiency_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "total_conversion_efficiency_pct_hundredths": "0",
+          "measurement_count": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "a2482dee9054ca5457c319c7a466496e43408965a3bb0f495a7c5fc1bc13e311",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "population_stability_basic",
+      "metric_key": "population_stability_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "PopulationStability": {
+            "population_stddev_scaled": 1500000,
+            "population_mean_scaled": 12000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling",
+            "id": "eco-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "population_stability_index",
+        "formula_version": 1,
+        "metric_key": "population_stability_index",
+        "scale": 4,
+        "unit": "index",
+        "input": {
+          "population_stddev_scaled": "1500000",
+          "population_mean_scaled": "12000000"
+        },
+        "source_records": [
+          {
+            "kind": "ecological_modeling",
+            "id": "eco-1"
+          }
+        ]
+      },
+      "input_digest": "6ea69e28fb8435ff71b0abbf434f2dfe783529f1e9bb4d8f0acbe006f3af9e42",
+      "expected_scaled": 1250,
+      "legacy_scaled": 1250
+    },
+    {
+      "name": "population_stability_zero",
+      "metric_key": "population_stability_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "PopulationStability": {
+            "population_stddev_scaled": 0,
+            "population_mean_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "population_stability_index",
+        "formula_version": 1,
+        "metric_key": "population_stability_index",
+        "scale": 4,
+        "unit": "index",
+        "input": {
+          "population_stddev_scaled": "0",
+          "population_mean_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "7cef3ade752280b36b26ac7fdcad019686c3b071e5f96b3471cceb2975c18980",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }

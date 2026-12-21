@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 84,
+    "implemented_icp_formulas": 88,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -2426,11 +2426,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "published_ecological_interaction_count pass-through; scale 0; reject output overflow"
     },
     {
       "metric_key": "emergency_response_time_days",
@@ -2508,11 +2508,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(total_conversion_efficiency_pct_hundredths / measurement_count); scale 2; reject zero count, result > 100 or overflow"
     },
     {
       "metric_key": "energy_use_efficiency_kg_kwh",
@@ -4617,11 +4617,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "index",
+      "icp_scale": 4,
+      "icp_formula": "population_stddev_scaled / population_mean_scaled scaled to 10^-4; scale 4 half-even; reject zero mean or overflow"
     },
     {
       "metric_key": "practice_payback_months",
@@ -5796,11 +5796,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "ratio",
+      "icp_scale": 4,
+      "icp_formula": "mutualism_count / (mutualism_count + competition_count); scale 4 half-even; reject zero total or overflow; result 0..1"
     },
     {
       "metric_key": "value_flowed",
@@ -7050,6 +7050,42 @@
       "unit": "hectares",
       "scale": 4,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/040_regenerative_outcomes_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ecological_interaction_count",
+      "formula_version": 1,
+      "formula": "published_ecological_interaction_count pass-through; scale 0; reject output overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/046_ecological_modeling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "trophic_balance_index",
+      "formula_version": 1,
+      "formula": "mutualism_count / (mutualism_count + competition_count); scale 4 half-even; reject zero total or overflow; result 0..1",
+      "unit": "ratio",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/046_ecological_modeling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "energy_flow_efficiency_pct",
+      "formula_version": 1,
+      "formula": "round_half_even(total_conversion_efficiency_pct_hundredths / measurement_count); scale 2; reject zero count, result > 100 or overflow",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/046_ecological_modeling.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "population_stability_index",
+      "formula_version": 1,
+      "formula": "population_stddev_scaled / population_mean_scaled scaled to 10^-4; scale 4 half-even; reject zero mean or overflow",
+      "unit": "index",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/046_ecological_modeling.sql",
       "status": "implemented"
     }
   ],

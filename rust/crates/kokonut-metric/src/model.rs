@@ -74,6 +74,8 @@ pub enum MetricUnit {
     Score0To10,
     /// Hectares; repository legacy unit `hectares`.
     Hectares,
+    /// Dimensionless index; repository legacy unit `index`.
+    Index,
 }
 
 impl MetricUnit {
@@ -95,6 +97,7 @@ impl MetricUnit {
             Self::Hours => "hours",
             Self::Score0To10 => "score_0_10",
             Self::Hectares => "hectares",
+            Self::Index => "index",
         }
     }
 }
@@ -292,6 +295,14 @@ pub enum FormulaId {
     ReplicationReadinessScore,
     /// Repository `hectares_restored`, v1.
     HectaresRestored,
+    /// Repository `ecological_interaction_count`, v1.
+    EcologicalInteractionCount,
+    /// Repository `trophic_balance_index`, v1.
+    TrophicBalanceIndex,
+    /// Repository `energy_flow_efficiency_pct`, v1.
+    EnergyFlowEfficiencyPct,
+    /// Repository `population_stability_index`, v1.
+    PopulationStabilityIndex,
 }
 
 impl FormulaId {
@@ -383,6 +394,10 @@ impl FormulaId {
             }
             Self::ReplicationReadinessScore => "replication_readiness_score",
             Self::HectaresRestored => "hectares_restored",
+            Self::EcologicalInteractionCount => "ecological_interaction_count",
+            Self::TrophicBalanceIndex => "trophic_balance_index",
+            Self::EnergyFlowEfficiencyPct => "energy_flow_efficiency_pct",
+            Self::PopulationStabilityIndex => "population_stability_index",
         }
     }
 }
@@ -966,6 +981,29 @@ pub struct HectaresRestoredInput {
     pub hectares_restored_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EcologicalInteractionCountInput {
+    pub published_ecological_interaction_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TrophicBalanceIndexInput {
+    pub mutualism_count: u64,
+    pub competition_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EnergyFlowEfficiencyPctInput {
+    pub total_conversion_efficiency_pct_hundredths: u64,
+    pub measurement_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PopulationStabilityIndexInput {
+    pub population_stddev_scaled: u64,
+    pub population_mean_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1052,6 +1090,10 @@ pub enum MetricInputPayload {
     AdaptiveStewardshipActionCompletion(AdaptiveStewardshipActionCompletionPctInput),
     ReplicationReadinessScore(ReplicationReadinessScoreInput),
     HectaresRestored(HectaresRestoredInput),
+    EcologicalInteractionCount(EcologicalInteractionCountInput),
+    TrophicBalance(TrophicBalanceIndexInput),
+    EnergyFlowEfficiency(EnergyFlowEfficiencyPctInput),
+    PopulationStability(PopulationStabilityIndexInput),
 }
 
 impl MetricInputPayload {
@@ -1151,6 +1193,10 @@ impl MetricInputPayload {
             }
             Self::ReplicationReadinessScore(_) => FormulaId::ReplicationReadinessScore,
             Self::HectaresRestored(_) => FormulaId::HectaresRestored,
+            Self::EcologicalInteractionCount(_) => FormulaId::EcologicalInteractionCount,
+            Self::TrophicBalance(_) => FormulaId::TrophicBalanceIndex,
+            Self::EnergyFlowEfficiency(_) => FormulaId::EnergyFlowEfficiencyPct,
+            Self::PopulationStability(_) => FormulaId::PopulationStabilityIndex,
         }
     }
 }
@@ -1742,6 +1788,35 @@ impl MetricInput {
                 )?;
             }
             MetricInputPayload::HectaresRestored(_) => {}
+            MetricInputPayload::EcologicalInteractionCount(_) => {}
+            MetricInputPayload::TrophicBalance(input) => {
+                if input
+                    .mutualism_count
+                    .checked_add(input.competition_count)
+                    .is_none()
+                {
+                    return Err(MetricError::Overflow);
+                }
+                if input.mutualism_count == 0 && input.competition_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "trophic balance total interaction count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::EnergyFlowEfficiency(input) => {
+                if input.measurement_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "energy flow efficiency measurement count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::PopulationStability(input) => {
+                if input.population_mean_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "population stability mean population must be positive".to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -2454,6 +2529,42 @@ impl MetricInput {
                 input.insert(
                     "hectares_restored_scaled",
                     Value::String(value.hectares_restored_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::EcologicalInteractionCount(value) => {
+                input.insert(
+                    "published_ecological_interaction_count",
+                    Value::String(value.published_ecological_interaction_count.to_string()),
+                );
+            }
+            MetricInputPayload::TrophicBalance(value) => {
+                input.insert(
+                    "mutualism_count",
+                    Value::String(value.mutualism_count.to_string()),
+                );
+                input.insert(
+                    "competition_count",
+                    Value::String(value.competition_count.to_string()),
+                );
+            }
+            MetricInputPayload::EnergyFlowEfficiency(value) => {
+                input.insert(
+                    "total_conversion_efficiency_pct_hundredths",
+                    Value::String(value.total_conversion_efficiency_pct_hundredths.to_string()),
+                );
+                input.insert(
+                    "measurement_count",
+                    Value::String(value.measurement_count.to_string()),
+                );
+            }
+            MetricInputPayload::PopulationStability(value) => {
+                input.insert(
+                    "population_stddev_scaled",
+                    Value::String(value.population_stddev_scaled.to_string()),
+                );
+                input.insert(
+                    "population_mean_scaled",
+                    Value::String(value.population_mean_scaled.to_string()),
                 );
             }
         }

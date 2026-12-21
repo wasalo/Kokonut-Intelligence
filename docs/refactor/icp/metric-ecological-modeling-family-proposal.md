@@ -1,11 +1,10 @@
 # Ecological modeling metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (21 Dec 2026);
-**four ecological modeling keys are selected with metadata confirmed, no
-formula is implemented yet, and the Metrics domain remains evidence-collection
-/ owner decision pending.** This document records source facts, owner
-questions, confirmed decisions and non-claims for the four seeded
-`046_ecological_modeling.sql` metrics.
+**Status:** owner-selected and implemented (21 Dec 2026); **four ecological
+modeling formulas are implemented in `kokonut-metric`, and the Metrics domain
+remains evidence-collection / owner decision pending.** This document records
+source facts, owner questions, confirmed decisions, implementation evidence
+and non-claims for the four seeded `046_ecological_modeling.sql` metrics.
 
 Source references: `schemas/seeds/046_ecological_modeling.sql`,
 `schemas/postgres/046_ecological_modeling.sql`,
@@ -210,10 +209,44 @@ Seed-record facts:
   ecological_modeling/green_paper report semantics remain source-assembly
   responsibilities. No legacy deletion and the Metrics domain is not retired.
 
+## Formula implementation (21 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Index` (`index`) and
+  four v1 `FormulaId`/`FORMULA_SPECS` entries: `EcologicalInteractionCount`
+  (`Count` scale 0 pass-through), `TrophicBalanceIndex` (`Ratio` scale 4
+  half-even), `EnergyFlowEfficiencyPct` (`Percent` scale 2 half-even
+  average) and `PopulationStabilityIndex` (`Index` scale 4 half-even).
+- `MetricInputPayload` adds the four fixed-point inputs with count,
+  zero-denominator, result-range and overflow rejection, canonical JSON input
+  keys and SHA-256 input digests; no new public service method (226 core
+  methods unchanged). Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 240 cases (8 batch-nine cases
+  covering all four formulas); `cargo test --locked -p kokonut-metric` passes
+  29 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_nine_matches_confirmed_metadata_and_public_gates` covers all
+  four batch-nine formulas, replay/conflict, independent review, public gate,
+  invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4114.8 KiB**
+  (4,213,514 bytes; **1005.2 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `031ef20b3902bfe80bcd5ca58c347a0e37dcf2cfa147d60319eae8720646d2c2`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (29 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_metric_fixtures.py tests/test_icp_contract.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-nine metric and worker-safety tests passed, 157
+  upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, unit scale, rounding, confidence/verification threshold, consent,
   period or threshold is inferred beyond the recorded owner decisions.

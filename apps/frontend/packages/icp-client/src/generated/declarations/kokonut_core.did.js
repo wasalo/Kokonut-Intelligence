@@ -579,11 +579,19 @@ export const idlFactory = ({ IDL }) => {
     'renewable_kwh' : IDL.Nat64,
     'total_energy_kwh' : IDL.Nat64,
   });
+  const TrophicBalanceIndexInput = IDL.Record({
+    'mutualism_count' : IDL.Nat64,
+    'competition_count' : IDL.Nat64,
+  });
   const ScalingReadinessScoreInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
   });
   const OpenSourceArtifactReuseCountInput = IDL.Record({
     'reuse_count' : IDL.Nat64,
+  });
+  const PopulationStabilityIndexInput = IDL.Record({
+    'population_stddev_scaled' : IDL.Nat64,
+    'population_mean_scaled' : IDL.Nat64,
   });
   const AlignedCapitalSharePctInput = IDL.Record({
     'aligned_or_conditional_assessment_count' : IDL.Nat64,
@@ -599,6 +607,9 @@ export const idlFactory = ({ IDL }) => {
   });
   const BioRecipeReuseCountInput = IDL.Record({
     'recipe_batch_count' : IDL.Nat64,
+  });
+  const EcologicalInteractionCountInput = IDL.Record({
+    'published_ecological_interaction_count' : IDL.Nat64,
   });
   const EbfEquityCommunityScoreInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
@@ -707,6 +718,10 @@ export const idlFactory = ({ IDL }) => {
     'represented_groups' : IDL.Nat64,
     'target_groups' : IDL.Nat64,
   });
+  const EnergyFlowEfficiencyPctInput = IDL.Record({
+    'measurement_count' : IDL.Nat64,
+    'total_conversion_efficiency_pct_hundredths' : IDL.Nat64,
+  });
   const MetricInputPayload = IDL.Variant({
     'EbfBiodiversity' : EbfBiodiversityScoreInput,
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput,
@@ -757,12 +772,15 @@ export const idlFactory = ({ IDL }) => {
     'CapitalLeverage' : CapitalLeverageRatioInput,
     'CulturalCapitalActivity' : CulturalCapitalActivityCountInput,
     'RenewableEnergyShare' : RenewableEnergySharePctInput,
+    'TrophicBalance' : TrophicBalanceIndexInput,
     'ScalingReadinessScore' : ScalingReadinessScoreInput,
     'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput,
+    'PopulationStability' : PopulationStabilityIndexInput,
     'AlignedCapitalShare' : AlignedCapitalSharePctInput,
     'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput,
     'VulnerableGroupAccessCoverage' : VulnerableGroupAccessCoveragePctInput,
     'BioRecipeReuseCount' : BioRecipeReuseCountInput,
+    'EcologicalInteractionCount' : EcologicalInteractionCountInput,
     'EbfEquityCommunity' : EbfEquityCommunityScoreInput,
     'BuyerRetention' : BuyerRetentionRateInput,
     'GrantDependency' : GrantDependencyPctInput,
@@ -792,6 +810,7 @@ export const idlFactory = ({ IDL }) => {
     'GovernedLeadTime' : GovernedLeadTimeInput,
     'DownsideRunway' : DownsideRunwayMonthsInput,
     'CommunityGovernanceParticipation' : CommunityGovernanceParticipationPctInput,
+    'EnergyFlowEfficiency' : EnergyFlowEfficiencyPctInput,
   });
   const MetricInput = IDL.Record({
     'source_records' : IDL.Vec(SourceRecordRef),
@@ -822,6 +841,7 @@ export const idlFactory = ({ IDL }) => {
     'Days' : IDL.Null,
     'UsdPerHectare' : IDL.Null,
     'Percent' : IDL.Null,
+    'Index' : IDL.Null,
     'Ratio' : IDL.Null,
     'Score0To10' : IDL.Null,
     'TonnesPerHectare' : IDL.Null,
@@ -2415,9 +2435,11 @@ export const idlFactory = ({ IDL }) => {
     'LandStewardshipCommitmentCount' : IDL.Null,
     'BioInputProvenanceRatePct' : IDL.Null,
     'DownsideRunwayMonths' : IDL.Null,
+    'TrophicBalanceIndex' : IDL.Null,
     'AlignedCapitalSharePct' : IDL.Null,
     'BioDistributionRecipientCount' : IDL.Null,
     'WorkerSafetySignal' : IDL.Null,
+    'PopulationStabilityIndex' : IDL.Null,
     'PeaceAndSafetySignal' : IDL.Null,
     'BioQualityTestPassRatePct' : IDL.Null,
     'HectaresRestored' : IDL.Null,
@@ -2440,12 +2462,14 @@ export const idlFactory = ({ IDL }) => {
     'BioRecipeReuseCount' : IDL.Null,
     'CommonsRedistributionPct' : IDL.Null,
     'BioLacInputSharePct' : IDL.Null,
+    'EcologicalInteractionCount' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
     'AntiCapturePolicyCount' : IDL.Null,
     'CostPerPlannedFarmUsd' : IDL.Null,
     'OpenSourceArtifactReuseCount' : IDL.Null,
     'RevenuePerAcreUsd' : IDL.Null,
     'CostPerBeneficiaryUsd' : IDL.Null,
+    'EnergyFlowEfficiencyPct' : IDL.Null,
     'CostPerHectareRestoredUsd' : IDL.Null,
     'FieldReportingBurdenReductionPct' : IDL.Null,
     'DemandSupplyGapTonnes' : IDL.Null,

@@ -241,6 +241,14 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "replication_readiness_zero",
         "hectares_restored_basic",
         "hectares_restored_zero",
+        "ecological_interaction_basic",
+        "ecological_interaction_zero",
+        "trophic_balance_basic",
+        "trophic_balance_zero",
+        "energy_flow_efficiency_basic",
+        "energy_flow_efficiency_zero",
+        "population_stability_basic",
+        "population_stability_zero",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

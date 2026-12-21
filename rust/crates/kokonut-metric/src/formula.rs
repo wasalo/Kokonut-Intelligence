@@ -785,6 +785,42 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 4,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "ecological_interaction_count",
+        version: 1,
+        formula: FormulaId::EcologicalInteractionCount,
+        display_name: "Ecological Interaction Count",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "trophic_balance_index",
+        version: 1,
+        formula: FormulaId::TrophicBalanceIndex,
+        display_name: "Trophic Balance Index",
+        unit: MetricUnit::Ratio,
+        scale: RATIO_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "energy_flow_efficiency_pct",
+        version: 1,
+        formula: FormulaId::EnergyFlowEfficiencyPct,
+        display_name: "Energy Flow Efficiency %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "population_stability_index",
+        version: 1,
+        formula: FormulaId::PopulationStabilityIndex,
+        display_name: "Population Stability Index",
+        unit: MetricUnit::Index,
+        scale: 4,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1070,6 +1106,23 @@ pub fn compute(
         MetricInputPayload::HectaresRestored(input) => {
             Some(i64::try_from(input.hectares_restored_scaled).map_err(|_| MetricError::Overflow)?)
         }
+        MetricInputPayload::EcologicalInteractionCount(input) => Some(compute_nonnegative_count(
+            input.published_ecological_interaction_count,
+        )?),
+        MetricInputPayload::TrophicBalance(input) => Some(compute_trophic_balance_index(
+            input.mutualism_count,
+            input.competition_count,
+        )?),
+        MetricInputPayload::EnergyFlowEfficiency(input) => {
+            Some(compute_energy_flow_efficiency_pct(
+                input.total_conversion_efficiency_pct_hundredths,
+                input.measurement_count,
+            )?)
+        }
+        MetricInputPayload::PopulationStability(input) => Some(compute_population_stability_index(
+            input.population_stddev_scaled,
+            input.population_mean_scaled,
+        )?),
     };
 
     let metric_value = MetricValue {
@@ -1657,6 +1710,67 @@ fn compute_score_0_to_10(value: u64, label: &str) -> Result<i64, MetricError> {
     i64::try_from(value).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_trophic_balance_index(
+    mutualism_count: u64,
+    competition_count: u64,
+) -> Result<i64, MetricError> {
+    let total = mutualism_count
+        .checked_add(competition_count)
+        .ok_or(MetricError::Overflow)?;
+    if total == 0 {
+        return Err(MetricError::InvalidInput(
+            "trophic balance total interaction count must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(mutualism_count)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_energy_flow_efficiency_pct(
+    total_conversion_efficiency_pct_hundredths: u64,
+    measurement_count: u64,
+) -> Result<i64, MetricError> {
+    if measurement_count == 0 {
+        return Err(MetricError::InvalidInput(
+            "energy flow efficiency measurement count must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_conversion_efficiency_pct_hundredths),
+        u128::from(measurement_count),
+    )?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "energy flow efficiency percentage must be between 0 and 100".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn compute_population_stability_index(
+    population_stddev_scaled: u64,
+    population_mean_scaled: u64,
+) -> Result<i64, MetricError> {
+    if population_mean_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "population stability mean population must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(population_stddev_scaled)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(population_mean_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -1704,7 +1818,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 84);
+        assert_eq!(FORMULA_SPECS.len(), 88);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -1789,6 +1903,10 @@ mod tests {
         assert!(formula_spec("adaptive_stewardship_action_completion_pct", 1).is_some());
         assert!(formula_spec("replication_readiness_score", 1).is_some());
         assert!(formula_spec("hectares_restored", 1).is_some());
+        assert!(formula_spec("ecological_interaction_count", 1).is_some());
+        assert!(formula_spec("trophic_balance_index", 1).is_some());
+        assert!(formula_spec("energy_flow_efficiency_pct", 1).is_some());
+        assert!(formula_spec("population_stability_index", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -4950,6 +5068,210 @@ fn regenerative_batch_eight_metrics_match_confirmed_metadata() {
             make(MetricInputPayload::ReplicationReadinessScore(
                 ReplicationReadinessScoreInput {
                     normalized_score_tenths: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn ecological_modeling_batch_nine_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        EcologicalInteractionCountInput, EnergyFlowEfficiencyPctInput,
+        PopulationStabilityIndexInput, TrophicBalanceIndexInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let count_spec = formula_spec("ecological_interaction_count", 1).unwrap();
+    assert_eq!(count_spec.formula, FormulaId::EcologicalInteractionCount);
+    assert_eq!(count_spec.unit, MetricUnit::Count);
+    assert_eq!(count_spec.scale, 0);
+    let count_run = compute(
+        "ecological_interaction_count",
+        1,
+        make(MetricInputPayload::EcologicalInteractionCount(
+            EcologicalInteractionCountInput {
+                published_ecological_interaction_count: 5,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(count_run.value.value, Some(5));
+    assert_eq!(
+        compute(
+            "ecological_interaction_count",
+            1,
+            make(MetricInputPayload::EcologicalInteractionCount(
+                EcologicalInteractionCountInput {
+                    published_ecological_interaction_count: u64::MAX,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let trophic_spec = formula_spec("trophic_balance_index", 1).unwrap();
+    assert_eq!(trophic_spec.formula, FormulaId::TrophicBalanceIndex);
+    assert_eq!(trophic_spec.unit, MetricUnit::Ratio);
+    assert_eq!(trophic_spec.scale, 4);
+    let trophic_run = compute(
+        "trophic_balance_index",
+        1,
+        make(MetricInputPayload::TrophicBalance(
+            TrophicBalanceIndexInput {
+                mutualism_count: 3,
+                competition_count: 5,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(trophic_run.value.value, Some(3750));
+    assert_eq!(trophic_run.value.unit, MetricUnit::Ratio);
+    assert_eq!(trophic_run.value.scale, 4);
+    assert_eq!(
+        compute(
+            "trophic_balance_index",
+            1,
+            make(MetricInputPayload::TrophicBalance(
+                TrophicBalanceIndexInput {
+                    mutualism_count: 0,
+                    competition_count: 0,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "trophic balance total interaction count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "trophic_balance_index",
+            1,
+            make(MetricInputPayload::TrophicBalance(
+                TrophicBalanceIndexInput {
+                    mutualism_count: u64::MAX,
+                    competition_count: 1,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let energy_spec = formula_spec("energy_flow_efficiency_pct", 1).unwrap();
+    assert_eq!(energy_spec.formula, FormulaId::EnergyFlowEfficiencyPct);
+    assert_eq!(energy_spec.unit, MetricUnit::Percent);
+    assert_eq!(energy_spec.scale, 2);
+    let energy_run = compute(
+        "energy_flow_efficiency_pct",
+        1,
+        make(MetricInputPayload::EnergyFlowEfficiency(
+            EnergyFlowEfficiencyPctInput {
+                total_conversion_efficiency_pct_hundredths: 1_687,
+                measurement_count: 3,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(energy_run.value.value, Some(562));
+    assert_eq!(energy_run.value.unit, MetricUnit::Percent);
+    assert_eq!(energy_run.value.scale, 2);
+    assert_eq!(
+        compute(
+            "energy_flow_efficiency_pct",
+            1,
+            make(MetricInputPayload::EnergyFlowEfficiency(
+                EnergyFlowEfficiencyPctInput {
+                    total_conversion_efficiency_pct_hundredths: 10,
+                    measurement_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "energy flow efficiency measurement count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "energy_flow_efficiency_pct",
+            1,
+            make(MetricInputPayload::EnergyFlowEfficiency(
+                EnergyFlowEfficiencyPctInput {
+                    total_conversion_efficiency_pct_hundredths: 20_002,
+                    measurement_count: 2,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "energy flow efficiency percentage must be between 0 and 100".to_owned()
+        ))
+    );
+    let stability_spec = formula_spec("population_stability_index", 1).unwrap();
+    assert_eq!(stability_spec.formula, FormulaId::PopulationStabilityIndex);
+    assert_eq!(stability_spec.unit, MetricUnit::Index);
+    assert_eq!(stability_spec.unit.as_str(), "index");
+    assert_eq!(stability_spec.scale, 4);
+    let stability_run = compute(
+        "population_stability_index",
+        1,
+        make(MetricInputPayload::PopulationStability(
+            PopulationStabilityIndexInput {
+                population_stddev_scaled: 1_500_000,
+                population_mean_scaled: 12_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(stability_run.value.value, Some(1250));
+    assert_eq!(stability_run.value.unit, MetricUnit::Index);
+    assert_eq!(stability_run.value.scale, 4);
+    assert_eq!(
+        compute(
+            "population_stability_index",
+            1,
+            make(MetricInputPayload::PopulationStability(
+                PopulationStabilityIndexInput {
+                    population_stddev_scaled: 1,
+                    population_mean_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "population stability mean population must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "population_stability_index",
+            1,
+            make(MetricInputPayload::PopulationStability(
+                PopulationStabilityIndexInput {
+                    population_stddev_scaled: u64::MAX,
+                    population_mean_scaled: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert!(matches!(
+        compute(
+            "trophic_balance_index",
+            1,
+            make(MetricInputPayload::EcologicalInteractionCount(
+                EcologicalInteractionCountInput {
+                    published_ecological_interaction_count: 1,
                 },
             )),
             0,
