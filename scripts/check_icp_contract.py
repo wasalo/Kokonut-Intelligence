@@ -53,7 +53,7 @@ NON_SERVICE_METHODS = frozenset(
 
 WASM_MAGIC = b"\x00asm"
 WASM_VERSION = 1
-DEFAULT_MAX_WASM_KIB = 4096
+DEFAULT_MAX_WASM_KIB = 5120
 
 
 class ContractError(Exception):

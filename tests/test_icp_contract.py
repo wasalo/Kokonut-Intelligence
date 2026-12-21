@@ -16,6 +16,7 @@ import pytest
 
 from scripts.check_icp_contract import (
     DEFAULT_DID,
+    DEFAULT_MAX_WASM_KIB,
     DEFAULT_RUST,
     NON_SERVICE_METHODS,
     ContractError,
@@ -405,13 +406,14 @@ def test_a_canister_without_exported_methods_is_rejected(tmp_path: Path) -> None
 
 
 def test_wasm_magic_and_size_budget_are_enforced(tmp_path: Path) -> None:
+    assert DEFAULT_MAX_WASM_KIB == 5120
     good = tmp_path / "good.wasm"
     good.write_bytes(b"\x00asm" + struct.pack("<I", 1) + b"\x00" * 64)
-    assert check_wasm(good, max_kib=4096) == []
+    assert check_wasm(good, max_kib=DEFAULT_MAX_WASM_KIB) == []
 
     bad_magic = tmp_path / "bad.wasm"
     bad_magic.write_bytes(b"not-wasm" + b"\x00" * 64)
-    problems = check_wasm(bad_magic, max_kib=4096)
+    problems = check_wasm(bad_magic, max_kib=DEFAULT_MAX_WASM_KIB)
     assert any("magic header" in problem for problem in problems)
 
     oversized = tmp_path / "big.wasm"
@@ -422,7 +424,7 @@ def test_wasm_magic_and_size_budget_are_enforced(tmp_path: Path) -> None:
 
 def test_a_missing_wasm_is_reported_with_the_build_command(tmp_path: Path) -> None:
     with pytest.raises(ContractError, match="cargo build --release"):
-        check_wasm(tmp_path / "absent.wasm", max_kib=4096)
+        check_wasm(tmp_path / "absent.wasm", max_kib=DEFAULT_MAX_WASM_KIB)
 
 
 def test_the_cli_exits_non_zero_on_a_contract_mismatch(tmp_path: Path) -> None:

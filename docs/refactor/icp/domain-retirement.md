@@ -55,7 +55,7 @@ A domain is not retired until **all** rows have evidence at an exact commit:
   data migration + source version + source checksum + record counts +
   duplicate/conflict/reject counts + replay + rollback + reconciliation.
 - `check_icp_contract`, generated bindings reproducibility, raw + manifest
-  `ic-wasm shrink`, **4096 KiB budget unchanged**, PocketIC + upgrade +
+  `ic-wasm shrink`, **5120 KiB budget (owner-raised 21 Dec 2026; prior 4096 KiB)**, PocketIC + upgrade +
   replay + recovery + cross-tenant + paging + isolation + audit + secret scans.
 - `docs/refactor/icp/phase-6-budgets.md` values are **measurements**, not
   production thresholds; owner must approve capacity limits separately.

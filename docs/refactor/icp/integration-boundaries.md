@@ -13,7 +13,9 @@ external effect.**
 `9a466c63a90a38be36adf2267c470298119092db`). **Method:**
 `scripts/ci-icp-pocket-ic.sh` on the pinned toolchain, including raw Wasm,
 `ic-wasm shrink`, and the manifest-equivalent metadata-wrapped artifact.
-**Budget:** unchanged **4096 KiB** per canister.
+**Budget:** **5120 KiB** per canister (owner-raised 21 December 2026 from
+4096 KiB; see [wasm-opt-packaging.md](wasm-opt-packaging.md)). References to
+4096 KiB below are historical measurements/decisions at the stated heads.
 
 ## 1. Measured baseline
 
@@ -76,7 +78,8 @@ dependency update:
 
 The generic design fits, but the remaining core headroom is now **11.0 KiB** at
 the provider extraction head. Further core additions must be treated as
-exceptional. If a later change exceeds **4096 KiB**, stop and propose a reviewed
+exceptional. If a later change exceeds the current **5120 KiB** budget
+(owner-raised 21 December 2026 from 4096 KiB), stop and propose a reviewed
 extraction before merging. Do not weaken the artifact gate or silently move
 core state.
 

@@ -141,7 +141,7 @@ evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | Core metric list values/pages bounded; audit/listing tests; metric budget limits documented | — |
 | Audit and cross-tenant denial | covered | Core metric audit/projection tests include cross-tenant denial with positive controls, member reads, public gates, and upgrade persistence | — |
 | Reporting/export and public projections | partial | Public `get_public_metric_value` allowlisted projection and existing dashboard consumers in legacy services | G4: legacy metric/analytics/report/dashboard/export consumers and reporting/export-manifest parity are not mapped to ICP evidence |
-| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; core manifest-equivalent artifact 3938.3 KiB < 4096 KiB; production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure and keep 4096 KiB budget with focused PRs |
+| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; core manifest-equivalent artifact 4091.6 KiB < 5120 KiB; production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure and keep 5120 KiB budget (owner-raised 21 Dec 2026; prior 4096 KiB) with focused PRs |
 | Browser/user workflow | partial | `/ops/metrics` rendered/draft/review/public tests (`metricData.test.ts`, MetricEnginePage/MetricListPage tests); prior Orca metric screen pass exists at earlier slice | G5: signed-in Orca browser pass at the current head and full metric catalogue workflow capture remain open |
 
 ## Consumer inventory
@@ -219,9 +219,10 @@ rollback evidence.
   `metric_batch_seven_matches_confirmed_metadata_and_public_gates`,
   `metric_batch_eight_matches_confirmed_metadata_and_public_gates` and **156
   upgrade tests passed (3 ignored)**.
-- Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
-  artifact 4091.6 KiB (4,189,767 bytes; 4.4 KiB headroom with pinned
-  Binaryen 132 wasm-opt packaging, including all five bio-factory source
+- Artifact budget: 5120 KiB (owner-raised 21 Dec 2026; prior 4096 KiB);
+  current core manifest-equivalent artifact 4091.6 KiB (4,189,767 bytes;
+  1028.4 KiB headroom with pinned Binaryen 132 wasm-opt packaging, including
+  all five bio-factory source
   records, all six bio-factory formulas, all five financial-resilience formulas,
   both model-validation formulas, all eight open-source capitalist scaling
   formulas, both economic and social enhancement formulas, all ten batch-one

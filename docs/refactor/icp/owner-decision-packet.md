@@ -1,6 +1,6 @@
 # Owner decision packet — Phase 8
 
-**Status:** owner responses recorded through 20 Dec 2026; domain retirement decisions remain pending / owner-only.
+**Status:** owner responses recorded through 21 Dec 2026; domain retirement decisions remain pending / owner-only.
 No agent may fill a domain retirement decision (`proceed / repeat-evidence /
 defer / stop`), approve a production gate, or record production acceptance.
 This packet consolidates the remaining owner inputs into one place; the linked
@@ -578,6 +578,7 @@ without an agent filling them:
 | ID | Owner response | Date | Linked evidence / decision record |
 |---|---|---|---|
 | Packaging | Adopt the measured pinned Binaryen 132 `wasm-opt -Oz` packaging pass across the Rust recipe and CI artifact path; keep the 4096 KiB budget unchanged and verify contract/endpoint/upgrade behavior | 17 Dec 2026 | [wasm-opt-packaging.md](wasm-opt-packaging.md) |
+| Wasm budget | Raise core canister Wasm budget from 4096 KiB to 5120 KiB (5,242,880 bytes) on 21 Dec 2026 after batch-eight core measured 4091.6 KiB (4.4 KiB headroom under the prior budget); packaging recipe, shrink and runtime behavior unchanged; no domain retirement or production claim | 21 Dec 2026 | [wasm-opt-packaging.md](wasm-opt-packaging.md) |
 | Domain decisions | All ten domain documents remain evidence-collection / owner decision pending; no domain retired | 17 Dec 2026 | [domain-retirement-plan.md](domain-retirement-plan.md) |
 | OD-01 | Keep synthetic Adelphi fixtures only; real exports/checksums/mappings remain owner-gated/private | 17 Dec 2026 | [retirement README](retirement/README.md) |
 | OD-02 | Keep signed-in Orca browser gate open; accept existing rendered/PocketIC coverage without browser acceptance claim; explicit batch deferral recorded for current migration batch (19 Dec 2026), gate stays open | 17-19 Dec 2026 | [browser-acceptance-runbook.md](browser-acceptance-runbook.md) |

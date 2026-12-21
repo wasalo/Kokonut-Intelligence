@@ -3,7 +3,7 @@
 The Rust canister recipe is a checked-in copy of the official
 `@dfinity/rust@v3.4.0` steps with a pinned `wasm-opt -Oz` pass. The manifest
 build and the PocketIC acceptance script must both produce the same optimized
-artifact under the unchanged 4096 KiB budget.
+artifact under the current 5120 KiB budget.
 """
 
 from __future__ import annotations

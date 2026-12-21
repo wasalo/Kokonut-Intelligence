@@ -1,9 +1,9 @@
 # Pinned wasm-opt packaging pass
 
 **Status:** owner-selected 17 December 2026 and implemented as a packaging
-change. **The 4096 KiB per-canister budget is unchanged. No domain is retired,
-no legacy asset is deleted, and no production deployment or acceptance is
-claimed.**
+change; **owner budget update 21 December 2026 raises the core canister Wasm
+budget from 4096 KiB to 5120 KiB.** No domain is retired, no legacy asset is
+deleted, and no production deployment or acceptance is claimed.
 
 ## Owner selection
 
@@ -13,6 +13,18 @@ The owner selected the measured `wasm-opt -Oz` pass after the default
 Binaryen **132** `wasm-opt -Oz` step aligned across the canister recipe and the
 PocketIC acceptance artifact path, with full contract, endpoint and upgrade
 verification.
+
+## Owner budget update (21 December 2026)
+
+After batch-eight core `kokonut_core` measured **4091.6 KiB** (4,189,767
+bytes), leaving only **4.4 KiB** headroom under the prior 4096 KiB budget, the
+owner approved raising the core per-canister Wasm budget to **5120 KiB**
+(5,242,880 bytes). At that measured head this leaves **1028.4 KiB** headroom.
+Only the numeric budget gate and its active documentation change; the pinned
+Binaryen 132 `wasm-opt -Oz` packaging recipe, `ic-wasm shrink`, metadata
+compaction, Candid contract and all runtime behavior remain unchanged. The
+other canisters remain below the same budget. No domain retirement, legacy
+deletion, production deployment or acceptance is claimed.
 
 ## Implementation
 
@@ -51,7 +63,9 @@ inferred.
 ## Measured artifacts
 
 Built through `icp build` with Binaryen 132 `wasm-opt -Oz` and validated with
-`scripts/check_icp_contract.py --wasm`. The budget remains **4096 KiB**.
+`scripts/check_icp_contract.py --wasm`. The budget at the 17 December 2026
+measurement was **4096 KiB**; the current owner-approved budget is
+**5120 KiB** (see [Owner budget update](#owner-budget-update-21-december-2026)).
 
 | Canister | Manifest artifact | Headroom |
 |---|---:|---:|
@@ -99,7 +113,8 @@ Observed on 17 December 2026:
 
 - No production deployment, mainnet action, live provider/chain/import, domain
   retirement, legacy deletion or production acceptance is claimed.
-- The 4096 KiB budget is not raised, lowered or replaced by this packaging
-  change.
+- The 17 December 2026 packaging change did not raise, lower or replace the
+  then-current 4096 KiB budget; the separate 21 December 2026 owner budget
+  update raises it to 5120 KiB.
 - CI run IDs are recorded in the evidence ledger after the reviewed head and
   merge commit exist; this document does not pre-claim a passing run.
