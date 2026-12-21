@@ -6534,6 +6534,402 @@
       "input_digest": "5df68ad9f6be8b9fe9e790a3709d9df0fde5964835068b5229e0259dda7921ad",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "benefit_distribution_basic",
+      "metric_key": "benefit_distribution_transparency",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "BenefitDistributionTransparency": {
+            "normalized_score_tenths": 55
+          }
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "benefit_distribution_transparency",
+        "formula_version": 1,
+        "metric_key": "benefit_distribution_transparency",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "55"
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "input_digest": "4483f67ef180acbc289ad672539595c5aca46b7f3bbe345fbf18a9e303e280c9",
+      "expected_scaled": 55,
+      "legacy_scaled": 55
+    },
+    {
+      "name": "benefit_distribution_zero",
+      "metric_key": "benefit_distribution_transparency",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "BenefitDistributionTransparency": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "benefit_distribution_transparency",
+        "formula_version": 1,
+        "metric_key": "benefit_distribution_transparency",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "38ae8aba4100c3900232476d888cfdc19043e7d368e6f1d494b33b7d1fa15f4c",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "community_trust_basic",
+      "metric_key": "community_trust_signal",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "CommunityTrustSignal": {
+            "normalized_score_tenths": 63
+          }
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "community_trust_signal",
+        "formula_version": 1,
+        "metric_key": "community_trust_signal",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "63"
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "input_digest": "39fb506ab971cf4b6dad52401ce059c4cd1e6a0991187e8c7e402dbb9019afb4",
+      "expected_scaled": 63,
+      "legacy_scaled": 63
+    },
+    {
+      "name": "community_trust_zero",
+      "metric_key": "community_trust_signal",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "CommunityTrustSignal": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "community_trust_signal",
+        "formula_version": 1,
+        "metric_key": "community_trust_signal",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "4eeeec1fd2d7d4175599e27762651d2df96462e410b42dfde10feac5d68e11da",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "operator_capability_basic",
+      "metric_key": "operator_capability_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "OperatorCapabilityScore": {
+            "normalized_score_tenths": 72
+          }
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "operator_capability_score",
+        "formula_version": 1,
+        "metric_key": "operator_capability_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "72"
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "input_digest": "39a52933d9d8981db29d981f5ec19bfd9c76d20b45f1bc933e3d65de3a57dfc8",
+      "expected_scaled": 72,
+      "legacy_scaled": 72
+    },
+    {
+      "name": "operator_capability_zero",
+      "metric_key": "operator_capability_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "OperatorCapabilityScore": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operator_capability_score",
+        "formula_version": 1,
+        "metric_key": "operator_capability_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "cbb1de058960bc6589a554e528a617af8e49a3a1b566bb17ef921c2764f5a6f8",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "worker_safety_signal_basic",
+      "metric_key": "worker_safety_signal",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "WorkerSafetySignal": {
+            "normalized_score_tenths": 81
+          }
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "worker_safety_signal",
+        "formula_version": 1,
+        "metric_key": "worker_safety_signal",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "81"
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "input_digest": "b964cc188dced9d0fdd0f1f2109b74fd08d0a047c314300f2cbd6cf2fc6559e3",
+      "expected_scaled": 81,
+      "legacy_scaled": 81
+    },
+    {
+      "name": "worker_safety_signal_zero",
+      "metric_key": "worker_safety_signal",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "WorkerSafetySignal": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "worker_safety_signal",
+        "formula_version": 1,
+        "metric_key": "worker_safety_signal",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "8ebcccd9394df7208d76c97e18ecc745c928f0c16218c267a3aa9553e04f5899",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "scaling_readiness_basic",
+      "metric_key": "scaling_readiness_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "ScalingReadinessScore": {
+            "normalized_score_tenths": 47
+          }
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "scaling_readiness_score",
+        "formula_version": 1,
+        "metric_key": "scaling_readiness_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "47"
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "input_digest": "b509d20087915ffed53e2728627e0e3a8ee4437f4c0d3b865804ba60ad3e96dc",
+      "expected_scaled": 47,
+      "legacy_scaled": 47
+    },
+    {
+      "name": "scaling_readiness_zero",
+      "metric_key": "scaling_readiness_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "ScalingReadinessScore": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "scaling_readiness_score",
+        "formula_version": 1,
+        "metric_key": "scaling_readiness_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "d37cb602d2522042f2c8bb3c25cc703e03af78e14153dd8464f0e40ee176487b",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "capital_provider_utility_basic",
+      "metric_key": "capital_provider_utility_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "CapitalProviderUtilityScore": {
+            "normalized_score_tenths": 90
+          }
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "capital_provider_utility_score",
+        "formula_version": 1,
+        "metric_key": "capital_provider_utility_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "90"
+        },
+        "source_records": [
+          {
+            "kind": "score_observation",
+            "id": "score-1"
+          }
+        ]
+      },
+      "input_digest": "0ee995f4e926738b632d29cc99a76f8d67d48c525f535cd51a7d153d71cc19a9",
+      "expected_scaled": 90,
+      "legacy_scaled": 90
+    },
+    {
+      "name": "capital_provider_utility_zero",
+      "metric_key": "capital_provider_utility_score",
+      "formula_version": 1,
+      "scale": 1,
+      "input": {
+        "payload": {
+          "CapitalProviderUtilityScore": {
+            "normalized_score_tenths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "capital_provider_utility_score",
+        "formula_version": 1,
+        "metric_key": "capital_provider_utility_score",
+        "scale": 1,
+        "unit": "score_0_10",
+        "input": {
+          "normalized_score_tenths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "ef516574c4988c449587b66008f3c3779482f3fd8ca88876060d42c4d31a0570",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }

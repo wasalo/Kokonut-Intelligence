@@ -344,6 +344,9 @@ export type BatchStatus = { 'InTransit' : null } |
   { 'Rejected' : null } |
   { 'Expired' : null };
 export interface BatchStatusDetail { 'to' : BatchStatus, 'from' : BatchStatus }
+export interface BenefitDistributionTransparencyInput {
+  'normalized_score_tenths' : bigint,
+}
 export interface BioBatchYieldInput {
   'input_kg_hundredths' : bigint,
   'output_kg_hundredths' : bigint,
@@ -547,6 +550,9 @@ export interface CapitalLeverageRatioInput {
   'public_goods_value_cents' : bigint,
   'gross_output_value_cents' : bigint,
 }
+export interface CapitalProviderUtilityScoreInput {
+  'normalized_score_tenths' : bigint,
+}
 export interface Certificate {
   'evidence_refs' : Array<string>,
   'issuing_body' : string,
@@ -573,6 +579,9 @@ export interface Circle {
 }
 export interface CommonsRedistributionPctInput {
   'commons_allocation_pct_hundredths' : bigint,
+}
+export interface CommunityTrustSignalInput {
+  'normalized_score_tenths' : bigint,
 }
 export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'InvalidInput' : string } |
@@ -827,10 +836,12 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'OperatorOrCommunityAllocationPct' : null } |
   { 'ExtractiveCapitalRiskCount' : null } |
   { 'ForecastAccuracyPct' : null } |
+  { 'BenefitDistributionTransparency' : null } |
   { 'OperatorTimeReclaimedHours' : null } |
   { 'MutualAidSupportCount' : null } |
   { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
+  { 'CapitalProviderUtilityScore' : null } |
   { 'LossRatePct' : null } |
   { 'PracticePaybackMonths' : null } |
   { 'FarmLaunchCostUsd' : null } |
@@ -843,17 +854,20 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'DownsideRunwayMonths' : null } |
   { 'AlignedCapitalSharePct' : null } |
   { 'BioDistributionRecipientCount' : null } |
+  { 'WorkerSafetySignal' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'CapitalLeverageRatio' : null } |
   { 'EbfOverallScore' : null } |
   { 'EbfEquityCommunityScore' : null } |
   { 'ObjectiveCompletionPct' : null } |
   { 'EbfAirQualityScore' : null } |
+  { 'OperatorCapabilityScore' : null } |
   { 'LocalLanguageReportingCoverage' : null } |
   { 'ForecastMae' : null } |
   { 'GrantDependencyPct' : null } |
   { 'CulturalCapitalActivityCount' : null } |
   { 'SustainabilityRunwayMonths' : null } |
+  { 'ScalingReadinessScore' : null } |
   { 'ReworkRatePct' : null } |
   { 'BioRecipeReuseCount' : null } |
   { 'CommonsRedistributionPct' : null } |
@@ -878,6 +892,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'GovernedLeadTimeDays' : null } |
   { 'SoilCarbonDelta' : null } |
   { 'NeedsResolutionRate' : null } |
+  { 'CommunityTrustSignal' : null } |
   { 'NetworkSpeciesDiversity' : null } |
   { 'MarketPenetrationPct' : null } |
   { 'BioBatchYieldPct' : null } |
@@ -1463,10 +1478,12 @@ export type MetricInputPayload = {
   { 'RedistributionMechanismCount' : RedistributionMechanismCountInput } |
   { 'EbfCarbonSequestration' : EbfCarbonSequestrationScoreInput } |
   { 'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput } |
+  { 'BenefitDistributionTransparency' : BenefitDistributionTransparencyInput } |
   { 'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput } |
   { 'MutualAidSupportCount' : MutualAidSupportCountInput } |
   { 'EbfAirQuality' : EbfAirQualityScoreInput } |
   { 'PracticePayback' : PracticePaybackMonthsInput } |
+  { 'CapitalProviderUtilityScore' : CapitalProviderUtilityScoreInput } |
   { 'AdoptionBarrierResolution' : AdoptionBarrierResolutionPctInput } |
   { 'EbfImplementationQuality' : EbfImplementationQualityScoreInput } |
   {
@@ -1481,6 +1498,7 @@ export type MetricInputPayload = {
   { 'EbfSoilHealth' : EbfSoilHealthScoreInput } |
   { 'CostPerBeneficiary' : CostPerBeneficiaryUsdInput } |
   { 'BioDistributionRecipientCount' : BioDistributionRecipientCountInput } |
+  { 'WorkerSafetySignal' : WorkerSafetySignalInput } |
   { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
   { 'LossRate' : LossRateInput } |
@@ -1488,12 +1506,14 @@ export type MetricInputPayload = {
   { 'CommonsRedistribution' : CommonsRedistributionPctInput } |
   { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
   { 'FarmLaunchCost' : FarmLaunchCostUsdInput } |
+  { 'OperatorCapabilityScore' : OperatorCapabilityScoreInput } |
   { 'TrainingImprovement' : TrainingImprovementPctInput } |
   { 'DemandSupplyGap' : DemandSupplyGapTonnesInput } |
   { 'ForecastMae' : ForecastMaeInput } |
   { 'EbfWaterManagement' : EbfWaterManagementScoreInput } |
   { 'CapitalLeverage' : CapitalLeverageRatioInput } |
   { 'CulturalCapitalActivity' : CulturalCapitalActivityCountInput } |
+  { 'ScalingReadinessScore' : ScalingReadinessScoreInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'AlignedCapitalShare' : AlignedCapitalSharePctInput } |
   { 'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput } |
@@ -1515,6 +1535,7 @@ export type MetricInputPayload = {
   { 'EbfOverall' : EbfOverallScoreInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
+  { 'CommunityTrustSignal' : CommunityTrustSignalInput } |
   { 'LocalLanguageReporting' : LocalLanguageReportingCoverageInput } |
   { 'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput } |
   { 'ObjectiveCompletion' : ObjectiveCompletionPctInput } |
@@ -1642,6 +1663,9 @@ export type ObservationStatus = { 'Rework' : null } |
   { 'Submitted' : null } |
   { 'Verified' : null };
 export interface OpenSourceArtifactReuseCountInput { 'reuse_count' : bigint }
+export interface OperatorCapabilityScoreInput {
+  'normalized_score_tenths' : bigint,
+}
 export interface OperatorOrCommunityAllocationPctInput {
   'operator_allocation_pct_hundredths' : bigint,
   'local_cooperative_allocation_pct_hundredths' : bigint,
@@ -2179,6 +2203,9 @@ export interface Role {
   'created_at_ns' : bigint,
   'purpose' : string,
 }
+export interface ScalingReadinessScoreInput {
+  'normalized_score_tenths' : bigint,
+}
 export interface SchemaRef {
   'name' : string,
   'version' : number,
@@ -2564,6 +2591,7 @@ export type WorkerSafetySeverity = { 'Critical' : null } |
   { 'Minor' : null } |
   { 'Moderate' : null } |
   { 'Serious' : null };
+export interface WorkerSafetySignalInput { 'normalized_score_tenths' : bigint }
 export interface WorkflowAdapterDispatch {
   'outbox_event' : OutboxEvent,
   'adapter_record' : AdapterRecord,

@@ -253,6 +253,18 @@ pub enum FormulaId {
     EbfImplementationQualityScore,
     /// Repository `ebf_overall_score`, v1.
     EbfOverallScore,
+    /// Repository `benefit_distribution_transparency`, v1.
+    BenefitDistributionTransparency,
+    /// Repository `community_trust_signal`, v1.
+    CommunityTrustSignal,
+    /// Repository `operator_capability_score`, v1.
+    OperatorCapabilityScore,
+    /// Repository `worker_safety_signal`, v1.
+    WorkerSafetySignal,
+    /// Repository `scaling_readiness_score`, v1.
+    ScalingReadinessScore,
+    /// Repository `capital_provider_utility_score`, v1.
+    CapitalProviderUtilityScore,
 }
 
 impl FormulaId {
@@ -324,6 +336,12 @@ impl FormulaId {
             Self::EbfEquityCommunityScore => "ebf_equity_community_score",
             Self::EbfImplementationQualityScore => "ebf_implementation_quality_score",
             Self::EbfOverallScore => "ebf_overall_score",
+            Self::BenefitDistributionTransparency => "benefit_distribution_transparency",
+            Self::CommunityTrustSignal => "community_trust_signal",
+            Self::OperatorCapabilityScore => "operator_capability_score",
+            Self::WorkerSafetySignal => "worker_safety_signal",
+            Self::ScalingReadinessScore => "scaling_readiness_score",
+            Self::CapitalProviderUtilityScore => "capital_provider_utility_score",
         }
     }
 }
@@ -811,6 +829,36 @@ pub struct EbfOverallScoreInput {
     pub overall_score_tenths: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BenefitDistributionTransparencyInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CommunityTrustSignalInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OperatorCapabilityScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkerSafetySignalInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ScalingReadinessScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapitalProviderUtilityScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -879,6 +927,12 @@ pub enum MetricInputPayload {
     EbfEquityCommunity(EbfEquityCommunityScoreInput),
     EbfImplementationQuality(EbfImplementationQualityScoreInput),
     EbfOverall(EbfOverallScoreInput),
+    BenefitDistributionTransparency(BenefitDistributionTransparencyInput),
+    CommunityTrustSignal(CommunityTrustSignalInput),
+    OperatorCapabilityScore(OperatorCapabilityScoreInput),
+    WorkerSafetySignal(WorkerSafetySignalInput),
+    ScalingReadinessScore(ScalingReadinessScoreInput),
+    CapitalProviderUtilityScore(CapitalProviderUtilityScoreInput),
 }
 
 impl MetricInputPayload {
@@ -954,6 +1008,12 @@ impl MetricInputPayload {
             Self::EbfEquityCommunity(_) => FormulaId::EbfEquityCommunityScore,
             Self::EbfImplementationQuality(_) => FormulaId::EbfImplementationQualityScore,
             Self::EbfOverall(_) => FormulaId::EbfOverallScore,
+            Self::BenefitDistributionTransparency(_) => FormulaId::BenefitDistributionTransparency,
+            Self::CommunityTrustSignal(_) => FormulaId::CommunityTrustSignal,
+            Self::OperatorCapabilityScore(_) => FormulaId::OperatorCapabilityScore,
+            Self::WorkerSafetySignal(_) => FormulaId::WorkerSafetySignal,
+            Self::ScalingReadinessScore(_) => FormulaId::ScalingReadinessScore,
+            Self::CapitalProviderUtilityScore(_) => FormulaId::CapitalProviderUtilityScore,
         }
     }
 }
@@ -1393,34 +1453,64 @@ impl MetricInput {
             }
             MetricInputPayload::LandStewardshipCommitmentCount(_) => {}
             MetricInputPayload::EbfAirQuality(input) => {
-                validate_ebf_score(input.normalized_score_tenths, "ebf air quality score")?;
+                validate_score_0_to_10(input.normalized_score_tenths, "ebf air quality score")?;
             }
             MetricInputPayload::EbfWaterManagement(input) => {
-                validate_ebf_score(input.normalized_score_tenths, "ebf water management score")?;
+                validate_score_0_to_10(
+                    input.normalized_score_tenths,
+                    "ebf water management score",
+                )?;
             }
             MetricInputPayload::EbfSoilHealth(input) => {
-                validate_ebf_score(input.normalized_score_tenths, "ebf soil health score")?;
+                validate_score_0_to_10(input.normalized_score_tenths, "ebf soil health score")?;
             }
             MetricInputPayload::EbfBiodiversity(input) => {
-                validate_ebf_score(input.normalized_score_tenths, "ebf biodiversity score")?;
+                validate_score_0_to_10(input.normalized_score_tenths, "ebf biodiversity score")?;
             }
             MetricInputPayload::EbfCarbonSequestration(input) => {
-                validate_ebf_score(
+                validate_score_0_to_10(
                     input.normalized_score_tenths,
                     "ebf carbon sequestration score",
                 )?;
             }
             MetricInputPayload::EbfEquityCommunity(input) => {
-                validate_ebf_score(input.normalized_score_tenths, "ebf equity community score")?;
+                validate_score_0_to_10(
+                    input.normalized_score_tenths,
+                    "ebf equity community score",
+                )?;
             }
             MetricInputPayload::EbfImplementationQuality(input) => {
-                validate_ebf_score(
+                validate_score_0_to_10(
                     input.normalized_score_tenths,
                     "ebf implementation quality score",
                 )?;
             }
             MetricInputPayload::EbfOverall(input) => {
-                validate_ebf_score(input.overall_score_tenths, "ebf overall score")?;
+                validate_score_0_to_10(input.overall_score_tenths, "ebf overall score")?;
+            }
+            MetricInputPayload::BenefitDistributionTransparency(input) => {
+                validate_score_0_to_10(
+                    input.normalized_score_tenths,
+                    "benefit distribution transparency",
+                )?;
+            }
+            MetricInputPayload::CommunityTrustSignal(input) => {
+                validate_score_0_to_10(input.normalized_score_tenths, "community trust signal")?;
+            }
+            MetricInputPayload::OperatorCapabilityScore(input) => {
+                validate_score_0_to_10(input.normalized_score_tenths, "operator capability score")?;
+            }
+            MetricInputPayload::WorkerSafetySignal(input) => {
+                validate_score_0_to_10(input.normalized_score_tenths, "worker safety signal")?;
+            }
+            MetricInputPayload::ScalingReadinessScore(input) => {
+                validate_score_0_to_10(input.normalized_score_tenths, "scaling readiness score")?;
+            }
+            MetricInputPayload::CapitalProviderUtilityScore(input) => {
+                validate_score_0_to_10(
+                    input.normalized_score_tenths,
+                    "capital provider utility score",
+                )?;
             }
         }
         Ok(())
@@ -2004,6 +2094,42 @@ impl MetricInput {
                     Value::String(value.overall_score_tenths.to_string()),
                 );
             }
+            MetricInputPayload::BenefitDistributionTransparency(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::CommunityTrustSignal(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::OperatorCapabilityScore(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::WorkerSafetySignal(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::ScalingReadinessScore(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::CapitalProviderUtilityScore(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
         }
         root.insert(
             "input",
@@ -2059,7 +2185,7 @@ fn hex(bytes: &[u8]) -> String {
     output
 }
 
-fn validate_ebf_score(value: u64, label: &str) -> Result<(), MetricError> {
+fn validate_score_0_to_10(value: u64, label: &str) -> Result<(), MetricError> {
     if value > SCORE_0_TO_10_MAX_TENTHS {
         return Err(MetricError::InvalidInput(format!(
             "{label} must be between 0 and 10"

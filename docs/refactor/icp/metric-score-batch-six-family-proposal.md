@@ -1,11 +1,10 @@
 # Remaining score_0_10 metric batch scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (20 Dec 2026);
-**all six remaining `score_0_10` keys are selected with metadata confirmed,
-no formula is implemented yet, and the Metrics domain remains
-evidence-collection / owner decision pending.** This document consolidates the
-six keys previously deferred from the well-being, financial-resilience and
-capital-efficiency families.
+**Status:** owner-selected and implemented (20 Dec 2026); **all six remaining
+`score_0_10` formulas are implemented in `kokonut-metric`, and the Metrics
+domain remains evidence-collection / owner decision pending.** This document
+consolidates the six keys previously deferred from the well-being,
+financial-resilience and capital-efficiency families.
 
 Source references: `schemas/seeds/035_holistic_wellbeing.sql`,
 `schemas/seeds/036_financial_resilience_and_scaling.sql`,
@@ -98,11 +97,46 @@ Seed-record facts across the six definitions:
   publication, paging, cross-tenant isolation and retention gates apply
   unchanged. No legacy deletion and the Metrics domain is not retired.
 
+## Formula implementation (20 Dec 2026)
+
+- `kokonut-metric` closed registry adds six v1 `FormulaId`/`FORMULA_SPECS`
+  entries reusing existing `MetricUnit::Score0To10` (`score_0_10`, scale 1):
+  `BenefitDistributionTransparency`, `CommunityTrustSignal`,
+  `OperatorCapabilityScore`, `WorkerSafetySignal`,
+  `ScalingReadinessScore` and `CapitalProviderUtilityScore`.
+- `MetricInputPayload` adds six fixed-point score inputs, each u64
+  `normalized_score_tenths`, with above-10.0 and overflow rejection, canonical
+  JSON input keys and SHA-256 input digests; no recomputation, averaging,
+  weights, caps, defaults, rubric-band lookup or raw-input normalization is
+  added; no new unit and no new public service method (226 core methods
+  unchanged). Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 208 cases (12 batch-six cases
+  covering all six score formulas); `cargo test --locked -p kokonut-metric`
+  passes 26 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_six_matches_confirmed_metadata_and_public_gates` covers all
+  six batch-six formulas, replay/conflict, independent review, public gate,
+  invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4032.5 KiB**
+  (4,129,325 bytes; **63.5 KiB** headroom under the unchanged 4096 KiB
+  budget), SHA-256
+  `5f9e2d8b4827d70b68dc293344524084746e43b5d54ba421985e33d8e2168cea`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut-metric`
+  (26 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_metric_fixtures.py tests/test_icp_contract.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-six metric and worker-safety tests passed, 154
+  upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, normalization weights/range, unit scale, rounding, confidence/
   verification threshold, consent, period or threshold is inferred beyond the
   recorded owner decisions.

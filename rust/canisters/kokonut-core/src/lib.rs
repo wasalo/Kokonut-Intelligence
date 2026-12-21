@@ -49,10 +49,11 @@ use kokonut_identity::{
 use kokonut_metric::{compute as compute_metric_kernel, formula_spec, ComputationRun, MetricError};
 pub use kokonut_metric::{
     AdoptionBarrierResolutionPctInput, AlignedCapitalSharePctInput, AntiCapturePolicyCountInput,
-    BioBatchYieldInput, BioDistributionRecipientCountInput, BioInputProvenanceRateInput,
-    BioLacInputShareInput, BioQualityTestPassRateInput, BioRecipeReuseCountInput,
-    BuyerRetentionRateInput, CapitalEfficiencyUsdPerOutputInput, CapitalLeverageRatioInput,
-    CommonsRedistributionPctInput, CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput,
+    BenefitDistributionTransparencyInput, BioBatchYieldInput, BioDistributionRecipientCountInput,
+    BioInputProvenanceRateInput, BioLacInputShareInput, BioQualityTestPassRateInput,
+    BioRecipeReuseCountInput, BuyerRetentionRateInput, CapitalEfficiencyUsdPerOutputInput,
+    CapitalLeverageRatioInput, CapitalProviderUtilityScoreInput, CommonsRedistributionPctInput,
+    CommunityTrustSignalInput, CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput,
     CostPerPlannedFarmUsdInput, CulturalCapitalActivityCountInput, DemandCoveragePctInput,
     DemandSupplyGapTonnesInput, DownsideRunwayMonthsInput, EbfAirQualityScoreInput,
     EbfBiodiversityScoreInput, EbfCarbonSequestrationScoreInput, EbfEquityCommunityScoreInput,
@@ -65,13 +66,14 @@ pub use kokonut_metric::{
     LandStewardshipCommitmentCountInput, LocalLanguageReportingCoverageInput, LossRateInput,
     MarketPenetrationPctInput, MetricDefinition, MetricInput, MetricInputPayload, MetricUnit,
     MutualAidSupportCountInput, NeedsResolutionRateInput, NetworkSpeciesDiversityInput,
-    ObjectiveCompletionPctInput, OpenSourceArtifactReuseCountInput,
+    ObjectiveCompletionPctInput, OpenSourceArtifactReuseCountInput, OperatorCapabilityScoreInput,
     OperatorOrCommunityAllocationPctInput, OperatorTimeReclaimedHoursInput,
     ParticipatorySignalExperimentCountInput, PracticePaybackMonthsInput, ProjectedRoiPctInput,
     PublicGoodsAllocationPctInput, RedistributionMechanismCountInput,
     RegenerativeCostSavingsPctInput, ReinvestmentRatePctInput, RevenuePerAcreUsdInput,
-    ReworkRateInput, RiskMitigationCoveragePctInput, SourceRecordRef,
+    ReworkRateInput, RiskMitigationCoveragePctInput, ScalingReadinessScoreInput, SourceRecordRef,
     SustainabilityRunwayMonthsInput, TrainingAccessHoursInput, TrainingImprovementPctInput,
+    WorkerSafetySignalInput,
 };
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to

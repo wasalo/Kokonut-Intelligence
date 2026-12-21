@@ -1,11 +1,10 @@
 # Financial resilience metric family scope proposal (OD-03)
 
-**Status:** owner-selected and implemented (18 Dec 2026) for five formulas;
-**five formulas selected and metadata confirmed, all five implemented in
-`kokonut-metric`; `scaling_readiness_score` was selected with confirmed
-metadata on 20 Dec 2026 in the [batch-six score
-proposal](metric-score-batch-six-family-proposal.md) pending implementation,
-and the Metrics domain remains evidence-collection / owner decision pending.**
+**Status:** owner-selected and implemented (18-20 Dec 2026); **the five
+arithmetic formulas and `scaling_readiness_score` are implemented in
+`kokonut-metric` (`scaling_readiness_score` per the 20 Dec 2026
+[batch-six score proposal](metric-score-batch-six-family-proposal.md)), and
+the Metrics domain remains evidence-collection / owner decision pending.**
 This document records source facts, owner questions, confirmed decisions and
 implementation evidence for the focused OD-03 family after the implemented
 flow and bio-factory families.
@@ -150,7 +149,7 @@ Seed-record facts across the six definitions:
 
 Owner selected the previously deferred `scaling_readiness_score` with confirmed
 metadata in the [batch-six score proposal](metric-score-batch-six-family-proposal.md);
-implementation is pending a separate focused PR and reuses the existing
+the formula is implemented on 20 Dec 2026 reusing the existing
 `MetricUnit::Score0To10` scale 1 stored-score pass-through contract.
 
 ## Formula implementation (18 Dec 2026)

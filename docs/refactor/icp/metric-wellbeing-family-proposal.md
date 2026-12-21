@@ -1,11 +1,10 @@
 # Holistic well-being and cultural capital metric family scope proposal (OD-03)
 
-**Status:** owner-selected and implemented (19 Dec 2026) for the three
-arithmetic/count formulas; **the three arithmetic/count formulas are
-implemented in `kokonut-metric`, the four deferred normalized score keys were
-selected with confirmed metadata on 20 Dec 2026 in the [batch-six score
-proposal](metric-score-batch-six-family-proposal.md) pending implementation,
-and the Metrics domain remains evidence-collection / owner decision pending.**
+**Status:** owner-selected and implemented (19-20 Dec 2026); **the three
+arithmetic/count formulas and the four remaining normalized score keys are
+implemented in `kokonut-metric` (the four scores per the 20 Dec 2026
+[batch-six score proposal](metric-score-batch-six-family-proposal.md)), and
+the Metrics domain remains evidence-collection / owner decision pending.**
 This document records source facts, owner questions, confirmed decisions and
 implementation evidence for this focused OD-03 family.
 
@@ -168,7 +167,7 @@ Owner selected the four previously deferred normalized score keys
 (`operator_capability_score`, `community_trust_signal`,
 `worker_safety_signal`, `benefit_distribution_transparency`) with confirmed
 metadata in the [batch-six score proposal](metric-score-batch-six-family-proposal.md);
-implementation is pending a separate focused PR and reuses the existing
+all four formulas are implemented on 20 Dec 2026 reusing the existing
 `MetricUnit::Score0To10` scale 1 stored-score pass-through contract.
 
 ## Formula implementation (19 Dec 2026)

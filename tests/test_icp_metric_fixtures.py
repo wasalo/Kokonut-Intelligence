@@ -205,6 +205,18 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "ebf_implementation_quality_zero",
         "ebf_overall_basic",
         "ebf_overall_zero",
+        "benefit_distribution_basic",
+        "benefit_distribution_zero",
+        "community_trust_basic",
+        "community_trust_zero",
+        "operator_capability_basic",
+        "operator_capability_zero",
+        "worker_safety_signal_basic",
+        "worker_safety_signal_zero",
+        "scaling_readiness_basic",
+        "scaling_readiness_zero",
+        "capital_provider_utility_basic",
+        "capital_provider_utility_zero",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (
