@@ -19382,3 +19382,313 @@ fn metric_batch_seven_matches_confirmed_metadata_and_public_gates() {
         8
     );
 }
+
+#[test]
+fn metric_batch_eight_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-eight-owner",
+        "Kokonut Adelphi",
+        "metric-batch-eight",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-eight-reviewer",
+        &format!("metric-batch-eight-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-eight-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "regenerative_outcome".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "tree_survival_rate_pct",
+            "Tree Survival Rate %",
+            FormulaId::TreeSurvivalRatePct,
+            MetricInputPayload::TreeSurvivalRate(kokonut_core::TreeSurvivalRatePctInput {
+                trees_surviving_count: 7,
+                trees_planted_count: 9,
+            }),
+            7778,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "community_governance_participation_pct",
+            "Community Governance Participation %",
+            FormulaId::CommunityGovernanceParticipationPct,
+            MetricInputPayload::CommunityGovernanceParticipation(
+                kokonut_core::CommunityGovernanceParticipationPctInput {
+                    represented_groups: 3,
+                    target_groups: 8,
+                },
+            ),
+            3750,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "adaptive_stewardship_action_completion_pct",
+            "Adaptive Stewardship Action Completion %",
+            FormulaId::AdaptiveStewardshipActionCompletionPct,
+            MetricInputPayload::AdaptiveStewardshipActionCompletion(
+                kokonut_core::AdaptiveStewardshipActionCompletionPctInput {
+                    completed_corrective_actions: 5,
+                    corrective_actions: 8,
+                },
+            ),
+            6250,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "replication_readiness_score",
+            "Replication Readiness Score",
+            FormulaId::ReplicationReadinessScore,
+            MetricInputPayload::ReplicationReadinessScore(
+                kokonut_core::ReplicationReadinessScoreInput {
+                    normalized_score_tenths: 77,
+                },
+            ),
+            77,
+            MetricUnit::Score0To10,
+            1,
+        ),
+        (
+            "hectares_restored",
+            "Hectares Restored",
+            FormulaId::HectaresRestored,
+            MetricInputPayload::HectaresRestored(kokonut_core::HectaresRestoredInput {
+                hectares_restored_scaled: 13_838,
+            }),
+            13_838,
+            MetricUnit::Hectares,
+            4,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-eight-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let hectares_value = computed[4].clone();
+    let hectares_request = request(
+        "hectares_restored",
+        MetricInputPayload::HectaresRestored(kokonut_core::HectaresRestoredInput {
+            hectares_restored_scaled: 13_838,
+        }),
+        "hectares_restored-1",
+    );
+    let hectares_key = format!("batch-eight-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        hectares_request.clone(),
+        &hectares_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(13_838));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            hectares_request.clone(),
+            &hectares_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = hectares_request;
+    changed.input.source_records[0].id = "regen-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &hectares_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &hectares_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &hectares_value.id,
+            "self",
+            &format!("batch-eight-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &hectares_value.id,
+        "independently checked against regenerative outcome evidence",
+        &format!("batch-eight-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(13_838));
+    assert_eq!(public_value.unit, MetricUnit::Hectares);
+    assert_eq!(public_value.scale, 4);
+
+    let invalid_cases = vec![
+        (
+            "tree_survival_rate_pct",
+            MetricInputPayload::TreeSurvivalRate(kokonut_core::TreeSurvivalRatePctInput {
+                trees_surviving_count: 1,
+                trees_planted_count: 0,
+            }),
+            "survival-zero-planted",
+            "tree survival planted count must be positive",
+        ),
+        (
+            "tree_survival_rate_pct",
+            MetricInputPayload::TreeSurvivalRate(kokonut_core::TreeSurvivalRatePctInput {
+                trees_surviving_count: 2,
+                trees_planted_count: 1,
+            }),
+            "survival-over-planted",
+            "surviving trees cannot exceed planted trees",
+        ),
+        (
+            "community_governance_participation_pct",
+            MetricInputPayload::CommunityGovernanceParticipation(
+                kokonut_core::CommunityGovernanceParticipationPctInput {
+                    represented_groups: 1,
+                    target_groups: 0,
+                },
+            ),
+            "governance-zero-target",
+            "community governance target groups must be positive",
+        ),
+        (
+            "community_governance_participation_pct",
+            MetricInputPayload::CommunityGovernanceParticipation(
+                kokonut_core::CommunityGovernanceParticipationPctInput {
+                    represented_groups: 2,
+                    target_groups: 1,
+                },
+            ),
+            "governance-over-target",
+            "represented groups cannot exceed target groups",
+        ),
+        (
+            "adaptive_stewardship_action_completion_pct",
+            MetricInputPayload::AdaptiveStewardshipActionCompletion(
+                kokonut_core::AdaptiveStewardshipActionCompletionPctInput {
+                    completed_corrective_actions: 1,
+                    corrective_actions: 0,
+                },
+            ),
+            "stewardship-zero-actions",
+            "adaptive stewardship corrective actions must be positive",
+        ),
+        (
+            "adaptive_stewardship_action_completion_pct",
+            MetricInputPayload::AdaptiveStewardshipActionCompletion(
+                kokonut_core::AdaptiveStewardshipActionCompletionPctInput {
+                    completed_corrective_actions: 2,
+                    corrective_actions: 1,
+                },
+            ),
+            "stewardship-over-actions",
+            "completed corrective actions cannot exceed corrective actions",
+        ),
+        (
+            "replication_readiness_score",
+            MetricInputPayload::ReplicationReadinessScore(
+                kokonut_core::ReplicationReadinessScoreInput {
+                    normalized_score_tenths: 101,
+                },
+            ),
+            "readiness-over-10",
+            "replication readiness score must be between 0 and 10",
+        ),
+        (
+            "hectares_restored",
+            MetricInputPayload::HectaresRestored(kokonut_core::HectaresRestoredInput {
+                hectares_restored_scaled: u64::MAX,
+            }),
+            "hectares-overflow",
+            "metric arithmetic overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("regen-{suffix}")),
+                &format!("batch-eight-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        6
+    );
+}

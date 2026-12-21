@@ -580,7 +580,7 @@ type StorageState = record {
 
 type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
-  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10
+  UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10; Hectares
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -606,7 +606,9 @@ type FormulaId = variant {
   CommunityTrustSignal; OperatorCapabilityScore; WorkerSafetySignal; ScalingReadinessScore;
   CapitalProviderUtilityScore; GnhAlignmentScore; CulturalPreservationActivityCount;
   LocalLanguageAccessCoveragePct; RenewableEnergySharePct; VulnerableGroupAccessCoveragePct;
-  FoundationalWellbeingScore; PeaceAndSafetySignal
+  FoundationalWellbeingScore; PeaceAndSafetySignal; TreeSurvivalRatePct;
+  CommunityGovernanceParticipationPct; AdaptiveStewardshipActionCompletionPct;
+  ReplicationReadinessScore; HectaresRestored
 };
 
 type MetricDefinition = record {
@@ -987,6 +989,29 @@ type PeaceAndSafetySignalInput = record {
   normalized_score_tenths : nat64;
 };
 
+type TreeSurvivalRatePctInput = record {
+  trees_surviving_count : nat64;
+  trees_planted_count : nat64;
+};
+
+type CommunityGovernanceParticipationPctInput = record {
+  represented_groups : nat64;
+  target_groups : nat64;
+};
+
+type AdaptiveStewardshipActionCompletionPctInput = record {
+  completed_corrective_actions : nat64;
+  corrective_actions : nat64;
+};
+
+type ReplicationReadinessScoreInput = record {
+  normalized_score_tenths : nat64;
+};
+
+type HectaresRestoredInput = record {
+  hectares_restored_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1067,6 +1092,11 @@ type MetricInputPayload = variant {
   VulnerableGroupAccessCoverage : VulnerableGroupAccessCoveragePctInput;
   FoundationalWellbeingScore : FoundationalWellbeingScoreInput;
   PeaceAndSafetySignal : PeaceAndSafetySignalInput;
+  TreeSurvivalRate : TreeSurvivalRatePctInput;
+  CommunityGovernanceParticipation : CommunityGovernanceParticipationPctInput;
+  AdaptiveStewardshipActionCompletion : AdaptiveStewardshipActionCompletionPctInput;
+  ReplicationReadinessScore : ReplicationReadinessScoreInput;
+  HectaresRestored : HectaresRestoredInput;
 };
 
 type MetricInput = record {

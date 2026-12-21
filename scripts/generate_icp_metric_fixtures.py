@@ -3645,6 +3645,178 @@ def build_fixtures() -> dict[str, Any]:
                 "gnh_source",
                 [],
             ),
+            metric_case(
+                "tree_survival_basic",
+                "tree_survival_rate_pct",
+                "TreeSurvivalRate",
+                {
+                 "trees_surviving_count": 7,
+                 "trees_planted_count": 9
+                },
+                {
+                 "trees_surviving_count": 7,
+                 "trees_planted_count": 9
+                },
+                2,
+                "percent",
+                7778,
+                "regenerative_outcome",
+                ["regen-1"],
+            ),
+            metric_case(
+                "tree_survival_zero",
+                "tree_survival_rate_pct",
+                "TreeSurvivalRate",
+                {
+                 "trees_surviving_count": 0,
+                 "trees_planted_count": 10
+                },
+                {
+                 "trees_surviving_count": 0,
+                 "trees_planted_count": 10
+                },
+                2,
+                "percent",
+                0,
+                "regenerative_outcome",
+                [],
+            ),
+            metric_case(
+                "community_governance_participation_basic",
+                "community_governance_participation_pct",
+                "CommunityGovernanceParticipation",
+                {
+                 "represented_groups": 3,
+                 "target_groups": 8
+                },
+                {
+                 "represented_groups": 3,
+                 "target_groups": 8
+                },
+                2,
+                "percent",
+                3750,
+                "regenerative_outcome",
+                ["regen-1"],
+            ),
+            metric_case(
+                "community_governance_participation_zero",
+                "community_governance_participation_pct",
+                "CommunityGovernanceParticipation",
+                {
+                 "represented_groups": 0,
+                 "target_groups": 10
+                },
+                {
+                 "represented_groups": 0,
+                 "target_groups": 10
+                },
+                2,
+                "percent",
+                0,
+                "regenerative_outcome",
+                [],
+            ),
+            metric_case(
+                "adaptive_stewardship_completion_basic",
+                "adaptive_stewardship_action_completion_pct",
+                "AdaptiveStewardshipActionCompletion",
+                {
+                 "completed_corrective_actions": 5,
+                 "corrective_actions": 8
+                },
+                {
+                 "completed_corrective_actions": 5,
+                 "corrective_actions": 8
+                },
+                2,
+                "percent",
+                6250,
+                "regenerative_outcome",
+                ["regen-1"],
+            ),
+            metric_case(
+                "adaptive_stewardship_completion_zero",
+                "adaptive_stewardship_action_completion_pct",
+                "AdaptiveStewardshipActionCompletion",
+                {
+                 "completed_corrective_actions": 0,
+                 "corrective_actions": 10
+                },
+                {
+                 "completed_corrective_actions": 0,
+                 "corrective_actions": 10
+                },
+                2,
+                "percent",
+                0,
+                "regenerative_outcome",
+                [],
+            ),
+            metric_case(
+                "replication_readiness_basic",
+                "replication_readiness_score",
+                "ReplicationReadinessScore",
+                {
+                 "normalized_score_tenths": 77
+                },
+                {
+                 "normalized_score_tenths": 77
+                },
+                1,
+                "score_0_10",
+                77,
+                "regenerative_outcome",
+                ["regen-1"],
+            ),
+            metric_case(
+                "replication_readiness_zero",
+                "replication_readiness_score",
+                "ReplicationReadinessScore",
+                {
+                 "normalized_score_tenths": 0
+                },
+                {
+                 "normalized_score_tenths": 0
+                },
+                1,
+                "score_0_10",
+                0,
+                "regenerative_outcome",
+                [],
+            ),
+            metric_case(
+                "hectares_restored_basic",
+                "hectares_restored",
+                "HectaresRestored",
+                {
+                 "hectares_restored_scaled": 13838
+                },
+                {
+                 "hectares_restored_scaled": 13838
+                },
+                4,
+                "hectares",
+                13838,
+                "regenerative_outcome",
+                ["regen-1"],
+            ),
+            metric_case(
+                "hectares_restored_zero",
+                "hectares_restored",
+                "HectaresRestored",
+                {
+                 "hectares_restored_scaled": 0
+                },
+                {
+                 "hectares_restored_scaled": 0
+                },
+                4,
+                "hectares",
+                0,
+                "regenerative_outcome",
+                [],
+            ),
         ],
     }
 

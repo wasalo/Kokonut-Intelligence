@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 79,
+    "implemented_icp_formulas": 84,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -113,11 +113,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "completed_corrective_actions / corrective_actions * 100; scale 2 half-even; reject actions == 0, numerator > denominator or overflow; result 0..100"
     },
     {
       "metric_key": "adoption_barrier_resolution_pct",
@@ -1306,11 +1306,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "represented_groups / target_groups * 100; scale 2 half-even; reject target == 0, numerator > denominator or overflow; result 0..100"
     },
     {
       "metric_key": "community_trust_signal",
@@ -3307,11 +3307,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "hectares",
+      "icp_scale": 4,
+      "icp_formula": "hectares_restored_scaled pass-through (exact 10^-4 hectares); scale 4; reject output overflow"
     },
     {
       "metric_key": "ipm_compliance_score",
@@ -5075,11 +5075,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_10",
+      "icp_scale": 1,
+      "icp_formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow"
     },
     {
       "metric_key": "resource_intensity_index",
@@ -5755,11 +5755,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "trees_surviving_count / trees_planted_count * 100; scale 2 half-even; reject planted == 0, numerator > denominator or overflow; result 0..100"
     },
     {
       "metric_key": "trophic_balance_index",
@@ -7005,6 +7005,51 @@
       "unit": "score_0_10",
       "scale": 1,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/039_gnh_alignment_and_inclusion.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "tree_survival_rate_pct",
+      "formula_version": 1,
+      "formula": "trees_surviving_count / trees_planted_count * 100; scale 2 half-even; reject planted == 0, numerator > denominator or overflow; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/040_regenerative_outcomes_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "community_governance_participation_pct",
+      "formula_version": 1,
+      "formula": "represented_groups / target_groups * 100; scale 2 half-even; reject target == 0, numerator > denominator or overflow; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/040_regenerative_outcomes_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "adaptive_stewardship_action_completion_pct",
+      "formula_version": 1,
+      "formula": "completed_corrective_actions / corrective_actions * 100; scale 2 half-even; reject actions == 0, numerator > denominator or overflow; result 0..100",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/040_regenerative_outcomes_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "replication_readiness_score",
+      "formula_version": 1,
+      "formula": "normalized_score_tenths pass-through (exact 0.1 score units); scale 1; reject > 100 or output overflow",
+      "unit": "score_0_10",
+      "scale": 1,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/040_regenerative_outcomes_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "hectares_restored",
+      "formula_version": 1,
+      "formula": "hectares_restored_scaled pass-through (exact 10^-4 hectares); scale 4; reject output overflow",
+      "unit": "hectares",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/040_regenerative_outcomes_and_stewardship.sql",
       "status": "implemented"
     }
   ],

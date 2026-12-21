@@ -1,12 +1,12 @@
 # Regenerative outcomes and stewardship metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (21 Dec 2026);
-**five regenerative outcomes keys are selected with metadata confirmed,
-`species_diversity_delta` and `soil_carbon_delta_t_ha` are deferred pending
-metadata, no formula is implemented yet, and the Metrics domain remains
-evidence-collection / owner decision pending.** This document records source
-facts, owner questions, confirmed decisions and non-claims for the
-regenerative outcomes and stewardship family.
+**Status:** owner-selected and implemented (21 Dec 2026); **five regenerative
+outcomes formulas are implemented in `kokonut-metric`,
+`species_diversity_delta` and `soil_carbon_delta_t_ha` remain deferred pending
+metadata, and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions, confirmed
+decisions, implementation evidence and non-claims for the regenerative
+outcomes and stewardship family.
 
 Source references:
 `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql`,
@@ -351,11 +351,47 @@ Seed-record facts across the seven definitions:
   unsupported/planned claims remain excluded from public claims. No legacy
   deletion and the Metrics domain is not retired.
 
+## Formula implementation (21 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Hectares` (`hectares`)
+  and five v1 `FormulaId`/`FORMULA_SPECS` entries:
+  `TreeSurvivalRatePct`, `CommunityGovernanceParticipationPct` and
+  `AdaptiveStewardshipActionCompletionPct` (`Percent` scale 2 half-even
+  ratios), `ReplicationReadinessScore` (`Score0To10` scale 1 stored-score
+  pass-through) and `HectaresRestored` (`Hectares` scale 4 stored-area
+  pass-through).
+- `MetricInputPayload` adds the five fixed-point inputs with zero-denominator,
+  above-total, >100 score and overflow rejection, canonical JSON input keys
+  and SHA-256 input digests; no new public service method (226 core methods
+  unchanged). Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 232 cases (10 batch-eight
+  cases covering all five formulas); `cargo test --locked -p kokonut-metric`
+  passes 28 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_eight_matches_confirmed_metadata_and_public_gates` covers all
+  five batch-eight formulas, replay/conflict, independent review, public gate,
+  invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4091.6 KiB**
+  (4,189,767 bytes; **4.4 KiB** headroom under the unchanged 4096 KiB
+  budget), SHA-256
+  `539ae4195770d8123b906dc3c670afe2abcb1ab37b3ceaf02ce36cc2bec2a96b`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (28 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_metric_fixtures.py tests/test_icp_contract.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-eight metric and worker-safety tests passed, 156
+  upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, normalization rule, unit mapping, conversion, scale, rounding,
   duplicate-key disposition, confidence/verification threshold, consent,
   period or threshold is inferred beyond the recorded owner decisions.

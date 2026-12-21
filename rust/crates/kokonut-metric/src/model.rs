@@ -72,6 +72,8 @@ pub enum MetricUnit {
     Hours,
     /// Normalized 0-10 score; repository legacy unit `score_0_10`.
     Score0To10,
+    /// Hectares; repository legacy unit `hectares`.
+    Hectares,
 }
 
 impl MetricUnit {
@@ -92,6 +94,7 @@ impl MetricUnit {
             Self::Tonnes => "tonnes",
             Self::Hours => "hours",
             Self::Score0To10 => "score_0_10",
+            Self::Hectares => "hectares",
         }
     }
 }
@@ -279,6 +282,16 @@ pub enum FormulaId {
     FoundationalWellbeingScore,
     /// Repository `peace_and_safety_signal`, v1.
     PeaceAndSafetySignal,
+    /// Repository `tree_survival_rate_pct`, v1.
+    TreeSurvivalRatePct,
+    /// Repository `community_governance_participation_pct`, v1.
+    CommunityGovernanceParticipationPct,
+    /// Repository `adaptive_stewardship_action_completion_pct`, v1.
+    AdaptiveStewardshipActionCompletionPct,
+    /// Repository `replication_readiness_score`, v1.
+    ReplicationReadinessScore,
+    /// Repository `hectares_restored`, v1.
+    HectaresRestored,
 }
 
 impl FormulaId {
@@ -363,6 +376,13 @@ impl FormulaId {
             Self::VulnerableGroupAccessCoveragePct => "vulnerable_group_access_coverage_pct",
             Self::FoundationalWellbeingScore => "foundational_wellbeing_score",
             Self::PeaceAndSafetySignal => "peace_and_safety_signal",
+            Self::TreeSurvivalRatePct => "tree_survival_rate_pct",
+            Self::CommunityGovernanceParticipationPct => "community_governance_participation_pct",
+            Self::AdaptiveStewardshipActionCompletionPct => {
+                "adaptive_stewardship_action_completion_pct"
+            }
+            Self::ReplicationReadinessScore => "replication_readiness_score",
+            Self::HectaresRestored => "hectares_restored",
         }
     }
 }
@@ -918,6 +938,34 @@ pub struct PeaceAndSafetySignalInput {
     pub normalized_score_tenths: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TreeSurvivalRatePctInput {
+    pub trees_surviving_count: u64,
+    pub trees_planted_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CommunityGovernanceParticipationPctInput {
+    pub represented_groups: u64,
+    pub target_groups: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AdaptiveStewardshipActionCompletionPctInput {
+    pub completed_corrective_actions: u64,
+    pub corrective_actions: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ReplicationReadinessScoreInput {
+    pub normalized_score_tenths: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct HectaresRestoredInput {
+    pub hectares_restored_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -999,6 +1047,11 @@ pub enum MetricInputPayload {
     VulnerableGroupAccessCoverage(VulnerableGroupAccessCoveragePctInput),
     FoundationalWellbeingScore(FoundationalWellbeingScoreInput),
     PeaceAndSafetySignal(PeaceAndSafetySignalInput),
+    TreeSurvivalRate(TreeSurvivalRatePctInput),
+    CommunityGovernanceParticipation(CommunityGovernanceParticipationPctInput),
+    AdaptiveStewardshipActionCompletion(AdaptiveStewardshipActionCompletionPctInput),
+    ReplicationReadinessScore(ReplicationReadinessScoreInput),
+    HectaresRestored(HectaresRestoredInput),
 }
 
 impl MetricInputPayload {
@@ -1089,6 +1142,15 @@ impl MetricInputPayload {
             Self::VulnerableGroupAccessCoverage(_) => FormulaId::VulnerableGroupAccessCoveragePct,
             Self::FoundationalWellbeingScore(_) => FormulaId::FoundationalWellbeingScore,
             Self::PeaceAndSafetySignal(_) => FormulaId::PeaceAndSafetySignal,
+            Self::TreeSurvivalRate(_) => FormulaId::TreeSurvivalRatePct,
+            Self::CommunityGovernanceParticipation(_) => {
+                FormulaId::CommunityGovernanceParticipationPct
+            }
+            Self::AdaptiveStewardshipActionCompletion(_) => {
+                FormulaId::AdaptiveStewardshipActionCompletionPct
+            }
+            Self::ReplicationReadinessScore(_) => FormulaId::ReplicationReadinessScore,
+            Self::HectaresRestored(_) => FormulaId::HectaresRestored,
         }
     }
 }
@@ -1637,6 +1699,49 @@ impl MetricInput {
             MetricInputPayload::PeaceAndSafetySignal(input) => {
                 validate_score_0_to_10(input.normalized_score_tenths, "peace and safety signal")?;
             }
+            MetricInputPayload::TreeSurvivalRate(input) => {
+                if input.trees_planted_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "tree survival planted count must be positive".to_owned(),
+                    ));
+                }
+                if input.trees_surviving_count > input.trees_planted_count {
+                    return Err(MetricError::InvalidInput(
+                        "surviving trees cannot exceed planted trees".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::CommunityGovernanceParticipation(input) => {
+                if input.target_groups == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "community governance target groups must be positive".to_owned(),
+                    ));
+                }
+                if input.represented_groups > input.target_groups {
+                    return Err(MetricError::InvalidInput(
+                        "represented groups cannot exceed target groups".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::AdaptiveStewardshipActionCompletion(input) => {
+                if input.corrective_actions == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "adaptive stewardship corrective actions must be positive".to_owned(),
+                    ));
+                }
+                if input.completed_corrective_actions > input.corrective_actions {
+                    return Err(MetricError::InvalidInput(
+                        "completed corrective actions cannot exceed corrective actions".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ReplicationReadinessScore(input) => {
+                validate_score_0_to_10(
+                    input.normalized_score_tenths,
+                    "replication readiness score",
+                )?;
+            }
+            MetricInputPayload::HectaresRestored(_) => {}
         }
         Ok(())
     }
@@ -2307,6 +2412,48 @@ impl MetricInput {
                 input.insert(
                     "normalized_score_tenths",
                     Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::TreeSurvivalRate(value) => {
+                input.insert(
+                    "trees_surviving_count",
+                    Value::String(value.trees_surviving_count.to_string()),
+                );
+                input.insert(
+                    "trees_planted_count",
+                    Value::String(value.trees_planted_count.to_string()),
+                );
+            }
+            MetricInputPayload::CommunityGovernanceParticipation(value) => {
+                input.insert(
+                    "represented_groups",
+                    Value::String(value.represented_groups.to_string()),
+                );
+                input.insert(
+                    "target_groups",
+                    Value::String(value.target_groups.to_string()),
+                );
+            }
+            MetricInputPayload::AdaptiveStewardshipActionCompletion(value) => {
+                input.insert(
+                    "completed_corrective_actions",
+                    Value::String(value.completed_corrective_actions.to_string()),
+                );
+                input.insert(
+                    "corrective_actions",
+                    Value::String(value.corrective_actions.to_string()),
+                );
+            }
+            MetricInputPayload::ReplicationReadinessScore(value) => {
+                input.insert(
+                    "normalized_score_tenths",
+                    Value::String(value.normalized_score_tenths.to_string()),
+                );
+            }
+            MetricInputPayload::HectaresRestored(value) => {
+                input.insert(
+                    "hectares_restored_scaled",
+                    Value::String(value.hectares_restored_scaled.to_string()),
                 );
             }
         }

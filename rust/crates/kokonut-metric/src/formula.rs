@@ -740,6 +740,51 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: SCORE_0_TO_10_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "tree_survival_rate_pct",
+        version: 1,
+        formula: FormulaId::TreeSurvivalRatePct,
+        display_name: "Tree Survival Rate %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "community_governance_participation_pct",
+        version: 1,
+        formula: FormulaId::CommunityGovernanceParticipationPct,
+        display_name: "Community Governance Participation %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "adaptive_stewardship_action_completion_pct",
+        version: 1,
+        formula: FormulaId::AdaptiveStewardshipActionCompletionPct,
+        display_name: "Adaptive Stewardship Action Completion %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "replication_readiness_score",
+        version: 1,
+        formula: FormulaId::ReplicationReadinessScore,
+        display_name: "Replication Readiness Score",
+        unit: MetricUnit::Score0To10,
+        scale: SCORE_0_TO_10_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "hectares_restored",
+        version: 1,
+        formula: FormulaId::HectaresRestored,
+        display_name: "Hectares Restored",
+        unit: MetricUnit::Hectares,
+        scale: 4,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1007,6 +1052,24 @@ pub fn compute(
             input.normalized_score_tenths,
             "peace and safety signal",
         )?),
+        MetricInputPayload::TreeSurvivalRate(input) => Some(compute_ratio_percent(
+            input.trees_surviving_count,
+            input.trees_planted_count,
+        )?),
+        MetricInputPayload::CommunityGovernanceParticipation(input) => Some(compute_ratio_percent(
+            input.represented_groups,
+            input.target_groups,
+        )?),
+        MetricInputPayload::AdaptiveStewardshipActionCompletion(input) => Some(
+            compute_ratio_percent(input.completed_corrective_actions, input.corrective_actions)?,
+        ),
+        MetricInputPayload::ReplicationReadinessScore(input) => Some(compute_score_0_to_10(
+            input.normalized_score_tenths,
+            "replication readiness score",
+        )?),
+        MetricInputPayload::HectaresRestored(input) => {
+            Some(i64::try_from(input.hectares_restored_scaled).map_err(|_| MetricError::Overflow)?)
+        }
     };
 
     let metric_value = MetricValue {
@@ -1641,7 +1704,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 79);
+        assert_eq!(FORMULA_SPECS.len(), 84);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -1721,6 +1784,11 @@ mod tests {
         assert!(formula_spec("vulnerable_group_access_coverage_pct", 1).is_some());
         assert!(formula_spec("foundational_wellbeing_score", 1).is_some());
         assert!(formula_spec("peace_and_safety_signal", 1).is_some());
+        assert!(formula_spec("tree_survival_rate_pct", 1).is_some());
+        assert!(formula_spec("community_governance_participation_pct", 1).is_some());
+        assert!(formula_spec("adaptive_stewardship_action_completion_pct", 1).is_some());
+        assert!(formula_spec("replication_readiness_score", 1).is_some());
+        assert!(formula_spec("hectares_restored", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -4674,6 +4742,214 @@ fn gnh_batch_seven_metrics_match_confirmed_metadata() {
             make(MetricInputPayload::CulturalPreservationActivityCount(
                 CulturalPreservationActivityCountInput {
                     published_cultural_preservation_plan_count: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn regenerative_batch_eight_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        AdaptiveStewardshipActionCompletionPctInput, CommunityGovernanceParticipationPctInput,
+        HectaresRestoredInput, ReplicationReadinessScoreInput, TreeSurvivalRatePctInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let percent_cases: Vec<(&str, FormulaId, MetricInput, i64)> = vec![
+        (
+            "tree_survival_rate_pct",
+            FormulaId::TreeSurvivalRatePct,
+            make(MetricInputPayload::TreeSurvivalRate(
+                TreeSurvivalRatePctInput {
+                    trees_surviving_count: 7,
+                    trees_planted_count: 9,
+                },
+            )),
+            7778,
+        ),
+        (
+            "community_governance_participation_pct",
+            FormulaId::CommunityGovernanceParticipationPct,
+            make(MetricInputPayload::CommunityGovernanceParticipation(
+                CommunityGovernanceParticipationPctInput {
+                    represented_groups: 3,
+                    target_groups: 8,
+                },
+            )),
+            3750,
+        ),
+        (
+            "adaptive_stewardship_action_completion_pct",
+            FormulaId::AdaptiveStewardshipActionCompletionPct,
+            make(MetricInputPayload::AdaptiveStewardshipActionCompletion(
+                AdaptiveStewardshipActionCompletionPctInput {
+                    completed_corrective_actions: 5,
+                    corrective_actions: 8,
+                },
+            )),
+            6250,
+        ),
+    ];
+    for (metric_key, formula, payload, expected) in percent_cases {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, MetricUnit::Percent);
+        assert_eq!(spec.scale, 2);
+        let run = compute(metric_key, 1, payload, 0).unwrap();
+        assert_eq!(run.value.value, Some(expected));
+        assert_eq!(run.value.unit, MetricUnit::Percent);
+        assert_eq!(run.value.scale, 2);
+    }
+    let readiness_spec = formula_spec("replication_readiness_score", 1).unwrap();
+    assert_eq!(readiness_spec.formula, FormulaId::ReplicationReadinessScore);
+    assert_eq!(readiness_spec.unit, MetricUnit::Score0To10);
+    assert_eq!(readiness_spec.scale, 1);
+    let readiness_run = compute(
+        "replication_readiness_score",
+        1,
+        make(MetricInputPayload::ReplicationReadinessScore(
+            ReplicationReadinessScoreInput {
+                normalized_score_tenths: 77,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(readiness_run.value.value, Some(77));
+    assert_eq!(
+        compute(
+            "replication_readiness_score",
+            1,
+            make(MetricInputPayload::ReplicationReadinessScore(
+                ReplicationReadinessScoreInput {
+                    normalized_score_tenths: 101,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "replication readiness score must be between 0 and 10".to_owned()
+        ))
+    );
+    let hectares_spec = formula_spec("hectares_restored", 1).unwrap();
+    assert_eq!(hectares_spec.formula, FormulaId::HectaresRestored);
+    assert_eq!(hectares_spec.unit, MetricUnit::Hectares);
+    assert_eq!(hectares_spec.unit.as_str(), "hectares");
+    assert_eq!(hectares_spec.scale, 4);
+    let hectares_run = compute(
+        "hectares_restored",
+        1,
+        make(MetricInputPayload::HectaresRestored(
+            HectaresRestoredInput {
+                hectares_restored_scaled: 13_838,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(hectares_run.value.value, Some(13_838));
+    assert_eq!(hectares_run.value.unit, MetricUnit::Hectares);
+    assert_eq!(hectares_run.value.scale, 4);
+    assert_eq!(
+        compute(
+            "hectares_restored",
+            1,
+            make(MetricInputPayload::HectaresRestored(
+                HectaresRestoredInput {
+                    hectares_restored_scaled: u64::MAX,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let invalid = vec![
+        (
+            "tree_survival_rate_pct",
+            MetricInputPayload::TreeSurvivalRate(TreeSurvivalRatePctInput {
+                trees_surviving_count: 1,
+                trees_planted_count: 0,
+            }),
+            "tree survival planted count must be positive",
+        ),
+        (
+            "tree_survival_rate_pct",
+            MetricInputPayload::TreeSurvivalRate(TreeSurvivalRatePctInput {
+                trees_surviving_count: 2,
+                trees_planted_count: 1,
+            }),
+            "surviving trees cannot exceed planted trees",
+        ),
+        (
+            "community_governance_participation_pct",
+            MetricInputPayload::CommunityGovernanceParticipation(
+                CommunityGovernanceParticipationPctInput {
+                    represented_groups: 1,
+                    target_groups: 0,
+                },
+            ),
+            "community governance target groups must be positive",
+        ),
+        (
+            "community_governance_participation_pct",
+            MetricInputPayload::CommunityGovernanceParticipation(
+                CommunityGovernanceParticipationPctInput {
+                    represented_groups: 2,
+                    target_groups: 1,
+                },
+            ),
+            "represented groups cannot exceed target groups",
+        ),
+        (
+            "adaptive_stewardship_action_completion_pct",
+            MetricInputPayload::AdaptiveStewardshipActionCompletion(
+                AdaptiveStewardshipActionCompletionPctInput {
+                    completed_corrective_actions: 1,
+                    corrective_actions: 0,
+                },
+            ),
+            "adaptive stewardship corrective actions must be positive",
+        ),
+        (
+            "adaptive_stewardship_action_completion_pct",
+            MetricInputPayload::AdaptiveStewardshipActionCompletion(
+                AdaptiveStewardshipActionCompletionPctInput {
+                    completed_corrective_actions: 2,
+                    corrective_actions: 1,
+                },
+            ),
+            "completed corrective actions cannot exceed corrective actions",
+        ),
+    ];
+    for (metric_key, payload, message) in invalid {
+        assert_eq!(
+            compute(metric_key, 1, make(payload), 0),
+            Err(MetricError::InvalidInput(message.to_owned()))
+        );
+    }
+    assert!(compute(
+        "hectares_restored",
+        1,
+        make(MetricInputPayload::HectaresRestored(
+            HectaresRestoredInput {
+                hectares_restored_scaled: 1,
+            }
+        )),
+        0,
+    )
+    .is_ok());
+    assert!(matches!(
+        compute(
+            "hectares_restored",
+            1,
+            make(MetricInputPayload::ReplicationReadinessScore(
+                ReplicationReadinessScoreInput {
+                    normalized_score_tenths: 1,
                 },
             )),
             0,
