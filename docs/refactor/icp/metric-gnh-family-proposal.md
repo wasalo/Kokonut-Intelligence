@@ -1,12 +1,12 @@
 # GNH alignment and inclusion metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for a possible next focused OD-03
-family after the implemented flow, bio-factory, financial-resilience,
-model-validation, open-source capitalist scaling, economic and social
-enhancement and batch-one families.
+**Status:** owner-selected documentation-only scope record (20 Dec 2026);
+**seven GNH alignment/inclusion keys are selected with metadata confirmed,
+`fossil_energy_displacement_estimate` is deferred pending `tCO2e` unit/factor
+metadata, no formula is implemented yet, and the Metrics domain remains
+evidence-collection / owner decision pending.** This document records source
+facts, owner questions, confirmed decisions and non-claims for the GNH
+alignment/inclusion family.
 
 Source references: `schemas/seeds/039_gnh_alignment_and_inclusion.sql`,
 `schemas/seeds/039_pilot_gnh_alignment.sql`,
@@ -280,10 +280,59 @@ Seed-record facts across the eight definitions:
    values only. No schema, bindings, storage layout, report or legacy deletion
    is proposed here.
 
+## Owner decisions recorded 20 Dec 2026
+
+- **Family scope:** owner selected seven keys (`gnh_alignment_score`,
+  `cultural_preservation_activity_count`,
+  `local_language_access_coverage_pct`, `renewable_energy_share_pct`,
+  `vulnerable_group_access_coverage_pct`, `foundational_wellbeing_score`,
+  `peace_and_safety_signal`) for implementation in a separate focused PR;
+  `fossil_energy_displacement_estimate` is deferred pending `tCO2e` unit and
+  kWh/factor conversion/basis metadata.
+- **Score keys:** `gnh_alignment_score`, `foundational_wellbeing_score` and
+  `peace_and_safety_signal` reuse existing `MetricUnit::Score0To10`
+  (`score_0_10`), v1 active scale 1, as u64 `normalized_score_tenths`
+  stored-score pass-throughs in exact 0.1 units; reject greater than 100
+  (above 10.0) or output overflow. No recomputation, averaging, rubric weights,
+  caps, defaults or raw-input normalization is added in the closed metric
+  kernel.
+- **`cultural_preservation_activity_count`:** existing `count` unit, scale 0
+  pass-through of u64 `published_cultural_preservation_plan_count`; reject
+  output overflow.
+- **Percentage keys:** `local_language_access_coverage_pct`,
+  `renewable_energy_share_pct` and `vulnerable_group_access_coverage_pct` use
+  existing `percent` unit, scale 2 half-even:
+  - `local_language_access_coverage_pct`: u64
+    `local_language_accessible_workflows` / `target_workflows` * 100; reject
+    zero target, numerator greater than denominator and overflow; result
+    0..100.
+  - `renewable_energy_share_pct`: u64 `renewable_kwh` / `total_energy_kwh`
+    * 100; reject zero total, numerator greater than denominator and overflow;
+    result 0..100.
+  - `vulnerable_group_access_coverage_pct`: u64 `addressed_access_barriers`
+    / `identified_access_barriers` * 100; reject zero identified, numerator
+    greater than denominator and overflow; result 0..100.
+- **Overlapping keys:** the seven keys remain distinct canonical seeded keys
+  under the full-coverage decision; no alias, dedup or shared-formula mapping
+  to earlier holistic-wellbeing keys is defined; source assembly owns
+  distinctness and source selection.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates/scores; no new ICP core source records, schema changes, public
+  service methods, new units, import or reports; existing metric
+  replay/conflict, independent human verification, self-verification denial,
+  consent/public-summary publication, paging, cross-tenant isolation and
+  retention gates apply unchanged. Privacy-safe grouping, consent, published/
+  reviewed source eligibility, implementation status, source-lineage,
+  evidence maturity and period/frequency rules remain source-assembly
+  responsibilities; raw private feedback/household details, protected-class
+  data, private cultural knowledge and unreviewed allegations remain excluded
+  from public claims. No legacy deletion and the Metrics domain is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, normalization rule, unit mapping, conversion, scale, rounding,
-  confidence/verification threshold, consent, period or threshold is inferred.
+  confidence/verification threshold, consent, period or threshold is inferred
+  beyond the recorded owner decisions.

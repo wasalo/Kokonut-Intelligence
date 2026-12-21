@@ -62,11 +62,16 @@ six remaining `score_0_10` keys (`benefit_distribution_transparency`,
 `capital_provider_utility_score`) in
 [batch-six score proposal](metric-score-batch-six-family-proposal.md) (reuse
 `score_0_10` unit, scale 1; stored-score pass-through; no recomputation,
-averaging, weights or normalization); all six formulas are implemented.
+averaging, weights or normalization); all six formulas are implemented. Next
+batch-seven GNH alignment/inclusion family selection and metadata were
+confirmed on 20 December 2026 for seven keys in
+[GNH family proposal](metric-gnh-family-proposal.md) (three `score_0_10`
+stored-score pass-throughs, one count pass-through, three percent scale 2
+half-even ratio keys); `fossil_energy_displacement_estimate` deferred pending
+`tCO2e` unit/factor metadata; implementation is pending a separate focused PR.
 Documentation-only candidate
 next-family proposals (not selected) are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-[GNH family proposal](metric-gnh-family-proposal.md),
 [regenerative outcomes family proposal](metric-regenerative-outcomes-family-proposal.md),
 [ecological modeling family proposal](metric-ecological-modeling-family-proposal.md),
 [ecological modeling v2 family proposal](metric-ecological-modeling-v2-family-proposal.md),
@@ -168,7 +173,10 @@ or acceptance.
   - `worker_safety_signal` — v1, score_0_10, scale 1
   - `scaling_readiness_score` — v1, score_0_10, scale 1
   - `capital_provider_utility_score` — v1, score_0_10, scale 1
-- **69** seeded keys remain `not_ported` in the manifest.
+- **69** seeded keys remain `not_ported` in the manifest (seven batch-seven
+  GNH keys selected with metadata confirmed pending implementation;
+  `fossil_energy_displacement_estimate` deferred pending `tCO2e` unit/factor
+  metadata; 62 remain needing metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
