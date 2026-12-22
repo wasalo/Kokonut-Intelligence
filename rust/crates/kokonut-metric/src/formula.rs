@@ -821,6 +821,42 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 4,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "pest_outbreak_probability",
+        version: 1,
+        formula: FormulaId::PestOutbreakProbability,
+        display_name: "Pest Outbreak Probability",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "biocontrol_effectiveness_pct",
+        version: 1,
+        formula: FormulaId::BiocontrolEffectivenessPct,
+        display_name: "Biocontrol Effectiveness %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "labor_efficiency_kg_per_hour",
+        version: 1,
+        formula: FormulaId::LaborEfficiencyKgPerHour,
+        display_name: "Labor Efficiency (kg/hour)",
+        unit: MetricUnit::KilogramsPerHour,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "resource_intensity_index",
+        version: 1,
+        formula: FormulaId::ResourceIntensityIndex,
+        display_name: "Resource Intensity Index",
+        unit: MetricUnit::Index,
+        scale: 4,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1122,6 +1158,31 @@ pub fn compute(
         MetricInputPayload::PopulationStability(input) => Some(compute_population_stability_index(
             input.population_stddev_scaled,
             input.population_mean_scaled,
+        )?),
+        MetricInputPayload::PestOutbreakProbability(input) => {
+            Some(compute_average_percent_hundredths(
+                input.total_outbreak_probability_pct_hundredths,
+                input.observation_count,
+                "pest outbreak probability observation count must be positive",
+                "pest outbreak probability percentage must be between 0 and 100",
+            )?)
+        }
+        MetricInputPayload::BiocontrolEffectiveness(input) => {
+            Some(compute_average_percent_hundredths(
+                input.total_pest_reduction_pct_hundredths,
+                input.release_count,
+                "biocontrol effectiveness release count must be positive",
+                "biocontrol effectiveness percentage must be between 0 and 100",
+            )?)
+        }
+        MetricInputPayload::LaborEfficiency(input) => Some(compute_labor_efficiency_kg_per_hour(
+            input.total_harvest_kg_hundredths,
+            input.total_labor_hours_hundredths,
+        )?),
+        MetricInputPayload::ResourceIntensity(input) => Some(compute_resource_intensity_index(
+            input.total_energy_kwh_scaled,
+            input.total_water_liters_scaled,
+            input.total_harvest_kg_scaled,
         )?),
     };
 
@@ -1710,6 +1771,62 @@ fn compute_score_0_to_10(value: u64, label: &str) -> Result<i64, MetricError> {
     i64::try_from(value).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_average_percent_hundredths(
+    total_hundredths: u64,
+    count: u64,
+    zero_message: &'static str,
+    range_message: &'static str,
+) -> Result<i64, MetricError> {
+    if count == 0 {
+        return Err(MetricError::InvalidInput(zero_message.to_owned()));
+    }
+    let scaled = div_round_half_even(u128::from(total_hundredths), u128::from(count))?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value > 10_000 {
+        return Err(MetricError::InvalidInput(range_message.to_owned()));
+    }
+    Ok(value)
+}
+
+fn compute_labor_efficiency_kg_per_hour(
+    total_harvest_kg_hundredths: u64,
+    total_labor_hours_hundredths: u64,
+) -> Result<i64, MetricError> {
+    if total_labor_hours_hundredths == 0 {
+        return Err(MetricError::InvalidInput(
+            "labor efficiency labor hours must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_harvest_kg_hundredths)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_labor_hours_hundredths),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_resource_intensity_index(
+    total_energy_kwh_scaled: u64,
+    total_water_liters_scaled: u64,
+    total_harvest_kg_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_harvest_kg_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "resource intensity harvest quantity must be positive".to_owned(),
+        ));
+    }
+    let energy_term = u128::from(total_energy_kwh_scaled)
+        .checked_mul(1_000)
+        .ok_or(MetricError::Overflow)?;
+    let combined = energy_term
+        .checked_add(u128::from(total_water_liters_scaled))
+        .ok_or(MetricError::Overflow)?;
+    let numerator = combined.checked_mul(10).ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(numerator, u128::from(total_harvest_kg_scaled))?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 fn compute_trophic_balance_index(
     mutualism_count: u64,
     competition_count: u64,
@@ -1818,7 +1935,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 88);
+        assert_eq!(FORMULA_SPECS.len(), 92);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -1907,6 +2024,10 @@ mod tests {
         assert!(formula_spec("trophic_balance_index", 1).is_some());
         assert!(formula_spec("energy_flow_efficiency_pct", 1).is_some());
         assert!(formula_spec("population_stability_index", 1).is_some());
+        assert!(formula_spec("pest_outbreak_probability", 1).is_some());
+        assert!(formula_spec("biocontrol_effectiveness_pct", 1).is_some());
+        assert!(formula_spec("labor_efficiency_kg_per_hour", 1).is_some());
+        assert!(formula_spec("resource_intensity_index", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -5272,6 +5393,232 @@ fn ecological_modeling_batch_nine_metrics_match_confirmed_metadata() {
             make(MetricInputPayload::EcologicalInteractionCount(
                 EcologicalInteractionCountInput {
                     published_ecological_interaction_count: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn ecological_modeling_v2_batch_ten_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        BiocontrolEffectivenessPctInput, LaborEfficiencyKgPerHourInput,
+        PestOutbreakProbabilityInput, ResourceIntensityIndexInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let pest_spec = formula_spec("pest_outbreak_probability", 1).unwrap();
+    assert_eq!(pest_spec.formula, FormulaId::PestOutbreakProbability);
+    assert_eq!(pest_spec.unit, MetricUnit::Percent);
+    assert_eq!(pest_spec.scale, 2);
+    let pest_run = compute(
+        "pest_outbreak_probability",
+        1,
+        make(MetricInputPayload::PestOutbreakProbability(
+            PestOutbreakProbabilityInput {
+                total_outbreak_probability_pct_hundredths: 11_500,
+                observation_count: 3,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(pest_run.value.value, Some(3833));
+    assert_eq!(pest_run.value.unit, MetricUnit::Percent);
+    assert_eq!(
+        compute(
+            "pest_outbreak_probability",
+            1,
+            make(MetricInputPayload::PestOutbreakProbability(
+                PestOutbreakProbabilityInput {
+                    total_outbreak_probability_pct_hundredths: 10,
+                    observation_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "pest outbreak probability observation count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "pest_outbreak_probability",
+            1,
+            make(MetricInputPayload::PestOutbreakProbability(
+                PestOutbreakProbabilityInput {
+                    total_outbreak_probability_pct_hundredths: 30_002,
+                    observation_count: 3,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "pest outbreak probability percentage must be between 0 and 100".to_owned()
+        ))
+    );
+    let bio_spec = formula_spec("biocontrol_effectiveness_pct", 1).unwrap();
+    assert_eq!(bio_spec.formula, FormulaId::BiocontrolEffectivenessPct);
+    assert_eq!(bio_spec.unit, MetricUnit::Percent);
+    assert_eq!(bio_spec.scale, 2);
+    let bio_run = compute(
+        "biocontrol_effectiveness_pct",
+        1,
+        make(MetricInputPayload::BiocontrolEffectiveness(
+            BiocontrolEffectivenessPctInput {
+                total_pest_reduction_pct_hundredths: 11_000,
+                release_count: 2,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(bio_run.value.value, Some(5500));
+    assert_eq!(
+        compute(
+            "biocontrol_effectiveness_pct",
+            1,
+            make(MetricInputPayload::BiocontrolEffectiveness(
+                BiocontrolEffectivenessPctInput {
+                    total_pest_reduction_pct_hundredths: 10,
+                    release_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "biocontrol effectiveness release count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "biocontrol_effectiveness_pct",
+            1,
+            make(MetricInputPayload::BiocontrolEffectiveness(
+                BiocontrolEffectivenessPctInput {
+                    total_pest_reduction_pct_hundredths: 20_002,
+                    release_count: 2,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "biocontrol effectiveness percentage must be between 0 and 100".to_owned()
+        ))
+    );
+    let labor_spec = formula_spec("labor_efficiency_kg_per_hour", 1).unwrap();
+    assert_eq!(labor_spec.formula, FormulaId::LaborEfficiencyKgPerHour);
+    assert_eq!(labor_spec.unit, MetricUnit::KilogramsPerHour);
+    assert_eq!(labor_spec.unit.as_str(), "kg_per_hour");
+    assert_eq!(labor_spec.scale, 4);
+    let labor_run = compute(
+        "labor_efficiency_kg_per_hour",
+        1,
+        make(MetricInputPayload::LaborEfficiency(
+            LaborEfficiencyKgPerHourInput {
+                total_harvest_kg_hundredths: 123_400,
+                total_labor_hours_hundredths: 10_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(labor_run.value.value, Some(123_400));
+    assert_eq!(labor_run.value.unit, MetricUnit::KilogramsPerHour);
+    assert_eq!(labor_run.value.scale, 4);
+    assert_eq!(
+        compute(
+            "labor_efficiency_kg_per_hour",
+            1,
+            make(MetricInputPayload::LaborEfficiency(
+                LaborEfficiencyKgPerHourInput {
+                    total_harvest_kg_hundredths: 100,
+                    total_labor_hours_hundredths: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "labor efficiency labor hours must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "labor_efficiency_kg_per_hour",
+            1,
+            make(MetricInputPayload::LaborEfficiency(
+                LaborEfficiencyKgPerHourInput {
+                    total_harvest_kg_hundredths: u64::MAX,
+                    total_labor_hours_hundredths: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let resource_spec = formula_spec("resource_intensity_index", 1).unwrap();
+    assert_eq!(resource_spec.formula, FormulaId::ResourceIntensityIndex);
+    assert_eq!(resource_spec.unit, MetricUnit::Index);
+    assert_eq!(resource_spec.scale, 4);
+    let resource_run = compute(
+        "resource_intensity_index",
+        1,
+        make(MetricInputPayload::ResourceIntensity(
+            ResourceIntensityIndexInput {
+                total_energy_kwh_scaled: 450_000,
+                total_water_liters_scaled: 150_000_000,
+                total_harvest_kg_scaled: 10_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(resource_run.value.value, Some(600));
+    assert_eq!(resource_run.value.unit, MetricUnit::Index);
+    assert_eq!(
+        compute(
+            "resource_intensity_index",
+            1,
+            make(MetricInputPayload::ResourceIntensity(
+                ResourceIntensityIndexInput {
+                    total_energy_kwh_scaled: 1,
+                    total_water_liters_scaled: 1,
+                    total_harvest_kg_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "resource intensity harvest quantity must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "resource_intensity_index",
+            1,
+            make(MetricInputPayload::ResourceIntensity(
+                ResourceIntensityIndexInput {
+                    total_energy_kwh_scaled: u64::MAX,
+                    total_water_liters_scaled: 1,
+                    total_harvest_kg_scaled: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert!(matches!(
+        compute(
+            "resource_intensity_index",
+            1,
+            make(MetricInputPayload::PestOutbreakProbability(
+                PestOutbreakProbabilityInput {
+                    total_outbreak_probability_pct_hundredths: 1,
+                    observation_count: 1,
                 },
             )),
             0,

@@ -492,6 +492,10 @@ export type BioRecipientType = { 'Research' : null } |
   { 'Cooperative' : null } |
   { 'Other' : null } |
   { 'CommunitySeedbank' : null };
+export interface BiocontrolEffectivenessPctInput {
+  'total_pest_reduction_pct_hundredths' : bigint,
+  'release_count' : bigint,
+}
 export interface Budget {
   'actual' : UsdCents,
   'approved_by' : string,
@@ -857,6 +861,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'BenefitDistributionTransparency' : null } |
   { 'OperatorTimeReclaimedHours' : null } |
   { 'MutualAidSupportCount' : null } |
+  { 'BiocontrolEffectivenessPct' : null } |
   { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
   { 'CapitalProviderUtilityScore' : null } |
@@ -866,6 +871,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'FarmLaunchCostUsd' : null } |
   { 'GovernanceRepresentationCoveragePct' : null } |
   { 'ParticipatorySignalExperimentCount' : null } |
+  { 'PestOutbreakProbability' : null } |
   { 'ProjectedRoiPct' : null } |
   { 'BuyerRetentionRate' : null } |
   { 'LandStewardshipCommitmentCount' : null } |
@@ -893,6 +899,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'CulturalCapitalActivityCount' : null } |
   { 'SustainabilityRunwayMonths' : null } |
   { 'ScalingReadinessScore' : null } |
+  { 'LaborEfficiencyKgPerHour' : null } |
   { 'VulnerableGroupAccessCoveragePct' : null } |
   { 'ReworkRatePct' : null } |
   { 'BioRecipeReuseCount' : null } |
@@ -903,6 +910,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'AntiCapturePolicyCount' : null } |
   { 'CostPerPlannedFarmUsd' : null } |
   { 'OpenSourceArtifactReuseCount' : null } |
+  { 'ResourceIntensityIndex' : null } |
   { 'RevenuePerAcreUsd' : null } |
   { 'CostPerBeneficiaryUsd' : null } |
   { 'EnergyFlowEfficiencyPct' : null } |
@@ -1262,6 +1270,10 @@ export interface InventoryItemPage {
   'scanned' : number,
   'entries' : Array<InventoryItem>,
 }
+export interface LaborEfficiencyKgPerHourInput {
+  'total_labor_hours_hundredths' : bigint,
+  'total_harvest_kg_hundredths' : bigint,
+}
 export interface LandStewardshipCommitmentCountInput {
   'published_land_stewardship_commitment_count' : bigint,
 }
@@ -1537,9 +1549,11 @@ export type MetricInputPayload = {
   } |
   { 'ReinvestmentRate' : ReinvestmentRatePctInput } |
   { 'BioLacInputShare' : BioLacInputShareInput } |
+  { 'PestOutbreakProbability' : PestOutbreakProbabilityInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
   { 'LandStewardshipCommitmentCount' : LandStewardshipCommitmentCountInput } |
   { 'EmergencyResponseTime' : EmergencyResponseTimeDaysInput } |
+  { 'ResourceIntensity' : ResourceIntensityIndexInput } |
   { 'RegenerativeCostSavings' : RegenerativeCostSavingsPctInput } |
   { 'EbfSoilHealth' : EbfSoilHealthScoreInput } |
   { 'CostPerBeneficiary' : CostPerBeneficiaryUsdInput } |
@@ -1553,6 +1567,7 @@ export type MetricInputPayload = {
   { 'LossRate' : LossRateInput } |
   { 'BioBatchYield' : BioBatchYieldInput } |
   { 'CommonsRedistribution' : CommonsRedistributionPctInput } |
+  { 'BiocontrolEffectiveness' : BiocontrolEffectivenessPctInput } |
   { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
   { 'FarmLaunchCost' : FarmLaunchCostUsdInput } |
   { 'OperatorCapabilityScore' : OperatorCapabilityScoreInput } |
@@ -1574,6 +1589,7 @@ export type MetricInputPayload = {
   { 'EcologicalInteractionCount' : EcologicalInteractionCountInput } |
   { 'EbfEquityCommunity' : EbfEquityCommunityScoreInput } |
   { 'BuyerRetention' : BuyerRetentionRateInput } |
+  { 'LaborEfficiency' : LaborEfficiencyKgPerHourInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'AntiCapturePolicyCount' : AntiCapturePolicyCountInput } |
   { 'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput } |
@@ -1613,6 +1629,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'UsdPerFarm' : null } |
   { 'Days' : null } |
   { 'UsdPerHectare' : null } |
+  { 'KilogramsPerHour' : null } |
   { 'Percent' : null } |
   { 'Index' : null } |
   { 'Ratio' : null } |
@@ -1787,6 +1804,10 @@ export interface ParticipatorySignalExperimentCountInput {
 }
 export interface PeaceAndSafetySignalInput {
   'normalized_score_tenths' : bigint,
+}
+export interface PestOutbreakProbabilityInput {
+  'total_outbreak_probability_pct_hundredths' : bigint,
+  'observation_count' : bigint,
 }
 export interface PopulationStabilityIndexInput {
   'population_stddev_scaled' : bigint,
@@ -2001,6 +2022,11 @@ export interface ReserveInput {
 export type ReserveStatus = { 'Approved' : null } |
   { 'Rejected' : null } |
   { 'Proposed' : null };
+export interface ResourceIntensityIndexInput {
+  'total_harvest_kg_scaled' : bigint,
+  'total_water_liters_scaled' : bigint,
+  'total_energy_kwh_scaled' : bigint,
+}
 export type ResultAgentActionPage = { 'Ok' : AgentActionPage } |
   { 'Err' : CoreError };
 export type ResultAgentDelegation = { 'Ok' : AgentDelegation } |

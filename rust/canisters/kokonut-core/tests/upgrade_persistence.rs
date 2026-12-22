@@ -19981,3 +19981,306 @@ fn metric_batch_nine_matches_confirmed_metadata_and_public_gates() {
         5
     );
 }
+
+#[test]
+fn metric_batch_ten_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-ten-owner",
+        "Kokonut Adelphi",
+        "metric-batch-ten",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-ten-reviewer",
+        &format!("metric-batch-ten-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-ten-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "ecological_modeling_v2".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "pest_outbreak_probability",
+            "Pest Outbreak Probability",
+            FormulaId::PestOutbreakProbability,
+            MetricInputPayload::PestOutbreakProbability(
+                kokonut_core::PestOutbreakProbabilityInput {
+                    total_outbreak_probability_pct_hundredths: 11_500,
+                    observation_count: 3,
+                },
+            ),
+            3833,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "biocontrol_effectiveness_pct",
+            "Biocontrol Effectiveness %",
+            FormulaId::BiocontrolEffectivenessPct,
+            MetricInputPayload::BiocontrolEffectiveness(
+                kokonut_core::BiocontrolEffectivenessPctInput {
+                    total_pest_reduction_pct_hundredths: 11_000,
+                    release_count: 2,
+                },
+            ),
+            5500,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "labor_efficiency_kg_per_hour",
+            "Labor Efficiency (kg/hour)",
+            FormulaId::LaborEfficiencyKgPerHour,
+            MetricInputPayload::LaborEfficiency(kokonut_core::LaborEfficiencyKgPerHourInput {
+                total_harvest_kg_hundredths: 123_400,
+                total_labor_hours_hundredths: 10_000,
+            }),
+            123_400,
+            MetricUnit::KilogramsPerHour,
+            4,
+        ),
+        (
+            "resource_intensity_index",
+            "Resource Intensity Index",
+            FormulaId::ResourceIntensityIndex,
+            MetricInputPayload::ResourceIntensity(kokonut_core::ResourceIntensityIndexInput {
+                total_energy_kwh_scaled: 450_000,
+                total_water_liters_scaled: 150_000_000,
+                total_harvest_kg_scaled: 10_000_000,
+            }),
+            600,
+            MetricUnit::Index,
+            4,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-ten-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let resource_value = computed[3].clone();
+    let resource_request = request(
+        "resource_intensity_index",
+        MetricInputPayload::ResourceIntensity(kokonut_core::ResourceIntensityIndexInput {
+            total_energy_kwh_scaled: 450_000,
+            total_water_liters_scaled: 150_000_000,
+            total_harvest_kg_scaled: 10_000_000,
+        }),
+        "resource_intensity_index-1",
+    );
+    let resource_key = format!("batch-ten-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        resource_request.clone(),
+        &resource_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(600));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            resource_request.clone(),
+            &resource_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = resource_request;
+    changed.input.source_records[0].id = "eco-v2-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &resource_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &resource_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &resource_value.id,
+            "self",
+            &format!("batch-ten-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &resource_value.id,
+        "independently checked against ecological modeling v2 evidence",
+        &format!("batch-ten-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(600));
+    assert_eq!(public_value.unit, MetricUnit::Index);
+    assert_eq!(public_value.scale, 4);
+
+    let invalid_cases = vec![
+        (
+            "pest_outbreak_probability",
+            MetricInputPayload::PestOutbreakProbability(
+                kokonut_core::PestOutbreakProbabilityInput {
+                    total_outbreak_probability_pct_hundredths: 10,
+                    observation_count: 0,
+                },
+            ),
+            "pest-zero-count",
+            "pest outbreak probability observation count must be positive",
+        ),
+        (
+            "pest_outbreak_probability",
+            MetricInputPayload::PestOutbreakProbability(
+                kokonut_core::PestOutbreakProbabilityInput {
+                    total_outbreak_probability_pct_hundredths: 30_002,
+                    observation_count: 3,
+                },
+            ),
+            "pest-over-100",
+            "pest outbreak probability percentage must be between 0 and 100",
+        ),
+        (
+            "biocontrol_effectiveness_pct",
+            MetricInputPayload::BiocontrolEffectiveness(
+                kokonut_core::BiocontrolEffectivenessPctInput {
+                    total_pest_reduction_pct_hundredths: 10,
+                    release_count: 0,
+                },
+            ),
+            "biocontrol-zero-count",
+            "biocontrol effectiveness release count must be positive",
+        ),
+        (
+            "biocontrol_effectiveness_pct",
+            MetricInputPayload::BiocontrolEffectiveness(
+                kokonut_core::BiocontrolEffectivenessPctInput {
+                    total_pest_reduction_pct_hundredths: 20_002,
+                    release_count: 2,
+                },
+            ),
+            "biocontrol-over-100",
+            "biocontrol effectiveness percentage must be between 0 and 100",
+        ),
+        (
+            "labor_efficiency_kg_per_hour",
+            MetricInputPayload::LaborEfficiency(kokonut_core::LaborEfficiencyKgPerHourInput {
+                total_harvest_kg_hundredths: 100,
+                total_labor_hours_hundredths: 0,
+            }),
+            "labor-zero-hours",
+            "labor efficiency labor hours must be positive",
+        ),
+        (
+            "labor_efficiency_kg_per_hour",
+            MetricInputPayload::LaborEfficiency(kokonut_core::LaborEfficiencyKgPerHourInput {
+                total_harvest_kg_hundredths: u64::MAX,
+                total_labor_hours_hundredths: 1,
+            }),
+            "labor-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "resource_intensity_index",
+            MetricInputPayload::ResourceIntensity(kokonut_core::ResourceIntensityIndexInput {
+                total_energy_kwh_scaled: 1,
+                total_water_liters_scaled: 1,
+                total_harvest_kg_scaled: 0,
+            }),
+            "resource-zero-harvest",
+            "resource intensity harvest quantity must be positive",
+        ),
+        (
+            "resource_intensity_index",
+            MetricInputPayload::ResourceIntensity(kokonut_core::ResourceIntensityIndexInput {
+                total_energy_kwh_scaled: u64::MAX,
+                total_water_liters_scaled: 1,
+                total_harvest_kg_scaled: 1,
+            }),
+            "resource-overflow",
+            "metric arithmetic overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("eco-v2-{suffix}")),
+                &format!("batch-ten-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        5
+    );
+}

@@ -84,9 +84,9 @@ implemented. Next batch-ten ecological modeling v2 family selection and
 metadata were confirmed on 21 December 2026 for four keys in
 [ecological modeling v2 family proposal](metric-ecological-modeling-v2-family-proposal.md)
 (two percent scale 2 half-even averages, new `kg_per_hour` scale 4 half-even,
-existing `index` scale 4 half-even); implementation is pending a separate
-focused PR. Documentation-only candidate next-family proposals (not selected)
-are prepared in
+existing `index` scale 4 half-even); all four formulas are implemented.
+Documentation-only candidate next-family proposals (not selected) are prepared
+in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [remaining gaps family proposal](metric-remaining-gaps-family-proposal.md),
 [gap closures family proposal](metric-gap-closures-family-proposal.md) and
@@ -113,7 +113,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **88** ICP-implemented formulas:
+- **92** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -202,11 +202,14 @@ or acceptance.
   - `trophic_balance_index` — v1, ratio, scale 4
   - `energy_flow_efficiency_pct` — v1, percent, scale 2
   - `population_stability_index` — v1, index, scale 4
-- **53** seeded keys remain `not_ported` in the manifest (four batch-ten
-  ecological modeling v2 keys selected with metadata confirmed pending
-  implementation; includes deferred `fossil_energy_displacement_estimate`,
-  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
-  boolean/risk keys; 49 remain needing metadata confirmation or disposition).
+  - `pest_outbreak_probability` — v1, percent, scale 2
+  - `biocontrol_effectiveness_pct` — v1, percent, scale 2
+  - `labor_efficiency_kg_per_hour` — v1, kg_per_hour, scale 4
+  - `resource_intensity_index` — v1, index, scale 4
+- **49** seeded keys remain `not_ported` in the manifest (includes deferred
+  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

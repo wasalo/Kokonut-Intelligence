@@ -3957,6 +3957,154 @@ def build_fixtures() -> dict[str, Any]:
                 "ecological_modeling",
                 [],
             ),
+            metric_case(
+                "pest_outbreak_basic",
+                "pest_outbreak_probability",
+                "PestOutbreakProbability",
+                {
+                 "total_outbreak_probability_pct_hundredths": 11500,
+                 "observation_count": 3
+                },
+                {
+                 "total_outbreak_probability_pct_hundredths": 11500,
+                 "observation_count": 3
+                },
+                2,
+                "percent",
+                3833,
+                "ecological_modeling_v2",
+                ["eco-v2-1"],
+            ),
+            metric_case(
+                "pest_outbreak_zero",
+                "pest_outbreak_probability",
+                "PestOutbreakProbability",
+                {
+                 "total_outbreak_probability_pct_hundredths": 0,
+                 "observation_count": 1
+                },
+                {
+                 "total_outbreak_probability_pct_hundredths": 0,
+                 "observation_count": 1
+                },
+                2,
+                "percent",
+                0,
+                "ecological_modeling_v2",
+                [],
+            ),
+            metric_case(
+                "biocontrol_effectiveness_basic",
+                "biocontrol_effectiveness_pct",
+                "BiocontrolEffectiveness",
+                {
+                 "total_pest_reduction_pct_hundredths": 11000,
+                 "release_count": 2
+                },
+                {
+                 "total_pest_reduction_pct_hundredths": 11000,
+                 "release_count": 2
+                },
+                2,
+                "percent",
+                5500,
+                "ecological_modeling_v2",
+                ["eco-v2-1"],
+            ),
+            metric_case(
+                "biocontrol_effectiveness_zero",
+                "biocontrol_effectiveness_pct",
+                "BiocontrolEffectiveness",
+                {
+                 "total_pest_reduction_pct_hundredths": 0,
+                 "release_count": 1
+                },
+                {
+                 "total_pest_reduction_pct_hundredths": 0,
+                 "release_count": 1
+                },
+                2,
+                "percent",
+                0,
+                "ecological_modeling_v2",
+                [],
+            ),
+            metric_case(
+                "labor_efficiency_basic",
+                "labor_efficiency_kg_per_hour",
+                "LaborEfficiency",
+                {
+                 "total_harvest_kg_hundredths": 123400,
+                 "total_labor_hours_hundredths": 10000
+                },
+                {
+                 "total_harvest_kg_hundredths": 123400,
+                 "total_labor_hours_hundredths": 10000
+                },
+                4,
+                "kg_per_hour",
+                123400,
+                "ecological_modeling_v2",
+                ["eco-v2-1"],
+            ),
+            metric_case(
+                "labor_efficiency_zero",
+                "labor_efficiency_kg_per_hour",
+                "LaborEfficiency",
+                {
+                 "total_harvest_kg_hundredths": 0,
+                 "total_labor_hours_hundredths": 10000
+                },
+                {
+                 "total_harvest_kg_hundredths": 0,
+                 "total_labor_hours_hundredths": 10000
+                },
+                4,
+                "kg_per_hour",
+                0,
+                "ecological_modeling_v2",
+                [],
+            ),
+            metric_case(
+                "resource_intensity_basic",
+                "resource_intensity_index",
+                "ResourceIntensity",
+                {
+                 "total_energy_kwh_scaled": 450000,
+                 "total_water_liters_scaled": 150000000,
+                 "total_harvest_kg_scaled": 10000000
+                },
+                {
+                 "total_energy_kwh_scaled": 450000,
+                 "total_water_liters_scaled": 150000000,
+                 "total_harvest_kg_scaled": 10000000
+                },
+                4,
+                "index",
+                600,
+                "ecological_modeling_v2",
+                ["eco-v2-1"],
+            ),
+            metric_case(
+                "resource_intensity_zero",
+                "resource_intensity_index",
+                "ResourceIntensity",
+                {
+                 "total_energy_kwh_scaled": 0,
+                 "total_water_liters_scaled": 0,
+                 "total_harvest_kg_scaled": 10000
+                },
+                {
+                 "total_energy_kwh_scaled": 0,
+                 "total_water_liters_scaled": 0,
+                 "total_harvest_kg_scaled": 10000
+                },
+                4,
+                "index",
+                0,
+                "ecological_modeling_v2",
+                [],
+            ),
         ],
     }
 
