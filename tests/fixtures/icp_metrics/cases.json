@@ -9582,6 +9582,586 @@
       "input_digest": "14422f42431752591aeb07cb6272e318235e804234787a48145e8703e0dc1839",
       "expected_scaled": 500000,
       "legacy_scaled": 500000
+    },
+    {
+      "name": "water_use_efficiency_basic",
+      "metric_key": "water_use_efficiency_kg_m3",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "WaterUseEfficiency": {
+            "total_harvest_kg_scaled": 4000000,
+            "total_water_m3_scaled": 2000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "water_use_efficiency_kg_m3",
+        "formula_version": 1,
+        "metric_key": "water_use_efficiency_kg_m3",
+        "scale": 4,
+        "unit": "kg/m³",
+        "input": {
+          "total_harvest_kg_scaled": "4000000",
+          "total_water_m3_scaled": "2000000"
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "input_digest": "00941745d98796679bedb2856dac1717750a5b097632d0614b2898a89b394546",
+      "expected_scaled": 20000,
+      "legacy_scaled": 20000
+    },
+    {
+      "name": "water_use_efficiency_zero",
+      "metric_key": "water_use_efficiency_kg_m3",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "WaterUseEfficiency": {
+            "total_harvest_kg_scaled": 0,
+            "total_water_m3_scaled": 2000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "water_use_efficiency_kg_m3",
+        "formula_version": 1,
+        "metric_key": "water_use_efficiency_kg_m3",
+        "scale": 4,
+        "unit": "kg/m³",
+        "input": {
+          "total_harvest_kg_scaled": "0",
+          "total_water_m3_scaled": "2000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "cab0c24bf8dd45bb0f47b63221b242c857b829032f7a75c02eb88371cf39ac50",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "energy_use_efficiency_basic",
+      "metric_key": "energy_use_efficiency_kg_kwh",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "EnergyUseEfficiency": {
+            "total_harvest_kg_scaled": 4000000,
+            "total_energy_kwh_scaled": 2000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "energy_use_efficiency_kg_kwh",
+        "formula_version": 1,
+        "metric_key": "energy_use_efficiency_kg_kwh",
+        "scale": 4,
+        "unit": "kg/kWh",
+        "input": {
+          "total_harvest_kg_scaled": "4000000",
+          "total_energy_kwh_scaled": "2000000"
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "input_digest": "992b2619bb9a372137d544efc7792d32071b5bc8453b25725bc966ae32667cfe",
+      "expected_scaled": 20000,
+      "legacy_scaled": 20000
+    },
+    {
+      "name": "energy_use_efficiency_zero",
+      "metric_key": "energy_use_efficiency_kg_kwh",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "EnergyUseEfficiency": {
+            "total_harvest_kg_scaled": 0,
+            "total_energy_kwh_scaled": 2000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "energy_use_efficiency_kg_kwh",
+        "formula_version": 1,
+        "metric_key": "energy_use_efficiency_kg_kwh",
+        "scale": 4,
+        "unit": "kg/kWh",
+        "input": {
+          "total_harvest_kg_scaled": "0",
+          "total_energy_kwh_scaled": "2000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "11257a6ad67e0152c2f3a0941dc3eb4e7667e000eae81bb392e01636733faa14",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "fertilizer_use_efficiency_basic",
+      "metric_key": "fertilizer_use_efficiency_kg_kg",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FertilizerUseEfficiency": {
+            "total_harvest_kg_scaled": 4000000,
+            "total_fertilizer_kg_scaled": 2000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "fertilizer_use_efficiency_kg_kg",
+        "formula_version": 1,
+        "metric_key": "fertilizer_use_efficiency_kg_kg",
+        "scale": 4,
+        "unit": "kg/kg",
+        "input": {
+          "total_harvest_kg_scaled": "4000000",
+          "total_fertilizer_kg_scaled": "2000000"
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "input_digest": "453e3ce2d8b21dd43d0786d2eb4be57c5eb74ee0d6b03f32ae03a87db835eadb",
+      "expected_scaled": 20000,
+      "legacy_scaled": 20000
+    },
+    {
+      "name": "fertilizer_use_efficiency_zero",
+      "metric_key": "fertilizer_use_efficiency_kg_kg",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FertilizerUseEfficiency": {
+            "total_harvest_kg_scaled": 0,
+            "total_fertilizer_kg_scaled": 2000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "fertilizer_use_efficiency_kg_kg",
+        "formula_version": 1,
+        "metric_key": "fertilizer_use_efficiency_kg_kg",
+        "scale": 4,
+        "unit": "kg/kg",
+        "input": {
+          "total_harvest_kg_scaled": "0",
+          "total_fertilizer_kg_scaled": "2000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "3a286f90bc7694ed6045c27716b6b56f3924d6c3f13388fd9ce68ada90977f76",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "pesticide_intensity_basic",
+      "metric_key": "pesticide_intensity_kg_ha",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "PesticideIntensity": {
+            "total_pesticide_kg_scaled": 2000000,
+            "total_area_hectares_scaled": 4000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "pesticide_intensity_kg_ha",
+        "formula_version": 1,
+        "metric_key": "pesticide_intensity_kg_ha",
+        "scale": 4,
+        "unit": "kg/ha",
+        "input": {
+          "total_pesticide_kg_scaled": "2000000",
+          "total_area_hectares_scaled": "4000000"
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "input_digest": "58f669209af1408b3c0e0766e98067a6e83518cb4d59bde18a1fbbd871dd451f",
+      "expected_scaled": 5000,
+      "legacy_scaled": 5000
+    },
+    {
+      "name": "pesticide_intensity_zero",
+      "metric_key": "pesticide_intensity_kg_ha",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "PesticideIntensity": {
+            "total_pesticide_kg_scaled": 0,
+            "total_area_hectares_scaled": 4000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "pesticide_intensity_kg_ha",
+        "formula_version": 1,
+        "metric_key": "pesticide_intensity_kg_ha",
+        "scale": 4,
+        "unit": "kg/ha",
+        "input": {
+          "total_pesticide_kg_scaled": "0",
+          "total_area_hectares_scaled": "4000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "696ea36bba3482bde4d24d22d8c42e1e4ceaf0b710bc8f2e05728101edf6d113",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "nutrient_use_efficiency_basic",
+      "metric_key": "nutrient_use_efficiency_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "NutrientUseEfficiency": {
+            "nutrient_removal_kg_scaled": 3000,
+            "nutrient_input_kg_scaled": 4000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "nutrient_use_efficiency_pct",
+        "formula_version": 1,
+        "metric_key": "nutrient_use_efficiency_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "nutrient_removal_kg_scaled": "3000",
+          "nutrient_input_kg_scaled": "4000"
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "input_digest": "3208de649d96fce9d3168d5cf20ec99cf64c3142bdc9c8b6e62409b8b607a3dd",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "nutrient_use_efficiency_zero",
+      "metric_key": "nutrient_use_efficiency_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "NutrientUseEfficiency": {
+            "nutrient_removal_kg_scaled": 0,
+            "nutrient_input_kg_scaled": 4000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "nutrient_use_efficiency_pct",
+        "formula_version": 1,
+        "metric_key": "nutrient_use_efficiency_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "nutrient_removal_kg_scaled": "0",
+          "nutrient_input_kg_scaled": "4000"
+        },
+        "source_records": []
+      },
+      "input_digest": "7a4228417963b2eff9f6a6a5cbd3196b15e72aa0c0240d10ef47d4eb0906631d",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "biological_control_basic",
+      "metric_key": "biological_control_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BiologicalControl": {
+            "biological_intervention_count": 3,
+            "total_intervention_count": 4
+          }
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "biological_control_pct",
+        "formula_version": 1,
+        "metric_key": "biological_control_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "biological_intervention_count": "3",
+          "total_intervention_count": "4"
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "input_digest": "0044eff9a8629cd359b580838411ebc579f32710091805d825f8bfb8f99ad2e3",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "biological_control_zero",
+      "metric_key": "biological_control_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BiologicalControl": {
+            "biological_intervention_count": 0,
+            "total_intervention_count": 4
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "biological_control_pct",
+        "formula_version": 1,
+        "metric_key": "biological_control_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "biological_intervention_count": "0",
+          "total_intervention_count": "4"
+        },
+        "source_records": []
+      },
+      "input_digest": "fd44d1c041ce1cbcc2230c57adeb46f4b9f0472acc5934c78f1f598589e9e5e1",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "chemical_use_reduction_basic",
+      "metric_key": "chemical_use_reduction_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ChemicalUseReduction": {
+            "previous_period_pesticide_kg_scaled": 1000000,
+            "current_period_pesticide_kg_scaled": 750000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "chemical_use_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "chemical_use_reduction_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "previous_period_pesticide_kg_scaled": "1000000",
+          "current_period_pesticide_kg_scaled": "750000"
+        },
+        "source_records": [
+          {
+            "kind": "if_efficiency",
+            "id": "if-efficiency-1"
+          }
+        ]
+      },
+      "input_digest": "eb10218cc05303bdeb575dfda9e5db8630c66b5b680beadb698bf58f35e54eea",
+      "expected_scaled": 2500,
+      "legacy_scaled": 2500
+    },
+    {
+      "name": "chemical_use_reduction_zero",
+      "metric_key": "chemical_use_reduction_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ChemicalUseReduction": {
+            "previous_period_pesticide_kg_scaled": 1000000,
+            "current_period_pesticide_kg_scaled": 1000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "chemical_use_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "chemical_use_reduction_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "previous_period_pesticide_kg_scaled": "1000000",
+          "current_period_pesticide_kg_scaled": "1000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "6f102ed7bdfd2f145bc09405c0428af8495374e4de72731a012c7cdb6e1b5dca",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "chemical_use_reduction_max",
+      "metric_key": "chemical_use_reduction_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ChemicalUseReduction": {
+            "previous_period_pesticide_kg_scaled": 1000000,
+            "current_period_pesticide_kg_scaled": 2000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "chemical_use_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "chemical_use_reduction_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "previous_period_pesticide_kg_scaled": "1000000",
+          "current_period_pesticide_kg_scaled": "2000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "16eb1eef6f10f2af3c50de88d31ab52db999440d5fe580062582941022d99b6e",
+      "expected_scaled": -10000,
+      "legacy_scaled": -10000
+    },
+    {
+      "name": "chemical_use_reduction_half_even_down",
+      "metric_key": "chemical_use_reduction_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ChemicalUseReduction": {
+            "previous_period_pesticide_kg_scaled": 32,
+            "current_period_pesticide_kg_scaled": 33
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "chemical_use_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "chemical_use_reduction_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "previous_period_pesticide_kg_scaled": "32",
+          "current_period_pesticide_kg_scaled": "33"
+        },
+        "source_records": []
+      },
+      "input_digest": "b2117152e5d4a96ec14ad32f9d3cbdf00af50a2fb6f95cc5969fba0a1102ee43",
+      "expected_scaled": -312,
+      "legacy_scaled": -312
+    },
+    {
+      "name": "chemical_use_reduction_half_even_up",
+      "metric_key": "chemical_use_reduction_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ChemicalUseReduction": {
+            "previous_period_pesticide_kg_scaled": 32,
+            "current_period_pesticide_kg_scaled": 35
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "chemical_use_reduction_pct",
+        "formula_version": 1,
+        "metric_key": "chemical_use_reduction_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "previous_period_pesticide_kg_scaled": "32",
+          "current_period_pesticide_kg_scaled": "35"
+        },
+        "source_records": []
+      },
+      "input_digest": "794143464ab1fb6c2719bd6bb9115f3cedbb31af5392a931ebbc2582a06fe4c2",
+      "expected_scaled": -938,
+      "legacy_scaled": -938
     }
   ]
 }

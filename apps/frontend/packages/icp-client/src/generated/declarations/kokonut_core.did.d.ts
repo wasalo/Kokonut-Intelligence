@@ -496,6 +496,10 @@ export interface BiocontrolEffectivenessPctInput {
   'total_pest_reduction_pct_hundredths' : bigint,
   'release_count' : bigint,
 }
+export interface BiologicalControlPctInput {
+  'total_intervention_count' : bigint,
+  'biological_intervention_count' : bigint,
+}
 export interface Budget {
   'actual' : UsdCents,
   'approved_by' : string,
@@ -570,6 +574,10 @@ export interface Certificate {
   'certificate_number' : [] | [string],
   'expiry_date' : [] | [string],
   'certificate_key' : string,
+}
+export interface ChemicalUseReductionPctInput {
+  'current_period_pesticide_kg_scaled' : bigint,
+  'previous_period_pesticide_kg_scaled' : bigint,
 }
 export interface Circle {
   'circle_key' : string,
@@ -731,6 +739,10 @@ export interface EnergyFlowEfficiencyPctInput {
   'measurement_count' : bigint,
   'total_conversion_efficiency_pct_hundredths' : bigint,
 }
+export interface EnergyUseEfficiencyKgKwhInput {
+  'total_harvest_kg_scaled' : bigint,
+  'total_energy_kwh_scaled' : bigint,
+}
 export interface ExtractiveCapitalRiskCountInput {
   'published_extractive_capital_risk_count' : bigint,
 }
@@ -842,6 +854,10 @@ export interface FeedConversionRatioInput {
   'total_weight_gain_kg_scaled' : bigint,
   'total_feed_kg_scaled' : bigint,
 }
+export interface FertilizerUseEfficiencyKgKgInput {
+  'total_harvest_kg_scaled' : bigint,
+  'total_fertilizer_kg_scaled' : bigint,
+}
 export interface FieldReportingBurdenReductionPctInput {
   'baseline_hours_scaled' : bigint,
   'observed_hours_scaled' : bigint,
@@ -859,12 +875,14 @@ export interface ForecastMaeInput {
   'absolute_error_total_scaled' : bigint,
 }
 export type FormulaId = { 'FederationProtocolCount' : null } |
+  { 'BiologicalControlPct' : null } |
   { 'TrainingAccessHours' : null } |
   { 'EmergencyResponseTimeDays' : null } |
   { 'EbfImplementationQualityScore' : null } |
   { 'RedistributionMechanismCount' : null } |
   { 'EbfCarbonSequestrationScore' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
+  { 'PesticideIntensityKgHa' : null } |
   { 'EbfSoilHealthScore' : null } |
   { 'OperatorOrCommunityAllocationPct' : null } |
   { 'RewardCalibrationScore' : null } |
@@ -872,6 +890,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'ForecastAccuracyPct' : null } |
   { 'BenefitDistributionTransparency' : null } |
   { 'OperatorTimeReclaimedHours' : null } |
+  { 'NutrientUseEfficiencyPct' : null } |
   { 'MutualAidSupportCount' : null } |
   { 'BiocontrolEffectivenessPct' : null } |
   { 'ReinvestmentRatePct' : null } |
@@ -892,6 +911,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'DownsideRunwayMonths' : null } |
   { 'TrophicBalanceIndex' : null } |
   { 'AlignedCapitalSharePct' : null } |
+  { 'ChemicalUseReductionPct' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'WorkerSafetySignal' : null } |
   { 'PopulationStabilityIndex' : null } |
@@ -903,6 +923,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'GnhAlignmentScore' : null } |
   { 'OrganicInputCompliancePct' : null } |
   { 'EbfEquityCommunityScore' : null } |
+  { 'WaterUseEfficiencyKgM3' : null } |
   { 'TreeSurvivalRatePct' : null } |
   { 'ObjectiveCompletionPct' : null } |
   { 'TreeDensityPerHectare' : null } |
@@ -917,6 +938,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'LaborEfficiencyKgPerHour' : null } |
   { 'VulnerableGroupAccessCoveragePct' : null } |
   { 'ReworkRatePct' : null } |
+  { 'EnergyUseEfficiencyKgKwh' : null } |
   { 'BioRecipeReuseCount' : null } |
   { 'CommonsRedistributionPct' : null } |
   { 'BioLacInputSharePct' : null } |
@@ -957,6 +979,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'MarketPenetrationPct' : null } |
   { 'FoundationalWellbeingScore' : null } |
   { 'FeedConversionRatio' : null } |
+  { 'FertilizerUseEfficiencyKgKg' : null } |
   { 'ReplicationReadinessScore' : null } |
   { 'RenewableEnergySharePct' : null } |
   { 'BioBatchYieldPct' : null } |
@@ -1550,6 +1573,7 @@ export type MetricInputPayload = {
   } |
   { 'PublicGoodsAllocation' : PublicGoodsAllocationPctInput } |
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
+  { 'FertilizerUseEfficiency' : FertilizerUseEfficiencyKgKgInput } |
   { 'SpeciesRichness' : SpeciesRichnessPerHectareInput } |
   { 'FederationProtocolCount' : FederationProtocolCountInput } |
   {
@@ -1558,12 +1582,15 @@ export type MetricInputPayload = {
   {
     'AdaptiveStewardshipActionCompletion' : AdaptiveStewardshipActionCompletionPctInput
   } |
+  { 'BiologicalControl' : BiologicalControlPctInput } |
   { 'DiscountRate' : DiscountRatePctInput } |
   { 'TrainingAccessHours' : TrainingAccessHoursInput } |
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
   { 'RedistributionMechanismCount' : RedistributionMechanismCountInput } |
   { 'EbfCarbonSequestration' : EbfCarbonSequestrationScoreInput } |
+  { 'EnergyUseEfficiency' : EnergyUseEfficiencyKgKwhInput } |
+  { 'WaterUseEfficiency' : WaterUseEfficiencyKgM3Input } |
   { 'RewardCalibrationScore' : RewardCalibrationScoreInput } |
   { 'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput } |
   { 'LeafLitterRate' : LeafLitterRateKgPerDayInput } |
@@ -1596,6 +1623,7 @@ export type MetricInputPayload = {
   { 'PeaceAndSafetySignal' : PeaceAndSafetySignalInput } |
   { 'HectaresRestored' : HectaresRestoredInput } |
   { 'GnhAlignmentScore' : GnhAlignmentScoreInput } |
+  { 'ChemicalUseReduction' : ChemicalUseReductionPctInput } |
   { 'LossRate' : LossRateInput } |
   { 'BioBatchYield' : BioBatchYieldInput } |
   { 'CommonsRedistribution' : CommonsRedistributionPctInput } |
@@ -1606,6 +1634,7 @@ export type MetricInputPayload = {
   { 'TrainingImprovement' : TrainingImprovementPctInput } |
   { 'DemandSupplyGap' : DemandSupplyGapTonnesInput } |
   { 'ForecastMae' : ForecastMaeInput } |
+  { 'NutrientUseEfficiency' : NutrientUseEfficiencyPctInput } |
   { 'EbfWaterManagement' : EbfWaterManagementScoreInput } |
   { 'CapitalLeverage' : CapitalLeverageRatioInput } |
   { 'CulturalCapitalActivity' : CulturalCapitalActivityCountInput } |
@@ -1657,6 +1686,7 @@ export type MetricInputPayload = {
   { 'ReplicationReadinessScore' : ReplicationReadinessScoreInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
   { 'DownsideRunway' : DownsideRunwayMonthsInput } |
+  { 'PesticideIntensity' : PesticideIntensityKgHaInput } |
   {
     'CommunityGovernanceParticipation' : CommunityGovernanceParticipationPctInput
   } |
@@ -1675,6 +1705,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'TokenAmount' : null } |
   { 'KilogramsPerDay' : null } |
   { 'Index' : null } |
+  { 'KilogramsPerKilogram' : null } |
   { 'Score0To1' : null } |
   { 'Ratio' : null } |
   { 'Score0To10' : null } |
@@ -1682,10 +1713,13 @@ export type MetricUnit = { 'Usd' : null } |
   { 'TonnesPerHectare' : null } |
   { 'EventsPerDay' : null } |
   { 'Hours' : null } |
+  { 'KilogramsPerHectare' : null } |
   { 'Tonnes' : null } |
   { 'Kilograms' : null } |
+  { 'KilogramsPerCubicMetre' : null } |
   { 'Millimetres' : null } |
   { 'Count' : null } |
+  { 'KilogramsPerKilowattHour' : null } |
   { 'UsdPerBeneficiary' : null } |
   { 'Months' : null };
 export interface MetricValue {
@@ -1727,6 +1761,10 @@ export interface NeedsResolutionRateInput {
 }
 export interface NetworkSpeciesDiversityInput {
   'distinct_species_count' : bigint,
+}
+export interface NutrientUseEfficiencyPctInput {
+  'nutrient_removal_kg_scaled' : bigint,
+  'nutrient_input_kg_scaled' : bigint,
 }
 export type ObjectionStatus = { 'Open' : null } |
   { 'Withdrawn' : null } |
@@ -1860,6 +1898,10 @@ export interface PeaceAndSafetySignalInput {
 export interface PestOutbreakProbabilityInput {
   'total_outbreak_probability_pct_hundredths' : bigint,
   'observation_count' : bigint,
+}
+export interface PesticideIntensityKgHaInput {
+  'total_area_hectares_scaled' : bigint,
+  'total_pesticide_kg_scaled' : bigint,
 }
 export interface PopulationStabilityIndexInput {
   'population_stddev_scaled' : bigint,
@@ -2742,6 +2784,10 @@ export interface VetKeyUsage {
 export interface VulnerableGroupAccessCoveragePctInput {
   'identified_access_barriers' : bigint,
   'addressed_access_barriers' : bigint,
+}
+export interface WaterUseEfficiencyKgM3Input {
+  'total_harvest_kg_scaled' : bigint,
+  'total_water_m3_scaled' : bigint,
 }
 export type WorkerSafetyIncidentType = { 'NearMiss' : null } |
   { 'Illness' : null } |

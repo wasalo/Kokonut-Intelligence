@@ -296,6 +296,23 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "discount_rate_basic",
         "discount_rate_min",
         "discount_rate_max",
+        "water_use_efficiency_basic",
+        "water_use_efficiency_zero",
+        "energy_use_efficiency_basic",
+        "energy_use_efficiency_zero",
+        "fertilizer_use_efficiency_basic",
+        "fertilizer_use_efficiency_zero",
+        "pesticide_intensity_basic",
+        "pesticide_intensity_zero",
+        "nutrient_use_efficiency_basic",
+        "nutrient_use_efficiency_zero",
+        "biological_control_basic",
+        "biological_control_zero",
+        "chemical_use_reduction_basic",
+        "chemical_use_reduction_zero",
+        "chemical_use_reduction_max",
+        "chemical_use_reduction_half_even_down",
+        "chemical_use_reduction_half_even_up",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

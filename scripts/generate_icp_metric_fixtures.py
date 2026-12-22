@@ -4793,6 +4793,312 @@ def build_fixtures() -> dict[str, Any]:
                 "organic_tree_financial",
                 [],
             ),
+            metric_case(
+                "water_use_efficiency_basic",
+                "water_use_efficiency_kg_m3",
+                "WaterUseEfficiency",
+                {
+                 "total_harvest_kg_scaled": 4000000,
+                 "total_water_m3_scaled": 2000000
+                },
+                {
+                 "total_harvest_kg_scaled": 4000000,
+                 "total_water_m3_scaled": 2000000
+                },
+                4,
+                "kg/m³",
+                20000,
+                "if_efficiency",
+                ["if-efficiency-1"],
+            ),
+            metric_case(
+                "water_use_efficiency_zero",
+                "water_use_efficiency_kg_m3",
+                "WaterUseEfficiency",
+                {
+                 "total_harvest_kg_scaled": 0,
+                 "total_water_m3_scaled": 2000000
+                },
+                {
+                 "total_harvest_kg_scaled": 0,
+                 "total_water_m3_scaled": 2000000
+                },
+                4,
+                "kg/m³",
+                0,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "energy_use_efficiency_basic",
+                "energy_use_efficiency_kg_kwh",
+                "EnergyUseEfficiency",
+                {
+                 "total_harvest_kg_scaled": 4000000,
+                 "total_energy_kwh_scaled": 2000000
+                },
+                {
+                 "total_harvest_kg_scaled": 4000000,
+                 "total_energy_kwh_scaled": 2000000
+                },
+                4,
+                "kg/kWh",
+                20000,
+                "if_efficiency",
+                ["if-efficiency-1"],
+            ),
+            metric_case(
+                "energy_use_efficiency_zero",
+                "energy_use_efficiency_kg_kwh",
+                "EnergyUseEfficiency",
+                {
+                 "total_harvest_kg_scaled": 0,
+                 "total_energy_kwh_scaled": 2000000
+                },
+                {
+                 "total_harvest_kg_scaled": 0,
+                 "total_energy_kwh_scaled": 2000000
+                },
+                4,
+                "kg/kWh",
+                0,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "fertilizer_use_efficiency_basic",
+                "fertilizer_use_efficiency_kg_kg",
+                "FertilizerUseEfficiency",
+                {
+                 "total_harvest_kg_scaled": 4000000,
+                 "total_fertilizer_kg_scaled": 2000000
+                },
+                {
+                 "total_harvest_kg_scaled": 4000000,
+                 "total_fertilizer_kg_scaled": 2000000
+                },
+                4,
+                "kg/kg",
+                20000,
+                "if_efficiency",
+                ["if-efficiency-1"],
+            ),
+            metric_case(
+                "fertilizer_use_efficiency_zero",
+                "fertilizer_use_efficiency_kg_kg",
+                "FertilizerUseEfficiency",
+                {
+                 "total_harvest_kg_scaled": 0,
+                 "total_fertilizer_kg_scaled": 2000000
+                },
+                {
+                 "total_harvest_kg_scaled": 0,
+                 "total_fertilizer_kg_scaled": 2000000
+                },
+                4,
+                "kg/kg",
+                0,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "pesticide_intensity_basic",
+                "pesticide_intensity_kg_ha",
+                "PesticideIntensity",
+                {
+                 "total_pesticide_kg_scaled": 2000000,
+                 "total_area_hectares_scaled": 4000000
+                },
+                {
+                 "total_pesticide_kg_scaled": 2000000,
+                 "total_area_hectares_scaled": 4000000
+                },
+                4,
+                "kg/ha",
+                5000,
+                "if_efficiency",
+                ["if-efficiency-1"],
+            ),
+            metric_case(
+                "pesticide_intensity_zero",
+                "pesticide_intensity_kg_ha",
+                "PesticideIntensity",
+                {
+                 "total_pesticide_kg_scaled": 0,
+                 "total_area_hectares_scaled": 4000000
+                },
+                {
+                 "total_pesticide_kg_scaled": 0,
+                 "total_area_hectares_scaled": 4000000
+                },
+                4,
+                "kg/ha",
+                0,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "nutrient_use_efficiency_basic",
+                "nutrient_use_efficiency_pct",
+                "NutrientUseEfficiency",
+                {
+                 "nutrient_removal_kg_scaled": 3000,
+                 "nutrient_input_kg_scaled": 4000
+                },
+                {
+                 "nutrient_removal_kg_scaled": 3000,
+                 "nutrient_input_kg_scaled": 4000
+                },
+                2,
+                "percent",
+                7500,
+                "if_efficiency",
+                ["if-efficiency-1"],
+            ),
+            metric_case(
+                "nutrient_use_efficiency_zero",
+                "nutrient_use_efficiency_pct",
+                "NutrientUseEfficiency",
+                {
+                 "nutrient_removal_kg_scaled": 0,
+                 "nutrient_input_kg_scaled": 4000
+                },
+                {
+                 "nutrient_removal_kg_scaled": 0,
+                 "nutrient_input_kg_scaled": 4000
+                },
+                2,
+                "percent",
+                0,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "biological_control_basic",
+                "biological_control_pct",
+                "BiologicalControl",
+                {
+                 "biological_intervention_count": 3,
+                 "total_intervention_count": 4
+                },
+                {
+                 "biological_intervention_count": 3,
+                 "total_intervention_count": 4
+                },
+                2,
+                "percent",
+                7500,
+                "if_efficiency",
+                ["if-efficiency-1"],
+            ),
+            metric_case(
+                "biological_control_zero",
+                "biological_control_pct",
+                "BiologicalControl",
+                {
+                 "biological_intervention_count": 0,
+                 "total_intervention_count": 4
+                },
+                {
+                 "biological_intervention_count": 0,
+                 "total_intervention_count": 4
+                },
+                2,
+                "percent",
+                0,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "chemical_use_reduction_basic",
+                "chemical_use_reduction_pct",
+                "ChemicalUseReduction",
+                {
+                 "previous_period_pesticide_kg_scaled": 1000000,
+                 "current_period_pesticide_kg_scaled": 750000
+                },
+                {
+                 "previous_period_pesticide_kg_scaled": 1000000,
+                 "current_period_pesticide_kg_scaled": 750000
+                },
+                2,
+                "percent",
+                2500,
+                "if_efficiency",
+                ["if-efficiency-1"],
+            ),
+            metric_case(
+                "chemical_use_reduction_zero",
+                "chemical_use_reduction_pct",
+                "ChemicalUseReduction",
+                {
+                 "previous_period_pesticide_kg_scaled": 1000000,
+                 "current_period_pesticide_kg_scaled": 1000000
+                },
+                {
+                 "previous_period_pesticide_kg_scaled": 1000000,
+                 "current_period_pesticide_kg_scaled": 1000000
+                },
+                2,
+                "percent",
+                0,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "chemical_use_reduction_max",
+                "chemical_use_reduction_pct",
+                "ChemicalUseReduction",
+                {
+                 "previous_period_pesticide_kg_scaled": 1000000,
+                 "current_period_pesticide_kg_scaled": 2000000
+                },
+                {
+                 "previous_period_pesticide_kg_scaled": 1000000,
+                 "current_period_pesticide_kg_scaled": 2000000
+                },
+                2,
+                "percent",
+                -10000,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "chemical_use_reduction_half_even_down",
+                "chemical_use_reduction_pct",
+                "ChemicalUseReduction",
+                {
+                 "previous_period_pesticide_kg_scaled": 32,
+                 "current_period_pesticide_kg_scaled": 33
+                },
+                {
+                 "previous_period_pesticide_kg_scaled": 32,
+                 "current_period_pesticide_kg_scaled": 33
+                },
+                2,
+                "percent",
+                -312,
+                "if_efficiency",
+                [],
+            ),
+            metric_case(
+                "chemical_use_reduction_half_even_up",
+                "chemical_use_reduction_pct",
+                "ChemicalUseReduction",
+                {
+                 "previous_period_pesticide_kg_scaled": 32,
+                 "current_period_pesticide_kg_scaled": 35
+                },
+                {
+                 "previous_period_pesticide_kg_scaled": 32,
+                 "current_period_pesticide_kg_scaled": 35
+                },
+                2,
+                "percent",
+                -938,
+                "if_efficiency",
+                [],
+            ),
         ],
     }
 
