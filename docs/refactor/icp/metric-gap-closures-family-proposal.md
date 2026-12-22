@@ -1,9 +1,10 @@
 # Gap closures metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for the three seeded
+**Status:** owner-selected documentation-only scope record (21 Dec 2026);
+**three gap closure keys are selected with metadata confirmed, no formula is
+implemented yet, and the Metrics domain remains evidence-collection / owner
+decision pending.** This document records source facts, owner questions,
+confirmed decisions and non-claims for the three seeded
 `051_gap_closures.sql` metrics.
 
 Source references: `schemas/seeds/051_gap_closures.sql`,
@@ -165,10 +166,45 @@ Seed-record facts:
    schema, bindings, storage layout, report or legacy deletion is proposed
    here.
 
+## Owner decisions recorded 21 Dec 2026
+
+- **Family scope:** owner selected all three keys (`yield_delta_kg`,
+  `species_richness_per_ha`, `rainfall_irrigation_delta_mm`) for implementation
+  in a separate focused PR.
+- **`yield_delta_kg`:** add new `MetricUnit::Kilograms` matching legacy unit
+  `kg`; v1 active scale 4; u64 `actual_yield_kg_scaled` and
+  `expected_yield_kg_scaled` exact `10^-4` kg; compute signed
+  `actual - expected` with checked subtraction; reject overflow; negative
+  deltas allowed; no rounding or unit conversion is added in the kernel.
+- **`species_richness_per_ha`:** add new `MetricUnit::SpeciesPerHectare`
+  matching legacy unit `species_per_ha`; v1 active scale 2 half-even; u64
+  `distinct_species_count` and `total_plot_area_hectares_scaled` exact
+  `10^-4` ha; compute `count / area` scaled to scale 2 with half-even rounding
+  (`count * 1_000_000 / area_scaled`); reject zero area or overflow.
+- **`rainfall_irrigation_delta_mm`:** add new `MetricUnit::Millimetres`
+  matching legacy unit `mm`; v1 active scale 2; u64 `rainfall_mm_hundredths`
+  and `irrigation_mm_hundredths` exact `10^-2` mm; compute signed
+  `rainfall - irrigation` with checked subtraction; reject overflow; negative
+  deltas allowed; no rounding or unit conversion is added in the kernel.
+- **Source-record scope and gates:** formula-only caller-supplied aggregate
+  values/counts; no new ICP core source records, schema changes, public
+  service methods, import or reports; existing metric replay/conflict,
+  independent human verification, self-verification denial, consent/
+  public-summary publication, paging, cross-tenant isolation and retention
+  gates apply unchanged. Status verified/published eligibility, crop-cycle
+  completed/harvested and non-null filtering, expected/actual yield unit
+  matching and conversion to kilograms, plot/farm location scoping, area-unit
+  conversion to hectares, species distinctness and area-sum semantics,
+  species/water verified/published filters, both-non-null rainfall and
+  irrigation records, period aggregation, evidence and report semantics remain
+  source-assembly responsibilities. No legacy deletion and the Metrics domain
+  is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
-  threshold, consent, period or threshold is inferred.
+  threshold, consent, period or threshold is inferred beyond the recorded
+  owner decisions.
