@@ -96,6 +96,14 @@ pub enum MetricUnit {
     Score0To1,
     /// Trees per hectare; repository legacy unit `trees_per_hectare`.
     TreesPerHectare,
+    /// Kilograms per cubic metre; repository legacy unit `kg/m³`.
+    KilogramsPerCubicMetre,
+    /// Kilograms per kilowatt hour; repository legacy unit `kg/kWh`.
+    KilogramsPerKilowattHour,
+    /// Kilograms per kilogram; repository legacy unit `kg/kg`.
+    KilogramsPerKilogram,
+    /// Kilograms per hectare; repository legacy unit `kg/ha`.
+    KilogramsPerHectare,
 }
 
 impl MetricUnit {
@@ -128,6 +136,10 @@ impl MetricUnit {
             Self::TokenAmount => "token_amount",
             Self::Score0To1 => "score_0_1",
             Self::TreesPerHectare => "trees_per_hectare",
+            Self::KilogramsPerCubicMetre => "kg/m³",
+            Self::KilogramsPerKilowattHour => "kg/kWh",
+            Self::KilogramsPerKilogram => "kg/kg",
+            Self::KilogramsPerHectare => "kg/ha",
         }
     }
 }
@@ -365,6 +377,20 @@ pub enum FormulaId {
     TreeDensityPerHectare,
     /// Repository `discount_rate_pct`, v1.
     DiscountRatePct,
+    /// Repository `water_use_efficiency_kg_m3`, v1.
+    WaterUseEfficiencyKgM3,
+    /// Repository `energy_use_efficiency_kg_kwh`, v1.
+    EnergyUseEfficiencyKgKwh,
+    /// Repository `fertilizer_use_efficiency_kg_kg`, v1.
+    FertilizerUseEfficiencyKgKg,
+    /// Repository `pesticide_intensity_kg_ha`, v1.
+    PesticideIntensityKgHa,
+    /// Repository `nutrient_use_efficiency_pct`, v1.
+    NutrientUseEfficiencyPct,
+    /// Repository `biological_control_pct`, v1.
+    BiologicalControlPct,
+    /// Repository `chemical_use_reduction_pct`, v1.
+    ChemicalUseReductionPct,
 }
 
 impl FormulaId {
@@ -476,6 +502,13 @@ impl FormulaId {
             Self::OrganicInputCompliancePct => "organic_input_compliance_pct",
             Self::TreeDensityPerHectare => "tree_density_per_ha",
             Self::DiscountRatePct => "discount_rate_pct",
+            Self::WaterUseEfficiencyKgM3 => "water_use_efficiency_kg_m3",
+            Self::EnergyUseEfficiencyKgKwh => "energy_use_efficiency_kg_kwh",
+            Self::FertilizerUseEfficiencyKgKg => "fertilizer_use_efficiency_kg_kg",
+            Self::PesticideIntensityKgHa => "pesticide_intensity_kg_ha",
+            Self::NutrientUseEfficiencyPct => "nutrient_use_efficiency_pct",
+            Self::BiologicalControlPct => "biological_control_pct",
+            Self::ChemicalUseReductionPct => "chemical_use_reduction_pct",
         }
     }
 }
@@ -1176,6 +1209,48 @@ pub struct DiscountRatePctInput {
     pub configured_discount_rate_pct_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WaterUseEfficiencyKgM3Input {
+    pub total_harvest_kg_scaled: u64,
+    pub total_water_m3_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct EnergyUseEfficiencyKgKwhInput {
+    pub total_harvest_kg_scaled: u64,
+    pub total_energy_kwh_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FertilizerUseEfficiencyKgKgInput {
+    pub total_harvest_kg_scaled: u64,
+    pub total_fertilizer_kg_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PesticideIntensityKgHaInput {
+    pub total_pesticide_kg_scaled: u64,
+    pub total_area_hectares_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NutrientUseEfficiencyPctInput {
+    pub nutrient_removal_kg_scaled: u64,
+    pub nutrient_input_kg_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BiologicalControlPctInput {
+    pub biological_intervention_count: u64,
+    pub total_intervention_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ChemicalUseReductionPctInput {
+    pub previous_period_pesticide_kg_scaled: u64,
+    pub current_period_pesticide_kg_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1282,6 +1357,13 @@ pub enum MetricInputPayload {
     OrganicInputCompliance(OrganicInputCompliancePctInput),
     TreeDensity(TreeDensityPerHectareInput),
     DiscountRate(DiscountRatePctInput),
+    WaterUseEfficiency(WaterUseEfficiencyKgM3Input),
+    EnergyUseEfficiency(EnergyUseEfficiencyKgKwhInput),
+    FertilizerUseEfficiency(FertilizerUseEfficiencyKgKgInput),
+    PesticideIntensity(PesticideIntensityKgHaInput),
+    NutrientUseEfficiency(NutrientUseEfficiencyPctInput),
+    BiologicalControl(BiologicalControlPctInput),
+    ChemicalUseReduction(ChemicalUseReductionPctInput),
 }
 
 impl MetricInputPayload {
@@ -1401,6 +1483,13 @@ impl MetricInputPayload {
             Self::OrganicInputCompliance(_) => FormulaId::OrganicInputCompliancePct,
             Self::TreeDensity(_) => FormulaId::TreeDensityPerHectare,
             Self::DiscountRate(_) => FormulaId::DiscountRatePct,
+            Self::WaterUseEfficiency(_) => FormulaId::WaterUseEfficiencyKgM3,
+            Self::EnergyUseEfficiency(_) => FormulaId::EnergyUseEfficiencyKgKwh,
+            Self::FertilizerUseEfficiency(_) => FormulaId::FertilizerUseEfficiencyKgKg,
+            Self::PesticideIntensity(_) => FormulaId::PesticideIntensityKgHa,
+            Self::NutrientUseEfficiency(_) => FormulaId::NutrientUseEfficiencyPct,
+            Self::BiologicalControl(_) => FormulaId::BiologicalControlPct,
+            Self::ChemicalUseReduction(_) => FormulaId::ChemicalUseReductionPct,
         }
     }
 }
@@ -2120,6 +2209,68 @@ impl MetricInput {
                 {
                     return Err(MetricError::InvalidInput(
                         "discount rate percentage must be greater than 0 and at most 50".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::WaterUseEfficiency(input) => {
+                if input.total_water_m3_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "water use efficiency water volume must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::EnergyUseEfficiency(input) => {
+                if input.total_energy_kwh_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "energy use efficiency energy consumption must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::FertilizerUseEfficiency(input) => {
+                if input.total_fertilizer_kg_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "fertilizer use efficiency fertilizer quantity must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::PesticideIntensity(input) => {
+                if input.total_area_hectares_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "pesticide intensity area must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::NutrientUseEfficiency(input) => {
+                if input.nutrient_input_kg_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "nutrient use efficiency nutrient input must be positive".to_owned(),
+                    ));
+                }
+                if input.nutrient_removal_kg_scaled > input.nutrient_input_kg_scaled {
+                    return Err(MetricError::InvalidInput(
+                        "nutrient use efficiency nutrient removal cannot exceed nutrient input"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::BiologicalControl(input) => {
+                if input.total_intervention_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "biological control total intervention count must be positive".to_owned(),
+                    ));
+                }
+                if input.biological_intervention_count > input.total_intervention_count {
+                    return Err(MetricError::InvalidInput(
+                        "biological control intervention count cannot exceed total intervention count"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ChemicalUseReduction(input) => {
+                if input.previous_period_pesticide_kg_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "chemical use reduction previous period quantity must be positive"
+                            .to_owned(),
                     ));
                 }
             }
@@ -3023,6 +3174,76 @@ impl MetricInput {
                 input.insert(
                     "configured_discount_rate_pct_scaled",
                     Value::String(value.configured_discount_rate_pct_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::WaterUseEfficiency(value) => {
+                input.insert(
+                    "total_harvest_kg_scaled",
+                    Value::String(value.total_harvest_kg_scaled.to_string()),
+                );
+                input.insert(
+                    "total_water_m3_scaled",
+                    Value::String(value.total_water_m3_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::EnergyUseEfficiency(value) => {
+                input.insert(
+                    "total_harvest_kg_scaled",
+                    Value::String(value.total_harvest_kg_scaled.to_string()),
+                );
+                input.insert(
+                    "total_energy_kwh_scaled",
+                    Value::String(value.total_energy_kwh_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::FertilizerUseEfficiency(value) => {
+                input.insert(
+                    "total_harvest_kg_scaled",
+                    Value::String(value.total_harvest_kg_scaled.to_string()),
+                );
+                input.insert(
+                    "total_fertilizer_kg_scaled",
+                    Value::String(value.total_fertilizer_kg_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::PesticideIntensity(value) => {
+                input.insert(
+                    "total_pesticide_kg_scaled",
+                    Value::String(value.total_pesticide_kg_scaled.to_string()),
+                );
+                input.insert(
+                    "total_area_hectares_scaled",
+                    Value::String(value.total_area_hectares_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::NutrientUseEfficiency(value) => {
+                input.insert(
+                    "nutrient_removal_kg_scaled",
+                    Value::String(value.nutrient_removal_kg_scaled.to_string()),
+                );
+                input.insert(
+                    "nutrient_input_kg_scaled",
+                    Value::String(value.nutrient_input_kg_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::BiologicalControl(value) => {
+                input.insert(
+                    "biological_intervention_count",
+                    Value::String(value.biological_intervention_count.to_string()),
+                );
+                input.insert(
+                    "total_intervention_count",
+                    Value::String(value.total_intervention_count.to_string()),
+                );
+            }
+            MetricInputPayload::ChemicalUseReduction(value) => {
+                input.insert(
+                    "previous_period_pesticide_kg_scaled",
+                    Value::String(value.previous_period_pesticide_kg_scaled.to_string()),
+                );
+                input.insert(
+                    "current_period_pesticide_kg_scaled",
+                    Value::String(value.current_period_pesticide_kg_scaled.to_string()),
                 );
             }
         }

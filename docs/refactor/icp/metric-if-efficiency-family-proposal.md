@@ -1,12 +1,12 @@
 # IF efficiency and chemical-use metric family scope proposal (OD-03)
 
-**Status:** owner-selected subset documentation-only scope record
-(21 Dec 2026); **seven IF efficiency keys are selected with metadata confirmed,
-no formula is implemented yet, two keys remain deferred, and the Metrics domain
-remains evidence-collection / owner decision pending.** This document records
-source facts, owner questions, confirmed decisions and non-claims for the class
-C2 `092_if_efficiency_metrics.sql` family after the implemented flow,
-bio-factory and financial-resilience families.
+**Status:** owner-selected subset implemented (21 Dec 2026); **seven IF
+efficiency formulas are implemented in `kokonut-metric`, two keys remain
+deferred, and the Metrics domain remains evidence-collection / owner decision
+pending.** This document records source facts, owner questions, confirmed
+decisions, implementation evidence and non-claims for the class C2
+`092_if_efficiency_metrics.sql` family after the implemented flow, bio-factory
+and financial-resilience families.
 
 Source references: `schemas/seeds/092_if_efficiency_metrics.sql`,
 `schemas/postgres/137_yield_monitoring.sql`,
@@ -194,12 +194,51 @@ Seed-record facts and source-record gaps:
   source-assembly responsibilities. No legacy deletion and the Metrics domain
   is not retired.
 
+## Formula implementation (21 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::KilogramsPerCubicMetre`
+  (`kg/m³`), `MetricUnit::KilogramsPerKilowattHour` (`kg/kWh`),
+  `MetricUnit::KilogramsPerKilogram` (`kg/kg`) and
+  `MetricUnit::KilogramsPerHectare` (`kg/ha`) plus seven v1
+  `FormulaId`/`FORMULA_SPECS` entries: `WaterUseEfficiencyKgM3`,
+  `EnergyUseEfficiencyKgKwh`, `FertilizerUseEfficiencyKgKg`,
+  `PesticideIntensityKgHa`, `NutrientUseEfficiencyPct`,
+  `BiologicalControlPct` and `ChemicalUseReductionPct`.
+- `MetricInputPayload` adds the seven fixed-point aggregate inputs with zero
+  count/denominator, result-range and overflow rejection, canonical JSON input
+  keys and SHA-256 input digests; signed half-even rounding is added for
+  chemical-use reduction; no new public service method (226 core methods
+  unchanged). Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 304 cases (17 batch-fourteen
+  cases covering all seven formulas including signed and half-even edges);
+  `cargo test --locked -p kokonut-metric` passes 34 unit + 1 differential
+  test.
+- Core PocketIC test
+  `metric_batch_fourteen_matches_confirmed_metadata_and_public_gates` covers
+  all seven batch-fourteen formulas, replay/conflict, independent review,
+  public gate, invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4256.5 KiB**
+  (4,358,707 bytes; **863.5 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `0d5a9ad23733302db5ddcaf47a29feb58d7d31d0e3758364a81054f6599ecbcc`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (34 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-fourteen metric and worker-safety tests passed,
+  162 upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not close C2 source-record gaps beyond
-  the recorded metadata, implement code, schema, formulas, Candid/bindings,
-  import, public report, retention policy, legacy deletion or domain
-  retirement.
+- This formula implementation does not close C2 source-record gaps beyond the
+  recorded metadata, add source records, schema, import, public report,
+  retention policy, legacy deletion or domain retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
   threshold, consent, period or threshold is inferred beyond the recorded
   owner decisions.

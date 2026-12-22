@@ -112,10 +112,10 @@ batch-fourteen IF efficiency family selection and metadata were confirmed on
 scale 4 half-even, new `kg/ha` scale 4 half-even, Percent scale 2 half-even
 ratios for nutrient/biological/chemical reduction); implementation is pending a
 separate focused PR; `land_productivity_usd_ha` and `ipm_compliance_score`
-remain deferred pending metadata. No documentation-only candidate family
-proposal remains unselected; demand leftovers, legacy 000 definitions,
-deferred booleans/risk/tCO2e and remaining organic/financial keys still need
-owner disposition.
+remain deferred pending metadata; all seven selected formulas are implemented.
+No documentation-only candidate family proposal remains unselected; demand
+leftovers, legacy 000 definitions, deferred booleans/risk/tCO2e and remaining
+organic/financial keys still need owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -138,7 +138,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **104** ICP-implemented formulas:
+- **111** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -243,12 +243,17 @@ or acceptance.
   - `organic_input_compliance_pct` — v1, percent, scale 2
   - `tree_density_per_ha` — v1, trees_per_hectare, scale 2
   - `discount_rate_pct` — v1, percent, scale 4
-- **37** seeded keys remain `not_ported` in the manifest (seven batch-fourteen
-  IF efficiency keys are selected with metadata confirmed pending
-  implementation; includes deferred `fossil_energy_displacement_estimate`,
-  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
-  boolean/risk keys; 30 keys remain needing metadata confirmation or
-  disposition).
+  - `water_use_efficiency_kg_m3` — v1, kg/m³, scale 4
+  - `energy_use_efficiency_kg_kwh` — v1, kg/kWh, scale 4
+  - `fertilizer_use_efficiency_kg_kg` — v1, kg/kg, scale 4
+  - `pesticide_intensity_kg_ha` — v1, kg/ha, scale 4
+  - `nutrient_use_efficiency_pct` — v1, percent, scale 2
+  - `biological_control_pct` — v1, percent, scale 2
+  - `chemical_use_reduction_pct` — v1, percent, scale 2
+- **30** seeded keys remain `not_ported` in the manifest (includes deferred
+  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

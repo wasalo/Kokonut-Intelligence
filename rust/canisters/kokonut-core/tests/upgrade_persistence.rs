@@ -21082,3 +21082,363 @@ fn metric_batch_thirteen_matches_confirmed_metadata_and_public_gates() {
         4
     );
 }
+
+#[test]
+fn metric_batch_fourteen_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-fourteen-owner",
+        "Kokonut Adelphi",
+        "metric-batch-fourteen",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-fourteen-reviewer",
+        &format!("metric-batch-fourteen-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-fourteen-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "if_efficiency".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "water_use_efficiency_kg_m3",
+            "Water Use Efficiency (kg/m³)",
+            FormulaId::WaterUseEfficiencyKgM3,
+            MetricInputPayload::WaterUseEfficiency(kokonut_core::WaterUseEfficiencyKgM3Input {
+                total_harvest_kg_scaled: 4_000_000,
+                total_water_m3_scaled: 2_000_000,
+            }),
+            20_000,
+            MetricUnit::KilogramsPerCubicMetre,
+            4,
+        ),
+        (
+            "energy_use_efficiency_kg_kwh",
+            "Energy Use Efficiency (kg/kWh)",
+            FormulaId::EnergyUseEfficiencyKgKwh,
+            MetricInputPayload::EnergyUseEfficiency(kokonut_core::EnergyUseEfficiencyKgKwhInput {
+                total_harvest_kg_scaled: 4_000_000,
+                total_energy_kwh_scaled: 2_000_000,
+            }),
+            20_000,
+            MetricUnit::KilogramsPerKilowattHour,
+            4,
+        ),
+        (
+            "fertilizer_use_efficiency_kg_kg",
+            "Fertilizer Use Efficiency (kg yield/kg input)",
+            FormulaId::FertilizerUseEfficiencyKgKg,
+            MetricInputPayload::FertilizerUseEfficiency(
+                kokonut_core::FertilizerUseEfficiencyKgKgInput {
+                    total_harvest_kg_scaled: 4_000_000,
+                    total_fertilizer_kg_scaled: 2_000_000,
+                },
+            ),
+            20_000,
+            MetricUnit::KilogramsPerKilogram,
+            4,
+        ),
+        (
+            "pesticide_intensity_kg_ha",
+            "Pesticide Intensity (kg active ingredient/ha)",
+            FormulaId::PesticideIntensityKgHa,
+            MetricInputPayload::PesticideIntensity(kokonut_core::PesticideIntensityKgHaInput {
+                total_pesticide_kg_scaled: 2_000_000,
+                total_area_hectares_scaled: 4_000_000,
+            }),
+            5_000,
+            MetricUnit::KilogramsPerHectare,
+            4,
+        ),
+        (
+            "nutrient_use_efficiency_pct",
+            "Nutrient Use Efficiency %",
+            FormulaId::NutrientUseEfficiencyPct,
+            MetricInputPayload::NutrientUseEfficiency(
+                kokonut_core::NutrientUseEfficiencyPctInput {
+                    nutrient_removal_kg_scaled: 3_000,
+                    nutrient_input_kg_scaled: 4_000,
+                },
+            ),
+            7_500,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "biological_control_pct",
+            "Biological Control Share %",
+            FormulaId::BiologicalControlPct,
+            MetricInputPayload::BiologicalControl(kokonut_core::BiologicalControlPctInput {
+                biological_intervention_count: 3,
+                total_intervention_count: 4,
+            }),
+            7_500,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "chemical_use_reduction_pct",
+            "Chemical Use Reduction %",
+            FormulaId::ChemicalUseReductionPct,
+            MetricInputPayload::ChemicalUseReduction(kokonut_core::ChemicalUseReductionPctInput {
+                previous_period_pesticide_kg_scaled: 1_000_000,
+                current_period_pesticide_kg_scaled: 750_000,
+            }),
+            2_500,
+            MetricUnit::Percent,
+            2,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-fourteen-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let chemical_value = computed[6].clone();
+    let chemical_request = request(
+        "chemical_use_reduction_pct",
+        MetricInputPayload::ChemicalUseReduction(kokonut_core::ChemicalUseReductionPctInput {
+            previous_period_pesticide_kg_scaled: 1_000_000,
+            current_period_pesticide_kg_scaled: 750_000,
+        }),
+        "chemical_use_reduction_pct-1",
+    );
+    let chemical_key = format!("batch-fourteen-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        chemical_request.clone(),
+        &chemical_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(2_500));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            chemical_request.clone(),
+            &chemical_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = chemical_request;
+    changed.input.source_records[0].id = "if-efficiency-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &chemical_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &chemical_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &chemical_value.id,
+            "self",
+            &format!("batch-fourteen-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &chemical_value.id,
+        "independently checked against IF efficiency evidence",
+        &format!("batch-fourteen-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(2_500));
+    assert_eq!(public_value.unit, MetricUnit::Percent);
+    assert_eq!(public_value.scale, 2);
+
+    let invalid_cases = vec![
+        (
+            "water_use_efficiency_kg_m3",
+            MetricInputPayload::WaterUseEfficiency(kokonut_core::WaterUseEfficiencyKgM3Input {
+                total_harvest_kg_scaled: 1,
+                total_water_m3_scaled: 0,
+            }),
+            "water-zero",
+            "water use efficiency water volume must be positive",
+        ),
+        (
+            "water_use_efficiency_kg_m3",
+            MetricInputPayload::WaterUseEfficiency(kokonut_core::WaterUseEfficiencyKgM3Input {
+                total_harvest_kg_scaled: u64::MAX,
+                total_water_m3_scaled: 1,
+            }),
+            "water-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "energy_use_efficiency_kg_kwh",
+            MetricInputPayload::EnergyUseEfficiency(kokonut_core::EnergyUseEfficiencyKgKwhInput {
+                total_harvest_kg_scaled: 1,
+                total_energy_kwh_scaled: 0,
+            }),
+            "energy-zero",
+            "energy use efficiency energy consumption must be positive",
+        ),
+        (
+            "fertilizer_use_efficiency_kg_kg",
+            MetricInputPayload::FertilizerUseEfficiency(
+                kokonut_core::FertilizerUseEfficiencyKgKgInput {
+                    total_harvest_kg_scaled: 1,
+                    total_fertilizer_kg_scaled: 0,
+                },
+            ),
+            "fertilizer-zero",
+            "fertilizer use efficiency fertilizer quantity must be positive",
+        ),
+        (
+            "pesticide_intensity_kg_ha",
+            MetricInputPayload::PesticideIntensity(kokonut_core::PesticideIntensityKgHaInput {
+                total_pesticide_kg_scaled: 1,
+                total_area_hectares_scaled: 0,
+            }),
+            "pesticide-zero-area",
+            "pesticide intensity area must be positive",
+        ),
+        (
+            "nutrient_use_efficiency_pct",
+            MetricInputPayload::NutrientUseEfficiency(
+                kokonut_core::NutrientUseEfficiencyPctInput {
+                    nutrient_removal_kg_scaled: 1,
+                    nutrient_input_kg_scaled: 0,
+                },
+            ),
+            "nutrient-zero-input",
+            "nutrient use efficiency nutrient input must be positive",
+        ),
+        (
+            "nutrient_use_efficiency_pct",
+            MetricInputPayload::NutrientUseEfficiency(
+                kokonut_core::NutrientUseEfficiencyPctInput {
+                    nutrient_removal_kg_scaled: 5_000,
+                    nutrient_input_kg_scaled: 4_000,
+                },
+            ),
+            "nutrient-removal-exceeds-input",
+            "nutrient use efficiency nutrient removal cannot exceed nutrient input",
+        ),
+        (
+            "biological_control_pct",
+            MetricInputPayload::BiologicalControl(kokonut_core::BiologicalControlPctInput {
+                biological_intervention_count: 1,
+                total_intervention_count: 0,
+            }),
+            "biological-zero-total",
+            "biological control total intervention count must be positive",
+        ),
+        (
+            "biological_control_pct",
+            MetricInputPayload::BiologicalControl(kokonut_core::BiologicalControlPctInput {
+                biological_intervention_count: 5,
+                total_intervention_count: 4,
+            }),
+            "biological-count-exceeds-total",
+            "biological control intervention count cannot exceed total intervention count",
+        ),
+        (
+            "chemical_use_reduction_pct",
+            MetricInputPayload::ChemicalUseReduction(kokonut_core::ChemicalUseReductionPctInput {
+                previous_period_pesticide_kg_scaled: 0,
+                current_period_pesticide_kg_scaled: 1,
+            }),
+            "chemical-zero-previous",
+            "chemical use reduction previous period quantity must be positive",
+        ),
+        (
+            "chemical_use_reduction_pct",
+            MetricInputPayload::ChemicalUseReduction(kokonut_core::ChemicalUseReductionPctInput {
+                previous_period_pesticide_kg_scaled: 1_000_000,
+                current_period_pesticide_kg_scaled: 3_000_000,
+            }),
+            "chemical-out-of-range",
+            "chemical use reduction percentage must be between -100 and 100",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("if-{suffix}")),
+                &format!("batch-fourteen-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        8
+    );
+}

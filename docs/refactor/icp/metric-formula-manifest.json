@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 104,
+    "implemented_icp_formulas": 111,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -939,11 +939,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(biological_intervention_count * 10000 / total_intervention_count); scale 2; reject zero total, count > total/result > 100 or overflow"
     },
     {
       "metric_key": "buyer_diversification_score",
@@ -1222,11 +1222,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even((previous_period_pesticide_kg_scaled - current_period_pesticide_kg_scaled) * 10000 / previous_period_pesticide_kg_scaled) signed; scale 2; reject zero previous, result outside -100..100 or overflow; inputs exact 10^-4 kg"
     },
     {
       "metric_key": "commons_redistribution_pct",
@@ -2547,11 +2547,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "kg/kWh",
+      "icp_scale": 4,
+      "icp_formula": "round_half_even(total_harvest_kg_scaled * 10000 / total_energy_kwh_scaled); scale 4; reject zero energy or overflow; inputs exact 10^-4"
     },
     {
       "metric_key": "extractive_capital_risk_count",
@@ -2753,11 +2753,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "kg/kg",
+      "icp_scale": 4,
+      "icp_formula": "round_half_even(total_harvest_kg_scaled * 10000 / total_fertilizer_kg_scaled); scale 4; reject zero fertilizer or overflow; inputs exact 10^-4"
     },
     {
       "metric_key": "field_reporting_burden_reduction_pct",
@@ -4064,11 +4064,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(nutrient_removal_kg_scaled * 10000 / nutrient_input_kg_scaled); scale 2; reject zero input, removal > input/result > 100 or overflow; inputs exact 10^-4 kg"
     },
     {
       "metric_key": "objective_completion_pct",
@@ -4576,11 +4576,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "kg/ha",
+      "icp_scale": 4,
+      "icp_formula": "round_half_even(total_pesticide_kg_scaled * 10000 / total_area_hectares_scaled); scale 4; reject zero area or overflow; inputs exact 10^-4"
     },
     {
       "metric_key": "population_stability_index",
@@ -5971,11 +5971,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "kg/m³",
+      "icp_scale": 4,
+      "icp_formula": "round_half_even(total_harvest_kg_scaled * 10000 / total_water_m3_scaled); scale 4; reject zero water or overflow; inputs exact 10^-4"
     },
     {
       "metric_key": "worker_safety_signal",
@@ -7230,6 +7230,69 @@
       "unit": "percent",
       "scale": 4,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/070_financial_enhancements.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "water_use_efficiency_kg_m3",
+      "formula_version": 1,
+      "formula": "round_half_even(total_harvest_kg_scaled * 10000 / total_water_m3_scaled); scale 4; reject zero water or overflow; inputs exact 10^-4",
+      "unit": "kg/m³",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "energy_use_efficiency_kg_kwh",
+      "formula_version": 1,
+      "formula": "round_half_even(total_harvest_kg_scaled * 10000 / total_energy_kwh_scaled); scale 4; reject zero energy or overflow; inputs exact 10^-4",
+      "unit": "kg/kWh",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "fertilizer_use_efficiency_kg_kg",
+      "formula_version": 1,
+      "formula": "round_half_even(total_harvest_kg_scaled * 10000 / total_fertilizer_kg_scaled); scale 4; reject zero fertilizer or overflow; inputs exact 10^-4",
+      "unit": "kg/kg",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "pesticide_intensity_kg_ha",
+      "formula_version": 1,
+      "formula": "round_half_even(total_pesticide_kg_scaled * 10000 / total_area_hectares_scaled); scale 4; reject zero area or overflow; inputs exact 10^-4",
+      "unit": "kg/ha",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "nutrient_use_efficiency_pct",
+      "formula_version": 1,
+      "formula": "round_half_even(nutrient_removal_kg_scaled * 10000 / nutrient_input_kg_scaled); scale 2; reject zero input, removal > input/result > 100 or overflow; inputs exact 10^-4 kg",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "biological_control_pct",
+      "formula_version": 1,
+      "formula": "round_half_even(biological_intervention_count * 10000 / total_intervention_count); scale 2; reject zero total, count > total/result > 100 or overflow",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "chemical_use_reduction_pct",
+      "formula_version": 1,
+      "formula": "round_half_even((previous_period_pesticide_kg_scaled - current_period_pesticide_kg_scaled) * 10000 / previous_period_pesticide_kg_scaled) signed; scale 2; reject zero previous, result outside -100..100 or overflow; inputs exact 10^-4 kg",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
       "status": "implemented"
     }
   ],

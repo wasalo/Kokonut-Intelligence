@@ -582,7 +582,8 @@ type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
   UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10; Hectares; Index;
   KilogramsPerHour; Kilograms; SpeciesPerHectare; Millimetres; KilogramsPerDay;
-  PercentPerDay; EventsPerDay; TokenAmount; Score0To1; TreesPerHectare
+  PercentPerDay; EventsPerDay; TokenAmount; Score0To1; TreesPerHectare;
+  KilogramsPerCubicMetre; KilogramsPerKilowattHour; KilogramsPerKilogram; KilogramsPerHectare
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -617,7 +618,9 @@ type FormulaId = variant {
   RainfallIrrigationDeltaMm; LeafLitterRateKgPerDay; FeedConversionRatio;
   DecompositionRatePctPerDay; PredationRatePerDay; TokenRewardsPerEpoch;
   RewardCalibrationScore; OrganicInputCompliancePct; TreeDensityPerHectare;
-  DiscountRatePct
+  DiscountRatePct; WaterUseEfficiencyKgM3; EnergyUseEfficiencyKgKwh;
+  FertilizerUseEfficiencyKgKg; PesticideIntensityKgHa; NutrientUseEfficiencyPct;
+  BiologicalControlPct; ChemicalUseReductionPct
 };
 
 type MetricDefinition = record {
@@ -1118,6 +1121,41 @@ type DiscountRatePctInput = record {
   configured_discount_rate_pct_scaled : nat64;
 };
 
+type WaterUseEfficiencyKgM3Input = record {
+  total_harvest_kg_scaled : nat64;
+  total_water_m3_scaled : nat64;
+};
+
+type EnergyUseEfficiencyKgKwhInput = record {
+  total_harvest_kg_scaled : nat64;
+  total_energy_kwh_scaled : nat64;
+};
+
+type FertilizerUseEfficiencyKgKgInput = record {
+  total_harvest_kg_scaled : nat64;
+  total_fertilizer_kg_scaled : nat64;
+};
+
+type PesticideIntensityKgHaInput = record {
+  total_pesticide_kg_scaled : nat64;
+  total_area_hectares_scaled : nat64;
+};
+
+type NutrientUseEfficiencyPctInput = record {
+  nutrient_removal_kg_scaled : nat64;
+  nutrient_input_kg_scaled : nat64;
+};
+
+type BiologicalControlPctInput = record {
+  biological_intervention_count : nat64;
+  total_intervention_count : nat64;
+};
+
+type ChemicalUseReductionPctInput = record {
+  previous_period_pesticide_kg_scaled : nat64;
+  current_period_pesticide_kg_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1223,6 +1261,13 @@ type MetricInputPayload = variant {
   OrganicInputCompliance : OrganicInputCompliancePctInput;
   TreeDensity : TreeDensityPerHectareInput;
   DiscountRate : DiscountRatePctInput;
+  WaterUseEfficiency : WaterUseEfficiencyKgM3Input;
+  EnergyUseEfficiency : EnergyUseEfficiencyKgKwhInput;
+  FertilizerUseEfficiency : FertilizerUseEfficiencyKgKgInput;
+  PesticideIntensity : PesticideIntensityKgHaInput;
+  NutrientUseEfficiency : NutrientUseEfficiencyPctInput;
+  BiologicalControl : BiologicalControlPctInput;
+  ChemicalUseReduction : ChemicalUseReductionPctInput;
 };
 
 type MetricInput = record {

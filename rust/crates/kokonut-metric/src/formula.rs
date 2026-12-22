@@ -965,6 +965,69 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 4,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "water_use_efficiency_kg_m3",
+        version: 1,
+        formula: FormulaId::WaterUseEfficiencyKgM3,
+        display_name: "Water Use Efficiency (kg/m³)",
+        unit: MetricUnit::KilogramsPerCubicMetre,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "energy_use_efficiency_kg_kwh",
+        version: 1,
+        formula: FormulaId::EnergyUseEfficiencyKgKwh,
+        display_name: "Energy Use Efficiency (kg/kWh)",
+        unit: MetricUnit::KilogramsPerKilowattHour,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "fertilizer_use_efficiency_kg_kg",
+        version: 1,
+        formula: FormulaId::FertilizerUseEfficiencyKgKg,
+        display_name: "Fertilizer Use Efficiency (kg yield/kg input)",
+        unit: MetricUnit::KilogramsPerKilogram,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "pesticide_intensity_kg_ha",
+        version: 1,
+        formula: FormulaId::PesticideIntensityKgHa,
+        display_name: "Pesticide Intensity (kg active ingredient/ha)",
+        unit: MetricUnit::KilogramsPerHectare,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "nutrient_use_efficiency_pct",
+        version: 1,
+        formula: FormulaId::NutrientUseEfficiencyPct,
+        display_name: "Nutrient Use Efficiency %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "biological_control_pct",
+        version: 1,
+        formula: FormulaId::BiologicalControlPct,
+        display_name: "Biological Control Share %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "chemical_use_reduction_pct",
+        version: 1,
+        formula: FormulaId::ChemicalUseReductionPct,
+        display_name: "Chemical Use Reduction %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1343,6 +1406,42 @@ pub fn compute(
         MetricInputPayload::DiscountRate(input) => Some(compute_discount_rate_pct(
             input.configured_discount_rate_pct_scaled,
         )?),
+        MetricInputPayload::WaterUseEfficiency(input) => Some(compute_water_use_efficiency_kg_m3(
+            input.total_harvest_kg_scaled,
+            input.total_water_m3_scaled,
+        )?),
+        MetricInputPayload::EnergyUseEfficiency(input) => {
+            Some(compute_energy_use_efficiency_kg_kwh(
+                input.total_harvest_kg_scaled,
+                input.total_energy_kwh_scaled,
+            )?)
+        }
+        MetricInputPayload::FertilizerUseEfficiency(input) => {
+            Some(compute_fertilizer_use_efficiency_kg_kg(
+                input.total_harvest_kg_scaled,
+                input.total_fertilizer_kg_scaled,
+            )?)
+        }
+        MetricInputPayload::PesticideIntensity(input) => Some(compute_pesticide_intensity_kg_ha(
+            input.total_pesticide_kg_scaled,
+            input.total_area_hectares_scaled,
+        )?),
+        MetricInputPayload::NutrientUseEfficiency(input) => {
+            Some(compute_nutrient_use_efficiency_pct(
+                input.nutrient_removal_kg_scaled,
+                input.nutrient_input_kg_scaled,
+            )?)
+        }
+        MetricInputPayload::BiologicalControl(input) => Some(compute_biological_control_pct(
+            input.biological_intervention_count,
+            input.total_intervention_count,
+        )?),
+        MetricInputPayload::ChemicalUseReduction(input) => {
+            Some(compute_chemical_use_reduction_pct(
+                input.previous_period_pesticide_kg_scaled,
+                input.current_period_pesticide_kg_scaled,
+            )?)
+        }
     };
 
     let metric_value = MetricValue {
@@ -2231,8 +2330,183 @@ fn compute_discount_rate_pct(configured_discount_rate_pct_scaled: u64) -> Result
     i64::try_from(configured_discount_rate_pct_scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_water_use_efficiency_kg_m3(
+    total_harvest_kg_scaled: u64,
+    total_water_m3_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_water_m3_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "water use efficiency water volume must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_harvest_kg_scaled)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_water_m3_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_energy_use_efficiency_kg_kwh(
+    total_harvest_kg_scaled: u64,
+    total_energy_kwh_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_energy_kwh_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "energy use efficiency energy consumption must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_harvest_kg_scaled)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_energy_kwh_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_fertilizer_use_efficiency_kg_kg(
+    total_harvest_kg_scaled: u64,
+    total_fertilizer_kg_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_fertilizer_kg_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "fertilizer use efficiency fertilizer quantity must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_harvest_kg_scaled)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_fertilizer_kg_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_pesticide_intensity_kg_ha(
+    total_pesticide_kg_scaled: u64,
+    total_area_hectares_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_area_hectares_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "pesticide intensity area must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_pesticide_kg_scaled)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_area_hectares_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_nutrient_use_efficiency_pct(
+    nutrient_removal_kg_scaled: u64,
+    nutrient_input_kg_scaled: u64,
+) -> Result<i64, MetricError> {
+    if nutrient_input_kg_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "nutrient use efficiency nutrient input must be positive".to_owned(),
+        ));
+    }
+    if nutrient_removal_kg_scaled > nutrient_input_kg_scaled {
+        return Err(MetricError::InvalidInput(
+            "nutrient use efficiency nutrient removal cannot exceed nutrient input".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(nutrient_removal_kg_scaled)
+            .checked_mul(10_000)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(nutrient_input_kg_scaled),
+    )?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "nutrient use efficiency percentage must be between 0 and 100".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn compute_biological_control_pct(
+    biological_intervention_count: u64,
+    total_intervention_count: u64,
+) -> Result<i64, MetricError> {
+    if total_intervention_count == 0 {
+        return Err(MetricError::InvalidInput(
+            "biological control total intervention count must be positive".to_owned(),
+        ));
+    }
+    if biological_intervention_count > total_intervention_count {
+        return Err(MetricError::InvalidInput(
+            "biological control intervention count cannot exceed total intervention count"
+                .to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(biological_intervention_count)
+            .checked_mul(10_000)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_intervention_count),
+    )?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "biological control percentage must be between 0 and 100".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn compute_chemical_use_reduction_pct(
+    previous_period_pesticide_kg_scaled: u64,
+    current_period_pesticide_kg_scaled: u64,
+) -> Result<i64, MetricError> {
+    if previous_period_pesticide_kg_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "chemical use reduction previous period quantity must be positive".to_owned(),
+        ));
+    }
+    let previous = i128::from(previous_period_pesticide_kg_scaled);
+    let current = i128::from(current_period_pesticide_kg_scaled);
+    let difference = previous.checked_sub(current).ok_or(MetricError::Overflow)?;
+    let numerator = difference
+        .checked_mul(10_000)
+        .ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even_signed(numerator, previous)?;
+    if !(-10_000..=10_000).contains(&scaled) {
+        return Err(MetricError::InvalidInput(
+            "chemical use reduction percentage must be between -100 and 100".to_owned(),
+        ));
+    }
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
+fn div_round_half_even_signed(numerator: i128, denominator: i128) -> Result<i128, MetricError> {
+    if denominator <= 0 {
+        return Err(MetricError::InvalidInput(
+            "metric denominator must be positive".to_owned(),
+        ));
+    }
+    let negative = numerator < 0;
+    let magnitude = numerator.unsigned_abs();
+    let rounded = div_round_half_even(
+        magnitude,
+        u128::try_from(denominator).map_err(|_| MetricError::Overflow)?,
+    )?;
+    let rounded_i128 = i128::try_from(rounded).map_err(|_| MetricError::Overflow)?;
+    Ok(if negative {
+        -rounded_i128
+    } else {
+        rounded_i128
+    })
+}
+
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
     if denominator == 0 {
         return Err(MetricError::InvalidInput(
@@ -2278,7 +2552,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 104);
+        assert_eq!(FORMULA_SPECS.len(), 111);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -2383,6 +2657,13 @@ mod tests {
         assert!(formula_spec("organic_input_compliance_pct", 1).is_some());
         assert!(formula_spec("tree_density_per_ha", 1).is_some());
         assert!(formula_spec("discount_rate_pct", 1).is_some());
+        assert!(formula_spec("water_use_efficiency_kg_m3", 1).is_some());
+        assert!(formula_spec("energy_use_efficiency_kg_kwh", 1).is_some());
+        assert!(formula_spec("fertilizer_use_efficiency_kg_kg", 1).is_some());
+        assert!(formula_spec("pesticide_intensity_kg_ha", 1).is_some());
+        assert!(formula_spec("nutrient_use_efficiency_pct", 1).is_some());
+        assert!(formula_spec("biological_control_pct", 1).is_some());
+        assert!(formula_spec("chemical_use_reduction_pct", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -6713,6 +6994,373 @@ fn organic_tree_financial_batch_thirteen_metrics_match_confirmed_metadata() {
                     alive_tree_count: 1,
                     total_plot_area_hectares_scaled: 10_000,
                 }
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn if_efficiency_batch_fourteen_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        BiologicalControlPctInput, ChemicalUseReductionPctInput, EnergyUseEfficiencyKgKwhInput,
+        FertilizerUseEfficiencyKgKgInput, NutrientUseEfficiencyPctInput,
+        PesticideIntensityKgHaInput, WaterUseEfficiencyKgM3Input,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let water_spec = formula_spec("water_use_efficiency_kg_m3", 1).unwrap();
+    assert_eq!(water_spec.formula, FormulaId::WaterUseEfficiencyKgM3);
+    assert_eq!(water_spec.unit, MetricUnit::KilogramsPerCubicMetre);
+    assert_eq!(water_spec.unit.as_str(), "kg/m³");
+    assert_eq!(water_spec.scale, 4);
+    let water_run = compute(
+        "water_use_efficiency_kg_m3",
+        1,
+        make(MetricInputPayload::WaterUseEfficiency(
+            WaterUseEfficiencyKgM3Input {
+                total_harvest_kg_scaled: 4_000_000,
+                total_water_m3_scaled: 2_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(water_run.value.value, Some(20_000));
+    assert_eq!(
+        compute(
+            "water_use_efficiency_kg_m3",
+            1,
+            make(MetricInputPayload::WaterUseEfficiency(
+                WaterUseEfficiencyKgM3Input {
+                    total_harvest_kg_scaled: 1,
+                    total_water_m3_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "water use efficiency water volume must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "water_use_efficiency_kg_m3",
+            1,
+            make(MetricInputPayload::WaterUseEfficiency(
+                WaterUseEfficiencyKgM3Input {
+                    total_harvest_kg_scaled: u64::MAX,
+                    total_water_m3_scaled: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let energy_spec = formula_spec("energy_use_efficiency_kg_kwh", 1).unwrap();
+    assert_eq!(energy_spec.formula, FormulaId::EnergyUseEfficiencyKgKwh);
+    assert_eq!(energy_spec.unit, MetricUnit::KilogramsPerKilowattHour);
+    assert_eq!(energy_spec.unit.as_str(), "kg/kWh");
+    assert_eq!(energy_spec.scale, 4);
+    let energy_run = compute(
+        "energy_use_efficiency_kg_kwh",
+        1,
+        make(MetricInputPayload::EnergyUseEfficiency(
+            EnergyUseEfficiencyKgKwhInput {
+                total_harvest_kg_scaled: 4_000_000,
+                total_energy_kwh_scaled: 2_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(energy_run.value.value, Some(20_000));
+    assert_eq!(
+        compute(
+            "energy_use_efficiency_kg_kwh",
+            1,
+            make(MetricInputPayload::EnergyUseEfficiency(
+                EnergyUseEfficiencyKgKwhInput {
+                    total_harvest_kg_scaled: 1,
+                    total_energy_kwh_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "energy use efficiency energy consumption must be positive".to_owned()
+        ))
+    );
+    let fertilizer_spec = formula_spec("fertilizer_use_efficiency_kg_kg", 1).unwrap();
+    assert_eq!(
+        fertilizer_spec.formula,
+        FormulaId::FertilizerUseEfficiencyKgKg
+    );
+    assert_eq!(fertilizer_spec.unit, MetricUnit::KilogramsPerKilogram);
+    assert_eq!(fertilizer_spec.unit.as_str(), "kg/kg");
+    assert_eq!(fertilizer_spec.scale, 4);
+    let fertilizer_run = compute(
+        "fertilizer_use_efficiency_kg_kg",
+        1,
+        make(MetricInputPayload::FertilizerUseEfficiency(
+            FertilizerUseEfficiencyKgKgInput {
+                total_harvest_kg_scaled: 4_000_000,
+                total_fertilizer_kg_scaled: 2_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(fertilizer_run.value.value, Some(20_000));
+    assert_eq!(
+        compute(
+            "fertilizer_use_efficiency_kg_kg",
+            1,
+            make(MetricInputPayload::FertilizerUseEfficiency(
+                FertilizerUseEfficiencyKgKgInput {
+                    total_harvest_kg_scaled: 1,
+                    total_fertilizer_kg_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "fertilizer use efficiency fertilizer quantity must be positive".to_owned()
+        ))
+    );
+    let pesticide_spec = formula_spec("pesticide_intensity_kg_ha", 1).unwrap();
+    assert_eq!(pesticide_spec.formula, FormulaId::PesticideIntensityKgHa);
+    assert_eq!(pesticide_spec.unit, MetricUnit::KilogramsPerHectare);
+    assert_eq!(pesticide_spec.unit.as_str(), "kg/ha");
+    assert_eq!(pesticide_spec.scale, 4);
+    let pesticide_run = compute(
+        "pesticide_intensity_kg_ha",
+        1,
+        make(MetricInputPayload::PesticideIntensity(
+            PesticideIntensityKgHaInput {
+                total_pesticide_kg_scaled: 2_000_000,
+                total_area_hectares_scaled: 4_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(pesticide_run.value.value, Some(5_000));
+    assert_eq!(
+        compute(
+            "pesticide_intensity_kg_ha",
+            1,
+            make(MetricInputPayload::PesticideIntensity(
+                PesticideIntensityKgHaInput {
+                    total_pesticide_kg_scaled: 1,
+                    total_area_hectares_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "pesticide intensity area must be positive".to_owned()
+        ))
+    );
+    let nutrient_spec = formula_spec("nutrient_use_efficiency_pct", 1).unwrap();
+    assert_eq!(nutrient_spec.formula, FormulaId::NutrientUseEfficiencyPct);
+    assert_eq!(nutrient_spec.unit, MetricUnit::Percent);
+    assert_eq!(nutrient_spec.scale, 2);
+    let nutrient_run = compute(
+        "nutrient_use_efficiency_pct",
+        1,
+        make(MetricInputPayload::NutrientUseEfficiency(
+            NutrientUseEfficiencyPctInput {
+                nutrient_removal_kg_scaled: 3_000,
+                nutrient_input_kg_scaled: 4_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(nutrient_run.value.value, Some(7_500));
+    assert_eq!(
+        compute(
+            "nutrient_use_efficiency_pct",
+            1,
+            make(MetricInputPayload::NutrientUseEfficiency(
+                NutrientUseEfficiencyPctInput {
+                    nutrient_removal_kg_scaled: 1,
+                    nutrient_input_kg_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "nutrient use efficiency nutrient input must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "nutrient_use_efficiency_pct",
+            1,
+            make(MetricInputPayload::NutrientUseEfficiency(
+                NutrientUseEfficiencyPctInput {
+                    nutrient_removal_kg_scaled: 5_000,
+                    nutrient_input_kg_scaled: 4_000,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "nutrient use efficiency nutrient removal cannot exceed nutrient input".to_owned()
+        ))
+    );
+    let biological_spec = formula_spec("biological_control_pct", 1).unwrap();
+    assert_eq!(biological_spec.formula, FormulaId::BiologicalControlPct);
+    assert_eq!(biological_spec.unit, MetricUnit::Percent);
+    assert_eq!(biological_spec.scale, 2);
+    let biological_run = compute(
+        "biological_control_pct",
+        1,
+        make(MetricInputPayload::BiologicalControl(
+            BiologicalControlPctInput {
+                biological_intervention_count: 3,
+                total_intervention_count: 4,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(biological_run.value.value, Some(7_500));
+    assert_eq!(
+        compute(
+            "biological_control_pct",
+            1,
+            make(MetricInputPayload::BiologicalControl(
+                BiologicalControlPctInput {
+                    biological_intervention_count: 1,
+                    total_intervention_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "biological control total intervention count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "biological_control_pct",
+            1,
+            make(MetricInputPayload::BiologicalControl(
+                BiologicalControlPctInput {
+                    biological_intervention_count: 5,
+                    total_intervention_count: 4,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "biological control intervention count cannot exceed total intervention count"
+                .to_owned()
+        ))
+    );
+    let chemical_spec = formula_spec("chemical_use_reduction_pct", 1).unwrap();
+    assert_eq!(chemical_spec.formula, FormulaId::ChemicalUseReductionPct);
+    assert_eq!(chemical_spec.unit, MetricUnit::Percent);
+    assert_eq!(chemical_spec.scale, 2);
+    let chemical_run = compute(
+        "chemical_use_reduction_pct",
+        1,
+        make(MetricInputPayload::ChemicalUseReduction(
+            ChemicalUseReductionPctInput {
+                previous_period_pesticide_kg_scaled: 1_000_000,
+                current_period_pesticide_kg_scaled: 750_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(chemical_run.value.value, Some(2_500));
+    let chemical_max_reduction = compute(
+        "chemical_use_reduction_pct",
+        1,
+        make(MetricInputPayload::ChemicalUseReduction(
+            ChemicalUseReductionPctInput {
+                previous_period_pesticide_kg_scaled: 1_000_000,
+                current_period_pesticide_kg_scaled: 2_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(chemical_max_reduction.value.value, Some(-10_000));
+    let chemical_half_even_down = compute(
+        "chemical_use_reduction_pct",
+        1,
+        make(MetricInputPayload::ChemicalUseReduction(
+            ChemicalUseReductionPctInput {
+                previous_period_pesticide_kg_scaled: 32,
+                current_period_pesticide_kg_scaled: 33,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(chemical_half_even_down.value.value, Some(-312));
+    let chemical_half_even_up = compute(
+        "chemical_use_reduction_pct",
+        1,
+        make(MetricInputPayload::ChemicalUseReduction(
+            ChemicalUseReductionPctInput {
+                previous_period_pesticide_kg_scaled: 32,
+                current_period_pesticide_kg_scaled: 35,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(chemical_half_even_up.value.value, Some(-938));
+    assert_eq!(
+        compute(
+            "chemical_use_reduction_pct",
+            1,
+            make(MetricInputPayload::ChemicalUseReduction(
+                ChemicalUseReductionPctInput {
+                    previous_period_pesticide_kg_scaled: 0,
+                    current_period_pesticide_kg_scaled: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "chemical use reduction previous period quantity must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "chemical_use_reduction_pct",
+            1,
+            make(MetricInputPayload::ChemicalUseReduction(
+                ChemicalUseReductionPctInput {
+                    previous_period_pesticide_kg_scaled: 1_000_000,
+                    current_period_pesticide_kg_scaled: 3_000_000,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "chemical use reduction percentage must be between -100 and 100".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "chemical_use_reduction_pct",
+            1,
+            make(MetricInputPayload::BiologicalControl(
+                BiologicalControlPctInput {
+                    biological_intervention_count: 1,
+                    total_intervention_count: 2,
+                },
             )),
             0,
         ),
