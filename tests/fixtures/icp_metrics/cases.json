@@ -10162,6 +10162,296 @@
       "input_digest": "794143464ab1fb6c2719bd6bb9115f3cedbb31af5392a931ebbc2582a06fe4c2",
       "expected_scaled": -938,
       "legacy_scaled": -938
+    },
+    {
+      "name": "demand_seasonality_basic",
+      "metric_key": "demand_seasonality_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DemandSeasonality": {
+            "max_monthly_average_scaled": 1200000,
+            "min_monthly_average_scaled": 800000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "demand_analysis",
+            "id": "demand-leftovers-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "demand_seasonality_index",
+        "formula_version": 1,
+        "metric_key": "demand_seasonality_index",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "max_monthly_average_scaled": "1200000",
+          "min_monthly_average_scaled": "800000"
+        },
+        "source_records": [
+          {
+            "kind": "demand_analysis",
+            "id": "demand-leftovers-1"
+          }
+        ]
+      },
+      "input_digest": "cf2e9eec9e275bba303eb67cbdf77f739fa0df639298f5eac72b0734b5e46438",
+      "expected_scaled": 15000,
+      "legacy_scaled": 15000
+    },
+    {
+      "name": "demand_seasonality_equal",
+      "metric_key": "demand_seasonality_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DemandSeasonality": {
+            "max_monthly_average_scaled": 1000000,
+            "min_monthly_average_scaled": 1000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "demand_seasonality_index",
+        "formula_version": 1,
+        "metric_key": "demand_seasonality_index",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "max_monthly_average_scaled": "1000000",
+          "min_monthly_average_scaled": "1000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "9b664b113e11e2a86a1dbb5006fbc6a7f8a7bd1687210fd34c4ff78ea4932178",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "demand_seasonality_half_even_down",
+      "metric_key": "demand_seasonality_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DemandSeasonality": {
+            "max_monthly_average_scaled": 49,
+            "min_monthly_average_scaled": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "demand_seasonality_index",
+        "formula_version": 1,
+        "metric_key": "demand_seasonality_index",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "max_monthly_average_scaled": "49",
+          "min_monthly_average_scaled": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "fd30bac23d67d081a58aede2e2c8c96fe08b2aca326bd2ac6e5086862fcc7bbb",
+      "expected_scaled": 15312,
+      "legacy_scaled": 15312
+    },
+    {
+      "name": "demand_seasonality_half_even_up",
+      "metric_key": "demand_seasonality_index",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DemandSeasonality": {
+            "max_monthly_average_scaled": 51,
+            "min_monthly_average_scaled": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "demand_seasonality_index",
+        "formula_version": 1,
+        "metric_key": "demand_seasonality_index",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "max_monthly_average_scaled": "51",
+          "min_monthly_average_scaled": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "3cfe98feb430dd89cbd65fd5b7c42562a61a51124f5c98547c9a8d07b4c9d437",
+      "expected_scaled": 15938,
+      "legacy_scaled": 15938
+    },
+    {
+      "name": "buyer_pipeline_value_basic",
+      "metric_key": "buyer_pipeline_value",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BuyerPipeline": {
+            "total_pipeline_value_cents": 12345
+          }
+        },
+        "source_records": [
+          {
+            "kind": "demand_analysis",
+            "id": "demand-leftovers-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "buyer_pipeline_value",
+        "formula_version": 1,
+        "metric_key": "buyer_pipeline_value",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_pipeline_value_cents": "12345"
+        },
+        "source_records": [
+          {
+            "kind": "demand_analysis",
+            "id": "demand-leftovers-1"
+          }
+        ]
+      },
+      "input_digest": "f11494873286dcf0a2fd4da321fa8e424aab2c88ce2b3799f863a30154f783c6",
+      "expected_scaled": 12345,
+      "legacy_scaled": 12345
+    },
+    {
+      "name": "buyer_pipeline_value_zero",
+      "metric_key": "buyer_pipeline_value",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BuyerPipeline": {
+            "total_pipeline_value_cents": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "buyer_pipeline_value",
+        "formula_version": 1,
+        "metric_key": "buyer_pipeline_value",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_pipeline_value_cents": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "f52b7a674a8559d9a533bf248b3049b07087e07cbbc18b712d99ee6c64f53a56",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "buyer_diversification_basic",
+      "metric_key": "buyer_diversification_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BuyerDiversification": {
+            "sum_squared_revenue_shares_scaled": 2500
+          }
+        },
+        "source_records": [
+          {
+            "kind": "demand_analysis",
+            "id": "demand-leftovers-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "buyer_diversification_score",
+        "formula_version": 1,
+        "metric_key": "buyer_diversification_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "sum_squared_revenue_shares_scaled": "2500"
+        },
+        "source_records": [
+          {
+            "kind": "demand_analysis",
+            "id": "demand-leftovers-1"
+          }
+        ]
+      },
+      "input_digest": "7c7ef87581aef509de83d62a065597375736365eace62a376f90b2bf4d1b86c2",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "buyer_diversification_zero",
+      "metric_key": "buyer_diversification_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BuyerDiversification": {
+            "sum_squared_revenue_shares_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "buyer_diversification_score",
+        "formula_version": 1,
+        "metric_key": "buyer_diversification_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "sum_squared_revenue_shares_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "f677e97fa683edcdbeea6fbf2f94a2f5a2cf3fdc8390372ba202b362141fe909",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "buyer_diversification_monopoly",
+      "metric_key": "buyer_diversification_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BuyerDiversification": {
+            "sum_squared_revenue_shares_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "buyer_diversification_score",
+        "formula_version": 1,
+        "metric_key": "buyer_diversification_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "sum_squared_revenue_shares_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "5281634f4d03fefa653f76fa15c931b4442c278b24560c01e04dd7bbab02435a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }

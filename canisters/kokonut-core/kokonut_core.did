@@ -583,7 +583,8 @@ type MetricUnit = variant {
   UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10; Hectares; Index;
   KilogramsPerHour; Kilograms; SpeciesPerHectare; Millimetres; KilogramsPerDay;
   PercentPerDay; EventsPerDay; TokenAmount; Score0To1; TreesPerHectare;
-  KilogramsPerCubicMetre; KilogramsPerKilowattHour; KilogramsPerKilogram; KilogramsPerHectare
+  KilogramsPerCubicMetre; KilogramsPerKilowattHour; KilogramsPerKilogram; KilogramsPerHectare;
+  Score0To100
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -620,7 +621,8 @@ type FormulaId = variant {
   RewardCalibrationScore; OrganicInputCompliancePct; TreeDensityPerHectare;
   DiscountRatePct; WaterUseEfficiencyKgM3; EnergyUseEfficiencyKgKwh;
   FertilizerUseEfficiencyKgKg; PesticideIntensityKgHa; NutrientUseEfficiencyPct;
-  BiologicalControlPct; ChemicalUseReductionPct
+  BiologicalControlPct; ChemicalUseReductionPct; BuyerPipelineValue;
+  DemandSeasonalityIndex; BuyerDiversificationScore
 };
 
 type MetricDefinition = record {
@@ -1156,6 +1158,19 @@ type ChemicalUseReductionPctInput = record {
   current_period_pesticide_kg_scaled : nat64;
 };
 
+type BuyerPipelineValueInput = record {
+  total_pipeline_value_cents : nat64;
+};
+
+type DemandSeasonalityIndexInput = record {
+  max_monthly_average_scaled : nat64;
+  min_monthly_average_scaled : nat64;
+};
+
+type BuyerDiversificationScoreInput = record {
+  sum_squared_revenue_shares_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1268,6 +1283,9 @@ type MetricInputPayload = variant {
   NutrientUseEfficiency : NutrientUseEfficiencyPctInput;
   BiologicalControl : BiologicalControlPctInput;
   ChemicalUseReduction : ChemicalUseReductionPctInput;
+  BuyerPipeline : BuyerPipelineValueInput;
+  DemandSeasonality : DemandSeasonalityIndexInput;
+  BuyerDiversification : BuyerDiversificationScoreInput;
 };
 
 type MetricInput = record {

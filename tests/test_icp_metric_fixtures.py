@@ -313,6 +313,15 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "chemical_use_reduction_max",
         "chemical_use_reduction_half_even_down",
         "chemical_use_reduction_half_even_up",
+        "demand_seasonality_basic",
+        "demand_seasonality_equal",
+        "demand_seasonality_half_even_down",
+        "demand_seasonality_half_even_up",
+        "buyer_pipeline_value_basic",
+        "buyer_pipeline_value_zero",
+        "buyer_diversification_basic",
+        "buyer_diversification_zero",
+        "buyer_diversification_monopoly",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

@@ -1028,6 +1028,33 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: PERCENT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "buyer_pipeline_value",
+        version: 1,
+        formula: FormulaId::BuyerPipelineValue,
+        display_name: "Buyer Pipeline Value",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "demand_seasonality_index",
+        version: 1,
+        formula: FormulaId::DemandSeasonalityIndex,
+        display_name: "Demand Seasonality Index",
+        unit: MetricUnit::Ratio,
+        scale: RATIO_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "buyer_diversification_score",
+        version: 1,
+        formula: FormulaId::BuyerDiversificationScore,
+        display_name: "Buyer Diversification Score",
+        unit: MetricUnit::Score0To100,
+        scale: 2,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1442,6 +1469,16 @@ pub fn compute(
                 input.current_period_pesticide_kg_scaled,
             )?)
         }
+        MetricInputPayload::BuyerPipeline(input) => Some(compute_buyer_pipeline_value(
+            input.total_pipeline_value_cents,
+        )?),
+        MetricInputPayload::DemandSeasonality(input) => Some(compute_demand_seasonality_index(
+            input.max_monthly_average_scaled,
+            input.min_monthly_average_scaled,
+        )?),
+        MetricInputPayload::BuyerDiversification(input) => Some(
+            compute_buyer_diversification_score(input.sum_squared_revenue_shares_scaled)?,
+        ),
     };
 
     let metric_value = MetricValue {
@@ -2485,6 +2522,51 @@ fn compute_chemical_use_reduction_pct(
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_buyer_pipeline_value(total_pipeline_value_cents: u64) -> Result<i64, MetricError> {
+    i64::try_from(total_pipeline_value_cents).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_demand_seasonality_index(
+    max_monthly_average_scaled: u64,
+    min_monthly_average_scaled: u64,
+) -> Result<i64, MetricError> {
+    if min_monthly_average_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "demand seasonality minimum monthly average must be positive".to_owned(),
+        ));
+    }
+    if max_monthly_average_scaled < min_monthly_average_scaled {
+        return Err(MetricError::InvalidInput(
+            "demand seasonality maximum monthly average cannot be less than minimum monthly average"
+                .to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(max_monthly_average_scaled)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(min_monthly_average_scaled),
+    )?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value < 10_000 {
+        return Err(MetricError::InvalidInput(
+            "demand seasonality index must be at least 1".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn compute_buyer_diversification_score(
+    sum_squared_revenue_shares_scaled: u64,
+) -> Result<i64, MetricError> {
+    if sum_squared_revenue_shares_scaled > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "buyer diversification sum of squared shares must be at most 1".to_owned(),
+        ));
+    }
+    i64::try_from(10_000 - sum_squared_revenue_shares_scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even_signed(numerator: i128, denominator: i128) -> Result<i128, MetricError> {
@@ -2552,7 +2634,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 111);
+        assert_eq!(FORMULA_SPECS.len(), 114);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -2664,6 +2746,9 @@ mod tests {
         assert!(formula_spec("nutrient_use_efficiency_pct", 1).is_some());
         assert!(formula_spec("biological_control_pct", 1).is_some());
         assert!(formula_spec("chemical_use_reduction_pct", 1).is_some());
+        assert!(formula_spec("buyer_pipeline_value", 1).is_some());
+        assert!(formula_spec("demand_seasonality_index", 1).is_some());
+        assert!(formula_spec("buyer_diversification_score", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -7362,6 +7447,228 @@ fn if_efficiency_batch_fourteen_metrics_match_confirmed_metadata() {
                     total_intervention_count: 2,
                 },
             )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn demand_leftovers_batch_fifteen_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        BuyerDiversificationScoreInput, BuyerPipelineValueInput, DemandSeasonalityIndexInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let pipeline_spec = formula_spec("buyer_pipeline_value", 1).unwrap();
+    assert_eq!(pipeline_spec.formula, FormulaId::BuyerPipelineValue);
+    assert_eq!(pipeline_spec.unit, MetricUnit::Usd);
+    assert_eq!(pipeline_spec.unit.as_str(), "USD");
+    assert_eq!(pipeline_spec.scale, 2);
+    let pipeline_run = compute(
+        "buyer_pipeline_value",
+        1,
+        make(MetricInputPayload::BuyerPipeline(BuyerPipelineValueInput {
+            total_pipeline_value_cents: 12_345,
+        })),
+        0,
+    )
+    .unwrap();
+    assert_eq!(pipeline_run.value.value, Some(12_345));
+    assert_eq!(pipeline_run.value.unit, MetricUnit::Usd);
+    let pipeline_zero = compute(
+        "buyer_pipeline_value",
+        1,
+        make(MetricInputPayload::BuyerPipeline(BuyerPipelineValueInput {
+            total_pipeline_value_cents: 0,
+        })),
+        0,
+    )
+    .unwrap();
+    assert_eq!(pipeline_zero.value.value, Some(0));
+    assert_eq!(
+        compute(
+            "buyer_pipeline_value",
+            1,
+            make(MetricInputPayload::BuyerPipeline(BuyerPipelineValueInput {
+                total_pipeline_value_cents: u64::MAX,
+            })),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let seasonality_spec = formula_spec("demand_seasonality_index", 1).unwrap();
+    assert_eq!(seasonality_spec.formula, FormulaId::DemandSeasonalityIndex);
+    assert_eq!(seasonality_spec.unit, MetricUnit::Ratio);
+    assert_eq!(seasonality_spec.unit.as_str(), "ratio");
+    assert_eq!(seasonality_spec.scale, 4);
+    let seasonality_run = compute(
+        "demand_seasonality_index",
+        1,
+        make(MetricInputPayload::DemandSeasonality(
+            DemandSeasonalityIndexInput {
+                max_monthly_average_scaled: 1_200_000,
+                min_monthly_average_scaled: 800_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(seasonality_run.value.value, Some(15_000));
+    let seasonality_equal = compute(
+        "demand_seasonality_index",
+        1,
+        make(MetricInputPayload::DemandSeasonality(
+            DemandSeasonalityIndexInput {
+                max_monthly_average_scaled: 1_000_000,
+                min_monthly_average_scaled: 1_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(seasonality_equal.value.value, Some(10_000));
+    let seasonality_half_even_down = compute(
+        "demand_seasonality_index",
+        1,
+        make(MetricInputPayload::DemandSeasonality(
+            DemandSeasonalityIndexInput {
+                max_monthly_average_scaled: 49,
+                min_monthly_average_scaled: 32,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(seasonality_half_even_down.value.value, Some(15_312));
+    let seasonality_half_even_up = compute(
+        "demand_seasonality_index",
+        1,
+        make(MetricInputPayload::DemandSeasonality(
+            DemandSeasonalityIndexInput {
+                max_monthly_average_scaled: 51,
+                min_monthly_average_scaled: 32,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(seasonality_half_even_up.value.value, Some(15_938));
+    assert_eq!(
+        compute(
+            "demand_seasonality_index",
+            1,
+            make(MetricInputPayload::DemandSeasonality(
+                DemandSeasonalityIndexInput {
+                    max_monthly_average_scaled: 1,
+                    min_monthly_average_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "demand seasonality minimum monthly average must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "demand_seasonality_index",
+            1,
+            make(MetricInputPayload::DemandSeasonality(
+                DemandSeasonalityIndexInput {
+                    max_monthly_average_scaled: 1,
+                    min_monthly_average_scaled: 2,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "demand seasonality maximum monthly average cannot be less than minimum monthly average"
+                .to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "demand_seasonality_index",
+            1,
+            make(MetricInputPayload::DemandSeasonality(
+                DemandSeasonalityIndexInput {
+                    max_monthly_average_scaled: u64::MAX,
+                    min_monthly_average_scaled: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let diversification_spec = formula_spec("buyer_diversification_score", 1).unwrap();
+    assert_eq!(
+        diversification_spec.formula,
+        FormulaId::BuyerDiversificationScore
+    );
+    assert_eq!(diversification_spec.unit, MetricUnit::Score0To100);
+    assert_eq!(diversification_spec.unit.as_str(), "score");
+    assert_eq!(diversification_spec.scale, 2);
+    let diversification_run = compute(
+        "buyer_diversification_score",
+        1,
+        make(MetricInputPayload::BuyerDiversification(
+            BuyerDiversificationScoreInput {
+                sum_squared_revenue_shares_scaled: 2_500,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(diversification_run.value.value, Some(7_500));
+    let diversification_monopoly = compute(
+        "buyer_diversification_score",
+        1,
+        make(MetricInputPayload::BuyerDiversification(
+            BuyerDiversificationScoreInput {
+                sum_squared_revenue_shares_scaled: 10_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(diversification_monopoly.value.value, Some(0));
+    let diversification_empty = compute(
+        "buyer_diversification_score",
+        1,
+        make(MetricInputPayload::BuyerDiversification(
+            BuyerDiversificationScoreInput {
+                sum_squared_revenue_shares_scaled: 0,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(diversification_empty.value.value, Some(10_000));
+    assert_eq!(
+        compute(
+            "buyer_diversification_score",
+            1,
+            make(MetricInputPayload::BuyerDiversification(
+                BuyerDiversificationScoreInput {
+                    sum_squared_revenue_shares_scaled: 10_001,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "buyer diversification sum of squared shares must be at most 1".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "buyer_diversification_score",
+            1,
+            make(MetricInputPayload::BuyerPipeline(BuyerPipelineValueInput {
+                total_pipeline_value_cents: 1,
+            })),
             0,
         ),
         Err(MetricError::FormulaMismatch { .. })

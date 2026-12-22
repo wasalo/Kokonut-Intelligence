@@ -21442,3 +21442,251 @@ fn metric_batch_fourteen_matches_confirmed_metadata_and_public_gates() {
         8
     );
 }
+
+#[test]
+fn metric_batch_fifteen_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-fifteen-owner",
+        "Kokonut Adelphi",
+        "metric-batch-fifteen",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-fifteen-reviewer",
+        &format!("metric-batch-fifteen-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-fifteen-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "demand_analysis".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "buyer_pipeline_value",
+            "Buyer Pipeline Value",
+            FormulaId::BuyerPipelineValue,
+            MetricInputPayload::BuyerPipeline(kokonut_core::BuyerPipelineValueInput {
+                total_pipeline_value_cents: 12_345,
+            }),
+            12_345,
+            MetricUnit::Usd,
+            2,
+        ),
+        (
+            "demand_seasonality_index",
+            "Demand Seasonality Index",
+            FormulaId::DemandSeasonalityIndex,
+            MetricInputPayload::DemandSeasonality(kokonut_core::DemandSeasonalityIndexInput {
+                max_monthly_average_scaled: 1_200_000,
+                min_monthly_average_scaled: 800_000,
+            }),
+            15_000,
+            MetricUnit::Ratio,
+            4,
+        ),
+        (
+            "buyer_diversification_score",
+            "Buyer Diversification Score",
+            FormulaId::BuyerDiversificationScore,
+            MetricInputPayload::BuyerDiversification(
+                kokonut_core::BuyerDiversificationScoreInput {
+                    sum_squared_revenue_shares_scaled: 2_500,
+                },
+            ),
+            7_500,
+            MetricUnit::Score0To100,
+            2,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-fifteen-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let seasonality_value = computed[1].clone();
+    let seasonality_request = request(
+        "demand_seasonality_index",
+        MetricInputPayload::DemandSeasonality(kokonut_core::DemandSeasonalityIndexInput {
+            max_monthly_average_scaled: 1_200_000,
+            min_monthly_average_scaled: 800_000,
+        }),
+        "demand_seasonality_index-1",
+    );
+    let seasonality_key = format!("batch-fifteen-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        seasonality_request.clone(),
+        &seasonality_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(15_000));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            seasonality_request.clone(),
+            &seasonality_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = seasonality_request;
+    changed.input.source_records[0].id = "demand-analysis-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &seasonality_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &seasonality_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &seasonality_value.id,
+            "self",
+            &format!("batch-fifteen-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &seasonality_value.id,
+        "independently checked against demand analysis evidence",
+        &format!("batch-fifteen-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(15_000));
+    assert_eq!(public_value.unit, MetricUnit::Ratio);
+    assert_eq!(public_value.scale, 4);
+
+    let invalid_cases = vec![
+        (
+            "buyer_pipeline_value",
+            MetricInputPayload::BuyerPipeline(kokonut_core::BuyerPipelineValueInput {
+                total_pipeline_value_cents: u64::MAX,
+            }),
+            "pipeline-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "demand_seasonality_index",
+            MetricInputPayload::DemandSeasonality(kokonut_core::DemandSeasonalityIndexInput {
+                max_monthly_average_scaled: 1,
+                min_monthly_average_scaled: 0,
+            }),
+            "seasonality-zero-min",
+            "demand seasonality minimum monthly average must be positive",
+        ),
+        (
+            "demand_seasonality_index",
+            MetricInputPayload::DemandSeasonality(kokonut_core::DemandSeasonalityIndexInput {
+                max_monthly_average_scaled: 1,
+                min_monthly_average_scaled: 2,
+            }),
+            "seasonality-max-less-than-min",
+            "demand seasonality maximum monthly average cannot be less than minimum monthly average",
+        ),
+        (
+            "demand_seasonality_index",
+            MetricInputPayload::DemandSeasonality(kokonut_core::DemandSeasonalityIndexInput {
+                max_monthly_average_scaled: u64::MAX,
+                min_monthly_average_scaled: 1,
+            }),
+            "seasonality-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "buyer_diversification_score",
+            MetricInputPayload::BuyerDiversification(
+                kokonut_core::BuyerDiversificationScoreInput {
+                    sum_squared_revenue_shares_scaled: 10_001,
+                },
+            ),
+            "diversification-over-one",
+            "buyer diversification sum of squared shares must be at most 1",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("demand-{suffix}")),
+                &format!("batch-fifteen-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        4
+    );
+}

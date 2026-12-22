@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 111,
+    "implemented_icp_formulas": 114,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -980,11 +980,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score",
+      "icp_scale": 2,
+      "icp_formula": "10000 - sum_squared_revenue_shares_scaled; scale 2; reject > 10000 or overflow; input sum(share_i^2) * 10000 exact 10^-4"
     },
     {
       "metric_key": "buyer_pipeline_value",
@@ -1020,11 +1020,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "USD",
+      "icp_scale": 2,
+      "icp_formula": "total_pipeline_value_cents pass-through (source-assembled sum of price_offered * quantity_requested in USD cents); scale 2; reject overflow; zero allowed"
     },
     {
       "metric_key": "buyer_retention_rate",
@@ -1822,11 +1822,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "ratio",
+      "icp_scale": 4,
+      "icp_formula": "round_half_even(max_monthly_average_scaled * 10000 / min_monthly_average_scaled); scale 4; reject zero min, max < min/result < 1 or overflow; inputs same exact 10^-4 scale"
     },
     {
       "metric_key": "demand_supply_gap_tonnes",
@@ -7293,6 +7293,33 @@
       "unit": "percent",
       "scale": 2,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "buyer_pipeline_value",
+      "formula_version": 1,
+      "formula": "total_pipeline_value_cents pass-through (source-assembled sum of price_offered * quantity_requested in USD cents); scale 2; reject overflow; zero allowed",
+      "unit": "USD",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/069_demand_analysis.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "demand_seasonality_index",
+      "formula_version": 1,
+      "formula": "round_half_even(max_monthly_average_scaled * 10000 / min_monthly_average_scaled); scale 4; reject zero min, max < min/result < 1 or overflow; inputs same exact 10^-4 scale",
+      "unit": "ratio",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/069_demand_analysis.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "buyer_diversification_score",
+      "formula_version": 1,
+      "formula": "10000 - sum_squared_revenue_shares_scaled; scale 2; reject > 10000 or overflow; input sum(share_i^2) * 10000 exact 10^-4",
+      "unit": "score",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/069_demand_analysis.sql",
       "status": "implemented"
     }
   ],

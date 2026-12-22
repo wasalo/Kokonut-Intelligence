@@ -104,6 +104,8 @@ pub enum MetricUnit {
     KilogramsPerKilogram,
     /// Kilograms per hectare; repository legacy unit `kg/ha`.
     KilogramsPerHectare,
+    /// Score on a 0-100 scale; repository legacy unit `score`.
+    Score0To100,
 }
 
 impl MetricUnit {
@@ -140,6 +142,7 @@ impl MetricUnit {
             Self::KilogramsPerKilowattHour => "kg/kWh",
             Self::KilogramsPerKilogram => "kg/kg",
             Self::KilogramsPerHectare => "kg/ha",
+            Self::Score0To100 => "score",
         }
     }
 }
@@ -391,6 +394,12 @@ pub enum FormulaId {
     BiologicalControlPct,
     /// Repository `chemical_use_reduction_pct`, v1.
     ChemicalUseReductionPct,
+    /// Repository `buyer_pipeline_value`, v1.
+    BuyerPipelineValue,
+    /// Repository `demand_seasonality_index`, v1.
+    DemandSeasonalityIndex,
+    /// Repository `buyer_diversification_score`, v1.
+    BuyerDiversificationScore,
 }
 
 impl FormulaId {
@@ -509,6 +518,9 @@ impl FormulaId {
             Self::NutrientUseEfficiencyPct => "nutrient_use_efficiency_pct",
             Self::BiologicalControlPct => "biological_control_pct",
             Self::ChemicalUseReductionPct => "chemical_use_reduction_pct",
+            Self::BuyerPipelineValue => "buyer_pipeline_value",
+            Self::DemandSeasonalityIndex => "demand_seasonality_index",
+            Self::BuyerDiversificationScore => "buyer_diversification_score",
         }
     }
 }
@@ -1251,6 +1263,22 @@ pub struct ChemicalUseReductionPctInput {
     pub current_period_pesticide_kg_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BuyerPipelineValueInput {
+    pub total_pipeline_value_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DemandSeasonalityIndexInput {
+    pub max_monthly_average_scaled: u64,
+    pub min_monthly_average_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BuyerDiversificationScoreInput {
+    pub sum_squared_revenue_shares_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1364,6 +1392,9 @@ pub enum MetricInputPayload {
     NutrientUseEfficiency(NutrientUseEfficiencyPctInput),
     BiologicalControl(BiologicalControlPctInput),
     ChemicalUseReduction(ChemicalUseReductionPctInput),
+    BuyerPipeline(BuyerPipelineValueInput),
+    DemandSeasonality(DemandSeasonalityIndexInput),
+    BuyerDiversification(BuyerDiversificationScoreInput),
 }
 
 impl MetricInputPayload {
@@ -1490,6 +1521,9 @@ impl MetricInputPayload {
             Self::NutrientUseEfficiency(_) => FormulaId::NutrientUseEfficiencyPct,
             Self::BiologicalControl(_) => FormulaId::BiologicalControlPct,
             Self::ChemicalUseReduction(_) => FormulaId::ChemicalUseReductionPct,
+            Self::BuyerPipeline(_) => FormulaId::BuyerPipelineValue,
+            Self::DemandSeasonality(_) => FormulaId::DemandSeasonalityIndex,
+            Self::BuyerDiversification(_) => FormulaId::BuyerDiversificationScore,
         }
     }
 }
@@ -2271,6 +2305,27 @@ impl MetricInput {
                     return Err(MetricError::InvalidInput(
                         "chemical use reduction previous period quantity must be positive"
                             .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::BuyerPipeline(_) => {}
+            MetricInputPayload::DemandSeasonality(input) => {
+                if input.min_monthly_average_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "demand seasonality minimum monthly average must be positive".to_owned(),
+                    ));
+                }
+                if input.max_monthly_average_scaled < input.min_monthly_average_scaled {
+                    return Err(MetricError::InvalidInput(
+                        "demand seasonality maximum monthly average cannot be less than minimum monthly average"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::BuyerDiversification(input) => {
+                if input.sum_squared_revenue_shares_scaled > 10_000 {
+                    return Err(MetricError::InvalidInput(
+                        "buyer diversification sum of squared shares must be at most 1".to_owned(),
                     ));
                 }
             }
@@ -3244,6 +3299,28 @@ impl MetricInput {
                 input.insert(
                     "current_period_pesticide_kg_scaled",
                     Value::String(value.current_period_pesticide_kg_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::BuyerPipeline(value) => {
+                input.insert(
+                    "total_pipeline_value_cents",
+                    Value::String(value.total_pipeline_value_cents.to_string()),
+                );
+            }
+            MetricInputPayload::DemandSeasonality(value) => {
+                input.insert(
+                    "max_monthly_average_scaled",
+                    Value::String(value.max_monthly_average_scaled.to_string()),
+                );
+                input.insert(
+                    "min_monthly_average_scaled",
+                    Value::String(value.min_monthly_average_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::BuyerDiversification(value) => {
+                input.insert(
+                    "sum_squared_revenue_shares_scaled",
+                    Value::String(value.sum_squared_revenue_shares_scaled.to_string()),
                 );
             }
         }
