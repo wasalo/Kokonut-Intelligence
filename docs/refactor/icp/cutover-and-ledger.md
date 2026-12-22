@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#380)
+## 1. Exact-commit evidence ledger (#249–#384)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -137,6 +137,9 @@ substituted for reviewed-head evidence.
 | #378 | Core Wasm budget raised to 5120 KiB and AGENTS ICP limits | `3228dc05aff2ddb68a8f9cffb5c63dccfbe4a62a` | `f24be0c892f3b8958c52a13d9c7bfa996a1a4d3a` | `50883259634` | `50883259587` | `50883259824` |
 | #379 | Batch-nine ecological modeling scope and owner decisions (OD-03) | `de69a0d617624c1f5817e1ef601b0b654d9df148` | `f7a0f27e7f0f65d10cfbebb6b7fac246242835b8` | `50893649157` | `50893649332` | `50893648982` |
 | #380 | Batch-nine ecological modeling metric families (OD-03) | `2ce6c50432250af78bed2dec1276525b3d48120f` | `d0dd0713a1e120d52ac8a96d6f88f7e21cb71f48` | `50896287367` | `50896287369` | `50896287644` |
+| #382 | Batch-ten ecological modeling v2 scope and owner decisions (OD-03) | `7d10b11577fe5f9d144b07fa87653f09cf375fb8` | `88c3b70f4ff6c1598841ae375e8e58d64fedb704` | `50910387296` | `50910387619` | `50910387253` |
+| #383 | Batch-ten ecological modeling v2 metric families (OD-03) | `13a3bd0172b77ea5528f1e83449ca47a4d4a81b3` | `a79d64dfe80f407a9c306a9d157efd5c13df051c` | `50935987783` | `50935987694` | `50935987897` |
+| #384 | Authlib 1.10 OIDC nonce error-shape test compatibility | `ba49a5276f949faae449d3f354571c257203b5da` | `97339c9c42a7534f5be0d04920aa38666628b9df` | `50923623336` | `50923623329` | `50923623350` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -304,6 +307,9 @@ Remaining owner inputs and decisions are consolidated in the
 | #378 | Owner-approved core Wasm budget increase from 4096 KiB to 5120 KiB (5,242,880 bytes) after batch-eight measured 4091.6 KiB (4.4 KiB headroom); updated default contract gate and active docs and recorded official ICP Wasm/upload limits in `AGENTS.md`; packaging recipe/shrink/runtime unchanged; no domain retired or legacy deleted |
 | #379 | OD-03 owner-selected four ecological modeling keys (`ecological_interaction_count`, `trophic_balance_index`, `energy_flow_efficiency_pct`, `population_stability_index`) with confirmed metadata (Count scale 0 pass-through, Ratio scale 4 half-even, Percent scale 2 half-even average, new `Index` scale 4 half-even); docs-only |
 | #380 | OD-03 four owner-confirmed ecological modeling formulas in `kokonut-metric` (new `MetricUnit::Index`, reuse `Count`/`Ratio`/`Percent`, canonical JSON/digests, Candid/meta/TS bindings, 240-case differential fixture, batch-nine PocketIC test); 88 implemented manifest keys (88 A / 29 B / 15 C1 / 9 C2), 53 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4114.8 KiB (1005.2 KiB headroom under 5120 KiB); no domain retired or legacy deleted |
+| #382 | OD-03 owner-selected four ecological modeling v2 keys (`pest_outbreak_probability`, `biocontrol_effectiveness_pct`, `labor_efficiency_kg_per_hour`, `resource_intensity_index`) with confirmed metadata (two Percent scale 2 half-even averages, new `kg_per_hour` scale 4 half-even, existing `Index` scale 4 half-even); docs-only |
+| #383 | OD-03 four owner-confirmed ecological modeling v2 formulas in `kokonut-metric` (new `MetricUnit::KilogramsPerHour`, reuse `Percent`/`Index`, canonical JSON/digests, Candid/meta/TS bindings, 248-case differential fixture, batch-ten PocketIC test); 92 implemented manifest keys (92 A / 25 B / 15 C1 / 9 C2), 49 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4139.6 KiB (980.4 KiB headroom under 5120 KiB), SHA-256 `40ef802cdc97a4a78efb3e03d5cac31681984049bcda385fe1dcb48bf2640122`; no domain retired or legacy deleted |
+| #384 | Test-only authlib 1.10.0 compatibility for the legacy Gateway OIDC nonce rejection contract: accept direct `InvalidClaimError` or wrapped `OAuthError` (`InvalidIDTokenError`); no production behavior/dependency constraint changed; unblocked required integration-ci after fresh resolution installed authlib 1.10.0; all checks passed |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
