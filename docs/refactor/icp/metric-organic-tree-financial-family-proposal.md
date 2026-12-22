@@ -1,9 +1,10 @@
 # Organic certification, tree tracking and financial enhancement metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-covers three independent seeded subfamilies in one proposal: organic
+**Status:** owner-selected subset documentation-only scope record
+(21 Dec 2026); **three organic/tree/financial keys are selected with metadata
+confirmed, no formula is implemented yet, four remaining keys are deferred, and
+the Metrics domain remains evidence-collection / owner decision pending.** This
+document covers three independent seeded subfamilies in one proposal: organic
 certification (`055_organic_certification.sql`, 2 keys), tree tracking
 (`057_tree_tracking.sql`, 1 key), and financial enhancements
 (`070_financial_enhancements.sql`, 4 keys). All seven keys are manifest class B
@@ -364,10 +365,44 @@ Schema and legacy facts:
 - Confirm whether any keys should be explicitly deferred; this proposal
   records no deferral or selection.
 
+## Owner decisions recorded 21 Dec 2026
+
+- **Selected keys:** owner selected `organic_input_compliance_pct`,
+  `tree_density_per_ha` and `discount_rate_pct` for implementation in a
+  separate focused PR.
+- **`organic_input_compliance_pct`:** reuse existing `MetricUnit::Percent`;
+  v1 active scale 2 half-even; u64 `organic_certified_input_count` and
+  `total_input_count`; compute count / total * 100 scaled 2 half-even
+  (`count * 10000 / total`); reject zero total, count greater than total/
+  result greater than 100 or overflow.
+- **`tree_density_per_ha`:** add new `MetricUnit::TreesPerHectare` matching
+  legacy unit `trees_per_hectare`; v1 active scale 2 half-even; u64
+  `alive_tree_count` and `total_plot_area_hectares_scaled` exact `10^-4`
+  ha; compute count / area scaled 2 half-even
+  (`count * 1_000_000 / area_scaled`); reject zero area or overflow.
+- **`discount_rate_pct`:** reuse existing `MetricUnit::Percent`; v1 active
+  scale 4 pass-through; u64 `configured_discount_rate_pct_scaled` exact
+  `10^-4`; require `0 < value <= 50` (scaled `1..=500000`), reject zero,
+  greater than 50 or overflow.
+- **Deferred keys:** `organic_readiness_score` (unspecified weights),
+  `irr_pct`, `modified_irr_pct` and `npv_usd` (cash-flow series/rate
+  semantics) remain deferred pending owner metadata.
+- **Source-record scope and gates:** formula-only caller-supplied aggregate
+  values/counts; no new ICP core source records, schema changes, public service
+  methods, import or reports; existing metric replay/conflict, independent
+  human verification, self-verification denial, consent/public-summary
+  publication, paging, cross-tenant isolation and retention gates apply
+  unchanged. Active configuration selection, verified/published filters,
+  alive-tree/active-plot linkage, area-unit conversion to hectares,
+  aggregation/period selection, evidence and report semantics remain
+  source-assembly responsibilities. No legacy deletion and the Metrics domain
+  is not retired.
+
 ## Non-claims
 
-- This proposal does not select any family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
-  threshold, consent, period, rate or threshold is inferred.
+  threshold, consent, period, rate or threshold is inferred beyond the recorded
+  owner decisions.
