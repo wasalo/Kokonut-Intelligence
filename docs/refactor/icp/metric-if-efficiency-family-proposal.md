@@ -1,11 +1,12 @@
 # IF efficiency and chemical-use metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for the class C2
-`092_if_efficiency_metrics.sql` family after the implemented flow, bio-factory
-and financial-resilience families.
+**Status:** owner-selected subset documentation-only scope record
+(21 Dec 2026); **seven IF efficiency keys are selected with metadata confirmed,
+no formula is implemented yet, two keys remain deferred, and the Metrics domain
+remains evidence-collection / owner decision pending.** This document records
+source facts, owner questions, confirmed decisions and non-claims for the class
+C2 `092_if_efficiency_metrics.sql` family after the implemented flow,
+bio-factory and financial-resilience families.
 
 Source references: `schemas/seeds/092_if_efficiency_metrics.sql`,
 `schemas/postgres/137_yield_monitoring.sql`,
@@ -139,10 +140,66 @@ Seed-record facts and source-record gaps:
    should start with caller-supplied aggregate values/counts only. No schema,
    bindings, storage layout, report or legacy deletion is proposed here.
 
+## Owner decisions recorded 21 Dec 2026
+
+- **Selected keys:** owner selected `water_use_efficiency_kg_m3`,
+  `energy_use_efficiency_kg_kwh`, `fertilizer_use_efficiency_kg_kg`,
+  `pesticide_intensity_kg_ha`, `nutrient_use_efficiency_pct`,
+  `biological_control_pct` and `chemical_use_reduction_pct` for
+  implementation in a separate focused PR.
+- **`water_use_efficiency_kg_m3`:** add new
+  `MetricUnit::KilogramsPerCubicMetre` matching legacy unit `kg/m³`; v1
+  active scale 4 half-even; u64 `total_harvest_kg_scaled` and
+  `total_water_m3_scaled` exact `10^-4`; compute harvest / water scaled 4
+  half-even; reject zero water or overflow.
+- **`energy_use_efficiency_kg_kwh`:** add new
+  `MetricUnit::KilogramsPerKilowattHour` matching legacy unit `kg/kWh`;
+  v1 active scale 4 half-even; u64 `total_harvest_kg_scaled` and
+  `total_energy_kwh_scaled` exact `10^-4`; compute harvest / energy scaled 4
+  half-even; reject zero energy or overflow.
+- **`fertilizer_use_efficiency_kg_kg`:** add new
+  `MetricUnit::KilogramsPerKilogram` matching legacy unit `kg/kg`; v1
+  active scale 4 half-even; u64 `total_harvest_kg_scaled` and
+  `total_fertilizer_kg_scaled` exact `10^-4`; compute harvest / fertilizer
+  scaled 4 half-even; reject zero fertilizer or overflow.
+- **`pesticide_intensity_kg_ha`:** add new
+  `MetricUnit::KilogramsPerHectare` matching legacy unit `kg/ha`; v1 active
+  scale 4 half-even; u64 `total_pesticide_kg_scaled` and
+  `total_area_hectares_scaled` exact `10^-4`; compute pesticide / area
+  scaled 4 half-even; reject zero area or overflow.
+- **`nutrient_use_efficiency_pct`:** reuse existing `MetricUnit::Percent`;
+  v1 active scale 2 half-even; u64 `nutrient_removal_kg_scaled` and
+  `nutrient_input_kg_scaled` exact `10^-4` kg; compute removal / input * 100
+  scaled 2 half-even; reject zero input, removal greater than input/result
+  greater than 100 or overflow.
+- **`biological_control_pct`:** reuse existing `MetricUnit::Percent`; v1
+  active scale 2 half-even; u64 `biological_intervention_count` and
+  `total_intervention_count`; compute count / total * 100 scaled 2 half-even;
+  reject zero total, count greater than total/result greater than 100 or
+  overflow.
+- **`chemical_use_reduction_pct`:** reuse existing `MetricUnit::Percent`;
+  v1 active scale 2 half-even; u64 `previous_period_pesticide_kg_scaled` and
+  `current_period_pesticide_kg_scaled` exact `10^-4` kg; compute signed
+  `(previous - current) / previous * 100` scaled 2 half-even; reject zero
+  previous, result outside -100..100 or overflow.
+- **Deferred keys:** `land_productivity_usd_ha` and `ipm_compliance_score`
+  remain deferred pending currency/score metadata.
+- **Source-record scope and gates:** formula-only caller-supplied aggregate
+  values/counts; no new ICP core source records, schema changes, public service
+  methods, import or reports; existing metric replay/conflict, independent
+  human verification, self-verification denial, consent/public-summary
+  publication, paging, cross-tenant isolation and retention gates apply
+  unchanged. Unit conversions, non-estimated/verified/published filters,
+  matching-period aggregation, evidence and report semantics remain
+  source-assembly responsibilities. No legacy deletion and the Metrics domain
+  is not retired.
+
 ## Non-claims
 
-- This proposal does not close C2 source-record gaps, select the family,
-  confirm metadata, implement code, schema, formulas, Candid/bindings, import,
-  public report, retention policy, legacy deletion or domain retirement.
+- This owner-selected scope record does not close C2 source-record gaps beyond
+  the recorded metadata, implement code, schema, formulas, Candid/bindings,
+  import, public report, retention policy, legacy deletion or domain
+  retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
-  threshold, consent, period or threshold is inferred.
+  threshold, consent, period or threshold is inferred beyond the recorded
+  owner decisions.

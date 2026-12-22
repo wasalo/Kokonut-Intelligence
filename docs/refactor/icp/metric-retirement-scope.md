@@ -104,9 +104,18 @@ selection and metadata were confirmed on 21 December 2026 in
 `tree_density_per_ha` new `trees_per_hectare` scale 2 half-even ratio,
 `discount_rate_pct` Percent scale 4 pass-through bounded 0 < value <= 50);
 all three formulas are implemented; `organic_readiness_score`, `irr_pct`,
-`modified_irr_pct` and `npv_usd` remain deferred pending metadata.
-Documentation-only candidate next-family proposal (not selected) is prepared in
-[IF efficiency family proposal](metric-if-efficiency-family-proposal.md).
+`modified_irr_pct` and `npv_usd` remain deferred pending metadata. Next
+batch-fourteen IF efficiency family selection and metadata were confirmed on
+21 December 2026 for seven keys in
+[IF efficiency family proposal](metric-if-efficiency-family-proposal.md) (new
+`kg/m³` scale 4 half-even, new `kg/kWh` scale 4 half-even, new `kg/kg`
+scale 4 half-even, new `kg/ha` scale 4 half-even, Percent scale 2 half-even
+ratios for nutrient/biological/chemical reduction); implementation is pending a
+separate focused PR; `land_productivity_usd_ha` and `ipm_compliance_score`
+remain deferred pending metadata. No documentation-only candidate family
+proposal remains unselected; demand leftovers, legacy 000 definitions,
+deferred booleans/risk/tCO2e and remaining organic/financial keys still need
+owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -234,10 +243,12 @@ or acceptance.
   - `organic_input_compliance_pct` — v1, percent, scale 2
   - `tree_density_per_ha` — v1, trees_per_hectare, scale 2
   - `discount_rate_pct` — v1, percent, scale 4
-- **37** seeded keys remain `not_ported` in the manifest (includes deferred
-  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
-  confirmation or disposition).
+- **37** seeded keys remain `not_ported` in the manifest (seven batch-fourteen
+  IF efficiency keys are selected with metadata confirmed pending
+  implementation; includes deferred `fossil_energy_displacement_estimate`,
+  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
+  boolean/risk keys; 30 keys remain needing metadata confirmation or
+  disposition).
 
 ### Source-field gaps carried from the manifest
 
