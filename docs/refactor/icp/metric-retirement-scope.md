@@ -97,10 +97,17 @@ on 21 December 2026 for six keys in
 half-even, new `percentage_per_day` scale 2 half-even average, new
 `events_per_day` scale 4 half-even, new `token_amount` scale 8
 pass-through, new `score_0_1` scale 4 pass-through); all six formulas are
-implemented. Documentation-only candidate next-family proposals (not selected)
-are prepared in
-[IF efficiency family proposal](metric-if-efficiency-family-proposal.md) and
-[organic/tree/financial family proposal](metric-organic-tree-financial-family-proposal.md).
+implemented. Next batch-thirteen organic/tree/financial clean three keys
+selection and metadata were confirmed on 21 December 2026 in
+[organic/tree/financial family proposal](metric-organic-tree-financial-family-proposal.md)
+(`organic_input_compliance_pct` Percent scale 2 half-even ratio,
+`tree_density_per_ha` new `trees_per_hectare` scale 2 half-even ratio,
+`discount_rate_pct` Percent scale 4 pass-through bounded 0 < value <= 50);
+implementation is pending a separate focused PR; `organic_readiness_score`,
+`irr_pct`, `modified_irr_pct` and `npv_usd` remain deferred pending
+metadata. Documentation-only candidate next-family proposal (not selected) is
+prepared in
+[IF efficiency family proposal](metric-if-efficiency-family-proposal.md).
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -225,10 +232,12 @@ or acceptance.
   - `predation_rate_per_day` — v1, events_per_day, scale 4
   - `token_rewards_per_epoch` — v1, token_amount, scale 8
   - `reward_calibration_score` — v1, score_0_1, scale 4
-- **40** seeded keys remain `not_ported` in the manifest (includes deferred
-  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
-  confirmation or disposition).
+- **40** seeded keys remain `not_ported` in the manifest (three batch-thirteen
+  organic/tree/financial keys are selected with metadata confirmed pending
+  implementation; includes deferred `fossil_energy_displacement_estimate`,
+  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
+  boolean/risk keys; 37 keys remain needing metadata confirmation or
+  disposition).
 
 ### Source-field gaps carried from the manifest
 
