@@ -8306,6 +8306,336 @@
       "input_digest": "c23ef05619a5970edad29ac51b3900a75b4318821c8ff9cab06967fc80b5ef16",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "yield_delta_basic",
+      "metric_key": "yield_delta_kg",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "YieldDelta": {
+            "actual_yield_kg_scaled": 1250000,
+            "expected_yield_kg_scaled": 1000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gap_closures",
+            "id": "gap-closure-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "yield_delta_kg",
+        "formula_version": 1,
+        "metric_key": "yield_delta_kg",
+        "scale": 4,
+        "unit": "kg",
+        "input": {
+          "actual_yield_kg_scaled": "1250000",
+          "expected_yield_kg_scaled": "1000000"
+        },
+        "source_records": [
+          {
+            "kind": "gap_closures",
+            "id": "gap-closure-1"
+          }
+        ]
+      },
+      "input_digest": "50119aa624ca4fc2563168a5c84fc96aa4351cac9ac8ba29932b91a3f3b339ee",
+      "expected_scaled": 250000,
+      "legacy_scaled": 250000
+    },
+    {
+      "name": "yield_delta_zero",
+      "metric_key": "yield_delta_kg",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "YieldDelta": {
+            "actual_yield_kg_scaled": 1000000,
+            "expected_yield_kg_scaled": 1000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "yield_delta_kg",
+        "formula_version": 1,
+        "metric_key": "yield_delta_kg",
+        "scale": 4,
+        "unit": "kg",
+        "input": {
+          "actual_yield_kg_scaled": "1000000",
+          "expected_yield_kg_scaled": "1000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "ee6887d1fb86ced009617d1faa090b746f8b4dfa9120f689100fb3d82b53e1b9",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "yield_delta_negative",
+      "metric_key": "yield_delta_kg",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "YieldDelta": {
+            "actual_yield_kg_scaled": 500000,
+            "expected_yield_kg_scaled": 750000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "yield_delta_kg",
+        "formula_version": 1,
+        "metric_key": "yield_delta_kg",
+        "scale": 4,
+        "unit": "kg",
+        "input": {
+          "actual_yield_kg_scaled": "500000",
+          "expected_yield_kg_scaled": "750000"
+        },
+        "source_records": []
+      },
+      "input_digest": "e999d396281fd0786a25bef5cbf3b46d1d51ce1e531603b26a0c14316d793300",
+      "expected_scaled": -250000,
+      "legacy_scaled": -250000
+    },
+    {
+      "name": "species_richness_basic",
+      "metric_key": "species_richness_per_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "SpeciesRichness": {
+            "distinct_species_count": 10,
+            "total_plot_area_hectares_scaled": 25000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gap_closures",
+            "id": "gap-closure-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "species_richness_per_ha",
+        "formula_version": 1,
+        "metric_key": "species_richness_per_ha",
+        "scale": 2,
+        "unit": "species_per_ha",
+        "input": {
+          "distinct_species_count": "10",
+          "total_plot_area_hectares_scaled": "25000"
+        },
+        "source_records": [
+          {
+            "kind": "gap_closures",
+            "id": "gap-closure-1"
+          }
+        ]
+      },
+      "input_digest": "db51e86e80c65131c762a7366610a3dab235c87981975c6c26021d02f8b5561f",
+      "expected_scaled": 400,
+      "legacy_scaled": 400
+    },
+    {
+      "name": "species_richness_zero",
+      "metric_key": "species_richness_per_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "SpeciesRichness": {
+            "distinct_species_count": 0,
+            "total_plot_area_hectares_scaled": 25000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "species_richness_per_ha",
+        "formula_version": 1,
+        "metric_key": "species_richness_per_ha",
+        "scale": 2,
+        "unit": "species_per_ha",
+        "input": {
+          "distinct_species_count": "0",
+          "total_plot_area_hectares_scaled": "25000"
+        },
+        "source_records": []
+      },
+      "input_digest": "42fd9c48c546ecea49e7252da226eaabc9976719a5e8c943f7d4b9d6b4eed45d",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "species_richness_half_even_down",
+      "metric_key": "species_richness_per_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "SpeciesRichness": {
+            "distinct_species_count": 1,
+            "total_plot_area_hectares_scaled": 16000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "species_richness_per_ha",
+        "formula_version": 1,
+        "metric_key": "species_richness_per_ha",
+        "scale": 2,
+        "unit": "species_per_ha",
+        "input": {
+          "distinct_species_count": "1",
+          "total_plot_area_hectares_scaled": "16000"
+        },
+        "source_records": []
+      },
+      "input_digest": "a521f9b08e79e5cfa3edee73aaa3177408acbdd11ebfdf0970bb3663efba8052",
+      "expected_scaled": 62,
+      "legacy_scaled": 62
+    },
+    {
+      "name": "species_richness_half_even_up",
+      "metric_key": "species_richness_per_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "SpeciesRichness": {
+            "distinct_species_count": 3,
+            "total_plot_area_hectares_scaled": 16000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "species_richness_per_ha",
+        "formula_version": 1,
+        "metric_key": "species_richness_per_ha",
+        "scale": 2,
+        "unit": "species_per_ha",
+        "input": {
+          "distinct_species_count": "3",
+          "total_plot_area_hectares_scaled": "16000"
+        },
+        "source_records": []
+      },
+      "input_digest": "73fd5ca9e4d0536d0b3f7e694bb7a76ecb59bb2b9c24b9debdbf8a74f668bba6",
+      "expected_scaled": 188,
+      "legacy_scaled": 188
+    },
+    {
+      "name": "rainfall_irrigation_delta_basic",
+      "metric_key": "rainfall_irrigation_delta_mm",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RainfallIrrigationDelta": {
+            "rainfall_mm_hundredths": 12000,
+            "irrigation_mm_hundredths": 5000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "gap_closures",
+            "id": "gap-closure-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "rainfall_irrigation_delta_mm",
+        "formula_version": 1,
+        "metric_key": "rainfall_irrigation_delta_mm",
+        "scale": 2,
+        "unit": "mm",
+        "input": {
+          "rainfall_mm_hundredths": "12000",
+          "irrigation_mm_hundredths": "5000"
+        },
+        "source_records": [
+          {
+            "kind": "gap_closures",
+            "id": "gap-closure-1"
+          }
+        ]
+      },
+      "input_digest": "a93e84b8d45670eb1bec8ff5ab1e55543d877762091fae70be07bb1a4f2cd93a",
+      "expected_scaled": 7000,
+      "legacy_scaled": 7000
+    },
+    {
+      "name": "rainfall_irrigation_delta_zero",
+      "metric_key": "rainfall_irrigation_delta_mm",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RainfallIrrigationDelta": {
+            "rainfall_mm_hundredths": 0,
+            "irrigation_mm_hundredths": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "rainfall_irrigation_delta_mm",
+        "formula_version": 1,
+        "metric_key": "rainfall_irrigation_delta_mm",
+        "scale": 2,
+        "unit": "mm",
+        "input": {
+          "rainfall_mm_hundredths": "0",
+          "irrigation_mm_hundredths": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "d321ca59223db331bb5e98611db9d01fecf0c13d6352ad73e7a7f507770d2a88",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "rainfall_irrigation_delta_negative",
+      "metric_key": "rainfall_irrigation_delta_mm",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "RainfallIrrigationDelta": {
+            "rainfall_mm_hundredths": 4000,
+            "irrigation_mm_hundredths": 8500
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "rainfall_irrigation_delta_mm",
+        "formula_version": 1,
+        "metric_key": "rainfall_irrigation_delta_mm",
+        "scale": 2,
+        "unit": "mm",
+        "input": {
+          "rainfall_mm_hundredths": "4000",
+          "irrigation_mm_hundredths": "8500"
+        },
+        "source_records": []
+      },
+      "input_digest": "71e996201efedd7cd81d303807721145f10d87a76e6dd4700d4acd7d72f7f3e2",
+      "expected_scaled": -4500,
+      "legacy_scaled": -4500
     }
   ]
 }

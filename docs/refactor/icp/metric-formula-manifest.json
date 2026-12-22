@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 92,
+    "implemented_icp_formulas": 95,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -4867,11 +4867,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "mm",
+      "icp_scale": 2,
+      "icp_formula": "rainfall_mm_hundredths - irrigation_mm_hundredths (signed); scale 2; reject overflow; inputs exact 10^-2 mm"
     },
     {
       "metric_key": "redistribution_mechanism_count",
@@ -5502,11 +5502,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "species_per_ha",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(distinct_species_count / total_plot_area_hectares_scaled * 10^6); scale 2; reject zero area or overflow; area exact 10^-4 ha"
     },
     {
       "metric_key": "sustainability_runway_months",
@@ -6055,11 +6055,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "kg",
+      "icp_scale": 4,
+      "icp_formula": "actual_yield_kg_scaled - expected_yield_kg_scaled (signed); scale 4; reject overflow; inputs exact 10^-4 kg"
     }
   ],
   "metric_calculator_modules": [
@@ -7122,6 +7122,33 @@
       "unit": "index",
       "scale": 4,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/047_ecological_modeling_v2.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "yield_delta_kg",
+      "formula_version": 1,
+      "formula": "actual_yield_kg_scaled - expected_yield_kg_scaled (signed); scale 4; reject overflow; inputs exact 10^-4 kg",
+      "unit": "kg",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/051_gap_closures.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "species_richness_per_ha",
+      "formula_version": 1,
+      "formula": "round_half_even(distinct_species_count / total_plot_area_hectares_scaled * 10^6); scale 2; reject zero area or overflow; area exact 10^-4 ha",
+      "unit": "species_per_ha",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/051_gap_closures.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "rainfall_irrigation_delta_mm",
+      "formula_version": 1,
+      "formula": "rainfall_mm_hundredths - irrigation_mm_hundredths (signed); scale 2; reject overflow; inputs exact 10^-2 mm",
+      "unit": "mm",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/051_gap_closures.sql",
       "status": "implemented"
     }
   ],

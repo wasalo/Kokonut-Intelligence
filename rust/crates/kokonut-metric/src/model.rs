@@ -78,6 +78,12 @@ pub enum MetricUnit {
     Index,
     /// Kilograms per hour; repository legacy unit `kg_per_hour`.
     KilogramsPerHour,
+    /// Kilograms; repository legacy unit `kg`.
+    Kilograms,
+    /// Species per hectare; repository legacy unit `species_per_ha`.
+    SpeciesPerHectare,
+    /// Millimetres; repository legacy unit `mm`.
+    Millimetres,
 }
 
 impl MetricUnit {
@@ -101,6 +107,9 @@ impl MetricUnit {
             Self::Hectares => "hectares",
             Self::Index => "index",
             Self::KilogramsPerHour => "kg_per_hour",
+            Self::Kilograms => "kg",
+            Self::SpeciesPerHectare => "species_per_ha",
+            Self::Millimetres => "mm",
         }
     }
 }
@@ -314,6 +323,12 @@ pub enum FormulaId {
     LaborEfficiencyKgPerHour,
     /// Repository `resource_intensity_index`, v1.
     ResourceIntensityIndex,
+    /// Repository `yield_delta_kg`, v1.
+    YieldDeltaKg,
+    /// Repository `species_richness_per_ha`, v1.
+    SpeciesRichnessPerHectare,
+    /// Repository `rainfall_irrigation_delta_mm`, v1.
+    RainfallIrrigationDeltaMm,
 }
 
 impl FormulaId {
@@ -413,6 +428,9 @@ impl FormulaId {
             Self::BiocontrolEffectivenessPct => "biocontrol_effectiveness_pct",
             Self::LaborEfficiencyKgPerHour => "labor_efficiency_kg_per_hour",
             Self::ResourceIntensityIndex => "resource_intensity_index",
+            Self::YieldDeltaKg => "yield_delta_kg",
+            Self::SpeciesRichnessPerHectare => "species_richness_per_ha",
+            Self::RainfallIrrigationDeltaMm => "rainfall_irrigation_delta_mm",
         }
     }
 }
@@ -1044,6 +1062,24 @@ pub struct ResourceIntensityIndexInput {
     pub total_harvest_kg_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct YieldDeltaKgInput {
+    pub actual_yield_kg_scaled: u64,
+    pub expected_yield_kg_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SpeciesRichnessPerHectareInput {
+    pub distinct_species_count: u64,
+    pub total_plot_area_hectares_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RainfallIrrigationDeltaMmInput {
+    pub rainfall_mm_hundredths: u64,
+    pub irrigation_mm_hundredths: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1138,6 +1174,9 @@ pub enum MetricInputPayload {
     BiocontrolEffectiveness(BiocontrolEffectivenessPctInput),
     LaborEfficiency(LaborEfficiencyKgPerHourInput),
     ResourceIntensity(ResourceIntensityIndexInput),
+    YieldDelta(YieldDeltaKgInput),
+    SpeciesRichness(SpeciesRichnessPerHectareInput),
+    RainfallIrrigationDelta(RainfallIrrigationDeltaMmInput),
 }
 
 impl MetricInputPayload {
@@ -1245,6 +1284,9 @@ impl MetricInputPayload {
             Self::BiocontrolEffectiveness(_) => FormulaId::BiocontrolEffectivenessPct,
             Self::LaborEfficiency(_) => FormulaId::LaborEfficiencyKgPerHour,
             Self::ResourceIntensity(_) => FormulaId::ResourceIntensityIndex,
+            Self::YieldDelta(_) => FormulaId::YieldDeltaKg,
+            Self::SpeciesRichness(_) => FormulaId::SpeciesRichnessPerHectare,
+            Self::RainfallIrrigationDelta(_) => FormulaId::RainfallIrrigationDeltaMm,
         }
     }
 }
@@ -1893,6 +1935,15 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::YieldDelta(_) => {}
+            MetricInputPayload::SpeciesRichness(input) => {
+                if input.total_plot_area_hectares_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "species richness plot area must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::RainfallIrrigationDelta(_) => {}
         }
         Ok(())
     }
@@ -2685,6 +2736,36 @@ impl MetricInput {
                 input.insert(
                     "total_harvest_kg_scaled",
                     Value::String(value.total_harvest_kg_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::YieldDelta(value) => {
+                input.insert(
+                    "actual_yield_kg_scaled",
+                    Value::String(value.actual_yield_kg_scaled.to_string()),
+                );
+                input.insert(
+                    "expected_yield_kg_scaled",
+                    Value::String(value.expected_yield_kg_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::SpeciesRichness(value) => {
+                input.insert(
+                    "distinct_species_count",
+                    Value::String(value.distinct_species_count.to_string()),
+                );
+                input.insert(
+                    "total_plot_area_hectares_scaled",
+                    Value::String(value.total_plot_area_hectares_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::RainfallIrrigationDelta(value) => {
+                input.insert(
+                    "rainfall_mm_hundredths",
+                    Value::String(value.rainfall_mm_hundredths.to_string()),
+                );
+                input.insert(
+                    "irrigation_mm_hundredths",
+                    Value::String(value.irrigation_mm_hundredths.to_string()),
                 );
             }
         }

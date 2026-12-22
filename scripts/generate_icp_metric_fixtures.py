@@ -4105,6 +4105,186 @@ def build_fixtures() -> dict[str, Any]:
                 "ecological_modeling_v2",
                 [],
             ),
+            metric_case(
+                "yield_delta_basic",
+                "yield_delta_kg",
+                "YieldDelta",
+                {
+                 "actual_yield_kg_scaled": 1250000,
+                 "expected_yield_kg_scaled": 1000000
+                },
+                {
+                 "actual_yield_kg_scaled": 1250000,
+                 "expected_yield_kg_scaled": 1000000
+                },
+                4,
+                "kg",
+                250000,
+                "gap_closures",
+                ["gap-closure-1"],
+            ),
+            metric_case(
+                "yield_delta_zero",
+                "yield_delta_kg",
+                "YieldDelta",
+                {
+                 "actual_yield_kg_scaled": 1000000,
+                 "expected_yield_kg_scaled": 1000000
+                },
+                {
+                 "actual_yield_kg_scaled": 1000000,
+                 "expected_yield_kg_scaled": 1000000
+                },
+                4,
+                "kg",
+                0,
+                "gap_closures",
+                [],
+            ),
+            metric_case(
+                "yield_delta_negative",
+                "yield_delta_kg",
+                "YieldDelta",
+                {
+                 "actual_yield_kg_scaled": 500000,
+                 "expected_yield_kg_scaled": 750000
+                },
+                {
+                 "actual_yield_kg_scaled": 500000,
+                 "expected_yield_kg_scaled": 750000
+                },
+                4,
+                "kg",
+                -250000,
+                "gap_closures",
+                [],
+            ),
+            metric_case(
+                "species_richness_basic",
+                "species_richness_per_ha",
+                "SpeciesRichness",
+                {
+                 "distinct_species_count": 10,
+                 "total_plot_area_hectares_scaled": 25000
+                },
+                {
+                 "distinct_species_count": 10,
+                 "total_plot_area_hectares_scaled": 25000
+                },
+                2,
+                "species_per_ha",
+                400,
+                "gap_closures",
+                ["gap-closure-1"],
+            ),
+            metric_case(
+                "species_richness_zero",
+                "species_richness_per_ha",
+                "SpeciesRichness",
+                {
+                 "distinct_species_count": 0,
+                 "total_plot_area_hectares_scaled": 25000
+                },
+                {
+                 "distinct_species_count": 0,
+                 "total_plot_area_hectares_scaled": 25000
+                },
+                2,
+                "species_per_ha",
+                0,
+                "gap_closures",
+                [],
+            ),
+            metric_case(
+                "species_richness_half_even_down",
+                "species_richness_per_ha",
+                "SpeciesRichness",
+                {
+                 "distinct_species_count": 1,
+                 "total_plot_area_hectares_scaled": 16000
+                },
+                {
+                 "distinct_species_count": 1,
+                 "total_plot_area_hectares_scaled": 16000
+                },
+                2,
+                "species_per_ha",
+                62,
+                "gap_closures",
+                [],
+            ),
+            metric_case(
+                "species_richness_half_even_up",
+                "species_richness_per_ha",
+                "SpeciesRichness",
+                {
+                 "distinct_species_count": 3,
+                 "total_plot_area_hectares_scaled": 16000
+                },
+                {
+                 "distinct_species_count": 3,
+                 "total_plot_area_hectares_scaled": 16000
+                },
+                2,
+                "species_per_ha",
+                188,
+                "gap_closures",
+                [],
+            ),
+            metric_case(
+                "rainfall_irrigation_delta_basic",
+                "rainfall_irrigation_delta_mm",
+                "RainfallIrrigationDelta",
+                {
+                 "rainfall_mm_hundredths": 12000,
+                 "irrigation_mm_hundredths": 5000
+                },
+                {
+                 "rainfall_mm_hundredths": 12000,
+                 "irrigation_mm_hundredths": 5000
+                },
+                2,
+                "mm",
+                7000,
+                "gap_closures",
+                ["gap-closure-1"],
+            ),
+            metric_case(
+                "rainfall_irrigation_delta_zero",
+                "rainfall_irrigation_delta_mm",
+                "RainfallIrrigationDelta",
+                {
+                 "rainfall_mm_hundredths": 0,
+                 "irrigation_mm_hundredths": 0
+                },
+                {
+                 "rainfall_mm_hundredths": 0,
+                 "irrigation_mm_hundredths": 0
+                },
+                2,
+                "mm",
+                0,
+                "gap_closures",
+                [],
+            ),
+            metric_case(
+                "rainfall_irrigation_delta_negative",
+                "rainfall_irrigation_delta_mm",
+                "RainfallIrrigationDelta",
+                {
+                 "rainfall_mm_hundredths": 4000,
+                 "irrigation_mm_hundredths": 8500
+                },
+                {
+                 "rainfall_mm_hundredths": 4000,
+                 "irrigation_mm_hundredths": 8500
+                },
+                2,
+                "mm",
+                -4500,
+                "gap_closures",
+                [],
+            ),
         ],
     }
 

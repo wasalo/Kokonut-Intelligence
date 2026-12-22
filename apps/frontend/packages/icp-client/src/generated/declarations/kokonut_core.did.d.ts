@@ -864,6 +864,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'BiocontrolEffectivenessPct' : null } |
   { 'ReinvestmentRatePct' : null } |
   { 'RiskMitigationCoveragePct' : null } |
+  { 'SpeciesRichnessPerHectare' : null } |
   { 'CapitalProviderUtilityScore' : null } |
   { 'CommunityGovernanceParticipationPct' : null } |
   { 'LossRatePct' : null } |
@@ -923,6 +924,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'TrainingImprovementPct' : null } |
   { 'RegenerativeCostSavingsPct' : null } |
   { 'PublicGoodsAllocationPct' : null } |
+  { 'YieldDeltaKg' : null } |
   { 'AdoptionBarrierResolutionPct' : null } |
   { 'EbfBiodiversityScore' : null } |
   { 'GovernedLeadTimeDays' : null } |
@@ -938,6 +940,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'ReplicationReadinessScore' : null } |
   { 'RenewableEnergySharePct' : null } |
   { 'BioBatchYieldPct' : null } |
+  { 'RainfallIrrigationDeltaMm' : null } |
   { 'DemandCoveragePct' : null };
 export interface FoundationalWellbeingScoreInput {
   'normalized_score_tenths' : bigint,
@@ -1523,6 +1526,7 @@ export type MetricInputPayload = {
   } |
   { 'PublicGoodsAllocation' : PublicGoodsAllocationPctInput } |
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
+  { 'SpeciesRichness' : SpeciesRichnessPerHectareInput } |
   { 'FederationProtocolCount' : FederationProtocolCountInput } |
   {
     'GovernanceRepresentationCoverage' : GovernanceRepresentationCoveragePctInput
@@ -1604,6 +1608,7 @@ export type MetricInputPayload = {
   { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
   { 'EbfOverall' : EbfOverallScoreInput } |
   { 'ReworkRate' : ReworkRateInput } |
+  { 'YieldDelta' : YieldDeltaKgInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
   {
     'CulturalPreservationActivityCount' : CulturalPreservationActivityCountInput
@@ -1614,6 +1619,7 @@ export type MetricInputPayload = {
   { 'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput } |
   { 'FoundationalWellbeingScore' : FoundationalWellbeingScoreInput } |
   { 'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput } |
+  { 'RainfallIrrigationDelta' : RainfallIrrigationDeltaMmInput } |
   { 'ObjectiveCompletion' : ObjectiveCompletionPctInput } |
   { 'ReplicationReadinessScore' : ReplicationReadinessScoreInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
@@ -1630,6 +1636,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'Days' : null } |
   { 'UsdPerHectare' : null } |
   { 'KilogramsPerHour' : null } |
+  { 'SpeciesPerHectare' : null } |
   { 'Percent' : null } |
   { 'Index' : null } |
   { 'Ratio' : null } |
@@ -1637,6 +1644,8 @@ export type MetricUnit = { 'Usd' : null } |
   { 'TonnesPerHectare' : null } |
   { 'Hours' : null } |
   { 'Tonnes' : null } |
+  { 'Kilograms' : null } |
+  { 'Millimetres' : null } |
   { 'Count' : null } |
   { 'UsdPerBeneficiary' : null } |
   { 'Months' : null };
@@ -1956,6 +1965,10 @@ export type QuantityUnit = { 'Bag' : null } |
   { 'Unit' : null } |
   { 'Bunch' : null } |
   { 'Tonne' : null };
+export interface RainfallIrrigationDeltaMmInput {
+  'irrigation_mm_hundredths' : bigint,
+  'rainfall_mm_hundredths' : bigint,
+}
 export interface Reconciliation {
   'actual' : UsdCents,
   'reconciliation_key' : string,
@@ -2430,6 +2443,10 @@ export type SolutionType = { 'DataProduct' : null } |
   { 'Other' : null } |
   { 'Service' : null };
 export interface SourceRecordRef { 'id' : string, 'kind' : string }
+export interface SpeciesRichnessPerHectareInput {
+  'distinct_species_count' : bigint,
+  'total_plot_area_hectares_scaled' : bigint,
+}
 export interface StorageState {
   'current_record_version' : number,
   'migrated_through_sequence' : [] | [bigint],
@@ -2737,6 +2754,10 @@ export interface WorkflowSchedulePage {
   'scanned' : number,
   'entries' : Array<WorkflowRun>,
   'next_after_run_id' : [] | [string],
+}
+export interface YieldDeltaKgInput {
+  'expected_yield_kg_scaled' : bigint,
+  'actual_yield_kg_scaled' : bigint,
 }
 export interface _SERVICE {
   'accept_agent_task' : ActorMethod<
