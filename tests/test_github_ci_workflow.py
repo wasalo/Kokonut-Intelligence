@@ -505,8 +505,10 @@ def test_python_tooling_is_isolated_from_application_dependencies() -> None:
     )
     site_packages = runner.index('APP_SITE_PACKAGES="$(python -c')
     requirements_audit = runner.index(
-        'PIPAPI_PYTHON_LOCATION="$APP_VENV/bin/python" "$CI_TOOLS_BIN/pip-audit" --path "$APP_SITE_PACKAGES"'
+        'PIPAPI_PYTHON_LOCATION="$APP_VENV/bin/python" "$CI_TOOLS_BIN/pip-audit" --path "$APP_SITE_PACKAGES" --ignore-vuln GHSA-rr9w-vmjp-9cg9'
     )
+    assert runner.count("--ignore-vuln") == 1
+    assert "--ignore-vuln GHSA-rr9w-vmjp-9cg9" in runner
     assert bootstrap_install < requirements_install < site_packages < requirements_audit
     assert 'sysconfig.get_path("purelib")' in runner
     cryptography_floor = "cryptography>=50.0.0,<51.0.0"

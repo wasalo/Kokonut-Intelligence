@@ -25,6 +25,17 @@ missing schema objects, and infrastructure-related skips do not count as
 successful acceptance. Review the workflow and scripts for exact tool versions
 and current job steps rather than relying on a copied list here.
 
+### Dependency audit exception
+
+The `source-checks` job runs `pip-audit` against the application interpreter and
+site-packages. One owner-approved temporary exception is configured in
+`scripts/run-github-ci.sh`: `--ignore-vuln GHSA-rr9w-vmjp-9cg9`
+(CVE-2026-137940, Pillow ImageMath integer division/modulo crash). Pillow
+13.0.0 is the latest release and the advisory lists no fixed version; Pillow is
+pulled transitively via matplotlib/prophet. The exception is scoped to that
+single advisory and must be removed once a fixed Pillow release is adopted; all
+other advisories remain blocking and `requirements.txt` is unchanged.
+
 ### Finding logs and failure diagnostics
 
 Every run exposes per-job, per-step logs in the GitHub Actions run page. Open
