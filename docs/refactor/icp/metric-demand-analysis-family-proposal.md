@@ -1,11 +1,12 @@
 # Demand analysis metric family scope proposal (OD-03)
 
-**Status:** owner-selected and implemented (19 Dec 2026); **the four
-arithmetic formulas are implemented in `kokonut-metric`, three complex keys
-are deferred, and the Metrics domain remains evidence-collection / owner
-decision pending.** This document records source facts, owner questions,
-confirmed decisions and implementation evidence for this focused OD-03
-family.
+**Status:** owner-selected with two implementation tranches (19 Dec 2026 and
+21 Dec 2026); **the four arithmetic formulas are implemented in
+`kokonut-metric` and the three previously deferred demand keys are selected
+with metadata confirmed pending implementation, and the Metrics domain remains
+evidence-collection / owner decision pending.** This document records source
+facts, owner questions, confirmed decisions and implementation evidence for
+this focused OD-03 family.
 
 Source references: `schemas/seeds/069_demand_analysis.sql`,
 `schemas/postgres/069_demand_analysis.sql`,
@@ -206,6 +207,36 @@ Seed-record facts across the seven definitions:
   `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
   retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
   `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/contract artifacts valid, **218 core service methods** and **150 upgrade tests passed (3 ignored)**.
+
+## Owner decisions recorded 21 Dec 2026 (deferred demand keys)
+
+- **Selected keys:** owner selected all three previously deferred keys
+  (`buyer_pipeline_value`, `demand_seasonality_index`,
+  `buyer_diversification_score`) for implementation in a separate focused PR.
+- **`demand_seasonality_index`:** reuse existing `MetricUnit::Ratio`; v1
+  active scale 4 half-even; u64 `max_monthly_average_scaled` and
+  `min_monthly_average_scaled` in the same exact `10^-4` fixed scale;
+  compute max / min scaled 4 half-even; reject zero min, max less than min/
+  result less than 1 or overflow.
+- **`buyer_pipeline_value`:** reuse existing `MetricUnit::Usd`; v1 active
+  scale 2 pass-through; u64 `total_pipeline_value_cents` (source-assembled
+  sum of `price_offered * quantity_requested` in USD cents over firm/probable
+  non-rejected signals); convert to i64 and reject overflow; zero allowed.
+- **`buyer_diversification_score`:** add new `MetricUnit::Score0To100`
+  matching legacy unit `score`; v1 active scale 2; u64
+  `sum_squared_revenue_shares_scaled` exact `10^-4` (sum(share_i^2) * 10000);
+  reject greater than 10000 or overflow; compute
+  `10000 - sum_squared_revenue_shares_scaled` (score 0..100 scaled 2; zero
+  allowed).
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; existing metric replay/conflict, independent
+  human verification, self-verification denial, consent/public-summary
+  publication, paging, cross-tenant isolation and retention gates apply
+  unchanged. Currency conversion, signal/status filtering, 12+ month trend
+  selection, share normalization/aggregation, evidence and report semantics
+  remain source-assembly responsibilities. No legacy deletion and the Metrics
+  domain is not retired.
 
 ## Non-claims
 
