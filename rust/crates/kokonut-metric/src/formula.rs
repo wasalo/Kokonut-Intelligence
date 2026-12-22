@@ -938,6 +938,33 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 4,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "organic_input_compliance_pct",
+        version: 1,
+        formula: FormulaId::OrganicInputCompliancePct,
+        display_name: "Organic Input Compliance Percentage",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "tree_density_per_ha",
+        version: 1,
+        formula: FormulaId::TreeDensityPerHectare,
+        display_name: "Tree Density per Hectare",
+        unit: MetricUnit::TreesPerHectare,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "discount_rate_pct",
+        version: 1,
+        formula: FormulaId::DiscountRatePct,
+        display_name: "Discount Rate",
+        unit: MetricUnit::Percent,
+        scale: 4,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1303,6 +1330,19 @@ pub fn compute(
         MetricInputPayload::RewardCalibrationScore(input) => Some(
             compute_reward_calibration_score(input.published_calibration_score_scaled)?,
         ),
+        MetricInputPayload::OrganicInputCompliance(input) => {
+            Some(compute_organic_input_compliance_pct(
+                input.organic_certified_input_count,
+                input.total_input_count,
+            )?)
+        }
+        MetricInputPayload::TreeDensity(input) => Some(compute_tree_density_per_hectare(
+            input.alive_tree_count,
+            input.total_plot_area_hectares_scaled,
+        )?),
+        MetricInputPayload::DiscountRate(input) => Some(compute_discount_rate_pct(
+            input.configured_discount_rate_pct_scaled,
+        )?),
     };
 
     let metric_value = MetricValue {
@@ -2134,6 +2174,63 @@ fn compute_reward_calibration_score(
     i64::try_from(published_calibration_score_scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_organic_input_compliance_pct(
+    organic_certified_input_count: u64,
+    total_input_count: u64,
+) -> Result<i64, MetricError> {
+    if total_input_count == 0 {
+        return Err(MetricError::InvalidInput(
+            "organic input compliance total input count must be positive".to_owned(),
+        ));
+    }
+    if organic_certified_input_count > total_input_count {
+        return Err(MetricError::InvalidInput(
+            "organic input compliance organic input count cannot exceed total input count"
+                .to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(organic_certified_input_count)
+            .checked_mul(10_000)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_input_count),
+    )?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "organic input compliance percentage must be between 0 and 100".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn compute_tree_density_per_hectare(
+    alive_tree_count: u64,
+    total_plot_area_hectares_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_plot_area_hectares_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "tree density plot area must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(alive_tree_count)
+            .checked_mul(1_000_000)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_plot_area_hectares_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_discount_rate_pct(configured_discount_rate_pct_scaled: u64) -> Result<i64, MetricError> {
+    if configured_discount_rate_pct_scaled == 0 || configured_discount_rate_pct_scaled > 500_000 {
+        return Err(MetricError::InvalidInput(
+            "discount rate percentage must be greater than 0 and at most 50".to_owned(),
+        ));
+    }
+    i64::try_from(configured_discount_rate_pct_scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -2181,7 +2278,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 101);
+        assert_eq!(FORMULA_SPECS.len(), 104);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -2283,6 +2380,9 @@ mod tests {
         assert!(formula_spec("predation_rate_per_day", 1).is_some());
         assert!(formula_spec("token_rewards_per_epoch", 1).is_some());
         assert!(formula_spec("reward_calibration_score", 1).is_some());
+        assert!(formula_spec("organic_input_compliance_pct", 1).is_some());
+        assert!(formula_spec("tree_density_per_ha", 1).is_some());
+        assert!(formula_spec("discount_rate_pct", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -6423,6 +6523,196 @@ fn remaining_gaps_batch_twelve_metrics_match_confirmed_metadata() {
                 TokenRewardsPerEpochInput {
                     total_token_amount_scaled: 1,
                 },
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn organic_tree_financial_batch_thirteen_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        DiscountRatePctInput, OrganicInputCompliancePctInput, TreeDensityPerHectareInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let organic_spec = formula_spec("organic_input_compliance_pct", 1).unwrap();
+    assert_eq!(organic_spec.formula, FormulaId::OrganicInputCompliancePct);
+    assert_eq!(organic_spec.unit, MetricUnit::Percent);
+    assert_eq!(organic_spec.scale, 2);
+    let organic_run = compute(
+        "organic_input_compliance_pct",
+        1,
+        make(MetricInputPayload::OrganicInputCompliance(
+            OrganicInputCompliancePctInput {
+                organic_certified_input_count: 3,
+                total_input_count: 4,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(organic_run.value.value, Some(7_500));
+    assert_eq!(organic_run.value.unit, MetricUnit::Percent);
+    assert_eq!(
+        compute(
+            "organic_input_compliance_pct",
+            1,
+            make(MetricInputPayload::OrganicInputCompliance(
+                OrganicInputCompliancePctInput {
+                    organic_certified_input_count: 1,
+                    total_input_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "organic input compliance total input count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "organic_input_compliance_pct",
+            1,
+            make(MetricInputPayload::OrganicInputCompliance(
+                OrganicInputCompliancePctInput {
+                    organic_certified_input_count: 5,
+                    total_input_count: 4,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "organic input compliance organic input count cannot exceed total input count"
+                .to_owned()
+        ))
+    );
+    let tree_spec = formula_spec("tree_density_per_ha", 1).unwrap();
+    assert_eq!(tree_spec.formula, FormulaId::TreeDensityPerHectare);
+    assert_eq!(tree_spec.unit, MetricUnit::TreesPerHectare);
+    assert_eq!(tree_spec.unit.as_str(), "trees_per_hectare");
+    assert_eq!(tree_spec.scale, 2);
+    let tree_run = compute(
+        "tree_density_per_ha",
+        1,
+        make(MetricInputPayload::TreeDensity(
+            TreeDensityPerHectareInput {
+                alive_tree_count: 25,
+                total_plot_area_hectares_scaled: 50_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(tree_run.value.value, Some(500));
+    let tree_half_even_down = compute(
+        "tree_density_per_ha",
+        1,
+        make(MetricInputPayload::TreeDensity(
+            TreeDensityPerHectareInput {
+                alive_tree_count: 1,
+                total_plot_area_hectares_scaled: 16_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(tree_half_even_down.value.value, Some(62));
+    let tree_half_even_up = compute(
+        "tree_density_per_ha",
+        1,
+        make(MetricInputPayload::TreeDensity(
+            TreeDensityPerHectareInput {
+                alive_tree_count: 3,
+                total_plot_area_hectares_scaled: 16_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(tree_half_even_up.value.value, Some(188));
+    assert_eq!(
+        compute(
+            "tree_density_per_ha",
+            1,
+            make(MetricInputPayload::TreeDensity(
+                TreeDensityPerHectareInput {
+                    alive_tree_count: 25,
+                    total_plot_area_hectares_scaled: 0,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "tree density plot area must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "tree_density_per_ha",
+            1,
+            make(MetricInputPayload::TreeDensity(
+                TreeDensityPerHectareInput {
+                    alive_tree_count: u64::MAX,
+                    total_plot_area_hectares_scaled: 1,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let rate_spec = formula_spec("discount_rate_pct", 1).unwrap();
+    assert_eq!(rate_spec.formula, FormulaId::DiscountRatePct);
+    assert_eq!(rate_spec.unit, MetricUnit::Percent);
+    assert_eq!(rate_spec.scale, 4);
+    let rate_run = compute(
+        "discount_rate_pct",
+        1,
+        make(MetricInputPayload::DiscountRate(DiscountRatePctInput {
+            configured_discount_rate_pct_scaled: 80_000,
+        })),
+        0,
+    )
+    .unwrap();
+    assert_eq!(rate_run.value.value, Some(80_000));
+    assert_eq!(
+        compute(
+            "discount_rate_pct",
+            1,
+            make(MetricInputPayload::DiscountRate(DiscountRatePctInput {
+                configured_discount_rate_pct_scaled: 0,
+            })),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "discount rate percentage must be greater than 0 and at most 50".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "discount_rate_pct",
+            1,
+            make(MetricInputPayload::DiscountRate(DiscountRatePctInput {
+                configured_discount_rate_pct_scaled: 500_001,
+            })),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "discount rate percentage must be greater than 0 and at most 50".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "discount_rate_pct",
+            1,
+            make(MetricInputPayload::TreeDensity(
+                TreeDensityPerHectareInput {
+                    alive_tree_count: 1,
+                    total_plot_area_hectares_scaled: 10_000,
+                }
             )),
             0,
         ),

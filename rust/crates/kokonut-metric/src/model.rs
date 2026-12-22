@@ -94,6 +94,8 @@ pub enum MetricUnit {
     TokenAmount,
     /// Normalized 0-1 score; repository legacy unit `score_0_1`.
     Score0To1,
+    /// Trees per hectare; repository legacy unit `trees_per_hectare`.
+    TreesPerHectare,
 }
 
 impl MetricUnit {
@@ -125,6 +127,7 @@ impl MetricUnit {
             Self::EventsPerDay => "events_per_day",
             Self::TokenAmount => "token_amount",
             Self::Score0To1 => "score_0_1",
+            Self::TreesPerHectare => "trees_per_hectare",
         }
     }
 }
@@ -356,6 +359,12 @@ pub enum FormulaId {
     TokenRewardsPerEpoch,
     /// Repository `reward_calibration_score`, v1.
     RewardCalibrationScore,
+    /// Repository `organic_input_compliance_pct`, v1.
+    OrganicInputCompliancePct,
+    /// Repository `tree_density_per_ha`, v1.
+    TreeDensityPerHectare,
+    /// Repository `discount_rate_pct`, v1.
+    DiscountRatePct,
 }
 
 impl FormulaId {
@@ -464,6 +473,9 @@ impl FormulaId {
             Self::PredationRatePerDay => "predation_rate_per_day",
             Self::TokenRewardsPerEpoch => "token_rewards_per_epoch",
             Self::RewardCalibrationScore => "reward_calibration_score",
+            Self::OrganicInputCompliancePct => "organic_input_compliance_pct",
+            Self::TreeDensityPerHectare => "tree_density_per_ha",
+            Self::DiscountRatePct => "discount_rate_pct",
         }
     }
 }
@@ -1147,6 +1159,23 @@ pub struct RewardCalibrationScoreInput {
     pub published_calibration_score_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicInputCompliancePctInput {
+    pub organic_certified_input_count: u64,
+    pub total_input_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TreeDensityPerHectareInput {
+    pub alive_tree_count: u64,
+    pub total_plot_area_hectares_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DiscountRatePctInput {
+    pub configured_discount_rate_pct_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1250,6 +1279,9 @@ pub enum MetricInputPayload {
     PredationRate(PredationRatePerDayInput),
     TokenRewardsPerEpoch(TokenRewardsPerEpochInput),
     RewardCalibrationScore(RewardCalibrationScoreInput),
+    OrganicInputCompliance(OrganicInputCompliancePctInput),
+    TreeDensity(TreeDensityPerHectareInput),
+    DiscountRate(DiscountRatePctInput),
 }
 
 impl MetricInputPayload {
@@ -1366,6 +1398,9 @@ impl MetricInputPayload {
             Self::PredationRate(_) => FormulaId::PredationRatePerDay,
             Self::TokenRewardsPerEpoch(_) => FormulaId::TokenRewardsPerEpoch,
             Self::RewardCalibrationScore(_) => FormulaId::RewardCalibrationScore,
+            Self::OrganicInputCompliance(_) => FormulaId::OrganicInputCompliancePct,
+            Self::TreeDensity(_) => FormulaId::TreeDensityPerHectare,
+            Self::DiscountRate(_) => FormulaId::DiscountRatePct,
         }
     }
 }
@@ -2056,6 +2091,35 @@ impl MetricInput {
                 if input.published_calibration_score_scaled > 10_000 {
                     return Err(MetricError::InvalidInput(
                         "reward calibration score must be between 0 and 1".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::OrganicInputCompliance(input) => {
+                if input.total_input_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "organic input compliance total input count must be positive".to_owned(),
+                    ));
+                }
+                if input.organic_certified_input_count > input.total_input_count {
+                    return Err(MetricError::InvalidInput(
+                        "organic input compliance organic input count cannot exceed total input count"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::TreeDensity(input) => {
+                if input.total_plot_area_hectares_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "tree density plot area must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::DiscountRate(input) => {
+                if input.configured_discount_rate_pct_scaled == 0
+                    || input.configured_discount_rate_pct_scaled > 500_000
+                {
+                    return Err(MetricError::InvalidInput(
+                        "discount rate percentage must be greater than 0 and at most 50".to_owned(),
                     ));
                 }
             }
@@ -2933,6 +2997,32 @@ impl MetricInput {
                 input.insert(
                     "published_calibration_score_scaled",
                     Value::String(value.published_calibration_score_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::OrganicInputCompliance(value) => {
+                input.insert(
+                    "organic_certified_input_count",
+                    Value::String(value.organic_certified_input_count.to_string()),
+                );
+                input.insert(
+                    "total_input_count",
+                    Value::String(value.total_input_count.to_string()),
+                );
+            }
+            MetricInputPayload::TreeDensity(value) => {
+                input.insert(
+                    "alive_tree_count",
+                    Value::String(value.alive_tree_count.to_string()),
+                );
+                input.insert(
+                    "total_plot_area_hectares_scaled",
+                    Value::String(value.total_plot_area_hectares_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::DiscountRate(value) => {
+                input.insert(
+                    "configured_discount_rate_pct_scaled",
+                    Value::String(value.configured_discount_rate_pct_scaled.to_string()),
                 );
             }
         }
