@@ -63,7 +63,9 @@ log() {
 
 wasm_opt() {
     local wasm="$1" optimized="${1}.wasm-opt"
-    wasm-opt "$wasm" -Oz \
+    # Bound Binaryen inlining so a single function stays below the ICP 1,000,000
+    # instruction complexity limit while keeping the pinned -Oz packaging pass.
+    wasm-opt "$wasm" --inline-max-combined-binary-size=50000 -Oz \
         --enable-bulk-memory \
         --enable-sign-ext \
         --enable-mutable-globals \

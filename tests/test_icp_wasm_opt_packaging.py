@@ -89,13 +89,18 @@ def test_the_recipe_keeps_official_rust_steps_and_adds_pinned_wasm_opt() -> None
     assert "shrink --keep-name-section" in text
     assert "wasm-opt not found" in text
     assert "wasm-opt version 132 (version_132)" in text
-    assert 'wasm-opt "$ICP_WASM_OUTPUT_PATH" -Oz' in text
+    assert (
+        'wasm-opt "$ICP_WASM_OUTPUT_PATH" --inline-max-combined-binary-size=50000 -Oz'
+        in text
+    )
     assert WASM_OPT_FLAGS <= set(re.findall(r"--enable-[a-z-]+", text))
     assert 'mv "${ICP_WASM_OUTPUT_PATH}.wasm-opt" "$ICP_WASM_OUTPUT_PATH"' in text
     # The wasm-opt pass runs after Candid metadata and shrink so both stay on
     # the final artifact.
     assert text.index('metadata "candid:service"') < text.index("shrink --keep-name-section")
-    assert text.index("shrink --keep-name-section") < text.index('wasm-opt "$ICP_WASM_OUTPUT_PATH" -Oz')
+    assert text.index("shrink --keep-name-section") < text.index(
+        'wasm-opt "$ICP_WASM_OUTPUT_PATH" --inline-max-combined-binary-size=50000 -Oz'
+    )
 
 
 def test_the_binaryen_installer_is_version_and_checksum_pinned() -> None:
@@ -115,7 +120,7 @@ def test_the_binaryen_installer_is_version_and_checksum_pinned() -> None:
 def test_the_pocket_ic_path_reproduces_the_optimized_manifest_artifact() -> None:
     text = POCKET_SCRIPT.read_text(encoding="utf-8")
     assert '"$SCRIPT_DIR/install-binaryen.sh"' in text
-    assert 'wasm-opt "$wasm" -Oz' in text
+    assert 'wasm-opt "$wasm" --inline-max-combined-binary-size=50000 -Oz' in text
     assert WASM_OPT_FLAGS <= set(re.findall(r"--enable-[a-z-]+", text))
     for var in POCKET_ARTIFACT_VARS:
         assert f'wasm_opt "${var}"' in text, var

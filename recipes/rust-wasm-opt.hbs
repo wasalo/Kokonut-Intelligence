@@ -58,7 +58,9 @@ build:
     - type: script
       commands:
         - |-
-          wasm-opt "$ICP_WASM_OUTPUT_PATH" -Oz \
+          # Bound Binaryen inlining so a single function stays below the ICP
+          # 1,000,000 instruction complexity limit while keeping the pinned -Oz pass.
+          wasm-opt "$ICP_WASM_OUTPUT_PATH" --inline-max-combined-binary-size=50000 -Oz \
             --enable-bulk-memory \
             --enable-sign-ext \
             --enable-mutable-globals \
