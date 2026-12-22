@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#388)
+## 1. Exact-commit evidence ledger (#249–#391)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -143,6 +143,8 @@ substituted for reviewed-head evidence.
 | #386 | Scoped pip-audit exception for unfixed Pillow CVE-2026-137940 | `820cd1665aa9c6bf41193b584841a32ee67c1647` | `e54157d31447651065f525c0b57fcd60e057f5ad` | `50945086172` | `50945086093` | `50945086050` |
 | #387 | Batch-eleven gap closures scope and owner decisions (OD-03) | `f122c447fcfc6f2f3e97a33f9d489b2e2866e414` | `8d66946287db0bb41c6a355fc5021190303026d4` | `50952081802` | `50952081822` | `50952081796` |
 | #388 | Batch-eleven gap closures metric families (OD-03) | `bbe4aa5d11c5120de33cb4f911ab27bcb07d433f` | `bd4f8efc71ac50059e176574b39f615a78df395c` | `50960785413` | `50960785381` | `50960785648` |
+| #390 | Batch-twelve remaining gaps scope and owner decisions (OD-03) | `67ef376139800d7f6240cc975f0f8ada4d58cc28` | `4bd2e2677069da9013d62ee6571fdf60123a0d06` | `50973142572` | `50973142656` | `50973142599` |
+| #391 | Batch-twelve remaining gaps metric families (OD-03) | `c6009f7b1d3a5061f45439c657605bef9db27cfd` | `748cf04726da76094e159e01e172832a25806048` | `50978687069` | `50978686967` | `50978686981` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -316,6 +318,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #386 | Owner-approved scoped pip-audit exception for unfixed Pillow advisory CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (`--ignore-vuln` only in source-checks), documented in `docs/ci.md` with removal condition and covered by workflow contract test; requirements/runtime unchanged; all checks passed |
 | #387 | OD-03 owner-selected three gap closure keys (`yield_delta_kg`, `species_richness_per_ha`, `rainfall_irrigation_delta_mm`) with confirmed metadata (new `kg` scale 4 signed difference, new `species_per_ha` scale 2 half-even ratio, new `mm` scale 2 signed difference); docs-only |
 | #388 | OD-03 three owner-confirmed gap closure formulas in `kokonut-metric` (new `MetricUnit::Kilograms`/`SpeciesPerHectare`/`Millimetres`, canonical JSON/digests, Candid/meta/TS bindings, 258-case differential fixture, batch-eleven PocketIC test); 95 implemented manifest keys (95 A / 22 B / 15 C1 / 9 C2), 46 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4158.2 KiB (961.8 KiB headroom under 5120 KiB), SHA-256 `52900da74fe7f0aa7f017f53d8134eafe5e1b3228bf09838e37d06af065ecb02`; no domain retired or legacy deleted |
+| #390 | OD-03 owner-selected six remaining gaps keys (`leaf_litter_rate_kg_per_day`, `feed_conversion_ratio`, `decomposition_rate_pct_per_day`, `predation_rate_per_day`, `token_rewards_per_epoch`, `reward_calibration_score`) with confirmed metadata (new `kg_per_day` scale 4 half-even average, existing `ratio` scale 4 half-even, new `percentage_per_day` scale 2 half-even average, new `events_per_day` scale 4 half-even, new `token_amount` scale 8 pass-through, new `score_0_1` scale 4 pass-through); docs-only |
+| #391 | OD-03 six owner-confirmed remaining gaps formulas in `kokonut-metric` (new `MetricUnit::KilogramsPerDay`/`PercentPerDay`/`EventsPerDay`/`TokenAmount`/`Score0To1`, reuse `Ratio`, canonical JSON/digests, Candid/meta/TS bindings, 276-case differential fixture, batch-twelve PocketIC test); 101 implemented manifest keys (101 A / 16 B / 15 C1 / 9 C2), 40 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4194.7 KiB (925.3 KiB headroom under 5120 KiB), SHA-256 `4c7a78812051d209919f998a40165f4ad2a7f021e75a747c384ac3566f9668b2`; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
