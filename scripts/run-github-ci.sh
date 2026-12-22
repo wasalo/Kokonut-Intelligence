@@ -278,7 +278,11 @@ if [ "$RUN_MODE" != --integration-only ]; then
     "$CI_TOOLS_BIN/ruff" check --select S,BLE --ignore S101,S104,S105,S110,S112,S310,S311,S404,S603,S607,S608,RUF012,BLE001 services/
 
     echo '=== pip-audit ==='
-    PIPAPI_PYTHON_LOCATION="$APP_VENV/bin/python" "$CI_TOOLS_BIN/pip-audit" --path "$APP_SITE_PACKAGES"
+    # Owner-approved temporary exception: CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9
+    # affects all Pillow releases through 13.0.0 with no fixed version yet
+    # (Pillow is transitive via matplotlib/prophet). Remove when a fixed Pillow
+    # release is adopted; all other advisories remain blocking.
+    PIPAPI_PYTHON_LOCATION="$APP_VENV/bin/python" "$CI_TOOLS_BIN/pip-audit" --path "$APP_SITE_PACKAGES" --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
     ci_phase_start 'Fast-fail source, import, CLI, and hook checks'
     echo '=== Fast-fail source checks ==='
