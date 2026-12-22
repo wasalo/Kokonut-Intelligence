@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#384)
+## 1. Exact-commit evidence ledger (#249–#388)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -140,6 +140,9 @@ substituted for reviewed-head evidence.
 | #382 | Batch-ten ecological modeling v2 scope and owner decisions (OD-03) | `7d10b11577fe5f9d144b07fa87653f09cf375fb8` | `88c3b70f4ff6c1598841ae375e8e58d64fedb704` | `50910387296` | `50910387619` | `50910387253` |
 | #383 | Batch-ten ecological modeling v2 metric families (OD-03) | `13a3bd0172b77ea5528f1e83449ca47a4d4a81b3` | `a79d64dfe80f407a9c306a9d157efd5c13df051c` | `50935987783` | `50935987694` | `50935987897` |
 | #384 | Authlib 1.10 OIDC nonce error-shape test compatibility | `ba49a5276f949faae449d3f354571c257203b5da` | `97339c9c42a7534f5be0d04920aa38666628b9df` | `50923623336` | `50923623329` | `50923623350` |
+| #386 | Scoped pip-audit exception for unfixed Pillow CVE-2026-137940 | `820cd1665aa9c6bf41193b584841a32ee67c1647` | `e54157d31447651065f525c0b57fcd60e057f5ad` | `50945086172` | `50945086093` | `50945086050` |
+| #387 | Batch-eleven gap closures scope and owner decisions (OD-03) | `f122c447fcfc6f2f3e97a33f9d489b2e2866e414` | `8d66946287db0bb41c6a355fc5021190303026d4` | `50952081802` | `50952081822` | `50952081796` |
+| #388 | Batch-eleven gap closures metric families (OD-03) | `bbe4aa5d11c5120de33cb4f911ab27bcb07d433f` | `bd4f8efc71ac50059e176574b39f615a78df395c` | `50960785413` | `50960785381` | `50960785648` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -310,6 +313,9 @@ Remaining owner inputs and decisions are consolidated in the
 | #382 | OD-03 owner-selected four ecological modeling v2 keys (`pest_outbreak_probability`, `biocontrol_effectiveness_pct`, `labor_efficiency_kg_per_hour`, `resource_intensity_index`) with confirmed metadata (two Percent scale 2 half-even averages, new `kg_per_hour` scale 4 half-even, existing `Index` scale 4 half-even); docs-only |
 | #383 | OD-03 four owner-confirmed ecological modeling v2 formulas in `kokonut-metric` (new `MetricUnit::KilogramsPerHour`, reuse `Percent`/`Index`, canonical JSON/digests, Candid/meta/TS bindings, 248-case differential fixture, batch-ten PocketIC test); 92 implemented manifest keys (92 A / 25 B / 15 C1 / 9 C2), 49 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4139.6 KiB (980.4 KiB headroom under 5120 KiB), SHA-256 `40ef802cdc97a4a78efb3e03d5cac31681984049bcda385fe1dcb48bf2640122`; no domain retired or legacy deleted |
 | #384 | Test-only authlib 1.10.0 compatibility for the legacy Gateway OIDC nonce rejection contract: accept direct `InvalidClaimError` or wrapped `OAuthError` (`InvalidIDTokenError`); no production behavior/dependency constraint changed; unblocked required integration-ci after fresh resolution installed authlib 1.10.0; all checks passed |
+| #386 | Owner-approved scoped pip-audit exception for unfixed Pillow advisory CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (`--ignore-vuln` only in source-checks), documented in `docs/ci.md` with removal condition and covered by workflow contract test; requirements/runtime unchanged; all checks passed |
+| #387 | OD-03 owner-selected three gap closure keys (`yield_delta_kg`, `species_richness_per_ha`, `rainfall_irrigation_delta_mm`) with confirmed metadata (new `kg` scale 4 signed difference, new `species_per_ha` scale 2 half-even ratio, new `mm` scale 2 signed difference); docs-only |
+| #388 | OD-03 three owner-confirmed gap closure formulas in `kokonut-metric` (new `MetricUnit::Kilograms`/`SpeciesPerHectare`/`Millimetres`, canonical JSON/digests, Candid/meta/TS bindings, 258-case differential fixture, batch-eleven PocketIC test); 95 implemented manifest keys (95 A / 22 B / 15 C1 / 9 C2), 46 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4158.2 KiB (961.8 KiB headroom under 5120 KiB), SHA-256 `52900da74fe7f0aa7f017f53d8134eafe5e1b3228bf09838e37d06af065ecb02`; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
