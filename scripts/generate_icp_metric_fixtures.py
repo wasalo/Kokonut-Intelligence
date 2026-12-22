@@ -4285,6 +4285,322 @@ def build_fixtures() -> dict[str, Any]:
                 "gap_closures",
                 [],
             ),
+            metric_case(
+                "leaf_litter_basic",
+                "leaf_litter_rate_kg_per_day",
+                "LeafLitterRate",
+                {
+                 "total_litter_rate_kg_per_day_scaled": 25000,
+                 "measurement_count": 2
+                },
+                {
+                 "total_litter_rate_kg_per_day_scaled": 25000,
+                 "measurement_count": 2
+                },
+                4,
+                "kg_per_day",
+                12500,
+                "remaining_gaps",
+                ["remaining-gaps-1"],
+            ),
+            metric_case(
+                "leaf_litter_zero",
+                "leaf_litter_rate_kg_per_day",
+                "LeafLitterRate",
+                {
+                 "total_litter_rate_kg_per_day_scaled": 0,
+                 "measurement_count": 2
+                },
+                {
+                 "total_litter_rate_kg_per_day_scaled": 0,
+                 "measurement_count": 2
+                },
+                4,
+                "kg_per_day",
+                0,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "leaf_litter_half_even_down",
+                "leaf_litter_rate_kg_per_day",
+                "LeafLitterRate",
+                {
+                 "total_litter_rate_kg_per_day_scaled": 1,
+                 "measurement_count": 2
+                },
+                {
+                 "total_litter_rate_kg_per_day_scaled": 1,
+                 "measurement_count": 2
+                },
+                4,
+                "kg_per_day",
+                0,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "leaf_litter_half_even_up",
+                "leaf_litter_rate_kg_per_day",
+                "LeafLitterRate",
+                {
+                 "total_litter_rate_kg_per_day_scaled": 3,
+                 "measurement_count": 2
+                },
+                {
+                 "total_litter_rate_kg_per_day_scaled": 3,
+                 "measurement_count": 2
+                },
+                4,
+                "kg_per_day",
+                2,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "feed_conversion_basic",
+                "feed_conversion_ratio",
+                "FeedConversionRatio",
+                {
+                 "total_feed_kg_scaled": 8000000,
+                 "total_weight_gain_kg_scaled": 2500000
+                },
+                {
+                 "total_feed_kg_scaled": 8000000,
+                 "total_weight_gain_kg_scaled": 2500000
+                },
+                4,
+                "ratio",
+                32000,
+                "remaining_gaps",
+                ["remaining-gaps-1"],
+            ),
+            metric_case(
+                "feed_conversion_zero",
+                "feed_conversion_ratio",
+                "FeedConversionRatio",
+                {
+                 "total_feed_kg_scaled": 0,
+                 "total_weight_gain_kg_scaled": 1000000
+                },
+                {
+                 "total_feed_kg_scaled": 0,
+                 "total_weight_gain_kg_scaled": 1000000
+                },
+                4,
+                "ratio",
+                0,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "feed_conversion_half_even_down",
+                "feed_conversion_ratio",
+                "FeedConversionRatio",
+                {
+                 "total_feed_kg_scaled": 1,
+                 "total_weight_gain_kg_scaled": 32
+                },
+                {
+                 "total_feed_kg_scaled": 1,
+                 "total_weight_gain_kg_scaled": 32
+                },
+                4,
+                "ratio",
+                312,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "feed_conversion_half_even_up",
+                "feed_conversion_ratio",
+                "FeedConversionRatio",
+                {
+                 "total_feed_kg_scaled": 3,
+                 "total_weight_gain_kg_scaled": 32
+                },
+                {
+                 "total_feed_kg_scaled": 3,
+                 "total_weight_gain_kg_scaled": 32
+                },
+                4,
+                "ratio",
+                938,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "decomposition_basic",
+                "decomposition_rate_pct_per_day",
+                "DecompositionRate",
+                {
+                 "total_daily_rate_pct_hundredths": 500,
+                 "measurement_count": 2
+                },
+                {
+                 "total_daily_rate_pct_hundredths": 500,
+                 "measurement_count": 2
+                },
+                2,
+                "percentage_per_day",
+                250,
+                "remaining_gaps",
+                ["remaining-gaps-1"],
+            ),
+            metric_case(
+                "decomposition_zero",
+                "decomposition_rate_pct_per_day",
+                "DecompositionRate",
+                {
+                 "total_daily_rate_pct_hundredths": 0,
+                 "measurement_count": 2
+                },
+                {
+                 "total_daily_rate_pct_hundredths": 0,
+                 "measurement_count": 2
+                },
+                2,
+                "percentage_per_day",
+                0,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "decomposition_half_even_down",
+                "decomposition_rate_pct_per_day",
+                "DecompositionRate",
+                {
+                 "total_daily_rate_pct_hundredths": 1,
+                 "measurement_count": 2
+                },
+                {
+                 "total_daily_rate_pct_hundredths": 1,
+                 "measurement_count": 2
+                },
+                2,
+                "percentage_per_day",
+                0,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "decomposition_half_even_up",
+                "decomposition_rate_pct_per_day",
+                "DecompositionRate",
+                {
+                 "total_daily_rate_pct_hundredths": 3,
+                 "measurement_count": 2
+                },
+                {
+                 "total_daily_rate_pct_hundredths": 3,
+                 "measurement_count": 2
+                },
+                2,
+                "percentage_per_day",
+                2,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "predation_basic",
+                "predation_rate_per_day",
+                "PredationRate",
+                {
+                 "total_predation_count": 9,
+                 "distinct_observation_date_count": 2
+                },
+                {
+                 "total_predation_count": 9,
+                 "distinct_observation_date_count": 2
+                },
+                4,
+                "events_per_day",
+                45000,
+                "remaining_gaps",
+                ["remaining-gaps-1"],
+            ),
+            metric_case(
+                "predation_zero",
+                "predation_rate_per_day",
+                "PredationRate",
+                {
+                 "total_predation_count": 0,
+                 "distinct_observation_date_count": 2
+                },
+                {
+                 "total_predation_count": 0,
+                 "distinct_observation_date_count": 2
+                },
+                4,
+                "events_per_day",
+                0,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "token_rewards_basic",
+                "token_rewards_per_epoch",
+                "TokenRewardsPerEpoch",
+                {
+                 "total_token_amount_scaled": 1250000000
+                },
+                {
+                 "total_token_amount_scaled": 1250000000
+                },
+                8,
+                "token_amount",
+                1250000000,
+                "remaining_gaps",
+                ["remaining-gaps-1"],
+            ),
+            metric_case(
+                "token_rewards_zero",
+                "token_rewards_per_epoch",
+                "TokenRewardsPerEpoch",
+                {
+                 "total_token_amount_scaled": 0
+                },
+                {
+                 "total_token_amount_scaled": 0
+                },
+                8,
+                "token_amount",
+                0,
+                "remaining_gaps",
+                [],
+            ),
+            metric_case(
+                "reward_calibration_basic",
+                "reward_calibration_score",
+                "RewardCalibrationScore",
+                {
+                 "published_calibration_score_scaled": 8500
+                },
+                {
+                 "published_calibration_score_scaled": 8500
+                },
+                4,
+                "score_0_1",
+                8500,
+                "remaining_gaps",
+                ["remaining-gaps-1"],
+            ),
+            metric_case(
+                "reward_calibration_zero",
+                "reward_calibration_score",
+                "RewardCalibrationScore",
+                {
+                 "published_calibration_score_scaled": 0
+                },
+                {
+                 "published_calibration_score_scaled": 0
+                },
+                4,
+                "score_0_1",
+                0,
+                "remaining_gaps",
+                [],
+            ),
         ],
     }
 

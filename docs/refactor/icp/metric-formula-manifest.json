@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 95,
+    "implemented_icp_formulas": 101,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -1739,11 +1739,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percentage_per_day",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(total_daily_rate_pct_hundredths / measurement_count); scale 2; reject zero count, result > 100 or overflow; inputs exact 10^-2 percentage points/day"
     },
     {
       "metric_key": "demand_coverage_pct",
@@ -2714,11 +2714,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "ratio",
+      "icp_scale": 4,
+      "icp_formula": "round_half_even(total_feed_kg_scaled * 10000 / total_weight_gain_kg_scaled); scale 4; reject zero gain or overflow; inputs exact 10^-4 kg"
     },
     {
       "metric_key": "fertilizer_use_efficiency_kg_kg",
@@ -3595,11 +3595,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "kg_per_day",
+      "icp_scale": 4,
+      "icp_formula": "round_half_even(total_litter_rate_kg_per_day_scaled / measurement_count); scale 4; reject zero count or overflow; inputs exact 10^-4 kg/day"
     },
     {
       "metric_key": "local_language_access_coverage_pct",
@@ -4699,11 +4699,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "events_per_day",
+      "icp_scale": 4,
+      "icp_formula": "round_half_even(total_predation_count * 10000 / distinct_observation_date_count); scale 4; reject zero dates or overflow"
     },
     {
       "metric_key": "projected_roi_pct",
@@ -5200,11 +5200,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score_0_1",
+      "icp_scale": 4,
+      "icp_formula": "published_calibration_score_scaled pass-through; scale 4; require 0..10000; reject > 1 or overflow"
     },
     {
       "metric_key": "rework_rate_pct",
@@ -5585,11 +5585,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "token_amount",
+      "icp_scale": 8,
+      "icp_formula": "total_token_amount_scaled pass-through; scale 8; reject overflow; input exact 10^-8 tokens"
     },
     {
       "metric_key": "training_access_hours",
@@ -7149,6 +7149,60 @@
       "unit": "mm",
       "scale": 2,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/051_gap_closures.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "leaf_litter_rate_kg_per_day",
+      "formula_version": 1,
+      "formula": "round_half_even(total_litter_rate_kg_per_day_scaled / measurement_count); scale 4; reject zero count or overflow; inputs exact 10^-4 kg/day",
+      "unit": "kg_per_day",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/050_remaining_gaps.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "feed_conversion_ratio",
+      "formula_version": 1,
+      "formula": "round_half_even(total_feed_kg_scaled * 10000 / total_weight_gain_kg_scaled); scale 4; reject zero gain or overflow; inputs exact 10^-4 kg",
+      "unit": "ratio",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/050_remaining_gaps.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "decomposition_rate_pct_per_day",
+      "formula_version": 1,
+      "formula": "round_half_even(total_daily_rate_pct_hundredths / measurement_count); scale 2; reject zero count, result > 100 or overflow; inputs exact 10^-2 percentage points/day",
+      "unit": "percentage_per_day",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/050_remaining_gaps.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "predation_rate_per_day",
+      "formula_version": 1,
+      "formula": "round_half_even(total_predation_count * 10000 / distinct_observation_date_count); scale 4; reject zero dates or overflow",
+      "unit": "events_per_day",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/050_remaining_gaps.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "token_rewards_per_epoch",
+      "formula_version": 1,
+      "formula": "total_token_amount_scaled pass-through; scale 8; reject overflow; input exact 10^-8 tokens",
+      "unit": "token_amount",
+      "scale": 8,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/050_remaining_gaps.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "reward_calibration_score",
+      "formula_version": 1,
+      "formula": "published_calibration_score_scaled pass-through; scale 4; require 0..10000; reject > 1 or overflow",
+      "unit": "score_0_1",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/050_remaining_gaps.sql",
       "status": "implemented"
     }
   ],

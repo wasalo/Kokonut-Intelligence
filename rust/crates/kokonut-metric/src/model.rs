@@ -84,6 +84,16 @@ pub enum MetricUnit {
     SpeciesPerHectare,
     /// Millimetres; repository legacy unit `mm`.
     Millimetres,
+    /// Kilograms per day; repository legacy unit `kg_per_day`.
+    KilogramsPerDay,
+    /// Percentage points per day; repository legacy unit `percentage_per_day`.
+    PercentPerDay,
+    /// Events per day; repository legacy unit `events_per_day`.
+    EventsPerDay,
+    /// Token amount; repository legacy unit `token_amount`.
+    TokenAmount,
+    /// Normalized 0-1 score; repository legacy unit `score_0_1`.
+    Score0To1,
 }
 
 impl MetricUnit {
@@ -110,6 +120,11 @@ impl MetricUnit {
             Self::Kilograms => "kg",
             Self::SpeciesPerHectare => "species_per_ha",
             Self::Millimetres => "mm",
+            Self::KilogramsPerDay => "kg_per_day",
+            Self::PercentPerDay => "percentage_per_day",
+            Self::EventsPerDay => "events_per_day",
+            Self::TokenAmount => "token_amount",
+            Self::Score0To1 => "score_0_1",
         }
     }
 }
@@ -329,6 +344,18 @@ pub enum FormulaId {
     SpeciesRichnessPerHectare,
     /// Repository `rainfall_irrigation_delta_mm`, v1.
     RainfallIrrigationDeltaMm,
+    /// Repository `leaf_litter_rate_kg_per_day`, v1.
+    LeafLitterRateKgPerDay,
+    /// Repository `feed_conversion_ratio`, v1.
+    FeedConversionRatio,
+    /// Repository `decomposition_rate_pct_per_day`, v1.
+    DecompositionRatePctPerDay,
+    /// Repository `predation_rate_per_day`, v1.
+    PredationRatePerDay,
+    /// Repository `token_rewards_per_epoch`, v1.
+    TokenRewardsPerEpoch,
+    /// Repository `reward_calibration_score`, v1.
+    RewardCalibrationScore,
 }
 
 impl FormulaId {
@@ -431,6 +458,12 @@ impl FormulaId {
             Self::YieldDeltaKg => "yield_delta_kg",
             Self::SpeciesRichnessPerHectare => "species_richness_per_ha",
             Self::RainfallIrrigationDeltaMm => "rainfall_irrigation_delta_mm",
+            Self::LeafLitterRateKgPerDay => "leaf_litter_rate_kg_per_day",
+            Self::FeedConversionRatio => "feed_conversion_ratio",
+            Self::DecompositionRatePctPerDay => "decomposition_rate_pct_per_day",
+            Self::PredationRatePerDay => "predation_rate_per_day",
+            Self::TokenRewardsPerEpoch => "token_rewards_per_epoch",
+            Self::RewardCalibrationScore => "reward_calibration_score",
         }
     }
 }
@@ -1080,6 +1113,40 @@ pub struct RainfallIrrigationDeltaMmInput {
     pub irrigation_mm_hundredths: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LeafLitterRateKgPerDayInput {
+    pub total_litter_rate_kg_per_day_scaled: u64,
+    pub measurement_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FeedConversionRatioInput {
+    pub total_feed_kg_scaled: u64,
+    pub total_weight_gain_kg_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DecompositionRatePctPerDayInput {
+    pub total_daily_rate_pct_hundredths: u64,
+    pub measurement_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PredationRatePerDayInput {
+    pub total_predation_count: u64,
+    pub distinct_observation_date_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TokenRewardsPerEpochInput {
+    pub total_token_amount_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RewardCalibrationScoreInput {
+    pub published_calibration_score_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1177,6 +1244,12 @@ pub enum MetricInputPayload {
     YieldDelta(YieldDeltaKgInput),
     SpeciesRichness(SpeciesRichnessPerHectareInput),
     RainfallIrrigationDelta(RainfallIrrigationDeltaMmInput),
+    LeafLitterRate(LeafLitterRateKgPerDayInput),
+    FeedConversionRatio(FeedConversionRatioInput),
+    DecompositionRate(DecompositionRatePctPerDayInput),
+    PredationRate(PredationRatePerDayInput),
+    TokenRewardsPerEpoch(TokenRewardsPerEpochInput),
+    RewardCalibrationScore(RewardCalibrationScoreInput),
 }
 
 impl MetricInputPayload {
@@ -1287,6 +1360,12 @@ impl MetricInputPayload {
             Self::YieldDelta(_) => FormulaId::YieldDeltaKg,
             Self::SpeciesRichness(_) => FormulaId::SpeciesRichnessPerHectare,
             Self::RainfallIrrigationDelta(_) => FormulaId::RainfallIrrigationDeltaMm,
+            Self::LeafLitterRate(_) => FormulaId::LeafLitterRateKgPerDay,
+            Self::FeedConversionRatio(_) => FormulaId::FeedConversionRatio,
+            Self::DecompositionRate(_) => FormulaId::DecompositionRatePctPerDay,
+            Self::PredationRate(_) => FormulaId::PredationRatePerDay,
+            Self::TokenRewardsPerEpoch(_) => FormulaId::TokenRewardsPerEpoch,
+            Self::RewardCalibrationScore(_) => FormulaId::RewardCalibrationScore,
         }
     }
 }
@@ -1944,6 +2023,42 @@ impl MetricInput {
                 }
             }
             MetricInputPayload::RainfallIrrigationDelta(_) => {}
+            MetricInputPayload::LeafLitterRate(input) => {
+                if input.measurement_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "leaf litter measurement count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::FeedConversionRatio(input) => {
+                if input.total_weight_gain_kg_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "feed conversion weight gain must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::DecompositionRate(input) => {
+                if input.measurement_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "decomposition rate measurement count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::PredationRate(input) => {
+                if input.distinct_observation_date_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "predation rate observation date count must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::TokenRewardsPerEpoch(_) => {}
+            MetricInputPayload::RewardCalibrationScore(input) => {
+                if input.published_calibration_score_scaled > 10_000 {
+                    return Err(MetricError::InvalidInput(
+                        "reward calibration score must be between 0 and 1".to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -2766,6 +2881,58 @@ impl MetricInput {
                 input.insert(
                     "irrigation_mm_hundredths",
                     Value::String(value.irrigation_mm_hundredths.to_string()),
+                );
+            }
+            MetricInputPayload::LeafLitterRate(value) => {
+                input.insert(
+                    "total_litter_rate_kg_per_day_scaled",
+                    Value::String(value.total_litter_rate_kg_per_day_scaled.to_string()),
+                );
+                input.insert(
+                    "measurement_count",
+                    Value::String(value.measurement_count.to_string()),
+                );
+            }
+            MetricInputPayload::FeedConversionRatio(value) => {
+                input.insert(
+                    "total_feed_kg_scaled",
+                    Value::String(value.total_feed_kg_scaled.to_string()),
+                );
+                input.insert(
+                    "total_weight_gain_kg_scaled",
+                    Value::String(value.total_weight_gain_kg_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::DecompositionRate(value) => {
+                input.insert(
+                    "total_daily_rate_pct_hundredths",
+                    Value::String(value.total_daily_rate_pct_hundredths.to_string()),
+                );
+                input.insert(
+                    "measurement_count",
+                    Value::String(value.measurement_count.to_string()),
+                );
+            }
+            MetricInputPayload::PredationRate(value) => {
+                input.insert(
+                    "total_predation_count",
+                    Value::String(value.total_predation_count.to_string()),
+                );
+                input.insert(
+                    "distinct_observation_date_count",
+                    Value::String(value.distinct_observation_date_count.to_string()),
+                );
+            }
+            MetricInputPayload::TokenRewardsPerEpoch(value) => {
+                input.insert(
+                    "total_token_amount_scaled",
+                    Value::String(value.total_token_amount_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::RewardCalibrationScore(value) => {
+                input.insert(
+                    "published_calibration_score_scaled",
+                    Value::String(value.published_calibration_score_scaled.to_string()),
                 );
             }
         }
