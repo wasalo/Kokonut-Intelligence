@@ -498,7 +498,7 @@ migrated_through_sequence:opt nat64;
 type MetricUnit=variant{
 Percent;TonnesPerHectare;Days;Count;Months;UnitOfMetric;Usd;UsdPerFarm;
 UsdPerBeneficiary;UsdPerHectare;UsdPerAcre;Ratio;Tonnes;Hours;Score0To10;Hectares;Index;
-KilogramsPerHour
+KilogramsPerHour;Kilograms;SpeciesPerHectare;Millimetres
 };
 type FormulaId=variant{
 LossRatePct;FirstTimeThroughYieldPct;SoilCarbonDelta;GovernedLeadTimeDays;ReworkRatePct;
@@ -529,7 +529,8 @@ CommunityGovernanceParticipationPct;AdaptiveStewardshipActionCompletionPct;
 ReplicationReadinessScore;HectaresRestored;EcologicalInteractionCount;
 TrophicBalanceIndex;EnergyFlowEfficiencyPct;PopulationStabilityIndex;
 PestOutbreakProbability;BiocontrolEffectivenessPct;LaborEfficiencyKgPerHour;
-ResourceIntensityIndex
+ResourceIntensityIndex;YieldDeltaKg;SpeciesRichnessPerHectare;
+RainfallIrrigationDeltaMm
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -878,6 +879,18 @@ total_energy_kwh_scaled:nat64;
 total_water_liters_scaled:nat64;
 total_harvest_kg_scaled:nat64;
 };
+type YieldDeltaKgInput=record{
+actual_yield_kg_scaled:nat64;
+expected_yield_kg_scaled:nat64;
+};
+type SpeciesRichnessPerHectareInput=record{
+distinct_species_count:nat64;
+total_plot_area_hectares_scaled:nat64;
+};
+type RainfallIrrigationDeltaMmInput=record{
+rainfall_mm_hundredths:nat64;
+irrigation_mm_hundredths:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -971,6 +984,9 @@ PestOutbreakProbability:PestOutbreakProbabilityInput;
 BiocontrolEffectiveness:BiocontrolEffectivenessPctInput;
 LaborEfficiency:LaborEfficiencyKgPerHourInput;
 ResourceIntensity:ResourceIntensityIndexInput;
+YieldDelta:YieldDeltaKgInput;
+SpeciesRichness:SpeciesRichnessPerHectareInput;
+RainfallIrrigationDelta:RainfallIrrigationDeltaMmInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;

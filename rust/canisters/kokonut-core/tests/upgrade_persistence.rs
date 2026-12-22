@@ -20284,3 +20284,246 @@ fn metric_batch_ten_matches_confirmed_metadata_and_public_gates() {
         5
     );
 }
+
+#[test]
+fn metric_batch_eleven_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-eleven-owner",
+        "Kokonut Adelphi",
+        "metric-batch-eleven",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-eleven-reviewer",
+        &format!("metric-batch-eleven-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-eleven-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "gap_closures".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "yield_delta_kg",
+            "Yield Delta (kg)",
+            FormulaId::YieldDeltaKg,
+            MetricInputPayload::YieldDelta(kokonut_core::YieldDeltaKgInput {
+                actual_yield_kg_scaled: 1_250_000,
+                expected_yield_kg_scaled: 1_000_000,
+            }),
+            250_000,
+            MetricUnit::Kilograms,
+            4,
+        ),
+        (
+            "species_richness_per_ha",
+            "Species Richness per Hectare",
+            FormulaId::SpeciesRichnessPerHectare,
+            MetricInputPayload::SpeciesRichness(kokonut_core::SpeciesRichnessPerHectareInput {
+                distinct_species_count: 10,
+                total_plot_area_hectares_scaled: 25_000,
+            }),
+            400,
+            MetricUnit::SpeciesPerHectare,
+            2,
+        ),
+        (
+            "rainfall_irrigation_delta_mm",
+            "Rainfall minus Irrigation (mm)",
+            FormulaId::RainfallIrrigationDeltaMm,
+            MetricInputPayload::RainfallIrrigationDelta(
+                kokonut_core::RainfallIrrigationDeltaMmInput {
+                    rainfall_mm_hundredths: 12_000,
+                    irrigation_mm_hundredths: 5_000,
+                },
+            ),
+            7_000,
+            MetricUnit::Millimetres,
+            2,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-eleven-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let rainfall_value = computed[2].clone();
+    let rainfall_request = request(
+        "rainfall_irrigation_delta_mm",
+        MetricInputPayload::RainfallIrrigationDelta(kokonut_core::RainfallIrrigationDeltaMmInput {
+            rainfall_mm_hundredths: 12_000,
+            irrigation_mm_hundredths: 5_000,
+        }),
+        "rainfall_irrigation_delta_mm-1",
+    );
+    let rainfall_key = format!("batch-eleven-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        rainfall_request.clone(),
+        &rainfall_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(7_000));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            rainfall_request.clone(),
+            &rainfall_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = rainfall_request;
+    changed.input.source_records[0].id = "gap-closures-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &rainfall_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &rainfall_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &rainfall_value.id,
+            "self",
+            &format!("batch-eleven-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &rainfall_value.id,
+        "independently checked against gap closures evidence",
+        &format!("batch-eleven-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(7_000));
+    assert_eq!(public_value.unit, MetricUnit::Millimetres);
+    assert_eq!(public_value.scale, 2);
+
+    let invalid_cases = vec![
+        (
+            "yield_delta_kg",
+            MetricInputPayload::YieldDelta(kokonut_core::YieldDeltaKgInput {
+                actual_yield_kg_scaled: u64::MAX,
+                expected_yield_kg_scaled: 1,
+            }),
+            "yield-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "species_richness_per_ha",
+            MetricInputPayload::SpeciesRichness(kokonut_core::SpeciesRichnessPerHectareInput {
+                distinct_species_count: 10,
+                total_plot_area_hectares_scaled: 0,
+            }),
+            "species-zero-area",
+            "species richness plot area must be positive",
+        ),
+        (
+            "species_richness_per_ha",
+            MetricInputPayload::SpeciesRichness(kokonut_core::SpeciesRichnessPerHectareInput {
+                distinct_species_count: u64::MAX,
+                total_plot_area_hectares_scaled: 1,
+            }),
+            "species-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "rainfall_irrigation_delta_mm",
+            MetricInputPayload::RainfallIrrigationDelta(
+                kokonut_core::RainfallIrrigationDeltaMmInput {
+                    rainfall_mm_hundredths: u64::MAX,
+                    irrigation_mm_hundredths: 0,
+                },
+            ),
+            "rainfall-overflow",
+            "metric arithmetic overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("gap-{suffix}")),
+                &format!("batch-eleven-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        4
+    );
+}

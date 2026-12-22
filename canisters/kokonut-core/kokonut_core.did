@@ -581,7 +581,7 @@ type StorageState = record {
 type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
   UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10; Hectares; Index;
-  KilogramsPerHour
+  KilogramsPerHour; Kilograms; SpeciesPerHectare; Millimetres
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -612,7 +612,8 @@ type FormulaId = variant {
   ReplicationReadinessScore; HectaresRestored; EcologicalInteractionCount;
   TrophicBalanceIndex; EnergyFlowEfficiencyPct; PopulationStabilityIndex;
   PestOutbreakProbability; BiocontrolEffectivenessPct; LaborEfficiencyKgPerHour;
-  ResourceIntensityIndex
+  ResourceIntensityIndex; YieldDeltaKg; SpeciesRichnessPerHectare;
+  RainfallIrrigationDeltaMm
 };
 
 type MetricDefinition = record {
@@ -1056,6 +1057,21 @@ type ResourceIntensityIndexInput = record {
   total_harvest_kg_scaled : nat64;
 };
 
+type YieldDeltaKgInput = record {
+  actual_yield_kg_scaled : nat64;
+  expected_yield_kg_scaled : nat64;
+};
+
+type SpeciesRichnessPerHectareInput = record {
+  distinct_species_count : nat64;
+  total_plot_area_hectares_scaled : nat64;
+};
+
+type RainfallIrrigationDeltaMmInput = record {
+  rainfall_mm_hundredths : nat64;
+  irrigation_mm_hundredths : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1149,6 +1165,9 @@ type MetricInputPayload = variant {
   BiocontrolEffectiveness : BiocontrolEffectivenessPctInput;
   LaborEfficiency : LaborEfficiencyKgPerHourInput;
   ResourceIntensity : ResourceIntensityIndexInput;
+  YieldDelta : YieldDeltaKgInput;
+  SpeciesRichness : SpeciesRichnessPerHectareInput;
+  RainfallIrrigationDelta : RainfallIrrigationDeltaMmInput;
 };
 
 type MetricInput = record {

@@ -89,9 +89,9 @@ batch-eleven gap closures family selection and metadata were confirmed on
 21 December 2026 for three keys in
 [gap closures family proposal](metric-gap-closures-family-proposal.md) (new
 `kg` scale 4 signed difference, new `species_per_ha` scale 2 half-even ratio,
-new `mm` scale 2 signed difference); implementation is pending a separate
-focused PR. Documentation-only candidate next-family proposals (not selected)
-are prepared in
+new `mm` scale 2 signed difference); all three formulas are implemented.
+Documentation-only candidate next-family proposals (not selected) are prepared
+in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
 [remaining gaps family proposal](metric-remaining-gaps-family-proposal.md) and
 [organic/tree/financial family proposal](metric-organic-tree-financial-family-proposal.md).
@@ -117,7 +117,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **92** ICP-implemented formulas:
+- **95** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -210,12 +210,13 @@ or acceptance.
   - `biocontrol_effectiveness_pct` — v1, percent, scale 2
   - `labor_efficiency_kg_per_hour` — v1, kg_per_hour, scale 4
   - `resource_intensity_index` — v1, index, scale 4
-- **49** seeded keys remain `not_ported` in the manifest (three batch-eleven
-  gap closures keys are selected with metadata confirmed pending
-  implementation; includes deferred `fossil_energy_displacement_estimate`,
-  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
-  boolean/risk keys; 46 keys remain needing metadata confirmation or
-  disposition).
+  - `yield_delta_kg` — v1, kg, scale 4
+  - `species_richness_per_ha` — v1, species_per_ha, scale 2
+  - `rainfall_irrigation_delta_mm` — v1, mm, scale 2
+- **46** seeded keys remain `not_ported` in the manifest (includes deferred
+  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

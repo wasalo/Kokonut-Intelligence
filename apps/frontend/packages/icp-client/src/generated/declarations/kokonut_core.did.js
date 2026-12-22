@@ -416,6 +416,10 @@ export const idlFactory = ({ IDL }) => {
     'material_risks' : IDL.Nat64,
     'mitigated_material_risks' : IDL.Nat64,
   });
+  const SpeciesRichnessPerHectareInput = IDL.Record({
+    'distinct_species_count' : IDL.Nat64,
+    'total_plot_area_hectares_scaled' : IDL.Nat64,
+  });
   const FederationProtocolCountInput = IDL.Record({
     'published_federation_protocol_count' : IDL.Nat64,
   });
@@ -689,6 +693,10 @@ export const idlFactory = ({ IDL }) => {
     'published' : IDL.Nat64,
     'published_with_rejection' : IDL.Nat64,
   });
+  const YieldDeltaKgInput = IDL.Record({
+    'expected_yield_kg_scaled' : IDL.Nat64,
+    'actual_yield_kg_scaled' : IDL.Nat64,
+  });
   const SoilCarbonDeltaInput = IDL.Record({
     'baseline_scaled' : IDL.Int64,
     'after_scaled' : IDL.Int64,
@@ -717,6 +725,10 @@ export const idlFactory = ({ IDL }) => {
     'target_workflows' : IDL.Nat64,
     'local_language_accessible_workflows' : IDL.Nat64,
   });
+  const RainfallIrrigationDeltaMmInput = IDL.Record({
+    'irrigation_mm_hundredths' : IDL.Nat64,
+    'rainfall_mm_hundredths' : IDL.Nat64,
+  });
   const ObjectiveCompletionPctInput = IDL.Record({
     'progress_pct_total_hundredths' : IDL.Nat64,
     'objective_count' : IDL.Nat64,
@@ -743,6 +755,7 @@ export const idlFactory = ({ IDL }) => {
     'EbfBiodiversity' : EbfBiodiversityScoreInput,
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput,
     'RiskMitigationCoverage' : RiskMitigationCoveragePctInput,
+    'SpeciesRichness' : SpeciesRichnessPerHectareInput,
     'FederationProtocolCount' : FederationProtocolCountInput,
     'GovernanceRepresentationCoverage' : GovernanceRepresentationCoveragePctInput,
     'AdaptiveStewardshipActionCompletion' : AdaptiveStewardshipActionCompletionPctInput,
@@ -818,6 +831,7 @@ export const idlFactory = ({ IDL }) => {
     'RevenuePerAcre' : RevenuePerAcreUsdInput,
     'EbfOverall' : EbfOverallScoreInput,
     'ReworkRate' : ReworkRateInput,
+    'YieldDelta' : YieldDeltaKgInput,
     'SoilCarbonDelta' : SoilCarbonDeltaInput,
     'CulturalPreservationActivityCount' : CulturalPreservationActivityCountInput,
     'TreeSurvivalRate' : TreeSurvivalRatePctInput,
@@ -826,6 +840,7 @@ export const idlFactory = ({ IDL }) => {
     'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput,
     'FoundationalWellbeingScore' : FoundationalWellbeingScoreInput,
     'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput,
+    'RainfallIrrigationDelta' : RainfallIrrigationDeltaMmInput,
     'ObjectiveCompletion' : ObjectiveCompletionPctInput,
     'ReplicationReadinessScore' : ReplicationReadinessScoreInput,
     'GovernedLeadTime' : GovernedLeadTimeInput,
@@ -862,6 +877,7 @@ export const idlFactory = ({ IDL }) => {
     'Days' : IDL.Null,
     'UsdPerHectare' : IDL.Null,
     'KilogramsPerHour' : IDL.Null,
+    'SpeciesPerHectare' : IDL.Null,
     'Percent' : IDL.Null,
     'Index' : IDL.Null,
     'Ratio' : IDL.Null,
@@ -869,6 +885,8 @@ export const idlFactory = ({ IDL }) => {
     'TonnesPerHectare' : IDL.Null,
     'Hours' : IDL.Null,
     'Tonnes' : IDL.Null,
+    'Kilograms' : IDL.Null,
+    'Millimetres' : IDL.Null,
     'Count' : IDL.Null,
     'UsdPerBeneficiary' : IDL.Null,
     'Months' : IDL.Null,
@@ -2446,6 +2464,7 @@ export const idlFactory = ({ IDL }) => {
     'BiocontrolEffectivenessPct' : IDL.Null,
     'ReinvestmentRatePct' : IDL.Null,
     'RiskMitigationCoveragePct' : IDL.Null,
+    'SpeciesRichnessPerHectare' : IDL.Null,
     'CapitalProviderUtilityScore' : IDL.Null,
     'CommunityGovernanceParticipationPct' : IDL.Null,
     'LossRatePct' : IDL.Null,
@@ -2505,6 +2524,7 @@ export const idlFactory = ({ IDL }) => {
     'TrainingImprovementPct' : IDL.Null,
     'RegenerativeCostSavingsPct' : IDL.Null,
     'PublicGoodsAllocationPct' : IDL.Null,
+    'YieldDeltaKg' : IDL.Null,
     'AdoptionBarrierResolutionPct' : IDL.Null,
     'EbfBiodiversityScore' : IDL.Null,
     'GovernedLeadTimeDays' : IDL.Null,
@@ -2520,6 +2540,7 @@ export const idlFactory = ({ IDL }) => {
     'ReplicationReadinessScore' : IDL.Null,
     'RenewableEnergySharePct' : IDL.Null,
     'BioBatchYieldPct' : IDL.Null,
+    'RainfallIrrigationDeltaMm' : IDL.Null,
     'DemandCoveragePct' : IDL.Null,
   });
   const MetricDefinition = IDL.Record({

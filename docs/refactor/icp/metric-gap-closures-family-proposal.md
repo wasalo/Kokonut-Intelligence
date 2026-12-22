@@ -1,11 +1,10 @@
 # Gap closures metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (21 Dec 2026);
-**three gap closure keys are selected with metadata confirmed, no formula is
-implemented yet, and the Metrics domain remains evidence-collection / owner
-decision pending.** This document records source facts, owner questions,
-confirmed decisions and non-claims for the three seeded
-`051_gap_closures.sql` metrics.
+**Status:** owner-selected and implemented (21 Dec 2026); **three gap closure
+formulas are implemented in `kokonut-metric`, and the Metrics domain remains
+evidence-collection / owner decision pending.** This document records source
+facts, owner questions, confirmed decisions, implementation evidence and
+non-claims for the three seeded `051_gap_closures.sql` metrics.
 
 Source references: `schemas/seeds/051_gap_closures.sql`,
 `schemas/postgres/051_gap_closures.sql`,
@@ -200,11 +199,47 @@ Seed-record facts:
   source-assembly responsibilities. No legacy deletion and the Metrics domain
   is not retired.
 
+## Formula implementation (21 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Kilograms` (`kg`),
+  `MetricUnit::SpeciesPerHectare` (`species_per_ha`) and
+  `MetricUnit::Millimetres` (`mm`) plus three v1 `FormulaId`/`FORMULA_SPECS`
+  entries: `YieldDeltaKg` (`kg` scale 4 signed difference),
+  `SpeciesRichnessPerHectare` (`species_per_ha` scale 2 half-even ratio) and
+  `RainfallIrrigationDeltaMm` (`mm` scale 2 signed difference).
+- `MetricInputPayload` adds the three fixed-point aggregate inputs with
+  zero-area and overflow rejection, canonical JSON input keys and SHA-256 input
+  digests; no new public service method (226 core methods unchanged).
+  Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 258 cases (10 batch-eleven
+  cases covering all three formulas including signed deltas and half-even
+  edges); `cargo test --locked -p kokonut-metric` passes 31 unit + 1
+  differential test.
+- Core PocketIC test
+  `metric_batch_eleven_matches_confirmed_metadata_and_public_gates` covers all
+  three batch-eleven formulas, replay/conflict, independent review, public
+  gate, invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4158.2 KiB**
+  (4,258,016 bytes; **961.8 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `52900da74fe7f0aa7f017f53d8134eafe5e1b3228bf09838e37d06af065ecb02`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (31 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_metric_fixtures.py tests/test_icp_contract.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-eleven metric and worker-safety tests passed,
+  159 upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
   threshold, consent, period or threshold is inferred beyond the recorded
   owner decisions.

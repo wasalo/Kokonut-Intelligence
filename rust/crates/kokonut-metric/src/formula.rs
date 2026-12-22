@@ -857,6 +857,33 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 4,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "yield_delta_kg",
+        version: 1,
+        formula: FormulaId::YieldDeltaKg,
+        display_name: "Yield Delta (kg)",
+        unit: MetricUnit::Kilograms,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "species_richness_per_ha",
+        version: 1,
+        formula: FormulaId::SpeciesRichnessPerHectare,
+        display_name: "Species Richness per Hectare",
+        unit: MetricUnit::SpeciesPerHectare,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "rainfall_irrigation_delta_mm",
+        version: 1,
+        formula: FormulaId::RainfallIrrigationDeltaMm,
+        display_name: "Rainfall minus Irrigation (mm)",
+        unit: MetricUnit::Millimetres,
+        scale: 2,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1184,6 +1211,20 @@ pub fn compute(
             input.total_water_liters_scaled,
             input.total_harvest_kg_scaled,
         )?),
+        MetricInputPayload::YieldDelta(input) => Some(compute_yield_delta_kg(
+            input.actual_yield_kg_scaled,
+            input.expected_yield_kg_scaled,
+        )?),
+        MetricInputPayload::SpeciesRichness(input) => Some(compute_species_richness_per_hectare(
+            input.distinct_species_count,
+            input.total_plot_area_hectares_scaled,
+        )?),
+        MetricInputPayload::RainfallIrrigationDelta(input) => {
+            Some(compute_rainfall_irrigation_delta_mm(
+                input.rainfall_mm_hundredths,
+                input.irrigation_mm_hundredths,
+            )?)
+        }
     };
 
     let metric_value = MetricValue {
@@ -1888,6 +1929,44 @@ fn compute_population_stability_index(
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_yield_delta_kg(
+    actual_yield_kg_scaled: u64,
+    expected_yield_kg_scaled: u64,
+) -> Result<i64, MetricError> {
+    let actual = i64::try_from(actual_yield_kg_scaled).map_err(|_| MetricError::Overflow)?;
+    let expected = i64::try_from(expected_yield_kg_scaled).map_err(|_| MetricError::Overflow)?;
+    actual.checked_sub(expected).ok_or(MetricError::Overflow)
+}
+
+fn compute_species_richness_per_hectare(
+    distinct_species_count: u64,
+    total_plot_area_hectares_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_plot_area_hectares_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "species richness plot area must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(distinct_species_count)
+            .checked_mul(1_000_000)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_plot_area_hectares_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_rainfall_irrigation_delta_mm(
+    rainfall_mm_hundredths: u64,
+    irrigation_mm_hundredths: u64,
+) -> Result<i64, MetricError> {
+    let rainfall = i64::try_from(rainfall_mm_hundredths).map_err(|_| MetricError::Overflow)?;
+    let irrigation = i64::try_from(irrigation_mm_hundredths).map_err(|_| MetricError::Overflow)?;
+    rainfall
+        .checked_sub(irrigation)
+        .ok_or(MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -1935,7 +2014,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 92);
+        assert_eq!(FORMULA_SPECS.len(), 95);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -2028,6 +2107,9 @@ mod tests {
         assert!(formula_spec("biocontrol_effectiveness_pct", 1).is_some());
         assert!(formula_spec("labor_efficiency_kg_per_hour", 1).is_some());
         assert!(formula_spec("resource_intensity_index", 1).is_some());
+        assert!(formula_spec("yield_delta_kg", 1).is_some());
+        assert!(formula_spec("species_richness_per_ha", 1).is_some());
+        assert!(formula_spec("rainfall_irrigation_delta_mm", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -5619,6 +5701,193 @@ fn ecological_modeling_v2_batch_ten_metrics_match_confirmed_metadata() {
                 PestOutbreakProbabilityInput {
                     total_outbreak_probability_pct_hundredths: 1,
                     observation_count: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn gap_closures_batch_eleven_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        RainfallIrrigationDeltaMmInput, SpeciesRichnessPerHectareInput, YieldDeltaKgInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let yield_spec = formula_spec("yield_delta_kg", 1).unwrap();
+    assert_eq!(yield_spec.formula, FormulaId::YieldDeltaKg);
+    assert_eq!(yield_spec.unit, MetricUnit::Kilograms);
+    assert_eq!(yield_spec.unit.as_str(), "kg");
+    assert_eq!(yield_spec.scale, 4);
+    let yield_run = compute(
+        "yield_delta_kg",
+        1,
+        make(MetricInputPayload::YieldDelta(YieldDeltaKgInput {
+            actual_yield_kg_scaled: 1_250_000,
+            expected_yield_kg_scaled: 1_000_000,
+        })),
+        0,
+    )
+    .unwrap();
+    assert_eq!(yield_run.value.value, Some(250_000));
+    assert_eq!(yield_run.value.unit, MetricUnit::Kilograms);
+    assert_eq!(yield_run.value.scale, 4);
+    let negative_yield_run = compute(
+        "yield_delta_kg",
+        1,
+        make(MetricInputPayload::YieldDelta(YieldDeltaKgInput {
+            actual_yield_kg_scaled: 500_000,
+            expected_yield_kg_scaled: 750_000,
+        })),
+        0,
+    )
+    .unwrap();
+    assert_eq!(negative_yield_run.value.value, Some(-250_000));
+    assert_eq!(
+        compute(
+            "yield_delta_kg",
+            1,
+            make(MetricInputPayload::YieldDelta(YieldDeltaKgInput {
+                actual_yield_kg_scaled: u64::MAX,
+                expected_yield_kg_scaled: 1,
+            })),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let species_spec = formula_spec("species_richness_per_ha", 1).unwrap();
+    assert_eq!(species_spec.formula, FormulaId::SpeciesRichnessPerHectare);
+    assert_eq!(species_spec.unit, MetricUnit::SpeciesPerHectare);
+    assert_eq!(species_spec.unit.as_str(), "species_per_ha");
+    assert_eq!(species_spec.scale, 2);
+    let species_run = compute(
+        "species_richness_per_ha",
+        1,
+        make(MetricInputPayload::SpeciesRichness(
+            SpeciesRichnessPerHectareInput {
+                distinct_species_count: 10,
+                total_plot_area_hectares_scaled: 25_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(species_run.value.value, Some(400));
+    assert_eq!(species_run.value.unit, MetricUnit::SpeciesPerHectare);
+    let species_half_even_down = compute(
+        "species_richness_per_ha",
+        1,
+        make(MetricInputPayload::SpeciesRichness(
+            SpeciesRichnessPerHectareInput {
+                distinct_species_count: 1,
+                total_plot_area_hectares_scaled: 16_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(species_half_even_down.value.value, Some(62));
+    let species_half_even_up = compute(
+        "species_richness_per_ha",
+        1,
+        make(MetricInputPayload::SpeciesRichness(
+            SpeciesRichnessPerHectareInput {
+                distinct_species_count: 3,
+                total_plot_area_hectares_scaled: 16_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(species_half_even_up.value.value, Some(188));
+    assert_eq!(
+        compute(
+            "species_richness_per_ha",
+            1,
+            make(MetricInputPayload::SpeciesRichness(
+                SpeciesRichnessPerHectareInput {
+                    distinct_species_count: 10,
+                    total_plot_area_hectares_scaled: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "species richness plot area must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "species_richness_per_ha",
+            1,
+            make(MetricInputPayload::SpeciesRichness(
+                SpeciesRichnessPerHectareInput {
+                    distinct_species_count: u64::MAX,
+                    total_plot_area_hectares_scaled: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let rainfall_spec = formula_spec("rainfall_irrigation_delta_mm", 1).unwrap();
+    assert_eq!(rainfall_spec.formula, FormulaId::RainfallIrrigationDeltaMm);
+    assert_eq!(rainfall_spec.unit, MetricUnit::Millimetres);
+    assert_eq!(rainfall_spec.unit.as_str(), "mm");
+    assert_eq!(rainfall_spec.scale, 2);
+    let rainfall_run = compute(
+        "rainfall_irrigation_delta_mm",
+        1,
+        make(MetricInputPayload::RainfallIrrigationDelta(
+            RainfallIrrigationDeltaMmInput {
+                rainfall_mm_hundredths: 12_000,
+                irrigation_mm_hundredths: 5_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(rainfall_run.value.value, Some(7_000));
+    assert_eq!(rainfall_run.value.unit, MetricUnit::Millimetres);
+    let negative_rainfall_run = compute(
+        "rainfall_irrigation_delta_mm",
+        1,
+        make(MetricInputPayload::RainfallIrrigationDelta(
+            RainfallIrrigationDeltaMmInput {
+                rainfall_mm_hundredths: 4_000,
+                irrigation_mm_hundredths: 8_500,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(negative_rainfall_run.value.value, Some(-4_500));
+    assert_eq!(
+        compute(
+            "rainfall_irrigation_delta_mm",
+            1,
+            make(MetricInputPayload::RainfallIrrigationDelta(
+                RainfallIrrigationDeltaMmInput {
+                    rainfall_mm_hundredths: u64::MAX,
+                    irrigation_mm_hundredths: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert!(matches!(
+        compute(
+            "rainfall_irrigation_delta_mm",
+            1,
+            make(MetricInputPayload::SpeciesRichness(
+                SpeciesRichnessPerHectareInput {
+                    distinct_species_count: 1,
+                    total_plot_area_hectares_scaled: 10_000,
                 },
             )),
             0,

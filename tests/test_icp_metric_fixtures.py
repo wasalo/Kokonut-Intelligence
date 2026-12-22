@@ -257,6 +257,16 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "labor_efficiency_zero",
         "resource_intensity_basic",
         "resource_intensity_zero",
+        "yield_delta_basic",
+        "yield_delta_zero",
+        "yield_delta_negative",
+        "species_richness_basic",
+        "species_richness_zero",
+        "species_richness_half_even_down",
+        "species_richness_half_even_up",
+        "rainfall_irrigation_delta_basic",
+        "rainfall_irrigation_delta_zero",
+        "rainfall_irrigation_delta_negative",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

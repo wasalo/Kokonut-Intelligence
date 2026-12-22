@@ -75,13 +75,14 @@ pub use kokonut_metric::{
     OperatorOrCommunityAllocationPctInput, OperatorTimeReclaimedHoursInput,
     ParticipatorySignalExperimentCountInput, PeaceAndSafetySignalInput,
     PestOutbreakProbabilityInput, PopulationStabilityIndexInput, PracticePaybackMonthsInput,
-    ProjectedRoiPctInput, PublicGoodsAllocationPctInput, RedistributionMechanismCountInput,
-    RegenerativeCostSavingsPctInput, ReinvestmentRatePctInput, RenewableEnergySharePctInput,
-    ReplicationReadinessScoreInput, ResourceIntensityIndexInput, RevenuePerAcreUsdInput,
-    ReworkRateInput, RiskMitigationCoveragePctInput, ScalingReadinessScoreInput, SourceRecordRef,
+    ProjectedRoiPctInput, PublicGoodsAllocationPctInput, RainfallIrrigationDeltaMmInput,
+    RedistributionMechanismCountInput, RegenerativeCostSavingsPctInput, ReinvestmentRatePctInput,
+    RenewableEnergySharePctInput, ReplicationReadinessScoreInput, ResourceIntensityIndexInput,
+    RevenuePerAcreUsdInput, ReworkRateInput, RiskMitigationCoveragePctInput,
+    ScalingReadinessScoreInput, SourceRecordRef, SpeciesRichnessPerHectareInput,
     SustainabilityRunwayMonthsInput, TrainingAccessHoursInput, TrainingImprovementPctInput,
     TreeSurvivalRatePctInput, TrophicBalanceIndexInput, VulnerableGroupAccessCoveragePctInput,
-    WorkerSafetySignalInput,
+    WorkerSafetySignalInput, YieldDeltaKgInput,
 };
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to
