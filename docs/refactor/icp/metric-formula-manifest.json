@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 101,
+    "implemented_icp_formulas": 104,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -1998,11 +1998,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 4,
+      "icp_formula": "configured_discount_rate_pct_scaled pass-through; scale 4; require 0 < value <= 50 (scaled 1..=500000); reject zero, > 50 or overflow"
     },
     {
       "metric_key": "downside_runway_months",
@@ -4364,11 +4364,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(organic_certified_input_count * 10000 / total_input_count); scale 2; reject zero total, count > total/result > 100 or overflow"
     },
     {
       "metric_key": "organic_readiness_score",
@@ -5712,11 +5712,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "trees_per_hectare",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(alive_tree_count * 1000000 / total_plot_area_hectares_scaled); scale 2; reject zero area or overflow; area exact 10^-4 ha"
     },
     {
       "metric_key": "tree_survival_rate_pct",
@@ -7203,6 +7203,33 @@
       "unit": "score_0_1",
       "scale": 4,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/050_remaining_gaps.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "organic_input_compliance_pct",
+      "formula_version": 1,
+      "formula": "round_half_even(organic_certified_input_count * 10000 / total_input_count); scale 2; reject zero total, count > total/result > 100 or overflow",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/055_organic_certification.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "tree_density_per_ha",
+      "formula_version": 1,
+      "formula": "round_half_even(alive_tree_count * 1000000 / total_plot_area_hectares_scaled); scale 2; reject zero area or overflow; area exact 10^-4 ha",
+      "unit": "trees_per_hectare",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/057_tree_tracking.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "discount_rate_pct",
+      "formula_version": 1,
+      "formula": "configured_discount_rate_pct_scaled pass-through; scale 4; require 0 < value <= 50 (scaled 1..=500000); reject zero, > 50 or overflow",
+      "unit": "percent",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/070_financial_enhancements.sql",
       "status": "implemented"
     }
   ],

@@ -673,6 +673,9 @@ export interface DemandSupplyGapTonnesInput {
   'projected_production_tonnes_scaled' : bigint,
   'total_demand_tonnes_scaled' : bigint,
 }
+export interface DiscountRatePctInput {
+  'configured_discount_rate_pct_scaled' : bigint,
+}
 export interface DownsideRunwayMonthsInput {
   'downside_runway_months_scaled' : bigint,
 }
@@ -898,9 +901,11 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'CapitalLeverageRatio' : null } |
   { 'EbfOverallScore' : null } |
   { 'GnhAlignmentScore' : null } |
+  { 'OrganicInputCompliancePct' : null } |
   { 'EbfEquityCommunityScore' : null } |
   { 'TreeSurvivalRatePct' : null } |
   { 'ObjectiveCompletionPct' : null } |
+  { 'TreeDensityPerHectare' : null } |
   { 'EbfAirQualityScore' : null } |
   { 'OperatorCapabilityScore' : null } |
   { 'LocalLanguageReportingCoverage' : null } |
@@ -918,6 +923,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'EcologicalInteractionCount' : null } |
   { 'FirstTimeThroughYieldPct' : null } |
   { 'AntiCapturePolicyCount' : null } |
+  { 'DiscountRatePct' : null } |
   { 'LeafLitterRateKgPerDay' : null } |
   { 'CostPerPlannedFarmUsd' : null } |
   { 'PredationRatePerDay' : null } |
@@ -1552,6 +1558,7 @@ export type MetricInputPayload = {
   {
     'AdaptiveStewardshipActionCompletion' : AdaptiveStewardshipActionCompletionPctInput
   } |
+  { 'DiscountRate' : DiscountRatePctInput } |
   { 'TrainingAccessHours' : TrainingAccessHoursInput } |
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
@@ -1573,6 +1580,7 @@ export type MetricInputPayload = {
   } |
   { 'ReinvestmentRate' : ReinvestmentRatePctInput } |
   { 'BioLacInputShare' : BioLacInputShareInput } |
+  { 'OrganicInputCompliance' : OrganicInputCompliancePctInput } |
   { 'PestOutbreakProbability' : PestOutbreakProbabilityInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
   { 'LandStewardshipCommitmentCount' : LandStewardshipCommitmentCountInput } |
@@ -1625,6 +1633,7 @@ export type MetricInputPayload = {
   { 'TokenRewardsPerEpoch' : TokenRewardsPerEpochInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'CostPerHectareRestored' : CostPerHectareRestoredUsdInput } |
+  { 'TreeDensity' : TreeDensityPerHectareInput } |
   { 'GrantFunding' : GrantFundingRateInput } |
   { 'MarketPenetration' : MarketPenetrationPctInput } |
   { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
@@ -1653,6 +1662,7 @@ export type MetricInputPayload = {
   } |
   { 'EnergyFlowEfficiency' : EnergyFlowEfficiencyPctInput };
 export type MetricUnit = { 'Usd' : null } |
+  { 'TreesPerHectare' : null } |
   { 'UnitOfMetric' : null } |
   { 'Hectares' : null } |
   { 'UsdPerAcre' : null } |
@@ -1795,6 +1805,10 @@ export interface OperatorOrCommunityAllocationPctInput {
 export interface OperatorTimeReclaimedHoursInput {
   'baseline_hours_scaled' : bigint,
   'observed_hours_scaled' : bigint,
+}
+export interface OrganicInputCompliancePctInput {
+  'organic_certified_input_count' : bigint,
+  'total_input_count' : bigint,
 }
 export interface Organization {
   'id' : string,
@@ -2631,6 +2645,10 @@ export interface TrainingAccessHoursInput {
 export interface TrainingImprovementPctInput {
   'pre_score_total_hundredths' : bigint,
   'post_score_total_hundredths' : bigint,
+}
+export interface TreeDensityPerHectareInput {
+  'alive_tree_count' : bigint,
+  'total_plot_area_hectares_scaled' : bigint,
 }
 export interface TreeSurvivalRatePctInput {
   'trees_planted_count' : bigint,

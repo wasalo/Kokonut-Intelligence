@@ -285,6 +285,17 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "token_rewards_zero",
         "reward_calibration_basic",
         "reward_calibration_zero",
+        "organic_input_compliance_basic",
+        "organic_input_compliance_zero",
+        "organic_input_compliance_half_even_down",
+        "organic_input_compliance_half_even_up",
+        "tree_density_basic",
+        "tree_density_zero",
+        "tree_density_half_even_down",
+        "tree_density_half_even_up",
+        "discount_rate_basic",
+        "discount_rate_min",
+        "discount_rate_max",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

@@ -4601,6 +4601,198 @@ def build_fixtures() -> dict[str, Any]:
                 "remaining_gaps",
                 [],
             ),
+            metric_case(
+                "organic_input_compliance_basic",
+                "organic_input_compliance_pct",
+                "OrganicInputCompliance",
+                {
+                 "organic_certified_input_count": 3,
+                 "total_input_count": 4
+                },
+                {
+                 "organic_certified_input_count": 3,
+                 "total_input_count": 4
+                },
+                2,
+                "percent",
+                7500,
+                "organic_tree_financial",
+                ["organic-tree-financial-1"],
+            ),
+            metric_case(
+                "organic_input_compliance_zero",
+                "organic_input_compliance_pct",
+                "OrganicInputCompliance",
+                {
+                 "organic_certified_input_count": 0,
+                 "total_input_count": 4
+                },
+                {
+                 "organic_certified_input_count": 0,
+                 "total_input_count": 4
+                },
+                2,
+                "percent",
+                0,
+                "organic_tree_financial",
+                [],
+            ),
+            metric_case(
+                "organic_input_compliance_half_even_down",
+                "organic_input_compliance_pct",
+                "OrganicInputCompliance",
+                {
+                 "organic_certified_input_count": 1,
+                 "total_input_count": 32
+                },
+                {
+                 "organic_certified_input_count": 1,
+                 "total_input_count": 32
+                },
+                2,
+                "percent",
+                312,
+                "organic_tree_financial",
+                [],
+            ),
+            metric_case(
+                "organic_input_compliance_half_even_up",
+                "organic_input_compliance_pct",
+                "OrganicInputCompliance",
+                {
+                 "organic_certified_input_count": 3,
+                 "total_input_count": 32
+                },
+                {
+                 "organic_certified_input_count": 3,
+                 "total_input_count": 32
+                },
+                2,
+                "percent",
+                938,
+                "organic_tree_financial",
+                [],
+            ),
+            metric_case(
+                "tree_density_basic",
+                "tree_density_per_ha",
+                "TreeDensity",
+                {
+                 "alive_tree_count": 25,
+                 "total_plot_area_hectares_scaled": 50000
+                },
+                {
+                 "alive_tree_count": 25,
+                 "total_plot_area_hectares_scaled": 50000
+                },
+                2,
+                "trees_per_hectare",
+                500,
+                "organic_tree_financial",
+                ["organic-tree-financial-1"],
+            ),
+            metric_case(
+                "tree_density_zero",
+                "tree_density_per_ha",
+                "TreeDensity",
+                {
+                 "alive_tree_count": 0,
+                 "total_plot_area_hectares_scaled": 50000
+                },
+                {
+                 "alive_tree_count": 0,
+                 "total_plot_area_hectares_scaled": 50000
+                },
+                2,
+                "trees_per_hectare",
+                0,
+                "organic_tree_financial",
+                [],
+            ),
+            metric_case(
+                "tree_density_half_even_down",
+                "tree_density_per_ha",
+                "TreeDensity",
+                {
+                 "alive_tree_count": 1,
+                 "total_plot_area_hectares_scaled": 16000
+                },
+                {
+                 "alive_tree_count": 1,
+                 "total_plot_area_hectares_scaled": 16000
+                },
+                2,
+                "trees_per_hectare",
+                62,
+                "organic_tree_financial",
+                [],
+            ),
+            metric_case(
+                "tree_density_half_even_up",
+                "tree_density_per_ha",
+                "TreeDensity",
+                {
+                 "alive_tree_count": 3,
+                 "total_plot_area_hectares_scaled": 16000
+                },
+                {
+                 "alive_tree_count": 3,
+                 "total_plot_area_hectares_scaled": 16000
+                },
+                2,
+                "trees_per_hectare",
+                188,
+                "organic_tree_financial",
+                [],
+            ),
+            metric_case(
+                "discount_rate_basic",
+                "discount_rate_pct",
+                "DiscountRate",
+                {
+                 "configured_discount_rate_pct_scaled": 80000
+                },
+                {
+                 "configured_discount_rate_pct_scaled": 80000
+                },
+                4,
+                "percent",
+                80000,
+                "organic_tree_financial",
+                ["organic-tree-financial-1"],
+            ),
+            metric_case(
+                "discount_rate_min",
+                "discount_rate_pct",
+                "DiscountRate",
+                {
+                 "configured_discount_rate_pct_scaled": 1
+                },
+                {
+                 "configured_discount_rate_pct_scaled": 1
+                },
+                4,
+                "percent",
+                1,
+                "organic_tree_financial",
+                [],
+            ),
+            metric_case(
+                "discount_rate_max",
+                "discount_rate_pct",
+                "DiscountRate",
+                {
+                 "configured_discount_rate_pct_scaled": 500000
+                },
+                {
+                 "configured_discount_rate_pct_scaled": 500000
+                },
+                4,
+                "percent",
+                500000,
+                "organic_tree_financial",
+                [],
+            ),
         ],
     }
 

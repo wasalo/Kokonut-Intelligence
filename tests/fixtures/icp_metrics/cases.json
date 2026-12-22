@@ -9228,6 +9228,360 @@
       "input_digest": "2137e61131fe317a7e29d2ef73c80335525cd509790fc3b7dda69b7c556afb2d",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "organic_input_compliance_basic",
+      "metric_key": "organic_input_compliance_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OrganicInputCompliance": {
+            "organic_certified_input_count": 3,
+            "total_input_count": 4
+          }
+        },
+        "source_records": [
+          {
+            "kind": "organic_tree_financial",
+            "id": "organic-tree-financial-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "organic_input_compliance_pct",
+        "formula_version": 1,
+        "metric_key": "organic_input_compliance_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "organic_certified_input_count": "3",
+          "total_input_count": "4"
+        },
+        "source_records": [
+          {
+            "kind": "organic_tree_financial",
+            "id": "organic-tree-financial-1"
+          }
+        ]
+      },
+      "input_digest": "a67121e8d5863f6ab3df711ef5c998dc0d6a5002261d59f40f890439a40ae8fc",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "organic_input_compliance_zero",
+      "metric_key": "organic_input_compliance_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OrganicInputCompliance": {
+            "organic_certified_input_count": 0,
+            "total_input_count": 4
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "organic_input_compliance_pct",
+        "formula_version": 1,
+        "metric_key": "organic_input_compliance_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "organic_certified_input_count": "0",
+          "total_input_count": "4"
+        },
+        "source_records": []
+      },
+      "input_digest": "68671974e33ed1ece40e9e709f392bfb9cf087da0a1bb63169e6efc8b5a53d1c",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "organic_input_compliance_half_even_down",
+      "metric_key": "organic_input_compliance_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OrganicInputCompliance": {
+            "organic_certified_input_count": 1,
+            "total_input_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "organic_input_compliance_pct",
+        "formula_version": 1,
+        "metric_key": "organic_input_compliance_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "organic_certified_input_count": "1",
+          "total_input_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "9a1e3d8c8497e385d0d100cad12f006800cec5808bfc1bc98c8932df9584bfac",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "organic_input_compliance_half_even_up",
+      "metric_key": "organic_input_compliance_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OrganicInputCompliance": {
+            "organic_certified_input_count": 3,
+            "total_input_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "organic_input_compliance_pct",
+        "formula_version": 1,
+        "metric_key": "organic_input_compliance_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "organic_certified_input_count": "3",
+          "total_input_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "bd93ab3c2720098256b0cfd919adf58926d83f8059e145fac7da0969d043af57",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "tree_density_basic",
+      "metric_key": "tree_density_per_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TreeDensity": {
+            "alive_tree_count": 25,
+            "total_plot_area_hectares_scaled": 50000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "organic_tree_financial",
+            "id": "organic-tree-financial-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "tree_density_per_ha",
+        "formula_version": 1,
+        "metric_key": "tree_density_per_ha",
+        "scale": 2,
+        "unit": "trees_per_hectare",
+        "input": {
+          "alive_tree_count": "25",
+          "total_plot_area_hectares_scaled": "50000"
+        },
+        "source_records": [
+          {
+            "kind": "organic_tree_financial",
+            "id": "organic-tree-financial-1"
+          }
+        ]
+      },
+      "input_digest": "4f9b78be9a552f52b81d82ad3c28195a888dab6237d006570c46ba05f2e17a1e",
+      "expected_scaled": 500,
+      "legacy_scaled": 500
+    },
+    {
+      "name": "tree_density_zero",
+      "metric_key": "tree_density_per_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TreeDensity": {
+            "alive_tree_count": 0,
+            "total_plot_area_hectares_scaled": 50000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "tree_density_per_ha",
+        "formula_version": 1,
+        "metric_key": "tree_density_per_ha",
+        "scale": 2,
+        "unit": "trees_per_hectare",
+        "input": {
+          "alive_tree_count": "0",
+          "total_plot_area_hectares_scaled": "50000"
+        },
+        "source_records": []
+      },
+      "input_digest": "9c4b3d2dc9536b0bcc73f586c7c77684ec4e6b93111230d0a831a5482b15580a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "tree_density_half_even_down",
+      "metric_key": "tree_density_per_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TreeDensity": {
+            "alive_tree_count": 1,
+            "total_plot_area_hectares_scaled": 16000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "tree_density_per_ha",
+        "formula_version": 1,
+        "metric_key": "tree_density_per_ha",
+        "scale": 2,
+        "unit": "trees_per_hectare",
+        "input": {
+          "alive_tree_count": "1",
+          "total_plot_area_hectares_scaled": "16000"
+        },
+        "source_records": []
+      },
+      "input_digest": "6624c0819b55523c487faf877aafd8436066242e9324c04250fad5cd5ee78569",
+      "expected_scaled": 62,
+      "legacy_scaled": 62
+    },
+    {
+      "name": "tree_density_half_even_up",
+      "metric_key": "tree_density_per_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "TreeDensity": {
+            "alive_tree_count": 3,
+            "total_plot_area_hectares_scaled": 16000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "tree_density_per_ha",
+        "formula_version": 1,
+        "metric_key": "tree_density_per_ha",
+        "scale": 2,
+        "unit": "trees_per_hectare",
+        "input": {
+          "alive_tree_count": "3",
+          "total_plot_area_hectares_scaled": "16000"
+        },
+        "source_records": []
+      },
+      "input_digest": "3424747ffd2c16927b54de4969b4d494d80d54e1ae0ebc36c7a0976e842ba2ed",
+      "expected_scaled": 188,
+      "legacy_scaled": 188
+    },
+    {
+      "name": "discount_rate_basic",
+      "metric_key": "discount_rate_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DiscountRate": {
+            "configured_discount_rate_pct_scaled": 80000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "organic_tree_financial",
+            "id": "organic-tree-financial-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "discount_rate_pct",
+        "formula_version": 1,
+        "metric_key": "discount_rate_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "configured_discount_rate_pct_scaled": "80000"
+        },
+        "source_records": [
+          {
+            "kind": "organic_tree_financial",
+            "id": "organic-tree-financial-1"
+          }
+        ]
+      },
+      "input_digest": "c92b93f67f15bf38a62d917376613e589bbeeaa09e2e1115f13027847268d516",
+      "expected_scaled": 80000,
+      "legacy_scaled": 80000
+    },
+    {
+      "name": "discount_rate_min",
+      "metric_key": "discount_rate_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DiscountRate": {
+            "configured_discount_rate_pct_scaled": 1
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "discount_rate_pct",
+        "formula_version": 1,
+        "metric_key": "discount_rate_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "configured_discount_rate_pct_scaled": "1"
+        },
+        "source_records": []
+      },
+      "input_digest": "654ac9ed7f7c803af9420ed264f6d46aeecfd749d16bf651c49d5ec6e9f51392",
+      "expected_scaled": 1,
+      "legacy_scaled": 1
+    },
+    {
+      "name": "discount_rate_max",
+      "metric_key": "discount_rate_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "DiscountRate": {
+            "configured_discount_rate_pct_scaled": 500000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "discount_rate_pct",
+        "formula_version": 1,
+        "metric_key": "discount_rate_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "configured_discount_rate_pct_scaled": "500000"
+        },
+        "source_records": []
+      },
+      "input_digest": "14422f42431752591aeb07cb6272e318235e804234787a48145e8703e0dc1839",
+      "expected_scaled": 500000,
+      "legacy_scaled": 500000
     }
   ]
 }

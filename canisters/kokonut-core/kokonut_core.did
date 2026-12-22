@@ -582,7 +582,7 @@ type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
   UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10; Hectares; Index;
   KilogramsPerHour; Kilograms; SpeciesPerHectare; Millimetres; KilogramsPerDay;
-  PercentPerDay; EventsPerDay; TokenAmount; Score0To1
+  PercentPerDay; EventsPerDay; TokenAmount; Score0To1; TreesPerHectare
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -616,7 +616,8 @@ type FormulaId = variant {
   ResourceIntensityIndex; YieldDeltaKg; SpeciesRichnessPerHectare;
   RainfallIrrigationDeltaMm; LeafLitterRateKgPerDay; FeedConversionRatio;
   DecompositionRatePctPerDay; PredationRatePerDay; TokenRewardsPerEpoch;
-  RewardCalibrationScore
+  RewardCalibrationScore; OrganicInputCompliancePct; TreeDensityPerHectare;
+  DiscountRatePct
 };
 
 type MetricDefinition = record {
@@ -1103,6 +1104,20 @@ type RewardCalibrationScoreInput = record {
   published_calibration_score_scaled : nat64;
 };
 
+type OrganicInputCompliancePctInput = record {
+  organic_certified_input_count : nat64;
+  total_input_count : nat64;
+};
+
+type TreeDensityPerHectareInput = record {
+  alive_tree_count : nat64;
+  total_plot_area_hectares_scaled : nat64;
+};
+
+type DiscountRatePctInput = record {
+  configured_discount_rate_pct_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1205,6 +1220,9 @@ type MetricInputPayload = variant {
   PredationRate : PredationRatePerDayInput;
   TokenRewardsPerEpoch : TokenRewardsPerEpochInput;
   RewardCalibrationScore : RewardCalibrationScoreInput;
+  OrganicInputCompliance : OrganicInputCompliancePctInput;
+  TreeDensity : TreeDensityPerHectareInput;
+  DiscountRate : DiscountRatePctInput;
 };
 
 type MetricInput = record {

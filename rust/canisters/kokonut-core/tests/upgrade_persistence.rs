@@ -20837,3 +20837,248 @@ fn metric_batch_twelve_matches_confirmed_metadata_and_public_gates() {
         7
     );
 }
+
+#[test]
+fn metric_batch_thirteen_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-thirteen-owner",
+        "Kokonut Adelphi",
+        "metric-batch-thirteen",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-thirteen-reviewer",
+        &format!("metric-batch-thirteen-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-thirteen-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "organic_tree_financial".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "organic_input_compliance_pct",
+            "Organic Input Compliance Percentage",
+            FormulaId::OrganicInputCompliancePct,
+            MetricInputPayload::OrganicInputCompliance(
+                kokonut_core::OrganicInputCompliancePctInput {
+                    organic_certified_input_count: 3,
+                    total_input_count: 4,
+                },
+            ),
+            7_500,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "tree_density_per_ha",
+            "Tree Density per Hectare",
+            FormulaId::TreeDensityPerHectare,
+            MetricInputPayload::TreeDensity(kokonut_core::TreeDensityPerHectareInput {
+                alive_tree_count: 25,
+                total_plot_area_hectares_scaled: 50_000,
+            }),
+            500,
+            MetricUnit::TreesPerHectare,
+            2,
+        ),
+        (
+            "discount_rate_pct",
+            "Discount Rate",
+            FormulaId::DiscountRatePct,
+            MetricInputPayload::DiscountRate(kokonut_core::DiscountRatePctInput {
+                configured_discount_rate_pct_scaled: 80_000,
+            }),
+            80_000,
+            MetricUnit::Percent,
+            4,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-thirteen-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let rate_value = computed[2].clone();
+    let rate_request = request(
+        "discount_rate_pct",
+        MetricInputPayload::DiscountRate(kokonut_core::DiscountRatePctInput {
+            configured_discount_rate_pct_scaled: 80_000,
+        }),
+        "discount_rate_pct-1",
+    );
+    let rate_key = format!("batch-thirteen-replay-{}", organization.id);
+    let replay = compute_metric(&pic, canister, owner, rate_request.clone(), &rate_key).unwrap();
+    assert_eq!(replay.value, Some(80_000));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, rate_request.clone(), &rate_key).unwrap(),
+        replay
+    );
+    let mut changed = rate_request;
+    changed.input.source_records[0].id = "organic-tree-financial-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &rate_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &rate_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &rate_value.id,
+            "self",
+            &format!("batch-thirteen-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &rate_value.id,
+        "independently checked against organic/tree/financial evidence",
+        &format!("batch-thirteen-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(80_000));
+    assert_eq!(public_value.unit, MetricUnit::Percent);
+    assert_eq!(public_value.scale, 4);
+
+    let invalid_cases = vec![
+        (
+            "organic_input_compliance_pct",
+            MetricInputPayload::OrganicInputCompliance(
+                kokonut_core::OrganicInputCompliancePctInput {
+                    organic_certified_input_count: 1,
+                    total_input_count: 0,
+                },
+            ),
+            "organic-zero-total",
+            "organic input compliance total input count must be positive",
+        ),
+        (
+            "organic_input_compliance_pct",
+            MetricInputPayload::OrganicInputCompliance(
+                kokonut_core::OrganicInputCompliancePctInput {
+                    organic_certified_input_count: 5,
+                    total_input_count: 4,
+                },
+            ),
+            "organic-count-exceeds-total",
+            "organic input compliance organic input count cannot exceed total input count",
+        ),
+        (
+            "tree_density_per_ha",
+            MetricInputPayload::TreeDensity(kokonut_core::TreeDensityPerHectareInput {
+                alive_tree_count: 25,
+                total_plot_area_hectares_scaled: 0,
+            }),
+            "tree-zero-area",
+            "tree density plot area must be positive",
+        ),
+        (
+            "tree_density_per_ha",
+            MetricInputPayload::TreeDensity(kokonut_core::TreeDensityPerHectareInput {
+                alive_tree_count: u64::MAX,
+                total_plot_area_hectares_scaled: 1,
+            }),
+            "tree-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "discount_rate_pct",
+            MetricInputPayload::DiscountRate(kokonut_core::DiscountRatePctInput {
+                configured_discount_rate_pct_scaled: 0,
+            }),
+            "rate-zero",
+            "discount rate percentage must be greater than 0 and at most 50",
+        ),
+        (
+            "discount_rate_pct",
+            MetricInputPayload::DiscountRate(kokonut_core::DiscountRatePctInput {
+                configured_discount_rate_pct_scaled: 500_001,
+            }),
+            "rate-over-50",
+            "discount rate percentage must be greater than 0 and at most 50",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("organic-tree-{suffix}")),
+                &format!("batch-thirteen-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        4
+    );
+}

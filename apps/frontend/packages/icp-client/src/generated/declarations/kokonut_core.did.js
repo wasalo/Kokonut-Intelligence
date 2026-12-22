@@ -431,6 +431,9 @@ export const idlFactory = ({ IDL }) => {
     'completed_corrective_actions' : IDL.Nat64,
     'corrective_actions' : IDL.Nat64,
   });
+  const DiscountRatePctInput = IDL.Record({
+    'configured_discount_rate_pct_scaled' : IDL.Nat64,
+  });
   const TrainingAccessHoursInput = IDL.Record({
     'total_training_hours_hundredths' : IDL.Nat64,
   });
@@ -496,6 +499,10 @@ export const idlFactory = ({ IDL }) => {
   const BioLacInputShareInput = IDL.Record({
     'lac_count' : IDL.Nat64,
     'total_count' : IDL.Nat64,
+  });
+  const OrganicInputCompliancePctInput = IDL.Record({
+    'organic_certified_input_count' : IDL.Nat64,
+    'total_input_count' : IDL.Nat64,
   });
   const PestOutbreakProbabilityInput = IDL.Record({
     'total_outbreak_probability_pct_hundredths' : IDL.Nat64,
@@ -688,6 +695,10 @@ export const idlFactory = ({ IDL }) => {
     'planned_hectares_scaled' : IDL.Nat64,
     'total_launch_cost_cents' : IDL.Nat64,
   });
+  const TreeDensityPerHectareInput = IDL.Record({
+    'alive_tree_count' : IDL.Nat64,
+    'total_plot_area_hectares_scaled' : IDL.Nat64,
+  });
   const GrantFundingRateInput = IDL.Record({
     'total_application_count' : IDL.Nat64,
     'funded_application_count' : IDL.Nat64,
@@ -781,6 +792,7 @@ export const idlFactory = ({ IDL }) => {
     'FederationProtocolCount' : FederationProtocolCountInput,
     'GovernanceRepresentationCoverage' : GovernanceRepresentationCoveragePctInput,
     'AdaptiveStewardshipActionCompletion' : AdaptiveStewardshipActionCompletionPctInput,
+    'DiscountRate' : DiscountRatePctInput,
     'TrainingAccessHours' : TrainingAccessHoursInput,
     'ProjectedRoi' : ProjectedRoiPctInput,
     'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput,
@@ -800,6 +812,7 @@ export const idlFactory = ({ IDL }) => {
     'ParticipatorySignalExperimentCount' : ParticipatorySignalExperimentCountInput,
     'ReinvestmentRate' : ReinvestmentRatePctInput,
     'BioLacInputShare' : BioLacInputShareInput,
+    'OrganicInputCompliance' : OrganicInputCompliancePctInput,
     'PestOutbreakProbability' : PestOutbreakProbabilityInput,
     'FirstTimeThroughYield' : FirstTimeThroughYieldInput,
     'LandStewardshipCommitmentCount' : LandStewardshipCommitmentCountInput,
@@ -852,6 +865,7 @@ export const idlFactory = ({ IDL }) => {
     'TokenRewardsPerEpoch' : TokenRewardsPerEpochInput,
     'BioQualityTestPassRate' : BioQualityTestPassRateInput,
     'CostPerHectareRestored' : CostPerHectareRestoredUsdInput,
+    'TreeDensity' : TreeDensityPerHectareInput,
     'GrantFunding' : GrantFundingRateInput,
     'MarketPenetration' : MarketPenetrationPctInput,
     'RevenuePerAcre' : RevenuePerAcreUsdInput,
@@ -898,6 +912,7 @@ export const idlFactory = ({ IDL }) => {
   });
   const MetricUnit = IDL.Variant({
     'Usd' : IDL.Null,
+    'TreesPerHectare' : IDL.Null,
     'UnitOfMetric' : IDL.Null,
     'Hectares' : IDL.Null,
     'UsdPerAcre' : IDL.Null,
@@ -2523,9 +2538,11 @@ export const idlFactory = ({ IDL }) => {
     'CapitalLeverageRatio' : IDL.Null,
     'EbfOverallScore' : IDL.Null,
     'GnhAlignmentScore' : IDL.Null,
+    'OrganicInputCompliancePct' : IDL.Null,
     'EbfEquityCommunityScore' : IDL.Null,
     'TreeSurvivalRatePct' : IDL.Null,
     'ObjectiveCompletionPct' : IDL.Null,
+    'TreeDensityPerHectare' : IDL.Null,
     'EbfAirQualityScore' : IDL.Null,
     'OperatorCapabilityScore' : IDL.Null,
     'LocalLanguageReportingCoverage' : IDL.Null,
@@ -2543,6 +2560,7 @@ export const idlFactory = ({ IDL }) => {
     'EcologicalInteractionCount' : IDL.Null,
     'FirstTimeThroughYieldPct' : IDL.Null,
     'AntiCapturePolicyCount' : IDL.Null,
+    'DiscountRatePct' : IDL.Null,
     'LeafLitterRateKgPerDay' : IDL.Null,
     'CostPerPlannedFarmUsd' : IDL.Null,
     'PredationRatePerDay' : IDL.Null,

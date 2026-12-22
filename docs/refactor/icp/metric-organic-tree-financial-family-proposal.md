@@ -1,11 +1,11 @@
 # Organic certification, tree tracking and financial enhancement metric family scope proposal (OD-03)
 
-**Status:** owner-selected subset documentation-only scope record
-(21 Dec 2026); **three organic/tree/financial keys are selected with metadata
-confirmed, no formula is implemented yet, four remaining keys are deferred, and
-the Metrics domain remains evidence-collection / owner decision pending.** This
-document covers three independent seeded subfamilies in one proposal: organic
-certification (`055_organic_certification.sql`, 2 keys), tree tracking
+**Status:** owner-selected subset implemented (21 Dec 2026); **three
+organic/tree/financial formulas are implemented in `kokonut-metric`, four
+remaining keys are deferred, and the Metrics domain remains evidence-collection
+/ owner decision pending.** This document covers three independent seeded
+subfamilies in one proposal: organic certification
+(`055_organic_certification.sql`, 2 keys), tree tracking
 (`057_tree_tracking.sql`, 1 key), and financial enhancements
 (`070_financial_enhancements.sql`, 4 keys). All seven keys are manifest class B
 (source record present; owner metadata pending), `not_ported`, and have no
@@ -398,11 +398,45 @@ Schema and legacy facts:
   source-assembly responsibilities. No legacy deletion and the Metrics domain
   is not retired.
 
+## Formula implementation (21 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::TreesPerHectare`
+  (`trees_per_hectare`) plus three v1 `FormulaId`/`FORMULA_SPECS` entries:
+  `OrganicInputCompliancePct` (`Percent` scale 2 half-even ratio),
+  `TreeDensityPerHectare` (`trees_per_hectare` scale 2 half-even ratio) and
+  `DiscountRatePct` (`Percent` scale 4 pass-through bounded 0 < value <= 50).
+- `MetricInputPayload` adds the three fixed-point aggregate inputs with zero
+  count/range/overflow rejection, canonical JSON input keys and SHA-256 input
+  digests; no new public service method (226 core methods unchanged).
+  Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 287 cases (11 batch-thirteen
+  cases covering all three formulas including half-even edges); `cargo test
+  --locked -p kokonut-metric` passes 33 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_thirteen_matches_confirmed_metadata_and_public_gates` covers all
+  three batch-thirteen formulas, replay/conflict, independent review, public
+  gate, invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4212.3 KiB**
+  (4,313,411 bytes; **907.7 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `5bf6a8eeaf12cb81bcb8278032603a24a44762eeaf8bbecc0dc949f7c797db4d`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (33 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-thirteen metric and worker-safety tests passed,
+  161 upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
   threshold, consent, period, rate or threshold is inferred beyond the recorded
   owner decisions.

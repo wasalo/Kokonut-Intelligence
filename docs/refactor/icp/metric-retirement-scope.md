@@ -103,10 +103,9 @@ selection and metadata were confirmed on 21 December 2026 in
 (`organic_input_compliance_pct` Percent scale 2 half-even ratio,
 `tree_density_per_ha` new `trees_per_hectare` scale 2 half-even ratio,
 `discount_rate_pct` Percent scale 4 pass-through bounded 0 < value <= 50);
-implementation is pending a separate focused PR; `organic_readiness_score`,
-`irr_pct`, `modified_irr_pct` and `npv_usd` remain deferred pending
-metadata. Documentation-only candidate next-family proposal (not selected) is
-prepared in
+all three formulas are implemented; `organic_readiness_score`, `irr_pct`,
+`modified_irr_pct` and `npv_usd` remain deferred pending metadata.
+Documentation-only candidate next-family proposal (not selected) is prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md).
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
@@ -130,7 +129,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **101** ICP-implemented formulas:
+- **104** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -232,12 +231,13 @@ or acceptance.
   - `predation_rate_per_day` — v1, events_per_day, scale 4
   - `token_rewards_per_epoch` — v1, token_amount, scale 8
   - `reward_calibration_score` — v1, score_0_1, scale 4
-- **40** seeded keys remain `not_ported` in the manifest (three batch-thirteen
-  organic/tree/financial keys are selected with metadata confirmed pending
-  implementation; includes deferred `fossil_energy_displacement_estimate`,
-  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
-  boolean/risk keys; 37 keys remain needing metadata confirmation or
-  disposition).
+  - `organic_input_compliance_pct` — v1, percent, scale 2
+  - `tree_density_per_ha` — v1, trees_per_hectare, scale 2
+  - `discount_rate_pct` — v1, percent, scale 4
+- **37** seeded keys remain `not_ported` in the manifest (includes deferred
+  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
