@@ -90,10 +90,16 @@ batch-eleven gap closures family selection and metadata were confirmed on
 [gap closures family proposal](metric-gap-closures-family-proposal.md) (new
 `kg` scale 4 signed difference, new `species_per_ha` scale 2 half-even ratio,
 new `mm` scale 2 signed difference); all three formulas are implemented.
-Documentation-only candidate next-family proposals (not selected) are prepared
-in
-[IF efficiency family proposal](metric-if-efficiency-family-proposal.md),
-[remaining gaps family proposal](metric-remaining-gaps-family-proposal.md) and
+Next batch-twelve remaining gaps family selection and metadata were confirmed
+on 21 December 2026 for six keys in
+[remaining gaps family proposal](metric-remaining-gaps-family-proposal.md)
+(new `kg_per_day` scale 4 half-even average, existing `ratio` scale 4
+half-even, new `percentage_per_day` scale 2 half-even average, new
+`events_per_day` scale 4 half-even, new `token_amount` scale 8
+pass-through, new `score_0_1` scale 4 pass-through); implementation is
+pending a separate focused PR. Documentation-only candidate next-family
+proposals (not selected) are prepared in
+[IF efficiency family proposal](metric-if-efficiency-family-proposal.md) and
 [organic/tree/financial family proposal](metric-organic-tree-financial-family-proposal.md).
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
@@ -213,10 +219,12 @@ or acceptance.
   - `yield_delta_kg` — v1, kg, scale 4
   - `species_richness_per_ha` — v1, species_per_ha, scale 2
   - `rainfall_irrigation_delta_mm` — v1, mm, scale 2
-- **46** seeded keys remain `not_ported` in the manifest (includes deferred
-  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
-  confirmation or disposition).
+- **46** seeded keys remain `not_ported` in the manifest (six batch-twelve
+  remaining gaps keys are selected with metadata confirmed pending
+  implementation; includes deferred `fossil_energy_displacement_estimate`,
+  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
+  boolean/risk keys; 40 keys remain needing metadata confirmation or
+  disposition).
 
 ### Source-field gaps carried from the manifest
 

@@ -1,9 +1,10 @@
 # Remaining gaps metric family scope proposal (OD-03)
 
-**Status:** documentation-only candidate proposal; **no owner selection or
-metadata confirmation is recorded, no formula is implemented, and the Metrics
-domain remains evidence-collection / owner decision pending.** This document
-records source facts and owner questions for the six seeded
+**Status:** owner-selected documentation-only scope record (21 Dec 2026);
+**six remaining gaps keys are selected with metadata confirmed, no formula is
+implemented yet, and the Metrics domain remains evidence-collection / owner
+decision pending.** This document records source facts, owner questions,
+confirmed decisions and non-claims for the six seeded
 `050_remaining_gaps.sql` metrics.
 
 Source references: `schemas/seeds/050_remaining_gaps.sql`,
@@ -202,10 +203,57 @@ Seed-record facts:
    schema, bindings, storage layout, report or legacy deletion is proposed
    here.
 
+## Owner decisions recorded 21 Dec 2026
+
+- **Family scope:** owner selected all six keys (`leaf_litter_rate_kg_per_day`,
+  `feed_conversion_ratio`, `decomposition_rate_pct_per_day`,
+  `predation_rate_per_day`, `token_rewards_per_epoch`,
+  `reward_calibration_score`) for implementation in a separate focused PR.
+- **`leaf_litter_rate_kg_per_day`:** add new `MetricUnit::KilogramsPerDay`
+  matching legacy unit `kg_per_day`; v1 active scale 4 half-even; u64
+  `total_litter_rate_kg_per_day_scaled` (sum of stored per-record rates at
+  exact `10^-4` kg/day) and `measurement_count`; compute the rounded mean;
+  reject zero count or overflow.
+- **`feed_conversion_ratio`:** reuse existing `MetricUnit::Ratio`; v1 active
+  scale 4 half-even; u64 `total_feed_kg_scaled` and
+  `total_weight_gain_kg_scaled` in exact `10^-4` kg; compute feed / gain
+  scaled to scale 4 with half-even rounding; reject zero gain or overflow.
+- **`decomposition_rate_pct_per_day`:** add new `MetricUnit::PercentPerDay`
+  matching legacy unit `percentage_per_day`; v1 active scale 2 half-even; u64
+  `total_daily_rate_pct_hundredths` (source-assembled sum of per-record
+  `mass_loss_pct / deployment_days` at exact `10^-2` percentage points/day)
+  and `measurement_count`; compute the rounded mean; reject zero count, result
+  greater than 100 or overflow.
+- **`predation_rate_per_day`:** add new `MetricUnit::EventsPerDay` matching
+  legacy unit `events_per_day`; v1 active scale 4 half-even; u64
+  `total_predation_count` and `distinct_observation_date_count`; compute
+  count / dates scaled to scale 4 with half-even rounding; reject zero dates or
+  overflow.
+- **`token_rewards_per_epoch`:** add new `MetricUnit::TokenAmount` matching
+  legacy unit `token_amount`; v1 active scale 8 pass-through; u64
+  `total_token_amount_scaled` in exact `10^-8` tokens; convert to i64 and
+  reject overflow; zero is allowed.
+- **`reward_calibration_score`:** add new `MetricUnit::Score0To1` matching
+  legacy unit `score_0_1`; v1 active scale 4 pass-through; u64
+  `published_calibration_score_scaled` in exact `10^-4`; require result in
+  `0..10000` and reject greater than 1 or overflow; zero is allowed.
+- **Source-record scope and gates:** formula-only caller-supplied aggregate
+  values/counts; no new ICP core source records, schema changes, public service
+  methods, import or reports; existing metric replay/conflict, independent
+  human verification, self-verification denial, consent/public-summary
+  publication, paging, cross-tenant isolation and retention gates apply
+  unchanged. Verified/published record filters, group/location/period
+  selection, epoch selection and summation, latest model-run selection, active
+  livestock group and feed/weight-gain linkage, unit matching and conversion,
+  null/non-estimated filtering, evidence and report semantics remain
+  source-assembly responsibilities. No legacy deletion and the Metrics domain
+  is not retired.
+
 ## Non-claims
 
-- This proposal does not select the family, confirm metadata, implement code,
-  schema, formulas, Candid/bindings, import, public report, retention policy,
-  legacy deletion or domain retirement.
-- No formula, unit scale, rounding, confidence/verification threshold, consent,
-  period or threshold is inferred.
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
+- No formula, unit conversion, unit scale, rounding, confidence/verification
+  threshold, consent, period or threshold is inferred beyond the recorded
+  owner decisions.
