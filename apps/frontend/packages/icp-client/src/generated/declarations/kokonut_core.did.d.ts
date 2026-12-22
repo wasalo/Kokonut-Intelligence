@@ -659,6 +659,10 @@ export interface Custody {
   'reason' : string,
   'from_location' : [] | [string],
 }
+export interface DecompositionRatePctPerDayInput {
+  'measurement_count' : bigint,
+  'total_daily_rate_pct_hundredths' : bigint,
+}
 export type DelegationStatus = { 'Active' : null } |
   { 'Revoked' : null };
 export interface DemandCoveragePctInput {
@@ -831,6 +835,10 @@ export interface FarmSetupInput { 'name' : string, 'slug' : string }
 export interface FederationProtocolCountInput {
   'published_federation_protocol_count' : bigint,
 }
+export interface FeedConversionRatioInput {
+  'total_weight_gain_kg_scaled' : bigint,
+  'total_feed_kg_scaled' : bigint,
+}
 export interface FieldReportingBurdenReductionPctInput {
   'baseline_hours_scaled' : bigint,
   'observed_hours_scaled' : bigint,
@@ -856,6 +864,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
   { 'EbfSoilHealthScore' : null } |
   { 'OperatorOrCommunityAllocationPct' : null } |
+  { 'RewardCalibrationScore' : null } |
   { 'ExtractiveCapitalRiskCount' : null } |
   { 'ForecastAccuracyPct' : null } |
   { 'BenefitDistributionTransparency' : null } |
@@ -909,12 +918,16 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'EcologicalInteractionCount' : null } |
   { 'FirstTimeThroughYieldPct' : null } |
   { 'AntiCapturePolicyCount' : null } |
+  { 'LeafLitterRateKgPerDay' : null } |
   { 'CostPerPlannedFarmUsd' : null } |
+  { 'PredationRatePerDay' : null } |
+  { 'DecompositionRatePctPerDay' : null } |
   { 'OpenSourceArtifactReuseCount' : null } |
   { 'ResourceIntensityIndex' : null } |
   { 'RevenuePerAcreUsd' : null } |
   { 'CostPerBeneficiaryUsd' : null } |
   { 'EnergyFlowEfficiencyPct' : null } |
+  { 'TokenRewardsPerEpoch' : null } |
   { 'CostPerHectareRestoredUsd' : null } |
   { 'FieldReportingBurdenReductionPct' : null } |
   { 'DemandSupplyGapTonnes' : null } |
@@ -937,6 +950,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'NetworkSpeciesDiversity' : null } |
   { 'MarketPenetrationPct' : null } |
   { 'FoundationalWellbeingScore' : null } |
+  { 'FeedConversionRatio' : null } |
   { 'ReplicationReadinessScore' : null } |
   { 'RenewableEnergySharePct' : null } |
   { 'BioBatchYieldPct' : null } |
@@ -1280,6 +1294,10 @@ export interface LaborEfficiencyKgPerHourInput {
 export interface LandStewardshipCommitmentCountInput {
   'published_land_stewardship_commitment_count' : bigint,
 }
+export interface LeafLitterRateKgPerDayInput {
+  'measurement_count' : bigint,
+  'total_litter_rate_kg_per_day_scaled' : bigint,
+}
 export interface Lease {
   'token' : string,
   'owner' : string,
@@ -1539,7 +1557,9 @@ export type MetricInputPayload = {
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
   { 'RedistributionMechanismCount' : RedistributionMechanismCountInput } |
   { 'EbfCarbonSequestration' : EbfCarbonSequestrationScoreInput } |
+  { 'RewardCalibrationScore' : RewardCalibrationScoreInput } |
   { 'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput } |
+  { 'LeafLitterRate' : LeafLitterRateKgPerDayInput } |
   { 'BenefitDistributionTransparency' : BenefitDistributionTransparencyInput } |
   { 'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput } |
   { 'MutualAidSupportCount' : MutualAidSupportCountInput } |
@@ -1585,6 +1605,7 @@ export type MetricInputPayload = {
   { 'TrophicBalance' : TrophicBalanceIndexInput } |
   { 'ScalingReadinessScore' : ScalingReadinessScoreInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
+  { 'DecompositionRate' : DecompositionRatePctPerDayInput } |
   { 'PopulationStability' : PopulationStabilityIndexInput } |
   { 'AlignedCapitalShare' : AlignedCapitalSharePctInput } |
   { 'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput } |
@@ -1601,6 +1622,7 @@ export type MetricInputPayload = {
   { 'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput } |
   { 'GovernanceDecisionLatency' : GovernanceDecisionLatencyDaysInput } |
   { 'DemandCoverage' : DemandCoveragePctInput } |
+  { 'TokenRewardsPerEpoch' : TokenRewardsPerEpochInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'CostPerHectareRestored' : CostPerHectareRestoredUsdInput } |
   { 'GrantFunding' : GrantFundingRateInput } |
@@ -1608,6 +1630,7 @@ export type MetricInputPayload = {
   { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
   { 'EbfOverall' : EbfOverallScoreInput } |
   { 'ReworkRate' : ReworkRateInput } |
+  { 'PredationRate' : PredationRatePerDayInput } |
   { 'YieldDelta' : YieldDeltaKgInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
   {
@@ -1620,6 +1643,7 @@ export type MetricInputPayload = {
   { 'FoundationalWellbeingScore' : FoundationalWellbeingScoreInput } |
   { 'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput } |
   { 'RainfallIrrigationDelta' : RainfallIrrigationDeltaMmInput } |
+  { 'FeedConversionRatio' : FeedConversionRatioInput } |
   { 'ObjectiveCompletion' : ObjectiveCompletionPctInput } |
   { 'ReplicationReadinessScore' : ReplicationReadinessScoreInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
@@ -1638,10 +1662,15 @@ export type MetricUnit = { 'Usd' : null } |
   { 'KilogramsPerHour' : null } |
   { 'SpeciesPerHectare' : null } |
   { 'Percent' : null } |
+  { 'TokenAmount' : null } |
+  { 'KilogramsPerDay' : null } |
   { 'Index' : null } |
+  { 'Score0To1' : null } |
   { 'Ratio' : null } |
   { 'Score0To10' : null } |
+  { 'PercentPerDay' : null } |
   { 'TonnesPerHectare' : null } |
+  { 'EventsPerDay' : null } |
   { 'Hours' : null } |
   { 'Tonnes' : null } |
   { 'Kilograms' : null } |
@@ -1825,6 +1854,10 @@ export interface PopulationStabilityIndexInput {
 export interface PracticePaybackMonthsInput {
   'monthly_savings_or_incremental_value_cents' : bigint,
   'implementation_cost_cents' : bigint,
+}
+export interface PredationRatePerDayInput {
+  'distinct_observation_date_count' : bigint,
+  'total_predation_count' : bigint,
 }
 export interface Profile {
   'created_at_ns' : bigint,
@@ -2303,6 +2336,9 @@ export type ReviewType = { 'Harm' : null } |
   { 'Minority' : null } |
   { 'Process' : null } |
   { 'Other' : null };
+export interface RewardCalibrationScoreInput {
+  'published_calibration_score_scaled' : bigint,
+}
 export interface ReworkRateInput {
   'published' : bigint,
   'published_with_rejection' : bigint,
@@ -2559,6 +2595,9 @@ export type TensionType = { 'Technical' : null } |
   { 'Other' : null } |
   { 'Interpersonal' : null } |
   { 'Resource' : null };
+export interface TokenRewardsPerEpochInput {
+  'total_token_amount_scaled' : bigint,
+}
 export type TraceabilityDetail = { 'Quality' : Quality } |
   { 'Custody' : Custody } |
   { 'Shipment' : Shipment } |

@@ -20527,3 +20527,313 @@ fn metric_batch_eleven_matches_confirmed_metadata_and_public_gates() {
         4
     );
 }
+
+#[test]
+fn metric_batch_twelve_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-twelve-owner",
+        "Kokonut Adelphi",
+        "metric-batch-twelve",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-twelve-reviewer",
+        &format!("metric-batch-twelve-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-twelve-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "remaining_gaps".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "leaf_litter_rate_kg_per_day",
+            "Leaf Litter Rate (kg/day)",
+            FormulaId::LeafLitterRateKgPerDay,
+            MetricInputPayload::LeafLitterRate(kokonut_core::LeafLitterRateKgPerDayInput {
+                total_litter_rate_kg_per_day_scaled: 25_000,
+                measurement_count: 2,
+            }),
+            12_500,
+            MetricUnit::KilogramsPerDay,
+            4,
+        ),
+        (
+            "feed_conversion_ratio",
+            "Feed Conversion Ratio",
+            FormulaId::FeedConversionRatio,
+            MetricInputPayload::FeedConversionRatio(kokonut_core::FeedConversionRatioInput {
+                total_feed_kg_scaled: 8_000_000,
+                total_weight_gain_kg_scaled: 2_500_000,
+            }),
+            32_000,
+            MetricUnit::Ratio,
+            4,
+        ),
+        (
+            "decomposition_rate_pct_per_day",
+            "Decomposition Rate (%/day)",
+            FormulaId::DecompositionRatePctPerDay,
+            MetricInputPayload::DecompositionRate(kokonut_core::DecompositionRatePctPerDayInput {
+                total_daily_rate_pct_hundredths: 500,
+                measurement_count: 2,
+            }),
+            250,
+            MetricUnit::PercentPerDay,
+            2,
+        ),
+        (
+            "predation_rate_per_day",
+            "Predation Rate (per day)",
+            FormulaId::PredationRatePerDay,
+            MetricInputPayload::PredationRate(kokonut_core::PredationRatePerDayInput {
+                total_predation_count: 9,
+                distinct_observation_date_count: 2,
+            }),
+            45_000,
+            MetricUnit::EventsPerDay,
+            4,
+        ),
+        (
+            "token_rewards_per_epoch",
+            "Token Rewards per Epoch",
+            FormulaId::TokenRewardsPerEpoch,
+            MetricInputPayload::TokenRewardsPerEpoch(kokonut_core::TokenRewardsPerEpochInput {
+                total_token_amount_scaled: 1_250_000_000,
+            }),
+            1_250_000_000,
+            MetricUnit::TokenAmount,
+            8,
+        ),
+        (
+            "reward_calibration_score",
+            "Reward Calibration Score",
+            FormulaId::RewardCalibrationScore,
+            MetricInputPayload::RewardCalibrationScore(kokonut_core::RewardCalibrationScoreInput {
+                published_calibration_score_scaled: 8_500,
+            }),
+            8_500,
+            MetricUnit::Score0To1,
+            4,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-twelve-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let token_value = computed[4].clone();
+    let token_request = request(
+        "token_rewards_per_epoch",
+        MetricInputPayload::TokenRewardsPerEpoch(kokonut_core::TokenRewardsPerEpochInput {
+            total_token_amount_scaled: 1_250_000_000,
+        }),
+        "token_rewards_per_epoch-1",
+    );
+    let token_key = format!("batch-twelve-replay-{}", organization.id);
+    let replay = compute_metric(&pic, canister, owner, token_request.clone(), &token_key).unwrap();
+    assert_eq!(replay.value, Some(1_250_000_000));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, token_request.clone(), &token_key).unwrap(),
+        replay
+    );
+    let mut changed = token_request;
+    changed.input.source_records[0].id = "remaining-gaps-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &token_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &token_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &token_value.id,
+            "self",
+            &format!("batch-twelve-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &token_value.id,
+        "independently checked against remaining gaps evidence",
+        &format!("batch-twelve-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(1_250_000_000));
+    assert_eq!(public_value.unit, MetricUnit::TokenAmount);
+    assert_eq!(public_value.scale, 8);
+
+    let invalid_cases = vec![
+        (
+            "leaf_litter_rate_kg_per_day",
+            MetricInputPayload::LeafLitterRate(kokonut_core::LeafLitterRateKgPerDayInput {
+                total_litter_rate_kg_per_day_scaled: 1,
+                measurement_count: 0,
+            }),
+            "leaf-zero-count",
+            "leaf litter measurement count must be positive",
+        ),
+        (
+            "leaf_litter_rate_kg_per_day",
+            MetricInputPayload::LeafLitterRate(kokonut_core::LeafLitterRateKgPerDayInput {
+                total_litter_rate_kg_per_day_scaled: u64::MAX,
+                measurement_count: 1,
+            }),
+            "leaf-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "feed_conversion_ratio",
+            MetricInputPayload::FeedConversionRatio(kokonut_core::FeedConversionRatioInput {
+                total_feed_kg_scaled: 1,
+                total_weight_gain_kg_scaled: 0,
+            }),
+            "feed-zero-gain",
+            "feed conversion weight gain must be positive",
+        ),
+        (
+            "feed_conversion_ratio",
+            MetricInputPayload::FeedConversionRatio(kokonut_core::FeedConversionRatioInput {
+                total_feed_kg_scaled: u64::MAX,
+                total_weight_gain_kg_scaled: 1,
+            }),
+            "feed-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "decomposition_rate_pct_per_day",
+            MetricInputPayload::DecompositionRate(kokonut_core::DecompositionRatePctPerDayInput {
+                total_daily_rate_pct_hundredths: 500,
+                measurement_count: 0,
+            }),
+            "decomposition-zero-count",
+            "decomposition rate measurement count must be positive",
+        ),
+        (
+            "decomposition_rate_pct_per_day",
+            MetricInputPayload::DecompositionRate(kokonut_core::DecompositionRatePctPerDayInput {
+                total_daily_rate_pct_hundredths: 10_002,
+                measurement_count: 1,
+            }),
+            "decomposition-over-100",
+            "decomposition rate percentage must be between 0 and 100",
+        ),
+        (
+            "predation_rate_per_day",
+            MetricInputPayload::PredationRate(kokonut_core::PredationRatePerDayInput {
+                total_predation_count: 9,
+                distinct_observation_date_count: 0,
+            }),
+            "predation-zero-dates",
+            "predation rate observation date count must be positive",
+        ),
+        (
+            "predation_rate_per_day",
+            MetricInputPayload::PredationRate(kokonut_core::PredationRatePerDayInput {
+                total_predation_count: u64::MAX,
+                distinct_observation_date_count: 1,
+            }),
+            "predation-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "token_rewards_per_epoch",
+            MetricInputPayload::TokenRewardsPerEpoch(kokonut_core::TokenRewardsPerEpochInput {
+                total_token_amount_scaled: u64::MAX,
+            }),
+            "token-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "reward_calibration_score",
+            MetricInputPayload::RewardCalibrationScore(kokonut_core::RewardCalibrationScoreInput {
+                published_calibration_score_scaled: 10_001,
+            }),
+            "reward-over-1",
+            "reward calibration score must be between 0 and 1",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("remaining-{suffix}")),
+                &format!("batch-twelve-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        7
+    );
+}

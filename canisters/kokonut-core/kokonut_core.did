@@ -581,7 +581,8 @@ type StorageState = record {
 type MetricUnit = variant {
   Percent; TonnesPerHectare; Days; Count; Months; UnitOfMetric; Usd; UsdPerFarm;
   UsdPerBeneficiary; UsdPerHectare; UsdPerAcre; Ratio; Tonnes; Hours; Score0To10; Hectares; Index;
-  KilogramsPerHour; Kilograms; SpeciesPerHectare; Millimetres
+  KilogramsPerHour; Kilograms; SpeciesPerHectare; Millimetres; KilogramsPerDay;
+  PercentPerDay; EventsPerDay; TokenAmount; Score0To1
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -613,7 +614,9 @@ type FormulaId = variant {
   TrophicBalanceIndex; EnergyFlowEfficiencyPct; PopulationStabilityIndex;
   PestOutbreakProbability; BiocontrolEffectivenessPct; LaborEfficiencyKgPerHour;
   ResourceIntensityIndex; YieldDeltaKg; SpeciesRichnessPerHectare;
-  RainfallIrrigationDeltaMm
+  RainfallIrrigationDeltaMm; LeafLitterRateKgPerDay; FeedConversionRatio;
+  DecompositionRatePctPerDay; PredationRatePerDay; TokenRewardsPerEpoch;
+  RewardCalibrationScore
 };
 
 type MetricDefinition = record {
@@ -1072,6 +1075,34 @@ type RainfallIrrigationDeltaMmInput = record {
   irrigation_mm_hundredths : nat64;
 };
 
+type LeafLitterRateKgPerDayInput = record {
+  total_litter_rate_kg_per_day_scaled : nat64;
+  measurement_count : nat64;
+};
+
+type FeedConversionRatioInput = record {
+  total_feed_kg_scaled : nat64;
+  total_weight_gain_kg_scaled : nat64;
+};
+
+type DecompositionRatePctPerDayInput = record {
+  total_daily_rate_pct_hundredths : nat64;
+  measurement_count : nat64;
+};
+
+type PredationRatePerDayInput = record {
+  total_predation_count : nat64;
+  distinct_observation_date_count : nat64;
+};
+
+type TokenRewardsPerEpochInput = record {
+  total_token_amount_scaled : nat64;
+};
+
+type RewardCalibrationScoreInput = record {
+  published_calibration_score_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1168,6 +1199,12 @@ type MetricInputPayload = variant {
   YieldDelta : YieldDeltaKgInput;
   SpeciesRichness : SpeciesRichnessPerHectareInput;
   RainfallIrrigationDelta : RainfallIrrigationDeltaMmInput;
+  LeafLitterRate : LeafLitterRateKgPerDayInput;
+  FeedConversionRatio : FeedConversionRatioInput;
+  DecompositionRate : DecompositionRatePctPerDayInput;
+  PredationRate : PredationRatePerDayInput;
+  TokenRewardsPerEpoch : TokenRewardsPerEpochInput;
+  RewardCalibrationScore : RewardCalibrationScoreInput;
 };
 
 type MetricInput = record {

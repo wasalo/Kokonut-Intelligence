@@ -884,6 +884,60 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 2,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "leaf_litter_rate_kg_per_day",
+        version: 1,
+        formula: FormulaId::LeafLitterRateKgPerDay,
+        display_name: "Leaf Litter Rate (kg/day)",
+        unit: MetricUnit::KilogramsPerDay,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "feed_conversion_ratio",
+        version: 1,
+        formula: FormulaId::FeedConversionRatio,
+        display_name: "Feed Conversion Ratio",
+        unit: MetricUnit::Ratio,
+        scale: RATIO_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "decomposition_rate_pct_per_day",
+        version: 1,
+        formula: FormulaId::DecompositionRatePctPerDay,
+        display_name: "Decomposition Rate (%/day)",
+        unit: MetricUnit::PercentPerDay,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "predation_rate_per_day",
+        version: 1,
+        formula: FormulaId::PredationRatePerDay,
+        display_name: "Predation Rate (per day)",
+        unit: MetricUnit::EventsPerDay,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "token_rewards_per_epoch",
+        version: 1,
+        formula: FormulaId::TokenRewardsPerEpoch,
+        display_name: "Token Rewards per Epoch",
+        unit: MetricUnit::TokenAmount,
+        scale: 8,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "reward_calibration_score",
+        version: 1,
+        formula: FormulaId::RewardCalibrationScore,
+        display_name: "Reward Calibration Score",
+        unit: MetricUnit::Score0To1,
+        scale: 4,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1225,6 +1279,30 @@ pub fn compute(
                 input.irrigation_mm_hundredths,
             )?)
         }
+        MetricInputPayload::LeafLitterRate(input) => Some(compute_leaf_litter_rate_kg_per_day(
+            input.total_litter_rate_kg_per_day_scaled,
+            input.measurement_count,
+        )?),
+        MetricInputPayload::FeedConversionRatio(input) => Some(compute_feed_conversion_ratio(
+            input.total_feed_kg_scaled,
+            input.total_weight_gain_kg_scaled,
+        )?),
+        MetricInputPayload::DecompositionRate(input) => {
+            Some(compute_decomposition_rate_pct_per_day(
+                input.total_daily_rate_pct_hundredths,
+                input.measurement_count,
+            )?)
+        }
+        MetricInputPayload::PredationRate(input) => Some(compute_predation_rate_per_day(
+            input.total_predation_count,
+            input.distinct_observation_date_count,
+        )?),
+        MetricInputPayload::TokenRewardsPerEpoch(input) => Some(compute_token_rewards_per_epoch(
+            input.total_token_amount_scaled,
+        )?),
+        MetricInputPayload::RewardCalibrationScore(input) => Some(
+            compute_reward_calibration_score(input.published_calibration_score_scaled)?,
+        ),
     };
 
     let metric_value = MetricValue {
@@ -1967,6 +2045,95 @@ fn compute_rainfall_irrigation_delta_mm(
         .ok_or(MetricError::Overflow)
 }
 
+fn compute_leaf_litter_rate_kg_per_day(
+    total_litter_rate_kg_per_day_scaled: u64,
+    measurement_count: u64,
+) -> Result<i64, MetricError> {
+    if measurement_count == 0 {
+        return Err(MetricError::InvalidInput(
+            "leaf litter measurement count must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_litter_rate_kg_per_day_scaled),
+        u128::from(measurement_count),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_feed_conversion_ratio(
+    total_feed_kg_scaled: u64,
+    total_weight_gain_kg_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_weight_gain_kg_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "feed conversion weight gain must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_feed_kg_scaled)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_weight_gain_kg_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_decomposition_rate_pct_per_day(
+    total_daily_rate_pct_hundredths: u64,
+    measurement_count: u64,
+) -> Result<i64, MetricError> {
+    if measurement_count == 0 {
+        return Err(MetricError::InvalidInput(
+            "decomposition rate measurement count must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_daily_rate_pct_hundredths),
+        u128::from(measurement_count),
+    )?;
+    let value = i64::try_from(scaled).map_err(|_| MetricError::Overflow)?;
+    if value > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "decomposition rate percentage must be between 0 and 100".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+fn compute_predation_rate_per_day(
+    total_predation_count: u64,
+    distinct_observation_date_count: u64,
+) -> Result<i64, MetricError> {
+    if distinct_observation_date_count == 0 {
+        return Err(MetricError::InvalidInput(
+            "predation rate observation date count must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_predation_count)
+            .checked_mul(RATIO_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(distinct_observation_date_count),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_token_rewards_per_epoch(total_token_amount_scaled: u64) -> Result<i64, MetricError> {
+    i64::try_from(total_token_amount_scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_reward_calibration_score(
+    published_calibration_score_scaled: u64,
+) -> Result<i64, MetricError> {
+    if published_calibration_score_scaled > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "reward calibration score must be between 0 and 1".to_owned(),
+        ));
+    }
+    i64::try_from(published_calibration_score_scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even(numerator: u128, denominator: u128) -> Result<u128, MetricError> {
@@ -2014,7 +2181,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 95);
+        assert_eq!(FORMULA_SPECS.len(), 101);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -2110,6 +2277,12 @@ mod tests {
         assert!(formula_spec("yield_delta_kg", 1).is_some());
         assert!(formula_spec("species_richness_per_ha", 1).is_some());
         assert!(formula_spec("rainfall_irrigation_delta_mm", 1).is_some());
+        assert!(formula_spec("leaf_litter_rate_kg_per_day", 1).is_some());
+        assert!(formula_spec("feed_conversion_ratio", 1).is_some());
+        assert!(formula_spec("decomposition_rate_pct_per_day", 1).is_some());
+        assert!(formula_spec("predation_rate_per_day", 1).is_some());
+        assert!(formula_spec("token_rewards_per_epoch", 1).is_some());
+        assert!(formula_spec("reward_calibration_score", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -5888,6 +6061,367 @@ fn gap_closures_batch_eleven_metrics_match_confirmed_metadata() {
                 SpeciesRichnessPerHectareInput {
                     distinct_species_count: 1,
                     total_plot_area_hectares_scaled: 10_000,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn remaining_gaps_batch_twelve_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        DecompositionRatePctPerDayInput, FeedConversionRatioInput, LeafLitterRateKgPerDayInput,
+        PredationRatePerDayInput, RewardCalibrationScoreInput, TokenRewardsPerEpochInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    let leaf_spec = formula_spec("leaf_litter_rate_kg_per_day", 1).unwrap();
+    assert_eq!(leaf_spec.formula, FormulaId::LeafLitterRateKgPerDay);
+    assert_eq!(leaf_spec.unit, MetricUnit::KilogramsPerDay);
+    assert_eq!(leaf_spec.unit.as_str(), "kg_per_day");
+    assert_eq!(leaf_spec.scale, 4);
+    let leaf_run = compute(
+        "leaf_litter_rate_kg_per_day",
+        1,
+        make(MetricInputPayload::LeafLitterRate(
+            LeafLitterRateKgPerDayInput {
+                total_litter_rate_kg_per_day_scaled: 25_000,
+                measurement_count: 2,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(leaf_run.value.value, Some(12_500));
+    let leaf_half_even_down = compute(
+        "leaf_litter_rate_kg_per_day",
+        1,
+        make(MetricInputPayload::LeafLitterRate(
+            LeafLitterRateKgPerDayInput {
+                total_litter_rate_kg_per_day_scaled: 1,
+                measurement_count: 2,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(leaf_half_even_down.value.value, Some(0));
+    let leaf_half_even_up = compute(
+        "leaf_litter_rate_kg_per_day",
+        1,
+        make(MetricInputPayload::LeafLitterRate(
+            LeafLitterRateKgPerDayInput {
+                total_litter_rate_kg_per_day_scaled: 3,
+                measurement_count: 2,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(leaf_half_even_up.value.value, Some(2));
+    assert_eq!(
+        compute(
+            "leaf_litter_rate_kg_per_day",
+            1,
+            make(MetricInputPayload::LeafLitterRate(
+                LeafLitterRateKgPerDayInput {
+                    total_litter_rate_kg_per_day_scaled: 1,
+                    measurement_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "leaf litter measurement count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "leaf_litter_rate_kg_per_day",
+            1,
+            make(MetricInputPayload::LeafLitterRate(
+                LeafLitterRateKgPerDayInput {
+                    total_litter_rate_kg_per_day_scaled: u64::MAX,
+                    measurement_count: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let feed_spec = formula_spec("feed_conversion_ratio", 1).unwrap();
+    assert_eq!(feed_spec.formula, FormulaId::FeedConversionRatio);
+    assert_eq!(feed_spec.unit, MetricUnit::Ratio);
+    assert_eq!(feed_spec.scale, 4);
+    let feed_run = compute(
+        "feed_conversion_ratio",
+        1,
+        make(MetricInputPayload::FeedConversionRatio(
+            FeedConversionRatioInput {
+                total_feed_kg_scaled: 8_000_000,
+                total_weight_gain_kg_scaled: 2_500_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(feed_run.value.value, Some(32_000));
+    let feed_half_even_down = compute(
+        "feed_conversion_ratio",
+        1,
+        make(MetricInputPayload::FeedConversionRatio(
+            FeedConversionRatioInput {
+                total_feed_kg_scaled: 1,
+                total_weight_gain_kg_scaled: 32,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(feed_half_even_down.value.value, Some(312));
+    let feed_half_even_up = compute(
+        "feed_conversion_ratio",
+        1,
+        make(MetricInputPayload::FeedConversionRatio(
+            FeedConversionRatioInput {
+                total_feed_kg_scaled: 3,
+                total_weight_gain_kg_scaled: 32,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(feed_half_even_up.value.value, Some(938));
+    assert_eq!(
+        compute(
+            "feed_conversion_ratio",
+            1,
+            make(MetricInputPayload::FeedConversionRatio(
+                FeedConversionRatioInput {
+                    total_feed_kg_scaled: 1,
+                    total_weight_gain_kg_scaled: 0,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "feed conversion weight gain must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "feed_conversion_ratio",
+            1,
+            make(MetricInputPayload::FeedConversionRatio(
+                FeedConversionRatioInput {
+                    total_feed_kg_scaled: u64::MAX,
+                    total_weight_gain_kg_scaled: 1,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let decomposition_spec = formula_spec("decomposition_rate_pct_per_day", 1).unwrap();
+    assert_eq!(
+        decomposition_spec.formula,
+        FormulaId::DecompositionRatePctPerDay
+    );
+    assert_eq!(decomposition_spec.unit, MetricUnit::PercentPerDay);
+    assert_eq!(decomposition_spec.unit.as_str(), "percentage_per_day");
+    assert_eq!(decomposition_spec.scale, 2);
+    let decomposition_run = compute(
+        "decomposition_rate_pct_per_day",
+        1,
+        make(MetricInputPayload::DecompositionRate(
+            DecompositionRatePctPerDayInput {
+                total_daily_rate_pct_hundredths: 500,
+                measurement_count: 2,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(decomposition_run.value.value, Some(250));
+    let decomposition_half_even_down = compute(
+        "decomposition_rate_pct_per_day",
+        1,
+        make(MetricInputPayload::DecompositionRate(
+            DecompositionRatePctPerDayInput {
+                total_daily_rate_pct_hundredths: 1,
+                measurement_count: 2,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(decomposition_half_even_down.value.value, Some(0));
+    let decomposition_half_even_up = compute(
+        "decomposition_rate_pct_per_day",
+        1,
+        make(MetricInputPayload::DecompositionRate(
+            DecompositionRatePctPerDayInput {
+                total_daily_rate_pct_hundredths: 3,
+                measurement_count: 2,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(decomposition_half_even_up.value.value, Some(2));
+    assert_eq!(
+        compute(
+            "decomposition_rate_pct_per_day",
+            1,
+            make(MetricInputPayload::DecompositionRate(
+                DecompositionRatePctPerDayInput {
+                    total_daily_rate_pct_hundredths: 500,
+                    measurement_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "decomposition rate measurement count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "decomposition_rate_pct_per_day",
+            1,
+            make(MetricInputPayload::DecompositionRate(
+                DecompositionRatePctPerDayInput {
+                    total_daily_rate_pct_hundredths: 10_002,
+                    measurement_count: 1,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "decomposition rate percentage must be between 0 and 100".to_owned()
+        ))
+    );
+    let predation_spec = formula_spec("predation_rate_per_day", 1).unwrap();
+    assert_eq!(predation_spec.formula, FormulaId::PredationRatePerDay);
+    assert_eq!(predation_spec.unit, MetricUnit::EventsPerDay);
+    assert_eq!(predation_spec.unit.as_str(), "events_per_day");
+    assert_eq!(predation_spec.scale, 4);
+    let predation_run = compute(
+        "predation_rate_per_day",
+        1,
+        make(MetricInputPayload::PredationRate(
+            PredationRatePerDayInput {
+                total_predation_count: 9,
+                distinct_observation_date_count: 2,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(predation_run.value.value, Some(45_000));
+    assert_eq!(
+        compute(
+            "predation_rate_per_day",
+            1,
+            make(MetricInputPayload::PredationRate(
+                PredationRatePerDayInput {
+                    total_predation_count: 9,
+                    distinct_observation_date_count: 0,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "predation rate observation date count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "predation_rate_per_day",
+            1,
+            make(MetricInputPayload::PredationRate(
+                PredationRatePerDayInput {
+                    total_predation_count: u64::MAX,
+                    distinct_observation_date_count: 1,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let token_spec = formula_spec("token_rewards_per_epoch", 1).unwrap();
+    assert_eq!(token_spec.formula, FormulaId::TokenRewardsPerEpoch);
+    assert_eq!(token_spec.unit, MetricUnit::TokenAmount);
+    assert_eq!(token_spec.unit.as_str(), "token_amount");
+    assert_eq!(token_spec.scale, 8);
+    let token_run = compute(
+        "token_rewards_per_epoch",
+        1,
+        make(MetricInputPayload::TokenRewardsPerEpoch(
+            TokenRewardsPerEpochInput {
+                total_token_amount_scaled: 1_250_000_000,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(token_run.value.value, Some(1_250_000_000));
+    assert_eq!(
+        compute(
+            "token_rewards_per_epoch",
+            1,
+            make(MetricInputPayload::TokenRewardsPerEpoch(
+                TokenRewardsPerEpochInput {
+                    total_token_amount_scaled: u64::MAX,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    let reward_spec = formula_spec("reward_calibration_score", 1).unwrap();
+    assert_eq!(reward_spec.formula, FormulaId::RewardCalibrationScore);
+    assert_eq!(reward_spec.unit, MetricUnit::Score0To1);
+    assert_eq!(reward_spec.unit.as_str(), "score_0_1");
+    assert_eq!(reward_spec.scale, 4);
+    let reward_run = compute(
+        "reward_calibration_score",
+        1,
+        make(MetricInputPayload::RewardCalibrationScore(
+            RewardCalibrationScoreInput {
+                published_calibration_score_scaled: 8_500,
+            },
+        )),
+        0,
+    )
+    .unwrap();
+    assert_eq!(reward_run.value.value, Some(8_500));
+    assert_eq!(
+        compute(
+            "reward_calibration_score",
+            1,
+            make(MetricInputPayload::RewardCalibrationScore(
+                RewardCalibrationScoreInput {
+                    published_calibration_score_scaled: 10_001,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "reward calibration score must be between 0 and 1".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "reward_calibration_score",
+            1,
+            make(MetricInputPayload::TokenRewardsPerEpoch(
+                TokenRewardsPerEpochInput {
+                    total_token_amount_scaled: 1,
                 },
             )),
             0,

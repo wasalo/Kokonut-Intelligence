@@ -96,9 +96,9 @@ on 21 December 2026 for six keys in
 (new `kg_per_day` scale 4 half-even average, existing `ratio` scale 4
 half-even, new `percentage_per_day` scale 2 half-even average, new
 `events_per_day` scale 4 half-even, new `token_amount` scale 8
-pass-through, new `score_0_1` scale 4 pass-through); implementation is
-pending a separate focused PR. Documentation-only candidate next-family
-proposals (not selected) are prepared in
+pass-through, new `score_0_1` scale 4 pass-through); all six formulas are
+implemented. Documentation-only candidate next-family proposals (not selected)
+are prepared in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md) and
 [organic/tree/financial family proposal](metric-organic-tree-financial-family-proposal.md).
 Source-governance and helper disposition questions are recorded in
@@ -123,7 +123,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **95** ICP-implemented formulas:
+- **101** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -219,12 +219,16 @@ or acceptance.
   - `yield_delta_kg` — v1, kg, scale 4
   - `species_richness_per_ha` — v1, species_per_ha, scale 2
   - `rainfall_irrigation_delta_mm` — v1, mm, scale 2
-- **46** seeded keys remain `not_ported` in the manifest (six batch-twelve
-  remaining gaps keys are selected with metadata confirmed pending
-  implementation; includes deferred `fossil_energy_displacement_estimate`,
-  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
-  boolean/risk keys; 40 keys remain needing metadata confirmation or
-  disposition).
+  - `leaf_litter_rate_kg_per_day` — v1, kg_per_day, scale 4
+  - `feed_conversion_ratio` — v1, ratio, scale 4
+  - `decomposition_rate_pct_per_day` — v1, percentage_per_day, scale 2
+  - `predation_rate_per_day` — v1, events_per_day, scale 4
+  - `token_rewards_per_epoch` — v1, token_amount, scale 8
+  - `reward_calibration_score` — v1, score_0_1, scale 4
+- **40** seeded keys remain `not_ported` in the manifest (includes deferred
+  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

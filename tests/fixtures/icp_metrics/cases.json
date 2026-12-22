@@ -8636,6 +8636,598 @@
       "input_digest": "71e996201efedd7cd81d303807721145f10d87a76e6dd4700d4acd7d72f7f3e2",
       "expected_scaled": -4500,
       "legacy_scaled": -4500
+    },
+    {
+      "name": "leaf_litter_basic",
+      "metric_key": "leaf_litter_rate_kg_per_day",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "LeafLitterRate": {
+            "total_litter_rate_kg_per_day_scaled": 25000,
+            "measurement_count": 2
+          }
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "leaf_litter_rate_kg_per_day",
+        "formula_version": 1,
+        "metric_key": "leaf_litter_rate_kg_per_day",
+        "scale": 4,
+        "unit": "kg_per_day",
+        "input": {
+          "total_litter_rate_kg_per_day_scaled": "25000",
+          "measurement_count": "2"
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "input_digest": "afc20f0053c76d802ab0cf3330562f1adf23768db19e3e249d376776a8e88cf7",
+      "expected_scaled": 12500,
+      "legacy_scaled": 12500
+    },
+    {
+      "name": "leaf_litter_zero",
+      "metric_key": "leaf_litter_rate_kg_per_day",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "LeafLitterRate": {
+            "total_litter_rate_kg_per_day_scaled": 0,
+            "measurement_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "leaf_litter_rate_kg_per_day",
+        "formula_version": 1,
+        "metric_key": "leaf_litter_rate_kg_per_day",
+        "scale": 4,
+        "unit": "kg_per_day",
+        "input": {
+          "total_litter_rate_kg_per_day_scaled": "0",
+          "measurement_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "21e0f82cd4f718dd735d283038d8844fedccbf6079b9b02aaf4953f9692105bd",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "leaf_litter_half_even_down",
+      "metric_key": "leaf_litter_rate_kg_per_day",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "LeafLitterRate": {
+            "total_litter_rate_kg_per_day_scaled": 1,
+            "measurement_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "leaf_litter_rate_kg_per_day",
+        "formula_version": 1,
+        "metric_key": "leaf_litter_rate_kg_per_day",
+        "scale": 4,
+        "unit": "kg_per_day",
+        "input": {
+          "total_litter_rate_kg_per_day_scaled": "1",
+          "measurement_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "7db772023bbe77baaecaf99e4fa1ae094927b86cd715e482d62bdfe98765b8f4",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "leaf_litter_half_even_up",
+      "metric_key": "leaf_litter_rate_kg_per_day",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "LeafLitterRate": {
+            "total_litter_rate_kg_per_day_scaled": 3,
+            "measurement_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "leaf_litter_rate_kg_per_day",
+        "formula_version": 1,
+        "metric_key": "leaf_litter_rate_kg_per_day",
+        "scale": 4,
+        "unit": "kg_per_day",
+        "input": {
+          "total_litter_rate_kg_per_day_scaled": "3",
+          "measurement_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "d42d221c80cdf9217df32e233851c4779e0a27c9b711b5cd4dcb24b2debc3cc8",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "feed_conversion_basic",
+      "metric_key": "feed_conversion_ratio",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FeedConversionRatio": {
+            "total_feed_kg_scaled": 8000000,
+            "total_weight_gain_kg_scaled": 2500000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "feed_conversion_ratio",
+        "formula_version": 1,
+        "metric_key": "feed_conversion_ratio",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "total_feed_kg_scaled": "8000000",
+          "total_weight_gain_kg_scaled": "2500000"
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "input_digest": "75ab6fb69279041acf9a949aa683711e26b754064c5b1bbeafbceac86f48c49b",
+      "expected_scaled": 32000,
+      "legacy_scaled": 32000
+    },
+    {
+      "name": "feed_conversion_zero",
+      "metric_key": "feed_conversion_ratio",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FeedConversionRatio": {
+            "total_feed_kg_scaled": 0,
+            "total_weight_gain_kg_scaled": 1000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "feed_conversion_ratio",
+        "formula_version": 1,
+        "metric_key": "feed_conversion_ratio",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "total_feed_kg_scaled": "0",
+          "total_weight_gain_kg_scaled": "1000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "a6878386fd7304dabcb175f53cb62f3b06ad40a69623674d5a20338619b7af23",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "feed_conversion_half_even_down",
+      "metric_key": "feed_conversion_ratio",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FeedConversionRatio": {
+            "total_feed_kg_scaled": 1,
+            "total_weight_gain_kg_scaled": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "feed_conversion_ratio",
+        "formula_version": 1,
+        "metric_key": "feed_conversion_ratio",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "total_feed_kg_scaled": "1",
+          "total_weight_gain_kg_scaled": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "56b24f8068d8e4faf91763c4a9ce6ec6f0f99280067e666935abf1fd0cc1724a",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "feed_conversion_half_even_up",
+      "metric_key": "feed_conversion_ratio",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "FeedConversionRatio": {
+            "total_feed_kg_scaled": 3,
+            "total_weight_gain_kg_scaled": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "feed_conversion_ratio",
+        "formula_version": 1,
+        "metric_key": "feed_conversion_ratio",
+        "scale": 4,
+        "unit": "ratio",
+        "input": {
+          "total_feed_kg_scaled": "3",
+          "total_weight_gain_kg_scaled": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "504f73b1d21adf1d3317bed6949d6132e28098e564053988cfb9ca711a3e3bec",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "decomposition_basic",
+      "metric_key": "decomposition_rate_pct_per_day",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DecompositionRate": {
+            "total_daily_rate_pct_hundredths": 500,
+            "measurement_count": 2
+          }
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "decomposition_rate_pct_per_day",
+        "formula_version": 1,
+        "metric_key": "decomposition_rate_pct_per_day",
+        "scale": 2,
+        "unit": "percentage_per_day",
+        "input": {
+          "total_daily_rate_pct_hundredths": "500",
+          "measurement_count": "2"
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "input_digest": "1d2bd2141b70e03787d35d90e3385ccbce0045f81778eaaf4130671dd04ba4e2",
+      "expected_scaled": 250,
+      "legacy_scaled": 250
+    },
+    {
+      "name": "decomposition_zero",
+      "metric_key": "decomposition_rate_pct_per_day",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DecompositionRate": {
+            "total_daily_rate_pct_hundredths": 0,
+            "measurement_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "decomposition_rate_pct_per_day",
+        "formula_version": 1,
+        "metric_key": "decomposition_rate_pct_per_day",
+        "scale": 2,
+        "unit": "percentage_per_day",
+        "input": {
+          "total_daily_rate_pct_hundredths": "0",
+          "measurement_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "ab7bdbd0315cfa44a5e493866f890e6460c8fcdc213a7c3393131f4553068435",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "decomposition_half_even_down",
+      "metric_key": "decomposition_rate_pct_per_day",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DecompositionRate": {
+            "total_daily_rate_pct_hundredths": 1,
+            "measurement_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "decomposition_rate_pct_per_day",
+        "formula_version": 1,
+        "metric_key": "decomposition_rate_pct_per_day",
+        "scale": 2,
+        "unit": "percentage_per_day",
+        "input": {
+          "total_daily_rate_pct_hundredths": "1",
+          "measurement_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "19ea85f258c3038e5ee098d6468ec493fe815d5ede62837b4ad50bf76b83d7f7",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "decomposition_half_even_up",
+      "metric_key": "decomposition_rate_pct_per_day",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DecompositionRate": {
+            "total_daily_rate_pct_hundredths": 3,
+            "measurement_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "decomposition_rate_pct_per_day",
+        "formula_version": 1,
+        "metric_key": "decomposition_rate_pct_per_day",
+        "scale": 2,
+        "unit": "percentage_per_day",
+        "input": {
+          "total_daily_rate_pct_hundredths": "3",
+          "measurement_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "5724d1fd71ea3feb0b5999bf470e067052b203106a989dc39669388bc57a1d91",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "predation_basic",
+      "metric_key": "predation_rate_per_day",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "PredationRate": {
+            "total_predation_count": 9,
+            "distinct_observation_date_count": 2
+          }
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "predation_rate_per_day",
+        "formula_version": 1,
+        "metric_key": "predation_rate_per_day",
+        "scale": 4,
+        "unit": "events_per_day",
+        "input": {
+          "total_predation_count": "9",
+          "distinct_observation_date_count": "2"
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "input_digest": "9258c4758ac89aa740ae81ea93fcc933c80e6c049494306ee2bb77c495c63933",
+      "expected_scaled": 45000,
+      "legacy_scaled": 45000
+    },
+    {
+      "name": "predation_zero",
+      "metric_key": "predation_rate_per_day",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "PredationRate": {
+            "total_predation_count": 0,
+            "distinct_observation_date_count": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "predation_rate_per_day",
+        "formula_version": 1,
+        "metric_key": "predation_rate_per_day",
+        "scale": 4,
+        "unit": "events_per_day",
+        "input": {
+          "total_predation_count": "0",
+          "distinct_observation_date_count": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "96b4a909a4525d6aea605f80afddedb6e0fec5d754147b05c5ab9fad789eec1b",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "token_rewards_basic",
+      "metric_key": "token_rewards_per_epoch",
+      "formula_version": 1,
+      "scale": 8,
+      "input": {
+        "payload": {
+          "TokenRewardsPerEpoch": {
+            "total_token_amount_scaled": 1250000000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "token_rewards_per_epoch",
+        "formula_version": 1,
+        "metric_key": "token_rewards_per_epoch",
+        "scale": 8,
+        "unit": "token_amount",
+        "input": {
+          "total_token_amount_scaled": "1250000000"
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "input_digest": "36414fd58cd0fb9b53f5f8ff9ba95f700b10e7bb9e2680f445244311ca6fc981",
+      "expected_scaled": 1250000000,
+      "legacy_scaled": 1250000000
+    },
+    {
+      "name": "token_rewards_zero",
+      "metric_key": "token_rewards_per_epoch",
+      "formula_version": 1,
+      "scale": 8,
+      "input": {
+        "payload": {
+          "TokenRewardsPerEpoch": {
+            "total_token_amount_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "token_rewards_per_epoch",
+        "formula_version": 1,
+        "metric_key": "token_rewards_per_epoch",
+        "scale": 8,
+        "unit": "token_amount",
+        "input": {
+          "total_token_amount_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "cac3f46003c8f7b8701fc156835a2759524ab980acf94900a073bfbd2e7e125c",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "reward_calibration_basic",
+      "metric_key": "reward_calibration_score",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "RewardCalibrationScore": {
+            "published_calibration_score_scaled": 8500
+          }
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "reward_calibration_score",
+        "formula_version": 1,
+        "metric_key": "reward_calibration_score",
+        "scale": 4,
+        "unit": "score_0_1",
+        "input": {
+          "published_calibration_score_scaled": "8500"
+        },
+        "source_records": [
+          {
+            "kind": "remaining_gaps",
+            "id": "remaining-gaps-1"
+          }
+        ]
+      },
+      "input_digest": "627b0eebe5a0405a98953486ed94c46fc2360a46420c14f02e435ce5ee07ea66",
+      "expected_scaled": 8500,
+      "legacy_scaled": 8500
+    },
+    {
+      "name": "reward_calibration_zero",
+      "metric_key": "reward_calibration_score",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "RewardCalibrationScore": {
+            "published_calibration_score_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "reward_calibration_score",
+        "formula_version": 1,
+        "metric_key": "reward_calibration_score",
+        "scale": 4,
+        "unit": "score_0_1",
+        "input": {
+          "published_calibration_score_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "2137e61131fe317a7e29d2ef73c80335525cd509790fc3b7dda69b7c556afb2d",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }
