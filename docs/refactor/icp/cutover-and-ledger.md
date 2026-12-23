@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#401)
+## 1. Exact-commit evidence ledger (#249–#404)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -152,6 +152,8 @@ substituted for reviewed-head evidence.
 | #399 | Batch-fifteen demand-analysis leftovers scope and owner decisions (OD-03) | `81be9a1a16babb759780093056e7ef9292313b0d` | `ae8b08a1801d07a4a56087c31890b991bab22b1b` | `51149358935` | `51149359221` | `51149359069` |
 | #400 | Bound wasm-opt inlining below ICP function complexity limit | `137eeb565e8dd8ebf89f54fa325536e44b801593` | `fd7ebdf1a1a9eb7396f6e0d2054f57245825f9b6` | `51200205710` | `51200205712` | `51200205935` |
 | #401 | Batch-fifteen demand-analysis leftover metric families (OD-03) | `906fd3fc25f3e71e459822bc5d74a7a144bc4a82` | `bea4f9690e7257f27155a9124456327a9989c898` | `51228275104` | `51228275042` | `51228275012` |
+| #403 | Batch-sixteen legacy 000 currency scope and owner decisions (OD-03) | `5ec90d66860a77ba4b827f1025f5ecb8adf0ee2a` | `5ccb2c1318f10299ef9c842151b84013be85bfe3` | `51242572499` | `51242572493` | `51242572568` |
+| #404 | Batch-sixteen legacy 000 currency metric families (OD-03) | `babd56b0ae518098d2b34b9fd34c1229db3e07db` | `85734fe551962e589577f12f2bf8ce518a60f80c` | `51251769572` | `51251769845` | `51251769569` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -334,6 +336,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #399 | OD-03 owner-selected three demand-analysis leftover keys (`buyer_pipeline_value`, `demand_seasonality_index`, `buyer_diversification_score`) with confirmed metadata (existing `USD` scale 2 pass-through, existing `ratio` scale 4 half-even max/min, new `score` scale 2 difference); docs-only |
 | #400 | Bound Binaryen 132 full inlining with `--inline-max-combined-binary-size=50000` in both recipe and PocketIC script after core function complexity reached 1,004,100 over the ICP 1,000,000 limit; capped largest function 53,402 wasm-opt ops (115,467 bytes); packaging tests and full local PocketIC gate passed; pinned Binaryen, features, contract/runtime behavior unchanged |
 | #401 | OD-03 three owner-confirmed demand-analysis leftover formulas in `kokonut-metric` (new `MetricUnit::Score0To100`, reuse `Usd`/`Ratio`, canonical JSON/digests, Candid/meta/TS bindings, 313-case differential fixture, batch-fifteen PocketIC test); 114 implemented manifest keys (114 A / 10 B / 15 C1 / 2 C2), 27 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4277.6 KiB (842.4 KiB headroom under 5120 KiB), SHA-256 `0d0711e978b55552bb9a1b77963bffd28f92b1cf4d5e8c13f0d9dd8456ae2755`; no domain retired or legacy deleted |
+| #403 | OD-03 owner-selected ten legacy 000 currency keys (`crop_revenue`, `net_crop_revenue`, `direct_crop_cost`, `allocated_shared_cost`, `crop_noi`, `baseline_revenue`, `baseline_asset_value`, `baseline_cash_flow`, `baseline_cost`, `value_flowed`) with confirmed metadata (existing `USD` scale 2 pass-through of u64 aggregate cents, signed i64 baseline pass-through, checked signed `net_crop_revenue`/`crop_noi` differences); docs-only; `wallet_retention` deferred pending count-versus-rate semantics |
+| #404 | OD-03 ten owner-confirmed legacy 000 currency formulas in `kokonut-metric` (reuse `Usd` scale 2, canonical JSON/digests, Candid/meta/TS bindings, 337-case differential fixture, batch-sixteen PocketIC test); 124 implemented manifest keys (124 A / 10 B / 5 C1 / 2 C2), 17 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4317.9 KiB (802.1 KiB headroom under 5120 KiB), SHA-256 `91c10cab0b04ec6b5cabc9def96ada98cfb8e28187981b73915c3a29d7ad5d20`; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
