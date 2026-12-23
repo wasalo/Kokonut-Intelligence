@@ -117,10 +117,14 @@ Next batch-fifteen demand-analysis leftover keys selection and metadata were
 confirmed on 21 December 2026 for three keys in
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md)
 (existing `ratio` scale 4 half-even, existing `USD` scale 2 pass-through, new
-`score` scale 2 difference); all three formulas are implemented. No
-documentation-only candidate family proposal remains unselected; legacy 000
-definitions, deferred booleans/risk/tCO2e and remaining organic/financial keys
-still need owner disposition.
+`score` scale 2 difference); all three formulas are implemented. Next batch-sixteen legacy 000 currency
+family selection and metadata were confirmed on 22 December 2026 for ten keys
+in [legacy 000 currency family proposal](metric-legacy-000-currency-family-proposal.md)
+(existing `USD` scale 2 pass-through of u64 aggregate cents, signed i64 baseline
+pass-through, and checked signed `net_crop_revenue`/`crop_noi` differences);
+implementation is pending a separate focused PR; `wallet_retention` remains
+deferred pending count-versus-rate semantics alongside the other four remaining
+legacy 000 non-currency keys; 17 remaining keys still need owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -260,8 +264,9 @@ or acceptance.
   - `buyer_diversification_score` — v1, score, scale 2
 - **27** seeded keys remain `not_ported` in the manifest (includes deferred
   `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
-  confirmation or disposition).
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; ten batch-sixteen
+  legacy 000 currency keys are selected with metadata confirmed pending
+  implementation; 17 need metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

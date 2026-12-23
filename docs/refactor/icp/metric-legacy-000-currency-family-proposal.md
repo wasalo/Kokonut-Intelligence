@@ -1,0 +1,108 @@
+# Legacy 000 currency metric family scope proposal (OD-03)
+
+**Status:** owner-selected documentation-only scope record (22 Dec 2026);
+**ten legacy `000_metric_definitions.sql` currency keys are selected with
+metadata confirmed, no formula is implemented yet, the five remaining
+unported legacy 000 non-currency keys are deferred (the seed's other two,
+`loss_rate_pct` and `soil_carbon_delta`, are already implemented), and the
+Metrics domain remains evidence-collection / owner decision pending.** This document records source
+facts, owner questions, confirmed decisions and non-claims for the selected
+currency keys.
+
+Source references: `schemas/seeds/000_metric_definitions.sql`,
+`services/metrics/calculators/allocated_shared_cost.py`,
+`services/metrics/calculators/baseline_asset_value.py`,
+`services/metrics/calculators/baseline_cash_flow.py`,
+`services/metrics/calculators/baseline_cost.py`,
+`services/metrics/calculators/baseline_revenue.py`,
+`services/metrics/calculators/crop_noi.py`,
+`services/metrics/calculators/crop_revenue.py`,
+`services/metrics/calculators/direct_crop_cost.py`,
+`services/metrics/calculators/net_crop_revenue.py`,
+`services/metrics/calculators/value_flowed.py`,
+`docs/refactor/icp/metric-formula-manifest.json`,
+`docs/refactor/icp/metric-readiness-classification.md`,
+`docs/refactor/icp/metric-retirement-scope.md`.
+
+## Candidate source family
+
+The candidate is the ten currency definitions in
+`schemas/seeds/000_metric_definitions.sql`. All ten are manifest class C1
+(source-record governance/validation gaps), `not_ported`, legacy-inventory
+currency definitions with existing calculators, and no ICP formula entry.
+
+| Metric key | Seed formula/expression | Unit | Seed source tables |
+|---|---|---|---|
+| `crop_revenue` | `SUM(sales_event.total_amount) WHERE status = verified` | currency | `sales_event`, `crop_cycle` |
+| `net_crop_revenue` | `crop_revenue - SUM(return_amount + discount_amount)` | currency | `sales_event`, `crop_cycle` |
+| `direct_crop_cost` | `SUM(expense_event.amount) WHERE crop_cycle_id IS NOT NULL AND allocation_method = direct` | currency | `expense_event`, `crop_cycle` |
+| `allocated_shared_cost` | `SUM(crop_cost_allocation.allocated_amount)` | currency | `crop_cost_allocation`, `expense_event` |
+| `crop_noi` | `net_crop_revenue - direct_crop_cost - allocated_shared_cost` | currency | `noi_snapshot`, `crop_cycle` |
+| `baseline_revenue` | `location.baseline_revenue` | currency | `location` |
+| `baseline_asset_value` | `location.baseline_asset_value` | currency | `location` |
+| `baseline_cash_flow` | `location.baseline_cash_flow` | currency | `location` |
+| `baseline_cost` | `location.baseline_cost` | currency | `location` |
+| `value_flowed` | `SUM(value_flow_event.amount) WHERE verified = true AND is_excluded = false` | currency | `value_flow_event` |
+
+Seed facts and gaps:
+
+- The ten seed rows use `unit = currency`, `data_type = currency`, with
+  frequencies `daily` for crop revenue/net revenue/direct cost/allocated
+  shared cost/crop NOI, `once` for the four baseline location values, and
+  `weekly` for value flowed. The seed records no version, active/owner,
+  validation tests, report usage or deprecation policy fields for these
+  keys; no per-formula scale, rounding, period, evidence, consent,
+  verification, publication or retention metadata is recorded.
+- Existing legacy calculators return floating-point rounded values (2 decimal
+  currency-style output) and aggregate in PostgreSQL; `crop_noi` subtracts
+  direct and allocated shared costs from net crop revenue; `net_crop_revenue`
+  subtracts returns/discounts from gross revenue; `operating_margin_pct`,
+  `wallet_retention`, `biodiversity_delta`, `digital_lego_usage` and
+  `attestation_coverage` are non-currency legacy 000 keys retained outside
+  this family for separate owner disposition.
+
+## Owner decisions recorded 22 Dec 2026
+
+- **Family scope:** owner selected the ten currency keys for implementation
+  in a separate focused PR using existing `MetricUnit::Usd` (code `USD`,
+  scale 2) for all ten keys.
+- **Sum pass-throughs:** `allocated_shared_cost` (u64
+  `total_allocated_shared_cost_cents`), `crop_revenue` (u64
+  `total_crop_revenue_cents`), `direct_crop_cost` (u64
+  `total_direct_crop_cost_cents`) and `value_flowed` (u64
+  `total_value_flowed_cents`) pass through to i64 currency cents; reject
+  overflow; zero allowed.
+- **Baseline values:** `baseline_asset_value`, `baseline_cash_flow`,
+  `baseline_cost` and `baseline_revenue` take signed i64
+  `baseline_*_cents` and pass through unchanged; negative values allowed.
+- **`net_crop_revenue`:** u64 `gross_revenue_cents` and
+  `returns_discount_cents`; compute signed `gross - returns discounts` with
+  checked arithmetic; negative allowed if returns exceed gross; reject
+  overflow.
+- **`crop_noi`:** i64 `net_crop_revenue_cents` with u64
+  `direct_crop_cost_cents` and `allocated_shared_cost_cents`; compute
+  signed `net - direct - allocated` with checked arithmetic; negative
+  allowed; reject overflow.
+- **Deferred keys:** `wallet_retention` stays deferred pending count-versus-
+  rate semantics (seed unit `count` versus legacy calculator retention-rate
+  percentage), alongside `attestation_coverage`, `biodiversity_delta`,
+  `digital_lego_usage` and `operating_margin_pct` pending separate owner
+  metadata.
+- **Source-record scope and gates:** formula-only caller-supplied fixed-point
+  aggregates; no new ICP core source records, schema changes, public service
+  methods, import or reports; existing metric replay/conflict, independent
+  human verification, self-verification denial, consent/public-summary
+  publication, paging, cross-tenant isolation and retention gates apply
+  unchanged. Aggregation, verified/published/status filters, location/period
+  scope, currency conversion, deduplication, evidence and report semantics
+  remain source-assembly responsibilities. No legacy deletion and the Metrics
+  domain is not retired.
+
+## Non-claims
+
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
+- No formula, unit conversion, unit scale, rounding, confidence/verification
+  threshold, consent, period or threshold is inferred beyond the recorded
+  owner decisions.
