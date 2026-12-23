@@ -22282,3 +22282,284 @@ fn metric_batch_seventeen_matches_confirmed_metadata_and_public_gates() {
         5
     );
 }
+
+#[test]
+fn metric_batch_eighteen_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-eighteen-owner",
+        "Kokonut Adelphi",
+        "metric-batch-eighteen",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-eighteen-reviewer",
+        &format!("metric-batch-eighteen-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-eighteen-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "financial_enhancements".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "npv_usd",
+            "Net Present Value",
+            FormulaId::NpvUsd,
+            MetricInputPayload::Npv(kokonut_core::NpvUsdInput {
+                cash_flow_series_cents: vec![-500_000, 120_000, 150_000, 180_000],
+                discount_rate_pct_scaled: 80_000,
+            }),
+            -117_398,
+            MetricUnit::Usd,
+            2,
+        ),
+        (
+            "irr_pct",
+            "Internal Rate of Return",
+            FormulaId::IrrPct,
+            MetricInputPayload::Irr(kokonut_core::IrrPctInput {
+                cash_flow_series_cents: vec![-100_000, 110_000],
+            }),
+            100_000,
+            MetricUnit::Percent,
+            4,
+        ),
+        (
+            "modified_irr_pct",
+            "Modified Internal Rate of Return",
+            FormulaId::ModifiedIrrPct,
+            MetricInputPayload::ModifiedIrr(kokonut_core::ModifiedIrrPctInput {
+                cash_flow_series_cents: vec![-100_000, 50_000, 50_000],
+                finance_rate_pct_scaled: 100_000,
+                reinvestment_rate_pct_scaled: 200_000,
+            }),
+            48_809,
+            MetricUnit::Percent,
+            4,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-eighteen-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let npv_value = computed[0].clone();
+    let npv_request = request(
+        "npv_usd",
+        MetricInputPayload::Npv(kokonut_core::NpvUsdInput {
+            cash_flow_series_cents: vec![-500_000, 120_000, 150_000, 180_000],
+            discount_rate_pct_scaled: 80_000,
+        }),
+        "npv_usd-1",
+    );
+    let replay_key = format!("batch-eighteen-replay-{}", organization.id);
+    let replay = compute_metric(&pic, canister, owner, npv_request.clone(), &replay_key).unwrap();
+    assert_eq!(replay.value, Some(-117_398));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, npv_request.clone(), &replay_key).unwrap(),
+        replay
+    );
+    let mut changed = npv_request;
+    changed.input.source_records[0].id = "financial-enhancements-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &replay_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &npv_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &npv_value.id,
+            "self",
+            &format!("batch-eighteen-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &npv_value.id,
+        "independently checked against financial enhancement evidence",
+        &format!("batch-eighteen-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(-117_398));
+    assert_eq!(public_value.unit, MetricUnit::Usd);
+    assert_eq!(public_value.scale, 2);
+
+    let invalid_cases = vec![
+        (
+            "npv_usd",
+            MetricInputPayload::Npv(kokonut_core::NpvUsdInput {
+                cash_flow_series_cents: vec![-100_000, 110_000],
+                discount_rate_pct_scaled: 0,
+            }),
+            "npv-zero-rate",
+            "npv discount rate percentage must be greater than 0 and at most 50",
+        ),
+        (
+            "npv_usd",
+            MetricInputPayload::Npv(kokonut_core::NpvUsdInput {
+                cash_flow_series_cents: vec![-100_000],
+                discount_rate_pct_scaled: 100_000,
+            }),
+            "npv-short-series",
+            "cash flow series must contain between 2 and 6 periods",
+        ),
+        (
+            "npv_usd",
+            MetricInputPayload::Npv(kokonut_core::NpvUsdInput {
+                cash_flow_series_cents: vec![0, 1, 0],
+                discount_rate_pct_scaled: 100_000,
+            }),
+            "npv-few-non-zero",
+            "cash flow series must contain at least 2 non-zero values",
+        ),
+        (
+            "npv_usd",
+            MetricInputPayload::Npv(kokonut_core::NpvUsdInput {
+                cash_flow_series_cents: vec![i64::MAX, i64::MAX],
+                discount_rate_pct_scaled: 500_000,
+            }),
+            "npv-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "irr_pct",
+            MetricInputPayload::Irr(kokonut_core::IrrPctInput {
+                cash_flow_series_cents: vec![100_000, 200_000],
+            }),
+            "irr-no-negative-initial",
+            "internal rate of return requires a negative initial cash flow",
+        ),
+        (
+            "irr_pct",
+            MetricInputPayload::Irr(kokonut_core::IrrPctInput {
+                cash_flow_series_cents: vec![-1, 1_000_000_000],
+            }),
+            "irr-out-of-range",
+            "internal rate of return root is above supported range",
+        ),
+        (
+            "modified_irr_pct",
+            MetricInputPayload::ModifiedIrr(kokonut_core::ModifiedIrrPctInput {
+                cash_flow_series_cents: vec![100_000, 200_000],
+                finance_rate_pct_scaled: 100_000,
+                reinvestment_rate_pct_scaled: 100_000,
+            }),
+            "mirr-no-negative",
+            "modified internal rate of return requires at least one negative and one positive cash flow",
+        ),
+        (
+            "modified_irr_pct",
+            MetricInputPayload::ModifiedIrr(kokonut_core::ModifiedIrrPctInput {
+                cash_flow_series_cents: vec![-100_000, 120_000],
+                finance_rate_pct_scaled: 0,
+                reinvestment_rate_pct_scaled: 100_000,
+            }),
+            "mirr-zero-finance-rate",
+            "modified internal rate of return finance rate percentage must be greater than 0 and at most 50",
+        ),
+        (
+            "modified_irr_pct",
+            MetricInputPayload::ModifiedIrr(kokonut_core::ModifiedIrrPctInput {
+                cash_flow_series_cents: vec![-100_000, 120_000],
+                finance_rate_pct_scaled: 100_000,
+                reinvestment_rate_pct_scaled: 500_001,
+            }),
+            "mirr-reinvestment-rate",
+            "modified internal rate of return reinvestment rate percentage must be greater than 0 and at most 50",
+        ),
+        (
+            "modified_irr_pct",
+            MetricInputPayload::ModifiedIrr(kokonut_core::ModifiedIrrPctInput {
+                cash_flow_series_cents: vec![-1, 1_000_000_000],
+                finance_rate_pct_scaled: 100_000,
+                reinvestment_rate_pct_scaled: 100_000,
+            }),
+            "mirr-out-of-range",
+            "modified internal rate of return root is above supported range",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("financial-{suffix}")),
+                &format!("batch-eighteen-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        4
+    );
+}

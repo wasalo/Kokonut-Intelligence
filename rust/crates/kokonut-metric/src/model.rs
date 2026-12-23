@@ -428,6 +428,12 @@ pub enum FormulaId {
     AttestationCoverage,
     /// Repository `operating_margin_pct`, v1.
     OperatingMarginPct,
+    /// Repository `npv_usd`, v1.
+    NpvUsd,
+    /// Repository `irr_pct`, v1.
+    IrrPct,
+    /// Repository `modified_irr_pct`, v1.
+    ModifiedIrrPct,
 }
 
 impl FormulaId {
@@ -563,6 +569,9 @@ impl FormulaId {
             Self::BiodiversityDelta => "biodiversity_delta",
             Self::AttestationCoverage => "attestation_coverage",
             Self::OperatingMarginPct => "operating_margin_pct",
+            Self::NpvUsd => "npv_usd",
+            Self::IrrPct => "irr_pct",
+            Self::ModifiedIrrPct => "modified_irr_pct",
         }
     }
 }
@@ -1398,6 +1407,24 @@ pub struct OperatingMarginPctInput {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NpvUsdInput {
+    pub cash_flow_series_cents: Vec<i64>,
+    pub discount_rate_pct_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct IrrPctInput {
+    pub cash_flow_series_cents: Vec<i64>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ModifiedIrrPctInput {
+    pub cash_flow_series_cents: Vec<i64>,
+    pub finance_rate_pct_scaled: u64,
+    pub reinvestment_rate_pct_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
     FirstTimeThroughYield(FirstTimeThroughYieldInput),
@@ -1527,6 +1554,9 @@ pub enum MetricInputPayload {
     BiodiversityDelta(BiodiversityDeltaInput),
     AttestationCoverage(AttestationCoverageInput),
     OperatingMargin(OperatingMarginPctInput),
+    Npv(NpvUsdInput),
+    Irr(IrrPctInput),
+    ModifiedIrr(ModifiedIrrPctInput),
 }
 
 impl MetricInputPayload {
@@ -1670,6 +1700,9 @@ impl MetricInputPayload {
             Self::BiodiversityDelta(_) => FormulaId::BiodiversityDelta,
             Self::AttestationCoverage(_) => FormulaId::AttestationCoverage,
             Self::OperatingMargin(_) => FormulaId::OperatingMarginPct,
+            Self::Npv(_) => FormulaId::NpvUsd,
+            Self::Irr(_) => FormulaId::IrrPct,
+            Self::ModifiedIrr(_) => FormulaId::ModifiedIrrPct,
         }
     }
 }
@@ -2504,6 +2537,59 @@ impl MetricInput {
                 if input.net_crop_revenue_cents <= 0 {
                     return Err(MetricError::InvalidInput(
                         "operating margin net crop revenue must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::Npv(input) => {
+                validate_financial_cash_flow_series(&input.cash_flow_series_cents)?;
+                if input.discount_rate_pct_scaled == 0 || input.discount_rate_pct_scaled > 500_000 {
+                    return Err(MetricError::InvalidInput(
+                        "npv discount rate percentage must be greater than 0 and at most 50"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::Irr(input) => {
+                validate_financial_cash_flow_series(&input.cash_flow_series_cents)?;
+                let flows = &input.cash_flow_series_cents;
+                if flows[0] >= 0 {
+                    return Err(MetricError::InvalidInput(
+                        "internal rate of return requires a negative initial cash flow".to_owned(),
+                    ));
+                }
+                if flows[1..].iter().any(|&value| value < 0) {
+                    return Err(MetricError::InvalidInput(
+                        "internal rate of return requires non-negative later cash flows".to_owned(),
+                    ));
+                }
+                if !flows[1..].iter().any(|&value| value > 0) {
+                    return Err(MetricError::InvalidInput(
+                        "internal rate of return requires at least one positive later cash flow"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::ModifiedIrr(input) => {
+                validate_financial_cash_flow_series(&input.cash_flow_series_cents)?;
+                let flows = &input.cash_flow_series_cents;
+                if !flows.iter().any(|&value| value < 0) || !flows.iter().any(|&value| value > 0) {
+                    return Err(MetricError::InvalidInput(
+                        "modified internal rate of return requires at least one negative and one positive cash flow"
+                            .to_owned(),
+                    ));
+                }
+                if input.finance_rate_pct_scaled == 0 || input.finance_rate_pct_scaled > 500_000 {
+                    return Err(MetricError::InvalidInput(
+                        "modified internal rate of return finance rate percentage must be greater than 0 and at most 50"
+                            .to_owned(),
+                    ));
+                }
+                if input.reinvestment_rate_pct_scaled == 0
+                    || input.reinvestment_rate_pct_scaled > 500_000
+                {
+                    return Err(MetricError::InvalidInput(
+                        "modified internal rate of return reinvestment rate percentage must be greater than 0 and at most 50"
+                            .to_owned(),
                     ));
                 }
             }
@@ -3609,6 +3695,54 @@ impl MetricInput {
                     Value::String(value.net_crop_revenue_cents.to_string()),
                 );
             }
+            MetricInputPayload::Npv(value) => {
+                input.insert(
+                    "cash_flow_series_cents",
+                    Value::Array(
+                        value
+                            .cash_flow_series_cents
+                            .iter()
+                            .map(|item| Value::String(item.to_string()))
+                            .collect(),
+                    ),
+                );
+                input.insert(
+                    "discount_rate_pct_scaled",
+                    Value::String(value.discount_rate_pct_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::Irr(value) => {
+                input.insert(
+                    "cash_flow_series_cents",
+                    Value::Array(
+                        value
+                            .cash_flow_series_cents
+                            .iter()
+                            .map(|item| Value::String(item.to_string()))
+                            .collect(),
+                    ),
+                );
+            }
+            MetricInputPayload::ModifiedIrr(value) => {
+                input.insert(
+                    "cash_flow_series_cents",
+                    Value::Array(
+                        value
+                            .cash_flow_series_cents
+                            .iter()
+                            .map(|item| Value::String(item.to_string()))
+                            .collect(),
+                    ),
+                );
+                input.insert(
+                    "finance_rate_pct_scaled",
+                    Value::String(value.finance_rate_pct_scaled.to_string()),
+                );
+                input.insert(
+                    "reinvestment_rate_pct_scaled",
+                    Value::String(value.reinvestment_rate_pct_scaled.to_string()),
+                );
+            }
         }
         root.insert(
             "input",
@@ -3634,6 +3768,20 @@ impl MetricInput {
         let canonical = self.canonical_json(spec)?;
         Ok(hex(&Sha256::digest(canonical.as_bytes())))
     }
+}
+
+fn validate_financial_cash_flow_series(cash_flows: &[i64]) -> Result<(), MetricError> {
+    if !(2..=6).contains(&cash_flows.len()) {
+        return Err(MetricError::InvalidInput(
+            "cash flow series must contain between 2 and 6 periods".to_owned(),
+        ));
+    }
+    if cash_flows.iter().filter(|&&value| value != 0).count() < 2 {
+        return Err(MetricError::InvalidInput(
+            "cash flow series must contain at least 2 non-zero values".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

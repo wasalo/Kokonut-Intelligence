@@ -19,6 +19,7 @@ import json
 import pathlib
 import sys
 from decimal import Decimal, ROUND_HALF_EVEN
+from fractions import Fraction
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -405,12 +406,133 @@ def rework_rate_case(
     }
 
 
+FINANCIAL_RATE_SCALE = 1_000_000
+
+
+def round_half_even_fraction(value: Fraction) -> int:
+    negative = value < 0
+    magnitude = -value if negative else value
+    quotient, remainder = divmod(magnitude.numerator, magnitude.denominator)
+    twice_remainder = 2 * remainder
+    if twice_remainder > magnitude.denominator or (
+        twice_remainder == magnitude.denominator and quotient % 2 == 1
+    ):
+        quotient += 1
+    return -quotient if negative else quotient
+
+
+def financial_npv_scaled(cash_flows: list[int], discount_rate_scaled: int) -> int:
+    rate = Fraction(discount_rate_scaled, FINANCIAL_RATE_SCALE)
+    total = sum(
+        Fraction(cash_flow) / ((1 + rate) ** period)
+        for period, cash_flow in enumerate(cash_flows)
+    )
+    return round_half_even_fraction(total)
+
+
+def financial_npv_sign(cash_flows: list[int], rate_numerator: int, rate_denominator: int) -> int:
+    period_count = len(cash_flows)
+    denominator_base = rate_denominator + rate_numerator
+    numerator = sum(
+        cash_flows[period]
+        * (rate_denominator**period)
+        * (denominator_base ** (period_count - 1 - period))
+        for period in range(period_count)
+    )
+    return (numerator > 0) - (numerator < 0)
+
+
+def financial_irr_scaled(cash_flows: list[int]) -> int:
+    def sign_at(rate_scaled: int) -> int:
+        return financial_npv_sign(cash_flows, rate_scaled, FINANCIAL_RATE_SCALE)
+
+    low = -999_999
+    high = 10_000_000
+    low_sign = sign_at(low)
+    if low_sign < 0:
+        raise ValueError("IRR below supported range")
+    if low_sign == 0:
+        return low
+    high_sign = sign_at(high)
+    if high_sign > 0:
+        raise ValueError("IRR above supported range")
+    if high_sign == 0:
+        return high
+    while high - low > 1:
+        midpoint = low + (high - low) // 2
+        sign = sign_at(midpoint)
+        if sign > 0:
+            low = midpoint
+        elif sign < 0:
+            high = midpoint
+        else:
+            return midpoint
+    midpoint_sign = financial_npv_sign(
+        cash_flows, 2 * low + 1, 2 * FINANCIAL_RATE_SCALE
+    )
+    if midpoint_sign == 0:
+        return low if low % 2 == 0 else high
+    return high if midpoint_sign > 0 else low
+
+
+def financial_mirr_scaled(
+    cash_flows: list[int], finance_rate_scaled: int, reinvestment_rate_scaled: int
+) -> int:
+    period_count = len(cash_flows) - 1
+    finance_rate = Fraction(finance_rate_scaled, FINANCIAL_RATE_SCALE)
+    reinvestment_rate = Fraction(reinvestment_rate_scaled, FINANCIAL_RATE_SCALE)
+    present_value_negatives = sum(
+        Fraction(cash_flow) / ((1 + finance_rate) ** period)
+        for period, cash_flow in enumerate(cash_flows)
+        if cash_flow < 0
+    )
+    future_value_positives = sum(
+        Fraction(cash_flow) * ((1 + reinvestment_rate) ** (period_count - period))
+        for period, cash_flow in enumerate(cash_flows)
+        if cash_flow > 0
+    )
+    ratio = future_value_positives / abs(present_value_negatives)
+
+    def sign_at(rate_numerator: int, rate_denominator: int) -> int:
+        value = (
+            ((rate_denominator + rate_numerator) ** period_count) * ratio.denominator
+            - (rate_denominator**period_count) * ratio.numerator
+        )
+        return (value > 0) - (value < 0)
+
+    low = -999_999
+    high = 10_000_000
+    low_sign = sign_at(low, FINANCIAL_RATE_SCALE)
+    if low_sign > 0:
+        raise ValueError("MIRR below supported range")
+    if low_sign == 0:
+        return low
+    high_sign = sign_at(high, FINANCIAL_RATE_SCALE)
+    if high_sign < 0:
+        raise ValueError("MIRR above supported range")
+    if high_sign == 0:
+        return high
+    while high - low > 1:
+        midpoint = low + (high - low) // 2
+        sign = sign_at(midpoint, FINANCIAL_RATE_SCALE)
+        if sign < 0:
+            low = midpoint
+        elif sign > 0:
+            high = midpoint
+        else:
+            return midpoint
+    midpoint_sign = sign_at(2 * low + 1, 2 * FINANCIAL_RATE_SCALE)
+    if midpoint_sign == 0:
+        return low if low % 2 == 0 else high
+    return low if midpoint_sign > 0 else high
+
+
 def metric_case(
     name: str,
     metric_key: str,
     payload_variant: str,
-    payload: dict[str, int],
-    canonical_input: dict[str, int],
+    payload: dict[str, Any],
+    canonical_input: dict[str, Any],
     scale: int,
     unit: str,
     expected_scaled: int,
@@ -424,7 +546,10 @@ def metric_case(
         "metric_key": metric_key,
         "scale": scale,
         "unit": unit,
-        "input": {key: str(value) for key, value in canonical_input.items()},
+        "input": {
+            key: ([str(item) for item in value] if isinstance(value, list) else str(value))
+            for key, value in canonical_input.items()
+        },
         "source_records": records,
     }
     return {
@@ -5989,6 +6114,312 @@ def build_fixtures() -> dict[str, Any]:
                 "percent",
                 938,
                 "noi_snapshot",
+                [],
+            ),
+            metric_case(
+                "npv_usd_basic",
+                "npv_usd",
+                "Npv",
+                {
+                    "cash_flow_series_cents": [-100000, 110000],
+                    "discount_rate_pct_scaled": 100000,
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 110000],
+                    "discount_rate_pct_scaled": 100000,
+                },
+                2,
+                "USD",
+                financial_npv_scaled([-100000, 110000], 100000),
+                "farm_launch_unit_economics",
+                ["farm-launch-unit-economics-1"],
+            ),
+            metric_case(
+                "npv_usd_multi_period",
+                "npv_usd",
+                "Npv",
+                {
+                    "cash_flow_series_cents": [-500000, 120000, 150000, 180000],
+                    "discount_rate_pct_scaled": 80000,
+                },
+                {
+                    "cash_flow_series_cents": [-500000, 120000, 150000, 180000],
+                    "discount_rate_pct_scaled": 80000,
+                },
+                2,
+                "USD",
+                financial_npv_scaled([-500000, 120000, 150000, 180000], 80000),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "npv_usd_negative",
+                "npv_usd",
+                "Npv",
+                {
+                    "cash_flow_series_cents": [-100000, 105000],
+                    "discount_rate_pct_scaled": 100000,
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 105000],
+                    "discount_rate_pct_scaled": 100000,
+                },
+                2,
+                "USD",
+                financial_npv_scaled([-100000, 105000], 100000),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "npv_usd_half_even_down",
+                "npv_usd",
+                "Npv",
+                {
+                    "cash_flow_series_cents": [-100000, 120003],
+                    "discount_rate_pct_scaled": 200000,
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 120003],
+                    "discount_rate_pct_scaled": 200000,
+                },
+                2,
+                "USD",
+                financial_npv_scaled([-100000, 120003], 200000),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "npv_usd_half_even_up",
+                "npv_usd",
+                "Npv",
+                {
+                    "cash_flow_series_cents": [-99999, 120003],
+                    "discount_rate_pct_scaled": 200000,
+                },
+                {
+                    "cash_flow_series_cents": [-99999, 120003],
+                    "discount_rate_pct_scaled": 200000,
+                },
+                2,
+                "USD",
+                financial_npv_scaled([-99999, 120003], 200000),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "irr_pct_basic",
+                "irr_pct",
+                "Irr",
+                {
+                    "cash_flow_series_cents": [-100000, 110000],
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 110000],
+                },
+                4,
+                "percent",
+                financial_irr_scaled([-100000, 110000]),
+                "farm_launch_unit_economics",
+                ["farm-launch-unit-economics-1"],
+            ),
+            metric_case(
+                "irr_pct_multi_period",
+                "irr_pct",
+                "Irr",
+                {
+                    "cash_flow_series_cents": [-100000, 0, 121000],
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 0, 121000],
+                },
+                4,
+                "percent",
+                financial_irr_scaled([-100000, 0, 121000]),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "irr_pct_negative",
+                "irr_pct",
+                "Irr",
+                {
+                    "cash_flow_series_cents": [-100000, 50000],
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 50000],
+                },
+                4,
+                "percent",
+                financial_irr_scaled([-100000, 50000]),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "irr_pct_half_even_down",
+                "irr_pct",
+                "Irr",
+                {
+                    "cash_flow_series_cents": [-2000000, 2000001],
+                },
+                {
+                    "cash_flow_series_cents": [-2000000, 2000001],
+                },
+                4,
+                "percent",
+                financial_irr_scaled([-2000000, 2000001]),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "irr_pct_half_even_up",
+                "irr_pct",
+                "Irr",
+                {
+                    "cash_flow_series_cents": [-2000000, 2000003],
+                },
+                {
+                    "cash_flow_series_cents": [-2000000, 2000003],
+                },
+                4,
+                "percent",
+                financial_irr_scaled([-2000000, 2000003]),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "irr_pct_high",
+                "irr_pct",
+                "Irr",
+                {
+                    "cash_flow_series_cents": [-100000, 150000],
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 150000],
+                },
+                4,
+                "percent",
+                financial_irr_scaled([-100000, 150000]),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "modified_irr_basic",
+                "modified_irr_pct",
+                "ModifiedIrr",
+                {
+                    "cash_flow_series_cents": [-100000, 120000],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 120000],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                4,
+                "percent",
+                financial_mirr_scaled([-100000, 120000], 100000, 100000),
+                "farm_launch_unit_economics",
+                ["farm-launch-unit-economics-1"],
+            ),
+            metric_case(
+                "modified_irr_multi_period",
+                "modified_irr_pct",
+                "ModifiedIrr",
+                {
+                    "cash_flow_series_cents": [-100000, 0, 121000],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 0, 121000],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                4,
+                "percent",
+                financial_mirr_scaled([-100000, 0, 121000], 100000, 100000),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "modified_irr_distinct_rates",
+                "modified_irr_pct",
+                "ModifiedIrr",
+                {
+                    "cash_flow_series_cents": [-100000, 50000, 50000],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 200000,
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 50000, 50000],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 200000,
+                },
+                4,
+                "percent",
+                financial_mirr_scaled([-100000, 50000, 50000], 100000, 200000),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "modified_irr_negative",
+                "modified_irr_pct",
+                "ModifiedIrr",
+                {
+                    "cash_flow_series_cents": [-100000, 90000],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                {
+                    "cash_flow_series_cents": [-100000, 90000],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                4,
+                "percent",
+                financial_mirr_scaled([-100000, 90000], 100000, 100000),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "modified_irr_half_even_down",
+                "modified_irr_pct",
+                "ModifiedIrr",
+                {
+                    "cash_flow_series_cents": [-2000000, 2000001],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                {
+                    "cash_flow_series_cents": [-2000000, 2000001],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                4,
+                "percent",
+                financial_mirr_scaled([-2000000, 2000001], 100000, 100000),
+                "farm_launch_unit_economics",
+                [],
+            ),
+            metric_case(
+                "modified_irr_half_even_up",
+                "modified_irr_pct",
+                "ModifiedIrr",
+                {
+                    "cash_flow_series_cents": [-2000000, 2000003],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                {
+                    "cash_flow_series_cents": [-2000000, 2000003],
+                    "finance_rate_pct_scaled": 100000,
+                    "reinvestment_rate_pct_scaled": 100000,
+                },
+                4,
+                "percent",
+                financial_mirr_scaled([-2000000, 2000003], 100000, 100000),
+                "farm_launch_unit_economics",
                 [],
             ),
         ],

@@ -405,6 +405,13 @@ export const idlFactory = ({ IDL }) => {
     'Err' : CoreError,
   });
   const SourceRecordRef = IDL.Record({ 'id' : IDL.Text, 'kind' : IDL.Text });
+  const IrrPctInput = IDL.Record({
+    'cash_flow_series_cents' : IDL.Vec(IDL.Int64),
+  });
+  const NpvUsdInput = IDL.Record({
+    'cash_flow_series_cents' : IDL.Vec(IDL.Int64),
+    'discount_rate_pct_scaled' : IDL.Nat64,
+  });
   const EbfBiodiversityScoreInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
   });
@@ -839,6 +846,11 @@ export const idlFactory = ({ IDL }) => {
     'total_weight_gain_kg_scaled' : IDL.Nat64,
     'total_feed_kg_scaled' : IDL.Nat64,
   });
+  const ModifiedIrrPctInput = IDL.Record({
+    'cash_flow_series_cents' : IDL.Vec(IDL.Int64),
+    'finance_rate_pct_scaled' : IDL.Nat64,
+    'reinvestment_rate_pct_scaled' : IDL.Nat64,
+  });
   const ObjectiveCompletionPctInput = IDL.Record({
     'progress_pct_total_hundredths' : IDL.Nat64,
     'objective_count' : IDL.Nat64,
@@ -869,6 +881,8 @@ export const idlFactory = ({ IDL }) => {
     'total_conversion_efficiency_pct_hundredths' : IDL.Nat64,
   });
   const MetricInputPayload = IDL.Variant({
+    'Irr' : IrrPctInput,
+    'Npv' : NpvUsdInput,
     'EbfBiodiversity' : EbfBiodiversityScoreInput,
     'PublicGoodsAllocation' : PublicGoodsAllocationPctInput,
     'RiskMitigationCoverage' : RiskMitigationCoveragePctInput,
@@ -989,6 +1003,7 @@ export const idlFactory = ({ IDL }) => {
     'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput,
     'RainfallIrrigationDelta' : RainfallIrrigationDeltaMmInput,
     'FeedConversionRatio' : FeedConversionRatioInput,
+    'ModifiedIrr' : ModifiedIrrPctInput,
     'ObjectiveCompletion' : ObjectiveCompletionPctInput,
     'ReplicationReadinessScore' : ReplicationReadinessScoreInput,
     'GovernedLeadTime' : GovernedLeadTimeInput,
@@ -2613,6 +2628,7 @@ export const idlFactory = ({ IDL }) => {
     'TrainingAccessHours' : IDL.Null,
     'EmergencyResponseTimeDays' : IDL.Null,
     'EbfImplementationQualityScore' : IDL.Null,
+    'IrrPct' : IDL.Null,
     'RedistributionMechanismCount' : IDL.Null,
     'EbfCarbonSequestrationScore' : IDL.Null,
     'CapitalEfficiencyUsdPerOutput' : IDL.Null,
@@ -2660,6 +2676,7 @@ export const idlFactory = ({ IDL }) => {
     'BioQualityTestPassRatePct' : IDL.Null,
     'AttestationCoverage' : IDL.Null,
     'HectaresRestored' : IDL.Null,
+    'ModifiedIrrPct' : IDL.Null,
     'CapitalLeverageRatio' : IDL.Null,
     'EbfOverallScore' : IDL.Null,
     'GnhAlignmentScore' : IDL.Null,
@@ -2732,6 +2749,7 @@ export const idlFactory = ({ IDL }) => {
     'FertilizerUseEfficiencyKgKg' : IDL.Null,
     'ReplicationReadinessScore' : IDL.Null,
     'RenewableEnergySharePct' : IDL.Null,
+    'NpvUsd' : IDL.Null,
     'BioBatchYieldPct' : IDL.Null,
     'BaselineCashFlow' : IDL.Null,
     'RainfallIrrigationDeltaMm' : IDL.Null,

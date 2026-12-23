@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 128,
+    "implemented_icp_formulas": 131,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -3389,11 +3389,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 4,
+      "icp_formula": "exact rational root of sum(cf_t / (1 + r)^t) = 0 with standard investment sign pattern and cash_flow_series_cents length 2..=6; scale 4 half-even; search [-99.9999%, 1000.0000%]; reject out-of-range/overflow"
     },
     {
       "metric_key": "labor_efficiency_kg_per_hour",
@@ -3813,11 +3813,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 4,
+      "icp_formula": "exact rational (FV_positives / |PV_negatives|)^(1/n) - 1 with cash_flow_series_cents length 2..=6 and finance/reinvestment rates 0<rate<=50% Percent scale 4; scale 4 half-even; search [-99.9999%, 1000.0000%]; reject out-of-range/overflow"
     },
     {
       "metric_key": "mutual_aid_support_count",
@@ -4026,11 +4026,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "USD",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(sum(cf_t / (1 + r)^t)) with cash_flow_series_cents length 2..=6 and r = discount_rate_pct_scaled / 1000000; scale 2; reject invalid rate/length/overflow; negative allowed"
     },
     {
       "metric_key": "nutrient_use_efficiency_pct",
@@ -7446,6 +7446,33 @@
       "unit": "percent",
       "scale": 2,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/000_metric_definitions.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "npv_usd",
+      "formula_version": 1,
+      "formula": "round_half_even(sum(cf_t / (1 + r)^t)) with cash_flow_series_cents length 2..=6 and r = discount_rate_pct_scaled / 1000000; scale 2; reject invalid rate/length/overflow; negative allowed",
+      "unit": "USD",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/070_financial_enhancements.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "irr_pct",
+      "formula_version": 1,
+      "formula": "exact rational root of sum(cf_t / (1 + r)^t) = 0 with standard investment sign pattern and cash_flow_series_cents length 2..=6; scale 4 half-even; search [-99.9999%, 1000.0000%]; reject out-of-range/overflow",
+      "unit": "percent",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/070_financial_enhancements.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "modified_irr_pct",
+      "formula_version": 1,
+      "formula": "exact rational (FV_positives / |PV_negatives|)^(1/n) - 1 with cash_flow_series_cents length 2..=6 and finance/reinvestment rates 0<rate<=50% Percent scale 4; scale 4 half-even; search [-99.9999%, 1000.0000%]; reject out-of-range/overflow",
+      "unit": "percent",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/070_financial_enhancements.sql",
       "status": "implemented"
     }
   ],

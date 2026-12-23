@@ -916,6 +916,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'TrainingAccessHours' : null } |
   { 'EmergencyResponseTimeDays' : null } |
   { 'EbfImplementationQualityScore' : null } |
+  { 'IrrPct' : null } |
   { 'RedistributionMechanismCount' : null } |
   { 'EbfCarbonSequestrationScore' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
@@ -963,6 +964,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'AttestationCoverage' : null } |
   { 'HectaresRestored' : null } |
+  { 'ModifiedIrrPct' : null } |
   { 'CapitalLeverageRatio' : null } |
   { 'EbfOverallScore' : null } |
   { 'GnhAlignmentScore' : null } |
@@ -1035,6 +1037,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'FertilizerUseEfficiencyKgKg' : null } |
   { 'ReplicationReadinessScore' : null } |
   { 'RenewableEnergySharePct' : null } |
+  { 'NpvUsd' : null } |
   { 'BioBatchYieldPct' : null } |
   { 'BaselineCashFlow' : null } |
   { 'RainfallIrrigationDeltaMm' : null } |
@@ -1370,6 +1373,7 @@ export interface InventoryItemPage {
   'scanned' : number,
   'entries' : Array<InventoryItem>,
 }
+export interface IrrPctInput { 'cash_flow_series_cents' : BigInt64Array }
 export interface LaborEfficiencyKgPerHourInput {
   'total_labor_hours_hundredths' : bigint,
   'total_harvest_kg_hundredths' : bigint,
@@ -1622,9 +1626,9 @@ export interface MetricInput {
   'source_records' : Array<SourceRecordRef>,
   'payload' : MetricInputPayload,
 }
-export type MetricInputPayload = {
-    'EbfBiodiversity' : EbfBiodiversityScoreInput
-  } |
+export type MetricInputPayload = { 'Irr' : IrrPctInput } |
+  { 'Npv' : NpvUsdInput } |
+  { 'EbfBiodiversity' : EbfBiodiversityScoreInput } |
   { 'PublicGoodsAllocation' : PublicGoodsAllocationPctInput } |
   { 'RiskMitigationCoverage' : RiskMitigationCoveragePctInput } |
   { 'FertilizerUseEfficiency' : FertilizerUseEfficiencyKgKgInput } |
@@ -1752,6 +1756,7 @@ export type MetricInputPayload = {
   { 'LocalLanguageAccessCoverage' : LocalLanguageAccessCoveragePctInput } |
   { 'RainfallIrrigationDelta' : RainfallIrrigationDeltaMmInput } |
   { 'FeedConversionRatio' : FeedConversionRatioInput } |
+  { 'ModifiedIrr' : ModifiedIrrPctInput } |
   { 'ObjectiveCompletion' : ObjectiveCompletionPctInput } |
   { 'ReplicationReadinessScore' : ReplicationReadinessScoreInput } |
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
@@ -1824,6 +1829,11 @@ export interface MetricValuePage {
 export type MetricValueStatus = { 'Draft' : null } |
   { 'Rejected' : null } |
   { 'Verified' : null };
+export interface ModifiedIrrPctInput {
+  'cash_flow_series_cents' : BigInt64Array,
+  'finance_rate_pct_scaled' : bigint,
+  'reinvestment_rate_pct_scaled' : bigint,
+}
 export interface MutualAidSupportCountInput {
   'public_mutual_aid_commitment_count' : bigint,
 }
@@ -1837,6 +1847,10 @@ export interface NetCropRevenueInput {
 }
 export interface NetworkSpeciesDiversityInput {
   'distinct_species_count' : bigint,
+}
+export interface NpvUsdInput {
+  'cash_flow_series_cents' : BigInt64Array,
+  'discount_rate_pct_scaled' : bigint,
 }
 export interface NutrientUseEfficiencyPctInput {
   'nutrient_removal_kg_scaled' : bigint,
