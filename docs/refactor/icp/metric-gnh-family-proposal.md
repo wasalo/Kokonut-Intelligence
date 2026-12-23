@@ -2,8 +2,9 @@
 
 **Status:** owner-selected and implemented (20 Dec 2026); **seven GNH
 alignment/inclusion formulas are implemented in `kokonut-metric`,
-`fossil_energy_displacement_estimate` remains deferred pending `tCO2e`
-unit/factor metadata, and the Metrics domain remains evidence-collection /
+`fossil_energy_displacement_estimate` is selected in
+[governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
+pending implementation, and the Metrics domain remains evidence-collection /
 owner decision pending.** This document records source facts, owner
 questions, confirmed decisions, implementation evidence and non-claims for
 the GNH alignment/inclusion family.
@@ -287,8 +288,9 @@ Seed-record facts across the eight definitions:
   `local_language_access_coverage_pct`, `renewable_energy_share_pct`,
   `vulnerable_group_access_coverage_pct`, `foundational_wellbeing_score`,
   `peace_and_safety_signal`) for implementation in a separate focused PR;
-  `fossil_energy_displacement_estimate` is deferred pending `tCO2e` unit and
-  kWh/factor conversion/basis metadata.
+  `fossil_energy_displacement_estimate` is selected in
+  [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
+  pending implementation.
 - **Score keys:** `gnh_alignment_score`, `foundational_wellbeing_score` and
   `peace_and_safety_signal` reuse existing `MetricUnit::Score0To10`
   (`score_0_10`), v1 active scale 1, as u64 `normalized_score_tenths`

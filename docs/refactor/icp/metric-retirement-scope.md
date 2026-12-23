@@ -141,8 +141,13 @@ and IF-efficiency deferred family selection and metadata were confirmed on
 23 December 2026 for four keys in
 [regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md)
 (existing `tonnes_per_ha`/`USD/hectare`/`score` units plus new `delta` scale 4);
-all four selected formulas are implemented on 23 December 2026; 6 remaining
-keys still need owner disposition.
+all four selected formulas are implemented on 23 December 2026. Next
+batch-twenty governance/risk-level/tCO2e family selection and metadata were
+confirmed on 23 December 2026 for four keys in
+[governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
+(new `boolean`/`risk_level` scale 0 and `tCO2e` scale 6 units); implementation
+is pending a separate focused PR; 2 remaining keys (`organic_readiness_score`
+and `wallet_retention`) still need owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -304,8 +309,10 @@ or acceptance.
 - **6** seeded keys remain `not_ported` in the manifest (includes deferred
   `organic_readiness_score`, `wallet_retention`, `community_veto_enabled`,
   `pseudonymous_participation_enabled`, `landlord_dependency_risk_level` and
-  `fossil_energy_displacement_estimate`; all need metadata confirmation or
-  disposition).
+  `fossil_energy_displacement_estimate`; four batch-twenty keys are selected with
+  metadata confirmed pending implementation; 2 remaining keys
+  (`organic_readiness_score` and `wallet_retention`) need metadata confirmation
+  or disposition).
 
 ### Source-field gaps carried from the manifest
 

@@ -2,8 +2,9 @@
 
 **Status:** owner-selected and implemented (19 Dec 2026); **the seven numeric
 formulas are implemented in `kokonut-metric`, `community_veto_enabled` is
-deferred pending value-model/unit and per-policy-vs-aggregate decisions, and
-the Metrics domain remains evidence-collection / owner decision pending.** This
+selected in [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
+pending implementation, and the Metrics domain remains evidence-collection /
+owner decision pending.** This
 document records source facts, owner questions, confirmed decisions and
 implementation evidence for this focused OD-03 family.
 
@@ -290,9 +291,9 @@ Seed-record facts across the eight definitions:
   `mutual_aid_support_count`, `redistribution_mechanism_count`,
   `participatory_signal_experiment_count`, `commons_redistribution_pct`,
   `operator_or_community_allocation_pct`) for implementation in a separate
-  focused PR. `community_veto_enabled` is deferred pending a boolean
-  value-model/unit decision and per-policy-versus-aggregate semantics; no
-  boolean encoding or formula is invented here.
+  focused PR. `community_veto_enabled` is selected in
+  [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
+  pending implementation.
 - **Count pass-through keys:** existing `count` unit and scale 0:
   - `anti_capture_policy_count`: u64
     `published_anti_capture_policy_count` pass-through; reject output
