@@ -122,9 +122,15 @@ family selection and metadata were confirmed on 22 December 2026 for ten keys
 in [legacy 000 currency family proposal](metric-legacy-000-currency-family-proposal.md)
 (existing `USD` scale 2 pass-through of u64 aggregate cents, signed i64 baseline
 pass-through, and checked signed `net_crop_revenue`/`crop_noi` differences);
-all ten selected formulas are implemented on 23 December 2026; `wallet_retention`
-remains deferred pending count-versus-rate semantics alongside the other four
-remaining legacy 000 non-currency keys; 17 remaining keys still need owner
+all ten selected formulas are implemented on 23 December 2026. Next
+batch-seventeen legacy 000 non-currency family selection and metadata were
+confirmed on 23 December 2026 for four keys in
+[legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md)
+(`digital_lego_usage` existing `count` scale 0 pass-through, `biodiversity_delta`
+`count` scale 0 signed difference, `attestation_coverage` and
+`operating_margin_pct` `percent` scale 2 half-even ratios); implementation is
+pending a separate focused PR; `wallet_retention` remains deferred pending
+count-versus-rate semantics among the 13 remaining keys that still need owner
 disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
@@ -275,8 +281,10 @@ or acceptance.
   - `value_flowed` — v1, USD, scale 2
 - **17** seeded keys remain `not_ported` in the manifest (includes deferred
   `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
-  confirmation or disposition).
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; four batch-seventeen
+  legacy 000 non-currency keys are selected with metadata confirmed pending
+  implementation; 13 remaining keys (including deferred `wallet_retention`) need
+  metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
