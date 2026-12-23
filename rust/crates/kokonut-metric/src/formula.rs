@@ -1055,6 +1055,96 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 2,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "allocated_shared_cost",
+        version: 1,
+        formula: FormulaId::AllocatedSharedCost,
+        display_name: "Allocated Shared Cost",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "baseline_asset_value",
+        version: 1,
+        formula: FormulaId::BaselineAssetValue,
+        display_name: "Baseline Asset Value",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "baseline_cash_flow",
+        version: 1,
+        formula: FormulaId::BaselineCashFlow,
+        display_name: "Baseline Cash Flow",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "baseline_cost",
+        version: 1,
+        formula: FormulaId::BaselineCost,
+        display_name: "Baseline Cost",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "baseline_revenue",
+        version: 1,
+        formula: FormulaId::BaselineRevenue,
+        display_name: "Baseline Revenue",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "crop_noi",
+        version: 1,
+        formula: FormulaId::CropNoi,
+        display_name: "Crop NOI",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "crop_revenue",
+        version: 1,
+        formula: FormulaId::CropRevenue,
+        display_name: "Crop Revenue",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "direct_crop_cost",
+        version: 1,
+        formula: FormulaId::DirectCropCost,
+        display_name: "Direct Crop Cost",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "net_crop_revenue",
+        version: 1,
+        formula: FormulaId::NetCropRevenue,
+        display_name: "Net Crop Revenue",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "value_flowed",
+        version: 1,
+        formula: FormulaId::ValueFlowed,
+        display_name: "Value Flowed",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1479,6 +1569,31 @@ pub fn compute(
         MetricInputPayload::BuyerDiversification(input) => Some(
             compute_buyer_diversification_score(input.sum_squared_revenue_shares_scaled)?,
         ),
+        MetricInputPayload::AllocatedSharedCost(input) => Some(compute_allocated_shared_cost(
+            input.total_allocated_shared_cost_cents,
+        )?),
+        MetricInputPayload::BaselineAssetValue(input) => Some(input.baseline_asset_value_cents),
+        MetricInputPayload::BaselineCashFlow(input) => Some(input.baseline_cash_flow_cents),
+        MetricInputPayload::BaselineCost(input) => Some(input.baseline_cost_cents),
+        MetricInputPayload::BaselineRevenue(input) => Some(input.baseline_revenue_cents),
+        MetricInputPayload::CropNoi(input) => Some(compute_crop_noi(
+            input.net_crop_revenue_cents,
+            input.direct_crop_cost_cents,
+            input.allocated_shared_cost_cents,
+        )?),
+        MetricInputPayload::CropRevenue(input) => {
+            Some(compute_crop_revenue(input.total_crop_revenue_cents)?)
+        }
+        MetricInputPayload::DirectCropCost(input) => Some(compute_direct_crop_cost(
+            input.total_direct_crop_cost_cents,
+        )?),
+        MetricInputPayload::NetCropRevenue(input) => Some(compute_net_crop_revenue(
+            input.gross_revenue_cents,
+            input.returns_discount_cents,
+        )?),
+        MetricInputPayload::ValueFlowed(input) => {
+            Some(compute_value_flowed(input.total_value_flowed_cents)?)
+        }
     };
 
     let metric_value = MetricValue {
@@ -2567,6 +2682,49 @@ fn compute_buyer_diversification_score(
     i64::try_from(10_000 - sum_squared_revenue_shares_scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_allocated_shared_cost(
+    total_allocated_shared_cost_cents: u64,
+) -> Result<i64, MetricError> {
+    i64::try_from(total_allocated_shared_cost_cents).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_crop_revenue(total_crop_revenue_cents: u64) -> Result<i64, MetricError> {
+    i64::try_from(total_crop_revenue_cents).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_direct_crop_cost(total_direct_crop_cost_cents: u64) -> Result<i64, MetricError> {
+    i64::try_from(total_direct_crop_cost_cents).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_value_flowed(total_value_flowed_cents: u64) -> Result<i64, MetricError> {
+    i64::try_from(total_value_flowed_cents).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_net_crop_revenue(
+    gross_revenue_cents: u64,
+    returns_discount_cents: u64,
+) -> Result<i64, MetricError> {
+    let gross = i128::from(gross_revenue_cents);
+    let returns = i128::from(returns_discount_cents);
+    let difference = gross.checked_sub(returns).ok_or(MetricError::Overflow)?;
+    i64::try_from(difference).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_crop_noi(
+    net_crop_revenue_cents: i64,
+    direct_crop_cost_cents: u64,
+    allocated_shared_cost_cents: u64,
+) -> Result<i64, MetricError> {
+    let net = i128::from(net_crop_revenue_cents);
+    let after_direct = net
+        .checked_sub(i128::from(direct_crop_cost_cents))
+        .ok_or(MetricError::Overflow)?;
+    let after_allocated = after_direct
+        .checked_sub(i128::from(allocated_shared_cost_cents))
+        .ok_or(MetricError::Overflow)?;
+    i64::try_from(after_allocated).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even_signed(numerator: i128, denominator: i128) -> Result<i128, MetricError> {
@@ -2634,7 +2792,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 114);
+        assert_eq!(FORMULA_SPECS.len(), 124);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -2749,6 +2907,16 @@ mod tests {
         assert!(formula_spec("buyer_pipeline_value", 1).is_some());
         assert!(formula_spec("demand_seasonality_index", 1).is_some());
         assert!(formula_spec("buyer_diversification_score", 1).is_some());
+        assert!(formula_spec("allocated_shared_cost", 1).is_some());
+        assert!(formula_spec("baseline_asset_value", 1).is_some());
+        assert!(formula_spec("baseline_cash_flow", 1).is_some());
+        assert!(formula_spec("baseline_cost", 1).is_some());
+        assert!(formula_spec("baseline_revenue", 1).is_some());
+        assert!(formula_spec("crop_noi", 1).is_some());
+        assert!(formula_spec("crop_revenue", 1).is_some());
+        assert!(formula_spec("direct_crop_cost", 1).is_some());
+        assert!(formula_spec("net_crop_revenue", 1).is_some());
+        assert!(formula_spec("value_flowed", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -7668,6 +7836,346 @@ fn demand_leftovers_batch_fifteen_metrics_match_confirmed_metadata() {
             1,
             make(MetricInputPayload::BuyerPipeline(BuyerPipelineValueInput {
                 total_pipeline_value_cents: 1,
+            })),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn legacy_000_currency_batch_sixteen_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        AllocatedSharedCostInput, BaselineAssetValueInput, BaselineCashFlowInput,
+        BaselineCostInput, BaselineRevenueInput, CropNoiInput, CropRevenueInput,
+        DirectCropCostInput, NetCropRevenueInput, ValueFlowedInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    for (metric_key, formula) in [
+        ("allocated_shared_cost", FormulaId::AllocatedSharedCost),
+        ("baseline_asset_value", FormulaId::BaselineAssetValue),
+        ("baseline_cash_flow", FormulaId::BaselineCashFlow),
+        ("baseline_cost", FormulaId::BaselineCost),
+        ("baseline_revenue", FormulaId::BaselineRevenue),
+        ("crop_noi", FormulaId::CropNoi),
+        ("crop_revenue", FormulaId::CropRevenue),
+        ("direct_crop_cost", FormulaId::DirectCropCost),
+        ("net_crop_revenue", FormulaId::NetCropRevenue),
+        ("value_flowed", FormulaId::ValueFlowed),
+    ] {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, MetricUnit::Usd);
+        assert_eq!(spec.unit.as_str(), "USD");
+        assert_eq!(spec.scale, 2);
+    }
+
+    assert_eq!(
+        compute(
+            "allocated_shared_cost",
+            1,
+            make(MetricInputPayload::AllocatedSharedCost(
+                AllocatedSharedCostInput {
+                    total_allocated_shared_cost_cents: 250_000,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(250_000)
+    );
+    assert_eq!(
+        compute(
+            "allocated_shared_cost",
+            1,
+            make(MetricInputPayload::AllocatedSharedCost(
+                AllocatedSharedCostInput {
+                    total_allocated_shared_cost_cents: 0,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute(
+            "allocated_shared_cost",
+            1,
+            make(MetricInputPayload::AllocatedSharedCost(
+                AllocatedSharedCostInput {
+                    total_allocated_shared_cost_cents: u64::MAX,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert_eq!(
+        compute(
+            "crop_revenue",
+            1,
+            make(MetricInputPayload::CropRevenue(CropRevenueInput {
+                total_crop_revenue_cents: 123_456,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(123_456)
+    );
+    assert_eq!(
+        compute(
+            "crop_revenue",
+            1,
+            make(MetricInputPayload::CropRevenue(CropRevenueInput {
+                total_crop_revenue_cents: u64::MAX,
+            })),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert_eq!(
+        compute(
+            "direct_crop_cost",
+            1,
+            make(MetricInputPayload::DirectCropCost(DirectCropCostInput {
+                total_direct_crop_cost_cents: 98_765,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(98_765)
+    );
+    assert_eq!(
+        compute(
+            "direct_crop_cost",
+            1,
+            make(MetricInputPayload::DirectCropCost(DirectCropCostInput {
+                total_direct_crop_cost_cents: u64::MAX,
+            })),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert_eq!(
+        compute(
+            "value_flowed",
+            1,
+            make(MetricInputPayload::ValueFlowed(ValueFlowedInput {
+                total_value_flowed_cents: 500_000,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(500_000)
+    );
+    assert_eq!(
+        compute(
+            "value_flowed",
+            1,
+            make(MetricInputPayload::ValueFlowed(ValueFlowedInput {
+                total_value_flowed_cents: u64::MAX,
+            })),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert_eq!(
+        compute(
+            "baseline_asset_value",
+            1,
+            make(MetricInputPayload::BaselineAssetValue(
+                BaselineAssetValueInput {
+                    baseline_asset_value_cents: -250_000,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-250_000)
+    );
+    assert_eq!(
+        compute(
+            "baseline_cash_flow",
+            1,
+            make(MetricInputPayload::BaselineCashFlow(
+                BaselineCashFlowInput {
+                    baseline_cash_flow_cents: -125_000,
+                }
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-125_000)
+    );
+    assert_eq!(
+        compute(
+            "baseline_cost",
+            1,
+            make(MetricInputPayload::BaselineCost(BaselineCostInput {
+                baseline_cost_cents: 400_000,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(400_000)
+    );
+    assert_eq!(
+        compute(
+            "baseline_revenue",
+            1,
+            make(MetricInputPayload::BaselineRevenue(BaselineRevenueInput {
+                baseline_revenue_cents: -50_000,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-50_000)
+    );
+    assert_eq!(
+        compute(
+            "net_crop_revenue",
+            1,
+            make(MetricInputPayload::NetCropRevenue(NetCropRevenueInput {
+                gross_revenue_cents: 100_000,
+                returns_discount_cents: 25_000,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(75_000)
+    );
+    assert_eq!(
+        compute(
+            "net_crop_revenue",
+            1,
+            make(MetricInputPayload::NetCropRevenue(NetCropRevenueInput {
+                gross_revenue_cents: 25_000,
+                returns_discount_cents: 25_000,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute(
+            "net_crop_revenue",
+            1,
+            make(MetricInputPayload::NetCropRevenue(NetCropRevenueInput {
+                gross_revenue_cents: 10_000,
+                returns_discount_cents: 40_000,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-30_000)
+    );
+    assert_eq!(
+        compute(
+            "net_crop_revenue",
+            1,
+            make(MetricInputPayload::NetCropRevenue(NetCropRevenueInput {
+                gross_revenue_cents: i64::MAX as u64,
+                returns_discount_cents: 0,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(i64::MAX)
+    );
+    assert_eq!(
+        compute(
+            "net_crop_revenue",
+            1,
+            make(MetricInputPayload::NetCropRevenue(NetCropRevenueInput {
+                gross_revenue_cents: u64::MAX,
+                returns_discount_cents: 0,
+            })),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert_eq!(
+        compute(
+            "crop_noi",
+            1,
+            make(MetricInputPayload::CropNoi(CropNoiInput {
+                net_crop_revenue_cents: 75_000,
+                direct_crop_cost_cents: 30_000,
+                allocated_shared_cost_cents: 15_000,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(30_000)
+    );
+    assert_eq!(
+        compute(
+            "crop_noi",
+            1,
+            make(MetricInputPayload::CropNoi(CropNoiInput {
+                net_crop_revenue_cents: 10_000,
+                direct_crop_cost_cents: 20_000,
+                allocated_shared_cost_cents: 5_000,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-15_000)
+    );
+    assert_eq!(
+        compute(
+            "crop_noi",
+            1,
+            make(MetricInputPayload::CropNoi(CropNoiInput {
+                net_crop_revenue_cents: i64::MIN,
+                direct_crop_cost_cents: 1,
+                allocated_shared_cost_cents: 0,
+            })),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+    assert!(matches!(
+        compute(
+            "crop_revenue",
+            1,
+            make(MetricInputPayload::ValueFlowed(ValueFlowedInput {
+                total_value_flowed_cents: 1,
             })),
             0,
         ),

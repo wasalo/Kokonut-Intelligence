@@ -10452,6 +10452,758 @@
       "input_digest": "5281634f4d03fefa653f76fa15c931b4442c278b24560c01e04dd7bbab02435a",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "allocated_shared_cost_basic",
+      "metric_key": "allocated_shared_cost",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AllocatedSharedCost": {
+            "total_allocated_shared_cost_cents": 250000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "crop_cost_allocation",
+            "id": "crop-cost-allocation-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "allocated_shared_cost",
+        "formula_version": 1,
+        "metric_key": "allocated_shared_cost",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_allocated_shared_cost_cents": "250000"
+        },
+        "source_records": [
+          {
+            "kind": "crop_cost_allocation",
+            "id": "crop-cost-allocation-1"
+          }
+        ]
+      },
+      "input_digest": "6e58f303853131ae9d982e4231d6ca4c6820e526e91a91e28d0f011ddbfb33ff",
+      "expected_scaled": 250000,
+      "legacy_scaled": 250000
+    },
+    {
+      "name": "allocated_shared_cost_zero",
+      "metric_key": "allocated_shared_cost",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AllocatedSharedCost": {
+            "total_allocated_shared_cost_cents": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "allocated_shared_cost",
+        "formula_version": 1,
+        "metric_key": "allocated_shared_cost",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_allocated_shared_cost_cents": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "4b2f4abd12a5debf1838feb037bc51f24268d23966595b3ef78fcfa1933bc6ae",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "allocated_shared_cost_max",
+      "metric_key": "allocated_shared_cost",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AllocatedSharedCost": {
+            "total_allocated_shared_cost_cents": 9223372036854775807
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "allocated_shared_cost",
+        "formula_version": 1,
+        "metric_key": "allocated_shared_cost",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_allocated_shared_cost_cents": "9223372036854775807"
+        },
+        "source_records": []
+      },
+      "input_digest": "f49513d908ca65deff6d8fa7728de02278496f9574114a2156ae0d7f0853bfaf",
+      "expected_scaled": 9223372036854775807,
+      "legacy_scaled": 9223372036854775807
+    },
+    {
+      "name": "crop_revenue_basic",
+      "metric_key": "crop_revenue",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CropRevenue": {
+            "total_crop_revenue_cents": 123456
+          }
+        },
+        "source_records": [
+          {
+            "kind": "sales_event",
+            "id": "sales-event-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "crop_revenue",
+        "formula_version": 1,
+        "metric_key": "crop_revenue",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_crop_revenue_cents": "123456"
+        },
+        "source_records": [
+          {
+            "kind": "sales_event",
+            "id": "sales-event-1"
+          }
+        ]
+      },
+      "input_digest": "c04ded9cf1031f9def99478a135c64cbedc60e8c5cab756890c4988e830ab028",
+      "expected_scaled": 123456,
+      "legacy_scaled": 123456
+    },
+    {
+      "name": "crop_revenue_zero",
+      "metric_key": "crop_revenue",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CropRevenue": {
+            "total_crop_revenue_cents": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "crop_revenue",
+        "formula_version": 1,
+        "metric_key": "crop_revenue",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_crop_revenue_cents": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "8ccba8d8b4c4bad1dc5be5a18e4e391c69ed6016cf390efc7cbddd731efcf112",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "direct_crop_cost_basic",
+      "metric_key": "direct_crop_cost",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DirectCropCost": {
+            "total_direct_crop_cost_cents": 98765
+          }
+        },
+        "source_records": [
+          {
+            "kind": "expense_event",
+            "id": "expense-event-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "direct_crop_cost",
+        "formula_version": 1,
+        "metric_key": "direct_crop_cost",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_direct_crop_cost_cents": "98765"
+        },
+        "source_records": [
+          {
+            "kind": "expense_event",
+            "id": "expense-event-1"
+          }
+        ]
+      },
+      "input_digest": "fae4baa44f3867a2c3babdc56c52f8969df1630ecb663710be1a4244aaed3ccc",
+      "expected_scaled": 98765,
+      "legacy_scaled": 98765
+    },
+    {
+      "name": "direct_crop_cost_zero",
+      "metric_key": "direct_crop_cost",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "DirectCropCost": {
+            "total_direct_crop_cost_cents": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "direct_crop_cost",
+        "formula_version": 1,
+        "metric_key": "direct_crop_cost",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_direct_crop_cost_cents": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "f0bd23eda7e7b94f61f85ea30f701df5d34a93922187d6350c021e3ad32d41c0",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "value_flowed_basic",
+      "metric_key": "value_flowed",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ValueFlowed": {
+            "total_value_flowed_cents": 500000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "value_flow_event",
+            "id": "value-flow-event-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "value_flowed",
+        "formula_version": 1,
+        "metric_key": "value_flowed",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_value_flowed_cents": "500000"
+        },
+        "source_records": [
+          {
+            "kind": "value_flow_event",
+            "id": "value-flow-event-1"
+          }
+        ]
+      },
+      "input_digest": "878e5fd350463eb0f073791866972c74c2409914fda2e79e44ae248623f63fce",
+      "expected_scaled": 500000,
+      "legacy_scaled": 500000
+    },
+    {
+      "name": "value_flowed_zero",
+      "metric_key": "value_flowed",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "ValueFlowed": {
+            "total_value_flowed_cents": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "value_flowed",
+        "formula_version": 1,
+        "metric_key": "value_flowed",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "total_value_flowed_cents": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "6b9b38e2b982a21ff83e2ad2b2aaaac241efb0c7d9ccfa3687c90d90c618d2fa",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "baseline_asset_value_basic",
+      "metric_key": "baseline_asset_value",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BaselineAssetValue": {
+            "baseline_asset_value_cents": 1000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "baseline_asset_value",
+        "formula_version": 1,
+        "metric_key": "baseline_asset_value",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "baseline_asset_value_cents": "1000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "33b69e2d3273272b13d5d627c68dac951a9a8e5454d42f538699920b45956ece",
+      "expected_scaled": 1000000,
+      "legacy_scaled": 1000000
+    },
+    {
+      "name": "baseline_asset_value_negative",
+      "metric_key": "baseline_asset_value",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BaselineAssetValue": {
+            "baseline_asset_value_cents": -250000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "baseline_asset_value",
+        "formula_version": 1,
+        "metric_key": "baseline_asset_value",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "baseline_asset_value_cents": "-250000"
+        },
+        "source_records": []
+      },
+      "input_digest": "f10360de49a3b84d725c864f4e5228812f4e6bf1f7702010f8feeadadc7a2a91",
+      "expected_scaled": -250000,
+      "legacy_scaled": -250000
+    },
+    {
+      "name": "baseline_cash_flow_basic",
+      "metric_key": "baseline_cash_flow",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BaselineCashFlow": {
+            "baseline_cash_flow_cents": 750000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "baseline_cash_flow",
+        "formula_version": 1,
+        "metric_key": "baseline_cash_flow",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "baseline_cash_flow_cents": "750000"
+        },
+        "source_records": []
+      },
+      "input_digest": "4d5c5cc5a5f65f74a1abfbb88173d72d6f24a06077ab7115e82d2b0ab6423d76",
+      "expected_scaled": 750000,
+      "legacy_scaled": 750000
+    },
+    {
+      "name": "baseline_cash_flow_negative",
+      "metric_key": "baseline_cash_flow",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BaselineCashFlow": {
+            "baseline_cash_flow_cents": -125000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "baseline_cash_flow",
+        "formula_version": 1,
+        "metric_key": "baseline_cash_flow",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "baseline_cash_flow_cents": "-125000"
+        },
+        "source_records": []
+      },
+      "input_digest": "00c4d1cde5b8cbc6e592ba891818278cce459807ef081f894e9d148336f80180",
+      "expected_scaled": -125000,
+      "legacy_scaled": -125000
+    },
+    {
+      "name": "baseline_cost_basic",
+      "metric_key": "baseline_cost",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BaselineCost": {
+            "baseline_cost_cents": 400000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "baseline_cost",
+        "formula_version": 1,
+        "metric_key": "baseline_cost",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "baseline_cost_cents": "400000"
+        },
+        "source_records": []
+      },
+      "input_digest": "2078123bc0883820d5da752ef7a9d9f36c9ce27297a2e8431c70c5f12e72ebe1",
+      "expected_scaled": 400000,
+      "legacy_scaled": 400000
+    },
+    {
+      "name": "baseline_cost_zero",
+      "metric_key": "baseline_cost",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BaselineCost": {
+            "baseline_cost_cents": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "baseline_cost",
+        "formula_version": 1,
+        "metric_key": "baseline_cost",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "baseline_cost_cents": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "ab45db9c1d80793ea86a14b41de484ca6145d92c1a5f55143411ef6fa2df3d4c",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "baseline_revenue_basic",
+      "metric_key": "baseline_revenue",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BaselineRevenue": {
+            "baseline_revenue_cents": 900000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "baseline_revenue",
+        "formula_version": 1,
+        "metric_key": "baseline_revenue",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "baseline_revenue_cents": "900000"
+        },
+        "source_records": []
+      },
+      "input_digest": "0ceb71ae6b7edd6df32d2bf3295fcfd36fcbb36b5539e5e6e4ddbf5e1f3be7b7",
+      "expected_scaled": 900000,
+      "legacy_scaled": 900000
+    },
+    {
+      "name": "baseline_revenue_negative",
+      "metric_key": "baseline_revenue",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "BaselineRevenue": {
+            "baseline_revenue_cents": -50000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "baseline_revenue",
+        "formula_version": 1,
+        "metric_key": "baseline_revenue",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "baseline_revenue_cents": "-50000"
+        },
+        "source_records": []
+      },
+      "input_digest": "2a970661184c2e3cf58fee09b70f4fe00750d49643fb873556c8e114b64f7a26",
+      "expected_scaled": -50000,
+      "legacy_scaled": -50000
+    },
+    {
+      "name": "net_crop_revenue_basic",
+      "metric_key": "net_crop_revenue",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "NetCropRevenue": {
+            "gross_revenue_cents": 100000,
+            "returns_discount_cents": 25000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "sales_event",
+            "id": "sales-event-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "net_crop_revenue",
+        "formula_version": 1,
+        "metric_key": "net_crop_revenue",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "gross_revenue_cents": "100000",
+          "returns_discount_cents": "25000"
+        },
+        "source_records": [
+          {
+            "kind": "sales_event",
+            "id": "sales-event-1"
+          }
+        ]
+      },
+      "input_digest": "16ccedd47a3d0f497dd6b141d1329afb11006278c50d85662e37b3f555a9352a",
+      "expected_scaled": 75000,
+      "legacy_scaled": 75000
+    },
+    {
+      "name": "net_crop_revenue_equal",
+      "metric_key": "net_crop_revenue",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "NetCropRevenue": {
+            "gross_revenue_cents": 25000,
+            "returns_discount_cents": 25000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "net_crop_revenue",
+        "formula_version": 1,
+        "metric_key": "net_crop_revenue",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "gross_revenue_cents": "25000",
+          "returns_discount_cents": "25000"
+        },
+        "source_records": []
+      },
+      "input_digest": "ed76e344ac9cc7d52d495bb1951ce01d65fc1f9be5181835748f380d15931e93",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "net_crop_revenue_negative",
+      "metric_key": "net_crop_revenue",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "NetCropRevenue": {
+            "gross_revenue_cents": 10000,
+            "returns_discount_cents": 40000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "net_crop_revenue",
+        "formula_version": 1,
+        "metric_key": "net_crop_revenue",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "gross_revenue_cents": "10000",
+          "returns_discount_cents": "40000"
+        },
+        "source_records": []
+      },
+      "input_digest": "c1dc2fb2859aaea399eb759b80a0b9445797bffa6af0cfe28d12f75bc9574721",
+      "expected_scaled": -30000,
+      "legacy_scaled": -30000
+    },
+    {
+      "name": "net_crop_revenue_max",
+      "metric_key": "net_crop_revenue",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "NetCropRevenue": {
+            "gross_revenue_cents": 9223372036854775807,
+            "returns_discount_cents": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "net_crop_revenue",
+        "formula_version": 1,
+        "metric_key": "net_crop_revenue",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "gross_revenue_cents": "9223372036854775807",
+          "returns_discount_cents": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "7e3816330f93d054c8868ee4202d25ea275eb730069316b2d9f814eb5b67ea5a",
+      "expected_scaled": 9223372036854775807,
+      "legacy_scaled": 9223372036854775807
+    },
+    {
+      "name": "crop_noi_basic",
+      "metric_key": "crop_noi",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CropNoi": {
+            "net_crop_revenue_cents": 75000,
+            "direct_crop_cost_cents": 30000,
+            "allocated_shared_cost_cents": 15000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "noi_snapshot",
+            "id": "noi-snapshot-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "crop_noi",
+        "formula_version": 1,
+        "metric_key": "crop_noi",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "net_crop_revenue_cents": "75000",
+          "direct_crop_cost_cents": "30000",
+          "allocated_shared_cost_cents": "15000"
+        },
+        "source_records": [
+          {
+            "kind": "noi_snapshot",
+            "id": "noi-snapshot-1"
+          }
+        ]
+      },
+      "input_digest": "13aa168b4a9fa651678a26688702dcfb9a37f03ff138c5403290ae390a2093ca",
+      "expected_scaled": 30000,
+      "legacy_scaled": 30000
+    },
+    {
+      "name": "crop_noi_negative",
+      "metric_key": "crop_noi",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CropNoi": {
+            "net_crop_revenue_cents": 10000,
+            "direct_crop_cost_cents": 20000,
+            "allocated_shared_cost_cents": 5000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "crop_noi",
+        "formula_version": 1,
+        "metric_key": "crop_noi",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "net_crop_revenue_cents": "10000",
+          "direct_crop_cost_cents": "20000",
+          "allocated_shared_cost_cents": "5000"
+        },
+        "source_records": []
+      },
+      "input_digest": "ee3d1508cacb223e3369feeb202eecd180857c4e79b533e05ff40540a3ebd79d",
+      "expected_scaled": -15000,
+      "legacy_scaled": -15000
+    },
+    {
+      "name": "crop_noi_zero",
+      "metric_key": "crop_noi",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "CropNoi": {
+            "net_crop_revenue_cents": 50000,
+            "direct_crop_cost_cents": 30000,
+            "allocated_shared_cost_cents": 20000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "crop_noi",
+        "formula_version": 1,
+        "metric_key": "crop_noi",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "net_crop_revenue_cents": "50000",
+          "direct_crop_cost_cents": "30000",
+          "allocated_shared_cost_cents": "20000"
+        },
+        "source_records": []
+      },
+      "input_digest": "a01aa804cf750d06a702d9d4be609577133673ae8d4a507bcd214deec5bab819",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
     }
   ]
 }

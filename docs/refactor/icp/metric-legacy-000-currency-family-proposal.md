@@ -1,13 +1,13 @@
 # Legacy 000 currency metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (22 Dec 2026);
-**ten legacy `000_metric_definitions.sql` currency keys are selected with
-metadata confirmed, no formula is implemented yet, the five remaining
-unported legacy 000 non-currency keys are deferred (the seed's other two,
-`loss_rate_pct` and `soil_carbon_delta`, are already implemented), and the
-Metrics domain remains evidence-collection / owner decision pending.** This document records source
-facts, owner questions, confirmed decisions and non-claims for the selected
-currency keys.
+**Status:** owner-selected and implemented (22-23 Dec 2026); **the ten legacy
+`000_metric_definitions.sql` currency keys are implemented in
+`kokonut-metric`, the five remaining unported legacy 000 non-currency keys are
+deferred (the seed's other two, `loss_rate_pct` and `soil_carbon_delta`, were
+already implemented), and the Metrics domain remains evidence-collection /
+owner decision pending.** This document records source facts, owner questions,
+confirmed decisions, implementation evidence and non-claims for this focused
+OD-03 family.
 
 Source references: `schemas/seeds/000_metric_definitions.sql`,
 `services/metrics/calculators/allocated_shared_cost.py`,
@@ -27,9 +27,10 @@ Source references: `schemas/seeds/000_metric_definitions.sql`,
 ## Candidate source family
 
 The candidate is the ten currency definitions in
-`schemas/seeds/000_metric_definitions.sql`. All ten are manifest class C1
-(source-record governance/validation gaps), `not_ported`, legacy-inventory
-currency definitions with existing calculators, and no ICP formula entry.
+`schemas/seeds/000_metric_definitions.sql`. At scope time all ten were manifest
+class C1 (source-record governance/validation gaps), `not_ported`,
+legacy-inventory currency definitions with existing calculators, and no ICP
+formula entry; all ten are now implemented.
 
 | Metric key | Seed formula/expression | Unit | Seed source tables |
 |---|---|---|---|
@@ -98,11 +99,48 @@ Seed facts and gaps:
   remain source-assembly responsibilities. No legacy deletion and the Metrics
   domain is not retired.
 
+## Formula implementation (23 Dec 2026)
+
+- `kokonut-metric` closed registry adds ten v1 `FormulaId`/`FORMULA_SPECS`
+  entries using existing `MetricUnit::Usd` (code `USD`, scale 2):
+  `allocated_shared_cost`, `crop_revenue`, `direct_crop_cost` and
+  `value_flowed` pass through u64 aggregate cents with overflow rejection;
+  `baseline_asset_value`, `baseline_cash_flow`, `baseline_cost` and
+  `baseline_revenue` pass through signed i64 cents; `net_crop_revenue` and
+  `crop_noi` use checked signed arithmetic and reject overflow, allowing
+  negative results where defined.
+- `MetricInputPayload` adds the ten fixed-point aggregate inputs with
+  canonical JSON input keys and SHA-256 input digests; no new public service
+  method (226 core methods unchanged). Candid/meta and generated TypeScript
+  bindings are synced.
+- Python-reference differential fixture grows to 337 cases (24 batch-sixteen
+  cases covering all ten formulas); `cargo test --locked -p kokonut-metric`
+  passes 36 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_sixteen_matches_confirmed_metadata_and_public_gates` covers all
+  ten batch-sixteen formulas, replay/conflict, independent review, public gate,
+  overflow inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4317.9 KiB**
+  (4,421,538 bytes; **802.1 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `91c10cab0b04ec6b5cabc9def96ada98cfb8e28187981b73915c3a29d7ad5d20`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (36 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-sixteen metric and worker-safety tests passed,
+  164 upgrade tests passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This formula implementation does not add source records, schema, import,
+  public report, retention policy, legacy deletion or domain retirement.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
   threshold, consent, period or threshold is inferred beyond the recorded
   owner decisions.

@@ -400,6 +400,26 @@ pub enum FormulaId {
     DemandSeasonalityIndex,
     /// Repository `buyer_diversification_score`, v1.
     BuyerDiversificationScore,
+    /// Repository `allocated_shared_cost`, v1.
+    AllocatedSharedCost,
+    /// Repository `baseline_asset_value`, v1.
+    BaselineAssetValue,
+    /// Repository `baseline_cash_flow`, v1.
+    BaselineCashFlow,
+    /// Repository `baseline_cost`, v1.
+    BaselineCost,
+    /// Repository `baseline_revenue`, v1.
+    BaselineRevenue,
+    /// Repository `crop_noi`, v1.
+    CropNoi,
+    /// Repository `crop_revenue`, v1.
+    CropRevenue,
+    /// Repository `direct_crop_cost`, v1.
+    DirectCropCost,
+    /// Repository `net_crop_revenue`, v1.
+    NetCropRevenue,
+    /// Repository `value_flowed`, v1.
+    ValueFlowed,
 }
 
 impl FormulaId {
@@ -521,6 +541,16 @@ impl FormulaId {
             Self::BuyerPipelineValue => "buyer_pipeline_value",
             Self::DemandSeasonalityIndex => "demand_seasonality_index",
             Self::BuyerDiversificationScore => "buyer_diversification_score",
+            Self::AllocatedSharedCost => "allocated_shared_cost",
+            Self::BaselineAssetValue => "baseline_asset_value",
+            Self::BaselineCashFlow => "baseline_cash_flow",
+            Self::BaselineCost => "baseline_cost",
+            Self::BaselineRevenue => "baseline_revenue",
+            Self::CropNoi => "crop_noi",
+            Self::CropRevenue => "crop_revenue",
+            Self::DirectCropCost => "direct_crop_cost",
+            Self::NetCropRevenue => "net_crop_revenue",
+            Self::ValueFlowed => "value_flowed",
         }
     }
 }
@@ -1279,6 +1309,59 @@ pub struct BuyerDiversificationScoreInput {
     pub sum_squared_revenue_shares_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AllocatedSharedCostInput {
+    pub total_allocated_shared_cost_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BaselineAssetValueInput {
+    pub baseline_asset_value_cents: i64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BaselineCashFlowInput {
+    pub baseline_cash_flow_cents: i64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BaselineCostInput {
+    pub baseline_cost_cents: i64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BaselineRevenueInput {
+    pub baseline_revenue_cents: i64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CropNoiInput {
+    pub net_crop_revenue_cents: i64,
+    pub direct_crop_cost_cents: u64,
+    pub allocated_shared_cost_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CropRevenueInput {
+    pub total_crop_revenue_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DirectCropCostInput {
+    pub total_direct_crop_cost_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NetCropRevenueInput {
+    pub gross_revenue_cents: u64,
+    pub returns_discount_cents: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ValueFlowedInput {
+    pub total_value_flowed_cents: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1395,6 +1478,16 @@ pub enum MetricInputPayload {
     BuyerPipeline(BuyerPipelineValueInput),
     DemandSeasonality(DemandSeasonalityIndexInput),
     BuyerDiversification(BuyerDiversificationScoreInput),
+    AllocatedSharedCost(AllocatedSharedCostInput),
+    BaselineAssetValue(BaselineAssetValueInput),
+    BaselineCashFlow(BaselineCashFlowInput),
+    BaselineCost(BaselineCostInput),
+    BaselineRevenue(BaselineRevenueInput),
+    CropNoi(CropNoiInput),
+    CropRevenue(CropRevenueInput),
+    DirectCropCost(DirectCropCostInput),
+    NetCropRevenue(NetCropRevenueInput),
+    ValueFlowed(ValueFlowedInput),
 }
 
 impl MetricInputPayload {
@@ -1524,6 +1617,16 @@ impl MetricInputPayload {
             Self::BuyerPipeline(_) => FormulaId::BuyerPipelineValue,
             Self::DemandSeasonality(_) => FormulaId::DemandSeasonalityIndex,
             Self::BuyerDiversification(_) => FormulaId::BuyerDiversificationScore,
+            Self::AllocatedSharedCost(_) => FormulaId::AllocatedSharedCost,
+            Self::BaselineAssetValue(_) => FormulaId::BaselineAssetValue,
+            Self::BaselineCashFlow(_) => FormulaId::BaselineCashFlow,
+            Self::BaselineCost(_) => FormulaId::BaselineCost,
+            Self::BaselineRevenue(_) => FormulaId::BaselineRevenue,
+            Self::CropNoi(_) => FormulaId::CropNoi,
+            Self::CropRevenue(_) => FormulaId::CropRevenue,
+            Self::DirectCropCost(_) => FormulaId::DirectCropCost,
+            Self::NetCropRevenue(_) => FormulaId::NetCropRevenue,
+            Self::ValueFlowed(_) => FormulaId::ValueFlowed,
         }
     }
 }
@@ -2329,6 +2432,16 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::AllocatedSharedCost(_)
+            | MetricInputPayload::BaselineAssetValue(_)
+            | MetricInputPayload::BaselineCashFlow(_)
+            | MetricInputPayload::BaselineCost(_)
+            | MetricInputPayload::BaselineRevenue(_)
+            | MetricInputPayload::CropNoi(_)
+            | MetricInputPayload::CropRevenue(_)
+            | MetricInputPayload::DirectCropCost(_)
+            | MetricInputPayload::NetCropRevenue(_)
+            | MetricInputPayload::ValueFlowed(_) => {}
         }
         Ok(())
     }
@@ -3321,6 +3434,78 @@ impl MetricInput {
                 input.insert(
                     "sum_squared_revenue_shares_scaled",
                     Value::String(value.sum_squared_revenue_shares_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::AllocatedSharedCost(value) => {
+                input.insert(
+                    "total_allocated_shared_cost_cents",
+                    Value::String(value.total_allocated_shared_cost_cents.to_string()),
+                );
+            }
+            MetricInputPayload::BaselineAssetValue(value) => {
+                input.insert(
+                    "baseline_asset_value_cents",
+                    Value::String(value.baseline_asset_value_cents.to_string()),
+                );
+            }
+            MetricInputPayload::BaselineCashFlow(value) => {
+                input.insert(
+                    "baseline_cash_flow_cents",
+                    Value::String(value.baseline_cash_flow_cents.to_string()),
+                );
+            }
+            MetricInputPayload::BaselineCost(value) => {
+                input.insert(
+                    "baseline_cost_cents",
+                    Value::String(value.baseline_cost_cents.to_string()),
+                );
+            }
+            MetricInputPayload::BaselineRevenue(value) => {
+                input.insert(
+                    "baseline_revenue_cents",
+                    Value::String(value.baseline_revenue_cents.to_string()),
+                );
+            }
+            MetricInputPayload::CropNoi(value) => {
+                input.insert(
+                    "net_crop_revenue_cents",
+                    Value::String(value.net_crop_revenue_cents.to_string()),
+                );
+                input.insert(
+                    "direct_crop_cost_cents",
+                    Value::String(value.direct_crop_cost_cents.to_string()),
+                );
+                input.insert(
+                    "allocated_shared_cost_cents",
+                    Value::String(value.allocated_shared_cost_cents.to_string()),
+                );
+            }
+            MetricInputPayload::CropRevenue(value) => {
+                input.insert(
+                    "total_crop_revenue_cents",
+                    Value::String(value.total_crop_revenue_cents.to_string()),
+                );
+            }
+            MetricInputPayload::DirectCropCost(value) => {
+                input.insert(
+                    "total_direct_crop_cost_cents",
+                    Value::String(value.total_direct_crop_cost_cents.to_string()),
+                );
+            }
+            MetricInputPayload::NetCropRevenue(value) => {
+                input.insert(
+                    "gross_revenue_cents",
+                    Value::String(value.gross_revenue_cents.to_string()),
+                );
+                input.insert(
+                    "returns_discount_cents",
+                    Value::String(value.returns_discount_cents.to_string()),
+                );
+            }
+            MetricInputPayload::ValueFlowed(value) => {
+                input.insert(
+                    "total_value_flowed_cents",
+                    Value::String(value.total_value_flowed_cents.to_string()),
                 );
             }
         }

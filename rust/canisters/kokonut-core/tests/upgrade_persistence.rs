@@ -21690,3 +21690,324 @@ fn metric_batch_fifteen_matches_confirmed_metadata_and_public_gates() {
         4
     );
 }
+
+#[test]
+fn metric_batch_sixteen_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-sixteen-owner",
+        "Kokonut Adelphi",
+        "metric-batch-sixteen",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-sixteen-reviewer",
+        &format!("metric-batch-sixteen-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-sixteen-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "legacy_metrics".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "allocated_shared_cost",
+            "Allocated Shared Cost",
+            FormulaId::AllocatedSharedCost,
+            MetricInputPayload::AllocatedSharedCost(kokonut_core::AllocatedSharedCostInput {
+                total_allocated_shared_cost_cents: 250_000,
+            }),
+            250_000,
+        ),
+        (
+            "crop_revenue",
+            "Crop Revenue",
+            FormulaId::CropRevenue,
+            MetricInputPayload::CropRevenue(kokonut_core::CropRevenueInput {
+                total_crop_revenue_cents: 123_456,
+            }),
+            123_456,
+        ),
+        (
+            "direct_crop_cost",
+            "Direct Crop Cost",
+            FormulaId::DirectCropCost,
+            MetricInputPayload::DirectCropCost(kokonut_core::DirectCropCostInput {
+                total_direct_crop_cost_cents: 98_765,
+            }),
+            98_765,
+        ),
+        (
+            "value_flowed",
+            "Value Flowed",
+            FormulaId::ValueFlowed,
+            MetricInputPayload::ValueFlowed(kokonut_core::ValueFlowedInput {
+                total_value_flowed_cents: 500_000,
+            }),
+            500_000,
+        ),
+        (
+            "baseline_asset_value",
+            "Baseline Asset Value",
+            FormulaId::BaselineAssetValue,
+            MetricInputPayload::BaselineAssetValue(kokonut_core::BaselineAssetValueInput {
+                baseline_asset_value_cents: -250_000,
+            }),
+            -250_000,
+        ),
+        (
+            "baseline_cash_flow",
+            "Baseline Cash Flow",
+            FormulaId::BaselineCashFlow,
+            MetricInputPayload::BaselineCashFlow(kokonut_core::BaselineCashFlowInput {
+                baseline_cash_flow_cents: -125_000,
+            }),
+            -125_000,
+        ),
+        (
+            "baseline_cost",
+            "Baseline Cost",
+            FormulaId::BaselineCost,
+            MetricInputPayload::BaselineCost(kokonut_core::BaselineCostInput {
+                baseline_cost_cents: 400_000,
+            }),
+            400_000,
+        ),
+        (
+            "baseline_revenue",
+            "Baseline Revenue",
+            FormulaId::BaselineRevenue,
+            MetricInputPayload::BaselineRevenue(kokonut_core::BaselineRevenueInput {
+                baseline_revenue_cents: -50_000,
+            }),
+            -50_000,
+        ),
+        (
+            "net_crop_revenue",
+            "Net Crop Revenue",
+            FormulaId::NetCropRevenue,
+            MetricInputPayload::NetCropRevenue(kokonut_core::NetCropRevenueInput {
+                gross_revenue_cents: 100_000,
+                returns_discount_cents: 25_000,
+            }),
+            75_000,
+        ),
+        (
+            "crop_noi",
+            "Crop NOI",
+            FormulaId::CropNoi,
+            MetricInputPayload::CropNoi(kokonut_core::CropNoiInput {
+                net_crop_revenue_cents: 75_000,
+                direct_crop_cost_cents: 30_000,
+                allocated_shared_cost_cents: 15_000,
+            }),
+            30_000,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit: MetricUnit::Usd,
+            scale: 2,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-sixteen-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, MetricUnit::Usd);
+        assert_eq!(value.scale, 2);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let allocated_value = computed[0].clone();
+    let allocated_request = request(
+        "allocated_shared_cost",
+        MetricInputPayload::AllocatedSharedCost(kokonut_core::AllocatedSharedCostInput {
+            total_allocated_shared_cost_cents: 250_000,
+        }),
+        "allocated_shared_cost-1",
+    );
+    let replay_key = format!("batch-sixteen-replay-{}", organization.id);
+    let replay = compute_metric(
+        &pic,
+        canister,
+        owner,
+        allocated_request.clone(),
+        &replay_key,
+    )
+    .unwrap();
+    assert_eq!(replay.value, Some(250_000));
+    assert_eq!(
+        compute_metric(
+            &pic,
+            canister,
+            owner,
+            allocated_request.clone(),
+            &replay_key
+        )
+        .unwrap(),
+        replay
+    );
+    let mut changed = allocated_request;
+    changed.input.source_records[0].id = "legacy-metrics-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &replay_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &allocated_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &allocated_value.id,
+            "self",
+            &format!("batch-sixteen-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &allocated_value.id,
+        "independently checked against legacy cost allocation evidence",
+        &format!("batch-sixteen-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(250_000));
+    assert_eq!(public_value.unit, MetricUnit::Usd);
+    assert_eq!(public_value.scale, 2);
+
+    let invalid_cases = vec![
+        (
+            "allocated_shared_cost",
+            MetricInputPayload::AllocatedSharedCost(kokonut_core::AllocatedSharedCostInput {
+                total_allocated_shared_cost_cents: u64::MAX,
+            }),
+            "allocated-overflow",
+        ),
+        (
+            "crop_revenue",
+            MetricInputPayload::CropRevenue(kokonut_core::CropRevenueInput {
+                total_crop_revenue_cents: u64::MAX,
+            }),
+            "crop-revenue-overflow",
+        ),
+        (
+            "direct_crop_cost",
+            MetricInputPayload::DirectCropCost(kokonut_core::DirectCropCostInput {
+                total_direct_crop_cost_cents: u64::MAX,
+            }),
+            "direct-cost-overflow",
+        ),
+        (
+            "value_flowed",
+            MetricInputPayload::ValueFlowed(kokonut_core::ValueFlowedInput {
+                total_value_flowed_cents: u64::MAX,
+            }),
+            "value-flowed-overflow",
+        ),
+        (
+            "net_crop_revenue",
+            MetricInputPayload::NetCropRevenue(kokonut_core::NetCropRevenueInput {
+                gross_revenue_cents: u64::MAX,
+                returns_discount_cents: 0,
+            }),
+            "net-revenue-gross-overflow",
+        ),
+        (
+            "net_crop_revenue",
+            MetricInputPayload::NetCropRevenue(kokonut_core::NetCropRevenueInput {
+                gross_revenue_cents: 10_000,
+                returns_discount_cents: u64::MAX,
+            }),
+            "net-revenue-returns-overflow",
+        ),
+        (
+            "crop_noi",
+            MetricInputPayload::CropNoi(kokonut_core::CropNoiInput {
+                net_crop_revenue_cents: i64::MIN,
+                direct_crop_cost_cents: 1,
+                allocated_shared_cost_cents: 0,
+            }),
+            "crop-noi-underflow",
+        ),
+        (
+            "crop_noi",
+            MetricInputPayload::CropNoi(kokonut_core::CropNoiInput {
+                net_crop_revenue_cents: 0,
+                direct_crop_cost_cents: u64::MAX,
+                allocated_shared_cost_cents: 0,
+            }),
+            "crop-noi-cost-overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("legacy-{suffix}")),
+                &format!("batch-sixteen-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput("metric arithmetic overflow".to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        11
+    );
+}
