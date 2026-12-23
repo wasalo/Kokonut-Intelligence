@@ -157,6 +157,9 @@ export interface AlignedCapitalSharePctInput {
   'aligned_or_conditional_assessment_count' : bigint,
   'total_assessment_count' : bigint,
 }
+export interface AllocatedSharedCostInput {
+  'total_allocated_shared_cost_cents' : bigint,
+}
 export interface AntiCapturePolicyCountInput {
   'published_anti_capture_policy_count' : bigint,
 }
@@ -295,6 +298,12 @@ export type AuthorityLevel = { 'Observe' : null } |
   { 'Execute' : null } |
   { 'Decide' : null } |
   { 'Recommend' : null };
+export interface BaselineAssetValueInput {
+  'baseline_asset_value_cents' : bigint,
+}
+export interface BaselineCashFlowInput { 'baseline_cash_flow_cents' : bigint }
+export interface BaselineCostInput { 'baseline_cost_cents' : bigint }
+export interface BaselineRevenueInput { 'baseline_revenue_cents' : bigint }
 export interface Batch {
   'location_id' : string,
   'status' : BatchStatus,
@@ -653,6 +662,12 @@ export interface CostPerPlannedFarmUsdInput {
   'planned_farm_count' : bigint,
   'total_launch_cost_cents' : bigint,
 }
+export interface CropNoiInput {
+  'net_crop_revenue_cents' : bigint,
+  'allocated_shared_cost_cents' : bigint,
+  'direct_crop_cost_cents' : bigint,
+}
+export interface CropRevenueInput { 'total_crop_revenue_cents' : bigint }
 export interface CulturalCapitalActivityCountInput {
   'published_cultural_context_record_count' : bigint,
 }
@@ -691,6 +706,7 @@ export interface DemandSupplyGapTonnesInput {
   'projected_production_tonnes_scaled' : bigint,
   'total_demand_tonnes_scaled' : bigint,
 }
+export interface DirectCropCostInput { 'total_direct_crop_cost_cents' : bigint }
 export interface DiscountRatePctInput {
   'configured_discount_rate_pct_scaled' : bigint,
 }
@@ -895,6 +911,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'PesticideIntensityKgHa' : null } |
   { 'BuyerDiversificationScore' : null } |
   { 'EbfSoilHealthScore' : null } |
+  { 'ValueFlowed' : null } |
   { 'OperatorOrCommunityAllocationPct' : null } |
   { 'RewardCalibrationScore' : null } |
   { 'ExtractiveCapitalRiskCount' : null } |
@@ -915,6 +932,8 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'GovernanceRepresentationCoveragePct' : null } |
   { 'ParticipatorySignalExperimentCount' : null } |
   { 'PestOutbreakProbability' : null } |
+  { 'BaselineAssetValue' : null } |
+  { 'AllocatedSharedCost' : null } |
   { 'ProjectedRoiPct' : null } |
   { 'BuyerRetentionRate' : null } |
   { 'LandStewardshipCommitmentCount' : null } |
@@ -926,6 +945,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'WorkerSafetySignal' : null } |
   { 'PopulationStabilityIndex' : null } |
+  { 'NetCropRevenue' : null } |
   { 'PeaceAndSafetySignal' : null } |
   { 'BioQualityTestPassRatePct' : null } |
   { 'HectaresRestored' : null } |
@@ -959,6 +979,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'AntiCapturePolicyCount' : null } |
   { 'DiscountRatePct' : null } |
   { 'LeafLitterRateKgPerDay' : null } |
+  { 'CropNoi' : null } |
   { 'CostPerPlannedFarmUsd' : null } |
   { 'PredationRatePerDay' : null } |
   { 'DecompositionRatePctPerDay' : null } |
@@ -972,9 +993,11 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'CostPerHectareRestoredUsd' : null } |
   { 'FieldReportingBurdenReductionPct' : null } |
   { 'DemandSupplyGapTonnes' : null } |
+  { 'CropRevenue' : null } |
   { 'EbfWaterManagementScore' : null } |
   { 'GrantFundingRate' : null } |
   { 'GovernanceDecisionLatencyDays' : null } |
+  { 'BaselineRevenue' : null } |
   { 'TrainingImprovementPct' : null } |
   { 'RegenerativeCostSavingsPct' : null } |
   { 'PublicGoodsAllocationPct' : null } |
@@ -983,10 +1006,12 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'EbfBiodiversityScore' : null } |
   { 'GovernedLeadTimeDays' : null } |
   { 'LocalLanguageAccessCoveragePct' : null } |
+  { 'BaselineCost' : null } |
   { 'AdaptiveStewardshipActionCompletionPct' : null } |
   { 'SoilCarbonDelta' : null } |
   { 'CulturalPreservationActivityCount' : null } |
   { 'NeedsResolutionRate' : null } |
+  { 'DirectCropCost' : null } |
   { 'CommunityTrustSignal' : null } |
   { 'NetworkSpeciesDiversity' : null } |
   { 'MarketPenetrationPct' : null } |
@@ -996,6 +1021,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'ReplicationReadinessScore' : null } |
   { 'RenewableEnergySharePct' : null } |
   { 'BioBatchYieldPct' : null } |
+  { 'BaselineCashFlow' : null } |
   { 'RainfallIrrigationDeltaMm' : null } |
   { 'DemandCoveragePct' : null };
 export interface FoundationalWellbeingScoreInput {
@@ -1604,6 +1630,7 @@ export type MetricInputPayload = {
   { 'EbfCarbonSequestration' : EbfCarbonSequestrationScoreInput } |
   { 'BuyerDiversification' : BuyerDiversificationScoreInput } |
   { 'EnergyUseEfficiency' : EnergyUseEfficiencyKgKwhInput } |
+  { 'ValueFlowed' : ValueFlowedInput } |
   { 'WaterUseEfficiency' : WaterUseEfficiencyKgM3Input } |
   { 'RewardCalibrationScore' : RewardCalibrationScoreInput } |
   { 'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput } |
@@ -1623,6 +1650,8 @@ export type MetricInputPayload = {
   { 'BioLacInputShare' : BioLacInputShareInput } |
   { 'OrganicInputCompliance' : OrganicInputCompliancePctInput } |
   { 'PestOutbreakProbability' : PestOutbreakProbabilityInput } |
+  { 'BaselineAssetValue' : BaselineAssetValueInput } |
+  { 'AllocatedSharedCost' : AllocatedSharedCostInput } |
   { 'FirstTimeThroughYield' : FirstTimeThroughYieldInput } |
   { 'LandStewardshipCommitmentCount' : LandStewardshipCommitmentCountInput } |
   { 'EmergencyResponseTime' : EmergencyResponseTimeDaysInput } |
@@ -1634,6 +1663,7 @@ export type MetricInputPayload = {
   { 'WorkerSafetySignal' : WorkerSafetySignalInput } |
   { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
+  { 'NetCropRevenue' : NetCropRevenueInput } |
   { 'PeaceAndSafetySignal' : PeaceAndSafetySignalInput } |
   { 'HectaresRestored' : HectaresRestoredInput } |
   { 'GnhAlignmentScore' : GnhAlignmentScoreInput } |
@@ -1670,27 +1700,32 @@ export type MetricInputPayload = {
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'AntiCapturePolicyCount' : AntiCapturePolicyCountInput } |
   { 'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput } |
+  { 'CropNoi' : CropNoiInput } |
   { 'NeedsResolution' : NeedsResolutionRateInput } |
   { 'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput } |
   { 'GovernanceDecisionLatency' : GovernanceDecisionLatencyDaysInput } |
   { 'DemandCoverage' : DemandCoveragePctInput } |
   { 'TokenRewardsPerEpoch' : TokenRewardsPerEpochInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
+  { 'CropRevenue' : CropRevenueInput } |
   { 'CostPerHectareRestored' : CostPerHectareRestoredUsdInput } |
   { 'TreeDensity' : TreeDensityPerHectareInput } |
   { 'GrantFunding' : GrantFundingRateInput } |
+  { 'BaselineRevenue' : BaselineRevenueInput } |
   { 'MarketPenetration' : MarketPenetrationPctInput } |
   { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
   { 'EbfOverall' : EbfOverallScoreInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'PredationRate' : PredationRatePerDayInput } |
   { 'YieldDelta' : YieldDeltaKgInput } |
+  { 'BaselineCost' : BaselineCostInput } |
   { 'BuyerPipeline' : BuyerPipelineValueInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
   {
     'CulturalPreservationActivityCount' : CulturalPreservationActivityCountInput
   } |
   { 'TreeSurvivalRate' : TreeSurvivalRatePctInput } |
+  { 'DirectCropCost' : DirectCropCostInput } |
   { 'CommunityTrustSignal' : CommunityTrustSignalInput } |
   { 'LocalLanguageReporting' : LocalLanguageReportingCoverageInput } |
   { 'NetworkSpeciesDiversity' : NetworkSpeciesDiversityInput } |
@@ -1703,6 +1738,7 @@ export type MetricInputPayload = {
   { 'GovernedLeadTime' : GovernedLeadTimeInput } |
   { 'DownsideRunway' : DownsideRunwayMonthsInput } |
   { 'PesticideIntensity' : PesticideIntensityKgHaInput } |
+  { 'BaselineCashFlow' : BaselineCashFlowInput } |
   {
     'CommunityGovernanceParticipation' : CommunityGovernanceParticipationPctInput
   } |
@@ -1775,6 +1811,10 @@ export interface MutualAidSupportCountInput {
 export interface NeedsResolutionRateInput {
   'resolved_need_count' : bigint,
   'total_need_count' : bigint,
+}
+export interface NetCropRevenueInput {
+  'gross_revenue_cents' : bigint,
+  'returns_discount_cents' : bigint,
 }
 export interface NetworkSpeciesDiversityInput {
   'distinct_species_count' : bigint,
@@ -2783,6 +2823,7 @@ export type ValuationMethod = { 'IntegratedValuation' : null } |
   { 'BenefitTransfer' : null } |
   { 'Other' : null } |
   { 'ReplacementCost' : null };
+export interface ValueFlowedInput { 'total_value_flowed_cents' : bigint }
 export interface VetKeyConfig {
   'production_mode' : boolean,
   'max_cycles_per_window' : bigint,

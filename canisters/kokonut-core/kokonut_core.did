@@ -622,7 +622,9 @@ type FormulaId = variant {
   DiscountRatePct; WaterUseEfficiencyKgM3; EnergyUseEfficiencyKgKwh;
   FertilizerUseEfficiencyKgKg; PesticideIntensityKgHa; NutrientUseEfficiencyPct;
   BiologicalControlPct; ChemicalUseReductionPct; BuyerPipelineValue;
-  DemandSeasonalityIndex; BuyerDiversificationScore
+  DemandSeasonalityIndex; BuyerDiversificationScore; AllocatedSharedCost;
+  BaselineAssetValue; BaselineCashFlow; BaselineCost; BaselineRevenue; CropNoi;
+  CropRevenue; DirectCropCost; NetCropRevenue; ValueFlowed
 };
 
 type MetricDefinition = record {
@@ -1171,6 +1173,49 @@ type BuyerDiversificationScoreInput = record {
   sum_squared_revenue_shares_scaled : nat64;
 };
 
+type AllocatedSharedCostInput = record {
+  total_allocated_shared_cost_cents : nat64;
+};
+
+type BaselineAssetValueInput = record {
+  baseline_asset_value_cents : int64;
+};
+
+type BaselineCashFlowInput = record {
+  baseline_cash_flow_cents : int64;
+};
+
+type BaselineCostInput = record {
+  baseline_cost_cents : int64;
+};
+
+type BaselineRevenueInput = record {
+  baseline_revenue_cents : int64;
+};
+
+type CropNoiInput = record {
+  net_crop_revenue_cents : int64;
+  direct_crop_cost_cents : nat64;
+  allocated_shared_cost_cents : nat64;
+};
+
+type CropRevenueInput = record {
+  total_crop_revenue_cents : nat64;
+};
+
+type DirectCropCostInput = record {
+  total_direct_crop_cost_cents : nat64;
+};
+
+type NetCropRevenueInput = record {
+  gross_revenue_cents : nat64;
+  returns_discount_cents : nat64;
+};
+
+type ValueFlowedInput = record {
+  total_value_flowed_cents : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1286,6 +1331,16 @@ type MetricInputPayload = variant {
   BuyerPipeline : BuyerPipelineValueInput;
   DemandSeasonality : DemandSeasonalityIndexInput;
   BuyerDiversification : BuyerDiversificationScoreInput;
+  AllocatedSharedCost : AllocatedSharedCostInput;
+  BaselineAssetValue : BaselineAssetValueInput;
+  BaselineCashFlow : BaselineCashFlowInput;
+  BaselineCost : BaselineCostInput;
+  BaselineRevenue : BaselineRevenueInput;
+  CropNoi : CropNoiInput;
+  CropRevenue : CropRevenueInput;
+  DirectCropCost : DirectCropCostInput;
+  NetCropRevenue : NetCropRevenueInput;
+  ValueFlowed : ValueFlowedInput;
 };
 
 type MetricInput = record {

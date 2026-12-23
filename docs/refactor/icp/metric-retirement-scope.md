@@ -122,9 +122,10 @@ family selection and metadata were confirmed on 22 December 2026 for ten keys
 in [legacy 000 currency family proposal](metric-legacy-000-currency-family-proposal.md)
 (existing `USD` scale 2 pass-through of u64 aggregate cents, signed i64 baseline
 pass-through, and checked signed `net_crop_revenue`/`crop_noi` differences);
-implementation is pending a separate focused PR; `wallet_retention` remains
-deferred pending count-versus-rate semantics alongside the other four remaining
-legacy 000 non-currency keys; 17 remaining keys still need owner disposition.
+all ten selected formulas are implemented on 23 December 2026; `wallet_retention`
+remains deferred pending count-versus-rate semantics alongside the other four
+remaining legacy 000 non-currency keys; 17 remaining keys still need owner
+disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -147,7 +148,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **114** ICP-implemented formulas:
+- **124** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -262,11 +263,20 @@ or acceptance.
   - `buyer_pipeline_value` — v1, USD, scale 2
   - `demand_seasonality_index` — v1, ratio, scale 4
   - `buyer_diversification_score` — v1, score, scale 2
-- **27** seeded keys remain `not_ported` in the manifest (includes deferred
+  - `allocated_shared_cost` — v1, USD, scale 2
+  - `baseline_asset_value` — v1, USD, scale 2
+  - `baseline_cash_flow` — v1, USD, scale 2
+  - `baseline_cost` — v1, USD, scale 2
+  - `baseline_revenue` — v1, USD, scale 2
+  - `crop_noi` — v1, USD, scale 2
+  - `crop_revenue` — v1, USD, scale 2
+  - `direct_crop_cost` — v1, USD, scale 2
+  - `net_crop_revenue` — v1, USD, scale 2
+  - `value_flowed` — v1, USD, scale 2
+- **17** seeded keys remain `not_ported` in the manifest (includes deferred
   `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; ten batch-sixteen
-  legacy 000 currency keys are selected with metadata confirmed pending
-  implementation; 17 need metadata confirmation or disposition).
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

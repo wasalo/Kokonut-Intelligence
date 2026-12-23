@@ -5,8 +5,8 @@
 focused `kokonut-metric` formula-family PR. `governed_lead_time_days` and
 `rework_rate_pct` are now registered v1 formulas alongside the existing
 `first_time_through_yield_pct`; the remaining seeded keys still require OD-03
-metadata confirmation (27 after the batch-fifteen metric implementation on
-21 Dec 2026). No domain retirement or public metric claim is made.
+metadata confirmation (17 after the batch-sixteen metric implementation on
+23 Dec 2026). No domain retirement or public metric claim is made.
 
 Source references: `schemas/seeds/103_flow_metrics.sql`,
 `services/metrics/calculators/{first_time_through_yield,governed_lead_time,rework_rate}.py`,
