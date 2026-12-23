@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#404)
+## 1. Exact-commit evidence ledger (#249–#407)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -154,6 +154,8 @@ substituted for reviewed-head evidence.
 | #401 | Batch-fifteen demand-analysis leftover metric families (OD-03) | `906fd3fc25f3e71e459822bc5d74a7a144bc4a82` | `bea4f9690e7257f27155a9124456327a9989c898` | `51228275104` | `51228275042` | `51228275012` |
 | #403 | Batch-sixteen legacy 000 currency scope and owner decisions (OD-03) | `5ec90d66860a77ba4b827f1025f5ecb8adf0ee2a` | `5ccb2c1318f10299ef9c842151b84013be85bfe3` | `51242572499` | `51242572493` | `51242572568` |
 | #404 | Batch-sixteen legacy 000 currency metric families (OD-03) | `babd56b0ae518098d2b34b9fd34c1229db3e07db` | `85734fe551962e589577f12f2bf8ce518a60f80c` | `51251769572` | `51251769845` | `51251769569` |
+| #406 | Batch-seventeen legacy 000 non-currency scope and owner decisions (OD-03) | `cddca2452528be8f3b6d962cd640e2cb3c40b6b1` | `bd60978f85c6fae8534e67795c97c9ea18c9c06e` | `51264871851` | `51264871776` | `51264871867` |
+| #407 | Batch-seventeen legacy 000 non-currency metric families (OD-03) | `db92a3a34a1f91985aa9ef41ea6420a48eeee7a3` | `b4078301f0f47564f8527a501a8f24e51f6bf926` | `51275080779` | `51275080689` | `51275080638` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -338,6 +340,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #401 | OD-03 three owner-confirmed demand-analysis leftover formulas in `kokonut-metric` (new `MetricUnit::Score0To100`, reuse `Usd`/`Ratio`, canonical JSON/digests, Candid/meta/TS bindings, 313-case differential fixture, batch-fifteen PocketIC test); 114 implemented manifest keys (114 A / 10 B / 15 C1 / 2 C2), 27 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4277.6 KiB (842.4 KiB headroom under 5120 KiB), SHA-256 `0d0711e978b55552bb9a1b77963bffd28f92b1cf4d5e8c13f0d9dd8456ae2755`; no domain retired or legacy deleted |
 | #403 | OD-03 owner-selected ten legacy 000 currency keys (`crop_revenue`, `net_crop_revenue`, `direct_crop_cost`, `allocated_shared_cost`, `crop_noi`, `baseline_revenue`, `baseline_asset_value`, `baseline_cash_flow`, `baseline_cost`, `value_flowed`) with confirmed metadata (existing `USD` scale 2 pass-through of u64 aggregate cents, signed i64 baseline pass-through, checked signed `net_crop_revenue`/`crop_noi` differences); docs-only; `wallet_retention` deferred pending count-versus-rate semantics |
 | #404 | OD-03 ten owner-confirmed legacy 000 currency formulas in `kokonut-metric` (reuse `Usd` scale 2, canonical JSON/digests, Candid/meta/TS bindings, 337-case differential fixture, batch-sixteen PocketIC test); 124 implemented manifest keys (124 A / 10 B / 5 C1 / 2 C2), 17 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4317.9 KiB (802.1 KiB headroom under 5120 KiB), SHA-256 `91c10cab0b04ec6b5cabc9def96ada98cfb8e28187981b73915c3a29d7ad5d20`; no domain retired or legacy deleted |
+| #406 | OD-03 owner-selected four legacy 000 non-currency keys (`digital_lego_usage`, `biodiversity_delta`, `attestation_coverage`, `operating_margin_pct`) with confirmed metadata (existing `count` scale 0 pass-through/difference and `percent` scale 2 half-even bounded ratios); docs-only; `wallet_retention` deferred pending count-versus-rate semantics |
+| #407 | OD-03 four owner-confirmed legacy 000 non-currency formulas in `kokonut-metric` (reuse `Count`/`Percent`, canonical JSON/digests, Candid/meta/TS bindings, 356-case differential fixture, batch-seventeen PocketIC test); 128 implemented manifest keys (128 A / 10 B / 1 C1 / 2 C2), 13 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4339.7 KiB (780.3 KiB headroom under 5120 KiB), SHA-256 `16fc6559d25f41ac3efb175360c34bdc97d6e888c92d1fd92a9bcf7f54709324`; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
