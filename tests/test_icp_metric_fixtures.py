@@ -397,6 +397,20 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "ipm_compliance_max",
         "ipm_compliance_half_even_down",
         "ipm_compliance_half_even_up",
+        "community_veto_enabled_false",
+        "community_veto_enabled_true",
+        "pseudonymous_participation_enabled_false",
+        "pseudonymous_participation_enabled_true",
+        "landlord_dependency_risk_unknown",
+        "landlord_dependency_risk_low",
+        "landlord_dependency_risk_medium",
+        "landlord_dependency_risk_high",
+        "landlord_dependency_risk_critical",
+        "fossil_energy_displacement_basic",
+        "fossil_energy_displacement_zero_kwh",
+        "fossil_energy_displacement_zero_factor",
+        "fossil_energy_displacement_half_even_down",
+        "fossil_energy_displacement_half_even_up",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

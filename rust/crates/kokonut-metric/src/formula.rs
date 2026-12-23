@@ -1251,6 +1251,42 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 2,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "community_veto_enabled",
+        version: 1,
+        formula: FormulaId::CommunityVetoEnabled,
+        display_name: "Community Veto Enabled",
+        unit: MetricUnit::Boolean,
+        scale: 0,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "pseudonymous_participation_enabled",
+        version: 1,
+        formula: FormulaId::PseudonymousParticipationEnabled,
+        display_name: "Pseudonymous Participation Enabled",
+        unit: MetricUnit::Boolean,
+        scale: 0,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "landlord_dependency_risk_level",
+        version: 1,
+        formula: FormulaId::LandlordDependencyRiskLevel,
+        display_name: "Landlord Dependency Risk Level",
+        unit: MetricUnit::RiskLevel,
+        scale: 0,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "fossil_energy_displacement_estimate",
+        version: 1,
+        formula: FormulaId::FossilEnergyDisplacementEstimate,
+        display_name: "Fossil Energy Displacement Estimate",
+        unit: MetricUnit::TonnesCo2Equivalent,
+        scale: 6,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1743,6 +1779,21 @@ pub fn compute(
             input.intervention_ladder_score_scaled,
             input.record_keeping_score_scaled,
         )?),
+        MetricInputPayload::CommunityVeto(input) => {
+            Some(compute_boolean_flag(input.community_veto_enabled)?)
+        }
+        MetricInputPayload::PseudonymousParticipation(input) => Some(compute_boolean_flag(
+            input.pseudonymous_participation_enabled,
+        )?),
+        MetricInputPayload::LandlordDependencyRisk(input) => Some(
+            compute_landlord_dependency_risk_level(input.risk_level_code)?,
+        ),
+        MetricInputPayload::FossilEnergyDisplacement(input) => {
+            Some(compute_fossil_energy_displacement_estimate(
+                input.renewable_kwh_scaled,
+                input.fossil_emission_factor_kg_per_kwh_scaled,
+            )?)
+        }
     };
 
     let metric_value = MetricValue {
@@ -3245,6 +3296,35 @@ fn compute_ipm_compliance_score(
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_boolean_flag(value: u64) -> Result<i64, MetricError> {
+    if value > 1 {
+        return Err(MetricError::InvalidInput(
+            "boolean metric flag must be 0 or 1".to_owned(),
+        ));
+    }
+    i64::try_from(value).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_landlord_dependency_risk_level(risk_level_code: u64) -> Result<i64, MetricError> {
+    if risk_level_code > 4 {
+        return Err(MetricError::InvalidInput(
+            "landlord dependency risk code must be between 0 and 4".to_owned(),
+        ));
+    }
+    i64::try_from(risk_level_code).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_fossil_energy_displacement_estimate(
+    renewable_kwh_scaled: u64,
+    fossil_emission_factor_kg_per_kwh_scaled: u64,
+) -> Result<i64, MetricError> {
+    let product = u128::from(renewable_kwh_scaled)
+        .checked_mul(u128::from(fossil_emission_factor_kg_per_kwh_scaled))
+        .ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(product, 10_000_000)?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even_signed(numerator: i128, denominator: i128) -> Result<i128, MetricError> {
@@ -3312,7 +3392,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 135);
+        assert_eq!(FORMULA_SPECS.len(), 139);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -3448,6 +3528,10 @@ mod tests {
         assert!(formula_spec("species_diversity_delta", 1).is_some());
         assert!(formula_spec("land_productivity_usd_ha", 1).is_some());
         assert!(formula_spec("ipm_compliance_score", 1).is_some());
+        assert!(formula_spec("community_veto_enabled", 1).is_some());
+        assert!(formula_spec("pseudonymous_participation_enabled", 1).is_some());
+        assert!(formula_spec("landlord_dependency_risk_level", 1).is_some());
+        assert!(formula_spec("fossil_energy_displacement_estimate", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -9449,6 +9533,147 @@ fn regenerative_and_if_deferrals_batch_nineteen_metrics_match_confirmed_metadata
                     total_revenue_cents: 1,
                     total_area_hectares_scaled: 1,
                 },
+            )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn governance_risk_tco2e_batch_twenty_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        CommunityVetoEnabledInput, FossilEnergyDisplacementEstimateInput,
+        LandlordDependencyRiskLevelInput, PseudonymousParticipationEnabledInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    for (metric_key, formula, unit, scale) in [
+        (
+            "community_veto_enabled",
+            FormulaId::CommunityVetoEnabled,
+            MetricUnit::Boolean,
+            0,
+        ),
+        (
+            "pseudonymous_participation_enabled",
+            FormulaId::PseudonymousParticipationEnabled,
+            MetricUnit::Boolean,
+            0,
+        ),
+        (
+            "landlord_dependency_risk_level",
+            FormulaId::LandlordDependencyRiskLevel,
+            MetricUnit::RiskLevel,
+            0,
+        ),
+        (
+            "fossil_energy_displacement_estimate",
+            FormulaId::FossilEnergyDisplacementEstimate,
+            MetricUnit::TonnesCo2Equivalent,
+            6,
+        ),
+    ] {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, unit);
+        assert_eq!(spec.scale, scale);
+    }
+    assert_eq!(MetricUnit::Boolean.as_str(), "boolean");
+    assert_eq!(MetricUnit::RiskLevel.as_str(), "risk_level");
+    assert_eq!(MetricUnit::TonnesCo2Equivalent.as_str(), "tCO2e");
+
+    let veto = |community_veto_enabled: u64| {
+        compute(
+            "community_veto_enabled",
+            1,
+            make(MetricInputPayload::CommunityVeto(
+                CommunityVetoEnabledInput {
+                    community_veto_enabled,
+                },
+            )),
+            0,
+        )
+    };
+    assert_eq!(veto(0).unwrap().value.value, Some(0));
+    assert_eq!(veto(1).unwrap().value.value, Some(1));
+    assert_eq!(
+        veto(2),
+        Err(MetricError::InvalidInput(
+            "community veto enabled flag must be 0 or 1".to_owned()
+        ))
+    );
+
+    let pseudonymous = |pseudonymous_participation_enabled: u64| {
+        compute(
+            "pseudonymous_participation_enabled",
+            1,
+            make(MetricInputPayload::PseudonymousParticipation(
+                PseudonymousParticipationEnabledInput {
+                    pseudonymous_participation_enabled,
+                },
+            )),
+            0,
+        )
+    };
+    assert_eq!(pseudonymous(0).unwrap().value.value, Some(0));
+    assert_eq!(pseudonymous(1).unwrap().value.value, Some(1));
+    assert_eq!(
+        pseudonymous(2),
+        Err(MetricError::InvalidInput(
+            "pseudonymous participation enabled flag must be 0 or 1".to_owned()
+        ))
+    );
+
+    let risk = |risk_level_code: u64| {
+        compute(
+            "landlord_dependency_risk_level",
+            1,
+            make(MetricInputPayload::LandlordDependencyRisk(
+                LandlordDependencyRiskLevelInput { risk_level_code },
+            )),
+            0,
+        )
+    };
+    for code in 0..=4 {
+        assert_eq!(risk(code).unwrap().value.value, Some(code as i64));
+    }
+    assert_eq!(
+        risk(5),
+        Err(MetricError::InvalidInput(
+            "landlord dependency risk code must be between 0 and 4".to_owned()
+        ))
+    );
+
+    let fossil = |renewable_kwh_scaled: u64, fossil_emission_factor_kg_per_kwh_scaled: u64| {
+        compute(
+            "fossil_energy_displacement_estimate",
+            1,
+            make(MetricInputPayload::FossilEnergyDisplacement(
+                FossilEnergyDisplacementEstimateInput {
+                    renewable_kwh_scaled,
+                    fossil_emission_factor_kg_per_kwh_scaled,
+                },
+            )),
+            0,
+        )
+    };
+    assert_eq!(
+        fossil(1_000_000, 1_500_000).unwrap().value.value,
+        Some(150_000)
+    );
+    assert_eq!(fossil(0, 1_500_000).unwrap().value.value, Some(0));
+    assert_eq!(fossil(1, 5_000_000).unwrap().value.value, Some(0));
+    assert_eq!(fossil(3, 5_000_000).unwrap().value.value, Some(2));
+    assert_eq!(fossil(u64::MAX, u64::MAX), Err(MetricError::Overflow));
+    assert!(matches!(
+        compute(
+            "community_veto_enabled",
+            1,
+            make(MetricInputPayload::LandlordDependencyRisk(
+                LandlordDependencyRiskLevelInput { risk_level_code: 1 },
             )),
             0,
         ),

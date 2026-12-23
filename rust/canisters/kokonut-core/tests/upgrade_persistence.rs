@@ -22813,3 +22813,241 @@ fn metric_batch_nineteen_matches_confirmed_metadata_and_public_gates() {
         5
     );
 }
+
+#[test]
+fn metric_batch_twenty_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-twenty-owner",
+        "Kokonut Adelphi",
+        "metric-batch-twenty",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-twenty-reviewer",
+        &format!("metric-batch-twenty-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-twenty-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "governance_risk_tco2e".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "community_veto_enabled",
+            "Community Veto Enabled",
+            FormulaId::CommunityVetoEnabled,
+            MetricInputPayload::CommunityVeto(kokonut_core::CommunityVetoEnabledInput {
+                community_veto_enabled: 1,
+            }),
+            1,
+            MetricUnit::Boolean,
+            0,
+        ),
+        (
+            "pseudonymous_participation_enabled",
+            "Pseudonymous Participation Enabled",
+            FormulaId::PseudonymousParticipationEnabled,
+            MetricInputPayload::PseudonymousParticipation(
+                kokonut_core::PseudonymousParticipationEnabledInput {
+                    pseudonymous_participation_enabled: 1,
+                },
+            ),
+            1,
+            MetricUnit::Boolean,
+            0,
+        ),
+        (
+            "landlord_dependency_risk_level",
+            "Landlord Dependency Risk Level",
+            FormulaId::LandlordDependencyRiskLevel,
+            MetricInputPayload::LandlordDependencyRisk(
+                kokonut_core::LandlordDependencyRiskLevelInput { risk_level_code: 3 },
+            ),
+            3,
+            MetricUnit::RiskLevel,
+            0,
+        ),
+        (
+            "fossil_energy_displacement_estimate",
+            "Fossil Energy Displacement Estimate",
+            FormulaId::FossilEnergyDisplacementEstimate,
+            MetricInputPayload::FossilEnergyDisplacement(
+                kokonut_core::FossilEnergyDisplacementEstimateInput {
+                    renewable_kwh_scaled: 1_000_000,
+                    fossil_emission_factor_kg_per_kwh_scaled: 1_500_000,
+                },
+            ),
+            150_000,
+            MetricUnit::TonnesCo2Equivalent,
+            6,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-twenty-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let veto_value = computed[0].clone();
+    let veto_request = request(
+        "community_veto_enabled",
+        MetricInputPayload::CommunityVeto(kokonut_core::CommunityVetoEnabledInput {
+            community_veto_enabled: 1,
+        }),
+        "community_veto_enabled-1",
+    );
+    let replay_key = format!("batch-twenty-replay-{}", organization.id);
+    let replay = compute_metric(&pic, canister, owner, veto_request.clone(), &replay_key).unwrap();
+    assert_eq!(replay.value, Some(1));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, veto_request.clone(), &replay_key).unwrap(),
+        replay
+    );
+    let mut changed = veto_request;
+    changed.input.source_records[0].id = "governance-risk-tco2e-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &replay_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &veto_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &veto_value.id,
+            "self",
+            &format!("batch-twenty-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &veto_value.id,
+        "independently checked against governance evidence",
+        &format!("batch-twenty-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(1));
+    assert_eq!(public_value.unit, MetricUnit::Boolean);
+    assert_eq!(public_value.scale, 0);
+
+    let invalid_cases = vec![
+        (
+            "community_veto_enabled",
+            MetricInputPayload::CommunityVeto(kokonut_core::CommunityVetoEnabledInput {
+                community_veto_enabled: 2,
+            }),
+            "veto-flag",
+            "community veto enabled flag must be 0 or 1",
+        ),
+        (
+            "pseudonymous_participation_enabled",
+            MetricInputPayload::PseudonymousParticipation(
+                kokonut_core::PseudonymousParticipationEnabledInput {
+                    pseudonymous_participation_enabled: 2,
+                },
+            ),
+            "pseudonymous-flag",
+            "pseudonymous participation enabled flag must be 0 or 1",
+        ),
+        (
+            "landlord_dependency_risk_level",
+            MetricInputPayload::LandlordDependencyRisk(
+                kokonut_core::LandlordDependencyRiskLevelInput { risk_level_code: 5 },
+            ),
+            "risk-code",
+            "landlord dependency risk code must be between 0 and 4",
+        ),
+        (
+            "fossil_energy_displacement_estimate",
+            MetricInputPayload::FossilEnergyDisplacement(
+                kokonut_core::FossilEnergyDisplacementEstimateInput {
+                    renewable_kwh_scaled: u64::MAX,
+                    fossil_emission_factor_kg_per_kwh_scaled: u64::MAX,
+                },
+            ),
+            "fossil-overflow",
+            "metric arithmetic overflow",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("governance-{suffix}")),
+                &format!("batch-twenty-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        5
+    );
+}

@@ -12970,6 +12970,448 @@
       "input_digest": "9de24a26b2939768e1cf44aad294bc1d52e8d306c9d762a150d2a36b23f3b690",
       "expected_scaled": 2,
       "legacy_scaled": 2
+    },
+    {
+      "name": "community_veto_enabled_false",
+      "metric_key": "community_veto_enabled",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "CommunityVeto": {
+            "community_veto_enabled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "community_veto_enabled",
+        "formula_version": 1,
+        "metric_key": "community_veto_enabled",
+        "scale": 0,
+        "unit": "boolean",
+        "input": {
+          "community_veto_enabled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "2da2684ecdb5fdb75bc364d265e0a38445c3a90f132df1f49329a55e4e02b6d3",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "community_veto_enabled_true",
+      "metric_key": "community_veto_enabled",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "CommunityVeto": {
+            "community_veto_enabled": 1
+          }
+        },
+        "source_records": [
+          {
+            "kind": "anti_capture_governance_policy",
+            "id": "anti-capture-governance-policy-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "community_veto_enabled",
+        "formula_version": 1,
+        "metric_key": "community_veto_enabled",
+        "scale": 0,
+        "unit": "boolean",
+        "input": {
+          "community_veto_enabled": "1"
+        },
+        "source_records": [
+          {
+            "kind": "anti_capture_governance_policy",
+            "id": "anti-capture-governance-policy-1"
+          }
+        ]
+      },
+      "input_digest": "af35379a6de6f44518ac74ed997a71b99be9e47e3997f31fb54c4b0d03b89e19",
+      "expected_scaled": 1,
+      "legacy_scaled": 1
+    },
+    {
+      "name": "pseudonymous_participation_enabled_false",
+      "metric_key": "pseudonymous_participation_enabled",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "PseudonymousParticipation": {
+            "pseudonymous_participation_enabled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "pseudonymous_participation_enabled",
+        "formula_version": 1,
+        "metric_key": "pseudonymous_participation_enabled",
+        "scale": 0,
+        "unit": "boolean",
+        "input": {
+          "pseudonymous_participation_enabled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "a4e6e0c6e8dded019bbb4b3d28747de3ba1d73e55acc3e352d2bb622b513402d",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "pseudonymous_participation_enabled_true",
+      "metric_key": "pseudonymous_participation_enabled",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "PseudonymousParticipation": {
+            "pseudonymous_participation_enabled": 1
+          }
+        },
+        "source_records": [
+          {
+            "kind": "governance_inclusion_observation",
+            "id": "governance-inclusion-observation-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "pseudonymous_participation_enabled",
+        "formula_version": 1,
+        "metric_key": "pseudonymous_participation_enabled",
+        "scale": 0,
+        "unit": "boolean",
+        "input": {
+          "pseudonymous_participation_enabled": "1"
+        },
+        "source_records": [
+          {
+            "kind": "governance_inclusion_observation",
+            "id": "governance-inclusion-observation-1"
+          }
+        ]
+      },
+      "input_digest": "9c2653f199737b5057243fdffed84d0d7331aa0412f8e6f87c60c247defae6ac",
+      "expected_scaled": 1,
+      "legacy_scaled": 1
+    },
+    {
+      "name": "landlord_dependency_risk_unknown",
+      "metric_key": "landlord_dependency_risk_level",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "LandlordDependencyRisk": {
+            "risk_level_code": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "landlord_dependency_risk_level",
+        "formula_version": 1,
+        "metric_key": "landlord_dependency_risk_level",
+        "scale": 0,
+        "unit": "risk_level",
+        "input": {
+          "risk_level_code": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "a4cd8cb72ddab5da5e3dbdccfa7b7100a3f3ca0405879da9700697d60e888909",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "landlord_dependency_risk_low",
+      "metric_key": "landlord_dependency_risk_level",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "LandlordDependencyRisk": {
+            "risk_level_code": 1
+          }
+        },
+        "source_records": [
+          {
+            "kind": "land_stewardship_commitment",
+            "id": "land-stewardship-commitment-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "landlord_dependency_risk_level",
+        "formula_version": 1,
+        "metric_key": "landlord_dependency_risk_level",
+        "scale": 0,
+        "unit": "risk_level",
+        "input": {
+          "risk_level_code": "1"
+        },
+        "source_records": [
+          {
+            "kind": "land_stewardship_commitment",
+            "id": "land-stewardship-commitment-1"
+          }
+        ]
+      },
+      "input_digest": "4ad67ebb467bc6b5fe2dda3bf05e7d3c695c273b08cfed54c7e93d0eaee82fae",
+      "expected_scaled": 1,
+      "legacy_scaled": 1
+    },
+    {
+      "name": "landlord_dependency_risk_medium",
+      "metric_key": "landlord_dependency_risk_level",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "LandlordDependencyRisk": {
+            "risk_level_code": 2
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "landlord_dependency_risk_level",
+        "formula_version": 1,
+        "metric_key": "landlord_dependency_risk_level",
+        "scale": 0,
+        "unit": "risk_level",
+        "input": {
+          "risk_level_code": "2"
+        },
+        "source_records": []
+      },
+      "input_digest": "5230b2d5fca5f115f935a37cd9b7228e92899d641dd8c4da23a39d04ac0f0502",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "landlord_dependency_risk_high",
+      "metric_key": "landlord_dependency_risk_level",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "LandlordDependencyRisk": {
+            "risk_level_code": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "landlord_dependency_risk_level",
+        "formula_version": 1,
+        "metric_key": "landlord_dependency_risk_level",
+        "scale": 0,
+        "unit": "risk_level",
+        "input": {
+          "risk_level_code": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "8c7e7f9f48cb3a52eeae78dd40153f90cfd14314da9291e5672037e01c64584a",
+      "expected_scaled": 3,
+      "legacy_scaled": 3
+    },
+    {
+      "name": "landlord_dependency_risk_critical",
+      "metric_key": "landlord_dependency_risk_level",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "LandlordDependencyRisk": {
+            "risk_level_code": 4
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "landlord_dependency_risk_level",
+        "formula_version": 1,
+        "metric_key": "landlord_dependency_risk_level",
+        "scale": 0,
+        "unit": "risk_level",
+        "input": {
+          "risk_level_code": "4"
+        },
+        "source_records": []
+      },
+      "input_digest": "138b09d355f84a0c555e71d60b349508fecad09e53258cc32c8670812c4a7871",
+      "expected_scaled": 4,
+      "legacy_scaled": 4
+    },
+    {
+      "name": "fossil_energy_displacement_basic",
+      "metric_key": "fossil_energy_displacement_estimate",
+      "formula_version": 1,
+      "scale": 6,
+      "input": {
+        "payload": {
+          "FossilEnergyDisplacement": {
+            "renewable_kwh_scaled": 1000000,
+            "fossil_emission_factor_kg_per_kwh_scaled": 1500000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "renewable_energy_plan",
+            "id": "renewable-energy-plan-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "fossil_energy_displacement_estimate",
+        "formula_version": 1,
+        "metric_key": "fossil_energy_displacement_estimate",
+        "scale": 6,
+        "unit": "tCO2e",
+        "input": {
+          "renewable_kwh_scaled": "1000000",
+          "fossil_emission_factor_kg_per_kwh_scaled": "1500000"
+        },
+        "source_records": [
+          {
+            "kind": "renewable_energy_plan",
+            "id": "renewable-energy-plan-1"
+          }
+        ]
+      },
+      "input_digest": "9762892255eb71053cdd557e4a704a44685f45c9b9579e6d3a185e892f4ee823",
+      "expected_scaled": 150000,
+      "legacy_scaled": 150000
+    },
+    {
+      "name": "fossil_energy_displacement_zero_kwh",
+      "metric_key": "fossil_energy_displacement_estimate",
+      "formula_version": 1,
+      "scale": 6,
+      "input": {
+        "payload": {
+          "FossilEnergyDisplacement": {
+            "renewable_kwh_scaled": 0,
+            "fossil_emission_factor_kg_per_kwh_scaled": 1500000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "fossil_energy_displacement_estimate",
+        "formula_version": 1,
+        "metric_key": "fossil_energy_displacement_estimate",
+        "scale": 6,
+        "unit": "tCO2e",
+        "input": {
+          "renewable_kwh_scaled": "0",
+          "fossil_emission_factor_kg_per_kwh_scaled": "1500000"
+        },
+        "source_records": []
+      },
+      "input_digest": "da252b5bcb5e322020dae5cbb8d5ea7acd56401c207f9536b994926cd5a80cc3",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "fossil_energy_displacement_zero_factor",
+      "metric_key": "fossil_energy_displacement_estimate",
+      "formula_version": 1,
+      "scale": 6,
+      "input": {
+        "payload": {
+          "FossilEnergyDisplacement": {
+            "renewable_kwh_scaled": 1000000,
+            "fossil_emission_factor_kg_per_kwh_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "fossil_energy_displacement_estimate",
+        "formula_version": 1,
+        "metric_key": "fossil_energy_displacement_estimate",
+        "scale": 6,
+        "unit": "tCO2e",
+        "input": {
+          "renewable_kwh_scaled": "1000000",
+          "fossil_emission_factor_kg_per_kwh_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "31351ef01d86de02a3cf4bcf10568a002ae3b0e582519bf4d4f0f8bf0b5ce101",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "fossil_energy_displacement_half_even_down",
+      "metric_key": "fossil_energy_displacement_estimate",
+      "formula_version": 1,
+      "scale": 6,
+      "input": {
+        "payload": {
+          "FossilEnergyDisplacement": {
+            "renewable_kwh_scaled": 1,
+            "fossil_emission_factor_kg_per_kwh_scaled": 5000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "fossil_energy_displacement_estimate",
+        "formula_version": 1,
+        "metric_key": "fossil_energy_displacement_estimate",
+        "scale": 6,
+        "unit": "tCO2e",
+        "input": {
+          "renewable_kwh_scaled": "1",
+          "fossil_emission_factor_kg_per_kwh_scaled": "5000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "ac4faa623671d0fbde245a2d249d12e46712ca4ed61cb58f912076e9ca3eb0e3",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "fossil_energy_displacement_half_even_up",
+      "metric_key": "fossil_energy_displacement_estimate",
+      "formula_version": 1,
+      "scale": 6,
+      "input": {
+        "payload": {
+          "FossilEnergyDisplacement": {
+            "renewable_kwh_scaled": 3,
+            "fossil_emission_factor_kg_per_kwh_scaled": 5000000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "fossil_energy_displacement_estimate",
+        "formula_version": 1,
+        "metric_key": "fossil_energy_displacement_estimate",
+        "scale": 6,
+        "unit": "tCO2e",
+        "input": {
+          "renewable_kwh_scaled": "3",
+          "fossil_emission_factor_kg_per_kwh_scaled": "5000000"
+        },
+        "source_records": []
+      },
+      "input_digest": "0b654d107aa8030ca2fe421f16b182c85bacbbad691737daeccd6f9ed36aece4",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
     }
   ]
 }
