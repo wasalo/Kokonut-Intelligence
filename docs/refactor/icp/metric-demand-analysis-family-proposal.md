@@ -1,12 +1,11 @@
 # Demand analysis metric family scope proposal (OD-03)
 
-**Status:** owner-selected with two implementation tranches (19 Dec 2026 and
-21 Dec 2026); **the four arithmetic formulas are implemented in
-`kokonut-metric` and the three previously deferred demand keys are selected
-with metadata confirmed pending implementation, and the Metrics domain remains
-evidence-collection / owner decision pending.** This document records source
-facts, owner questions, confirmed decisions and implementation evidence for
-this focused OD-03 family.
+**Status:** owner-selected and implemented in two tranches (19 Dec 2026 and
+21 Dec 2026); **all seven demand formulas are implemented in
+`kokonut-metric`, and the Metrics domain remains evidence-collection / owner
+decision pending.** This document records source facts, owner questions,
+confirmed decisions and implementation evidence for this focused OD-03
+family.
 
 Source references: `schemas/seeds/069_demand_analysis.sql`,
 `schemas/postgres/069_demand_analysis.sql`,
@@ -237,6 +236,42 @@ Seed-record facts across the seven definitions:
   selection, share normalization/aggregation, evidence and report semantics
   remain source-assembly responsibilities. No legacy deletion and the Metrics
   domain is not retired.
+
+## Formula implementation (21 Dec 2026, deferred demand keys)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Score0To100`
+  (`score`) plus three v1 `FormulaId`/`FORMULA_SPECS` entries:
+  `BuyerPipelineValue` (reuse `Usd` scale 2 pass-through),
+  `DemandSeasonalityIndex` (reuse `Ratio` scale 4 half-even max/min) and
+  `BuyerDiversificationScore` (`score` scale 2 difference from sum of
+  squared shares).
+- `MetricInputPayload` adds the three fixed-point aggregate inputs with
+  zero/min/range/overflow rejection, canonical JSON input keys and SHA-256
+  input digests; no new public service method (226 core methods unchanged).
+  Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 313 cases (nine batch-fifteen
+  cases covering all three formulas); `cargo test --locked -p kokonut-metric`
+  passes 35 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_fifteen_matches_confirmed_metadata_and_public_gates` covers
+  all three batch-fifteen formulas, replay/conflict, independent review,
+  public gate, invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4277.6 KiB**
+  (4,380,307 bytes; **842.4 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `0d0711e978b55552bb9a1b77963bffd28f92b1cf4d5e8c13f0d9dd8456ae2755`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (35 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-fifteen metric and worker-safety tests passed,
+  163 upgrade tests passed (3 ignored)).
 
 ## Non-claims
 

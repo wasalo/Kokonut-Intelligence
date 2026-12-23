@@ -5099,6 +5099,158 @@ def build_fixtures() -> dict[str, Any]:
                 "if_efficiency",
                 [],
             ),
+            metric_case(
+                "demand_seasonality_basic",
+                "demand_seasonality_index",
+                "DemandSeasonality",
+                {
+                 "max_monthly_average_scaled": 1200000,
+                 "min_monthly_average_scaled": 800000
+                },
+                {
+                 "max_monthly_average_scaled": 1200000,
+                 "min_monthly_average_scaled": 800000
+                },
+                4,
+                "ratio",
+                15000,
+                "demand_analysis",
+                ["demand-leftovers-1"],
+            ),
+            metric_case(
+                "demand_seasonality_equal",
+                "demand_seasonality_index",
+                "DemandSeasonality",
+                {
+                 "max_monthly_average_scaled": 1000000,
+                 "min_monthly_average_scaled": 1000000
+                },
+                {
+                 "max_monthly_average_scaled": 1000000,
+                 "min_monthly_average_scaled": 1000000
+                },
+                4,
+                "ratio",
+                10000,
+                "demand_analysis",
+                [],
+            ),
+            metric_case(
+                "demand_seasonality_half_even_down",
+                "demand_seasonality_index",
+                "DemandSeasonality",
+                {
+                 "max_monthly_average_scaled": 49,
+                 "min_monthly_average_scaled": 32
+                },
+                {
+                 "max_monthly_average_scaled": 49,
+                 "min_monthly_average_scaled": 32
+                },
+                4,
+                "ratio",
+                15312,
+                "demand_analysis",
+                [],
+            ),
+            metric_case(
+                "demand_seasonality_half_even_up",
+                "demand_seasonality_index",
+                "DemandSeasonality",
+                {
+                 "max_monthly_average_scaled": 51,
+                 "min_monthly_average_scaled": 32
+                },
+                {
+                 "max_monthly_average_scaled": 51,
+                 "min_monthly_average_scaled": 32
+                },
+                4,
+                "ratio",
+                15938,
+                "demand_analysis",
+                [],
+            ),
+            metric_case(
+                "buyer_pipeline_value_basic",
+                "buyer_pipeline_value",
+                "BuyerPipeline",
+                {
+                 "total_pipeline_value_cents": 12345
+                },
+                {
+                 "total_pipeline_value_cents": 12345
+                },
+                2,
+                "USD",
+                12345,
+                "demand_analysis",
+                ["demand-leftovers-1"],
+            ),
+            metric_case(
+                "buyer_pipeline_value_zero",
+                "buyer_pipeline_value",
+                "BuyerPipeline",
+                {
+                 "total_pipeline_value_cents": 0
+                },
+                {
+                 "total_pipeline_value_cents": 0
+                },
+                2,
+                "USD",
+                0,
+                "demand_analysis",
+                [],
+            ),
+            metric_case(
+                "buyer_diversification_basic",
+                "buyer_diversification_score",
+                "BuyerDiversification",
+                {
+                 "sum_squared_revenue_shares_scaled": 2500
+                },
+                {
+                 "sum_squared_revenue_shares_scaled": 2500
+                },
+                2,
+                "score",
+                7500,
+                "demand_analysis",
+                ["demand-leftovers-1"],
+            ),
+            metric_case(
+                "buyer_diversification_zero",
+                "buyer_diversification_score",
+                "BuyerDiversification",
+                {
+                 "sum_squared_revenue_shares_scaled": 0
+                },
+                {
+                 "sum_squared_revenue_shares_scaled": 0
+                },
+                2,
+                "score",
+                10000,
+                "demand_analysis",
+                [],
+            ),
+            metric_case(
+                "buyer_diversification_monopoly",
+                "buyer_diversification_score",
+                "BuyerDiversification",
+                {
+                 "sum_squared_revenue_shares_scaled": 10000
+                },
+                {
+                 "sum_squared_revenue_shares_scaled": 10000
+                },
+                2,
+                "score",
+                0,
+                "demand_analysis",
+                [],
+            ),
         ],
     }
 

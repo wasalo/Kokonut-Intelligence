@@ -117,8 +117,8 @@ Next batch-fifteen demand-analysis leftover keys selection and metadata were
 confirmed on 21 December 2026 for three keys in
 [demand analysis family proposal](metric-demand-analysis-family-proposal.md)
 (existing `ratio` scale 4 half-even, existing `USD` scale 2 pass-through, new
-`score` scale 2 difference); implementation is pending a separate focused PR.
-No documentation-only candidate family proposal remains unselected; legacy 000
+`score` scale 2 difference); all three formulas are implemented. No
+documentation-only candidate family proposal remains unselected; legacy 000
 definitions, deferred booleans/risk/tCO2e and remaining organic/financial keys
 still need owner disposition.
 Source-governance and helper disposition questions are recorded in
@@ -143,7 +143,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **111** ICP-implemented formulas:
+- **114** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -255,12 +255,13 @@ or acceptance.
   - `nutrient_use_efficiency_pct` — v1, percent, scale 2
   - `biological_control_pct` — v1, percent, scale 2
   - `chemical_use_reduction_pct` — v1, percent, scale 2
-- **30** seeded keys remain `not_ported` in the manifest (three batch-fifteen
-  demand-analysis keys are selected with metadata confirmed pending
-  implementation; includes deferred `fossil_energy_displacement_estimate`,
-  `species_diversity_delta`, `soil_carbon_delta_t_ha` and deferred
-  boolean/risk keys; 27 keys remain needing metadata confirmation or
-  disposition).
+  - `buyer_pipeline_value` — v1, USD, scale 2
+  - `demand_seasonality_index` — v1, ratio, scale 4
+  - `buyer_diversification_score` — v1, score, scale 2
+- **27** seeded keys remain `not_ported` in the manifest (includes deferred
+  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

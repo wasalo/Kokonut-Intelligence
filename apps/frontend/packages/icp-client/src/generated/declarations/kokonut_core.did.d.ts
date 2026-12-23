@@ -518,6 +518,12 @@ export interface BudgetInput {
   'period_end_ns' : bigint,
   'reason' : string,
 }
+export interface BuyerDiversificationScoreInput {
+  'sum_squared_revenue_shares_scaled' : bigint,
+}
+export interface BuyerPipelineValueInput {
+  'total_pipeline_value_cents' : bigint,
+}
 export interface BuyerRetentionRateInput {
   'buyers_active_both_periods' : bigint,
   'buyers_active_prior_period' : bigint,
@@ -676,6 +682,10 @@ export type DelegationStatus = { 'Active' : null } |
 export interface DemandCoveragePctInput {
   'confirmed_demand_tonnes_scaled' : bigint,
   'projected_production_tonnes_scaled' : bigint,
+}
+export interface DemandSeasonalityIndexInput {
+  'max_monthly_average_scaled' : bigint,
+  'min_monthly_average_scaled' : bigint,
 }
 export interface DemandSupplyGapTonnesInput {
   'projected_production_tonnes_scaled' : bigint,
@@ -883,6 +893,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'EbfCarbonSequestrationScore' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
   { 'PesticideIntensityKgHa' : null } |
+  { 'BuyerDiversificationScore' : null } |
   { 'EbfSoilHealthScore' : null } |
   { 'OperatorOrCommunityAllocationPct' : null } |
   { 'RewardCalibrationScore' : null } |
@@ -931,6 +942,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'OperatorCapabilityScore' : null } |
   { 'LocalLanguageReportingCoverage' : null } |
   { 'ForecastMae' : null } |
+  { 'DemandSeasonalityIndex' : null } |
   { 'GrantDependencyPct' : null } |
   { 'CulturalCapitalActivityCount' : null } |
   { 'SustainabilityRunwayMonths' : null } |
@@ -951,6 +963,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'PredationRatePerDay' : null } |
   { 'DecompositionRatePctPerDay' : null } |
   { 'OpenSourceArtifactReuseCount' : null } |
+  { 'BuyerPipelineValue' : null } |
   { 'ResourceIntensityIndex' : null } |
   { 'RevenuePerAcreUsd' : null } |
   { 'CostPerBeneficiaryUsd' : null } |
@@ -1589,6 +1602,7 @@ export type MetricInputPayload = {
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
   { 'RedistributionMechanismCount' : RedistributionMechanismCountInput } |
   { 'EbfCarbonSequestration' : EbfCarbonSequestrationScoreInput } |
+  { 'BuyerDiversification' : BuyerDiversificationScoreInput } |
   { 'EnergyUseEfficiency' : EnergyUseEfficiencyKgKwhInput } |
   { 'WaterUseEfficiency' : WaterUseEfficiencyKgM3Input } |
   { 'RewardCalibrationScore' : RewardCalibrationScoreInput } |
@@ -1652,6 +1666,7 @@ export type MetricInputPayload = {
   { 'EbfEquityCommunity' : EbfEquityCommunityScoreInput } |
   { 'BuyerRetention' : BuyerRetentionRateInput } |
   { 'LaborEfficiency' : LaborEfficiencyKgPerHourInput } |
+  { 'DemandSeasonality' : DemandSeasonalityIndexInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'AntiCapturePolicyCount' : AntiCapturePolicyCountInput } |
   { 'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput } |
@@ -1670,6 +1685,7 @@ export type MetricInputPayload = {
   { 'ReworkRate' : ReworkRateInput } |
   { 'PredationRate' : PredationRatePerDayInput } |
   { 'YieldDelta' : YieldDeltaKgInput } |
+  { 'BuyerPipeline' : BuyerPipelineValueInput } |
   { 'SoilCarbonDelta' : SoilCarbonDeltaInput } |
   {
     'CulturalPreservationActivityCount' : CulturalPreservationActivityCountInput
@@ -1705,6 +1721,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'TokenAmount' : null } |
   { 'KilogramsPerDay' : null } |
   { 'Index' : null } |
+  { 'Score0To100' : null } |
   { 'KilogramsPerKilogram' : null } |
   { 'Score0To1' : null } |
   { 'Ratio' : null } |
