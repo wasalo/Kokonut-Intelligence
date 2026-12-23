@@ -2,8 +2,10 @@
 
 **Status:** owner-selected 17 December 2026 and implemented as a packaging
 change; **owner budget update 21 December 2026 raises the core canister Wasm
-budget from 4096 KiB to 5120 KiB.** No domain is retired, no legacy asset is
-deleted, and no production deployment or acceptance is claimed.
+budget from 4096 KiB to 5120 KiB; the pinned pass adds a Binaryen inlining
+size bound on 22 December 2026 so generated functions stay below the ICP
+1,000,000 instruction complexity limit.** No domain is retired, no legacy asset
+is deleted, and no production deployment or acceptance is claimed.
 
 ## Owner selection
 
@@ -25,6 +27,18 @@ Binaryen 132 `wasm-opt -Oz` packaging recipe, `ic-wasm shrink`, metadata
 compaction, Candid contract and all runtime behavior remain unchanged. The
 other canisters remain below the same budget. No domain retirement, legacy
 deletion, production deployment or acceptance is claimed.
+
+## Function complexity inlining bound (22 December 2026)
+
+After the batch-fifteen metric payloads reached 114 variants, Binaryen 132
+`-Oz` full inlining combined the serde `MetricInputPayload` deserializer
+chain into one core function of **1,004,100** complexity, exceeding the ICP
+per-function limit of **1,000,000**. Both the recipe and the PocketIC script
+now pass `--inline-max-combined-binary-size=50000` before `-Oz`. On the same
+artifact, the largest generated function drops to 115,467 bytes (53,402
+wasm-opt operations) and PocketIC installs and runs the core canister
+successfully; total core artifact size changes by only a few KiB. The pinned
+Binaryen 132 version, feature flags, shrink and metadata stages are unchanged.
 
 ## Implementation
 
