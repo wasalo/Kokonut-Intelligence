@@ -141,8 +141,8 @@ and IF-efficiency deferred family selection and metadata were confirmed on
 23 December 2026 for four keys in
 [regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md)
 (existing `tonnes_per_ha`/`USD/hectare`/`score` units plus new `delta` scale 4);
-implementation is pending a separate focused PR; 6 remaining keys still need
-owner disposition.
+all four selected formulas are implemented on 23 December 2026; 6 remaining
+keys still need owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -165,7 +165,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **131** ICP-implemented formulas:
+- **135** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -297,13 +297,15 @@ or acceptance.
   - `npv_usd` — v1, USD, scale 2
   - `irr_pct` — v1, percent, scale 4
   - `modified_irr_pct` — v1, percent, scale 4
-- **10** seeded keys remain `not_ported` in the manifest (includes deferred
-  `organic_readiness_score`, `wallet_retention`,
-  `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; four batch-nineteen
-  keys are selected with metadata confirmed pending implementation; 6 remaining
-  keys (including `organic_readiness_score` and `wallet_retention`) need
-  metadata confirmation or disposition).
+  - `soil_carbon_delta_t_ha` — v1, tonnes_per_ha, scale 4
+  - `species_diversity_delta` — v1, delta, scale 4
+  - `land_productivity_usd_ha` — v1, USD/hectare, scale 2
+  - `ipm_compliance_score` — v1, score, scale 2
+- **6** seeded keys remain `not_ported` in the manifest (includes deferred
+  `organic_readiness_score`, `wallet_retention`, `community_veto_enabled`,
+  `pseudonymous_participation_enabled`, `landlord_dependency_risk_level` and
+  `fossil_energy_displacement_estimate`; all need metadata confirmation or
+  disposition).
 
 ### Source-field gaps carried from the manifest
 

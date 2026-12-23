@@ -1,12 +1,12 @@
 # Regenerative and IF-efficiency deferred metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (23 Dec 2026);
-**four deferred formulas (`soil_carbon_delta_t_ha`, `species_diversity_delta`,
-`land_productivity_usd_ha`, `ipm_compliance_score`) are selected with metadata
-confirmed, no formula is implemented yet, the remaining 6 keys still need
-metadata confirmation or disposition, and the Metrics domain remains
-evidence-collection / owner decision pending.** This document records source
-facts, confirmed owner decisions and non-claims for the selected keys.
+**Status:** owner-selected and implemented (23 Dec 2026); **four deferred
+formulas (`soil_carbon_delta_t_ha`, `species_diversity_delta`,
+`land_productivity_usd_ha`, `ipm_compliance_score`) are implemented in
+`kokonut-metric`, the remaining 6 keys still need metadata confirmation or
+disposition, and the Metrics domain remains evidence-collection / owner
+decision pending.** This document records source facts, confirmed owner
+decisions and implementation evidence for the selected keys.
 
 Source references:
 `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql`,
@@ -115,6 +115,42 @@ Seed and schema facts:
   `pseudonymous_participation_enabled`, `landlord_dependency_risk_level` and
   `fossil_energy_displacement_estimate`) still need owner metadata or
   disposition.
+
+## Formula implementation (23 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Delta` (code `delta`,
+  scale 4) plus four v1 `FormulaId`/`FORMULA_SPECS` entries:
+  `SoilCarbonDeltaTHa` (reuse `TonnesPerHectare` scale 4 signed difference),
+  `SpeciesDiversityDelta` (`delta` scale 4 signed count difference × 10000),
+  `LandProductivityUsdHa` (reuse `UsdPerHectare` scale 2 half-even ratio) and
+  `IpmComplianceScore` (reuse `Score0To100` scale 2 equal-weight average).
+- `MetricInputPayload` adds four fixed-point aggregate inputs with
+  area/component-bound/overflow rejection, canonical JSON keys and SHA-256
+  input digests; no new public service method (226 core methods unchanged).
+  Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 388 cases (15 batch-nineteen
+  cases covering all four formulas); `cargo test --locked -p kokonut-metric`
+  passes 39 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_nineteen_matches_confirmed_metadata_and_public_gates` covers
+  all four batch-nineteen formulas, replay/conflict, independent review,
+  public gate, invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4425.0 KiB**
+  (4,531,203 bytes; **695.0 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `3ac2bb64df5b51bf7f1a8f23590b1c7bdee8f56e1bd121d5d02fa222aa464e51`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (39 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-nineteen metric test passed, 167 upgrade tests
+  passed (3 ignored)).
 
 ## Non-claims
 

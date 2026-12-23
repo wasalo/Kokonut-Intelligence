@@ -1215,6 +1215,42 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 4,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "soil_carbon_delta_t_ha",
+        version: 1,
+        formula: FormulaId::SoilCarbonDeltaTHa,
+        display_name: "Soil Carbon Delta t/ha",
+        unit: MetricUnit::TonnesPerHectare,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "species_diversity_delta",
+        version: 1,
+        formula: FormulaId::SpeciesDiversityDelta,
+        display_name: "Species Diversity Delta",
+        unit: MetricUnit::Delta,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "land_productivity_usd_ha",
+        version: 1,
+        formula: FormulaId::LandProductivityUsdHa,
+        display_name: "Land Productivity (USD/ha)",
+        unit: MetricUnit::UsdPerHectare,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "ipm_compliance_score",
+        version: 1,
+        formula: FormulaId::IpmComplianceScore,
+        display_name: "IPM Compliance Score",
+        unit: MetricUnit::Score0To100,
+        scale: 2,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1688,6 +1724,24 @@ pub fn compute(
             &input.cash_flow_series_cents,
             input.finance_rate_pct_scaled,
             input.reinvestment_rate_pct_scaled,
+        )?),
+        MetricInputPayload::SoilCarbonDeltaTHa(input) => Some(compute_soil_carbon_delta_t_ha(
+            input.latest_soil_carbon_t_ha_scaled,
+            input.baseline_soil_carbon_t_ha_scaled,
+        )?),
+        MetricInputPayload::SpeciesDiversityDelta(input) => Some(compute_species_diversity_delta(
+            input.latest_species_count,
+            input.baseline_species_count,
+        )?),
+        MetricInputPayload::LandProductivity(input) => Some(compute_land_productivity_usd_ha(
+            input.total_revenue_cents,
+            input.total_area_hectares_scaled,
+        )?),
+        MetricInputPayload::IpmCompliance(input) => Some(compute_ipm_compliance_score(
+            input.scouting_frequency_score_scaled,
+            input.threshold_adherence_score_scaled,
+            input.intervention_ladder_score_scaled,
+            input.record_keeping_score_scaled,
         )?),
     };
 
@@ -3124,6 +3178,73 @@ fn compute_modified_irr_pct(
     }
 }
 
+fn compute_soil_carbon_delta_t_ha(
+    latest_soil_carbon_t_ha_scaled: i64,
+    baseline_soil_carbon_t_ha_scaled: i64,
+) -> Result<i64, MetricError> {
+    latest_soil_carbon_t_ha_scaled
+        .checked_sub(baseline_soil_carbon_t_ha_scaled)
+        .ok_or(MetricError::Overflow)
+}
+
+fn compute_species_diversity_delta(
+    latest_species_count: u64,
+    baseline_species_count: u64,
+) -> Result<i64, MetricError> {
+    let difference = i128::from(latest_species_count)
+        .checked_sub(i128::from(baseline_species_count))
+        .ok_or(MetricError::Overflow)?;
+    let scaled = difference
+        .checked_mul(10_000)
+        .ok_or(MetricError::Overflow)?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_land_productivity_usd_ha(
+    total_revenue_cents: u64,
+    total_area_hectares_scaled: u64,
+) -> Result<i64, MetricError> {
+    if total_area_hectares_scaled == 0 {
+        return Err(MetricError::InvalidInput(
+            "land productivity area must be positive".to_owned(),
+        ));
+    }
+    let scaled = div_round_half_even(
+        u128::from(total_revenue_cents)
+            .checked_mul(PLANNED_HECTARES_SCALE_FACTOR)
+            .ok_or(MetricError::Overflow)?,
+        u128::from(total_area_hectares_scaled),
+    )?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_ipm_compliance_score(
+    scouting_frequency_score_scaled: u64,
+    threshold_adherence_score_scaled: u64,
+    intervention_ladder_score_scaled: u64,
+    record_keeping_score_scaled: u64,
+) -> Result<i64, MetricError> {
+    for score in [
+        scouting_frequency_score_scaled,
+        threshold_adherence_score_scaled,
+        intervention_ladder_score_scaled,
+        record_keeping_score_scaled,
+    ] {
+        if score > 10_000 {
+            return Err(MetricError::InvalidInput(
+                "ipm compliance component scores must be between 0 and 100".to_owned(),
+            ));
+        }
+    }
+    let total = u128::from(scouting_frequency_score_scaled)
+        .checked_add(u128::from(threshold_adherence_score_scaled))
+        .and_then(|value| value.checked_add(u128::from(intervention_ladder_score_scaled)))
+        .and_then(|value| value.checked_add(u128::from(record_keeping_score_scaled)))
+        .ok_or(MetricError::Overflow)?;
+    let scaled = div_round_half_even(total, 4)?;
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even_signed(numerator: i128, denominator: i128) -> Result<i128, MetricError> {
@@ -3191,7 +3312,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 131);
+        assert_eq!(FORMULA_SPECS.len(), 135);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -3323,6 +3444,10 @@ mod tests {
         assert!(formula_spec("npv_usd", 1).is_some());
         assert!(formula_spec("irr_pct", 1).is_some());
         assert!(formula_spec("modified_irr_pct", 1).is_some());
+        assert!(formula_spec("soil_carbon_delta_t_ha", 1).is_some());
+        assert!(formula_spec("species_diversity_delta", 1).is_some());
+        assert!(formula_spec("land_productivity_usd_ha", 1).is_some());
+        assert!(formula_spec("ipm_compliance_score", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -9172,6 +9297,159 @@ fn financial_enhancements_batch_eighteen_metrics_match_confirmed_metadata() {
             make(MetricInputPayload::Irr(IrrPctInput {
                 cash_flow_series_cents: vec![-1, 2],
             })),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn regenerative_and_if_deferrals_batch_nineteen_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        IpmComplianceScoreInput, LandProductivityUsdHaInput, SoilCarbonDeltaTHaInput,
+        SpeciesDiversityDeltaInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    for (metric_key, formula, unit, scale) in [
+        (
+            "soil_carbon_delta_t_ha",
+            FormulaId::SoilCarbonDeltaTHa,
+            MetricUnit::TonnesPerHectare,
+            4,
+        ),
+        (
+            "species_diversity_delta",
+            FormulaId::SpeciesDiversityDelta,
+            MetricUnit::Delta,
+            4,
+        ),
+        (
+            "land_productivity_usd_ha",
+            FormulaId::LandProductivityUsdHa,
+            MetricUnit::UsdPerHectare,
+            2,
+        ),
+        (
+            "ipm_compliance_score",
+            FormulaId::IpmComplianceScore,
+            MetricUnit::Score0To100,
+            2,
+        ),
+    ] {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, unit);
+        assert_eq!(spec.scale, scale);
+    }
+    assert_eq!(MetricUnit::Delta.as_str(), "delta");
+
+    let soil = |latest_soil_carbon_t_ha_scaled: i64, baseline_soil_carbon_t_ha_scaled: i64| {
+        compute(
+            "soil_carbon_delta_t_ha",
+            1,
+            make(MetricInputPayload::SoilCarbonDeltaTHa(
+                SoilCarbonDeltaTHaInput {
+                    latest_soil_carbon_t_ha_scaled,
+                    baseline_soil_carbon_t_ha_scaled,
+                },
+            )),
+            0,
+        )
+    };
+    assert_eq!(soil(125_000, 100_000).unwrap().value.value, Some(25_000));
+    assert_eq!(soil(100_000, 100_000).unwrap().value.value, Some(0));
+    assert_eq!(soil(80_000, 100_000).unwrap().value.value, Some(-20_000));
+    assert_eq!(soil(i64::MIN, 1), Err(MetricError::Overflow));
+
+    let species = |latest_species_count: u64, baseline_species_count: u64| {
+        compute(
+            "species_diversity_delta",
+            1,
+            make(MetricInputPayload::SpeciesDiversityDelta(
+                SpeciesDiversityDeltaInput {
+                    latest_species_count,
+                    baseline_species_count,
+                },
+            )),
+            0,
+        )
+    };
+    assert_eq!(species(12, 8).unwrap().value.value, Some(40_000));
+    assert_eq!(species(8, 8).unwrap().value.value, Some(0));
+    assert_eq!(species(6, 10).unwrap().value.value, Some(-40_000));
+    assert_eq!(species(u64::MAX, 0), Err(MetricError::Overflow));
+
+    let land = |total_revenue_cents: u64, total_area_hectares_scaled: u64| {
+        compute(
+            "land_productivity_usd_ha",
+            1,
+            make(MetricInputPayload::LandProductivity(
+                LandProductivityUsdHaInput {
+                    total_revenue_cents,
+                    total_area_hectares_scaled,
+                },
+            )),
+            0,
+        )
+    };
+    assert_eq!(land(250_000, 20_000).unwrap().value.value, Some(125_000));
+    assert_eq!(land(0, 20_000).unwrap().value.value, Some(0));
+    assert_eq!(land(1, 20_000).unwrap().value.value, Some(0));
+    assert_eq!(land(3, 20_000).unwrap().value.value, Some(2));
+    assert_eq!(
+        land(250_000, 0),
+        Err(MetricError::InvalidInput(
+            "land productivity area must be positive".to_owned()
+        ))
+    );
+    assert_eq!(land(u64::MAX, 1), Err(MetricError::Overflow));
+
+    let ipm = |scouting_frequency_score_scaled: u64,
+               threshold_adherence_score_scaled: u64,
+               intervention_ladder_score_scaled: u64,
+               record_keeping_score_scaled: u64| {
+        compute(
+            "ipm_compliance_score",
+            1,
+            make(MetricInputPayload::IpmCompliance(IpmComplianceScoreInput {
+                scouting_frequency_score_scaled,
+                threshold_adherence_score_scaled,
+                intervention_ladder_score_scaled,
+                record_keeping_score_scaled,
+            })),
+            0,
+        )
+    };
+    assert_eq!(
+        ipm(8_000, 6_000, 10_000, 4_000).unwrap().value.value,
+        Some(7_000)
+    );
+    assert_eq!(ipm(0, 0, 0, 0).unwrap().value.value, Some(0));
+    assert_eq!(
+        ipm(10_000, 10_000, 10_000, 10_000).unwrap().value.value,
+        Some(10_000)
+    );
+    assert_eq!(ipm(1, 1, 0, 0).unwrap().value.value, Some(0));
+    assert_eq!(ipm(3, 3, 0, 0).unwrap().value.value, Some(2));
+    assert_eq!(
+        ipm(10_001, 0, 0, 0),
+        Err(MetricError::InvalidInput(
+            "ipm compliance component scores must be between 0 and 100".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "ipm_compliance_score",
+            1,
+            make(MetricInputPayload::LandProductivity(
+                LandProductivityUsdHaInput {
+                    total_revenue_cents: 1,
+                    total_area_hectares_scaled: 1,
+                },
+            )),
             0,
         ),
         Err(MetricError::FormulaMismatch { .. })

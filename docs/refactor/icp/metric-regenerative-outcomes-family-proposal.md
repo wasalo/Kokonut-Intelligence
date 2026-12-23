@@ -2,10 +2,9 @@
 
 **Status:** owner-selected and implemented (21 Dec 2026); **five regenerative
 outcomes formulas are implemented in `kokonut-metric`,
-`species_diversity_delta` and `soil_carbon_delta_t_ha` are selected in
-[regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md)
-pending implementation, and the Metrics domain remains evidence-collection /
-owner decision pending.** This document records source facts, owner questions, confirmed
+`species_diversity_delta` and `soil_carbon_delta_t_ha` are implemented in
+[regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md),
+and the Metrics domain remains evidence-collection / owner decision pending.** This document records source facts, owner questions, confirmed
 decisions, implementation evidence and non-claims for the regenerative
 outcomes and stewardship family.
 
@@ -312,9 +311,8 @@ Seed-record facts across the seven definitions:
   `adaptive_stewardship_action_completion_pct`,
   `replication_readiness_score`, `hectares_restored`) for implementation in a
   separate focused PR; `species_diversity_delta` and
-  `soil_carbon_delta_t_ha` are selected in
-  [regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md)
-  pending implementation.
+  `soil_carbon_delta_t_ha` are implemented in
+  [regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md).
 - **Percentage keys:** `tree_survival_rate_pct`,
   `community_governance_participation_pct` and
   `adaptive_stewardship_action_completion_pct` use existing `percent` unit,

@@ -584,7 +584,7 @@ type MetricUnit = variant {
   KilogramsPerHour; Kilograms; SpeciesPerHectare; Millimetres; KilogramsPerDay;
   PercentPerDay; EventsPerDay; TokenAmount; Score0To1; TreesPerHectare;
   KilogramsPerCubicMetre; KilogramsPerKilowattHour; KilogramsPerKilogram; KilogramsPerHectare;
-  Score0To100
+  Score0To100; Delta
 };
 type FormulaId = variant {
   LossRatePct; FirstTimeThroughYieldPct; SoilCarbonDelta; GovernedLeadTimeDays; ReworkRatePct;
@@ -626,7 +626,8 @@ type FormulaId = variant {
   BaselineAssetValue; BaselineCashFlow; BaselineCost; BaselineRevenue; CropNoi;
   CropRevenue; DirectCropCost; NetCropRevenue; ValueFlowed; DigitalLegoUsage;
   BiodiversityDelta; AttestationCoverage; OperatingMarginPct; NpvUsd; IrrPct;
-  ModifiedIrrPct
+  ModifiedIrrPct; SoilCarbonDeltaTHa; SpeciesDiversityDelta;
+  LandProductivityUsdHa; IpmComplianceScore
 };
 
 type MetricDefinition = record {
@@ -1252,6 +1253,28 @@ type ModifiedIrrPctInput = record {
   reinvestment_rate_pct_scaled : nat64;
 };
 
+type SoilCarbonDeltaTHaInput = record {
+  latest_soil_carbon_t_ha_scaled : int64;
+  baseline_soil_carbon_t_ha_scaled : int64;
+};
+
+type SpeciesDiversityDeltaInput = record {
+  latest_species_count : nat64;
+  baseline_species_count : nat64;
+};
+
+type LandProductivityUsdHaInput = record {
+  total_revenue_cents : nat64;
+  total_area_hectares_scaled : nat64;
+};
+
+type IpmComplianceScoreInput = record {
+  scouting_frequency_score_scaled : nat64;
+  threshold_adherence_score_scaled : nat64;
+  intervention_ladder_score_scaled : nat64;
+  record_keeping_score_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1384,6 +1407,10 @@ type MetricInputPayload = variant {
   Npv : NpvUsdInput;
   Irr : IrrPctInput;
   ModifiedIrr : ModifiedIrrPctInput;
+  SoilCarbonDeltaTHa : SoilCarbonDeltaTHaInput;
+  SpeciesDiversityDelta : SpeciesDiversityDeltaInput;
+  LandProductivity : LandProductivityUsdHaInput;
+  IpmCompliance : IpmComplianceScoreInput;
 };
 
 type MetricInput = record {

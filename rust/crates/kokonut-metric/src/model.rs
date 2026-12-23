@@ -106,6 +106,8 @@ pub enum MetricUnit {
     KilogramsPerHectare,
     /// Score on a 0-100 scale; repository legacy unit `score`.
     Score0To100,
+    /// Change/delta value; repository legacy unit `delta`.
+    Delta,
 }
 
 impl MetricUnit {
@@ -143,6 +145,7 @@ impl MetricUnit {
             Self::KilogramsPerKilogram => "kg/kg",
             Self::KilogramsPerHectare => "kg/ha",
             Self::Score0To100 => "score",
+            Self::Delta => "delta",
         }
     }
 }
@@ -434,6 +437,14 @@ pub enum FormulaId {
     IrrPct,
     /// Repository `modified_irr_pct`, v1.
     ModifiedIrrPct,
+    /// Repository `soil_carbon_delta_t_ha`, v1.
+    SoilCarbonDeltaTHa,
+    /// Repository `species_diversity_delta`, v1.
+    SpeciesDiversityDelta,
+    /// Repository `land_productivity_usd_ha`, v1.
+    LandProductivityUsdHa,
+    /// Repository `ipm_compliance_score`, v1.
+    IpmComplianceScore,
 }
 
 impl FormulaId {
@@ -572,6 +583,10 @@ impl FormulaId {
             Self::NpvUsd => "npv_usd",
             Self::IrrPct => "irr_pct",
             Self::ModifiedIrrPct => "modified_irr_pct",
+            Self::SoilCarbonDeltaTHa => "soil_carbon_delta_t_ha",
+            Self::SpeciesDiversityDelta => "species_diversity_delta",
+            Self::LandProductivityUsdHa => "land_productivity_usd_ha",
+            Self::IpmComplianceScore => "ipm_compliance_score",
         }
     }
 }
@@ -1424,6 +1439,32 @@ pub struct ModifiedIrrPctInput {
     pub reinvestment_rate_pct_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SoilCarbonDeltaTHaInput {
+    pub latest_soil_carbon_t_ha_scaled: i64,
+    pub baseline_soil_carbon_t_ha_scaled: i64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SpeciesDiversityDeltaInput {
+    pub latest_species_count: u64,
+    pub baseline_species_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LandProductivityUsdHaInput {
+    pub total_revenue_cents: u64,
+    pub total_area_hectares_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct IpmComplianceScoreInput {
+    pub scouting_frequency_score_scaled: u64,
+    pub threshold_adherence_score_scaled: u64,
+    pub intervention_ladder_score_scaled: u64,
+    pub record_keeping_score_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1557,6 +1598,10 @@ pub enum MetricInputPayload {
     Npv(NpvUsdInput),
     Irr(IrrPctInput),
     ModifiedIrr(ModifiedIrrPctInput),
+    SoilCarbonDeltaTHa(SoilCarbonDeltaTHaInput),
+    SpeciesDiversityDelta(SpeciesDiversityDeltaInput),
+    LandProductivity(LandProductivityUsdHaInput),
+    IpmCompliance(IpmComplianceScoreInput),
 }
 
 impl MetricInputPayload {
@@ -1703,6 +1748,10 @@ impl MetricInputPayload {
             Self::Npv(_) => FormulaId::NpvUsd,
             Self::Irr(_) => FormulaId::IrrPct,
             Self::ModifiedIrr(_) => FormulaId::ModifiedIrrPct,
+            Self::SoilCarbonDeltaTHa(_) => FormulaId::SoilCarbonDeltaTHa,
+            Self::SpeciesDiversityDelta(_) => FormulaId::SpeciesDiversityDelta,
+            Self::LandProductivity(_) => FormulaId::LandProductivityUsdHa,
+            Self::IpmCompliance(_) => FormulaId::IpmComplianceScore,
         }
     }
 }
@@ -2590,6 +2639,26 @@ impl MetricInput {
                     return Err(MetricError::InvalidInput(
                         "modified internal rate of return reinvestment rate percentage must be greater than 0 and at most 50"
                             .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::SoilCarbonDeltaTHa(_)
+            | MetricInputPayload::SpeciesDiversityDelta(_) => {}
+            MetricInputPayload::LandProductivity(input) => {
+                if input.total_area_hectares_scaled == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "land productivity area must be positive".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::IpmCompliance(input) => {
+                if input.scouting_frequency_score_scaled > 10_000
+                    || input.threshold_adherence_score_scaled > 10_000
+                    || input.intervention_ladder_score_scaled > 10_000
+                    || input.record_keeping_score_scaled > 10_000
+                {
+                    return Err(MetricError::InvalidInput(
+                        "ipm compliance component scores must be between 0 and 100".to_owned(),
                     ));
                 }
             }
@@ -3741,6 +3810,54 @@ impl MetricInput {
                 input.insert(
                     "reinvestment_rate_pct_scaled",
                     Value::String(value.reinvestment_rate_pct_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::SoilCarbonDeltaTHa(value) => {
+                input.insert(
+                    "latest_soil_carbon_t_ha_scaled",
+                    Value::String(value.latest_soil_carbon_t_ha_scaled.to_string()),
+                );
+                input.insert(
+                    "baseline_soil_carbon_t_ha_scaled",
+                    Value::String(value.baseline_soil_carbon_t_ha_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::SpeciesDiversityDelta(value) => {
+                input.insert(
+                    "latest_species_count",
+                    Value::String(value.latest_species_count.to_string()),
+                );
+                input.insert(
+                    "baseline_species_count",
+                    Value::String(value.baseline_species_count.to_string()),
+                );
+            }
+            MetricInputPayload::LandProductivity(value) => {
+                input.insert(
+                    "total_revenue_cents",
+                    Value::String(value.total_revenue_cents.to_string()),
+                );
+                input.insert(
+                    "total_area_hectares_scaled",
+                    Value::String(value.total_area_hectares_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::IpmCompliance(value) => {
+                input.insert(
+                    "scouting_frequency_score_scaled",
+                    Value::String(value.scouting_frequency_score_scaled.to_string()),
+                );
+                input.insert(
+                    "threshold_adherence_score_scaled",
+                    Value::String(value.threshold_adherence_score_scaled.to_string()),
+                );
+                input.insert(
+                    "intervention_ladder_score_scaled",
+                    Value::String(value.intervention_ladder_score_scaled.to_string()),
+                );
+                input.insert(
+                    "record_keeping_score_scaled",
+                    Value::String(value.record_keeping_score_scaled.to_string()),
                 );
             }
         }
