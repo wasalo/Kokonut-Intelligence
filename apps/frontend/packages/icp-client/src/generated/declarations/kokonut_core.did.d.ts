@@ -226,6 +226,10 @@ export interface AttestationChainConfigInput {
   'evm_rpc_canister' : Principal,
   'resolver_address' : string,
 }
+export interface AttestationCoverageInput {
+  'published_claim_count' : bigint,
+  'eligible_claim_count' : bigint,
+}
 export type AttestationIntentStatus = { 'Failed' : null } |
   { 'Confirmed' : null } |
   { 'Ambiguous' : null } |
@@ -505,6 +509,10 @@ export interface BiocontrolEffectivenessPctInput {
   'total_pest_reduction_pct_hundredths' : bigint,
   'release_count' : bigint,
 }
+export interface BiodiversityDeltaInput {
+  'after_species_count' : bigint,
+  'baseline_species_count' : bigint,
+}
 export interface BiologicalControlPctInput {
   'total_intervention_count' : bigint,
   'biological_intervention_count' : bigint,
@@ -705,6 +713,9 @@ export interface DemandSeasonalityIndexInput {
 export interface DemandSupplyGapTonnesInput {
   'projected_production_tonnes_scaled' : bigint,
   'total_demand_tonnes_scaled' : bigint,
+}
+export interface DigitalLegoUsageInput {
+  'distinct_verified_protocol_count' : bigint,
 }
 export interface DirectCropCostInput { 'total_direct_crop_cost_cents' : bigint }
 export interface DiscountRatePctInput {
@@ -926,6 +937,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'SpeciesRichnessPerHectare' : null } |
   { 'CapitalProviderUtilityScore' : null } |
   { 'CommunityGovernanceParticipationPct' : null } |
+  { 'DigitalLegoUsage' : null } |
   { 'LossRatePct' : null } |
   { 'PracticePaybackMonths' : null } |
   { 'FarmLaunchCostUsd' : null } |
@@ -944,10 +956,12 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'ChemicalUseReductionPct' : null } |
   { 'BioDistributionRecipientCount' : null } |
   { 'WorkerSafetySignal' : null } |
+  { 'BiodiversityDelta' : null } |
   { 'PopulationStabilityIndex' : null } |
   { 'NetCropRevenue' : null } |
   { 'PeaceAndSafetySignal' : null } |
   { 'BioQualityTestPassRatePct' : null } |
+  { 'AttestationCoverage' : null } |
   { 'HectaresRestored' : null } |
   { 'CapitalLeverageRatio' : null } |
   { 'EbfOverallScore' : null } |
@@ -968,6 +982,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'SustainabilityRunwayMonths' : null } |
   { 'ScalingReadinessScore' : null } |
   { 'LaborEfficiencyKgPerHour' : null } |
+  { 'OperatingMarginPct' : null } |
   { 'VulnerableGroupAccessCoveragePct' : null } |
   { 'ReworkRatePct' : null } |
   { 'EnergyUseEfficiencyKgKwh' : null } |
@@ -1662,9 +1677,11 @@ export type MetricInputPayload = {
   { 'BioDistributionRecipientCount' : BioDistributionRecipientCountInput } |
   { 'WorkerSafetySignal' : WorkerSafetySignalInput } |
   { 'ForecastAccuracy' : ForecastAccuracyPctInput } |
+  { 'BiodiversityDelta' : BiodiversityDeltaInput } |
   { 'BioInputProvenanceRate' : BioInputProvenanceRateInput } |
   { 'NetCropRevenue' : NetCropRevenueInput } |
   { 'PeaceAndSafetySignal' : PeaceAndSafetySignalInput } |
+  { 'AttestationCoverage' : AttestationCoverageInput } |
   { 'HectaresRestored' : HectaresRestoredInput } |
   { 'GnhAlignmentScore' : GnhAlignmentScoreInput } |
   { 'ChemicalUseReduction' : ChemicalUseReductionPctInput } |
@@ -1672,6 +1689,7 @@ export type MetricInputPayload = {
   { 'BioBatchYield' : BioBatchYieldInput } |
   { 'CommonsRedistribution' : CommonsRedistributionPctInput } |
   { 'BiocontrolEffectiveness' : BiocontrolEffectivenessPctInput } |
+  { 'DigitalLego' : DigitalLegoUsageInput } |
   { 'SustainabilityRunway' : SustainabilityRunwayMonthsInput } |
   { 'FarmLaunchCost' : FarmLaunchCostUsdInput } |
   { 'OperatorCapabilityScore' : OperatorCapabilityScoreInput } |
@@ -1700,6 +1718,7 @@ export type MetricInputPayload = {
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'AntiCapturePolicyCount' : AntiCapturePolicyCountInput } |
   { 'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput } |
+  { 'OperatingMargin' : OperatingMarginPctInput } |
   { 'CropNoi' : CropNoiInput } |
   { 'NeedsResolution' : NeedsResolutionRateInput } |
   { 'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput } |
@@ -1890,6 +1909,10 @@ export type ObservationStatus = { 'Rework' : null } |
   { 'Submitted' : null } |
   { 'Verified' : null };
 export interface OpenSourceArtifactReuseCountInput { 'reuse_count' : bigint }
+export interface OperatingMarginPctInput {
+  'net_crop_revenue_cents' : bigint,
+  'crop_noi_cents' : bigint,
+}
 export interface OperatorCapabilityScoreInput {
   'normalized_score_tenths' : bigint,
 }

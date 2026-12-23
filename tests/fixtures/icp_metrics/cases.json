@@ -11204,6 +11204,610 @@
       "input_digest": "a01aa804cf750d06a702d9d4be609577133673ae8d4a507bcd214deec5bab819",
       "expected_scaled": 0,
       "legacy_scaled": 0
+    },
+    {
+      "name": "digital_lego_usage_basic",
+      "metric_key": "digital_lego_usage",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "DigitalLego": {
+            "distinct_verified_protocol_count": 5
+          }
+        },
+        "source_records": [
+          {
+            "kind": "digital_lego_usage",
+            "id": "digital-lego-usage-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "digital_lego_usage",
+        "formula_version": 1,
+        "metric_key": "digital_lego_usage",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "distinct_verified_protocol_count": "5"
+        },
+        "source_records": [
+          {
+            "kind": "digital_lego_usage",
+            "id": "digital-lego-usage-1"
+          }
+        ]
+      },
+      "input_digest": "4c9d264ed1f1a0a7c4934b6573d2e3ec640935bd7fa30244e8e903efb778ba5d",
+      "expected_scaled": 5,
+      "legacy_scaled": 5
+    },
+    {
+      "name": "digital_lego_usage_zero",
+      "metric_key": "digital_lego_usage",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "DigitalLego": {
+            "distinct_verified_protocol_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "digital_lego_usage",
+        "formula_version": 1,
+        "metric_key": "digital_lego_usage",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "distinct_verified_protocol_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "42570b202c64091c7b9477e0e2bc86d03b98ba0cef6740a3973b9340d05e97f5",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "digital_lego_usage_max",
+      "metric_key": "digital_lego_usage",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "DigitalLego": {
+            "distinct_verified_protocol_count": 9223372036854775807
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "digital_lego_usage",
+        "formula_version": 1,
+        "metric_key": "digital_lego_usage",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "distinct_verified_protocol_count": "9223372036854775807"
+        },
+        "source_records": []
+      },
+      "input_digest": "4a0d42aafb6606571ded63cd04a1271b49b98b211e62bd60d0a28868a7956a01",
+      "expected_scaled": 9223372036854775807,
+      "legacy_scaled": 9223372036854775807
+    },
+    {
+      "name": "biodiversity_delta_positive",
+      "metric_key": "biodiversity_delta",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "BiodiversityDelta": {
+            "after_species_count": 12,
+            "baseline_species_count": 8
+          }
+        },
+        "source_records": [
+          {
+            "kind": "species_observation",
+            "id": "species-observation-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "biodiversity_delta",
+        "formula_version": 1,
+        "metric_key": "biodiversity_delta",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "after_species_count": "12",
+          "baseline_species_count": "8"
+        },
+        "source_records": [
+          {
+            "kind": "species_observation",
+            "id": "species-observation-1"
+          }
+        ]
+      },
+      "input_digest": "7d401e744b615e47ad403c5c80859337075c9eb3b05bf80e244b6ce9374f1ea7",
+      "expected_scaled": 4,
+      "legacy_scaled": 4
+    },
+    {
+      "name": "biodiversity_delta_zero",
+      "metric_key": "biodiversity_delta",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "BiodiversityDelta": {
+            "after_species_count": 8,
+            "baseline_species_count": 8
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "biodiversity_delta",
+        "formula_version": 1,
+        "metric_key": "biodiversity_delta",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "after_species_count": "8",
+          "baseline_species_count": "8"
+        },
+        "source_records": []
+      },
+      "input_digest": "8253a33f44ae9bcf83070238a66de6bb85144a8de586d113c4944e36f6de853e",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "biodiversity_delta_negative",
+      "metric_key": "biodiversity_delta",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "BiodiversityDelta": {
+            "after_species_count": 6,
+            "baseline_species_count": 10
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "biodiversity_delta",
+        "formula_version": 1,
+        "metric_key": "biodiversity_delta",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "after_species_count": "6",
+          "baseline_species_count": "10"
+        },
+        "source_records": []
+      },
+      "input_digest": "f75ffd226cf848908f0d80b2ebced88f6937209622ad04558e8cc9c55eede330",
+      "expected_scaled": -4,
+      "legacy_scaled": -4
+    },
+    {
+      "name": "biodiversity_delta_max",
+      "metric_key": "biodiversity_delta",
+      "formula_version": 1,
+      "scale": 0,
+      "input": {
+        "payload": {
+          "BiodiversityDelta": {
+            "after_species_count": 9223372036854775807,
+            "baseline_species_count": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "biodiversity_delta",
+        "formula_version": 1,
+        "metric_key": "biodiversity_delta",
+        "scale": 0,
+        "unit": "count",
+        "input": {
+          "after_species_count": "9223372036854775807",
+          "baseline_species_count": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "7c4ff6f57a3b6207cadafb236bf6e96dcd3c1625f25e78aaf1634bf40e2fc8d5",
+      "expected_scaled": 9223372036854775807,
+      "legacy_scaled": 9223372036854775807
+    },
+    {
+      "name": "attestation_coverage_basic",
+      "metric_key": "attestation_coverage",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AttestationCoverage": {
+            "published_claim_count": 3,
+            "eligible_claim_count": 4
+          }
+        },
+        "source_records": [
+          {
+            "kind": "attestation_record",
+            "id": "attestation-record-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "attestation_coverage",
+        "formula_version": 1,
+        "metric_key": "attestation_coverage",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published_claim_count": "3",
+          "eligible_claim_count": "4"
+        },
+        "source_records": [
+          {
+            "kind": "attestation_record",
+            "id": "attestation-record-1"
+          }
+        ]
+      },
+      "input_digest": "684a08198f16ad6afaeb9b7af31c49213dd3d5f7ebee68426a5a1faf2a9e7495",
+      "expected_scaled": 7500,
+      "legacy_scaled": 7500
+    },
+    {
+      "name": "attestation_coverage_zero",
+      "metric_key": "attestation_coverage",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AttestationCoverage": {
+            "published_claim_count": 0,
+            "eligible_claim_count": 4
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "attestation_coverage",
+        "formula_version": 1,
+        "metric_key": "attestation_coverage",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published_claim_count": "0",
+          "eligible_claim_count": "4"
+        },
+        "source_records": []
+      },
+      "input_digest": "58bdaf4c04ae1f1cbb94efb48769895e20a737d748a5c08b0b8a7a7858674c7a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "attestation_coverage_full",
+      "metric_key": "attestation_coverage",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AttestationCoverage": {
+            "published_claim_count": 3,
+            "eligible_claim_count": 3
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "attestation_coverage",
+        "formula_version": 1,
+        "metric_key": "attestation_coverage",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published_claim_count": "3",
+          "eligible_claim_count": "3"
+        },
+        "source_records": []
+      },
+      "input_digest": "70f9a6af7ed3c0306fd2cacab754cfdca1463797e6dd5e9d68d3b908d49e4334",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "attestation_coverage_half_even_down",
+      "metric_key": "attestation_coverage",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AttestationCoverage": {
+            "published_claim_count": 1,
+            "eligible_claim_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "attestation_coverage",
+        "formula_version": 1,
+        "metric_key": "attestation_coverage",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published_claim_count": "1",
+          "eligible_claim_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "1adab96789234efec9955db4d26306b62a8cc4a1a099e9fe7c0d32bd41d405fd",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "attestation_coverage_half_even_up",
+      "metric_key": "attestation_coverage",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "AttestationCoverage": {
+            "published_claim_count": 3,
+            "eligible_claim_count": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "attestation_coverage",
+        "formula_version": 1,
+        "metric_key": "attestation_coverage",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "published_claim_count": "3",
+          "eligible_claim_count": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "27ecdcabed652706468df302d60d41f58f5c54a24903d70da44a0b2f9f8652ec",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
+    },
+    {
+      "name": "operating_margin_basic",
+      "metric_key": "operating_margin_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatingMargin": {
+            "crop_noi_cents": 25000,
+            "net_crop_revenue_cents": 100000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "noi_snapshot",
+            "id": "noi-snapshot-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "operating_margin_pct",
+        "formula_version": 1,
+        "metric_key": "operating_margin_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "crop_noi_cents": "25000",
+          "net_crop_revenue_cents": "100000"
+        },
+        "source_records": [
+          {
+            "kind": "noi_snapshot",
+            "id": "noi-snapshot-1"
+          }
+        ]
+      },
+      "input_digest": "03df2dfd8cea246e2e41e24a728876fc2900aa77a77e8d2d69289e19e0cf7a88",
+      "expected_scaled": 2500,
+      "legacy_scaled": 2500
+    },
+    {
+      "name": "operating_margin_zero",
+      "metric_key": "operating_margin_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatingMargin": {
+            "crop_noi_cents": 0,
+            "net_crop_revenue_cents": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operating_margin_pct",
+        "formula_version": 1,
+        "metric_key": "operating_margin_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "crop_noi_cents": "0",
+          "net_crop_revenue_cents": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "35e8dab3cba565586b4a9c62b3f0adf7f88ca7bd471b9014aa2e8018869251df",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "operating_margin_negative",
+      "metric_key": "operating_margin_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatingMargin": {
+            "crop_noi_cents": -30000,
+            "net_crop_revenue_cents": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operating_margin_pct",
+        "formula_version": 1,
+        "metric_key": "operating_margin_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "crop_noi_cents": "-30000",
+          "net_crop_revenue_cents": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "aa45a08bcd214d47511dd4e06284293c37600afb956dfd0d87326707f21e78fb",
+      "expected_scaled": -3000,
+      "legacy_scaled": -3000
+    },
+    {
+      "name": "operating_margin_lower_bound",
+      "metric_key": "operating_margin_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatingMargin": {
+            "crop_noi_cents": -100000,
+            "net_crop_revenue_cents": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operating_margin_pct",
+        "formula_version": 1,
+        "metric_key": "operating_margin_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "crop_noi_cents": "-100000",
+          "net_crop_revenue_cents": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "e4d5a1eb3380a73520c5f76d44bef7aa67ef0ed8abd0d438a4187a2e4db88242",
+      "expected_scaled": -10000,
+      "legacy_scaled": -10000
+    },
+    {
+      "name": "operating_margin_upper_bound",
+      "metric_key": "operating_margin_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatingMargin": {
+            "crop_noi_cents": 100000,
+            "net_crop_revenue_cents": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operating_margin_pct",
+        "formula_version": 1,
+        "metric_key": "operating_margin_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "crop_noi_cents": "100000",
+          "net_crop_revenue_cents": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "47de27584820c1478995a0ae6aed076ca59e439b1304b60d1852390076870caf",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "operating_margin_half_even_down",
+      "metric_key": "operating_margin_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatingMargin": {
+            "crop_noi_cents": 1,
+            "net_crop_revenue_cents": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operating_margin_pct",
+        "formula_version": 1,
+        "metric_key": "operating_margin_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "crop_noi_cents": "1",
+          "net_crop_revenue_cents": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "c6e99b9eff5ea66d409a80132321429d795c1c8ec55af2f9ec57f29dbf989896",
+      "expected_scaled": 312,
+      "legacy_scaled": 312
+    },
+    {
+      "name": "operating_margin_half_even_up",
+      "metric_key": "operating_margin_pct",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OperatingMargin": {
+            "crop_noi_cents": 3,
+            "net_crop_revenue_cents": 32
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "operating_margin_pct",
+        "formula_version": 1,
+        "metric_key": "operating_margin_pct",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "crop_noi_cents": "3",
+          "net_crop_revenue_cents": "32"
+        },
+        "source_records": []
+      },
+      "input_digest": "3681777213070947d80d5e87e535ca56517d8b43e3a13f6ebaa695efec36fb5b",
+      "expected_scaled": 938,
+      "legacy_scaled": 938
     }
   ]
 }

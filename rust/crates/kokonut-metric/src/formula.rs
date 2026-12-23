@@ -1145,6 +1145,42 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 2,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "digital_lego_usage",
+        version: 1,
+        formula: FormulaId::DigitalLegoUsage,
+        display_name: "Digital Lego Usage",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "biodiversity_delta",
+        version: 1,
+        formula: FormulaId::BiodiversityDelta,
+        display_name: "Biodiversity Delta",
+        unit: MetricUnit::Count,
+        scale: COUNT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "attestation_coverage",
+        version: 1,
+        formula: FormulaId::AttestationCoverage,
+        display_name: "Attestation Coverage",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "operating_margin_pct",
+        version: 1,
+        formula: FormulaId::OperatingMarginPct,
+        display_name: "Operating Margin %",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1594,6 +1630,21 @@ pub fn compute(
         MetricInputPayload::ValueFlowed(input) => {
             Some(compute_value_flowed(input.total_value_flowed_cents)?)
         }
+        MetricInputPayload::DigitalLego(input) => Some(compute_digital_lego_usage(
+            input.distinct_verified_protocol_count,
+        )?),
+        MetricInputPayload::BiodiversityDelta(input) => Some(compute_biodiversity_delta(
+            input.after_species_count,
+            input.baseline_species_count,
+        )?),
+        MetricInputPayload::AttestationCoverage(input) => Some(compute_attestation_coverage(
+            input.published_claim_count,
+            input.eligible_claim_count,
+        )?),
+        MetricInputPayload::OperatingMargin(input) => Some(compute_operating_margin_pct(
+            input.crop_noi_cents,
+            input.net_crop_revenue_cents,
+        )?),
     };
 
     let metric_value = MetricValue {
@@ -2725,6 +2776,61 @@ fn compute_crop_noi(
     i64::try_from(after_allocated).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_digital_lego_usage(distinct_verified_protocol_count: u64) -> Result<i64, MetricError> {
+    compute_nonnegative_count(distinct_verified_protocol_count)
+}
+
+fn compute_biodiversity_delta(
+    after_species_count: u64,
+    baseline_species_count: u64,
+) -> Result<i64, MetricError> {
+    let after = i128::from(after_species_count);
+    let baseline = i128::from(baseline_species_count);
+    let difference = after.checked_sub(baseline).ok_or(MetricError::Overflow)?;
+    i64::try_from(difference).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_attestation_coverage(
+    published_claim_count: u64,
+    eligible_claim_count: u64,
+) -> Result<i64, MetricError> {
+    if eligible_claim_count == 0 {
+        return Err(MetricError::InvalidInput(
+            "attestation coverage eligible claim count must be positive".to_owned(),
+        ));
+    }
+    if published_claim_count > eligible_claim_count {
+        return Err(MetricError::InvalidInput(
+            "attestation coverage published claim count cannot exceed eligible claim count"
+                .to_owned(),
+        ));
+    }
+    compute_ratio_percent(published_claim_count, eligible_claim_count)
+}
+
+fn compute_operating_margin_pct(
+    crop_noi_cents: i64,
+    net_crop_revenue_cents: i64,
+) -> Result<i64, MetricError> {
+    if net_crop_revenue_cents <= 0 {
+        return Err(MetricError::InvalidInput(
+            "operating margin net crop revenue must be positive".to_owned(),
+        ));
+    }
+    let denominator = u128::try_from(net_crop_revenue_cents).map_err(|_| MetricError::Overflow)?;
+    let scaled = signed_scaled_ratio(
+        i128::from(crop_noi_cents),
+        denominator,
+        PERCENT_SCALE_FACTOR,
+    )?;
+    if !(-10_000..=10_000).contains(&scaled) {
+        return Err(MetricError::InvalidInput(
+            "operating margin percentage must be between -100 and 100".to_owned(),
+        ));
+    }
+    i64::try_from(scaled).map_err(|_| MetricError::Overflow)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even_signed(numerator: i128, denominator: i128) -> Result<i128, MetricError> {
@@ -2792,7 +2898,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 124);
+        assert_eq!(FORMULA_SPECS.len(), 128);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -2917,10 +3023,14 @@ mod tests {
         assert!(formula_spec("direct_crop_cost", 1).is_some());
         assert!(formula_spec("net_crop_revenue", 1).is_some());
         assert!(formula_spec("value_flowed", 1).is_some());
+        assert!(formula_spec("digital_lego_usage", 1).is_some());
+        assert!(formula_spec("biodiversity_delta", 1).is_some());
+        assert!(formula_spec("attestation_coverage", 1).is_some());
+        assert!(formula_spec("operating_margin_pct", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
-        assert!(formula_spec("operating_margin_pct", 1).is_none());
+        assert!(formula_spec("wallet_retention", 1).is_none());
     }
 
     #[test]
@@ -8177,6 +8287,355 @@ fn legacy_000_currency_batch_sixteen_metrics_match_confirmed_metadata() {
             make(MetricInputPayload::ValueFlowed(ValueFlowedInput {
                 total_value_flowed_cents: 1,
             })),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn legacy_000_non_currency_batch_seventeen_metrics_match_confirmed_metadata() {
+    use crate::model::{
+        AttestationCoverageInput, BiodiversityDeltaInput, DigitalLegoUsageInput,
+        OperatingMarginPctInput,
+    };
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    for (metric_key, formula, unit, scale) in [
+        (
+            "digital_lego_usage",
+            FormulaId::DigitalLegoUsage,
+            MetricUnit::Count,
+            0,
+        ),
+        (
+            "biodiversity_delta",
+            FormulaId::BiodiversityDelta,
+            MetricUnit::Count,
+            0,
+        ),
+        (
+            "attestation_coverage",
+            FormulaId::AttestationCoverage,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "operating_margin_pct",
+            FormulaId::OperatingMarginPct,
+            MetricUnit::Percent,
+            2,
+        ),
+    ] {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, unit);
+        assert_eq!(spec.scale, scale);
+    }
+
+    assert_eq!(
+        compute(
+            "digital_lego_usage",
+            1,
+            make(MetricInputPayload::DigitalLego(DigitalLegoUsageInput {
+                distinct_verified_protocol_count: 5,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(5)
+    );
+    assert_eq!(
+        compute(
+            "digital_lego_usage",
+            1,
+            make(MetricInputPayload::DigitalLego(DigitalLegoUsageInput {
+                distinct_verified_protocol_count: 0,
+            })),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute(
+            "digital_lego_usage",
+            1,
+            make(MetricInputPayload::DigitalLego(DigitalLegoUsageInput {
+                distinct_verified_protocol_count: u64::MAX,
+            })),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+
+    assert_eq!(
+        compute(
+            "biodiversity_delta",
+            1,
+            make(MetricInputPayload::BiodiversityDelta(
+                BiodiversityDeltaInput {
+                    after_species_count: 12,
+                    baseline_species_count: 8,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(4)
+    );
+    assert_eq!(
+        compute(
+            "biodiversity_delta",
+            1,
+            make(MetricInputPayload::BiodiversityDelta(
+                BiodiversityDeltaInput {
+                    after_species_count: 8,
+                    baseline_species_count: 8,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(0)
+    );
+    assert_eq!(
+        compute(
+            "biodiversity_delta",
+            1,
+            make(MetricInputPayload::BiodiversityDelta(
+                BiodiversityDeltaInput {
+                    after_species_count: 6,
+                    baseline_species_count: 10,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-4)
+    );
+    assert_eq!(
+        compute(
+            "biodiversity_delta",
+            1,
+            make(MetricInputPayload::BiodiversityDelta(
+                BiodiversityDeltaInput {
+                    after_species_count: u64::MAX,
+                    baseline_species_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::Overflow)
+    );
+
+    assert_eq!(
+        compute(
+            "attestation_coverage",
+            1,
+            make(MetricInputPayload::AttestationCoverage(
+                AttestationCoverageInput {
+                    published_claim_count: 3,
+                    eligible_claim_count: 4,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(7_500)
+    );
+    assert_eq!(
+        compute(
+            "attestation_coverage",
+            1,
+            make(MetricInputPayload::AttestationCoverage(
+                AttestationCoverageInput {
+                    published_claim_count: 1,
+                    eligible_claim_count: 32,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute(
+            "attestation_coverage",
+            1,
+            make(MetricInputPayload::AttestationCoverage(
+                AttestationCoverageInput {
+                    published_claim_count: 3,
+                    eligible_claim_count: 32,
+                },
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(938)
+    );
+    assert_eq!(
+        compute(
+            "attestation_coverage",
+            1,
+            make(MetricInputPayload::AttestationCoverage(
+                AttestationCoverageInput {
+                    published_claim_count: 0,
+                    eligible_claim_count: 0,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "attestation coverage eligible claim count must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "attestation_coverage",
+            1,
+            make(MetricInputPayload::AttestationCoverage(
+                AttestationCoverageInput {
+                    published_claim_count: 5,
+                    eligible_claim_count: 4,
+                },
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "attestation coverage published claim count cannot exceed eligible claim count"
+                .to_owned()
+        ))
+    );
+
+    assert_eq!(
+        compute(
+            "operating_margin_pct",
+            1,
+            make(MetricInputPayload::OperatingMargin(
+                OperatingMarginPctInput {
+                    crop_noi_cents: 25_000,
+                    net_crop_revenue_cents: 100_000,
+                }
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(2_500)
+    );
+    assert_eq!(
+        compute(
+            "operating_margin_pct",
+            1,
+            make(MetricInputPayload::OperatingMargin(
+                OperatingMarginPctInput {
+                    crop_noi_cents: -30_000,
+                    net_crop_revenue_cents: 100_000,
+                }
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(-3_000)
+    );
+    assert_eq!(
+        compute(
+            "operating_margin_pct",
+            1,
+            make(MetricInputPayload::OperatingMargin(
+                OperatingMarginPctInput {
+                    crop_noi_cents: 1,
+                    net_crop_revenue_cents: 32,
+                }
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(312)
+    );
+    assert_eq!(
+        compute(
+            "operating_margin_pct",
+            1,
+            make(MetricInputPayload::OperatingMargin(
+                OperatingMarginPctInput {
+                    crop_noi_cents: 3,
+                    net_crop_revenue_cents: 32,
+                }
+            )),
+            0,
+        )
+        .unwrap()
+        .value
+        .value,
+        Some(938)
+    );
+    assert_eq!(
+        compute(
+            "operating_margin_pct",
+            1,
+            make(MetricInputPayload::OperatingMargin(
+                OperatingMarginPctInput {
+                    crop_noi_cents: 0,
+                    net_crop_revenue_cents: 0,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "operating margin net crop revenue must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        compute(
+            "operating_margin_pct",
+            1,
+            make(MetricInputPayload::OperatingMargin(
+                OperatingMarginPctInput {
+                    crop_noi_cents: 100_100,
+                    net_crop_revenue_cents: 100_000,
+                }
+            )),
+            0,
+        ),
+        Err(MetricError::InvalidInput(
+            "operating margin percentage must be between -100 and 100".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "attestation_coverage",
+            1,
+            make(MetricInputPayload::OperatingMargin(
+                OperatingMarginPctInput {
+                    crop_noi_cents: 1,
+                    net_crop_revenue_cents: 1,
+                }
+            )),
             0,
         ),
         Err(MetricError::FormulaMismatch { .. })

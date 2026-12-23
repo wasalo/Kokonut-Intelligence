@@ -128,10 +128,10 @@ confirmed on 23 December 2026 for four keys in
 [legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md)
 (`digital_lego_usage` existing `count` scale 0 pass-through, `biodiversity_delta`
 `count` scale 0 signed difference, `attestation_coverage` and
-`operating_margin_pct` `percent` scale 2 half-even ratios); implementation is
-pending a separate focused PR; `wallet_retention` remains deferred pending
-count-versus-rate semantics among the 13 remaining keys that still need owner
-disposition.
+`operating_margin_pct` `percent` scale 2 half-even ratios); all four selected
+formulas are implemented on 23 December 2026; `wallet_retention` remains
+deferred pending count-versus-rate semantics among the 13 remaining keys that
+still need owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -154,7 +154,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **124** ICP-implemented formulas:
+- **128** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -279,12 +279,14 @@ or acceptance.
   - `direct_crop_cost` — v1, USD, scale 2
   - `net_crop_revenue` — v1, USD, scale 2
   - `value_flowed` — v1, USD, scale 2
-- **17** seeded keys remain `not_ported` in the manifest (includes deferred
+  - `digital_lego_usage` — v1, count, scale 0
+  - `biodiversity_delta` — v1, count, scale 0
+  - `attestation_coverage` — v1, percent, scale 2
+  - `operating_margin_pct` — v1, percent, scale 2
+- **13** seeded keys remain `not_ported` in the manifest (includes deferred
   `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; four batch-seventeen
-  legacy 000 non-currency keys are selected with metadata confirmed pending
-  implementation; 13 remaining keys (including deferred `wallet_retention`) need
-  metadata confirmation or disposition).
+  `soil_carbon_delta_t_ha`, `wallet_retention` and deferred boolean/risk keys;
+  all need metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
