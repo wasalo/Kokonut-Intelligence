@@ -1,0 +1,119 @@
+# Governance, risk-level and tCO2e metric family scope proposal (OD-03)
+
+**Status:** owner-selected documentation-only scope record (23 Dec 2026);
+**four deferred formulas (`community_veto_enabled`,
+`pseudonymous_participation_enabled`, `landlord_dependency_risk_level`,
+`fossil_energy_displacement_estimate`) are selected with metadata confirmed,
+no formula is implemented yet, the remaining 2 keys still need metadata
+confirmation or disposition, and the Metrics domain remains evidence-collection
+/ owner decision pending.** This document records source facts, confirmed owner
+decisions and non-claims for the selected keys.
+
+Source references:
+`schemas/seeds/042_kokonut_commons_governance.sql`,
+`schemas/postgres/041_kokonut_commons_governance.sql`,
+`schemas/seeds/038_commons_liberation_and_stewardship.sql`,
+`schemas/postgres/037_commons_liberation_and_stewardship.sql`,
+`schemas/seeds/039_gnh_alignment_and_inclusion.sql`,
+`schemas/postgres/038_gnh_alignment_and_inclusion.sql`,
+`schemas/postgres/028_carbon_framework.sql`,
+`docs/refactor/icp/metric-kokonut-commons-governance-family-proposal.md`,
+`docs/refactor/icp/metric-commons-liberation-family-proposal.md`,
+`docs/refactor/icp/metric-gnh-family-proposal.md`,
+`docs/refactor/icp/metric-formula-manifest.json`,
+`docs/refactor/icp/metric-readiness-classification.md`,
+`docs/refactor/icp/metric-retirement-scope.md`.
+
+## Candidate source family
+
+The candidate is four deferred definitions across three seed families:
+`community_veto_enabled` (042 Kokonut Commons governance),
+`pseudonymous_participation_enabled` and `landlord_dependency_risk_level` (038
+Commons liberation), and `fossil_energy_displacement_estimate` (039 GNH
+alignment/inclusion). All four were manifest class B (source record present;
+owner metadata pending), `not_ported` with no ICP formula entry.
+
+| Metric key | Seed formula/expression | Seed unit | Seed validation tests | Seed source tables |
+|---|---|---|---|---|
+| `community_veto_enabled` | `community_veto_enabled` | `boolean` | `public summary present` | `anti_capture_governance_policy`, `community_governance_mechanism` |
+| `pseudonymous_participation_enabled` | `pseudonymous_participation_enabled` | `boolean` | `value in true,false` | `governance_inclusion_observation` |
+| `landlord_dependency_risk_level` | `Reviewer-assessed risk level` | `risk_level` | `risk in low,medium,high,critical,unknown` | `land_stewardship_commitment`, `tenure_rights_assessment` |
+| `fossil_energy_displacement_estimate` | `renewable_kwh * fossil_grid_or_generator_factor` | `tCO2e` | `value >= 0`, `methodology documented` | `renewable_energy_plan`, `ghg_emission_factor` |
+
+Seed and schema facts:
+
+- All four seed `version = 1`, `active = TRUE`, quarterly frequency, and
+  deprecation policy "Supersede through metric_version before changing public
+  interpretation." Owners are `Governance Guild` for the first three and
+  `Climate Guild` for `fossil_energy_displacement_estimate`; all four have
+  data type `boolean`, `text` or `numeric` as recorded above.
+- `community_veto_enabled`: use public-safe governance records; exclude
+  informal or private veto claims. `anti_capture_governance_policy` stores
+  boolean `community_veto_enabled` default `FALSE` with public view requiring
+  published status, evidence maturity >= 3 and a public summary;
+  `community_governance_mechanism` has only free-text `community_veto_rights`.
+- `pseudonymous_participation_enabled`: use published governance inclusion
+  observations; exclude anonymous participation that bypasses safety or
+  accountability gates. `governance_inclusion_observation` stores nullable
+  boolean `pseudonymous_participation_enabled` default `FALSE` with public view
+  requiring published status, evidence maturity >= 3, a public summary and
+  location/farm registry gating; legacy reports count true rows.
+- `landlord_dependency_risk_level`: use reviewed tenure and stewardship
+  evidence; exclude legal conclusions without source evidence.
+  `land_stewardship_commitment` stores `landlord_dependency_risk VARCHAR(50)`
+  constrained to `low/medium/high/critical/unknown` (nullable) alongside
+  `tenure_rights_assessment_id` and public summary/status gates; no computed
+  risk column exists.
+- `fossil_energy_displacement_estimate`: use conservative estimates and
+  publish implementation status; exclude carbon-credit claims without
+  third-party verification. `renewable_energy_plan` stores precomputed
+  `fossil_displacement_estimate_co2e_tonnes NUMERIC(14,6)` >= 0 and
+  `implementation_status`, but no `renewable_kwh` or factor columns and no
+  link to `ghg_emission_factor`; `ghg_emission_factor` stores
+  `emission_factor NUMERIC(12,6)` documented as kg CO2e per unit with `unit`
+  including `kwh`. No computation links the plan and factor tables in schema.
+- No per-formula ICP scale, rounding, boolean/risk encoding, period, evidence,
+  consent, verification, publication or retention metadata is recorded beyond
+  the confirmed owner decisions below. No legacy calculator module maps these
+  four keys in the manifest.
+
+## Owner decisions recorded 23 Dec 2026
+
+- **Family scope:** owner selected all four keys for implementation in a
+  separate focused PR, adding new metric units `MetricUnit::Boolean` (code
+  `boolean`, scale 0), `MetricUnit::RiskLevel` (code `risk_level`, scale 0) and
+  `MetricUnit::TonnesCo2Equivalent` (code `tCO2e`, scale 6).
+- **`community_veto_enabled`:** `MetricUnit::Boolean` scale 0; u64 flag
+  `community_veto_enabled` 0/1 pass-through; reject values greater than 1.
+- **`pseudonymous_participation_enabled`:** `MetricUnit::Boolean` scale 0; u64
+  flag `pseudonymous_participation_enabled` 0/1 pass-through; reject values
+  greater than 1.
+- **`landlord_dependency_risk_level`:** `MetricUnit::RiskLevel` scale 0; u64
+  `risk_level_code` pass-through with code mapping `0=unknown`, `1=low`,
+  `2=medium`, `3=high`, `4=critical`; reject values greater than 4;
+  source/report layer maps labels.
+- **`fossil_energy_displacement_estimate`:** `MetricUnit::TonnesCo2Equivalent`
+  scale 6; u64 `renewable_kwh_scaled` exact `10^-4` kWh and u64
+  `fossil_emission_factor_kg_per_kwh_scaled` exact `10^-6` kg CO2e/kWh;
+  compute half-even `renewable_kwh_scaled * factor_scaled / 10_000_000` and
+  output scale 6 tCO2e; zero allowed; overflow rejects.
+- **Source-record scope and gates:** formula-only caller-supplied values/flags;
+  no new ICP core source records, schema changes, public service methods,
+  import or reports; existing metric replay/conflict, independent human
+  verification, self-verification denial, consent/public-summary publication,
+  paging, cross-tenant isolation and retention gates apply unchanged.
+  Published/public-summary gates, tenure/stewardship evidence, plan/factor
+  methodology, planned versus implemented status, third-party verification and
+  report label mapping remain source-assembly responsibilities. No legacy
+  deletion and the Metrics domain is not retired.
+- **Deferred keys:** the remaining 2 keys (`organic_readiness_score` and
+  `wallet_retention`) still need owner metadata or disposition.
+
+## Non-claims
+
+- This owner-selected scope record does not implement code, schema, formulas,
+  Candid/bindings, import, public report, retention policy, legacy deletion or
+  domain retirement.
+- No formula, unit conversion, unit scale, rounding, confidence/verification
+  threshold, consent, period or threshold is inferred beyond the recorded
+  owner decisions.
