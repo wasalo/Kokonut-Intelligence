@@ -3,9 +3,8 @@
 **Status:** owner-selected and implemented (19 Dec 2026); **the six numeric
 formulas are implemented in `kokonut-metric`,
 `pseudonymous_participation_enabled` and `landlord_dependency_risk_level` are
-selected in [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
-pending implementation, and the Metrics domain remains evidence-collection /
-owner decision pending.** This document records source
+implemented in [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md),
+and the Metrics domain remains evidence-collection / owner decision pending.** This document records source
 facts, owner questions, confirmed decisions and implementation evidence for
 this focused OD-03 family.
 
@@ -267,9 +266,8 @@ Seed-record facts across the eight definitions:
   `governance_representation_coverage_pct`,
   `land_stewardship_commitment_count`) for implementation in a separate
   focused PR. `pseudonymous_participation_enabled` and
-  `landlord_dependency_risk_level` are selected in
-  [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
-  pending implementation.
+  `landlord_dependency_risk_level` are implemented in
+  [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md).
 - **`operator_time_reclaimed_hours`:** existing `hours` unit, scale 4
   half-even; u64 `baseline_hours_scaled` and `observed_hours_scaled` in
   exact `10^-4` hours; compute baseline minus observed; reject observed

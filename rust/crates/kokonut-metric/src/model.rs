@@ -108,6 +108,12 @@ pub enum MetricUnit {
     Score0To100,
     /// Change/delta value; repository legacy unit `delta`.
     Delta,
+    /// Boolean flag; repository legacy unit `boolean`.
+    Boolean,
+    /// Qualitative risk level; repository legacy unit `risk_level`.
+    RiskLevel,
+    /// Tonnes CO2 equivalent; repository legacy unit `tCO2e`.
+    TonnesCo2Equivalent,
 }
 
 impl MetricUnit {
@@ -146,6 +152,9 @@ impl MetricUnit {
             Self::KilogramsPerHectare => "kg/ha",
             Self::Score0To100 => "score",
             Self::Delta => "delta",
+            Self::Boolean => "boolean",
+            Self::RiskLevel => "risk_level",
+            Self::TonnesCo2Equivalent => "tCO2e",
         }
     }
 }
@@ -445,6 +454,14 @@ pub enum FormulaId {
     LandProductivityUsdHa,
     /// Repository `ipm_compliance_score`, v1.
     IpmComplianceScore,
+    /// Repository `community_veto_enabled`, v1.
+    CommunityVetoEnabled,
+    /// Repository `pseudonymous_participation_enabled`, v1.
+    PseudonymousParticipationEnabled,
+    /// Repository `landlord_dependency_risk_level`, v1.
+    LandlordDependencyRiskLevel,
+    /// Repository `fossil_energy_displacement_estimate`, v1.
+    FossilEnergyDisplacementEstimate,
 }
 
 impl FormulaId {
@@ -587,6 +604,10 @@ impl FormulaId {
             Self::SpeciesDiversityDelta => "species_diversity_delta",
             Self::LandProductivityUsdHa => "land_productivity_usd_ha",
             Self::IpmComplianceScore => "ipm_compliance_score",
+            Self::CommunityVetoEnabled => "community_veto_enabled",
+            Self::PseudonymousParticipationEnabled => "pseudonymous_participation_enabled",
+            Self::LandlordDependencyRiskLevel => "landlord_dependency_risk_level",
+            Self::FossilEnergyDisplacementEstimate => "fossil_energy_displacement_estimate",
         }
     }
 }
@@ -1465,6 +1486,27 @@ pub struct IpmComplianceScoreInput {
     pub record_keeping_score_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CommunityVetoEnabledInput {
+    pub community_veto_enabled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PseudonymousParticipationEnabledInput {
+    pub pseudonymous_participation_enabled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LandlordDependencyRiskLevelInput {
+    pub risk_level_code: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FossilEnergyDisplacementEstimateInput {
+    pub renewable_kwh_scaled: u64,
+    pub fossil_emission_factor_kg_per_kwh_scaled: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1602,6 +1644,10 @@ pub enum MetricInputPayload {
     SpeciesDiversityDelta(SpeciesDiversityDeltaInput),
     LandProductivity(LandProductivityUsdHaInput),
     IpmCompliance(IpmComplianceScoreInput),
+    CommunityVeto(CommunityVetoEnabledInput),
+    PseudonymousParticipation(PseudonymousParticipationEnabledInput),
+    LandlordDependencyRisk(LandlordDependencyRiskLevelInput),
+    FossilEnergyDisplacement(FossilEnergyDisplacementEstimateInput),
 }
 
 impl MetricInputPayload {
@@ -1752,6 +1798,10 @@ impl MetricInputPayload {
             Self::SpeciesDiversityDelta(_) => FormulaId::SpeciesDiversityDelta,
             Self::LandProductivity(_) => FormulaId::LandProductivityUsdHa,
             Self::IpmCompliance(_) => FormulaId::IpmComplianceScore,
+            Self::CommunityVeto(_) => FormulaId::CommunityVetoEnabled,
+            Self::PseudonymousParticipation(_) => FormulaId::PseudonymousParticipationEnabled,
+            Self::LandlordDependencyRisk(_) => FormulaId::LandlordDependencyRiskLevel,
+            Self::FossilEnergyDisplacement(_) => FormulaId::FossilEnergyDisplacementEstimate,
         }
     }
 }
@@ -2662,6 +2712,28 @@ impl MetricInput {
                     ));
                 }
             }
+            MetricInputPayload::CommunityVeto(input) => {
+                if input.community_veto_enabled > 1 {
+                    return Err(MetricError::InvalidInput(
+                        "community veto enabled flag must be 0 or 1".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::PseudonymousParticipation(input) => {
+                if input.pseudonymous_participation_enabled > 1 {
+                    return Err(MetricError::InvalidInput(
+                        "pseudonymous participation enabled flag must be 0 or 1".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::LandlordDependencyRisk(input) => {
+                if input.risk_level_code > 4 {
+                    return Err(MetricError::InvalidInput(
+                        "landlord dependency risk code must be between 0 and 4".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::FossilEnergyDisplacement(_) => {}
         }
         Ok(())
     }
@@ -3858,6 +3930,34 @@ impl MetricInput {
                 input.insert(
                     "record_keeping_score_scaled",
                     Value::String(value.record_keeping_score_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::CommunityVeto(value) => {
+                input.insert(
+                    "community_veto_enabled",
+                    Value::String(value.community_veto_enabled.to_string()),
+                );
+            }
+            MetricInputPayload::PseudonymousParticipation(value) => {
+                input.insert(
+                    "pseudonymous_participation_enabled",
+                    Value::String(value.pseudonymous_participation_enabled.to_string()),
+                );
+            }
+            MetricInputPayload::LandlordDependencyRisk(value) => {
+                input.insert(
+                    "risk_level_code",
+                    Value::String(value.risk_level_code.to_string()),
+                );
+            }
+            MetricInputPayload::FossilEnergyDisplacement(value) => {
+                input.insert(
+                    "renewable_kwh_scaled",
+                    Value::String(value.renewable_kwh_scaled.to_string()),
+                );
+                input.insert(
+                    "fossil_emission_factor_kg_per_kwh_scaled",
+                    Value::String(value.fossil_emission_factor_kg_per_kwh_scaled.to_string()),
                 );
             }
         }

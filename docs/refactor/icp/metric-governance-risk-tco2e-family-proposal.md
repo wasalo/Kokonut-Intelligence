@@ -1,13 +1,12 @@
 # Governance, risk-level and tCO2e metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (23 Dec 2026);
-**four deferred formulas (`community_veto_enabled`,
-`pseudonymous_participation_enabled`, `landlord_dependency_risk_level`,
-`fossil_energy_displacement_estimate`) are selected with metadata confirmed,
-no formula is implemented yet, the remaining 2 keys still need metadata
+**Status:** owner-selected and implemented (23 Dec 2026); **four deferred
+formulas (`community_veto_enabled`, `pseudonymous_participation_enabled`,
+`landlord_dependency_risk_level`, `fossil_energy_displacement_estimate`) are
+implemented in `kokonut-metric`, the remaining 2 keys still need metadata
 confirmation or disposition, and the Metrics domain remains evidence-collection
 / owner decision pending.** This document records source facts, confirmed owner
-decisions and non-claims for the selected keys.
+decisions and implementation evidence for the selected keys.
 
 Source references:
 `schemas/seeds/042_kokonut_commons_governance.sql`,
@@ -108,6 +107,42 @@ Seed and schema facts:
   deletion and the Metrics domain is not retired.
 - **Deferred keys:** the remaining 2 keys (`organic_readiness_score` and
   `wallet_retention`) still need owner metadata or disposition.
+
+## Formula implementation (23 Dec 2026)
+
+- `kokonut-metric` closed registry adds `MetricUnit::Boolean` (code `boolean`,
+  scale 0), `MetricUnit::RiskLevel` (code `risk_level`, scale 0) and
+  `MetricUnit::TonnesCo2Equivalent` (code `tCO2e`, scale 6) plus four v1
+  `FormulaId`/`FORMULA_SPECS` entries: `CommunityVetoEnabled`,
+  `PseudonymousParticipationEnabled`, `LandlordDependencyRiskLevel` and
+  `FossilEnergyDisplacementEstimate`.
+- `MetricInputPayload` adds four fixed-point aggregate inputs with flag,
+  risk-code and overflow rejection, canonical JSON keys and SHA-256 input
+  digests; no new public service method (226 core methods unchanged).
+  Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 402 cases (14 batch-twenty
+  cases covering all four formulas); `cargo test --locked -p kokonut-metric`
+  passes 40 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_twenty_matches_confirmed_metadata_and_public_gates` covers all
+  four batch-twenty formulas, replay/conflict, independent review, public gate,
+  invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4448.6 KiB**
+  (4,555,414 bytes; **671.4 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `58ed682fed132e3005bb7f6fc9bbda497564ba3a1527a6d394493e0749f8c019`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (40 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-twenty metric test passed, 168 upgrade tests
+  passed (3 ignored)).
 
 ## Non-claims
 

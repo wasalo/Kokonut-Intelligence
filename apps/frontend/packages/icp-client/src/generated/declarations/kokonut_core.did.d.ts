@@ -626,6 +626,7 @@ export interface CommunityGovernanceParticipationPctInput {
 export interface CommunityTrustSignalInput {
   'normalized_score_tenths' : bigint,
 }
+export interface CommunityVetoEnabledInput { 'community_veto_enabled' : bigint }
 export type CoreError = { 'UnsupportedRecordVersion' : number } |
   { 'InvalidInput' : string } |
   { 'NotFound' : null } |
@@ -911,7 +912,8 @@ export interface ForecastMaeInput {
   'sample_count' : bigint,
   'absolute_error_total_scaled' : bigint,
 }
-export type FormulaId = { 'FederationProtocolCount' : null } |
+export type FormulaId = { 'LandlordDependencyRiskLevel' : null } |
+  { 'FederationProtocolCount' : null } |
   { 'BiologicalControlPct' : null } |
   { 'TrainingAccessHours' : null } |
   { 'EmergencyResponseTimeDays' : null } |
@@ -1003,6 +1005,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'CostPerPlannedFarmUsd' : null } |
   { 'PredationRatePerDay' : null } |
   { 'DecompositionRatePctPerDay' : null } |
+  { 'PseudonymousParticipationEnabled' : null } |
   { 'OpenSourceArtifactReuseCount' : null } |
   { 'BuyerPipelineValue' : null } |
   { 'ResourceIntensityIndex' : null } |
@@ -1037,6 +1040,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'NetworkSpeciesDiversity' : null } |
   { 'MarketPenetrationPct' : null } |
   { 'FoundationalWellbeingScore' : null } |
+  { 'FossilEnergyDisplacementEstimate' : null } |
   { 'FeedConversionRatio' : null } |
   { 'FertilizerUseEfficiencyKgKg' : null } |
   { 'ReplicationReadinessScore' : null } |
@@ -1045,7 +1049,12 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'BioBatchYieldPct' : null } |
   { 'BaselineCashFlow' : null } |
   { 'RainfallIrrigationDeltaMm' : null } |
+  { 'CommunityVetoEnabled' : null } |
   { 'DemandCoveragePct' : null };
+export interface FossilEnergyDisplacementEstimateInput {
+  'fossil_emission_factor_kg_per_kwh_scaled' : bigint,
+  'renewable_kwh_scaled' : bigint,
+}
 export interface FoundationalWellbeingScoreInput {
   'normalized_score_tenths' : bigint,
 }
@@ -1395,6 +1404,7 @@ export interface LandProductivityUsdHaInput {
 export interface LandStewardshipCommitmentCountInput {
   'published_land_stewardship_commitment_count' : bigint,
 }
+export interface LandlordDependencyRiskLevelInput { 'risk_level_code' : bigint }
 export interface LeafLitterRateKgPerDayInput {
   'measurement_count' : bigint,
   'total_litter_rate_kg_per_day_scaled' : bigint,
@@ -1665,10 +1675,12 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'BuyerDiversification' : BuyerDiversificationScoreInput } |
   { 'EnergyUseEfficiency' : EnergyUseEfficiencyKgKwhInput } |
   { 'ValueFlowed' : ValueFlowedInput } |
+  { 'FossilEnergyDisplacement' : FossilEnergyDisplacementEstimateInput } |
   { 'WaterUseEfficiency' : WaterUseEfficiencyKgM3Input } |
   { 'RewardCalibrationScore' : RewardCalibrationScoreInput } |
   { 'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput } |
   { 'LeafLitterRate' : LeafLitterRateKgPerDayInput } |
+  { 'PseudonymousParticipation' : PseudonymousParticipationEnabledInput } |
   { 'BenefitDistributionTransparency' : BenefitDistributionTransparencyInput } |
   { 'SpeciesDiversityDelta' : SpeciesDiversityDeltaInput } |
   { 'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput } |
@@ -1682,6 +1694,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
     'ParticipatorySignalExperimentCount' : ParticipatorySignalExperimentCountInput
   } |
   { 'ReinvestmentRate' : ReinvestmentRatePctInput } |
+  { 'LandlordDependencyRisk' : LandlordDependencyRiskLevelInput } |
   { 'BioLacInputShare' : BioLacInputShareInput } |
   { 'OrganicInputCompliance' : OrganicInputCompliancePctInput } |
   { 'PestOutbreakProbability' : PestOutbreakProbabilityInput } |
@@ -1755,6 +1768,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'BaselineRevenue' : BaselineRevenueInput } |
   { 'MarketPenetration' : MarketPenetrationPctInput } |
   { 'RevenuePerAcre' : RevenuePerAcreUsdInput } |
+  { 'CommunityVeto' : CommunityVetoEnabledInput } |
   { 'EbfOverall' : EbfOverallScoreInput } |
   { 'ReworkRate' : ReworkRateInput } |
   { 'PredationRate' : PredationRatePerDayInput } |
@@ -1787,6 +1801,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'EnergyFlowEfficiency' : EnergyFlowEfficiencyPctInput };
 export type MetricUnit = { 'Usd' : null } |
   { 'TreesPerHectare' : null } |
+  { 'TonnesCo2Equivalent' : null } |
   { 'UnitOfMetric' : null } |
   { 'Hectares' : null } |
   { 'UsdPerAcre' : null } |
@@ -1796,6 +1811,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'KilogramsPerHour' : null } |
   { 'SpeciesPerHectare' : null } |
   { 'Percent' : null } |
+  { 'Boolean' : null } |
   { 'TokenAmount' : null } |
   { 'KilogramsPerDay' : null } |
   { 'Index' : null } |
@@ -1805,6 +1821,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'Delta' : null } |
   { 'Ratio' : null } |
   { 'Score0To10' : null } |
+  { 'RiskLevel' : null } |
   { 'PercentPerDay' : null } |
   { 'TonnesPerHectare' : null } |
   { 'EventsPerDay' : null } |
@@ -2118,6 +2135,9 @@ export interface ProvenanceLink {
   'provenance_key' : string,
   'linked_batch_key' : string,
   'reason' : [] | [string],
+}
+export interface PseudonymousParticipationEnabledInput {
+  'pseudonymous_participation_enabled' : bigint,
 }
 export interface PublicGoodsAllocationPctInput {
   'eligible_revenue' : bigint,

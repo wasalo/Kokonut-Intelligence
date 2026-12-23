@@ -501,7 +501,7 @@ UsdPerBeneficiary;UsdPerHectare;UsdPerAcre;Ratio;Tonnes;Hours;Score0To10;Hectare
 KilogramsPerHour;Kilograms;SpeciesPerHectare;Millimetres;KilogramsPerDay;
 PercentPerDay;EventsPerDay;TokenAmount;Score0To1;TreesPerHectare;
 KilogramsPerCubicMetre;KilogramsPerKilowattHour;KilogramsPerKilogram;KilogramsPerHectare;
-Score0To100;Delta
+Score0To100;Delta;Boolean;RiskLevel;TonnesCo2Equivalent
 };
 type FormulaId=variant{
 LossRatePct;FirstTimeThroughYieldPct;SoilCarbonDelta;GovernedLeadTimeDays;ReworkRatePct;
@@ -544,7 +544,9 @@ BaselineAssetValue;BaselineCashFlow;BaselineCost;BaselineRevenue;CropNoi;
 CropRevenue;DirectCropCost;NetCropRevenue;ValueFlowed;DigitalLegoUsage;
 BiodiversityDelta;AttestationCoverage;OperatingMarginPct;NpvUsd;IrrPct;
 ModifiedIrrPct;SoilCarbonDeltaTHa;SpeciesDiversityDelta;
-LandProductivityUsdHa;IpmComplianceScore
+LandProductivityUsdHa;IpmComplianceScore;CommunityVetoEnabled;
+PseudonymousParticipationEnabled;LandlordDependencyRiskLevel;
+FossilEnergyDisplacementEstimate
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -1054,6 +1056,19 @@ threshold_adherence_score_scaled:nat64;
 intervention_ladder_score_scaled:nat64;
 record_keeping_score_scaled:nat64;
 };
+type CommunityVetoEnabledInput=record{
+community_veto_enabled:nat64;
+};
+type PseudonymousParticipationEnabledInput=record{
+pseudonymous_participation_enabled:nat64;
+};
+type LandlordDependencyRiskLevelInput=record{
+risk_level_code:nat64;
+};
+type FossilEnergyDisplacementEstimateInput=record{
+renewable_kwh_scaled:nat64;
+fossil_emission_factor_kg_per_kwh_scaled:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -1190,6 +1205,10 @@ SoilCarbonDeltaTHa:SoilCarbonDeltaTHaInput;
 SpeciesDiversityDelta:SpeciesDiversityDeltaInput;
 LandProductivity:LandProductivityUsdHaInput;
 IpmCompliance:IpmComplianceScoreInput;
+CommunityVeto:CommunityVetoEnabledInput;
+PseudonymousParticipation:PseudonymousParticipationEnabledInput;
+LandlordDependencyRisk:LandlordDependencyRiskLevelInput;
+FossilEnergyDisplacement:FossilEnergyDisplacementEstimateInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;

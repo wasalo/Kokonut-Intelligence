@@ -145,9 +145,9 @@ all four selected formulas are implemented on 23 December 2026. Next
 batch-twenty governance/risk-level/tCO2e family selection and metadata were
 confirmed on 23 December 2026 for four keys in
 [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
-(new `boolean`/`risk_level` scale 0 and `tCO2e` scale 6 units); implementation
-is pending a separate focused PR; 2 remaining keys (`organic_readiness_score`
-and `wallet_retention`) still need owner disposition.
+(new `boolean`/`risk_level` scale 0 and `tCO2e` scale 6 units); all four
+selected formulas are implemented on 23 December 2026; 2 remaining keys
+(`organic_readiness_score` and `wallet_retention`) still need owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -170,7 +170,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **135** ICP-implemented formulas:
+- **139** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -306,13 +306,13 @@ or acceptance.
   - `species_diversity_delta` — v1, delta, scale 4
   - `land_productivity_usd_ha` — v1, USD/hectare, scale 2
   - `ipm_compliance_score` — v1, score, scale 2
-- **6** seeded keys remain `not_ported` in the manifest (includes deferred
-  `organic_readiness_score`, `wallet_retention`, `community_veto_enabled`,
-  `pseudonymous_participation_enabled`, `landlord_dependency_risk_level` and
-  `fossil_energy_displacement_estimate`; four batch-twenty keys are selected with
-  metadata confirmed pending implementation; 2 remaining keys
-  (`organic_readiness_score` and `wallet_retention`) need metadata confirmation
-  or disposition).
+  - `community_veto_enabled` — v1, boolean, scale 0
+  - `pseudonymous_participation_enabled` — v1, boolean, scale 0
+  - `landlord_dependency_risk_level` — v1, risk_level, scale 0
+  - `fossil_energy_displacement_estimate` — v1, tCO2e, scale 6
+- **2** seeded keys remain `not_ported` in the manifest
+  (`organic_readiness_score` and `wallet_retention`; both need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 
