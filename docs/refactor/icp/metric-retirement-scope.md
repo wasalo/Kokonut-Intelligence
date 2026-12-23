@@ -129,9 +129,14 @@ confirmed on 23 December 2026 for four keys in
 (`digital_lego_usage` existing `count` scale 0 pass-through, `biodiversity_delta`
 `count` scale 0 signed difference, `attestation_coverage` and
 `operating_margin_pct` `percent` scale 2 half-even ratios); all four selected
-formulas are implemented on 23 December 2026; `wallet_retention` remains
-deferred pending count-versus-rate semantics among the 13 remaining keys that
-still need owner disposition.
+formulas are implemented on 23 December 2026. Next batch-eighteen financial
+enhancements family selection and metadata were confirmed on 23 December 2026
+for three keys in
+[financial enhancements family proposal](metric-financial-enhancements-family-proposal.md)
+(bounded 2..=6 period signed USD-cent series with exact rational rounding;
+existing `USD` scale 2 NPV and `percent` scale 4 IRR/MIRR); implementation is
+pending a separate focused PR; 10 remaining keys (including `organic_readiness_score`
+and deferred `wallet_retention`) still need owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -286,7 +291,9 @@ or acceptance.
 - **13** seeded keys remain `not_ported` in the manifest (includes deferred
   `fossil_energy_displacement_estimate`, `species_diversity_delta`,
   `soil_carbon_delta_t_ha`, `wallet_retention` and deferred boolean/risk keys;
-  all need metadata confirmation or disposition).
+  three batch-eighteen financial keys are selected with metadata confirmed
+  pending implementation; 10 remaining keys need metadata confirmation or
+  disposition).
 
 ### Source-field gaps carried from the manifest
 
