@@ -136,9 +136,13 @@ for three keys in
 [financial enhancements family proposal](metric-financial-enhancements-family-proposal.md)
 (bounded 2..=6 period signed USD-cent series with exact rational rounding;
 existing `USD` scale 2 NPV and `percent` scale 4 IRR/MIRR); all three selected
-formulas are implemented on 23 December 2026; 10 remaining keys (including
-`organic_readiness_score` and deferred `wallet_retention`) still need owner
-disposition.
+formulas are implemented on 23 December 2026. Next batch-nineteen regenerative
+and IF-efficiency deferred family selection and metadata were confirmed on
+23 December 2026 for four keys in
+[regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md)
+(existing `tonnes_per_ha`/`USD/hectare`/`score` units plus new `delta` scale 4);
+implementation is pending a separate focused PR; 6 remaining keys still need
+owner disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -296,8 +300,10 @@ or acceptance.
 - **10** seeded keys remain `not_ported` in the manifest (includes deferred
   `organic_readiness_score`, `wallet_retention`,
   `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
-  confirmation or disposition).
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; four batch-nineteen
+  keys are selected with metadata confirmed pending implementation; 6 remaining
+  keys (including `organic_readiness_score` and `wallet_retention`) need
+  metadata confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

@@ -1,9 +1,11 @@
 # IF efficiency and chemical-use metric family scope proposal (OD-03)
 
 **Status:** owner-selected subset implemented (21 Dec 2026); **seven IF
-efficiency formulas are implemented in `kokonut-metric`, two keys remain
-deferred, and the Metrics domain remains evidence-collection / owner decision
-pending.** This document records source facts, owner questions, confirmed
+efficiency formulas are implemented in `kokonut-metric`,
+`land_productivity_usd_ha` and `ipm_compliance_score` are selected in
+[regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md)
+pending implementation, and the Metrics domain remains evidence-collection /
+owner decision pending.** This document records source facts, owner questions, confirmed
 decisions, implementation evidence and non-claims for the class C2
 `092_if_efficiency_metrics.sql` family after the implemented flow, bio-factory
 and financial-resilience families.
@@ -183,7 +185,9 @@ Seed-record facts and source-record gaps:
   `(previous - current) / previous * 100` scaled 2 half-even; reject zero
   previous, result outside -100..100 or overflow.
 - **Deferred keys:** `land_productivity_usd_ha` and `ipm_compliance_score`
-  remain deferred pending currency/score metadata.
+  are selected in
+  [regenerative and IF-efficiency deferred family proposal](metric-regenerative-if-deferrals-family-proposal.md)
+  pending implementation.
 - **Source-record scope and gates:** formula-only caller-supplied aggregate
   values/counts; no new ICP core source records, schema changes, public service
   methods, import or reports; existing metric replay/conflict, independent
