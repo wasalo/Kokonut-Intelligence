@@ -4,10 +4,11 @@
 `000_metric_definitions.sql` currency keys are implemented in
 `kokonut-metric`, four of the five remaining unported legacy 000 non-currency
 keys are implemented in [legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md)
-and `wallet_retention` remains deferred (the seed's
-other two, `loss_rate_pct` and `soil_carbon_delta`, were already implemented),
-and the Metrics domain remains evidence-collection /
-owner decision pending.** This document records source facts, owner questions,
+and `wallet_retention` is selected in
+[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
+pending implementation (the seed's other two, `loss_rate_pct` and
+`soil_carbon_delta`, were already implemented), and the Metrics domain remains
+evidence-collection / owner decision pending.** This document records source facts, owner questions,
 confirmed decisions, implementation evidence and non-claims for this focused
 OD-03 family.
 
@@ -86,10 +87,12 @@ Seed facts and gaps:
   `direct_crop_cost_cents` and `allocated_shared_cost_cents`; compute
   signed `net - direct - allocated` with checked arithmetic; negative
   allowed; reject overflow.
-- **Deferred keys:** `wallet_retention` stays deferred pending count-versus-
-  rate semantics (seed unit `count` versus legacy calculator retention-rate
-  percentage); `attestation_coverage`, `biodiversity_delta`,
-  `digital_lego_usage` and `operating_margin_pct` are implemented in
+- **Deferred keys:** `wallet_retention` was deferred pending count-versus-rate
+  semantics (seed unit `count` versus legacy calculator retention-rate
+  percentage) and is now selected in
+  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md);
+  `attestation_coverage`, `biodiversity_delta`, `digital_lego_usage` and
+  `operating_margin_pct` are implemented in
   [legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md).
 - **Source-record scope and gates:** formula-only caller-supplied fixed-point
   aggregates; no new ICP core source records, schema changes, public service

@@ -3,9 +3,10 @@
 **Status:** owner-selected and implemented (23 Dec 2026); **four deferred
 formulas (`community_veto_enabled`, `pseudonymous_participation_enabled`,
 `landlord_dependency_risk_level`, `fossil_energy_displacement_estimate`) are
-implemented in `kokonut-metric`, the remaining 2 keys still need metadata
-confirmation or disposition, and the Metrics domain remains evidence-collection
-/ owner decision pending.** This document records source facts, confirmed owner
+implemented in `kokonut-metric`, the remaining 2 keys are selected in
+[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
+pending implementation, and the Metrics domain remains evidence-collection /
+owner decision pending.** This document records source facts, confirmed owner
 decisions and implementation evidence for the selected keys.
 
 Source references:
@@ -106,7 +107,9 @@ Seed and schema facts:
   report label mapping remain source-assembly responsibilities. No legacy
   deletion and the Metrics domain is not retired.
 - **Deferred keys:** the remaining 2 keys (`organic_readiness_score` and
-  `wallet_retention`) still need owner metadata or disposition.
+  `wallet_retention`) are selected in
+  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
+  pending implementation.
 
 ## Formula implementation (23 Dec 2026)
 

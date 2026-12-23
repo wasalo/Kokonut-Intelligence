@@ -103,8 +103,10 @@ selection and metadata were confirmed on 21 December 2026 in
 (`organic_input_compliance_pct` Percent scale 2 half-even ratio,
 `tree_density_per_ha` new `trees_per_hectare` scale 2 half-even ratio,
 `discount_rate_pct` Percent scale 4 pass-through bounded 0 < value <= 50);
-all three formulas are implemented; `organic_readiness_score` remains deferred
-pending metadata (financial enhancement keys are implemented separately in batch-eighteen).
+all three formulas are implemented; `organic_readiness_score` remained deferred
+pending metadata until selected in
+[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
+(financial enhancement keys are implemented separately in batch-eighteen).
 Next
 batch-fourteen IF efficiency family selection and metadata were confirmed on
 21 December 2026 for seven keys in
@@ -146,8 +148,13 @@ batch-twenty governance/risk-level/tCO2e family selection and metadata were
 confirmed on 23 December 2026 for four keys in
 [governance, risk-level and tCO2e family proposal](metric-governance-risk-tco2e-family-proposal.md)
 (new `boolean`/`risk_level` scale 0 and `tCO2e` scale 6 units); all four
-selected formulas are implemented on 23 December 2026; 2 remaining keys
-(`organic_readiness_score` and `wallet_retention`) still need owner disposition.
+selected formulas are implemented on 23 December 2026. Next batch-twenty-one
+organic readiness and wallet retention family selection and metadata were
+confirmed on 23 December 2026 for the final two keys in
+[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
+(no new units; existing `score` scale 2 stored-score pass-through and `percent`
+scale 2 half-even ratio); implementation is pending a separate focused PR; no
+manifest key remains unselected.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -311,8 +318,10 @@ or acceptance.
   - `landlord_dependency_risk_level` — v1, risk_level, scale 0
   - `fossil_energy_displacement_estimate` — v1, tCO2e, scale 6
 - **2** seeded keys remain `not_ported` in the manifest
-  (`organic_readiness_score` and `wallet_retention`; both need metadata
-  confirmation or disposition).
+  (`organic_readiness_score` and `wallet_retention`); both are selected with
+  metadata confirmed on 23 December 2026 in
+  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md),
+  implementation pending a separate focused PR.
 
 ### Source-field gaps carried from the manifest
 
