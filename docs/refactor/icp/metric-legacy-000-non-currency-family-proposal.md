@@ -3,9 +3,10 @@
 **Status:** owner-selected and implemented (23 Dec 2026); **four legacy
 `000_metric_definitions.sql` non-currency keys (`digital_lego_usage`,
 `biodiversity_delta`, `attestation_coverage`, `operating_margin_pct`) are
-implemented in `kokonut-metric`, `wallet_retention` remains deferred among the
-13 other keys that still need metadata confirmation or disposition, and the
-Metrics domain remains evidence-collection / owner decision pending.** This
+implemented in `kokonut-metric`, `wallet_retention` is selected in
+[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
+pending implementation, and the Metrics domain remains evidence-collection /
+owner decision pending.** This
 document records source facts, confirmed owner decisions and implementation
 evidence for this focused OD-03 family.
 
@@ -67,10 +68,12 @@ Seed facts and source tensions:
   fallback when net revenue is not positive; a separate
   `v_income_statement_period.operating_margin_pct` view uses a different
   revenue/expense expression.
-- `wallet_retention` is not part of this family and remains deferred pending
-  count-versus-rate semantics: seed 000 describes a distinct-wallet count,
-  while seed 006/022 and the legacy calculator describe a retention percentage
-  with different windows and joins.
+- `wallet_retention` is not part of this family and was deferred pending
+  count-versus-rate semantics before being selected in
+  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
+  (percentage contract): seed 000 describes a distinct-wallet count, while seed
+  006/022 and the legacy calculator describe a retention percentage with
+  different windows and joins.
 
 ## Owner decisions recorded 23 Dec 2026
 
@@ -101,9 +104,10 @@ Seed facts and source tensions:
   selection, observation baseline/latest selection, evidence and report
   semantics remain source-assembly responsibilities. No legacy deletion and the
   Metrics domain is not retired.
-- **Deferred keys:** `wallet_retention` stays deferred pending count-versus-rate
-  semantics among the 13 remaining keys that still need owner metadata or
-  disposition.
+- **Deferred keys:** `wallet_retention` is selected in
+  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
+  pending implementation; other remaining keys that still need owner metadata or
+  disposition stay outside this family.
   The ten batch-sixteen currency keys are implemented separately in
   [legacy 000 currency family proposal](metric-legacy-000-currency-family-proposal.md).
 
