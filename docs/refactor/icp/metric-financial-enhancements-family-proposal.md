@@ -1,13 +1,13 @@
 # Financial enhancements metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (23 Dec 2026);
-**three legacy `070_financial_enhancements.sql` formulas (`irr_pct`,
-`npv_usd`, `modified_irr_pct`) are selected with metadata confirmed, no formula
-is implemented yet, `discount_rate_pct` remains separately implemented,
-`organic_readiness_score` and the remaining 10 keys still need metadata
-confirmation or disposition, and the Metrics domain remains evidence-collection
-/ owner decision pending.** This document records source facts, confirmed owner
-decisions and non-claims for the selected keys.
+**Status:** owner-selected and implemented (23 Dec 2026); **three legacy
+`070_financial_enhancements.sql` formulas (`irr_pct`, `npv_usd`,
+`modified_irr_pct`) are implemented in `kokonut-metric`, `discount_rate_pct`
+remains separately implemented, `organic_readiness_score` and the remaining
+10 keys still need metadata confirmation or disposition, and the Metrics
+domain remains evidence-collection / owner decision pending.** This document
+records source facts, confirmed owner decisions and implementation evidence
+for this focused OD-03 family.
 
 Source references: `schemas/seeds/070_financial_enhancements.sql`,
 `schemas/postgres/070_financial_enhancements.sql`,
@@ -109,6 +109,44 @@ Seed and legacy facts:
 - **Deferred keys:** `organic_readiness_score` and the remaining 10 keys still
   need owner metadata or disposition; `discount_rate_pct` remains the
   separately implemented configuration pass-through.
+
+## Formula implementation (23 Dec 2026)
+
+- `kokonut-metric` closed registry adds three v1 `FormulaId`/`FORMULA_SPECS`
+  entries using existing `MetricUnit::Usd` (code `USD`, scale 2) for `npv_usd`
+  and existing `MetricUnit::Percent` (code `percent`, scale 4) for `irr_pct`
+  and `modified_irr_pct`; exact rational arithmetic uses pinned
+  `num-bigint =0.4.8` / `num-traits =0.2.19` workspace dependencies (already
+  present in the lock; `Cargo.lock` adds only the metric dependency edge).
+- `MetricInputPayload` adds three aggregate inputs with bounded
+  `cash_flow_series_cents` vectors (length 2..=6, at least 2 non-zero values),
+  rate bounds, sign-pattern/range/overflow rejection, canonical JSON array of
+  decimal strings and SHA-256 input digests; no new public service method (226
+  core methods unchanged). Candid/meta and generated TypeScript bindings are
+  synced.
+- Python-reference differential fixture grows to 373 cases (17 financial
+  cases covering all three formulas); `cargo test --locked -p kokonut-metric`
+  passes 38 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_eighteen_matches_confirmed_metadata_and_public_gates` covers
+  all three batch-eighteen formulas, replay/conflict, independent review,
+  public gate, invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4403.2 KiB**
+  (4,508,909 bytes; **716.8 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `a6896765142f682da9bf44273927ff945c8d85990209ffaf3c20652a02b72334`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (38 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-eighteen metric test passed, 166 upgrade tests
+  passed (3 ignored)).
 
 ## Non-claims
 

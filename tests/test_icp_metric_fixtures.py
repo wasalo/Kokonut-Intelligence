@@ -365,6 +365,23 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "operating_margin_upper_bound",
         "operating_margin_half_even_down",
         "operating_margin_half_even_up",
+        "npv_usd_basic",
+        "npv_usd_multi_period",
+        "npv_usd_negative",
+        "npv_usd_half_even_down",
+        "npv_usd_half_even_up",
+        "irr_pct_basic",
+        "irr_pct_multi_period",
+        "irr_pct_negative",
+        "irr_pct_half_even_down",
+        "irr_pct_half_even_up",
+        "irr_pct_high",
+        "modified_irr_basic",
+        "modified_irr_multi_period",
+        "modified_irr_distinct_rates",
+        "modified_irr_negative",
+        "modified_irr_half_even_down",
+        "modified_irr_half_even_up",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

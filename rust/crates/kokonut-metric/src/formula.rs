@@ -27,6 +27,13 @@ use crate::model::{
     SCORE_0_TO_10_MAX_TENTHS, SCORE_0_TO_10_SCALE, SECONDS_PER_DAY, TONNES_SCALE,
     TRAINING_IMPROVEMENT_MAX_SCALED, TRAINING_IMPROVEMENT_MIN_SCALED, USD_SCALE,
 };
+use num_bigint::{BigInt, Sign};
+use num_traits::{Signed, ToPrimitive};
+use std::cmp::Ordering;
+
+const FINANCIAL_RATE_SCALE: i64 = 1_000_000;
+const FINANCIAL_RATE_MIN_SCALED: i64 = -999_999;
+const FINANCIAL_RATE_MAX_SCALED: i64 = 10_000_000;
 
 pub const FORMULA_SPECS: &[FormulaSpec] = &[
     FormulaSpec {
@@ -1181,6 +1188,33 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: PERCENT_SCALE,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "npv_usd",
+        version: 1,
+        formula: FormulaId::NpvUsd,
+        display_name: "Net Present Value",
+        unit: MetricUnit::Usd,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "irr_pct",
+        version: 1,
+        formula: FormulaId::IrrPct,
+        display_name: "Internal Rate of Return",
+        unit: MetricUnit::Percent,
+        scale: 4,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "modified_irr_pct",
+        version: 1,
+        formula: FormulaId::ModifiedIrrPct,
+        display_name: "Modified Internal Rate of Return",
+        unit: MetricUnit::Percent,
+        scale: 4,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1644,6 +1678,16 @@ pub fn compute(
         MetricInputPayload::OperatingMargin(input) => Some(compute_operating_margin_pct(
             input.crop_noi_cents,
             input.net_crop_revenue_cents,
+        )?),
+        MetricInputPayload::Npv(input) => Some(compute_npv_usd(
+            &input.cash_flow_series_cents,
+            input.discount_rate_pct_scaled,
+        )?),
+        MetricInputPayload::Irr(input) => Some(compute_irr_pct(&input.cash_flow_series_cents)?),
+        MetricInputPayload::ModifiedIrr(input) => Some(compute_modified_irr_pct(
+            &input.cash_flow_series_cents,
+            input.finance_rate_pct_scaled,
+            input.reinvestment_rate_pct_scaled,
         )?),
     };
 
@@ -2831,6 +2875,255 @@ fn compute_operating_margin_pct(
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn bigint_round_half_even_ratio(
+    numerator: &BigInt,
+    denominator: &BigInt,
+) -> Result<i64, MetricError> {
+    if denominator <= &BigInt::from(0) {
+        return Err(MetricError::InvalidInput(
+            "metric denominator must be positive".to_owned(),
+        ));
+    }
+    let negative = numerator.sign() == Sign::Minus;
+    let abs_numerator = numerator.abs();
+    let mut quotient = &abs_numerator / denominator;
+    let remainder = &abs_numerator % denominator;
+    let twice_remainder = &remainder * BigInt::from(2);
+    match twice_remainder.cmp(denominator) {
+        Ordering::Greater => quotient += BigInt::from(1),
+        Ordering::Equal => {
+            if (&quotient % BigInt::from(2)) != BigInt::from(0) {
+                quotient += BigInt::from(1);
+            }
+        }
+        Ordering::Less => {}
+    }
+    if negative && quotient != BigInt::from(0) {
+        quotient = -quotient;
+    }
+    quotient.to_i64().ok_or(MetricError::Overflow)
+}
+
+fn financial_npv_numerator(
+    cash_flow_series_cents: &[i64],
+    rate_numerator: i64,
+    rate_denominator: i64,
+) -> Result<(BigInt, BigInt), MetricError> {
+    let base = BigInt::from(rate_denominator);
+    let denominator_base = BigInt::from(
+        rate_denominator
+            .checked_add(rate_numerator)
+            .ok_or(MetricError::Overflow)?,
+    );
+    if denominator_base <= BigInt::from(0) {
+        return Err(MetricError::InvalidInput(
+            "financial rate must be greater than -100 percent".to_owned(),
+        ));
+    }
+    let period_count = cash_flow_series_cents.len();
+    let mut numerator = BigInt::from(0);
+    for (period, &cash_flow) in cash_flow_series_cents.iter().enumerate() {
+        let mut term = BigInt::from(cash_flow) * base.pow(period as u32);
+        term *= denominator_base.pow((period_count - 1 - period) as u32);
+        numerator += term;
+    }
+    let denominator = denominator_base.pow((period_count - 1) as u32);
+    Ok((numerator, denominator))
+}
+
+fn financial_npv_sign(
+    cash_flow_series_cents: &[i64],
+    rate_numerator: i64,
+    rate_denominator: i64,
+) -> Result<Sign, MetricError> {
+    let (numerator, _) =
+        financial_npv_numerator(cash_flow_series_cents, rate_numerator, rate_denominator)?;
+    Ok(numerator.sign())
+}
+
+fn compute_npv_usd(
+    cash_flow_series_cents: &[i64],
+    discount_rate_pct_scaled: u64,
+) -> Result<i64, MetricError> {
+    let rate_scaled = i64::try_from(discount_rate_pct_scaled).map_err(|_| MetricError::Overflow)?;
+    let (numerator, denominator) =
+        financial_npv_numerator(cash_flow_series_cents, rate_scaled, FINANCIAL_RATE_SCALE)?;
+    bigint_round_half_even_ratio(&numerator, &denominator)
+}
+
+fn compute_irr_pct(cash_flow_series_cents: &[i64]) -> Result<i64, MetricError> {
+    let sign_at = |rate_scaled: i64| {
+        financial_npv_sign(cash_flow_series_cents, rate_scaled, FINANCIAL_RATE_SCALE)
+    };
+    let low_sign = sign_at(FINANCIAL_RATE_MIN_SCALED)?;
+    if low_sign == Sign::Minus {
+        return Err(MetricError::InvalidInput(
+            "internal rate of return root is below supported range".to_owned(),
+        ));
+    }
+    if low_sign == Sign::NoSign {
+        return Ok(FINANCIAL_RATE_MIN_SCALED);
+    }
+    let high_sign = sign_at(FINANCIAL_RATE_MAX_SCALED)?;
+    if high_sign == Sign::Plus {
+        return Err(MetricError::InvalidInput(
+            "internal rate of return root is above supported range".to_owned(),
+        ));
+    }
+    if high_sign == Sign::NoSign {
+        return Ok(FINANCIAL_RATE_MAX_SCALED);
+    }
+    let mut low = FINANCIAL_RATE_MIN_SCALED;
+    let mut high = FINANCIAL_RATE_MAX_SCALED;
+    while high - low > 1 {
+        let midpoint = low + (high - low) / 2;
+        match sign_at(midpoint)? {
+            Sign::Plus => low = midpoint,
+            Sign::Minus => high = midpoint,
+            Sign::NoSign => return Ok(midpoint),
+        }
+    }
+    let midpoint_numerator = low
+        .checked_mul(2)
+        .and_then(|value| value.checked_add(1))
+        .ok_or(MetricError::Overflow)?;
+    let midpoint_denominator = FINANCIAL_RATE_SCALE
+        .checked_mul(2)
+        .ok_or(MetricError::Overflow)?;
+    match financial_npv_sign(
+        cash_flow_series_cents,
+        midpoint_numerator,
+        midpoint_denominator,
+    )? {
+        Sign::NoSign => Ok(if low % 2 == 0 { low } else { high }),
+        Sign::Plus => Ok(high),
+        Sign::Minus => Ok(low),
+    }
+}
+
+fn mirr_comparison_sign(
+    ratio_numerator: &BigInt,
+    ratio_denominator: &BigInt,
+    period_count: usize,
+    rate_numerator: i64,
+    rate_denominator: i64,
+) -> Result<Sign, MetricError> {
+    let base = BigInt::from(rate_denominator);
+    let denominator_base = BigInt::from(
+        rate_denominator
+            .checked_add(rate_numerator)
+            .ok_or(MetricError::Overflow)?,
+    );
+    if denominator_base <= BigInt::from(0) {
+        return Err(MetricError::InvalidInput(
+            "financial rate must be greater than -100 percent".to_owned(),
+        ));
+    }
+    let lhs = denominator_base.pow(period_count as u32) * ratio_denominator;
+    let rhs = ratio_numerator * base.pow(period_count as u32);
+    Ok((lhs - rhs).sign())
+}
+
+fn compute_modified_irr_pct(
+    cash_flow_series_cents: &[i64],
+    finance_rate_pct_scaled: u64,
+    reinvestment_rate_pct_scaled: u64,
+) -> Result<i64, MetricError> {
+    let period_count = cash_flow_series_cents.len() - 1;
+    let base = BigInt::from(FINANCIAL_RATE_SCALE);
+    let finance_rate_scaled =
+        i64::try_from(finance_rate_pct_scaled).map_err(|_| MetricError::Overflow)?;
+    let reinvestment_rate_scaled =
+        i64::try_from(reinvestment_rate_pct_scaled).map_err(|_| MetricError::Overflow)?;
+    let finance_denominator = BigInt::from(
+        FINANCIAL_RATE_SCALE
+            .checked_add(finance_rate_scaled)
+            .ok_or(MetricError::Overflow)?,
+    );
+    let reinvestment_denominator = BigInt::from(
+        FINANCIAL_RATE_SCALE
+            .checked_add(reinvestment_rate_scaled)
+            .ok_or(MetricError::Overflow)?,
+    );
+    let mut present_value_negatives = BigInt::from(0);
+    let mut future_value_positives = BigInt::from(0);
+    for (period, &cash_flow) in cash_flow_series_cents.iter().enumerate() {
+        if cash_flow < 0 {
+            let mut term = BigInt::from(cash_flow) * base.pow(period as u32);
+            term *= finance_denominator.pow((period_count - period) as u32);
+            present_value_negatives += term;
+        } else if cash_flow > 0 {
+            let mut term = BigInt::from(cash_flow)
+                * reinvestment_denominator.pow((period_count - period) as u32);
+            term *= base.pow(period as u32);
+            future_value_positives += term;
+        }
+    }
+    if present_value_negatives >= BigInt::from(0) || future_value_positives <= BigInt::from(0) {
+        return Err(MetricError::InvalidInput(
+            "modified internal rate of return requires at least one negative and one positive cash flow"
+                .to_owned(),
+        ));
+    }
+    let ratio_numerator = future_value_positives * finance_denominator.pow(period_count as u32);
+    let ratio_denominator = base.pow(period_count as u32) * (-present_value_negatives);
+    let sign_at = |rate_scaled: i64| {
+        mirr_comparison_sign(
+            &ratio_numerator,
+            &ratio_denominator,
+            period_count,
+            rate_scaled,
+            FINANCIAL_RATE_SCALE,
+        )
+    };
+    let low_sign = sign_at(FINANCIAL_RATE_MIN_SCALED)?;
+    if low_sign == Sign::Plus {
+        return Err(MetricError::InvalidInput(
+            "modified internal rate of return root is below supported range".to_owned(),
+        ));
+    }
+    if low_sign == Sign::NoSign {
+        return Ok(FINANCIAL_RATE_MIN_SCALED);
+    }
+    let high_sign = sign_at(FINANCIAL_RATE_MAX_SCALED)?;
+    if high_sign == Sign::Minus {
+        return Err(MetricError::InvalidInput(
+            "modified internal rate of return root is above supported range".to_owned(),
+        ));
+    }
+    if high_sign == Sign::NoSign {
+        return Ok(FINANCIAL_RATE_MAX_SCALED);
+    }
+    let mut low = FINANCIAL_RATE_MIN_SCALED;
+    let mut high = FINANCIAL_RATE_MAX_SCALED;
+    while high - low > 1 {
+        let midpoint = low + (high - low) / 2;
+        match sign_at(midpoint)? {
+            Sign::Minus => low = midpoint,
+            Sign::Plus => high = midpoint,
+            Sign::NoSign => return Ok(midpoint),
+        }
+    }
+    let midpoint_numerator = low
+        .checked_mul(2)
+        .and_then(|value| value.checked_add(1))
+        .ok_or(MetricError::Overflow)?;
+    let midpoint_denominator = FINANCIAL_RATE_SCALE
+        .checked_mul(2)
+        .ok_or(MetricError::Overflow)?;
+    match mirr_comparison_sign(
+        &ratio_numerator,
+        &ratio_denominator,
+        period_count,
+        midpoint_numerator,
+        midpoint_denominator,
+    )? {
+        Sign::NoSign => Ok(if low % 2 == 0 { low } else { high }),
+        Sign::Plus => Ok(low),
+        Sign::Minus => Ok(high),
+    }
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even_signed(numerator: i128, denominator: i128) -> Result<i128, MetricError> {
@@ -2898,7 +3191,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 128);
+        assert_eq!(FORMULA_SPECS.len(), 131);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -3027,6 +3320,9 @@ mod tests {
         assert!(formula_spec("biodiversity_delta", 1).is_some());
         assert!(formula_spec("attestation_coverage", 1).is_some());
         assert!(formula_spec("operating_margin_pct", 1).is_some());
+        assert!(formula_spec("npv_usd", 1).is_some());
+        assert!(formula_spec("irr_pct", 1).is_some());
+        assert!(formula_spec("modified_irr_pct", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
@@ -8636,6 +8932,246 @@ fn legacy_000_non_currency_batch_seventeen_metrics_match_confirmed_metadata() {
                     net_crop_revenue_cents: 1,
                 }
             )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn financial_enhancements_batch_eighteen_metrics_match_confirmed_metadata() {
+    use crate::model::{IrrPctInput, ModifiedIrrPctInput, NpvUsdInput};
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    for (metric_key, formula, unit, scale) in [
+        ("npv_usd", FormulaId::NpvUsd, MetricUnit::Usd, 2),
+        ("irr_pct", FormulaId::IrrPct, MetricUnit::Percent, 4),
+        (
+            "modified_irr_pct",
+            FormulaId::ModifiedIrrPct,
+            MetricUnit::Percent,
+            4,
+        ),
+    ] {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, unit);
+        assert_eq!(spec.scale, scale);
+    }
+
+    let npv = |cash_flow_series_cents: Vec<i64>, discount_rate_pct_scaled: u64| {
+        compute(
+            "npv_usd",
+            1,
+            make(MetricInputPayload::Npv(NpvUsdInput {
+                cash_flow_series_cents,
+                discount_rate_pct_scaled,
+            })),
+            0,
+        )
+    };
+    assert_eq!(
+        npv(vec![-100_000, 110_000], 100_000).unwrap().value.value,
+        Some(0)
+    );
+    assert_eq!(
+        npv(vec![-500_000, 120_000, 150_000, 180_000], 80_000)
+            .unwrap()
+            .value
+            .value,
+        Some(-117_398)
+    );
+    assert_eq!(
+        npv(vec![-100_000, 120_003], 200_000).unwrap().value.value,
+        Some(2)
+    );
+    assert_eq!(
+        npv(vec![-99_999, 120_003], 200_000).unwrap().value.value,
+        Some(4)
+    );
+    assert_eq!(
+        npv(vec![-100_000, 110_000], 0),
+        Err(MetricError::InvalidInput(
+            "npv discount rate percentage must be greater than 0 and at most 50".to_owned()
+        ))
+    );
+    assert_eq!(
+        npv(vec![-100_000, 110_000], 500_001),
+        Err(MetricError::InvalidInput(
+            "npv discount rate percentage must be greater than 0 and at most 50".to_owned()
+        ))
+    );
+    assert_eq!(
+        npv(vec![-100_000], 100_000),
+        Err(MetricError::InvalidInput(
+            "cash flow series must contain between 2 and 6 periods".to_owned()
+        ))
+    );
+    assert_eq!(
+        npv(vec![0, 1, 0], 100_000),
+        Err(MetricError::InvalidInput(
+            "cash flow series must contain at least 2 non-zero values".to_owned()
+        ))
+    );
+    assert_eq!(
+        npv(vec![i64::MAX, i64::MAX], 500_000),
+        Err(MetricError::Overflow)
+    );
+
+    let irr = |cash_flow_series_cents: Vec<i64>| {
+        compute(
+            "irr_pct",
+            1,
+            make(MetricInputPayload::Irr(IrrPctInput {
+                cash_flow_series_cents,
+            })),
+            0,
+        )
+    };
+    assert_eq!(
+        irr(vec![-100_000, 110_000]).unwrap().value.value,
+        Some(100_000)
+    );
+    assert_eq!(
+        irr(vec![-100_000, 0, 121_000]).unwrap().value.value,
+        Some(100_000)
+    );
+    assert_eq!(
+        irr(vec![-100_000, 50_000]).unwrap().value.value,
+        Some(-500_000)
+    );
+    assert_eq!(
+        irr(vec![-2_000_000, 2_000_001]).unwrap().value.value,
+        Some(0)
+    );
+    assert_eq!(
+        irr(vec![-2_000_000, 2_000_003]).unwrap().value.value,
+        Some(2)
+    );
+    assert_eq!(irr(vec![-3, 4]).unwrap().value.value, Some(333_333));
+    assert_eq!(
+        irr(vec![100_000, 200_000]),
+        Err(MetricError::InvalidInput(
+            "internal rate of return requires a negative initial cash flow".to_owned()
+        ))
+    );
+    assert_eq!(
+        irr(vec![-100_000, -50_000, 200_000]),
+        Err(MetricError::InvalidInput(
+            "internal rate of return requires non-negative later cash flows".to_owned()
+        ))
+    );
+    assert_eq!(
+        irr(vec![-1, 1_000_000_000]),
+        Err(MetricError::InvalidInput(
+            "internal rate of return root is above supported range".to_owned()
+        ))
+    );
+    assert_eq!(
+        irr(vec![-2_000_000, 1]),
+        Err(MetricError::InvalidInput(
+            "internal rate of return root is below supported range".to_owned()
+        ))
+    );
+
+    let mirr = |cash_flow_series_cents: Vec<i64>,
+                finance_rate_pct_scaled: u64,
+                reinvestment_rate_pct_scaled: u64| {
+        compute(
+            "modified_irr_pct",
+            1,
+            make(MetricInputPayload::ModifiedIrr(ModifiedIrrPctInput {
+                cash_flow_series_cents,
+                finance_rate_pct_scaled,
+                reinvestment_rate_pct_scaled,
+            })),
+            0,
+        )
+    };
+    assert_eq!(
+        mirr(vec![-100_000, 120_000], 100_000, 100_000)
+            .unwrap()
+            .value
+            .value,
+        Some(200_000)
+    );
+    assert_eq!(
+        mirr(vec![-100_000, 0, 121_000], 100_000, 100_000)
+            .unwrap()
+            .value
+            .value,
+        Some(100_000)
+    );
+    assert_eq!(
+        mirr(vec![-100_000, 50_000, 50_000], 100_000, 200_000)
+            .unwrap()
+            .value
+            .value,
+        Some(48_809)
+    );
+    assert_eq!(
+        mirr(vec![-100_000, 90_000], 100_000, 100_000)
+            .unwrap()
+            .value
+            .value,
+        Some(-100_000)
+    );
+    assert_eq!(
+        mirr(vec![-2_000_000, 2_000_001], 100_000, 100_000)
+            .unwrap()
+            .value
+            .value,
+        Some(0)
+    );
+    assert_eq!(
+        mirr(vec![-2_000_000, 2_000_003], 100_000, 100_000)
+            .unwrap()
+            .value
+            .value,
+        Some(2)
+    );
+    assert_eq!(
+        mirr(vec![100_000, 200_000], 100_000, 100_000),
+        Err(MetricError::InvalidInput(
+            "modified internal rate of return requires at least one negative and one positive cash flow"
+                .to_owned()
+        ))
+    );
+    assert_eq!(
+        mirr(vec![-100_000, 120_000], 0, 100_000),
+        Err(MetricError::InvalidInput(
+            "modified internal rate of return finance rate percentage must be greater than 0 and at most 50"
+                .to_owned()
+        ))
+    );
+    assert_eq!(
+        mirr(vec![-100_000, 120_000], 100_000, 500_001),
+        Err(MetricError::InvalidInput(
+            "modified internal rate of return reinvestment rate percentage must be greater than 0 and at most 50"
+                .to_owned()
+        ))
+    );
+    assert_eq!(
+        mirr(vec![-1, 1_000_000_000], 100_000, 100_000),
+        Err(MetricError::InvalidInput(
+            "modified internal rate of return root is above supported range".to_owned()
+        ))
+    );
+    assert_eq!(
+        mirr(vec![-1_000_000_000, 1], 100_000, 100_000),
+        Err(MetricError::InvalidInput(
+            "modified internal rate of return root is below supported range".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "npv_usd",
+            1,
+            make(MetricInputPayload::Irr(IrrPctInput {
+                cash_flow_series_cents: vec![-1, 2],
+            })),
             0,
         ),
         Err(MetricError::FormulaMismatch { .. })

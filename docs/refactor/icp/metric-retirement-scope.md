@@ -103,8 +103,9 @@ selection and metadata were confirmed on 21 December 2026 in
 (`organic_input_compliance_pct` Percent scale 2 half-even ratio,
 `tree_density_per_ha` new `trees_per_hectare` scale 2 half-even ratio,
 `discount_rate_pct` Percent scale 4 pass-through bounded 0 < value <= 50);
-all three formulas are implemented; `organic_readiness_score`, `irr_pct`,
-`modified_irr_pct` and `npv_usd` remain deferred pending metadata. Next
+all three formulas are implemented; `organic_readiness_score` remains deferred
+pending metadata (financial enhancement keys are implemented separately in batch-eighteen).
+Next
 batch-fourteen IF efficiency family selection and metadata were confirmed on
 21 December 2026 for seven keys in
 [IF efficiency family proposal](metric-if-efficiency-family-proposal.md) (new
@@ -134,9 +135,10 @@ enhancements family selection and metadata were confirmed on 23 December 2026
 for three keys in
 [financial enhancements family proposal](metric-financial-enhancements-family-proposal.md)
 (bounded 2..=6 period signed USD-cent series with exact rational rounding;
-existing `USD` scale 2 NPV and `percent` scale 4 IRR/MIRR); implementation is
-pending a separate focused PR; 10 remaining keys (including `organic_readiness_score`
-and deferred `wallet_retention`) still need owner disposition.
+existing `USD` scale 2 NPV and `percent` scale 4 IRR/MIRR); all three selected
+formulas are implemented on 23 December 2026; 10 remaining keys (including
+`organic_readiness_score` and deferred `wallet_retention`) still need owner
+disposition.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -159,7 +161,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **128** ICP-implemented formulas:
+- **131** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -288,12 +290,14 @@ or acceptance.
   - `biodiversity_delta` — v1, count, scale 0
   - `attestation_coverage` — v1, percent, scale 2
   - `operating_margin_pct` — v1, percent, scale 2
-- **13** seeded keys remain `not_ported` in the manifest (includes deferred
+  - `npv_usd` — v1, USD, scale 2
+  - `irr_pct` — v1, percent, scale 4
+  - `modified_irr_pct` — v1, percent, scale 4
+- **10** seeded keys remain `not_ported` in the manifest (includes deferred
+  `organic_readiness_score`, `wallet_retention`,
   `fossil_energy_displacement_estimate`, `species_diversity_delta`,
-  `soil_carbon_delta_t_ha`, `wallet_retention` and deferred boolean/risk keys;
-  three batch-eighteen financial keys are selected with metadata confirmed
-  pending implementation; 10 remaining keys need metadata confirmation or
-  disposition).
+  `soil_carbon_delta_t_ha` and deferred boolean/risk keys; all need metadata
+  confirmation or disposition).
 
 ### Source-field gaps carried from the manifest
 

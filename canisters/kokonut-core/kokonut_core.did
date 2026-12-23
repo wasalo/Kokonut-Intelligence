@@ -625,7 +625,8 @@ type FormulaId = variant {
   DemandSeasonalityIndex; BuyerDiversificationScore; AllocatedSharedCost;
   BaselineAssetValue; BaselineCashFlow; BaselineCost; BaselineRevenue; CropNoi;
   CropRevenue; DirectCropCost; NetCropRevenue; ValueFlowed; DigitalLegoUsage;
-  BiodiversityDelta; AttestationCoverage; OperatingMarginPct
+  BiodiversityDelta; AttestationCoverage; OperatingMarginPct; NpvUsd; IrrPct;
+  ModifiedIrrPct
 };
 
 type MetricDefinition = record {
@@ -1236,6 +1237,21 @@ type OperatingMarginPctInput = record {
   net_crop_revenue_cents : int64;
 };
 
+type NpvUsdInput = record {
+  cash_flow_series_cents : vec int64;
+  discount_rate_pct_scaled : nat64;
+};
+
+type IrrPctInput = record {
+  cash_flow_series_cents : vec int64;
+};
+
+type ModifiedIrrPctInput = record {
+  cash_flow_series_cents : vec int64;
+  finance_rate_pct_scaled : nat64;
+  reinvestment_rate_pct_scaled : nat64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1365,6 +1381,9 @@ type MetricInputPayload = variant {
   BiodiversityDelta : BiodiversityDeltaInput;
   AttestationCoverage : AttestationCoverageInput;
   OperatingMargin : OperatingMarginPctInput;
+  Npv : NpvUsdInput;
+  Irr : IrrPctInput;
+  ModifiedIrr : ModifiedIrrPctInput;
 };
 
 type MetricInput = record {

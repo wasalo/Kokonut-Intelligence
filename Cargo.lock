@@ -1801,6 +1801,8 @@ name = "kokonut-metric"
 version = "0.1.0"
 dependencies = [
  "candid",
+ "num-bigint",
+ "num-traits",
  "serde",
  "serde_json",
  "sha2 0.10.9",

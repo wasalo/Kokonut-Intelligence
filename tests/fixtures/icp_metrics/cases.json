@@ -11808,6 +11808,658 @@
       "input_digest": "3681777213070947d80d5e87e535ca56517d8b43e3a13f6ebaa695efec36fb5b",
       "expected_scaled": 938,
       "legacy_scaled": 938
+    },
+    {
+      "name": "npv_usd_basic",
+      "metric_key": "npv_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "Npv": {
+            "cash_flow_series_cents": [
+              -100000,
+              110000
+            ],
+            "discount_rate_pct_scaled": 100000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "farm-launch-unit-economics-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "npv_usd",
+        "formula_version": 1,
+        "metric_key": "npv_usd",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "110000"
+          ],
+          "discount_rate_pct_scaled": "100000"
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "farm-launch-unit-economics-1"
+          }
+        ]
+      },
+      "input_digest": "e832086fe82f12479ac3c395f9d323194a7f7bbadf8dd31c990bcab537420769",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "npv_usd_multi_period",
+      "metric_key": "npv_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "Npv": {
+            "cash_flow_series_cents": [
+              -500000,
+              120000,
+              150000,
+              180000
+            ],
+            "discount_rate_pct_scaled": 80000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "npv_usd",
+        "formula_version": 1,
+        "metric_key": "npv_usd",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "cash_flow_series_cents": [
+            "-500000",
+            "120000",
+            "150000",
+            "180000"
+          ],
+          "discount_rate_pct_scaled": "80000"
+        },
+        "source_records": []
+      },
+      "input_digest": "b9c3dd41a1ec5dae07b09a027add13f465aed7d7ca5a2765e6c89eef56b87355",
+      "expected_scaled": -117398,
+      "legacy_scaled": -117398
+    },
+    {
+      "name": "npv_usd_negative",
+      "metric_key": "npv_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "Npv": {
+            "cash_flow_series_cents": [
+              -100000,
+              105000
+            ],
+            "discount_rate_pct_scaled": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "npv_usd",
+        "formula_version": 1,
+        "metric_key": "npv_usd",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "105000"
+          ],
+          "discount_rate_pct_scaled": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "a5c621befe689d977f23e78b9dbc79a6f3ea14de10dce420887b10dfc3d5423a",
+      "expected_scaled": -4545,
+      "legacy_scaled": -4545
+    },
+    {
+      "name": "npv_usd_half_even_down",
+      "metric_key": "npv_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "Npv": {
+            "cash_flow_series_cents": [
+              -100000,
+              120003
+            ],
+            "discount_rate_pct_scaled": 200000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "npv_usd",
+        "formula_version": 1,
+        "metric_key": "npv_usd",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "120003"
+          ],
+          "discount_rate_pct_scaled": "200000"
+        },
+        "source_records": []
+      },
+      "input_digest": "e5c0ccb34b025830844812ae356e65bc64956b64c096fcb7c5e6e31dd285f5b0",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "npv_usd_half_even_up",
+      "metric_key": "npv_usd",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "Npv": {
+            "cash_flow_series_cents": [
+              -99999,
+              120003
+            ],
+            "discount_rate_pct_scaled": 200000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "npv_usd",
+        "formula_version": 1,
+        "metric_key": "npv_usd",
+        "scale": 2,
+        "unit": "USD",
+        "input": {
+          "cash_flow_series_cents": [
+            "-99999",
+            "120003"
+          ],
+          "discount_rate_pct_scaled": "200000"
+        },
+        "source_records": []
+      },
+      "input_digest": "b5847f65a1a578afddad866d29a09e5f83f41c0fc96933f2ec0af237904a6a17",
+      "expected_scaled": 4,
+      "legacy_scaled": 4
+    },
+    {
+      "name": "irr_pct_basic",
+      "metric_key": "irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "Irr": {
+            "cash_flow_series_cents": [
+              -100000,
+              110000
+            ]
+          }
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "farm-launch-unit-economics-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "irr_pct",
+        "formula_version": 1,
+        "metric_key": "irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "110000"
+          ]
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "farm-launch-unit-economics-1"
+          }
+        ]
+      },
+      "input_digest": "9591d5e90a6b4715ee2b1ae5f5b8f92c74e6a4799d7ce8171295ef4b1685f29a",
+      "expected_scaled": 100000,
+      "legacy_scaled": 100000
+    },
+    {
+      "name": "irr_pct_multi_period",
+      "metric_key": "irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "Irr": {
+            "cash_flow_series_cents": [
+              -100000,
+              0,
+              121000
+            ]
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "irr_pct",
+        "formula_version": 1,
+        "metric_key": "irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "0",
+            "121000"
+          ]
+        },
+        "source_records": []
+      },
+      "input_digest": "57d82891d4d2c222f6fc69df7f104cc7de1143e14d11a6507de86eda1b93b2e3",
+      "expected_scaled": 100000,
+      "legacy_scaled": 100000
+    },
+    {
+      "name": "irr_pct_negative",
+      "metric_key": "irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "Irr": {
+            "cash_flow_series_cents": [
+              -100000,
+              50000
+            ]
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "irr_pct",
+        "formula_version": 1,
+        "metric_key": "irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "50000"
+          ]
+        },
+        "source_records": []
+      },
+      "input_digest": "1af19c3977836c78c2bdce397e508f776dfbe9f848aabce53eebab041220b094",
+      "expected_scaled": -500000,
+      "legacy_scaled": -500000
+    },
+    {
+      "name": "irr_pct_half_even_down",
+      "metric_key": "irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "Irr": {
+            "cash_flow_series_cents": [
+              -2000000,
+              2000001
+            ]
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "irr_pct",
+        "formula_version": 1,
+        "metric_key": "irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-2000000",
+            "2000001"
+          ]
+        },
+        "source_records": []
+      },
+      "input_digest": "a31685467c1e702e3af64834aa16e3e24665adbb39046fcd738d40f5b5dec09a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "irr_pct_half_even_up",
+      "metric_key": "irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "Irr": {
+            "cash_flow_series_cents": [
+              -2000000,
+              2000003
+            ]
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "irr_pct",
+        "formula_version": 1,
+        "metric_key": "irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-2000000",
+            "2000003"
+          ]
+        },
+        "source_records": []
+      },
+      "input_digest": "cdd12427d4a11e4667932f0b1542a8b0950552a40cb87904e1bd127ddac3a6bd",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "irr_pct_high",
+      "metric_key": "irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "Irr": {
+            "cash_flow_series_cents": [
+              -100000,
+              150000
+            ]
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "irr_pct",
+        "formula_version": 1,
+        "metric_key": "irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "150000"
+          ]
+        },
+        "source_records": []
+      },
+      "input_digest": "0d0225dc68793e54d17fd0b766ea1cc91f25e03756f346f0d40f13cc754f3062",
+      "expected_scaled": 500000,
+      "legacy_scaled": 500000
+    },
+    {
+      "name": "modified_irr_basic",
+      "metric_key": "modified_irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ModifiedIrr": {
+            "cash_flow_series_cents": [
+              -100000,
+              120000
+            ],
+            "finance_rate_pct_scaled": 100000,
+            "reinvestment_rate_pct_scaled": 100000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "farm-launch-unit-economics-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "modified_irr_pct",
+        "formula_version": 1,
+        "metric_key": "modified_irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "120000"
+          ],
+          "finance_rate_pct_scaled": "100000",
+          "reinvestment_rate_pct_scaled": "100000"
+        },
+        "source_records": [
+          {
+            "kind": "farm_launch_unit_economics",
+            "id": "farm-launch-unit-economics-1"
+          }
+        ]
+      },
+      "input_digest": "325ca781785c8f0b1a9e1e7ae7ebb4c45c058640c9a8931ea58f12ce95e2d970",
+      "expected_scaled": 200000,
+      "legacy_scaled": 200000
+    },
+    {
+      "name": "modified_irr_multi_period",
+      "metric_key": "modified_irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ModifiedIrr": {
+            "cash_flow_series_cents": [
+              -100000,
+              0,
+              121000
+            ],
+            "finance_rate_pct_scaled": 100000,
+            "reinvestment_rate_pct_scaled": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "modified_irr_pct",
+        "formula_version": 1,
+        "metric_key": "modified_irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "0",
+            "121000"
+          ],
+          "finance_rate_pct_scaled": "100000",
+          "reinvestment_rate_pct_scaled": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "af081a1d49478dead832dffbe1f6098b48789e22c104752361c9eb8a861951a3",
+      "expected_scaled": 100000,
+      "legacy_scaled": 100000
+    },
+    {
+      "name": "modified_irr_distinct_rates",
+      "metric_key": "modified_irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ModifiedIrr": {
+            "cash_flow_series_cents": [
+              -100000,
+              50000,
+              50000
+            ],
+            "finance_rate_pct_scaled": 100000,
+            "reinvestment_rate_pct_scaled": 200000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "modified_irr_pct",
+        "formula_version": 1,
+        "metric_key": "modified_irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "50000",
+            "50000"
+          ],
+          "finance_rate_pct_scaled": "100000",
+          "reinvestment_rate_pct_scaled": "200000"
+        },
+        "source_records": []
+      },
+      "input_digest": "aeb39683538a27ec7e65b2655890b5599861216bc8bbe6957a97a57ddcad426f",
+      "expected_scaled": 48809,
+      "legacy_scaled": 48809
+    },
+    {
+      "name": "modified_irr_negative",
+      "metric_key": "modified_irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ModifiedIrr": {
+            "cash_flow_series_cents": [
+              -100000,
+              90000
+            ],
+            "finance_rate_pct_scaled": 100000,
+            "reinvestment_rate_pct_scaled": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "modified_irr_pct",
+        "formula_version": 1,
+        "metric_key": "modified_irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-100000",
+            "90000"
+          ],
+          "finance_rate_pct_scaled": "100000",
+          "reinvestment_rate_pct_scaled": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "77c2f385de6eaf502e5c52b10578033d2ade9bf411c1ef9003bd58bbba4afbea",
+      "expected_scaled": -100000,
+      "legacy_scaled": -100000
+    },
+    {
+      "name": "modified_irr_half_even_down",
+      "metric_key": "modified_irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ModifiedIrr": {
+            "cash_flow_series_cents": [
+              -2000000,
+              2000001
+            ],
+            "finance_rate_pct_scaled": 100000,
+            "reinvestment_rate_pct_scaled": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "modified_irr_pct",
+        "formula_version": 1,
+        "metric_key": "modified_irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-2000000",
+            "2000001"
+          ],
+          "finance_rate_pct_scaled": "100000",
+          "reinvestment_rate_pct_scaled": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "817451fecdeca05b40ac7ce81c7b5ce12ccef52a763f103db9bf01222a54f523",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "modified_irr_half_even_up",
+      "metric_key": "modified_irr_pct",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "ModifiedIrr": {
+            "cash_flow_series_cents": [
+              -2000000,
+              2000003
+            ],
+            "finance_rate_pct_scaled": 100000,
+            "reinvestment_rate_pct_scaled": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "modified_irr_pct",
+        "formula_version": 1,
+        "metric_key": "modified_irr_pct",
+        "scale": 4,
+        "unit": "percent",
+        "input": {
+          "cash_flow_series_cents": [
+            "-2000000",
+            "2000003"
+          ],
+          "finance_rate_pct_scaled": "100000",
+          "reinvestment_rate_pct_scaled": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "b0de374201db682ca9fd75fba195173e5ab76bcab8103ba1fe0742a4945a8944",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
     }
   ]
 }
