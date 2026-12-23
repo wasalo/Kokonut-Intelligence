@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 124,
+    "implemented_icp_formulas": 128,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -333,11 +333,11 @@
         "Formula: COUNT(published) / COUNT(eligible) * 100",
         "Definition: Percentage of publishable claims attested"
       ],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(published_claim_count * 10000 / eligible_claim_count); scale 2; reject zero eligible or published > eligible or overflow"
     },
     {
       "metric_key": "baseline_asset_value",
@@ -901,11 +901,11 @@
         "Formula: after_observation.species_count - baseline.species_count",
         "Definition: Species count after intervention minus baseline"
       ],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "after_species_count - baseline_species_count signed checked difference; scale 0; negative allowed; reject overflow"
     },
     {
       "metric_key": "biological_control_pct",
@@ -1909,11 +1909,11 @@
         "Formula: COUNT(DISTINCT protocol_id) WHERE verified = true",
         "Definition: Protocol/tool usage linked to user, location, or operation"
       ],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "count",
+      "icp_scale": 0,
+      "icp_formula": "distinct_verified_protocol_count pass-through; scale 0; reject overflow; zero allowed"
     },
     {
       "metric_key": "direct_crop_cost",
@@ -4194,11 +4194,11 @@
         "Formula: crop_noi / net_crop_revenue * 100",
         "Definition: Operating income / net sales"
       ],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(crop_noi_cents * 10000 / net_crop_revenue_cents); scale 2; reject non-positive revenue or result outside -100..100 or overflow"
     },
     {
       "metric_key": "operator_capability_score",
@@ -7408,6 +7408,42 @@
       "formula_version": 1,
       "formula": "total_value_flowed_cents pass-through; scale 2; reject overflow; zero allowed",
       "unit": "USD",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/000_metric_definitions.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "digital_lego_usage",
+      "formula_version": 1,
+      "formula": "distinct_verified_protocol_count pass-through; scale 0; reject overflow; zero allowed",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/000_metric_definitions.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "biodiversity_delta",
+      "formula_version": 1,
+      "formula": "after_species_count - baseline_species_count signed checked difference; scale 0; negative allowed; reject overflow",
+      "unit": "count",
+      "scale": 0,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/000_metric_definitions.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "attestation_coverage",
+      "formula_version": 1,
+      "formula": "round_half_even(published_claim_count * 10000 / eligible_claim_count); scale 2; reject zero eligible or published > eligible or overflow",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/000_metric_definitions.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "operating_margin_pct",
+      "formula_version": 1,
+      "formula": "round_half_even(crop_noi_cents * 10000 / net_crop_revenue_cents); scale 2; reject non-positive revenue or result outside -100..100 or overflow",
+      "unit": "percent",
       "scale": 2,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/000_metric_definitions.sql",
       "status": "implemented"

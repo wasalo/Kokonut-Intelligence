@@ -420,6 +420,14 @@ pub enum FormulaId {
     NetCropRevenue,
     /// Repository `value_flowed`, v1.
     ValueFlowed,
+    /// Repository `digital_lego_usage`, v1.
+    DigitalLegoUsage,
+    /// Repository `biodiversity_delta`, v1.
+    BiodiversityDelta,
+    /// Repository `attestation_coverage`, v1.
+    AttestationCoverage,
+    /// Repository `operating_margin_pct`, v1.
+    OperatingMarginPct,
 }
 
 impl FormulaId {
@@ -551,6 +559,10 @@ impl FormulaId {
             Self::DirectCropCost => "direct_crop_cost",
             Self::NetCropRevenue => "net_crop_revenue",
             Self::ValueFlowed => "value_flowed",
+            Self::DigitalLegoUsage => "digital_lego_usage",
+            Self::BiodiversityDelta => "biodiversity_delta",
+            Self::AttestationCoverage => "attestation_coverage",
+            Self::OperatingMarginPct => "operating_margin_pct",
         }
     }
 }
@@ -1362,6 +1374,29 @@ pub struct ValueFlowedInput {
     pub total_value_flowed_cents: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DigitalLegoUsageInput {
+    pub distinct_verified_protocol_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BiodiversityDeltaInput {
+    pub after_species_count: u64,
+    pub baseline_species_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AttestationCoverageInput {
+    pub published_claim_count: u64,
+    pub eligible_claim_count: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OperatingMarginPctInput {
+    pub crop_noi_cents: i64,
+    pub net_crop_revenue_cents: i64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1488,6 +1523,10 @@ pub enum MetricInputPayload {
     DirectCropCost(DirectCropCostInput),
     NetCropRevenue(NetCropRevenueInput),
     ValueFlowed(ValueFlowedInput),
+    DigitalLego(DigitalLegoUsageInput),
+    BiodiversityDelta(BiodiversityDeltaInput),
+    AttestationCoverage(AttestationCoverageInput),
+    OperatingMargin(OperatingMarginPctInput),
 }
 
 impl MetricInputPayload {
@@ -1627,6 +1666,10 @@ impl MetricInputPayload {
             Self::DirectCropCost(_) => FormulaId::DirectCropCost,
             Self::NetCropRevenue(_) => FormulaId::NetCropRevenue,
             Self::ValueFlowed(_) => FormulaId::ValueFlowed,
+            Self::DigitalLego(_) => FormulaId::DigitalLegoUsage,
+            Self::BiodiversityDelta(_) => FormulaId::BiodiversityDelta,
+            Self::AttestationCoverage(_) => FormulaId::AttestationCoverage,
+            Self::OperatingMargin(_) => FormulaId::OperatingMarginPct,
         }
     }
 }
@@ -2441,7 +2484,29 @@ impl MetricInput {
             | MetricInputPayload::CropRevenue(_)
             | MetricInputPayload::DirectCropCost(_)
             | MetricInputPayload::NetCropRevenue(_)
-            | MetricInputPayload::ValueFlowed(_) => {}
+            | MetricInputPayload::ValueFlowed(_)
+            | MetricInputPayload::DigitalLego(_)
+            | MetricInputPayload::BiodiversityDelta(_) => {}
+            MetricInputPayload::AttestationCoverage(input) => {
+                if input.eligible_claim_count == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "attestation coverage eligible claim count must be positive".to_owned(),
+                    ));
+                }
+                if input.published_claim_count > input.eligible_claim_count {
+                    return Err(MetricError::InvalidInput(
+                        "attestation coverage published claim count cannot exceed eligible claim count"
+                            .to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::OperatingMargin(input) => {
+                if input.net_crop_revenue_cents <= 0 {
+                    return Err(MetricError::InvalidInput(
+                        "operating margin net crop revenue must be positive".to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -3506,6 +3571,42 @@ impl MetricInput {
                 input.insert(
                     "total_value_flowed_cents",
                     Value::String(value.total_value_flowed_cents.to_string()),
+                );
+            }
+            MetricInputPayload::DigitalLego(value) => {
+                input.insert(
+                    "distinct_verified_protocol_count",
+                    Value::String(value.distinct_verified_protocol_count.to_string()),
+                );
+            }
+            MetricInputPayload::BiodiversityDelta(value) => {
+                input.insert(
+                    "after_species_count",
+                    Value::String(value.after_species_count.to_string()),
+                );
+                input.insert(
+                    "baseline_species_count",
+                    Value::String(value.baseline_species_count.to_string()),
+                );
+            }
+            MetricInputPayload::AttestationCoverage(value) => {
+                input.insert(
+                    "published_claim_count",
+                    Value::String(value.published_claim_count.to_string()),
+                );
+                input.insert(
+                    "eligible_claim_count",
+                    Value::String(value.eligible_claim_count.to_string()),
+                );
+            }
+            MetricInputPayload::OperatingMargin(value) => {
+                input.insert(
+                    "crop_noi_cents",
+                    Value::String(value.crop_noi_cents.to_string()),
+                );
+                input.insert(
+                    "net_crop_revenue_cents",
+                    Value::String(value.net_crop_revenue_cents.to_string()),
                 );
             }
         }

@@ -573,6 +573,10 @@ export const idlFactory = ({ IDL }) => {
     'sample_count' : IDL.Nat64,
     'percentage_error_total_scaled' : IDL.Nat64,
   });
+  const BiodiversityDeltaInput = IDL.Record({
+    'after_species_count' : IDL.Nat64,
+    'baseline_species_count' : IDL.Nat64,
+  });
   const BioInputProvenanceRateInput = IDL.Record({
     'verified_count' : IDL.Nat64,
     'total_count' : IDL.Nat64,
@@ -583,6 +587,10 @@ export const idlFactory = ({ IDL }) => {
   });
   const PeaceAndSafetySignalInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
+  });
+  const AttestationCoverageInput = IDL.Record({
+    'published_claim_count' : IDL.Nat64,
+    'eligible_claim_count' : IDL.Nat64,
   });
   const HectaresRestoredInput = IDL.Record({
     'hectares_restored_scaled' : IDL.Nat64,
@@ -608,6 +616,9 @@ export const idlFactory = ({ IDL }) => {
   const BiocontrolEffectivenessPctInput = IDL.Record({
     'total_pest_reduction_pct_hundredths' : IDL.Nat64,
     'release_count' : IDL.Nat64,
+  });
+  const DigitalLegoUsageInput = IDL.Record({
+    'distinct_verified_protocol_count' : IDL.Nat64,
   });
   const SustainabilityRunwayMonthsInput = IDL.Record({
     'monthly_net_burn_cents' : IDL.Nat64,
@@ -711,6 +722,10 @@ export const idlFactory = ({ IDL }) => {
   const FieldReportingBurdenReductionPctInput = IDL.Record({
     'baseline_hours_scaled' : IDL.Nat64,
     'observed_hours_scaled' : IDL.Nat64,
+  });
+  const OperatingMarginPctInput = IDL.Record({
+    'net_crop_revenue_cents' : IDL.Int64,
+    'crop_noi_cents' : IDL.Int64,
   });
   const CropNoiInput = IDL.Record({
     'net_crop_revenue_cents' : IDL.Int64,
@@ -901,9 +916,11 @@ export const idlFactory = ({ IDL }) => {
     'BioDistributionRecipientCount' : BioDistributionRecipientCountInput,
     'WorkerSafetySignal' : WorkerSafetySignalInput,
     'ForecastAccuracy' : ForecastAccuracyPctInput,
+    'BiodiversityDelta' : BiodiversityDeltaInput,
     'BioInputProvenanceRate' : BioInputProvenanceRateInput,
     'NetCropRevenue' : NetCropRevenueInput,
     'PeaceAndSafetySignal' : PeaceAndSafetySignalInput,
+    'AttestationCoverage' : AttestationCoverageInput,
     'HectaresRestored' : HectaresRestoredInput,
     'GnhAlignmentScore' : GnhAlignmentScoreInput,
     'ChemicalUseReduction' : ChemicalUseReductionPctInput,
@@ -911,6 +928,7 @@ export const idlFactory = ({ IDL }) => {
     'BioBatchYield' : BioBatchYieldInput,
     'CommonsRedistribution' : CommonsRedistributionPctInput,
     'BiocontrolEffectiveness' : BiocontrolEffectivenessPctInput,
+    'DigitalLego' : DigitalLegoUsageInput,
     'SustainabilityRunway' : SustainabilityRunwayMonthsInput,
     'FarmLaunchCost' : FarmLaunchCostUsdInput,
     'OperatorCapabilityScore' : OperatorCapabilityScoreInput,
@@ -939,6 +957,7 @@ export const idlFactory = ({ IDL }) => {
     'GrantDependency' : GrantDependencyPctInput,
     'AntiCapturePolicyCount' : AntiCapturePolicyCountInput,
     'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput,
+    'OperatingMargin' : OperatingMarginPctInput,
     'CropNoi' : CropNoiInput,
     'NeedsResolution' : NeedsResolutionRateInput,
     'CapitalEfficiency' : CapitalEfficiencyUsdPerOutputInput,
@@ -2615,6 +2634,7 @@ export const idlFactory = ({ IDL }) => {
     'SpeciesRichnessPerHectare' : IDL.Null,
     'CapitalProviderUtilityScore' : IDL.Null,
     'CommunityGovernanceParticipationPct' : IDL.Null,
+    'DigitalLegoUsage' : IDL.Null,
     'LossRatePct' : IDL.Null,
     'PracticePaybackMonths' : IDL.Null,
     'FarmLaunchCostUsd' : IDL.Null,
@@ -2633,10 +2653,12 @@ export const idlFactory = ({ IDL }) => {
     'ChemicalUseReductionPct' : IDL.Null,
     'BioDistributionRecipientCount' : IDL.Null,
     'WorkerSafetySignal' : IDL.Null,
+    'BiodiversityDelta' : IDL.Null,
     'PopulationStabilityIndex' : IDL.Null,
     'NetCropRevenue' : IDL.Null,
     'PeaceAndSafetySignal' : IDL.Null,
     'BioQualityTestPassRatePct' : IDL.Null,
+    'AttestationCoverage' : IDL.Null,
     'HectaresRestored' : IDL.Null,
     'CapitalLeverageRatio' : IDL.Null,
     'EbfOverallScore' : IDL.Null,
@@ -2657,6 +2679,7 @@ export const idlFactory = ({ IDL }) => {
     'SustainabilityRunwayMonths' : IDL.Null,
     'ScalingReadinessScore' : IDL.Null,
     'LaborEfficiencyKgPerHour' : IDL.Null,
+    'OperatingMarginPct' : IDL.Null,
     'VulnerableGroupAccessCoveragePct' : IDL.Null,
     'ReworkRatePct' : IDL.Null,
     'EnergyUseEfficiencyKgKwh' : IDL.Null,

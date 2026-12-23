@@ -22011,3 +22011,274 @@ fn metric_batch_sixteen_matches_confirmed_metadata_and_public_gates() {
         11
     );
 }
+
+#[test]
+fn metric_batch_seventeen_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-seventeen-owner",
+        "Kokonut Adelphi",
+        "metric-batch-seventeen",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-seventeen-reviewer",
+        &format!("metric-batch-seventeen-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-seventeen-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "legacy_metrics".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "digital_lego_usage",
+            "Digital Lego Usage",
+            FormulaId::DigitalLegoUsage,
+            MetricInputPayload::DigitalLego(kokonut_core::DigitalLegoUsageInput {
+                distinct_verified_protocol_count: 5,
+            }),
+            5,
+            MetricUnit::Count,
+            0,
+        ),
+        (
+            "biodiversity_delta",
+            "Biodiversity Delta",
+            FormulaId::BiodiversityDelta,
+            MetricInputPayload::BiodiversityDelta(kokonut_core::BiodiversityDeltaInput {
+                after_species_count: 6,
+                baseline_species_count: 10,
+            }),
+            -4,
+            MetricUnit::Count,
+            0,
+        ),
+        (
+            "attestation_coverage",
+            "Attestation Coverage",
+            FormulaId::AttestationCoverage,
+            MetricInputPayload::AttestationCoverage(kokonut_core::AttestationCoverageInput {
+                published_claim_count: 3,
+                eligible_claim_count: 4,
+            }),
+            7_500,
+            MetricUnit::Percent,
+            2,
+        ),
+        (
+            "operating_margin_pct",
+            "Operating Margin %",
+            FormulaId::OperatingMarginPct,
+            MetricInputPayload::OperatingMargin(kokonut_core::OperatingMarginPctInput {
+                crop_noi_cents: 25_000,
+                net_crop_revenue_cents: 100_000,
+            }),
+            2_500,
+            MetricUnit::Percent,
+            2,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-seventeen-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let digital_value = computed[0].clone();
+    let digital_request = request(
+        "digital_lego_usage",
+        MetricInputPayload::DigitalLego(kokonut_core::DigitalLegoUsageInput {
+            distinct_verified_protocol_count: 5,
+        }),
+        "digital_lego_usage-1",
+    );
+    let replay_key = format!("batch-seventeen-replay-{}", organization.id);
+    let replay =
+        compute_metric(&pic, canister, owner, digital_request.clone(), &replay_key).unwrap();
+    assert_eq!(replay.value, Some(5));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, digital_request.clone(), &replay_key).unwrap(),
+        replay
+    );
+    let mut changed = digital_request;
+    changed.input.source_records[0].id = "legacy-metrics-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &replay_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &digital_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &digital_value.id,
+            "self",
+            &format!("batch-seventeen-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &digital_value.id,
+        "independently checked against digital lego usage evidence",
+        &format!("batch-seventeen-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(5));
+    assert_eq!(public_value.unit, MetricUnit::Count);
+    assert_eq!(public_value.scale, 0);
+
+    let invalid_cases = vec![
+        (
+            "digital_lego_usage",
+            MetricInputPayload::DigitalLego(kokonut_core::DigitalLegoUsageInput {
+                distinct_verified_protocol_count: u64::MAX,
+            }),
+            "digital-lego-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "biodiversity_delta",
+            MetricInputPayload::BiodiversityDelta(kokonut_core::BiodiversityDeltaInput {
+                after_species_count: u64::MAX,
+                baseline_species_count: 0,
+            }),
+            "biodiversity-after-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "biodiversity_delta",
+            MetricInputPayload::BiodiversityDelta(kokonut_core::BiodiversityDeltaInput {
+                after_species_count: 0,
+                baseline_species_count: u64::MAX,
+            }),
+            "biodiversity-baseline-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "attestation_coverage",
+            MetricInputPayload::AttestationCoverage(kokonut_core::AttestationCoverageInput {
+                published_claim_count: 0,
+                eligible_claim_count: 0,
+            }),
+            "attestation-zero-eligible",
+            "attestation coverage eligible claim count must be positive",
+        ),
+        (
+            "attestation_coverage",
+            MetricInputPayload::AttestationCoverage(kokonut_core::AttestationCoverageInput {
+                published_claim_count: 5,
+                eligible_claim_count: 4,
+            }),
+            "attestation-published-over-eligible",
+            "attestation coverage published claim count cannot exceed eligible claim count",
+        ),
+        (
+            "operating_margin_pct",
+            MetricInputPayload::OperatingMargin(kokonut_core::OperatingMarginPctInput {
+                crop_noi_cents: 25_000,
+                net_crop_revenue_cents: 0,
+            }),
+            "operating-margin-zero-revenue",
+            "operating margin net crop revenue must be positive",
+        ),
+        (
+            "operating_margin_pct",
+            MetricInputPayload::OperatingMargin(kokonut_core::OperatingMarginPctInput {
+                crop_noi_cents: -25_000,
+                net_crop_revenue_cents: -100_000,
+            }),
+            "operating-margin-negative-revenue",
+            "operating margin net crop revenue must be positive",
+        ),
+        (
+            "operating_margin_pct",
+            MetricInputPayload::OperatingMargin(kokonut_core::OperatingMarginPctInput {
+                crop_noi_cents: 100_100,
+                net_crop_revenue_cents: 100_000,
+            }),
+            "operating-margin-over-range",
+            "operating margin percentage must be between -100 and 100",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("legacy-{suffix}")),
+                &format!("batch-seventeen-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        5
+    );
+}

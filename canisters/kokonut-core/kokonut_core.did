@@ -624,7 +624,8 @@ type FormulaId = variant {
   BiologicalControlPct; ChemicalUseReductionPct; BuyerPipelineValue;
   DemandSeasonalityIndex; BuyerDiversificationScore; AllocatedSharedCost;
   BaselineAssetValue; BaselineCashFlow; BaselineCost; BaselineRevenue; CropNoi;
-  CropRevenue; DirectCropCost; NetCropRevenue; ValueFlowed
+  CropRevenue; DirectCropCost; NetCropRevenue; ValueFlowed; DigitalLegoUsage;
+  BiodiversityDelta; AttestationCoverage; OperatingMarginPct
 };
 
 type MetricDefinition = record {
@@ -1216,6 +1217,25 @@ type ValueFlowedInput = record {
   total_value_flowed_cents : nat64;
 };
 
+type DigitalLegoUsageInput = record {
+  distinct_verified_protocol_count : nat64;
+};
+
+type BiodiversityDeltaInput = record {
+  after_species_count : nat64;
+  baseline_species_count : nat64;
+};
+
+type AttestationCoverageInput = record {
+  published_claim_count : nat64;
+  eligible_claim_count : nat64;
+};
+
+type OperatingMarginPctInput = record {
+  crop_noi_cents : int64;
+  net_crop_revenue_cents : int64;
+};
+
 type MetricInputPayload = variant {
   LossRate : LossRateInput;
   FirstTimeThroughYield : FirstTimeThroughYieldInput;
@@ -1341,6 +1361,10 @@ type MetricInputPayload = variant {
   DirectCropCost : DirectCropCostInput;
   NetCropRevenue : NetCropRevenueInput;
   ValueFlowed : ValueFlowedInput;
+  DigitalLego : DigitalLegoUsageInput;
+  BiodiversityDelta : BiodiversityDeltaInput;
+  AttestationCoverage : AttestationCoverageInput;
+  OperatingMargin : OperatingMarginPctInput;
 };
 
 type MetricInput = record {

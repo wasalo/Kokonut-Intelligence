@@ -1,13 +1,13 @@
 # Legacy 000 non-currency metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (23 Dec 2026);
-**four legacy `000_metric_definitions.sql` non-currency keys
-(`digital_lego_usage`, `biodiversity_delta`, `attestation_coverage`,
-`operating_margin_pct`) are selected with metadata confirmed, no formula is
-implemented yet, `wallet_retention` remains deferred among the 13 other keys
-that still need metadata confirmation or disposition, and the Metrics domain
-remains evidence-collection / owner decision pending.** This document records
-source facts and confirmed owner decisions for the selected keys.
+**Status:** owner-selected and implemented (23 Dec 2026); **four legacy
+`000_metric_definitions.sql` non-currency keys (`digital_lego_usage`,
+`biodiversity_delta`, `attestation_coverage`, `operating_margin_pct`) are
+implemented in `kokonut-metric`, `wallet_retention` remains deferred among the
+13 other keys that still need metadata confirmation or disposition, and the
+Metrics domain remains evidence-collection / owner decision pending.** This
+document records source facts, confirmed owner decisions and implementation
+evidence for this focused OD-03 family.
 
 Source references: `schemas/seeds/000_metric_definitions.sql`,
 `services/metrics/calculators/digital_lego.py`,
@@ -106,6 +106,43 @@ Seed facts and source tensions:
   disposition.
   The ten batch-sixteen currency keys are implemented separately in
   [legacy 000 currency family proposal](metric-legacy-000-currency-family-proposal.md).
+
+## Formula implementation (23 Dec 2026)
+
+- `kokonut-metric` closed registry adds four v1 `FormulaId`/`FORMULA_SPECS`
+  entries using existing `MetricUnit::Count` (code `count`, scale 0) and
+  `MetricUnit::Percent` (code `percent`, scale 2 half-even):
+  `digital_lego_usage` u64 distinct verified-protocol count pass-through;
+  `biodiversity_delta` signed checked after-minus-baseline difference;
+  `attestation_coverage` bounded 0..100 counts ratio; `operating_margin_pct`
+  signed bounded -100..100 margin ratio.
+- `MetricInputPayload` adds four fixed-point aggregate inputs with
+  denominator/bounds/overflow rejection, canonical JSON input keys and SHA-256
+  input digests; no new public service method (226 core methods unchanged).
+  Candid/meta and generated TypeScript bindings are synced.
+- Python-reference differential fixture grows to 356 cases (19 batch-seventeen
+  cases covering all four formulas); `cargo test --locked -p kokonut-metric`
+  passes 37 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_seventeen_matches_confirmed_metadata_and_public_gates` covers
+  all four batch-seventeen formulas, replay/conflict, independent review,
+  public gate, invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4339.7 KiB**
+  (4,443,856 bytes; **780.3 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `16fc6559d25f41ac3efb175360c34bdc97d6e888c92d1fd92a9bcf7f54709324`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (37 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-seventeen metric test passed, 165 upgrade tests
+  passed (3 ignored)).
 
 ## Non-claims
 

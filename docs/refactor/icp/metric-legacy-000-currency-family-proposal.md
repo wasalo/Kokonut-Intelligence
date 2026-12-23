@@ -3,8 +3,8 @@
 **Status:** owner-selected and implemented (22-23 Dec 2026); **the ten legacy
 `000_metric_definitions.sql` currency keys are implemented in
 `kokonut-metric`, four of the five remaining unported legacy 000 non-currency
-keys are selected in [legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md)
-pending implementation and `wallet_retention` remains deferred (the seed's
+keys are implemented in [legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md)
+and `wallet_retention` remains deferred (the seed's
 other two, `loss_rate_pct` and `soil_carbon_delta`, were already implemented),
 and the Metrics domain remains evidence-collection /
 owner decision pending.** This document records source facts, owner questions,
@@ -89,9 +89,8 @@ Seed facts and gaps:
 - **Deferred keys:** `wallet_retention` stays deferred pending count-versus-
   rate semantics (seed unit `count` versus legacy calculator retention-rate
   percentage); `attestation_coverage`, `biodiversity_delta`,
-  `digital_lego_usage` and `operating_margin_pct` are selected in
-  [legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md)
-  pending implementation.
+  `digital_lego_usage` and `operating_margin_pct` are implemented in
+  [legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md).
 - **Source-record scope and gates:** formula-only caller-supplied fixed-point
   aggregates; no new ICP core source records, schema changes, public service
   methods, import or reports; existing metric replay/conflict, independent
