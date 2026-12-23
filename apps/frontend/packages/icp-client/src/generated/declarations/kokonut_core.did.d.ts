@@ -917,6 +917,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'EmergencyResponseTimeDays' : null } |
   { 'EbfImplementationQualityScore' : null } |
   { 'IrrPct' : null } |
+  { 'SoilCarbonDeltaTHa' : null } |
   { 'RedistributionMechanismCount' : null } |
   { 'EbfCarbonSequestrationScore' : null } |
   { 'CapitalEfficiencyUsdPerOutput' : null } |
@@ -929,6 +930,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'ExtractiveCapitalRiskCount' : null } |
   { 'ForecastAccuracyPct' : null } |
   { 'BenefitDistributionTransparency' : null } |
+  { 'SpeciesDiversityDelta' : null } |
   { 'OperatorTimeReclaimedHours' : null } |
   { 'NutrientUseEfficiencyPct' : null } |
   { 'MutualAidSupportCount' : null } |
@@ -974,6 +976,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'TreeSurvivalRatePct' : null } |
   { 'ObjectiveCompletionPct' : null } |
   { 'TreeDensityPerHectare' : null } |
+  { 'IpmComplianceScore' : null } |
   { 'EbfAirQualityScore' : null } |
   { 'OperatorCapabilityScore' : null } |
   { 'LocalLanguageReportingCoverage' : null } |
@@ -1024,6 +1027,7 @@ export type FormulaId = { 'FederationProtocolCount' : null } |
   { 'GovernedLeadTimeDays' : null } |
   { 'LocalLanguageAccessCoveragePct' : null } |
   { 'BaselineCost' : null } |
+  { 'LandProductivityUsdHa' : null } |
   { 'AdaptiveStewardshipActionCompletionPct' : null } |
   { 'SoilCarbonDelta' : null } |
   { 'CulturalPreservationActivityCount' : null } |
@@ -1373,10 +1377,20 @@ export interface InventoryItemPage {
   'scanned' : number,
   'entries' : Array<InventoryItem>,
 }
+export interface IpmComplianceScoreInput {
+  'intervention_ladder_score_scaled' : bigint,
+  'threshold_adherence_score_scaled' : bigint,
+  'scouting_frequency_score_scaled' : bigint,
+  'record_keeping_score_scaled' : bigint,
+}
 export interface IrrPctInput { 'cash_flow_series_cents' : BigInt64Array }
 export interface LaborEfficiencyKgPerHourInput {
   'total_labor_hours_hundredths' : bigint,
   'total_harvest_kg_hundredths' : bigint,
+}
+export interface LandProductivityUsdHaInput {
+  'total_area_hectares_scaled' : bigint,
+  'total_revenue_cents' : bigint,
 }
 export interface LandStewardshipCommitmentCountInput {
   'published_land_stewardship_commitment_count' : bigint,
@@ -1644,6 +1658,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'DiscountRate' : DiscountRatePctInput } |
   { 'TrainingAccessHours' : TrainingAccessHoursInput } |
   { 'ProjectedRoi' : ProjectedRoiPctInput } |
+  { 'SoilCarbonDeltaTHa' : SoilCarbonDeltaTHaInput } |
   { 'CostPerPlannedFarm' : CostPerPlannedFarmUsdInput } |
   { 'RedistributionMechanismCount' : RedistributionMechanismCountInput } |
   { 'EbfCarbonSequestration' : EbfCarbonSequestrationScoreInput } |
@@ -1655,6 +1670,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'ExtractiveCapitalRiskCount' : ExtractiveCapitalRiskCountInput } |
   { 'LeafLitterRate' : LeafLitterRateKgPerDayInput } |
   { 'BenefitDistributionTransparency' : BenefitDistributionTransparencyInput } |
+  { 'SpeciesDiversityDelta' : SpeciesDiversityDeltaInput } |
   { 'OperatorOrCommunityAllocation' : OperatorOrCommunityAllocationPctInput } |
   { 'MutualAidSupportCount' : MutualAidSupportCountInput } |
   { 'EbfAirQuality' : EbfAirQualityScoreInput } |
@@ -1709,6 +1725,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'ScalingReadinessScore' : ScalingReadinessScoreInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'DecompositionRate' : DecompositionRatePctPerDayInput } |
+  { 'LandProductivity' : LandProductivityUsdHaInput } |
   { 'PopulationStability' : PopulationStabilityIndexInput } |
   { 'AlignedCapitalShare' : AlignedCapitalSharePctInput } |
   { 'OperatorTimeReclaimed' : OperatorTimeReclaimedHoursInput } |
@@ -1731,6 +1748,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'TokenRewardsPerEpoch' : TokenRewardsPerEpochInput } |
   { 'BioQualityTestPassRate' : BioQualityTestPassRateInput } |
   { 'CropRevenue' : CropRevenueInput } |
+  { 'IpmCompliance' : IpmComplianceScoreInput } |
   { 'CostPerHectareRestored' : CostPerHectareRestoredUsdInput } |
   { 'TreeDensity' : TreeDensityPerHectareInput } |
   { 'GrantFunding' : GrantFundingRateInput } |
@@ -1784,6 +1802,7 @@ export type MetricUnit = { 'Usd' : null } |
   { 'Score0To100' : null } |
   { 'KilogramsPerKilogram' : null } |
   { 'Score0To1' : null } |
+  { 'Delta' : null } |
   { 'Ratio' : null } |
   { 'Score0To10' : null } |
   { 'PercentPerDay' : null } |
@@ -2549,6 +2568,10 @@ export interface SoilCarbonDeltaInput {
   'baseline_scaled' : bigint,
   'after_scaled' : bigint,
 }
+export interface SoilCarbonDeltaTHaInput {
+  'latest_soil_carbon_t_ha_scaled' : bigint,
+  'baseline_soil_carbon_t_ha_scaled' : bigint,
+}
 export interface Solution {
   'status' : SolutionStatus,
   'canonical_key' : string,
@@ -2629,6 +2652,10 @@ export type SolutionType = { 'DataProduct' : null } |
   { 'Other' : null } |
   { 'Service' : null };
 export interface SourceRecordRef { 'id' : string, 'kind' : string }
+export interface SpeciesDiversityDeltaInput {
+  'baseline_species_count' : bigint,
+  'latest_species_count' : bigint,
+}
 export interface SpeciesRichnessPerHectareInput {
   'distinct_species_count' : bigint,
   'total_plot_area_hectares_scaled' : bigint,

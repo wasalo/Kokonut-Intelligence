@@ -22563,3 +22563,253 @@ fn metric_batch_eighteen_matches_confirmed_metadata_and_public_gates() {
         4
     );
 }
+
+#[test]
+fn metric_batch_nineteen_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-nineteen-owner",
+        "Kokonut Adelphi",
+        "metric-batch-nineteen",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-nineteen-reviewer",
+        &format!("metric-batch-nineteen-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-nineteen-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "regenerative_if_metrics".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "soil_carbon_delta_t_ha",
+            "Soil Carbon Delta t/ha",
+            FormulaId::SoilCarbonDeltaTHa,
+            MetricInputPayload::SoilCarbonDeltaTHa(kokonut_core::SoilCarbonDeltaTHaInput {
+                latest_soil_carbon_t_ha_scaled: 125_000,
+                baseline_soil_carbon_t_ha_scaled: 100_000,
+            }),
+            25_000,
+            MetricUnit::TonnesPerHectare,
+            4,
+        ),
+        (
+            "species_diversity_delta",
+            "Species Diversity Delta",
+            FormulaId::SpeciesDiversityDelta,
+            MetricInputPayload::SpeciesDiversityDelta(kokonut_core::SpeciesDiversityDeltaInput {
+                latest_species_count: 12,
+                baseline_species_count: 8,
+            }),
+            40_000,
+            MetricUnit::Delta,
+            4,
+        ),
+        (
+            "land_productivity_usd_ha",
+            "Land Productivity (USD/ha)",
+            FormulaId::LandProductivityUsdHa,
+            MetricInputPayload::LandProductivity(kokonut_core::LandProductivityUsdHaInput {
+                total_revenue_cents: 250_000,
+                total_area_hectares_scaled: 20_000,
+            }),
+            125_000,
+            MetricUnit::UsdPerHectare,
+            2,
+        ),
+        (
+            "ipm_compliance_score",
+            "IPM Compliance Score",
+            FormulaId::IpmComplianceScore,
+            MetricInputPayload::IpmCompliance(kokonut_core::IpmComplianceScoreInput {
+                scouting_frequency_score_scaled: 8_000,
+                threshold_adherence_score_scaled: 6_000,
+                intervention_ladder_score_scaled: 10_000,
+                record_keeping_score_scaled: 4_000,
+            }),
+            7_000,
+            MetricUnit::Score0To100,
+            2,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-nineteen-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let soil_value = computed[0].clone();
+    let soil_request = request(
+        "soil_carbon_delta_t_ha",
+        MetricInputPayload::SoilCarbonDeltaTHa(kokonut_core::SoilCarbonDeltaTHaInput {
+            latest_soil_carbon_t_ha_scaled: 125_000,
+            baseline_soil_carbon_t_ha_scaled: 100_000,
+        }),
+        "soil_carbon_delta_t_ha-1",
+    );
+    let replay_key = format!("batch-nineteen-replay-{}", organization.id);
+    let replay = compute_metric(&pic, canister, owner, soil_request.clone(), &replay_key).unwrap();
+    assert_eq!(replay.value, Some(25_000));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, soil_request.clone(), &replay_key).unwrap(),
+        replay
+    );
+    let mut changed = soil_request;
+    changed.input.source_records[0].id = "regenerative-if-metrics-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &replay_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &soil_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &soil_value.id,
+            "self",
+            &format!("batch-nineteen-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &soil_value.id,
+        "independently checked against regenerative and IF evidence",
+        &format!("batch-nineteen-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(25_000));
+    assert_eq!(public_value.unit, MetricUnit::TonnesPerHectare);
+    assert_eq!(public_value.scale, 4);
+
+    let invalid_cases = vec![
+        (
+            "soil_carbon_delta_t_ha",
+            MetricInputPayload::SoilCarbonDeltaTHa(kokonut_core::SoilCarbonDeltaTHaInput {
+                latest_soil_carbon_t_ha_scaled: i64::MIN,
+                baseline_soil_carbon_t_ha_scaled: 1,
+            }),
+            "soil-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "species_diversity_delta",
+            MetricInputPayload::SpeciesDiversityDelta(kokonut_core::SpeciesDiversityDeltaInput {
+                latest_species_count: u64::MAX,
+                baseline_species_count: 0,
+            }),
+            "species-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "land_productivity_usd_ha",
+            MetricInputPayload::LandProductivity(kokonut_core::LandProductivityUsdHaInput {
+                total_revenue_cents: 250_000,
+                total_area_hectares_scaled: 0,
+            }),
+            "land-zero-area",
+            "land productivity area must be positive",
+        ),
+        (
+            "land_productivity_usd_ha",
+            MetricInputPayload::LandProductivity(kokonut_core::LandProductivityUsdHaInput {
+                total_revenue_cents: u64::MAX,
+                total_area_hectares_scaled: 1,
+            }),
+            "land-overflow",
+            "metric arithmetic overflow",
+        ),
+        (
+            "ipm_compliance_score",
+            MetricInputPayload::IpmCompliance(kokonut_core::IpmComplianceScoreInput {
+                scouting_frequency_score_scaled: 10_001,
+                threshold_adherence_score_scaled: 0,
+                intervention_ladder_score_scaled: 0,
+                record_keeping_score_scaled: 0,
+            }),
+            "ipm-component-over-range",
+            "ipm compliance component scores must be between 0 and 100",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("regenerative-{suffix}")),
+                &format!("batch-nineteen-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        5
+    );
+}

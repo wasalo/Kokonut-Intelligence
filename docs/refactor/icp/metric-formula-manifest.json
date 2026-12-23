@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 131,
+    "implemented_icp_formulas": 135,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -3347,11 +3347,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even((scouting_frequency_score_scaled + threshold_adherence_score_scaled + intervention_ladder_score_scaled + record_keeping_score_scaled) / 4); scale 2; component scores 0..=100 scaled 2; reject over 100 or overflow; zero allowed"
     },
     {
       "metric_key": "irr_pct",
@@ -3470,11 +3470,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "USD/hectare",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(total_revenue_cents * 10000 / total_area_hectares_scaled); scale 2; reject zero area or overflow; zero allowed"
     },
     {
       "metric_key": "land_stewardship_commitment_count",
@@ -5418,11 +5418,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "tonnes_per_ha",
+      "icp_scale": 4,
+      "icp_formula": "latest_soil_carbon_t_ha_scaled - baseline_soil_carbon_t_ha_scaled signed checked difference; scale 4; negative allowed; reject overflow"
     },
     {
       "metric_key": "species_diversity_delta",
@@ -5460,11 +5460,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "delta",
+      "icp_scale": 4,
+      "icp_formula": "(latest_species_count - baseline_species_count) * 10000 signed checked count delta; scale 4; negative allowed; reject overflow; Shannon alternative left to source/report metadata"
     },
     {
       "metric_key": "species_richness_per_ha",
@@ -7473,6 +7473,42 @@
       "unit": "percent",
       "scale": 4,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/070_financial_enhancements.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "soil_carbon_delta_t_ha",
+      "formula_version": 1,
+      "formula": "latest_soil_carbon_t_ha_scaled - baseline_soil_carbon_t_ha_scaled signed checked difference; scale 4; negative allowed; reject overflow",
+      "unit": "tonnes_per_ha",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/040_regenerative_outcomes_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "species_diversity_delta",
+      "formula_version": 1,
+      "formula": "(latest_species_count - baseline_species_count) * 10000 signed checked count delta; scale 4; negative allowed; reject overflow; Shannon alternative left to source/report metadata",
+      "unit": "delta",
+      "scale": 4,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/040_regenerative_outcomes_and_stewardship.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "land_productivity_usd_ha",
+      "formula_version": 1,
+      "formula": "round_half_even(total_revenue_cents * 10000 / total_area_hectares_scaled); scale 2; reject zero area or overflow; zero allowed",
+      "unit": "USD/hectare",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "ipm_compliance_score",
+      "formula_version": 1,
+      "formula": "round_half_even((scouting_frequency_score_scaled + threshold_adherence_score_scaled + intervention_ladder_score_scaled + record_keeping_score_scaled) / 4); scale 2; component scores 0..=100 scaled 2; reject over 100 or overflow; zero allowed",
+      "unit": "score",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/092_if_efficiency_metrics.sql",
       "status": "implemented"
     }
   ],

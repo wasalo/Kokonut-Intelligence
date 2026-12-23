@@ -12460,6 +12460,516 @@
       "input_digest": "b0de374201db682ca9fd75fba195173e5ab76bcab8103ba1fe0742a4945a8944",
       "expected_scaled": 2,
       "legacy_scaled": 2
+    },
+    {
+      "name": "soil_carbon_delta_t_ha_basic",
+      "metric_key": "soil_carbon_delta_t_ha",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SoilCarbonDeltaTHa": {
+            "latest_soil_carbon_t_ha_scaled": 125000,
+            "baseline_soil_carbon_t_ha_scaled": 100000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome_summary",
+            "id": "regenerative-outcome-summary-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "soil_carbon_delta_t_ha",
+        "formula_version": 1,
+        "metric_key": "soil_carbon_delta_t_ha",
+        "scale": 4,
+        "unit": "tonnes_per_ha",
+        "input": {
+          "latest_soil_carbon_t_ha_scaled": "125000",
+          "baseline_soil_carbon_t_ha_scaled": "100000"
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome_summary",
+            "id": "regenerative-outcome-summary-1"
+          }
+        ]
+      },
+      "input_digest": "3cac6fcbbcf7571fd8eafb182fca781ee6680b2965c90452e3d2e07968e7167c",
+      "expected_scaled": 25000,
+      "legacy_scaled": 25000
+    },
+    {
+      "name": "soil_carbon_delta_t_ha_zero",
+      "metric_key": "soil_carbon_delta_t_ha",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SoilCarbonDeltaTHa": {
+            "latest_soil_carbon_t_ha_scaled": 100000,
+            "baseline_soil_carbon_t_ha_scaled": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "soil_carbon_delta_t_ha",
+        "formula_version": 1,
+        "metric_key": "soil_carbon_delta_t_ha",
+        "scale": 4,
+        "unit": "tonnes_per_ha",
+        "input": {
+          "latest_soil_carbon_t_ha_scaled": "100000",
+          "baseline_soil_carbon_t_ha_scaled": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "550b4881fb864f24fd49656711d81bd16eadfbef0f435f0f81138ebb62d2a78a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "soil_carbon_delta_t_ha_negative",
+      "metric_key": "soil_carbon_delta_t_ha",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SoilCarbonDeltaTHa": {
+            "latest_soil_carbon_t_ha_scaled": 80000,
+            "baseline_soil_carbon_t_ha_scaled": 100000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "soil_carbon_delta_t_ha",
+        "formula_version": 1,
+        "metric_key": "soil_carbon_delta_t_ha",
+        "scale": 4,
+        "unit": "tonnes_per_ha",
+        "input": {
+          "latest_soil_carbon_t_ha_scaled": "80000",
+          "baseline_soil_carbon_t_ha_scaled": "100000"
+        },
+        "source_records": []
+      },
+      "input_digest": "b8df9fc74c08d9d1f26012838a5605d016da143ea565dc9b74e4b631501204fb",
+      "expected_scaled": -20000,
+      "legacy_scaled": -20000
+    },
+    {
+      "name": "species_diversity_delta_positive",
+      "metric_key": "species_diversity_delta",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SpeciesDiversityDelta": {
+            "latest_species_count": 12,
+            "baseline_species_count": 8
+          }
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome_summary",
+            "id": "regenerative-outcome-summary-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "species_diversity_delta",
+        "formula_version": 1,
+        "metric_key": "species_diversity_delta",
+        "scale": 4,
+        "unit": "delta",
+        "input": {
+          "latest_species_count": "12",
+          "baseline_species_count": "8"
+        },
+        "source_records": [
+          {
+            "kind": "regenerative_outcome_summary",
+            "id": "regenerative-outcome-summary-1"
+          }
+        ]
+      },
+      "input_digest": "1daa54e668782c05bdaed61b104174d41f73eac6969cfcbfabb9f08203d418d6",
+      "expected_scaled": 40000,
+      "legacy_scaled": 40000
+    },
+    {
+      "name": "species_diversity_delta_zero",
+      "metric_key": "species_diversity_delta",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SpeciesDiversityDelta": {
+            "latest_species_count": 8,
+            "baseline_species_count": 8
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "species_diversity_delta",
+        "formula_version": 1,
+        "metric_key": "species_diversity_delta",
+        "scale": 4,
+        "unit": "delta",
+        "input": {
+          "latest_species_count": "8",
+          "baseline_species_count": "8"
+        },
+        "source_records": []
+      },
+      "input_digest": "c2b584e71f256edaf69574ca48129776b6670fe34cf4a4542f74eca48d86e51b",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "species_diversity_delta_negative",
+      "metric_key": "species_diversity_delta",
+      "formula_version": 1,
+      "scale": 4,
+      "input": {
+        "payload": {
+          "SpeciesDiversityDelta": {
+            "latest_species_count": 6,
+            "baseline_species_count": 10
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "species_diversity_delta",
+        "formula_version": 1,
+        "metric_key": "species_diversity_delta",
+        "scale": 4,
+        "unit": "delta",
+        "input": {
+          "latest_species_count": "6",
+          "baseline_species_count": "10"
+        },
+        "source_records": []
+      },
+      "input_digest": "e9c232e2d346a12076014f0e94d686e7da65d39961bdfa12d46526fdcf7e353a",
+      "expected_scaled": -40000,
+      "legacy_scaled": -40000
+    },
+    {
+      "name": "land_productivity_usd_ha_basic",
+      "metric_key": "land_productivity_usd_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LandProductivity": {
+            "total_revenue_cents": 250000,
+            "total_area_hectares_scaled": 20000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "revenue_event",
+            "id": "revenue-event-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "land_productivity_usd_ha",
+        "formula_version": 1,
+        "metric_key": "land_productivity_usd_ha",
+        "scale": 2,
+        "unit": "USD/hectare",
+        "input": {
+          "total_revenue_cents": "250000",
+          "total_area_hectares_scaled": "20000"
+        },
+        "source_records": [
+          {
+            "kind": "revenue_event",
+            "id": "revenue-event-1"
+          }
+        ]
+      },
+      "input_digest": "122082abca1adc9d7909b4c26a82cb25e5402cf800b01af49f0a40f83375d7cf",
+      "expected_scaled": 125000,
+      "legacy_scaled": 125000
+    },
+    {
+      "name": "land_productivity_usd_ha_zero",
+      "metric_key": "land_productivity_usd_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LandProductivity": {
+            "total_revenue_cents": 0,
+            "total_area_hectares_scaled": 20000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "land_productivity_usd_ha",
+        "formula_version": 1,
+        "metric_key": "land_productivity_usd_ha",
+        "scale": 2,
+        "unit": "USD/hectare",
+        "input": {
+          "total_revenue_cents": "0",
+          "total_area_hectares_scaled": "20000"
+        },
+        "source_records": []
+      },
+      "input_digest": "4dc69933550c1c3becc2dd64d97983616e543949d7899748dca3231d448d53d0",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "land_productivity_usd_ha_half_even_down",
+      "metric_key": "land_productivity_usd_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LandProductivity": {
+            "total_revenue_cents": 1,
+            "total_area_hectares_scaled": 20000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "land_productivity_usd_ha",
+        "formula_version": 1,
+        "metric_key": "land_productivity_usd_ha",
+        "scale": 2,
+        "unit": "USD/hectare",
+        "input": {
+          "total_revenue_cents": "1",
+          "total_area_hectares_scaled": "20000"
+        },
+        "source_records": []
+      },
+      "input_digest": "09b0607b00ce68419d2fca2d2276ab015f8af537c8a7362f2b3ecd4d5aa0ef5d",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "land_productivity_usd_ha_half_even_up",
+      "metric_key": "land_productivity_usd_ha",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "LandProductivity": {
+            "total_revenue_cents": 3,
+            "total_area_hectares_scaled": 20000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "land_productivity_usd_ha",
+        "formula_version": 1,
+        "metric_key": "land_productivity_usd_ha",
+        "scale": 2,
+        "unit": "USD/hectare",
+        "input": {
+          "total_revenue_cents": "3",
+          "total_area_hectares_scaled": "20000"
+        },
+        "source_records": []
+      },
+      "input_digest": "7162571847d149216a19c42df8feb1a87b44f8632afa8a6926adc0f166d2ea32",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
+    },
+    {
+      "name": "ipm_compliance_basic",
+      "metric_key": "ipm_compliance_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "IpmCompliance": {
+            "scouting_frequency_score_scaled": 8000,
+            "threshold_adherence_score_scaled": 6000,
+            "intervention_ladder_score_scaled": 10000,
+            "record_keeping_score_scaled": 4000
+          }
+        },
+        "source_records": [
+          {
+            "kind": "pest_scouting_record",
+            "id": "pest-scouting-record-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "ipm_compliance_score",
+        "formula_version": 1,
+        "metric_key": "ipm_compliance_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "scouting_frequency_score_scaled": "8000",
+          "threshold_adherence_score_scaled": "6000",
+          "intervention_ladder_score_scaled": "10000",
+          "record_keeping_score_scaled": "4000"
+        },
+        "source_records": [
+          {
+            "kind": "pest_scouting_record",
+            "id": "pest-scouting-record-1"
+          }
+        ]
+      },
+      "input_digest": "fc44233a419650867b1c35cab497717fd8c7b6643f62655ecd598c5337eaedc0",
+      "expected_scaled": 7000,
+      "legacy_scaled": 7000
+    },
+    {
+      "name": "ipm_compliance_zero",
+      "metric_key": "ipm_compliance_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "IpmCompliance": {
+            "scouting_frequency_score_scaled": 0,
+            "threshold_adherence_score_scaled": 0,
+            "intervention_ladder_score_scaled": 0,
+            "record_keeping_score_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ipm_compliance_score",
+        "formula_version": 1,
+        "metric_key": "ipm_compliance_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "scouting_frequency_score_scaled": "0",
+          "threshold_adherence_score_scaled": "0",
+          "intervention_ladder_score_scaled": "0",
+          "record_keeping_score_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "3ade11d6e72b1788da0c98cafcb882ab01260e8ccadb0208862d5edad48268ba",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ipm_compliance_max",
+      "metric_key": "ipm_compliance_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "IpmCompliance": {
+            "scouting_frequency_score_scaled": 10000,
+            "threshold_adherence_score_scaled": 10000,
+            "intervention_ladder_score_scaled": 10000,
+            "record_keeping_score_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ipm_compliance_score",
+        "formula_version": 1,
+        "metric_key": "ipm_compliance_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "scouting_frequency_score_scaled": "10000",
+          "threshold_adherence_score_scaled": "10000",
+          "intervention_ladder_score_scaled": "10000",
+          "record_keeping_score_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "fa936ed3d62320e5b6c51db67bace3c0db6b1141fd56c7492fe36cfa66ae23d5",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "ipm_compliance_half_even_down",
+      "metric_key": "ipm_compliance_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "IpmCompliance": {
+            "scouting_frequency_score_scaled": 1,
+            "threshold_adherence_score_scaled": 1,
+            "intervention_ladder_score_scaled": 0,
+            "record_keeping_score_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ipm_compliance_score",
+        "formula_version": 1,
+        "metric_key": "ipm_compliance_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "scouting_frequency_score_scaled": "1",
+          "threshold_adherence_score_scaled": "1",
+          "intervention_ladder_score_scaled": "0",
+          "record_keeping_score_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "b65f9b9a8ba1a8c623127bf1b78bb96febde30c839a1f6ce082bf0dc2b2bcd7a",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "ipm_compliance_half_even_up",
+      "metric_key": "ipm_compliance_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "IpmCompliance": {
+            "scouting_frequency_score_scaled": 3,
+            "threshold_adherence_score_scaled": 3,
+            "intervention_ladder_score_scaled": 0,
+            "record_keeping_score_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "ipm_compliance_score",
+        "formula_version": 1,
+        "metric_key": "ipm_compliance_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "scouting_frequency_score_scaled": "3",
+          "threshold_adherence_score_scaled": "3",
+          "intervention_ladder_score_scaled": "0",
+          "record_keeping_score_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "9de24a26b2939768e1cf44aad294bc1d52e8d306c9d762a150d2a36b23f3b690",
+      "expected_scaled": 2,
+      "legacy_scaled": 2
     }
   ]
 }

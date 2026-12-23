@@ -382,6 +382,21 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "modified_irr_negative",
         "modified_irr_half_even_down",
         "modified_irr_half_even_up",
+        "soil_carbon_delta_t_ha_basic",
+        "soil_carbon_delta_t_ha_zero",
+        "soil_carbon_delta_t_ha_negative",
+        "species_diversity_delta_positive",
+        "species_diversity_delta_zero",
+        "species_diversity_delta_negative",
+        "land_productivity_usd_ha_basic",
+        "land_productivity_usd_ha_zero",
+        "land_productivity_usd_ha_half_even_down",
+        "land_productivity_usd_ha_half_even_up",
+        "ipm_compliance_basic",
+        "ipm_compliance_zero",
+        "ipm_compliance_max",
+        "ipm_compliance_half_even_down",
+        "ipm_compliance_half_even_up",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (
