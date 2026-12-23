@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#413)
+## 1. Exact-commit evidence ledger (#249–#416)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -160,6 +160,8 @@ substituted for reviewed-head evidence.
 | #410 | Batch-eighteen financial enhancement metric families (OD-03) | `011ba3fe51e1543d72f44195dfd53a1d6f633601` | `20486b02b34160424fb5ade0396edcf2f0ac07d7` | `51387811476` | `51387811165` | `51387811377` |
 | #412 | Batch-nineteen regenerative/IF deferred scope and owner decisions (OD-03) | `d22d7613b1444028050de8e17945db4f2b60b817` | `94371f27fb59a3852fff7d1e34328a3ff9169891` | `51400857847` | `51400857929` | `51400857927` |
 | #413 | Batch-nineteen regenerative/IF deferred metric families (OD-03) | `0a80616796559b70d7127bf40cb26f430b772a44` | `f1cf2d8b51d497a294d39e31487002008b7d0501` | `51411280035` | `51411281086` | `51411280283` |
+| #415 | Batch-twenty governance/risk/tCO2e scope and owner decisions (OD-03) | `7f2dc51919bb78e1583f64c7433f5d50032a9fa5` | `4d18bcfeb7696d5588b9338f95da4bc06d78f319` | `51430518605` | `51430519098` | `51430518486` |
+| #416 | Batch-twenty governance/risk/tCO2e metric families (OD-03) | `c7ceddb1e9f524ee019c6ebfe47acfc43d3b7e1c` | `1b24ef316f5fc79c5a953ea6ce68e6c5e97ee615` | `51445811490` | `51445811404` | `51445811454` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -350,6 +352,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #410 | OD-03 three owner-confirmed financial enhancement formulas in `kokonut-metric` (bounded exact rational NPV/IRR/MIRR, reuse `Usd`/`Percent`, canonical JSON/digests, Candid/meta/TS bindings, 373-case differential fixture, batch-eighteen PocketIC test); 131 implemented manifest keys (131 A / 7 B / 1 C1 / 2 C2), 10 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4403.2 KiB (716.8 KiB headroom under 5120 KiB), SHA-256 `a6896765142f682da9bf44273927ff945c8d85990209ffaf3c20652a02b72334`; pinned exact-rational `num-bigint`/`num-traits` dependency edge; no domain retired or legacy deleted |
 | #412 | OD-03 owner-selected four deferred keys (`soil_carbon_delta_t_ha`, `species_diversity_delta`, `land_productivity_usd_ha`, `ipm_compliance_score`) with confirmed metadata (existing `tonnes_per_ha`/`USD/hectare`/`score` units plus new `delta` scale 4; count-delta resolution and equal-weight IPM average); docs-only; Shannon alternative and remaining 6 keys pending |
 | #413 | OD-03 four owner-confirmed regenerative/IF deferred formulas in `kokonut-metric` (new `MetricUnit::Delta`, reuse `TonnesPerHectare`/`UsdPerHectare`/`Score0To100`, canonical JSON/digests, Candid/meta/TS bindings, 388-case differential fixture, batch-nineteen PocketIC test); 135 implemented manifest keys (135 A / 5 B / 1 C1 / 0 C2), 6 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4425.0 KiB (695.0 KiB headroom under 5120 KiB), SHA-256 `3ac2bb64df5b51bf7f1a8f23590b1c7bdee8f56e1bd121d5d02fa222aa464e51`; no domain retired or legacy deleted |
+| #415 | OD-03 owner-selected four deferred keys (`community_veto_enabled`, `pseudonymous_participation_enabled`, `landlord_dependency_risk_level`, `fossil_energy_displacement_estimate`) with confirmed metadata (new `boolean`/`risk_level` scale 0 and `tCO2e` scale 6 contracts); docs-only; remaining 2 keys pending |
+| #416 | OD-03 four owner-confirmed governance/risk/tCO2e formulas in `kokonut-metric` (new `Boolean`/`RiskLevel`/`TonnesCo2Equivalent`, canonical JSON/digests, Candid/meta/TS bindings, 402-case differential fixture, batch-twenty PocketIC test); 139 implemented manifest keys (139 A / 1 B / 1 C1 / 0 C2), 2 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4448.6 KiB (671.4 KiB headroom under 5120 KiB), SHA-256 `58ed682fed132e3005bb7f6fc9bbda497564ba3a1527a6d394493e0749f8c019`; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
