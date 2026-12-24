@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#424)
+## 1. Exact-commit evidence ledger (#249–#429)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -168,6 +168,10 @@ substituted for reviewed-head evidence.
 | #422 | Metrics Wave 0 gap dispositions and owner decisions | `629d86b39218565411f2784cc23a43b30229e022` | `1b9a87d2875e2320d6df79cc627800ca9ab6ac0c` | `51491343201` | `51491343272` | `51491343445` |
 | #423 | True cost T5 LCA assessment and GRI disposition scope | `f489aa5a0f9d3219abdaa0a54610ee28a4ca820b` | `4ea5ea33301763efefedec748e7d2bf4b63b2169` | `51495250255` | `51495250288` | `51495250211` |
 | #424 | True cost T5 LCA assessment core record (OD-13) | `ea452b11d021799ed47aaf0d15df7b6e1b401783` | `541f6760940cf9d7d43ed66d0a16de915850799d` | `51504313797` | `51504313854` | `51504313804` |
+| #426 | Traceability R3–R7 scope and owner decisions (OD-14) | `2ffbee73621de1fc9f628475f94f41bb47d1d4af` | `f8a29aaf16416b7ec236ae59ff7e6a5f826270e2` | `51514135536` | `51514135755` | `51514135517` |
+| #427 | Traceability R3 quality measurement fields (OD-14) | `78d9fc613228584ea8dc61d83de8fe4cbf7de416` | `a4d292ed5040c17a6b9088b523df626185288c7b` | `51525516291` | `51525516280` | `51525516378` |
+| #428 | Traceability R4 certificate fields (OD-14) | `c9e01833f05e0c066edb77d231b078d2724703e3` | `be8b5fcce9c76c20eb6991f5424f2d199173ccd3` | `51541578710` | `51541578884` | `51541578810` |
+| #429 | Traceability R5 provenance fields (OD-14) | `900b3f0f3c58ea3933b701aab878682d32336ec2` | `57f075c97e1b651a394a90d6c47bc20cb3391291` | `51631452260` | `51631452136` | `51631452115` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -366,6 +370,10 @@ Remaining owner inputs and decisions are consolidated in the
 | #422 | Metrics Wave 0 closure: G1 closed (#419/#420 evidence), G2 residual source-field unknowns owner-disposed non-blocking for formula implementation, G3 20 legacy calculator modules + 221 ad hoc helpers reference-only/no deletion/no automatic canonical mapping, G4 reporting/export and G5 browser gate remain open; owner packet/plan/retirement scope updated; docs-only |
 | #423 | True cost T5 owner selections: LCA assessment Option A bounded core LcaAssessment contract and GRI indicator Option B reporting-only/deferred; T5 owner packet, T5/T6 disposition, retirement evidence, OD-13 owner packet, Phase 8 Wave 1 and cutover matrix updated; docs-only |
 | #424 | OD-13 T5 bounded LcaAssessment core record on storage map 76 (create/update_status/get/list, strict adjacent Draft->Verified->Published, ManageRegistry/ReadRegistry, agent rejection, replay/conflict/audit/paging/tenant isolation, Candid/meta/TS bindings, true-cost crosswalk and LCA PocketIC tests); 230 core methods; manifest-equivalent wasm 4521.9 KiB (598.1 KiB headroom under 5120 KiB), SHA-256 `904ae4abd14c7c2f825618f88ac8083b637f0f693205105c30dc32ff808c122a`; GRI reporting-only/deferred; no domain retired or legacy deleted |
+| #426 | OD-14 owner selections: Traceability R3 quality measurements, R4 non-chain certificate metadata and R5 provenance mapping + location_name contracts; R7 reporting/consumer scope deferred; four scope/disposition docs, proposal/evidence/OD-14/plan/cutover updated; docs-only |
+| #427 | OD-14 Traceability R3 bounded quality measurement fields via `QualityMeasurementsInput`/`Quality` and `record_quality` (bounds, replay/conflict, audit, paging, tenant isolation, binding sync, crosswalk/docs/PocketIC test); 230 core methods; Wasm 4539.5 KiB (580.5 KiB headroom), SHA-256 `9c0dddbb23790ebd1a0a381b31c359116eef06b41cafdda27168ee2d103931b7`; no domain retired or legacy deleted |
+| #428 | OD-14 Traceability R4 bounded non-chain `Certificate` metadata (scope/scope_areas/notes, document_url→evidence_refs, binding sync, crosswalk/docs/PocketIC test); 230 core methods; Wasm 4543.4 KiB (576.6 KiB headroom), SHA-256 `e41d96d22714b8d85c2d33b4f1f031c4be513d3780a39eca6782e169fa1b41d9`; chain/status deferred; no domain retired or legacy deleted |
+| #429 | OD-14 Traceability R5 provenance mapping + optional `ProvenanceLink.location_name` (add_provenance_link, binding sync, crosswalk/docs/PocketIC test); 230 core methods; Wasm 4544.4 KiB (575.6 KiB headroom), SHA-256 `72427822a4b967cdc10737c7da3d6e3b5bacfedc4a6dbf4c43de2705d0224562`; R7 reporting/consumer deferred; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
