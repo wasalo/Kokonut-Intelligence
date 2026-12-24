@@ -1668,6 +1668,63 @@ export const idlFactory = ({ IDL }) => {
     'owner_role_key' : IDL.Opt(IDL.Text),
   });
   const ResultTension = IDL.Variant({ 'Ok' : Tension, 'Err' : CoreError });
+  const HarvestHandlingType = IDL.Variant({
+    'Cleaning' : IDL.Null,
+    'Storage' : IDL.Null,
+    'Drying' : IDL.Null,
+    'Grading' : IDL.Null,
+    'Packaging' : IDL.Null,
+    'Sorting' : IDL.Null,
+    'Processing' : IDL.Null,
+    'Transport' : IDL.Null,
+  });
+  const HarvestContaminationRisk = IDL.Variant({
+    'Low' : IDL.Null,
+    'High' : IDL.Null,
+    'Medium' : IDL.Null,
+  });
+  const HarvestHandlingRecordInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'handling_date' : IDL.Text,
+    'handling_type' : HarvestHandlingType,
+    'handling_key' : IDL.Text,
+    'transport_conditions' : IDL.Opt(IDL.Text),
+    'organic_segregated' : IDL.Opt(IDL.Bool),
+    'storage_conditions' : IDL.Opt(IDL.Text),
+    'buyer_requirements_met' : IDL.Opt(IDL.Bool),
+    'notes' : IDL.Opt(IDL.Text),
+    'contamination_risk' : IDL.Opt(HarvestContaminationRisk),
+    'temperature_controlled' : IDL.Opt(IDL.Bool),
+    'organization_id' : IDL.Text,
+    'harvest_key' : IDL.Text,
+    'organic_lot_number' : IDL.Opt(IDL.Text),
+    'equipment_cleaned' : IDL.Opt(IDL.Bool),
+  });
+  const HarvestHandlingRecord = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'handling_date' : IDL.Text,
+    'handling_type' : HarvestHandlingType,
+    'handling_key' : IDL.Text,
+    'transport_conditions' : IDL.Opt(IDL.Text),
+    'created_by' : IDL.Principal,
+    'organic_segregated' : IDL.Opt(IDL.Bool),
+    'created_at_ns' : IDL.Nat64,
+    'storage_conditions' : IDL.Opt(IDL.Text),
+    'buyer_requirements_met' : IDL.Opt(IDL.Bool),
+    'notes' : IDL.Opt(IDL.Text),
+    'contamination_risk' : IDL.Opt(HarvestContaminationRisk),
+    'temperature_controlled' : IDL.Opt(IDL.Bool),
+    'organization_id' : IDL.Text,
+    'harvest_key' : IDL.Text,
+    'organic_lot_number' : IDL.Opt(IDL.Text),
+    'equipment_cleaned' : IDL.Opt(IDL.Bool),
+  });
+  const ResultHarvestHandlingRecord = IDL.Variant({
+    'Ok' : HarvestHandlingRecord,
+    'Err' : CoreError,
+  });
   const InventoryItemInput = IDL.Record({
     'location_id' : IDL.Text,
     'evidence_refs' : IDL.Vec(IDL.Text),
@@ -2700,6 +2757,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : HarvestPage,
     'Err' : CoreError,
   });
+  const HarvestHandlingRecordPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(HarvestHandlingRecord),
+    'next_after_handling_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultHarvestHandlingRecordPage = IDL.Variant({
+    'Ok' : HarvestHandlingRecordPage,
+    'Err' : CoreError,
+  });
   const InventoryEventType = IDL.Variant({
     'ConsumedAvailable' : IDL.Null,
     'ConsumedReserved' : IDL.Null,
@@ -3593,6 +3659,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultTension],
         [],
       ),
+    'create_harvest_handling_record' : IDL.Func(
+        [HarvestHandlingRecordInput, IDL.Text],
+        [ResultHarvestHandlingRecord],
+        [],
+      ),
     'create_inventory_item' : IDL.Func(
         [InventoryItemInput, IDL.Text],
         [ResultInventoryItem],
@@ -3812,6 +3883,11 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'get_harvest' : IDL.Func([IDL.Text, IDL.Text], [ResultHarvest], ['query']),
+    'get_harvest_handling_record' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultHarvestHandlingRecord],
+        ['query'],
+      ),
     'get_inventory_item' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultInventoryItem],
@@ -4033,6 +4109,11 @@ export const idlFactory = ({ IDL }) => {
     'list_harvest' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultHarvestPage],
+        ['query'],
+      ),
+    'list_harvest_handling_records' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultHarvestHandlingRecordPage],
         ['query'],
       ),
     'list_inventory_events' : IDL.Func(

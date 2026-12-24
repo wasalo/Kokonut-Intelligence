@@ -3,7 +3,8 @@
 **Status:** owner-selected bounded IH2 contract recorded and implemented 23 Dec
 2026; **the bounded harvest `notes`/`evidence_hashes` fields, Candid/meta/TS
 bindings and PocketIC tests are implemented, while Inventory + harvest remains
-evidence-collection / owner decision pending for IH3 and remaining gaps.**
+evidence-collection / owner decision pending for remaining gaps; IH3 is
+recorded in [harvest handling record](harvest-handling-record.md).**
 This document records the confirmed owner contract and implementation
 evidence.
 

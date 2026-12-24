@@ -280,6 +280,8 @@ mod memory_id {
     pub const MATERIALITY_ASSESSMENTS: u8 = 75;
     // Phase 8 T5 LCA assessments. Appended, never renumbered.
     pub const LCA_ASSESSMENTS: u8 = 76;
+    // Phase 8 Wave 3 IH3 harvest handling records. Appended, never renumbered.
+    pub const HARVEST_HANDLING_RECORDS: u8 = 77;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -975,6 +977,8 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::MATERIALITY_ASSESSMENTS));
     static LCA_ASSESSMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::LCA_ASSESSMENTS));
+    static HARVEST_HANDLING_RECORDS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::HARVEST_HANDLING_RECORDS));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -13072,6 +13076,241 @@ fn list_harvest(
     Ok(HarvestPage {
         entries,
         next_after_harvest_key,
+        scanned,
+    })
+}
+
+// Phase 8 Wave 3 IH3 harvest handling records: bounded owner-managed record
+// linked to an existing harvest. Adjacent organic certification workflow
+// tables and raw source metadata remain deferred.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum HarvestHandlingType {
+    Cleaning,
+    Sorting,
+    Grading,
+    Drying,
+    Processing,
+    Packaging,
+    Storage,
+    Transport,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum HarvestContaminationRisk {
+    Low,
+    Medium,
+    High,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct HarvestHandlingRecordInput {
+    pub organization_id: String,
+    pub handling_key: String,
+    pub location_id: String,
+    pub harvest_key: String,
+    pub handling_date: String,
+    pub handling_type: HarvestHandlingType,
+    pub organic_segregated: Option<bool>,
+    pub equipment_cleaned: Option<bool>,
+    pub temperature_controlled: Option<bool>,
+    pub buyer_requirements_met: Option<bool>,
+    pub contamination_risk: Option<HarvestContaminationRisk>,
+    pub storage_conditions: Option<String>,
+    pub transport_conditions: Option<String>,
+    pub organic_lot_number: Option<String>,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct HarvestHandlingRecord {
+    pub organization_id: String,
+    pub handling_key: String,
+    pub location_id: String,
+    pub harvest_key: String,
+    pub handling_date: String,
+    pub handling_type: HarvestHandlingType,
+    pub organic_segregated: Option<bool>,
+    pub equipment_cleaned: Option<bool>,
+    pub temperature_controlled: Option<bool>,
+    pub buyer_requirements_met: Option<bool>,
+    pub contamination_risk: Option<HarvestContaminationRisk>,
+    pub storage_conditions: Option<String>,
+    pub transport_conditions: Option<String>,
+    pub organic_lot_number: Option<String>,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct HarvestHandlingRecordPage {
+    pub entries: Vec<HarvestHandlingRecord>,
+    pub next_after_handling_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct HarvestHandlingRecordCreateReceipt {
+    input: HarvestHandlingRecordInput,
+    result: HarvestHandlingRecord,
+}
+
+fn harvest_handling_storage_key(organization_id: &str, handling_key: &str) -> String {
+    format!("harvesthandling:{organization_id}:{handling_key}")
+}
+
+fn harvest_handling_subject(organization_id: &str, handling_key: &str) -> AuditSubject {
+    AuditSubject::farm_activity(format!("{organization_id}/harvest-handling/{handling_key}"))
+}
+
+fn load_harvest_handling_record(
+    organization_id: &str,
+    handling_key: &str,
+) -> ApiResult<HarvestHandlingRecord> {
+    let key = harvest_handling_storage_key(organization_id, handling_key);
+    let stored = record_map_get(&HARVEST_HANDLING_RECORDS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_harvest_handling_record(
+    input: HarvestHandlingRecordInput,
+    idempotency_key: String,
+) -> ApiResult<HarvestHandlingRecord> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("harvest_handling_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: HarvestHandlingRecordCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let handling_key = checked_inventory_id(&input.handling_key, "handling_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let harvest_key = checked_inventory_id(&input.harvest_key, "harvest_key")?;
+    let handling_date = checked_certificate_date(&input.handling_date, "handling_date", true)?
+        .ok_or_else(|| CoreError::InvalidInput("handling_date must not be empty".to_owned()))?;
+    let storage_conditions = checked_inventory_optional_text(
+        input.storage_conditions.clone(),
+        "storage_conditions",
+        200,
+    )?;
+    let transport_conditions = checked_inventory_optional_text(
+        input.transport_conditions.clone(),
+        "transport_conditions",
+        200,
+    )?;
+    let organic_lot_number = checked_inventory_optional_text(
+        input.organic_lot_number.clone(),
+        "organic_lot_number",
+        100,
+    )?;
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    let _ = load_harvest(&organization_id, &harvest_key)?;
+    let key = harvest_handling_storage_key(&organization_id, &handling_key);
+    if record_map_contains(&HARVEST_HANDLING_RECORDS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = HarvestHandlingRecord {
+        organization_id: organization_id.clone(),
+        handling_key,
+        location_id,
+        harvest_key,
+        handling_date,
+        handling_type: input.handling_type,
+        organic_segregated: input.organic_segregated,
+        equipment_cleaned: input.equipment_cleaned,
+        temperature_controlled: input.temperature_controlled,
+        buyer_requirements_met: input.buyer_requirements_met,
+        contamination_risk: input.contamination_risk,
+        storage_conditions,
+        transport_conditions,
+        organic_lot_number,
+        notes,
+        evidence_refs,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&HarvestHandlingRecordCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &HARVEST_HANDLING_RECORDS,
+        harvest_handling_storage_key(&result.organization_id, &result.handling_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "harvest_handling_record_created",
+        harvest_handling_subject(&result.organization_id, &result.handling_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_harvest_handling_record(
+    organization_id: String,
+    handling_key: String,
+) -> ApiResult<HarvestHandlingRecord> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let handling_key = checked_inventory_id(&handling_key, "handling_key")?;
+    load_harvest_handling_record(&organization_id, &handling_key)
+}
+
+#[query]
+fn list_harvest_handling_records(
+    organization_id: String,
+    after_handling_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<HarvestHandlingRecordPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("harvesthandling:{organization_id}:");
+    let start = match after_handling_key.as_deref() {
+        Some(after) => RangeBound::Excluded(harvest_handling_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = HARVEST_HANDLING_RECORDS.with(|records| {
+        let records = records.borrow();
+        records
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<HarvestHandlingRecord>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_handling_key = if has_more {
+        entries.last().map(|entry| entry.handling_key.clone())
+    } else {
+        None
+    };
+    Ok(HarvestHandlingRecordPage {
+        entries,
+        next_after_handling_key,
         scanned,
     })
 }

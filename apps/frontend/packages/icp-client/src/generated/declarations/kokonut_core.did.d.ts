@@ -1289,6 +1289,60 @@ export interface Harvest {
   'submitted_by' : [] | [Principal],
   'harvest_date' : string,
 }
+export type HarvestContaminationRisk = { 'Low' : null } |
+  { 'High' : null } |
+  { 'Medium' : null };
+export interface HarvestHandlingRecord {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'handling_date' : string,
+  'handling_type' : HarvestHandlingType,
+  'handling_key' : string,
+  'transport_conditions' : [] | [string],
+  'created_by' : Principal,
+  'organic_segregated' : [] | [boolean],
+  'created_at_ns' : bigint,
+  'storage_conditions' : [] | [string],
+  'buyer_requirements_met' : [] | [boolean],
+  'notes' : [] | [string],
+  'contamination_risk' : [] | [HarvestContaminationRisk],
+  'temperature_controlled' : [] | [boolean],
+  'organization_id' : string,
+  'harvest_key' : string,
+  'organic_lot_number' : [] | [string],
+  'equipment_cleaned' : [] | [boolean],
+}
+export interface HarvestHandlingRecordInput {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'handling_date' : string,
+  'handling_type' : HarvestHandlingType,
+  'handling_key' : string,
+  'transport_conditions' : [] | [string],
+  'organic_segregated' : [] | [boolean],
+  'storage_conditions' : [] | [string],
+  'buyer_requirements_met' : [] | [boolean],
+  'notes' : [] | [string],
+  'contamination_risk' : [] | [HarvestContaminationRisk],
+  'temperature_controlled' : [] | [boolean],
+  'organization_id' : string,
+  'harvest_key' : string,
+  'organic_lot_number' : [] | [string],
+  'equipment_cleaned' : [] | [boolean],
+}
+export interface HarvestHandlingRecordPage {
+  'scanned' : number,
+  'entries' : Array<HarvestHandlingRecord>,
+  'next_after_handling_key' : [] | [string],
+}
+export type HarvestHandlingType = { 'Cleaning' : null } |
+  { 'Storage' : null } |
+  { 'Drying' : null } |
+  { 'Grading' : null } |
+  { 'Packaging' : null } |
+  { 'Sorting' : null } |
+  { 'Processing' : null } |
+  { 'Transport' : null };
 export interface HarvestInput {
   'location_id' : string,
   'evidence_refs' : Array<string>,
@@ -2477,6 +2531,12 @@ export type ResultGovernanceTensionPage = { 'Ok' : GovernanceTensionPage } |
   { 'Err' : CoreError };
 export type ResultHarvest = { 'Ok' : Harvest } |
   { 'Err' : CoreError };
+export type ResultHarvestHandlingRecord = { 'Ok' : HarvestHandlingRecord } |
+  { 'Err' : CoreError };
+export type ResultHarvestHandlingRecordPage = {
+    'Ok' : HarvestHandlingRecordPage
+  } |
+  { 'Err' : CoreError };
 export type ResultHarvestPage = { 'Ok' : HarvestPage } |
   { 'Err' : CoreError };
 export type ResultIntegrationCanister = { 'Ok' : Principal } |
@@ -3264,6 +3324,10 @@ export interface _SERVICE {
     [GovernanceTensionInput, string],
     ResultTension
   >,
+  'create_harvest_handling_record' : ActorMethod<
+    [HarvestHandlingRecordInput, string],
+    ResultHarvestHandlingRecord
+  >,
   'create_inventory_item' : ActorMethod<
     [InventoryItemInput, string],
     ResultInventoryItem
@@ -3395,6 +3459,10 @@ export interface _SERVICE {
   'get_governance_role' : ActorMethod<[string, string, string], ResultRole>,
   'get_governance_tension' : ActorMethod<[string, string], ResultTension>,
   'get_harvest' : ActorMethod<[string, string], ResultHarvest>,
+  'get_harvest_handling_record' : ActorMethod<
+    [string, string],
+    ResultHarvestHandlingRecord
+  >,
   'get_inventory_item' : ActorMethod<[string, string], ResultInventoryItem>,
   'get_lca_assessment' : ActorMethod<[string, string], ResultLcaAssessment>,
   'get_living_wage_benchmark' : ActorMethod<
@@ -3556,6 +3624,10 @@ export interface _SERVICE {
   'list_harvest' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultHarvestPage
+  >,
+  'list_harvest_handling_records' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultHarvestHandlingRecordPage
   >,
   'list_inventory_events' : ActorMethod<
     [string, [] | [string], [] | [string], [] | [number]],

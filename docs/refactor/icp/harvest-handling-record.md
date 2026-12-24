@@ -1,10 +1,11 @@
 # Harvest handling record — IH3 (OD-07/Wave 3)
 
-**Status:** owner-selected bounded IH3 contract recorded 23 Dec 2026;
-**documentation-only scope record — no core record, method, Candid/binding,
-workflow or organic certification formula is implemented yet, and Inventory +
-harvest remains evidence-collection / owner decision pending.** This document
-records the confirmed owner contract for a separate focused implementation PR.
+**Status:** owner-selected bounded IH3 contract recorded and implemented 23 Dec
+2026; **the bounded `HarvestHandlingRecord` core record, methods,
+Candid/meta/TS bindings and PocketIC tests are implemented, while Inventory +
+harvest remains evidence-collection / owner decision pending for remaining
+gaps.** This document records the confirmed owner contract and implementation
+evidence.
 
 Source references:
 `schemas/postgres/055_organic_certification.sql` (`harvest_handling_record`
@@ -60,6 +61,36 @@ Owner selected **Option A — bounded core `HarvestHandlingRecord`**:
   persistence follow existing core conventions. New appended storage map is
   planned at stable ID **77**.
 
+## Implementation evidence (23 Dec 2026)
+
+- Core adds `HarvestHandlingRecord`/`HarvestHandlingRecordInput`/
+  `HarvestHandlingRecordPage`, `HarvestHandlingType` and
+  `HarvestContaminationRisk` on appended storage map **77**; methods
+  `create_harvest_handling_record`, `get_harvest_handling_record` and
+  `list_harvest_handling_records` use existing farm location and harvest checks,
+  `ManageRegistry`/`ReadRegistry`, registered-agent rejection, replay/conflict,
+  audit, cursor paging and tenant isolation. Core methods increase from 230 to
+  **233**; Candid/meta and generated TypeScript bindings are synced.
+- PocketIC coverage is in
+  `rust/canisters/kokonut-core/tests/inventory_harvest.rs::harvest_ih3_handling_record_validate_replay_isolation_paging_and_upgrade`.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4615.9 KiB**
+  (4,726,643 bytes; **504.1 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `f27c175f4d1fae7a5db6c5811b41a74566b3cda63a9841a725ddd0e45420dd61`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut_core
+  --test inventory_harvest` (4 passed), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_inventory_unit_mapping.py
+  tests/test_icp_retirement_evidence.py tests/test_icp_traceability_crosswalk.py
+  tests/test_icp_true_cost_crosswalk.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_candidate_check_mapping.py -q` (38 passed), frontend
+  `npm run typecheck`, `npm run lint`, `npm test` (262 passed) and
+  `npm run build`, retirement evidence/fixture checks,
+  `scripts/check-tracked-secrets.sh`, `git diff --check`, and full
+  `./scripts/ci-icp-pocket-ic.sh` exit 0 (233 core service methods, all four
+  inventory/harvest PocketIC tests passed, 169 upgrade tests passed (3
+  ignored)).
+
 ## Deferred / out of scope
 
 - `metadata`, `source_system`, `source_id`, `source_raw`, legacy actors/
@@ -70,8 +101,9 @@ Owner selected **Option A — bounded core `HarvestHandlingRecord`**:
 
 ## Non-claims
 
-- This scope record does not implement code, schema, Candid/bindings, formulas,
-  import, public reporting, retention policy, legacy deletion or domain
-  retirement.
+- This implementation record does not add legacy schema migration, organic
+  certification workflow, formulas, import, public reporting, retention policy,
+  legacy deletion or domain retirement, and does not claim production or live
+  integration.
 - No organic certification workflow, default-value rule, consent/use-gate,
   media or reporting behavior is inferred beyond the recorded owner decision.

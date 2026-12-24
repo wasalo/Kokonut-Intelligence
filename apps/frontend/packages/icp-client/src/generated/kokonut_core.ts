@@ -1107,6 +1107,49 @@ export interface Harvest {
     submitted_by?: Principal;
     harvest_date: string;
 }
+export interface HarvestHandlingRecord {
+    location_id: string;
+    evidence_refs: Array<string>;
+    handling_date: string;
+    handling_type: HarvestHandlingType;
+    handling_key: string;
+    transport_conditions?: string;
+    created_by: Principal;
+    organic_segregated?: boolean;
+    created_at_ns: bigint;
+    storage_conditions?: string;
+    buyer_requirements_met?: boolean;
+    notes?: string;
+    contamination_risk?: HarvestContaminationRisk;
+    temperature_controlled?: boolean;
+    organization_id: string;
+    harvest_key: string;
+    organic_lot_number?: string;
+    equipment_cleaned?: boolean;
+}
+export interface HarvestHandlingRecordInput {
+    location_id: string;
+    evidence_refs: Array<string>;
+    handling_date: string;
+    handling_type: HarvestHandlingType;
+    handling_key: string;
+    transport_conditions?: string;
+    organic_segregated?: boolean;
+    storage_conditions?: string;
+    buyer_requirements_met?: boolean;
+    notes?: string;
+    contamination_risk?: HarvestContaminationRisk;
+    temperature_controlled?: boolean;
+    organization_id: string;
+    harvest_key: string;
+    organic_lot_number?: string;
+    equipment_cleaned?: boolean;
+}
+export interface HarvestHandlingRecordPage {
+    scanned: number;
+    entries: Array<HarvestHandlingRecord>;
+    next_after_handling_key?: string;
+}
 export interface HarvestInput {
     location_id: string;
     evidence_refs: Array<string>;
@@ -2618,6 +2661,20 @@ export type ResultHarvest = {
     __kind__: "Err";
     Err: CoreError;
 };
+export type ResultHarvestHandlingRecord = {
+    __kind__: "Ok";
+    Ok: HarvestHandlingRecord;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+};
+export type ResultHarvestHandlingRecordPage = {
+    __kind__: "Ok";
+    Ok: HarvestHandlingRecordPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+};
 export type ResultHarvestPage = {
     __kind__: "Ok";
     Ok: HarvestPage;
@@ -3831,6 +3888,21 @@ export enum GovernanceScopeType {
     Decision = "Decision",
     ValueStream = "ValueStream"
 }
+export enum HarvestContaminationRisk {
+    Low = "Low",
+    High = "High",
+    Medium = "Medium"
+}
+export enum HarvestHandlingType {
+    Cleaning = "Cleaning",
+    Storage = "Storage",
+    Drying = "Drying",
+    Grading = "Grading",
+    Packaging = "Packaging",
+    Sorting = "Sorting",
+    Processing = "Processing",
+    Transport = "Transport"
+}
 export enum HarvestStatus {
     Draft = "Draft",
     Rejected = "Rejected",
@@ -4221,6 +4293,7 @@ export interface kokonut_coreInterface {
     create_governance_proposal(arg0: GovernanceProposalInput, arg1: string): Promise<ResultProposal>;
     create_governance_role(arg0: GovernanceRoleInput, arg1: string): Promise<ResultRole>;
     create_governance_tension(arg0: GovernanceTensionInput, arg1: string): Promise<ResultTension>;
+    create_harvest_handling_record(arg0: HarvestHandlingRecordInput, arg1: string): Promise<ResultHarvestHandlingRecord>;
     create_inventory_item(arg0: InventoryItemInput, arg1: string): Promise<ResultInventoryItem>;
     create_lca_assessment(arg0: LcaAssessmentInput, arg1: string): Promise<ResultLcaAssessment>;
     create_living_wage_benchmark(arg0: LivingWageBenchmarkInput, arg1: string): Promise<ResultLivingWageBenchmark>;
@@ -4265,6 +4338,7 @@ export interface kokonut_coreInterface {
     get_governance_role(arg0: string, arg1: string, arg2: string): Promise<ResultRole>;
     get_governance_tension(arg0: string, arg1: string): Promise<ResultTension>;
     get_harvest(arg0: string, arg1: string): Promise<ResultHarvest>;
+    get_harvest_handling_record(arg0: string, arg1: string): Promise<ResultHarvestHandlingRecord>;
     get_inventory_item(arg0: string, arg1: string): Promise<ResultInventoryItem>;
     get_lca_assessment(arg0: string, arg1: string): Promise<ResultLcaAssessment>;
     get_living_wage_benchmark(arg0: string, arg1: string): Promise<ResultLivingWageBenchmark>;
@@ -4316,6 +4390,7 @@ export interface kokonut_coreInterface {
     list_governance_roles(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultGovernanceRolePage>;
     list_governance_tensions(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultGovernanceTensionPage>;
     list_harvest(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultHarvestPage>;
+    list_harvest_handling_records(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultHarvestHandlingRecordPage>;
     list_inventory_events(arg0: string, arg1: string | null, arg2: string | null, arg3: number | null): Promise<ResultInventoryEventPage>;
     list_inventory_items(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultInventoryItemPage>;
     list_lca_assessments(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultLcaAssessmentPage>;
@@ -4417,7 +4492,7 @@ export interface kokonut_coreInterface {
     whoami(): Promise<Principal>;
     withdraw_governance_objection(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string): Promise<ResultProposalObjection>;
 }
-import type { AdapterDeliveryState as _AdapterDeliveryState, AdapterKind as _AdapterKind, AdapterRecord as _AdapterRecord, AdaptiveStewardshipActionCompletionPctInput as _AdaptiveStewardshipActionCompletionPctInput, AdoptionBarrierResolutionPctInput as _AdoptionBarrierResolutionPctInput, AgentAction as _AgentAction, AgentActionPage as _AgentActionPage, AgentActionType as _AgentActionType, AgentCapability as _AgentCapability, AgentDelegation as _AgentDelegation, AgentDelegationPage as _AgentDelegationPage, AgentDraftOutput as _AgentDraftOutput, AgentHumanReview as _AgentHumanReview, AgentManifest as _AgentManifest, AgentProvenance as _AgentProvenance, AgentRegistration as _AgentRegistration, AgentRegistrationPage as _AgentRegistrationPage, AgentResourceLimits as _AgentResourceLimits, AgentStatus as _AgentStatus, AgentTask as _AgentTask, AgentTaskPage as _AgentTaskPage, AgentTaskStatus as _AgentTaskStatus, AlignedCapitalSharePctInput as _AlignedCapitalSharePctInput, AllocatedSharedCostInput as _AllocatedSharedCostInput, AntiCapturePolicyCountInput as _AntiCapturePolicyCountInput, Assignment as _Assignment, AssignmentStatus as _AssignmentStatus, AssignmentType as _AssignmentType, AttestationChainConfig as _AttestationChainConfig, AttestationCoverageInput as _AttestationCoverageInput, AttestationIntentStatus as _AttestationIntentStatus, AttestationSignerView as _AttestationSignerView, AttestationSubmission as _AttestationSubmission, AttestationSubmissionStatus as _AttestationSubmissionStatus, AuditEntry as _AuditEntry, AuditPage as _AuditPage, AuthorityDomain as _AuthorityDomain, AuthorityDomainStatus as _AuthorityDomainStatus, AuthorityLevel as _AuthorityLevel, BaselineAssetValueInput as _BaselineAssetValueInput, BaselineCashFlowInput as _BaselineCashFlowInput, BaselineCostInput as _BaselineCostInput, BaselineRevenueInput as _BaselineRevenueInput, Batch as _Batch, BatchInput as _BatchInput, BatchPage as _BatchPage, BatchStatus as _BatchStatus, BatchStatusDetail as _BatchStatusDetail, BenefitDistributionTransparencyInput as _BenefitDistributionTransparencyInput, BioBatchYieldInput as _BioBatchYieldInput, BioDistributionRecipientCountInput as _BioDistributionRecipientCountInput, BioFactoryBatch as _BioFactoryBatch, BioFactoryBatchInput as _BioFactoryBatchInput, BioFactoryBatchPage as _BioFactoryBatchPage, BioFactoryDistribution as _BioFactoryDistribution, BioFactoryDistributionInput as _BioFactoryDistributionInput, BioFactoryDistributionPage as _BioFactoryDistributionPage, BioFactoryQualityTest as _BioFactoryQualityTest, BioFactoryQualityTestInput as _BioFactoryQualityTestInput, BioFactoryQualityTestPage as _BioFactoryQualityTestPage, BioInputProvenance as _BioInputProvenance, BioInputProvenanceInput as _BioInputProvenanceInput, BioInputProvenancePage as _BioInputProvenancePage, BioInputProvenanceRateInput as _BioInputProvenanceRateInput, BioLacInputShareInput as _BioLacInputShareInput, BioOriginRegion as _BioOriginRegion, BioQualityTestPassRateInput as _BioQualityTestPassRateInput, BioQualityTestResult as _BioQualityTestResult, BioRecipe as _BioRecipe, BioRecipeInput as _BioRecipeInput, BioRecipePage as _BioRecipePage, BioRecipeReuseCountInput as _BioRecipeReuseCountInput, BioRecipientType as _BioRecipientType, BiocontrolEffectivenessPctInput as _BiocontrolEffectivenessPctInput, BiodiversityDeltaInput as _BiodiversityDeltaInput, BiologicalControlPctInput as _BiologicalControlPctInput, Budget as _Budget, BuyerDiversificationScoreInput as _BuyerDiversificationScoreInput, BuyerPipelineValueInput as _BuyerPipelineValueInput, BuyerRetentionRateInput as _BuyerRetentionRateInput, CapitalEfficiencyUsdPerOutputInput as _CapitalEfficiencyUsdPerOutputInput, CapitalFlow as _CapitalFlow, CapitalFlowInput as _CapitalFlowInput, CapitalFlowType as _CapitalFlowType, CapitalLeverageRatioInput as _CapitalLeverageRatioInput, CapitalProviderUtilityScoreInput as _CapitalProviderUtilityScoreInput, Certificate as _Certificate, ChemicalUseReductionPctInput as _ChemicalUseReductionPctInput, Circle as _Circle, CommonsRedistributionPctInput as _CommonsRedistributionPctInput, CommunityGovernanceParticipationPctInput as _CommunityGovernanceParticipationPctInput, CommunityTrustSignalInput as _CommunityTrustSignalInput, CommunityVetoEnabledInput as _CommunityVetoEnabledInput, CoreError as _CoreError, CostAllocation as _CostAllocation, CostCategory as _CostCategory, CostPerBeneficiaryUsdInput as _CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput as _CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput as _CostPerPlannedFarmUsdInput, CropNoiInput as _CropNoiInput, CropRevenueInput as _CropRevenueInput, CulturalCapitalActivityCountInput as _CulturalCapitalActivityCountInput, CulturalPreservationActivityCountInput as _CulturalPreservationActivityCountInput, Custody as _Custody, DecompositionRatePctPerDayInput as _DecompositionRatePctPerDayInput, DelegationStatus as _DelegationStatus, DemandCoveragePctInput as _DemandCoveragePctInput, DemandSeasonalityIndexInput as _DemandSeasonalityIndexInput, DemandSupplyGapTonnesInput as _DemandSupplyGapTonnesInput, DigitalLegoUsageInput as _DigitalLegoUsageInput, DirectCropCostInput as _DirectCropCostInput, DiscountRatePctInput as _DiscountRatePctInput, DownsideRunwayMonthsInput as _DownsideRunwayMonthsInput, EbfAirQualityScoreInput as _EbfAirQualityScoreInput, EbfBiodiversityScoreInput as _EbfBiodiversityScoreInput, EbfCarbonSequestrationScoreInput as _EbfCarbonSequestrationScoreInput, EbfEquityCommunityScoreInput as _EbfEquityCommunityScoreInput, EbfImplementationQualityScoreInput as _EbfImplementationQualityScoreInput, EbfOverallScoreInput as _EbfOverallScoreInput, EbfSoilHealthScoreInput as _EbfSoilHealthScoreInput, EbfWaterManagementScoreInput as _EbfWaterManagementScoreInput, EcologicalInteractionCountInput as _EcologicalInteractionCountInput, EmergencyResponseTimeDaysInput as _EmergencyResponseTimeDaysInput, EncryptedObservationInput as _EncryptedObservationInput, EncryptedObservationPayload as _EncryptedObservationPayload, EnergyFlowEfficiencyPctInput as _EnergyFlowEfficiencyPctInput, EnergyUseEfficiencyKgKwhInput as _EnergyUseEfficiencyKgKwhInput, ExtractiveCapitalRiskCountInput as _ExtractiveCapitalRiskCountInput, Farm as _Farm, FarmActivity as _FarmActivity, FarmActivityDetails as _FarmActivityDetails, FarmActivityInput as _FarmActivityInput, FarmActivityPage as _FarmActivityPage, FarmActivityStatus as _FarmActivityStatus, FarmActivityType as _FarmActivityType, FarmLaunchCostUsdInput as _FarmLaunchCostUsdInput, FarmPage as _FarmPage, FarmSetupInput as _FarmSetupInput, FederationProtocolCountInput as _FederationProtocolCountInput, FeedConversionRatioInput as _FeedConversionRatioInput, FertilizerUseEfficiencyKgKgInput as _FertilizerUseEfficiencyKgKgInput, FieldReportingBurdenReductionPctInput as _FieldReportingBurdenReductionPctInput, FirstTimeThroughYieldInput as _FirstTimeThroughYieldInput, ForecastAccuracyPctInput as _ForecastAccuracyPctInput, ForecastMaeInput as _ForecastMaeInput, FormulaId as _FormulaId, FossilEnergyDisplacementEstimateInput as _FossilEnergyDisplacementEstimateInput, FoundationalWellbeingScoreInput as _FoundationalWellbeingScoreInput, GeoContainment as _GeoContainment, GeoPolygonPage as _GeoPolygonPage, GeoPolygonRecord as _GeoPolygonRecord, GnhAlignmentScoreInput as _GnhAlignmentScoreInput, GovernanceAssignmentInput as _GovernanceAssignmentInput, GovernanceAssignmentPage as _GovernanceAssignmentPage, GovernanceAuthorityDomainInput as _GovernanceAuthorityDomainInput, GovernanceAuthorityDomainPage as _GovernanceAuthorityDomainPage, GovernanceCircleInput as _GovernanceCircleInput, GovernanceCirclePage as _GovernanceCirclePage, GovernanceCircleStatus as _GovernanceCircleStatus, GovernanceDecisionLatencyDaysInput as _GovernanceDecisionLatencyDaysInput, GovernanceDecisionPage as _GovernanceDecisionPage, GovernanceObjectionInput as _GovernanceObjectionInput, GovernanceObjectionPage as _GovernanceObjectionPage, GovernanceProposalInput as _GovernanceProposalInput, GovernanceProposalPage as _GovernanceProposalPage, GovernanceRepresentationCoveragePctInput as _GovernanceRepresentationCoveragePctInput, GovernanceReviewInput as _GovernanceReviewInput, GovernanceReviewPage as _GovernanceReviewPage, GovernanceRoleInput as _GovernanceRoleInput, GovernanceRolePage as _GovernanceRolePage, GovernanceRoleStatus as _GovernanceRoleStatus, GovernanceScopeType as _GovernanceScopeType, GovernanceTensionInput as _GovernanceTensionInput, GovernanceTensionPage as _GovernanceTensionPage, GovernedLeadTimeInput as _GovernedLeadTimeInput, GrantDependencyPctInput as _GrantDependencyPctInput, GrantFundingRateInput as _GrantFundingRateInput, Harvest as _Harvest, HarvestInput as _HarvestInput, HarvestPage as _HarvestPage, HarvestStatus as _HarvestStatus, HectaresRestoredInput as _HectaresRestoredInput, HumanDisposition as _HumanDisposition, IntegrationDomain as _IntegrationDomain, InventoryAdjustmentDirection as _InventoryAdjustmentDirection, InventoryEvent as _InventoryEvent, InventoryEventPage as _InventoryEventPage, InventoryEventType as _InventoryEventType, InventoryItem as _InventoryItem, InventoryItemInput as _InventoryItemInput, InventoryItemPage as _InventoryItemPage, InventoryItemType as _InventoryItemType, IpmComplianceScoreInput as _IpmComplianceScoreInput, IrrPctInput as _IrrPctInput, LaborEfficiencyKgPerHourInput as _LaborEfficiencyKgPerHourInput, LandProductivityUsdHaInput as _LandProductivityUsdHaInput, LandStewardshipCommitmentCountInput as _LandStewardshipCommitmentCountInput, LandlordDependencyRiskLevelInput as _LandlordDependencyRiskLevelInput, LcaAssessment as _LcaAssessment, LcaAssessmentInput as _LcaAssessmentInput, LcaAssessmentPage as _LcaAssessmentPage, LcaAssessmentStatus as _LcaAssessmentStatus, LcaLifecycleStage as _LcaLifecycleStage, LeafLitterRateKgPerDayInput as _LeafLitterRateKgPerDayInput, Lease as _Lease, LedgerEntryKind as _LedgerEntryKind, LedgerEntryStatus as _LedgerEntryStatus, LivingWageBenchmark as _LivingWageBenchmark, LivingWageBenchmarkInput as _LivingWageBenchmarkInput, LivingWageBenchmarkPage as _LivingWageBenchmarkPage, LivingWageBenchmarkStatus as _LivingWageBenchmarkStatus, LocalLanguageAccessCoveragePctInput as _LocalLanguageAccessCoveragePctInput, LocalLanguageReportingCoverageInput as _LocalLanguageReportingCoverageInput, Location as _Location, LocationFarmSetup as _LocationFarmSetup, LocationFarmSetupInput as _LocationFarmSetupInput, LocationInput as _LocationInput, LocationPage as _LocationPage, LossRateInput as _LossRateInput, MarketPenetrationPctInput as _MarketPenetrationPctInput, MaterialityAssessment as _MaterialityAssessment, MaterialityAssessmentInput as _MaterialityAssessmentInput, MaterialityAssessmentPage as _MaterialityAssessmentPage, MaterialityAssessmentStatus as _MaterialityAssessmentStatus, MaterialityPriorityLevel as _MaterialityPriorityLevel, MaterialityStakeholderGroup as _MaterialityStakeholderGroup, MaterialityTopicCategory as _MaterialityTopicCategory, Membership as _Membership, MembershipPage as _MembershipPage, MembershipRole as _MembershipRole, MetricAttestationIntent as _MetricAttestationIntent, MetricAttestationIntentPage as _MetricAttestationIntentPage, MetricComputationRequest as _MetricComputationRequest, MetricDefinition as _MetricDefinition, MetricInput as _MetricInput, MetricInputPayload as _MetricInputPayload, MetricUnit as _MetricUnit, MetricValue as _MetricValue, MetricValuePage as _MetricValuePage, MetricValueStatus as _MetricValueStatus, ModifiedIrrPctInput as _ModifiedIrrPctInput, MutualAidSupportCountInput as _MutualAidSupportCountInput, NeedsResolutionRateInput as _NeedsResolutionRateInput, NetCropRevenueInput as _NetCropRevenueInput, NetworkSpeciesDiversityInput as _NetworkSpeciesDiversityInput, NpvUsdInput as _NpvUsdInput, NutrientUseEfficiencyPctInput as _NutrientUseEfficiencyPctInput, ObjectionStatus as _ObjectionStatus, ObjectionType as _ObjectionType, ObjectiveCompletionPctInput as _ObjectiveCompletionPctInput, Observation as _Observation, ObservationInput as _ObservationInput, ObservationPage as _ObservationPage, ObservationRework as _ObservationRework, ObservationStatus as _ObservationStatus, OpenSourceArtifactReuseCountInput as _OpenSourceArtifactReuseCountInput, OperatingMarginPctInput as _OperatingMarginPctInput, OperatorCapabilityScoreInput as _OperatorCapabilityScoreInput, OperatorOrCommunityAllocationPctInput as _OperatorOrCommunityAllocationPctInput, OperatorTimeReclaimedHoursInput as _OperatorTimeReclaimedHoursInput, OrganicInputCompliancePctInput as _OrganicInputCompliancePctInput, OrganicReadinessScoreInput as _OrganicReadinessScoreInput, Organization as _Organization, OrganizationPage as _OrganizationPage, OutboxEvent as _OutboxEvent, OutboxStatus as _OutboxStatus, ParticipatorySignalExperimentCountInput as _ParticipatorySignalExperimentCountInput, PeaceAndSafetySignalInput as _PeaceAndSafetySignalInput, PestOutbreakProbabilityInput as _PestOutbreakProbabilityInput, PesticideIntensityKgHaInput as _PesticideIntensityKgHaInput, PopulationStabilityIndexInput as _PopulationStabilityIndexInput, PracticePaybackMonthsInput as _PracticePaybackMonthsInput, PredationRatePerDayInput as _PredationRatePerDayInput, Profile as _Profile, ProjectedRoiPctInput as _ProjectedRoiPctInput, Proposal as _Proposal, ProposalDecision as _ProposalDecision, ProposalDecisionType as _ProposalDecisionType, ProposalObjection as _ProposalObjection, ProposalReview as _ProposalReview, ProposalStatus as _ProposalStatus, ProposalType as _ProposalType, ProvenanceLink as _ProvenanceLink, PseudonymousParticipationEnabledInput as _PseudonymousParticipationEnabledInput, PublicGoodsAllocationPctInput as _PublicGoodsAllocationPctInput, PublicMetricValue as _PublicMetricValue, PublicObservation as _PublicObservation, Quality as _Quality, QualityMeasurementsInput as _QualityMeasurementsInput, QuantityUnit as _QuantityUnit, RainfallIrrigationDeltaMmInput as _RainfallIrrigationDeltaMmInput, Reconciliation as _Reconciliation, ReconciliationResult as _ReconciliationResult, RecoveryPolicy as _RecoveryPolicy, RecusalStatus as _RecusalStatus, RedistributionMechanismCountInput as _RedistributionMechanismCountInput, RegenerativeCostSavingsPctInput as _RegenerativeCostSavingsPctInput, ReinvestmentRatePctInput as _ReinvestmentRatePctInput, RenewableEnergySharePctInput as _RenewableEnergySharePctInput, ReplicationReadinessScoreInput as _ReplicationReadinessScoreInput, Reserve as _Reserve, ReserveStatus as _ReserveStatus, ResourceIntensityIndexInput as _ResourceIntensityIndexInput, ResultAgentActionPage as _ResultAgentActionPage, ResultAgentDelegation as _ResultAgentDelegation, ResultAgentDelegationPage as _ResultAgentDelegationPage, ResultAgentRegistration as _ResultAgentRegistration, ResultAgentRegistrationPage as _ResultAgentRegistrationPage, ResultAgentTask as _ResultAgentTask, ResultAgentTaskPage as _ResultAgentTaskPage, ResultAssignment as _ResultAssignment, ResultAttestationChainConfig as _ResultAttestationChainConfig, ResultAttestationSignerView as _ResultAttestationSignerView, ResultAttestationSubmission as _ResultAttestationSubmission, ResultAuditPage as _ResultAuditPage, ResultAuthorityDomain as _ResultAuthorityDomain, ResultBatch as _ResultBatch, ResultBatchPage as _ResultBatchPage, ResultBioFactoryBatch as _ResultBioFactoryBatch, ResultBioFactoryBatchPage as _ResultBioFactoryBatchPage, ResultBioFactoryDistribution as _ResultBioFactoryDistribution, ResultBioFactoryDistributionPage as _ResultBioFactoryDistributionPage, ResultBioFactoryQualityTest as _ResultBioFactoryQualityTest, ResultBioFactoryQualityTestPage as _ResultBioFactoryQualityTestPage, ResultBioInputProvenance as _ResultBioInputProvenance, ResultBioInputProvenancePage as _ResultBioInputProvenancePage, ResultBioRecipe as _ResultBioRecipe, ResultBioRecipePage as _ResultBioRecipePage, ResultBlob as _ResultBlob, ResultBudget as _ResultBudget, ResultCapitalFlow as _ResultCapitalFlow, ResultCircle as _ResultCircle, ResultCostAllocation as _ResultCostAllocation, ResultEncryptedObservationPayload as _ResultEncryptedObservationPayload, ResultFarm as _ResultFarm, ResultFarmActivity as _ResultFarmActivity, ResultFarmActivityPage as _ResultFarmActivityPage, ResultFarmPage as _ResultFarmPage, ResultGeoArea as _ResultGeoArea, ResultGeoContainment as _ResultGeoContainment, ResultGeoPolygon as _ResultGeoPolygon, ResultGeoPolygonPage as _ResultGeoPolygonPage, ResultGovernanceAssignmentPage as _ResultGovernanceAssignmentPage, ResultGovernanceAuthorityDomainPage as _ResultGovernanceAuthorityDomainPage, ResultGovernanceCirclePage as _ResultGovernanceCirclePage, ResultGovernanceDecisionPage as _ResultGovernanceDecisionPage, ResultGovernanceObjectionPage as _ResultGovernanceObjectionPage, ResultGovernanceProposalPage as _ResultGovernanceProposalPage, ResultGovernanceReviewPage as _ResultGovernanceReviewPage, ResultGovernanceRolePage as _ResultGovernanceRolePage, ResultGovernanceTensionPage as _ResultGovernanceTensionPage, ResultHarvest as _ResultHarvest, ResultHarvestPage as _ResultHarvestPage, ResultIntegrationCanister as _ResultIntegrationCanister, ResultInventoryEventPage as _ResultInventoryEventPage, ResultInventoryItem as _ResultInventoryItem, ResultInventoryItemPage as _ResultInventoryItemPage, ResultLcaAssessment as _ResultLcaAssessment, ResultLcaAssessmentPage as _ResultLcaAssessmentPage, ResultLivingWageBenchmark as _ResultLivingWageBenchmark, ResultLivingWageBenchmarkPage as _ResultLivingWageBenchmarkPage, ResultLocation as _ResultLocation, ResultLocationFarmSetup as _ResultLocationFarmSetup, ResultLocationPage as _ResultLocationPage, ResultMaterialityAssessment as _ResultMaterialityAssessment, ResultMaterialityAssessmentPage as _ResultMaterialityAssessmentPage, ResultMembership as _ResultMembership, ResultMembershipPage as _ResultMembershipPage, ResultMembershipRole as _ResultMembershipRole, ResultMetricAttestationIntent as _ResultMetricAttestationIntent, ResultMetricAttestationIntentPage as _ResultMetricAttestationIntentPage, ResultMetricDefinition as _ResultMetricDefinition, ResultMetricDefinitionList as _ResultMetricDefinitionList, ResultMetricValue as _ResultMetricValue, ResultMetricValuePage as _ResultMetricValuePage, ResultObservation as _ResultObservation, ResultObservationPage as _ResultObservationPage, ResultObservationRework as _ResultObservationRework, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultOutboxEvent as _ResultOutboxEvent, ResultOutboxEventList as _ResultOutboxEventList, ResultPrincipal as _ResultPrincipal, ResultProfile as _ResultProfile, ResultProposal as _ResultProposal, ResultProposalObjection as _ResultProposalObjection, ResultProposalReview as _ResultProposalReview, ResultPublicMetricValue as _ResultPublicMetricValue, ResultPublicObservation as _ResultPublicObservation, ResultReconciliation as _ResultReconciliation, ResultRecoveryPolicy as _ResultRecoveryPolicy, ResultReserve as _ResultReserve, ResultRole as _ResultRole, ResultSignedAttestationTransaction as _ResultSignedAttestationTransaction, ResultSolution as _ResultSolution, ResultSolutionLifecycleEvent as _ResultSolutionLifecycleEvent, ResultSolutionLifecycleEventPage as _ResultSolutionLifecycleEventPage, ResultSolutionPage as _ResultSolutionPage, ResultSupplierProfile as _ResultSupplierProfile, ResultSupplierProfilePage as _ResultSupplierProfilePage, ResultSupplierQualityAssessment as _ResultSupplierQualityAssessment, ResultSupplierQualityAssessmentPage as _ResultSupplierQualityAssessmentPage, ResultTension as _ResultTension, ResultTraceabilityEvent as _ResultTraceabilityEvent, ResultTraceabilityEventPage as _ResultTraceabilityEventPage, ResultTrueCostEntry as _ResultTrueCostEntry, ResultTrueCostEntryPage as _ResultTrueCostEntryPage, ResultTrueCostStatement as _ResultTrueCostStatement, ResultVetKeyConfig as _ResultVetKeyConfig, ResultVetKeyPolicy as _ResultVetKeyPolicy, ResultWorkerSafetyObservation as _ResultWorkerSafetyObservation, ResultWorkerSafetyObservationPage as _ResultWorkerSafetyObservationPage, ResultWorkflowAdapterDispatch as _ResultWorkflowAdapterDispatch, ResultWorkflowOutboxPage as _ResultWorkflowOutboxPage, ResultWorkflowRun as _ResultWorkflowRun, ResultWorkflowSchedulePage as _ResultWorkflowSchedulePage, RetryPolicy as _RetryPolicy, RevenuePerAcreUsdInput as _RevenuePerAcreUsdInput, ReviewStatus as _ReviewStatus, ReviewType as _ReviewType, RewardCalibrationScoreInput as _RewardCalibrationScoreInput, ReworkRateInput as _ReworkRateInput, RiskMitigationCoveragePctInput as _RiskMitigationCoveragePctInput, Role as _Role, ScalingReadinessScoreInput as _ScalingReadinessScoreInput, SchemaRef as _SchemaRef, Shipment as _Shipment, SignedAttestationTransaction as _SignedAttestationTransaction, SoilCarbonDeltaInput as _SoilCarbonDeltaInput, SoilCarbonDeltaTHaInput as _SoilCarbonDeltaTHaInput, Solution as _Solution, SolutionInput as _SolutionInput, SolutionLifecycleEvent as _SolutionLifecycleEvent, SolutionLifecycleEventInput as _SolutionLifecycleEventInput, SolutionLifecycleEventPage as _SolutionLifecycleEventPage, SolutionPage as _SolutionPage, SolutionReversibility as _SolutionReversibility, SolutionRiskClass as _SolutionRiskClass, SolutionStage as _SolutionStage, SolutionStatus as _SolutionStatus, SolutionType as _SolutionType, SourceRecordRef as _SourceRecordRef, SpeciesDiversityDeltaInput as _SpeciesDiversityDeltaInput, SpeciesRichnessPerHectareInput as _SpeciesRichnessPerHectareInput, StorageState as _StorageState, SupplierProfile as _SupplierProfile, SupplierProfileInput as _SupplierProfileInput, SupplierProfilePage as _SupplierProfilePage, SupplierQualityAssessment as _SupplierQualityAssessment, SupplierQualityAssessmentInput as _SupplierQualityAssessmentInput, SupplierQualityAssessmentPage as _SupplierQualityAssessmentPage, SupplierStatus as _SupplierStatus, SustainabilityRunwayMonthsInput as _SustainabilityRunwayMonthsInput, Tension as _Tension, TensionLink as _TensionLink, TensionLinkKind as _TensionLinkKind, TensionStatus as _TensionStatus, TensionType as _TensionType, TokenRewardsPerEpochInput as _TokenRewardsPerEpochInput, TraceabilityDetail as _TraceabilityDetail, TraceabilityEvent as _TraceabilityEvent, TraceabilityEventPage as _TraceabilityEventPage, TraceabilityEventType as _TraceabilityEventType, TrainingAccessHoursInput as _TrainingAccessHoursInput, TrainingImprovementPctInput as _TrainingImprovementPctInput, TreeDensityPerHectareInput as _TreeDensityPerHectareInput, TreeSurvivalRatePctInput as _TreeSurvivalRatePctInput, TrophicBalanceIndexInput as _TrophicBalanceIndexInput, TrueCostEntry as _TrueCostEntry, TrueCostEntryInput as _TrueCostEntryInput, TrueCostEntryPage as _TrueCostEntryPage, TrueCostStatement as _TrueCostStatement, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod, ValueFlowedInput as _ValueFlowedInput, VetKeyConfig as _VetKeyConfig, VetKeyPolicyView as _VetKeyPolicyView, VulnerableGroupAccessCoveragePctInput as _VulnerableGroupAccessCoveragePctInput, WalletRetentionInput as _WalletRetentionInput, WaterUseEfficiencyKgM3Input as _WaterUseEfficiencyKgM3Input, WorkerSafetyIncidentType as _WorkerSafetyIncidentType, WorkerSafetyObservation as _WorkerSafetyObservation, WorkerSafetyObservationInput as _WorkerSafetyObservationInput, WorkerSafetyObservationPage as _WorkerSafetyObservationPage, WorkerSafetyObservationStatus as _WorkerSafetyObservationStatus, WorkerSafetySeverity as _WorkerSafetySeverity, WorkerSafetySignalInput as _WorkerSafetySignalInput, WorkflowAdapterDispatch as _WorkflowAdapterDispatch, WorkflowOutboxPage as _WorkflowOutboxPage, WorkflowRun as _WorkflowRun, WorkflowSchedulePage as _WorkflowSchedulePage, YieldDeltaKgInput as _YieldDeltaKgInput } from "./declarations/kokonut_core.did";
+import type { AdapterDeliveryState as _AdapterDeliveryState, AdapterKind as _AdapterKind, AdapterRecord as _AdapterRecord, AdaptiveStewardshipActionCompletionPctInput as _AdaptiveStewardshipActionCompletionPctInput, AdoptionBarrierResolutionPctInput as _AdoptionBarrierResolutionPctInput, AgentAction as _AgentAction, AgentActionPage as _AgentActionPage, AgentActionType as _AgentActionType, AgentCapability as _AgentCapability, AgentDelegation as _AgentDelegation, AgentDelegationPage as _AgentDelegationPage, AgentDraftOutput as _AgentDraftOutput, AgentHumanReview as _AgentHumanReview, AgentManifest as _AgentManifest, AgentProvenance as _AgentProvenance, AgentRegistration as _AgentRegistration, AgentRegistrationPage as _AgentRegistrationPage, AgentResourceLimits as _AgentResourceLimits, AgentStatus as _AgentStatus, AgentTask as _AgentTask, AgentTaskPage as _AgentTaskPage, AgentTaskStatus as _AgentTaskStatus, AlignedCapitalSharePctInput as _AlignedCapitalSharePctInput, AllocatedSharedCostInput as _AllocatedSharedCostInput, AntiCapturePolicyCountInput as _AntiCapturePolicyCountInput, Assignment as _Assignment, AssignmentStatus as _AssignmentStatus, AssignmentType as _AssignmentType, AttestationChainConfig as _AttestationChainConfig, AttestationCoverageInput as _AttestationCoverageInput, AttestationIntentStatus as _AttestationIntentStatus, AttestationSignerView as _AttestationSignerView, AttestationSubmission as _AttestationSubmission, AttestationSubmissionStatus as _AttestationSubmissionStatus, AuditEntry as _AuditEntry, AuditPage as _AuditPage, AuthorityDomain as _AuthorityDomain, AuthorityDomainStatus as _AuthorityDomainStatus, AuthorityLevel as _AuthorityLevel, BaselineAssetValueInput as _BaselineAssetValueInput, BaselineCashFlowInput as _BaselineCashFlowInput, BaselineCostInput as _BaselineCostInput, BaselineRevenueInput as _BaselineRevenueInput, Batch as _Batch, BatchInput as _BatchInput, BatchPage as _BatchPage, BatchStatus as _BatchStatus, BatchStatusDetail as _BatchStatusDetail, BenefitDistributionTransparencyInput as _BenefitDistributionTransparencyInput, BioBatchYieldInput as _BioBatchYieldInput, BioDistributionRecipientCountInput as _BioDistributionRecipientCountInput, BioFactoryBatch as _BioFactoryBatch, BioFactoryBatchInput as _BioFactoryBatchInput, BioFactoryBatchPage as _BioFactoryBatchPage, BioFactoryDistribution as _BioFactoryDistribution, BioFactoryDistributionInput as _BioFactoryDistributionInput, BioFactoryDistributionPage as _BioFactoryDistributionPage, BioFactoryQualityTest as _BioFactoryQualityTest, BioFactoryQualityTestInput as _BioFactoryQualityTestInput, BioFactoryQualityTestPage as _BioFactoryQualityTestPage, BioInputProvenance as _BioInputProvenance, BioInputProvenanceInput as _BioInputProvenanceInput, BioInputProvenancePage as _BioInputProvenancePage, BioInputProvenanceRateInput as _BioInputProvenanceRateInput, BioLacInputShareInput as _BioLacInputShareInput, BioOriginRegion as _BioOriginRegion, BioQualityTestPassRateInput as _BioQualityTestPassRateInput, BioQualityTestResult as _BioQualityTestResult, BioRecipe as _BioRecipe, BioRecipeInput as _BioRecipeInput, BioRecipePage as _BioRecipePage, BioRecipeReuseCountInput as _BioRecipeReuseCountInput, BioRecipientType as _BioRecipientType, BiocontrolEffectivenessPctInput as _BiocontrolEffectivenessPctInput, BiodiversityDeltaInput as _BiodiversityDeltaInput, BiologicalControlPctInput as _BiologicalControlPctInput, Budget as _Budget, BuyerDiversificationScoreInput as _BuyerDiversificationScoreInput, BuyerPipelineValueInput as _BuyerPipelineValueInput, BuyerRetentionRateInput as _BuyerRetentionRateInput, CapitalEfficiencyUsdPerOutputInput as _CapitalEfficiencyUsdPerOutputInput, CapitalFlow as _CapitalFlow, CapitalFlowInput as _CapitalFlowInput, CapitalFlowType as _CapitalFlowType, CapitalLeverageRatioInput as _CapitalLeverageRatioInput, CapitalProviderUtilityScoreInput as _CapitalProviderUtilityScoreInput, Certificate as _Certificate, ChemicalUseReductionPctInput as _ChemicalUseReductionPctInput, Circle as _Circle, CommonsRedistributionPctInput as _CommonsRedistributionPctInput, CommunityGovernanceParticipationPctInput as _CommunityGovernanceParticipationPctInput, CommunityTrustSignalInput as _CommunityTrustSignalInput, CommunityVetoEnabledInput as _CommunityVetoEnabledInput, CoreError as _CoreError, CostAllocation as _CostAllocation, CostCategory as _CostCategory, CostPerBeneficiaryUsdInput as _CostPerBeneficiaryUsdInput, CostPerHectareRestoredUsdInput as _CostPerHectareRestoredUsdInput, CostPerPlannedFarmUsdInput as _CostPerPlannedFarmUsdInput, CropNoiInput as _CropNoiInput, CropRevenueInput as _CropRevenueInput, CulturalCapitalActivityCountInput as _CulturalCapitalActivityCountInput, CulturalPreservationActivityCountInput as _CulturalPreservationActivityCountInput, Custody as _Custody, DecompositionRatePctPerDayInput as _DecompositionRatePctPerDayInput, DelegationStatus as _DelegationStatus, DemandCoveragePctInput as _DemandCoveragePctInput, DemandSeasonalityIndexInput as _DemandSeasonalityIndexInput, DemandSupplyGapTonnesInput as _DemandSupplyGapTonnesInput, DigitalLegoUsageInput as _DigitalLegoUsageInput, DirectCropCostInput as _DirectCropCostInput, DiscountRatePctInput as _DiscountRatePctInput, DownsideRunwayMonthsInput as _DownsideRunwayMonthsInput, EbfAirQualityScoreInput as _EbfAirQualityScoreInput, EbfBiodiversityScoreInput as _EbfBiodiversityScoreInput, EbfCarbonSequestrationScoreInput as _EbfCarbonSequestrationScoreInput, EbfEquityCommunityScoreInput as _EbfEquityCommunityScoreInput, EbfImplementationQualityScoreInput as _EbfImplementationQualityScoreInput, EbfOverallScoreInput as _EbfOverallScoreInput, EbfSoilHealthScoreInput as _EbfSoilHealthScoreInput, EbfWaterManagementScoreInput as _EbfWaterManagementScoreInput, EcologicalInteractionCountInput as _EcologicalInteractionCountInput, EmergencyResponseTimeDaysInput as _EmergencyResponseTimeDaysInput, EncryptedObservationInput as _EncryptedObservationInput, EncryptedObservationPayload as _EncryptedObservationPayload, EnergyFlowEfficiencyPctInput as _EnergyFlowEfficiencyPctInput, EnergyUseEfficiencyKgKwhInput as _EnergyUseEfficiencyKgKwhInput, ExtractiveCapitalRiskCountInput as _ExtractiveCapitalRiskCountInput, Farm as _Farm, FarmActivity as _FarmActivity, FarmActivityDetails as _FarmActivityDetails, FarmActivityInput as _FarmActivityInput, FarmActivityPage as _FarmActivityPage, FarmActivityStatus as _FarmActivityStatus, FarmActivityType as _FarmActivityType, FarmLaunchCostUsdInput as _FarmLaunchCostUsdInput, FarmPage as _FarmPage, FarmSetupInput as _FarmSetupInput, FederationProtocolCountInput as _FederationProtocolCountInput, FeedConversionRatioInput as _FeedConversionRatioInput, FertilizerUseEfficiencyKgKgInput as _FertilizerUseEfficiencyKgKgInput, FieldReportingBurdenReductionPctInput as _FieldReportingBurdenReductionPctInput, FirstTimeThroughYieldInput as _FirstTimeThroughYieldInput, ForecastAccuracyPctInput as _ForecastAccuracyPctInput, ForecastMaeInput as _ForecastMaeInput, FormulaId as _FormulaId, FossilEnergyDisplacementEstimateInput as _FossilEnergyDisplacementEstimateInput, FoundationalWellbeingScoreInput as _FoundationalWellbeingScoreInput, GeoContainment as _GeoContainment, GeoPolygonPage as _GeoPolygonPage, GeoPolygonRecord as _GeoPolygonRecord, GnhAlignmentScoreInput as _GnhAlignmentScoreInput, GovernanceAssignmentInput as _GovernanceAssignmentInput, GovernanceAssignmentPage as _GovernanceAssignmentPage, GovernanceAuthorityDomainInput as _GovernanceAuthorityDomainInput, GovernanceAuthorityDomainPage as _GovernanceAuthorityDomainPage, GovernanceCircleInput as _GovernanceCircleInput, GovernanceCirclePage as _GovernanceCirclePage, GovernanceCircleStatus as _GovernanceCircleStatus, GovernanceDecisionLatencyDaysInput as _GovernanceDecisionLatencyDaysInput, GovernanceDecisionPage as _GovernanceDecisionPage, GovernanceObjectionInput as _GovernanceObjectionInput, GovernanceObjectionPage as _GovernanceObjectionPage, GovernanceProposalInput as _GovernanceProposalInput, GovernanceProposalPage as _GovernanceProposalPage, GovernanceRepresentationCoveragePctInput as _GovernanceRepresentationCoveragePctInput, GovernanceReviewInput as _GovernanceReviewInput, GovernanceReviewPage as _GovernanceReviewPage, GovernanceRoleInput as _GovernanceRoleInput, GovernanceRolePage as _GovernanceRolePage, GovernanceRoleStatus as _GovernanceRoleStatus, GovernanceScopeType as _GovernanceScopeType, GovernanceTensionInput as _GovernanceTensionInput, GovernanceTensionPage as _GovernanceTensionPage, GovernedLeadTimeInput as _GovernedLeadTimeInput, GrantDependencyPctInput as _GrantDependencyPctInput, GrantFundingRateInput as _GrantFundingRateInput, Harvest as _Harvest, HarvestContaminationRisk as _HarvestContaminationRisk, HarvestHandlingRecord as _HarvestHandlingRecord, HarvestHandlingRecordInput as _HarvestHandlingRecordInput, HarvestHandlingRecordPage as _HarvestHandlingRecordPage, HarvestHandlingType as _HarvestHandlingType, HarvestInput as _HarvestInput, HarvestPage as _HarvestPage, HarvestStatus as _HarvestStatus, HectaresRestoredInput as _HectaresRestoredInput, HumanDisposition as _HumanDisposition, IntegrationDomain as _IntegrationDomain, InventoryAdjustmentDirection as _InventoryAdjustmentDirection, InventoryEvent as _InventoryEvent, InventoryEventPage as _InventoryEventPage, InventoryEventType as _InventoryEventType, InventoryItem as _InventoryItem, InventoryItemInput as _InventoryItemInput, InventoryItemPage as _InventoryItemPage, InventoryItemType as _InventoryItemType, IpmComplianceScoreInput as _IpmComplianceScoreInput, IrrPctInput as _IrrPctInput, LaborEfficiencyKgPerHourInput as _LaborEfficiencyKgPerHourInput, LandProductivityUsdHaInput as _LandProductivityUsdHaInput, LandStewardshipCommitmentCountInput as _LandStewardshipCommitmentCountInput, LandlordDependencyRiskLevelInput as _LandlordDependencyRiskLevelInput, LcaAssessment as _LcaAssessment, LcaAssessmentInput as _LcaAssessmentInput, LcaAssessmentPage as _LcaAssessmentPage, LcaAssessmentStatus as _LcaAssessmentStatus, LcaLifecycleStage as _LcaLifecycleStage, LeafLitterRateKgPerDayInput as _LeafLitterRateKgPerDayInput, Lease as _Lease, LedgerEntryKind as _LedgerEntryKind, LedgerEntryStatus as _LedgerEntryStatus, LivingWageBenchmark as _LivingWageBenchmark, LivingWageBenchmarkInput as _LivingWageBenchmarkInput, LivingWageBenchmarkPage as _LivingWageBenchmarkPage, LivingWageBenchmarkStatus as _LivingWageBenchmarkStatus, LocalLanguageAccessCoveragePctInput as _LocalLanguageAccessCoveragePctInput, LocalLanguageReportingCoverageInput as _LocalLanguageReportingCoverageInput, Location as _Location, LocationFarmSetup as _LocationFarmSetup, LocationFarmSetupInput as _LocationFarmSetupInput, LocationInput as _LocationInput, LocationPage as _LocationPage, LossRateInput as _LossRateInput, MarketPenetrationPctInput as _MarketPenetrationPctInput, MaterialityAssessment as _MaterialityAssessment, MaterialityAssessmentInput as _MaterialityAssessmentInput, MaterialityAssessmentPage as _MaterialityAssessmentPage, MaterialityAssessmentStatus as _MaterialityAssessmentStatus, MaterialityPriorityLevel as _MaterialityPriorityLevel, MaterialityStakeholderGroup as _MaterialityStakeholderGroup, MaterialityTopicCategory as _MaterialityTopicCategory, Membership as _Membership, MembershipPage as _MembershipPage, MembershipRole as _MembershipRole, MetricAttestationIntent as _MetricAttestationIntent, MetricAttestationIntentPage as _MetricAttestationIntentPage, MetricComputationRequest as _MetricComputationRequest, MetricDefinition as _MetricDefinition, MetricInput as _MetricInput, MetricInputPayload as _MetricInputPayload, MetricUnit as _MetricUnit, MetricValue as _MetricValue, MetricValuePage as _MetricValuePage, MetricValueStatus as _MetricValueStatus, ModifiedIrrPctInput as _ModifiedIrrPctInput, MutualAidSupportCountInput as _MutualAidSupportCountInput, NeedsResolutionRateInput as _NeedsResolutionRateInput, NetCropRevenueInput as _NetCropRevenueInput, NetworkSpeciesDiversityInput as _NetworkSpeciesDiversityInput, NpvUsdInput as _NpvUsdInput, NutrientUseEfficiencyPctInput as _NutrientUseEfficiencyPctInput, ObjectionStatus as _ObjectionStatus, ObjectionType as _ObjectionType, ObjectiveCompletionPctInput as _ObjectiveCompletionPctInput, Observation as _Observation, ObservationInput as _ObservationInput, ObservationPage as _ObservationPage, ObservationRework as _ObservationRework, ObservationStatus as _ObservationStatus, OpenSourceArtifactReuseCountInput as _OpenSourceArtifactReuseCountInput, OperatingMarginPctInput as _OperatingMarginPctInput, OperatorCapabilityScoreInput as _OperatorCapabilityScoreInput, OperatorOrCommunityAllocationPctInput as _OperatorOrCommunityAllocationPctInput, OperatorTimeReclaimedHoursInput as _OperatorTimeReclaimedHoursInput, OrganicInputCompliancePctInput as _OrganicInputCompliancePctInput, OrganicReadinessScoreInput as _OrganicReadinessScoreInput, Organization as _Organization, OrganizationPage as _OrganizationPage, OutboxEvent as _OutboxEvent, OutboxStatus as _OutboxStatus, ParticipatorySignalExperimentCountInput as _ParticipatorySignalExperimentCountInput, PeaceAndSafetySignalInput as _PeaceAndSafetySignalInput, PestOutbreakProbabilityInput as _PestOutbreakProbabilityInput, PesticideIntensityKgHaInput as _PesticideIntensityKgHaInput, PopulationStabilityIndexInput as _PopulationStabilityIndexInput, PracticePaybackMonthsInput as _PracticePaybackMonthsInput, PredationRatePerDayInput as _PredationRatePerDayInput, Profile as _Profile, ProjectedRoiPctInput as _ProjectedRoiPctInput, Proposal as _Proposal, ProposalDecision as _ProposalDecision, ProposalDecisionType as _ProposalDecisionType, ProposalObjection as _ProposalObjection, ProposalReview as _ProposalReview, ProposalStatus as _ProposalStatus, ProposalType as _ProposalType, ProvenanceLink as _ProvenanceLink, PseudonymousParticipationEnabledInput as _PseudonymousParticipationEnabledInput, PublicGoodsAllocationPctInput as _PublicGoodsAllocationPctInput, PublicMetricValue as _PublicMetricValue, PublicObservation as _PublicObservation, Quality as _Quality, QualityMeasurementsInput as _QualityMeasurementsInput, QuantityUnit as _QuantityUnit, RainfallIrrigationDeltaMmInput as _RainfallIrrigationDeltaMmInput, Reconciliation as _Reconciliation, ReconciliationResult as _ReconciliationResult, RecoveryPolicy as _RecoveryPolicy, RecusalStatus as _RecusalStatus, RedistributionMechanismCountInput as _RedistributionMechanismCountInput, RegenerativeCostSavingsPctInput as _RegenerativeCostSavingsPctInput, ReinvestmentRatePctInput as _ReinvestmentRatePctInput, RenewableEnergySharePctInput as _RenewableEnergySharePctInput, ReplicationReadinessScoreInput as _ReplicationReadinessScoreInput, Reserve as _Reserve, ReserveStatus as _ReserveStatus, ResourceIntensityIndexInput as _ResourceIntensityIndexInput, ResultAgentActionPage as _ResultAgentActionPage, ResultAgentDelegation as _ResultAgentDelegation, ResultAgentDelegationPage as _ResultAgentDelegationPage, ResultAgentRegistration as _ResultAgentRegistration, ResultAgentRegistrationPage as _ResultAgentRegistrationPage, ResultAgentTask as _ResultAgentTask, ResultAgentTaskPage as _ResultAgentTaskPage, ResultAssignment as _ResultAssignment, ResultAttestationChainConfig as _ResultAttestationChainConfig, ResultAttestationSignerView as _ResultAttestationSignerView, ResultAttestationSubmission as _ResultAttestationSubmission, ResultAuditPage as _ResultAuditPage, ResultAuthorityDomain as _ResultAuthorityDomain, ResultBatch as _ResultBatch, ResultBatchPage as _ResultBatchPage, ResultBioFactoryBatch as _ResultBioFactoryBatch, ResultBioFactoryBatchPage as _ResultBioFactoryBatchPage, ResultBioFactoryDistribution as _ResultBioFactoryDistribution, ResultBioFactoryDistributionPage as _ResultBioFactoryDistributionPage, ResultBioFactoryQualityTest as _ResultBioFactoryQualityTest, ResultBioFactoryQualityTestPage as _ResultBioFactoryQualityTestPage, ResultBioInputProvenance as _ResultBioInputProvenance, ResultBioInputProvenancePage as _ResultBioInputProvenancePage, ResultBioRecipe as _ResultBioRecipe, ResultBioRecipePage as _ResultBioRecipePage, ResultBlob as _ResultBlob, ResultBudget as _ResultBudget, ResultCapitalFlow as _ResultCapitalFlow, ResultCircle as _ResultCircle, ResultCostAllocation as _ResultCostAllocation, ResultEncryptedObservationPayload as _ResultEncryptedObservationPayload, ResultFarm as _ResultFarm, ResultFarmActivity as _ResultFarmActivity, ResultFarmActivityPage as _ResultFarmActivityPage, ResultFarmPage as _ResultFarmPage, ResultGeoArea as _ResultGeoArea, ResultGeoContainment as _ResultGeoContainment, ResultGeoPolygon as _ResultGeoPolygon, ResultGeoPolygonPage as _ResultGeoPolygonPage, ResultGovernanceAssignmentPage as _ResultGovernanceAssignmentPage, ResultGovernanceAuthorityDomainPage as _ResultGovernanceAuthorityDomainPage, ResultGovernanceCirclePage as _ResultGovernanceCirclePage, ResultGovernanceDecisionPage as _ResultGovernanceDecisionPage, ResultGovernanceObjectionPage as _ResultGovernanceObjectionPage, ResultGovernanceProposalPage as _ResultGovernanceProposalPage, ResultGovernanceReviewPage as _ResultGovernanceReviewPage, ResultGovernanceRolePage as _ResultGovernanceRolePage, ResultGovernanceTensionPage as _ResultGovernanceTensionPage, ResultHarvest as _ResultHarvest, ResultHarvestHandlingRecord as _ResultHarvestHandlingRecord, ResultHarvestHandlingRecordPage as _ResultHarvestHandlingRecordPage, ResultHarvestPage as _ResultHarvestPage, ResultIntegrationCanister as _ResultIntegrationCanister, ResultInventoryEventPage as _ResultInventoryEventPage, ResultInventoryItem as _ResultInventoryItem, ResultInventoryItemPage as _ResultInventoryItemPage, ResultLcaAssessment as _ResultLcaAssessment, ResultLcaAssessmentPage as _ResultLcaAssessmentPage, ResultLivingWageBenchmark as _ResultLivingWageBenchmark, ResultLivingWageBenchmarkPage as _ResultLivingWageBenchmarkPage, ResultLocation as _ResultLocation, ResultLocationFarmSetup as _ResultLocationFarmSetup, ResultLocationPage as _ResultLocationPage, ResultMaterialityAssessment as _ResultMaterialityAssessment, ResultMaterialityAssessmentPage as _ResultMaterialityAssessmentPage, ResultMembership as _ResultMembership, ResultMembershipPage as _ResultMembershipPage, ResultMembershipRole as _ResultMembershipRole, ResultMetricAttestationIntent as _ResultMetricAttestationIntent, ResultMetricAttestationIntentPage as _ResultMetricAttestationIntentPage, ResultMetricDefinition as _ResultMetricDefinition, ResultMetricDefinitionList as _ResultMetricDefinitionList, ResultMetricValue as _ResultMetricValue, ResultMetricValuePage as _ResultMetricValuePage, ResultObservation as _ResultObservation, ResultObservationPage as _ResultObservationPage, ResultObservationRework as _ResultObservationRework, ResultOrganization as _ResultOrganization, ResultOrganizationPage as _ResultOrganizationPage, ResultOutboxEvent as _ResultOutboxEvent, ResultOutboxEventList as _ResultOutboxEventList, ResultPrincipal as _ResultPrincipal, ResultProfile as _ResultProfile, ResultProposal as _ResultProposal, ResultProposalObjection as _ResultProposalObjection, ResultProposalReview as _ResultProposalReview, ResultPublicMetricValue as _ResultPublicMetricValue, ResultPublicObservation as _ResultPublicObservation, ResultReconciliation as _ResultReconciliation, ResultRecoveryPolicy as _ResultRecoveryPolicy, ResultReserve as _ResultReserve, ResultRole as _ResultRole, ResultSignedAttestationTransaction as _ResultSignedAttestationTransaction, ResultSolution as _ResultSolution, ResultSolutionLifecycleEvent as _ResultSolutionLifecycleEvent, ResultSolutionLifecycleEventPage as _ResultSolutionLifecycleEventPage, ResultSolutionPage as _ResultSolutionPage, ResultSupplierProfile as _ResultSupplierProfile, ResultSupplierProfilePage as _ResultSupplierProfilePage, ResultSupplierQualityAssessment as _ResultSupplierQualityAssessment, ResultSupplierQualityAssessmentPage as _ResultSupplierQualityAssessmentPage, ResultTension as _ResultTension, ResultTraceabilityEvent as _ResultTraceabilityEvent, ResultTraceabilityEventPage as _ResultTraceabilityEventPage, ResultTrueCostEntry as _ResultTrueCostEntry, ResultTrueCostEntryPage as _ResultTrueCostEntryPage, ResultTrueCostStatement as _ResultTrueCostStatement, ResultVetKeyConfig as _ResultVetKeyConfig, ResultVetKeyPolicy as _ResultVetKeyPolicy, ResultWorkerSafetyObservation as _ResultWorkerSafetyObservation, ResultWorkerSafetyObservationPage as _ResultWorkerSafetyObservationPage, ResultWorkflowAdapterDispatch as _ResultWorkflowAdapterDispatch, ResultWorkflowOutboxPage as _ResultWorkflowOutboxPage, ResultWorkflowRun as _ResultWorkflowRun, ResultWorkflowSchedulePage as _ResultWorkflowSchedulePage, RetryPolicy as _RetryPolicy, RevenuePerAcreUsdInput as _RevenuePerAcreUsdInput, ReviewStatus as _ReviewStatus, ReviewType as _ReviewType, RewardCalibrationScoreInput as _RewardCalibrationScoreInput, ReworkRateInput as _ReworkRateInput, RiskMitigationCoveragePctInput as _RiskMitigationCoveragePctInput, Role as _Role, ScalingReadinessScoreInput as _ScalingReadinessScoreInput, SchemaRef as _SchemaRef, Shipment as _Shipment, SignedAttestationTransaction as _SignedAttestationTransaction, SoilCarbonDeltaInput as _SoilCarbonDeltaInput, SoilCarbonDeltaTHaInput as _SoilCarbonDeltaTHaInput, Solution as _Solution, SolutionInput as _SolutionInput, SolutionLifecycleEvent as _SolutionLifecycleEvent, SolutionLifecycleEventInput as _SolutionLifecycleEventInput, SolutionLifecycleEventPage as _SolutionLifecycleEventPage, SolutionPage as _SolutionPage, SolutionReversibility as _SolutionReversibility, SolutionRiskClass as _SolutionRiskClass, SolutionStage as _SolutionStage, SolutionStatus as _SolutionStatus, SolutionType as _SolutionType, SourceRecordRef as _SourceRecordRef, SpeciesDiversityDeltaInput as _SpeciesDiversityDeltaInput, SpeciesRichnessPerHectareInput as _SpeciesRichnessPerHectareInput, StorageState as _StorageState, SupplierProfile as _SupplierProfile, SupplierProfileInput as _SupplierProfileInput, SupplierProfilePage as _SupplierProfilePage, SupplierQualityAssessment as _SupplierQualityAssessment, SupplierQualityAssessmentInput as _SupplierQualityAssessmentInput, SupplierQualityAssessmentPage as _SupplierQualityAssessmentPage, SupplierStatus as _SupplierStatus, SustainabilityRunwayMonthsInput as _SustainabilityRunwayMonthsInput, Tension as _Tension, TensionLink as _TensionLink, TensionLinkKind as _TensionLinkKind, TensionStatus as _TensionStatus, TensionType as _TensionType, TokenRewardsPerEpochInput as _TokenRewardsPerEpochInput, TraceabilityDetail as _TraceabilityDetail, TraceabilityEvent as _TraceabilityEvent, TraceabilityEventPage as _TraceabilityEventPage, TraceabilityEventType as _TraceabilityEventType, TrainingAccessHoursInput as _TrainingAccessHoursInput, TrainingImprovementPctInput as _TrainingImprovementPctInput, TreeDensityPerHectareInput as _TreeDensityPerHectareInput, TreeSurvivalRatePctInput as _TreeSurvivalRatePctInput, TrophicBalanceIndexInput as _TrophicBalanceIndexInput, TrueCostEntry as _TrueCostEntry, TrueCostEntryInput as _TrueCostEntryInput, TrueCostEntryPage as _TrueCostEntryPage, TrueCostStatement as _TrueCostStatement, UsdCents as _UsdCents, ValuationMethod as _ValuationMethod, ValueFlowedInput as _ValueFlowedInput, VetKeyConfig as _VetKeyConfig, VetKeyPolicyView as _VetKeyPolicyView, VulnerableGroupAccessCoveragePctInput as _VulnerableGroupAccessCoveragePctInput, WalletRetentionInput as _WalletRetentionInput, WaterUseEfficiencyKgM3Input as _WaterUseEfficiencyKgM3Input, WorkerSafetyIncidentType as _WorkerSafetyIncidentType, WorkerSafetyObservation as _WorkerSafetyObservation, WorkerSafetyObservationInput as _WorkerSafetyObservationInput, WorkerSafetyObservationPage as _WorkerSafetyObservationPage, WorkerSafetyObservationStatus as _WorkerSafetyObservationStatus, WorkerSafetySeverity as _WorkerSafetySeverity, WorkerSafetySignalInput as _WorkerSafetySignalInput, WorkflowAdapterDispatch as _WorkflowAdapterDispatch, WorkflowOutboxPage as _WorkflowOutboxPage, WorkflowRun as _WorkflowRun, WorkflowSchedulePage as _WorkflowSchedulePage, YieldDeltaKgInput as _YieldDeltaKgInput } from "./declarations/kokonut_core.did";
 export class Kokonut_core implements kokonut_coreInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async accept_agent_task(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultAgentTask> {
@@ -4560,105 +4635,109 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.create_governance_tension(to_candid_GovernanceTensionInput_n203(arg0), arg1);
         return from_candid_ResultTension_n210(result);
     }
+    async create_harvest_handling_record(arg0: HarvestHandlingRecordInput, arg1: string): Promise<ResultHarvestHandlingRecord> {
+        const result = await this.actor.create_harvest_handling_record(to_candid_HarvestHandlingRecordInput_n220(arg0), arg1);
+        return from_candid_ResultHarvestHandlingRecord_n224(result);
+    }
     async create_inventory_item(arg0: InventoryItemInput, arg1: string): Promise<ResultInventoryItem> {
-        const result = await this.actor.create_inventory_item(to_candid_InventoryItemInput_n220(arg0), arg1);
+        const result = await this.actor.create_inventory_item(to_candid_InventoryItemInput_n231(arg0), arg1);
         return from_candid_ResultInventoryItem_n50(result);
     }
     async create_lca_assessment(arg0: LcaAssessmentInput, arg1: string): Promise<ResultLcaAssessment> {
-        const result = await this.actor.create_lca_assessment(to_candid_LcaAssessmentInput_n223(arg0), arg1);
-        return from_candid_ResultLcaAssessment_n226(result);
+        const result = await this.actor.create_lca_assessment(to_candid_LcaAssessmentInput_n234(arg0), arg1);
+        return from_candid_ResultLcaAssessment_n237(result);
     }
     async create_living_wage_benchmark(arg0: LivingWageBenchmarkInput, arg1: string): Promise<ResultLivingWageBenchmark> {
-        const result = await this.actor.create_living_wage_benchmark(to_candid_LivingWageBenchmarkInput_n232(arg0), arg1);
-        return from_candid_ResultLivingWageBenchmark_n234(result);
+        const result = await this.actor.create_living_wage_benchmark(to_candid_LivingWageBenchmarkInput_n243(arg0), arg1);
+        return from_candid_ResultLivingWageBenchmark_n245(result);
     }
     async create_materiality_assessment(arg0: MaterialityAssessmentInput, arg1: string): Promise<ResultMaterialityAssessment> {
-        const result = await this.actor.create_materiality_assessment(to_candid_MaterialityAssessmentInput_n239(arg0), arg1);
-        return from_candid_ResultMaterialityAssessment_n243(result);
+        const result = await this.actor.create_materiality_assessment(to_candid_MaterialityAssessmentInput_n250(arg0), arg1);
+        return from_candid_ResultMaterialityAssessment_n254(result);
     }
     async create_my_farm(arg0: FarmInput, arg1: string): Promise<ResultFarm> {
         const result = await this.actor.create_my_farm(arg0, arg1);
-        return from_candid_ResultFarm_n252(result);
+        return from_candid_ResultFarm_n263(result);
     }
     async create_my_location(arg0: LocationInput, arg1: string): Promise<ResultLocation> {
-        const result = await this.actor.create_my_location(to_candid_LocationInput_n254(arg0), arg1);
-        return from_candid_ResultLocation_n256(result);
+        const result = await this.actor.create_my_location(to_candid_LocationInput_n265(arg0), arg1);
+        return from_candid_ResultLocation_n267(result);
     }
     async create_my_location_with_farm(arg0: LocationFarmSetupInput, arg1: string): Promise<ResultLocationFarmSetup> {
-        const result = await this.actor.create_my_location_with_farm(to_candid_LocationFarmSetupInput_n260(arg0), arg1);
-        return from_candid_ResultLocationFarmSetup_n262(result);
+        const result = await this.actor.create_my_location_with_farm(to_candid_LocationFarmSetupInput_n271(arg0), arg1);
+        return from_candid_ResultLocationFarmSetup_n273(result);
     }
     async create_my_profile(): Promise<ResultProfile> {
         const result = await this.actor.create_my_profile();
-        return from_candid_ResultProfile_n266(result);
+        return from_candid_ResultProfile_n277(result);
     }
     async create_observation(arg0: ObservationInput, arg1: string): Promise<ResultObservation> {
-        const result = await this.actor.create_observation(to_candid_ObservationInput_n268(arg0), arg1);
+        const result = await this.actor.create_observation(to_candid_ObservationInput_n279(arg0), arg1);
         return from_candid_ResultObservation_n158(result);
     }
     async create_organization(arg0: string, arg1: string): Promise<ResultOrganization> {
         const result = await this.actor.create_organization(arg0, arg1);
-        return from_candid_ResultOrganization_n270(result);
+        return from_candid_ResultOrganization_n281(result);
     }
     async create_solution(arg0: SolutionInput, arg1: string): Promise<ResultSolution> {
-        const result = await this.actor.create_solution(to_candid_SolutionInput_n272(arg0), arg1);
-        return from_candid_ResultSolution_n277(result);
+        const result = await this.actor.create_solution(to_candid_SolutionInput_n283(arg0), arg1);
+        return from_candid_ResultSolution_n288(result);
     }
     async create_supplier_profile(arg0: SupplierProfileInput, arg1: string): Promise<ResultSupplierProfile> {
-        const result = await this.actor.create_supplier_profile(to_candid_SupplierProfileInput_n286(arg0), arg1);
-        return from_candid_ResultSupplierProfile_n289(result);
+        const result = await this.actor.create_supplier_profile(to_candid_SupplierProfileInput_n297(arg0), arg1);
+        return from_candid_ResultSupplierProfile_n300(result);
     }
     async create_supplier_quality_assessment(arg0: SupplierQualityAssessmentInput, arg1: string): Promise<ResultSupplierQualityAssessment> {
-        const result = await this.actor.create_supplier_quality_assessment(to_candid_SupplierQualityAssessmentInput_n294(arg0), arg1);
-        return from_candid_ResultSupplierQualityAssessment_n296(result);
+        const result = await this.actor.create_supplier_quality_assessment(to_candid_SupplierQualityAssessmentInput_n305(arg0), arg1);
+        return from_candid_ResultSupplierQualityAssessment_n307(result);
     }
     async create_worker_safety_observation(arg0: WorkerSafetyObservationInput, arg1: string): Promise<ResultWorkerSafetyObservation> {
-        const result = await this.actor.create_worker_safety_observation(to_candid_WorkerSafetyObservationInput_n300(arg0), arg1);
-        return from_candid_ResultWorkerSafetyObservation_n304(result);
+        const result = await this.actor.create_worker_safety_observation(to_candid_WorkerSafetyObservationInput_n311(arg0), arg1);
+        return from_candid_ResultWorkerSafetyObservation_n315(result);
     }
     async delegate_agent_capabilities(arg0: string, arg1: string, arg2: Principal, arg3: Array<AgentCapability>, arg4: bigint, arg5: string): Promise<ResultAgentDelegation> {
-        const result = await this.actor.delegate_agent_capabilities(arg0, arg1, arg2, to_candid_vec_n311(arg3), arg4, arg5);
-        return from_candid_ResultAgentDelegation_n313(result);
+        const result = await this.actor.delegate_agent_capabilities(arg0, arg1, arg2, to_candid_vec_n322(arg3), arg4, arg5);
+        return from_candid_ResultAgentDelegation_n324(result);
     }
     async derive_observation_payload_key(arg0: string, arg1: string, arg2: Uint8Array): Promise<ResultBlob> {
         const result = await this.actor.derive_observation_payload_key(arg0, arg1, arg2);
-        return from_candid_ResultBlob_n320(result);
+        return from_candid_ResultBlob_n331(result);
     }
     async derive_observation_payload_key_for_upload(arg0: string, arg1: string, arg2: Uint8Array): Promise<ResultBlob> {
         const result = await this.actor.derive_observation_payload_key_for_upload(arg0, arg1, arg2);
-        return from_candid_ResultBlob_n320(result);
+        return from_candid_ResultBlob_n331(result);
     }
     async derive_recovery_payload_key(arg0: string, arg1: string, arg2: Uint8Array): Promise<ResultBlob> {
         const result = await this.actor.derive_recovery_payload_key(arg0, arg1, arg2);
-        return from_candid_ResultBlob_n320(result);
+        return from_candid_ResultBlob_n331(result);
     }
     async discard_workflow_outbox_event(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultOutboxEvent> {
         const result = await this.actor.discard_workflow_outbox_event(arg0, arg1, arg2, arg3);
-        return from_candid_ResultOutboxEvent_n322(result);
+        return from_candid_ResultOutboxEvent_n333(result);
     }
     async dispatch_workflow_outbox_once(arg0: string, arg1: string, arg2: string, arg3: bigint): Promise<ResultWorkflowAdapterDispatch> {
         const result = await this.actor.dispatch_workflow_outbox_once(arg0, arg1, arg2, arg3);
-        return from_candid_ResultWorkflowAdapterDispatch_n324(result);
+        return from_candid_ResultWorkflowAdapterDispatch_n335(result);
     }
     async edit_farm_activity(arg0: string, arg1: string, arg2: string | null, arg3: string | null, arg4: FarmActivityType, arg5: string, arg6: string | null, arg7: Array<string>, arg8: FarmActivityDetails | null, arg9: string, arg10: string): Promise<ResultFarmActivity> {
-        const result = await this.actor.edit_farm_activity(arg0, arg1, to_candid_opt_n25(arg2), to_candid_opt_n25(arg3), to_candid_FarmActivityType_n165(arg4), arg5, to_candid_opt_n25(arg6), arg7, to_candid_opt_n334(arg8), arg9, arg10);
+        const result = await this.actor.edit_farm_activity(arg0, arg1, to_candid_opt_n25(arg2), to_candid_opt_n25(arg3), to_candid_FarmActivityType_n165(arg4), arg5, to_candid_opt_n25(arg6), arg7, to_candid_opt_n345(arg8), arg9, arg10);
         return from_candid_ResultFarmActivity_n79(result);
     }
     async forms_authorize(arg0: string, arg1: string, arg2: Principal): Promise<ResultMembershipRole> {
         const result = await this.actor.forms_authorize(arg0, arg1, arg2);
-        return from_candid_ResultMembershipRole_n335(result);
+        return from_candid_ResultMembershipRole_n346(result);
     }
     async geo_polygon_contains(arg0: string, arg1: string, arg2: bigint, arg3: bigint): Promise<ResultGeoContainment> {
         const result = await this.actor.geo_polygon_contains(arg0, arg1, arg2, arg3);
-        return from_candid_ResultGeoContainment_n337(result);
+        return from_candid_ResultGeoContainment_n348(result);
     }
     async geo_polygon_covers(arg0: string, arg1: string, arg2: bigint, arg3: bigint): Promise<ResultGeoContainment> {
         const result = await this.actor.geo_polygon_covers(arg0, arg1, arg2, arg3);
-        return from_candid_ResultGeoContainment_n337(result);
+        return from_candid_ResultGeoContainment_n348(result);
     }
     async get_agent(arg0: Principal): Promise<ResultAgentRegistration> {
         const result = await this.actor.get_agent(arg0);
-        return from_candid_ResultAgentRegistration_n339(result);
+        return from_candid_ResultAgentRegistration_n350(result);
     }
     async get_agent_task(arg0: string, arg1: string): Promise<ResultAgentTask> {
         const result = await this.actor.get_agent_task(arg0, arg1);
@@ -4670,7 +4749,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_attestation_signer(): Promise<ResultAttestationSignerView> {
         const result = await this.actor.get_attestation_signer();
-        return from_candid_ResultAttestationSignerView_n346(result);
+        return from_candid_ResultAttestationSignerView_n357(result);
     }
     async get_batch(arg0: string, arg1: string): Promise<ResultBatch> {
         const result = await this.actor.get_batch(arg0, arg1);
@@ -4706,7 +4785,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_geo_polygon_area(arg0: string, arg1: string): Promise<ResultGeoArea> {
         const result = await this.actor.get_geo_polygon_area(arg0, arg1);
-        return from_candid_ResultGeoArea_n350(result);
+        return from_candid_ResultGeoArea_n361(result);
     }
     async get_governance_assignment(arg0: string, arg1: string): Promise<ResultAssignment> {
         const result = await this.actor.get_governance_assignment(arg0, arg1);
@@ -4734,7 +4813,11 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_harvest(arg0: string, arg1: string): Promise<ResultHarvest> {
         const result = await this.actor.get_harvest(arg0, arg1);
-        return from_candid_ResultHarvest_n352(result);
+        return from_candid_ResultHarvest_n363(result);
+    }
+    async get_harvest_handling_record(arg0: string, arg1: string): Promise<ResultHarvestHandlingRecord> {
+        const result = await this.actor.get_harvest_handling_record(arg0, arg1);
+        return from_candid_ResultHarvestHandlingRecord_n224(result);
     }
     async get_inventory_item(arg0: string, arg1: string): Promise<ResultInventoryItem> {
         const result = await this.actor.get_inventory_item(arg0, arg1);
@@ -4742,39 +4825,39 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_lca_assessment(arg0: string, arg1: string): Promise<ResultLcaAssessment> {
         const result = await this.actor.get_lca_assessment(arg0, arg1);
-        return from_candid_ResultLcaAssessment_n226(result);
+        return from_candid_ResultLcaAssessment_n237(result);
     }
     async get_living_wage_benchmark(arg0: string, arg1: string): Promise<ResultLivingWageBenchmark> {
         const result = await this.actor.get_living_wage_benchmark(arg0, arg1);
-        return from_candid_ResultLivingWageBenchmark_n234(result);
+        return from_candid_ResultLivingWageBenchmark_n245(result);
     }
     async get_materiality_assessment(arg0: string, arg1: string): Promise<ResultMaterialityAssessment> {
         const result = await this.actor.get_materiality_assessment(arg0, arg1);
-        return from_candid_ResultMaterialityAssessment_n243(result);
+        return from_candid_ResultMaterialityAssessment_n254(result);
     }
     async get_my_attestation_intent(arg0: string, arg1: string): Promise<ResultMetricAttestationIntent> {
         const result = await this.actor.get_my_attestation_intent(arg0, arg1);
-        return from_candid_ResultMetricAttestationIntent_n357(result);
+        return from_candid_ResultMetricAttestationIntent_n368(result);
     }
     async get_my_attestation_signature(arg0: string, arg1: string): Promise<ResultSignedAttestationTransaction> {
         const result = await this.actor.get_my_attestation_signature(arg0, arg1);
-        return from_candid_ResultSignedAttestationTransaction_n362(result);
+        return from_candid_ResultSignedAttestationTransaction_n373(result);
     }
     async get_my_attestation_submission(arg0: string, arg1: string): Promise<ResultAttestationSubmission> {
         const result = await this.actor.get_my_attestation_submission(arg0, arg1);
-        return from_candid_ResultAttestationSubmission_n364(result);
+        return from_candid_ResultAttestationSubmission_n375(result);
     }
     async get_my_encrypted_observation_payload(arg0: string, arg1: string): Promise<ResultEncryptedObservationPayload> {
         const result = await this.actor.get_my_encrypted_observation_payload(arg0, arg1);
-        return from_candid_ResultEncryptedObservationPayload_n369(result);
+        return from_candid_ResultEncryptedObservationPayload_n380(result);
     }
     async get_my_farm(arg0: string, arg1: string): Promise<ResultFarm> {
         const result = await this.actor.get_my_farm(arg0, arg1);
-        return from_candid_ResultFarm_n252(result);
+        return from_candid_ResultFarm_n263(result);
     }
     async get_my_location(arg0: string, arg1: string): Promise<ResultLocation> {
         const result = await this.actor.get_my_location(arg0, arg1);
-        return from_candid_ResultLocation_n256(result);
+        return from_candid_ResultLocation_n267(result);
     }
     async get_my_membership(arg0: string): Promise<ResultMembership> {
         const result = await this.actor.get_my_membership(arg0);
@@ -4790,31 +4873,31 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_my_observation_rework(arg0: string, arg1: string): Promise<ResultObservationRework> {
         const result = await this.actor.get_my_observation_rework(arg0, arg1);
-        return from_candid_ResultObservationRework_n371(result);
+        return from_candid_ResultObservationRework_n382(result);
     }
     async get_my_organization(arg0: string): Promise<ResultOrganization> {
         const result = await this.actor.get_my_organization(arg0);
-        return from_candid_ResultOrganization_n270(result);
+        return from_candid_ResultOrganization_n281(result);
     }
     async get_my_profile(): Promise<ResultProfile> {
         const result = await this.actor.get_my_profile();
-        return from_candid_ResultProfile_n266(result);
+        return from_candid_ResultProfile_n277(result);
     }
     async get_observation_payload_public_key(): Promise<ResultBlob> {
         const result = await this.actor.get_observation_payload_public_key();
-        return from_candid_ResultBlob_n320(result);
+        return from_candid_ResultBlob_n331(result);
     }
     async get_public_metric_value(arg0: string, arg1: string): Promise<ResultPublicMetricValue> {
         const result = await this.actor.get_public_metric_value(arg0, arg1);
-        return from_candid_ResultPublicMetricValue_n375(result);
+        return from_candid_ResultPublicMetricValue_n386(result);
     }
     async get_public_observation(arg0: string, arg1: string): Promise<ResultPublicObservation> {
         const result = await this.actor.get_public_observation(arg0, arg1);
-        return from_candid_ResultPublicObservation_n379(result);
+        return from_candid_ResultPublicObservation_n390(result);
     }
     async get_recovery_encrypted_payload(arg0: string, arg1: string): Promise<ResultEncryptedObservationPayload> {
         const result = await this.actor.get_recovery_encrypted_payload(arg0, arg1);
-        return from_candid_ResultEncryptedObservationPayload_n369(result);
+        return from_candid_ResultEncryptedObservationPayload_n380(result);
     }
     async get_recovery_policy(arg0: string): Promise<ResultRecoveryPolicy> {
         const result = await this.actor.get_recovery_policy(arg0);
@@ -4822,27 +4905,27 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async get_solution(arg0: string, arg1: string): Promise<ResultSolution> {
         const result = await this.actor.get_solution(arg0, arg1);
-        return from_candid_ResultSolution_n277(result);
+        return from_candid_ResultSolution_n288(result);
     }
     async get_supplier_profile(arg0: string, arg1: string): Promise<ResultSupplierProfile> {
         const result = await this.actor.get_supplier_profile(arg0, arg1);
-        return from_candid_ResultSupplierProfile_n289(result);
+        return from_candid_ResultSupplierProfile_n300(result);
     }
     async get_supplier_quality_assessment(arg0: string, arg1: string): Promise<ResultSupplierQualityAssessment> {
         const result = await this.actor.get_supplier_quality_assessment(arg0, arg1);
-        return from_candid_ResultSupplierQualityAssessment_n296(result);
+        return from_candid_ResultSupplierQualityAssessment_n307(result);
     }
     async get_true_cost_statement(arg0: string, arg1: string | null, arg2: bigint | null, arg3: bigint | null): Promise<ResultTrueCostStatement> {
-        const result = await this.actor.get_true_cost_statement(arg0, to_candid_opt_n25(arg1), to_candid_opt_n381(arg2), to_candid_opt_n381(arg3));
-        return from_candid_ResultTrueCostStatement_n382(result);
+        const result = await this.actor.get_true_cost_statement(arg0, to_candid_opt_n25(arg1), to_candid_opt_n392(arg2), to_candid_opt_n392(arg3));
+        return from_candid_ResultTrueCostStatement_n393(result);
     }
     async get_vetkey_policy(): Promise<ResultVetKeyPolicy> {
         const result = await this.actor.get_vetkey_policy();
-        return from_candid_ResultVetKeyPolicy_n384(result);
+        return from_candid_ResultVetKeyPolicy_n395(result);
     }
     async get_worker_safety_observation(arg0: string, arg1: string): Promise<ResultWorkerSafetyObservation> {
         const result = await this.actor.get_worker_safety_observation(arg0, arg1);
-        return from_candid_ResultWorkerSafetyObservation_n304(result);
+        return from_candid_ResultWorkerSafetyObservation_n315(result);
     }
     async implement_governance_proposal(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string): Promise<ResultProposal> {
         const result = await this.actor.implement_governance_proposal(arg0, arg1, arg2, arg3, arg4, arg5);
@@ -4850,211 +4933,215 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async integration_authorize(arg0: IntegrationDomain, arg1: string, arg2: string, arg3: Principal): Promise<ResultMembershipRole> {
         const result = await this.actor.integration_authorize(to_candid_IntegrationDomain_n107(arg0), arg1, arg2, arg3);
-        return from_candid_ResultMembershipRole_n335(result);
+        return from_candid_ResultMembershipRole_n346(result);
     }
     async list_agent_actions(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultAgentActionPage> {
         const result = await this.actor.list_agent_actions(arg0, arg1, to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultAgentActionPage_n386(result);
+        return from_candid_ResultAgentActionPage_n397(result);
     }
     async list_agent_delegations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultAgentDelegationPage> {
         const result = await this.actor.list_agent_delegations(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultAgentDelegationPage_n394(result);
+        return from_candid_ResultAgentDelegationPage_n405(result);
     }
     async list_agent_tasks(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultAgentTaskPage> {
         const result = await this.actor.list_agent_tasks(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultAgentTaskPage_n399(result);
+        return from_candid_ResultAgentTaskPage_n410(result);
     }
     async list_agents(arg0: string | null, arg1: number | null): Promise<ResultAgentRegistrationPage> {
         const result = await this.actor.list_agents(to_candid_opt_n25(arg0), to_candid_opt_n69(arg1));
-        return from_candid_ResultAgentRegistrationPage_n404(result);
+        return from_candid_ResultAgentRegistrationPage_n415(result);
     }
     async list_batches(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultBatchPage> {
         const result = await this.actor.list_batches(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultBatchPage_n409(result);
+        return from_candid_ResultBatchPage_n420(result);
     }
     async list_bio_factory_batches(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultBioFactoryBatchPage> {
         const result = await this.actor.list_bio_factory_batches(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultBioFactoryBatchPage_n414(result);
+        return from_candid_ResultBioFactoryBatchPage_n425(result);
     }
     async list_bio_factory_distributions(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultBioFactoryDistributionPage> {
         const result = await this.actor.list_bio_factory_distributions(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultBioFactoryDistributionPage_n419(result);
+        return from_candid_ResultBioFactoryDistributionPage_n430(result);
     }
     async list_bio_factory_quality_tests(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultBioFactoryQualityTestPage> {
         const result = await this.actor.list_bio_factory_quality_tests(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultBioFactoryQualityTestPage_n424(result);
+        return from_candid_ResultBioFactoryQualityTestPage_n435(result);
     }
     async list_bio_input_provenance(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultBioInputProvenancePage> {
         const result = await this.actor.list_bio_input_provenance(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultBioInputProvenancePage_n429(result);
+        return from_candid_ResultBioInputProvenancePage_n440(result);
     }
     async list_bio_recipes(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultBioRecipePage> {
         const result = await this.actor.list_bio_recipes(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultBioRecipePage_n434(result);
+        return from_candid_ResultBioRecipePage_n445(result);
     }
     async list_farm_activity(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultFarmActivityPage> {
         const result = await this.actor.list_farm_activity(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultFarmActivityPage_n439(result);
+        return from_candid_ResultFarmActivityPage_n450(result);
     }
     async list_geo_polygons(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultGeoPolygonPage> {
         const result = await this.actor.list_geo_polygons(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultGeoPolygonPage_n444(result);
+        return from_candid_ResultGeoPolygonPage_n455(result);
     }
     async list_governance_assignments(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultGovernanceAssignmentPage> {
         const result = await this.actor.list_governance_assignments(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultGovernanceAssignmentPage_n448(result);
+        return from_candid_ResultGovernanceAssignmentPage_n459(result);
     }
     async list_governance_authority_domains(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultGovernanceAuthorityDomainPage> {
         const result = await this.actor.list_governance_authority_domains(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultGovernanceAuthorityDomainPage_n453(result);
+        return from_candid_ResultGovernanceAuthorityDomainPage_n464(result);
     }
     async list_governance_circles(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultGovernanceCirclePage> {
         const result = await this.actor.list_governance_circles(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultGovernanceCirclePage_n458(result);
+        return from_candid_ResultGovernanceCirclePage_n469(result);
     }
     async list_governance_decisions(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultGovernanceDecisionPage> {
         const result = await this.actor.list_governance_decisions(arg0, arg1, to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultGovernanceDecisionPage_n463(result);
+        return from_candid_ResultGovernanceDecisionPage_n474(result);
     }
     async list_governance_objections(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultGovernanceObjectionPage> {
         const result = await this.actor.list_governance_objections(arg0, arg1, to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultGovernanceObjectionPage_n471(result);
+        return from_candid_ResultGovernanceObjectionPage_n482(result);
     }
     async list_governance_proposals(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultGovernanceProposalPage> {
         const result = await this.actor.list_governance_proposals(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultGovernanceProposalPage_n480(result);
+        return from_candid_ResultGovernanceProposalPage_n491(result);
     }
     async list_governance_reviews(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultGovernanceReviewPage> {
         const result = await this.actor.list_governance_reviews(arg0, arg1, to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultGovernanceReviewPage_n485(result);
+        return from_candid_ResultGovernanceReviewPage_n496(result);
     }
     async list_governance_roles(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultGovernanceRolePage> {
         const result = await this.actor.list_governance_roles(arg0, arg1, to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultGovernanceRolePage_n493(result);
+        return from_candid_ResultGovernanceRolePage_n504(result);
     }
     async list_governance_tensions(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultGovernanceTensionPage> {
         const result = await this.actor.list_governance_tensions(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultGovernanceTensionPage_n498(result);
+        return from_candid_ResultGovernanceTensionPage_n509(result);
     }
     async list_harvest(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultHarvestPage> {
         const result = await this.actor.list_harvest(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultHarvestPage_n503(result);
+        return from_candid_ResultHarvestPage_n514(result);
+    }
+    async list_harvest_handling_records(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultHarvestHandlingRecordPage> {
+        const result = await this.actor.list_harvest_handling_records(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
+        return from_candid_ResultHarvestHandlingRecordPage_n519(result);
     }
     async list_inventory_events(arg0: string, arg1: string | null, arg2: string | null, arg3: number | null): Promise<ResultInventoryEventPage> {
         const result = await this.actor.list_inventory_events(arg0, to_candid_opt_n25(arg1), to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultInventoryEventPage_n508(result);
+        return from_candid_ResultInventoryEventPage_n524(result);
     }
     async list_inventory_items(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultInventoryItemPage> {
         const result = await this.actor.list_inventory_items(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultInventoryItemPage_n516(result);
+        return from_candid_ResultInventoryItemPage_n532(result);
     }
     async list_lca_assessments(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultLcaAssessmentPage> {
         const result = await this.actor.list_lca_assessments(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultLcaAssessmentPage_n521(result);
+        return from_candid_ResultLcaAssessmentPage_n537(result);
     }
     async list_living_wage_benchmarks(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultLivingWageBenchmarkPage> {
         const result = await this.actor.list_living_wage_benchmarks(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultLivingWageBenchmarkPage_n526(result);
+        return from_candid_ResultLivingWageBenchmarkPage_n542(result);
     }
     async list_materiality_assessments(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultMaterialityAssessmentPage> {
         const result = await this.actor.list_materiality_assessments(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultMaterialityAssessmentPage_n531(result);
+        return from_candid_ResultMaterialityAssessmentPage_n547(result);
     }
     async list_metric_definitions(): Promise<ResultMetricDefinitionList> {
         const result = await this.actor.list_metric_definitions();
-        return from_candid_ResultMetricDefinitionList_n536(result);
+        return from_candid_ResultMetricDefinitionList_n552(result);
     }
     async list_my_attestation_intents(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultMetricAttestationIntentPage> {
         const result = await this.actor.list_my_attestation_intents(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultMetricAttestationIntentPage_n542(result);
+        return from_candid_ResultMetricAttestationIntentPage_n558(result);
     }
     async list_my_audit(arg0: bigint | null, arg1: number | null): Promise<ResultAuditPage> {
-        const result = await this.actor.list_my_audit(to_candid_opt_n381(arg0), to_candid_opt_n69(arg1));
-        return from_candid_ResultAuditPage_n547(result);
+        const result = await this.actor.list_my_audit(to_candid_opt_n392(arg0), to_candid_opt_n69(arg1));
+        return from_candid_ResultAuditPage_n563(result);
     }
     async list_my_farms(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultFarmPage> {
         const result = await this.actor.list_my_farms(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultFarmPage_n551(result);
+        return from_candid_ResultFarmPage_n567(result);
     }
     async list_my_locations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultLocationPage> {
         const result = await this.actor.list_my_locations(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultLocationPage_n555(result);
+        return from_candid_ResultLocationPage_n571(result);
     }
     async list_my_metric_values(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultMetricValuePage> {
         const result = await this.actor.list_my_metric_values(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultMetricValuePage_n560(result);
+        return from_candid_ResultMetricValuePage_n576(result);
     }
     async list_my_observations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultObservationPage> {
         const result = await this.actor.list_my_observations(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultObservationPage_n565(result);
+        return from_candid_ResultObservationPage_n581(result);
     }
     async list_my_organizations(arg0: string | null, arg1: number | null): Promise<ResultOrganizationPage> {
         const result = await this.actor.list_my_organizations(to_candid_opt_n25(arg0), to_candid_opt_n69(arg1));
-        return from_candid_ResultOrganizationPage_n570(result);
+        return from_candid_ResultOrganizationPage_n586(result);
     }
     async list_organization_audit(arg0: string, arg1: bigint | null, arg2: number | null): Promise<ResultAuditPage> {
-        const result = await this.actor.list_organization_audit(arg0, to_candid_opt_n381(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultAuditPage_n547(result);
+        const result = await this.actor.list_organization_audit(arg0, to_candid_opt_n392(arg1), to_candid_opt_n69(arg2));
+        return from_candid_ResultAuditPage_n563(result);
     }
     async list_organization_members(arg0: string, arg1: Principal | null, arg2: number | null): Promise<ResultMembershipPage> {
-        const result = await this.actor.list_organization_members(arg0, to_candid_opt_n574(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultMembershipPage_n575(result);
+        const result = await this.actor.list_organization_members(arg0, to_candid_opt_n590(arg1), to_candid_opt_n69(arg2));
+        return from_candid_ResultMembershipPage_n591(result);
     }
     async list_recovery_observations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultObservationPage> {
         const result = await this.actor.list_recovery_observations(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultObservationPage_n565(result);
+        return from_candid_ResultObservationPage_n581(result);
     }
     async list_solution_lifecycle_events(arg0: string, arg1: string | null, arg2: string | null, arg3: number | null): Promise<ResultSolutionLifecycleEventPage> {
         const result = await this.actor.list_solution_lifecycle_events(arg0, to_candid_opt_n25(arg1), to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultSolutionLifecycleEventPage_n580(result);
+        return from_candid_ResultSolutionLifecycleEventPage_n596(result);
     }
     async list_solutions(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultSolutionPage> {
         const result = await this.actor.list_solutions(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultSolutionPage_n587(result);
+        return from_candid_ResultSolutionPage_n603(result);
     }
     async list_supplier_profiles(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultSupplierProfilePage> {
         const result = await this.actor.list_supplier_profiles(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultSupplierProfilePage_n592(result);
+        return from_candid_ResultSupplierProfilePage_n608(result);
     }
     async list_supplier_quality_assessments(arg0: string, arg1: string | null, arg2: string | null, arg3: number | null): Promise<ResultSupplierQualityAssessmentPage> {
         const result = await this.actor.list_supplier_quality_assessments(arg0, to_candid_opt_n25(arg1), to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultSupplierQualityAssessmentPage_n597(result);
+        return from_candid_ResultSupplierQualityAssessmentPage_n613(result);
     }
     async list_traceability_events(arg0: string, arg1: string | null, arg2: string | null, arg3: number | null): Promise<ResultTraceabilityEventPage> {
         const result = await this.actor.list_traceability_events(arg0, to_candid_opt_n25(arg1), to_candid_opt_n25(arg2), to_candid_opt_n69(arg3));
-        return from_candid_ResultTraceabilityEventPage_n602(result);
+        return from_candid_ResultTraceabilityEventPage_n618(result);
     }
     async list_true_cost_entries(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultTrueCostEntryPage> {
         const result = await this.actor.list_true_cost_entries(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultTrueCostEntryPage_n607(result);
+        return from_candid_ResultTrueCostEntryPage_n623(result);
     }
     async list_worker_safety_observations(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultWorkerSafetyObservationPage> {
         const result = await this.actor.list_worker_safety_observations(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultWorkerSafetyObservationPage_n619(result);
+        return from_candid_ResultWorkerSafetyObservationPage_n635(result);
     }
     async list_workflow_outbox(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultWorkflowOutboxPage> {
         const result = await this.actor.list_workflow_outbox(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultWorkflowOutboxPage_n624(result);
+        return from_candid_ResultWorkflowOutboxPage_n640(result);
     }
     async list_workflow_schedules(arg0: string, arg1: string | null, arg2: number | null): Promise<ResultWorkflowSchedulePage> {
         const result = await this.actor.list_workflow_schedules(arg0, to_candid_opt_n25(arg1), to_candid_opt_n69(arg2));
-        return from_candid_ResultWorkflowSchedulePage_n628(result);
+        return from_candid_ResultWorkflowSchedulePage_n644(result);
     }
     async mark_workflow_outbox_delivered(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string): Promise<ResultOutboxEvent> {
         const result = await this.actor.mark_workflow_outbox_delivered(arg0, arg1, arg2, arg3, arg4);
-        return from_candid_ResultOutboxEvent_n322(result);
+        return from_candid_ResultOutboxEvent_n333(result);
     }
     async mark_workflow_outbox_failed(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string): Promise<ResultOutboxEvent> {
         const result = await this.actor.mark_workflow_outbox_failed(arg0, arg1, arg2, arg3, arg4, arg5);
-        return from_candid_ResultOutboxEvent_n322(result);
+        return from_candid_ResultOutboxEvent_n333(result);
     }
     async mark_workflow_outbox_poisoned(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string): Promise<ResultOutboxEvent> {
         const result = await this.actor.mark_workflow_outbox_poisoned(arg0, arg1, arg2, arg3, arg4, arg5);
-        return from_candid_ResultOutboxEvent_n322(result);
+        return from_candid_ResultOutboxEvent_n333(result);
     }
     async mark_workflow_outbox_requires_human(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string): Promise<ResultOutboxEvent> {
         const result = await this.actor.mark_workflow_outbox_requires_human(arg0, arg1, arg2, arg3, arg4, arg5);
-        return from_candid_ResultOutboxEvent_n322(result);
+        return from_candid_ResultOutboxEvent_n333(result);
     }
     async propose_true_cost_reserve(arg0: ReserveInput, arg1: string): Promise<ResultReserve> {
         const result = await this.actor.propose_true_cost_reserve(arg0, arg1);
@@ -5066,27 +5153,27 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async publish_harvest(arg0: string, arg1: string, arg2: string | null, arg3: string): Promise<ResultHarvest> {
         const result = await this.actor.publish_harvest(arg0, arg1, to_candid_opt_n25(arg2), arg3);
-        return from_candid_ResultHarvest_n352(result);
+        return from_candid_ResultHarvest_n363(result);
     }
     async publish_materiality_assessment(arg0: string, arg1: string, arg2: string, arg3: Array<string>, arg4: string): Promise<ResultMaterialityAssessment> {
         const result = await this.actor.publish_materiality_assessment(arg0, arg1, arg2, arg3, arg4);
-        return from_candid_ResultMaterialityAssessment_n243(result);
+        return from_candid_ResultMaterialityAssessment_n254(result);
     }
     async publish_true_cost_entry(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTrueCostEntry> {
         const result = await this.actor.publish_true_cost_entry(arg0, arg1, arg2, arg3);
-        return from_candid_ResultTrueCostEntry_n635(result);
+        return from_candid_ResultTrueCostEntry_n651(result);
     }
     async raise_governance_objection(arg0: GovernanceObjectionInput, arg1: string): Promise<ResultProposalObjection> {
-        const result = await this.actor.raise_governance_objection(to_candid_GovernanceObjectionInput_n637(arg0), arg1);
-        return from_candid_ResultProposalObjection_n640(result);
+        const result = await this.actor.raise_governance_objection(to_candid_GovernanceObjectionInput_n653(arg0), arg1);
+        return from_candid_ResultProposalObjection_n656(result);
     }
     async reclaim_workflow_outbox_lease(arg0: string, arg1: string, arg2: string): Promise<ResultOutboxEvent> {
         const result = await this.actor.reclaim_workflow_outbox_lease(arg0, arg1, arg2);
-        return from_candid_ResultOutboxEvent_n322(result);
+        return from_candid_ResultOutboxEvent_n333(result);
     }
     async reconcile_attestation_intent(arg0: string, arg1: string): Promise<ResultAttestationSubmission> {
         const result = await this.actor.reconcile_attestation_intent(arg0, arg1);
-        return from_candid_ResultAttestationSubmission_n364(result);
+        return from_candid_ResultAttestationSubmission_n375(result);
     }
     async reconcile_inventory(arg0: string, arg1: string, arg2: bigint, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultInventoryItem> {
         const result = await this.actor.reconcile_inventory(arg0, arg1, arg2, arg3, arg4, arg5);
@@ -5094,11 +5181,11 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async reconcile_true_cost(arg0: ReconciliationInput, arg1: string): Promise<ResultReconciliation> {
         const result = await this.actor.reconcile_true_cost(arg0, arg1);
-        return from_candid_ResultReconciliation_n642(result);
+        return from_candid_ResultReconciliation_n658(result);
     }
     async record_capital_flow(arg0: CapitalFlowInput, arg1: string): Promise<ResultCapitalFlow> {
-        const result = await this.actor.record_capital_flow(to_candid_CapitalFlowInput_n644(arg0), arg1);
-        return from_candid_ResultCapitalFlow_n647(result);
+        const result = await this.actor.record_capital_flow(to_candid_CapitalFlowInput_n660(arg0), arg1);
+        return from_candid_ResultCapitalFlow_n663(result);
     }
     async record_certificate(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: string, arg7: string | null, arg8: string | null, arg9: Array<string>, arg10: string | null, arg11: Array<string>, arg12: string): Promise<ResultTraceabilityEvent> {
         const result = await this.actor.record_certificate(arg0, arg1, arg2, arg3, arg4, to_candid_opt_n25(arg5), arg6, to_candid_opt_n25(arg7), to_candid_opt_n25(arg8), arg9, to_candid_opt_n25(arg10), arg11, arg12);
@@ -5106,51 +5193,51 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async record_cost_allocation(arg0: CostAllocationInput, arg1: string): Promise<ResultCostAllocation> {
         const result = await this.actor.record_cost_allocation(arg0, arg1);
-        return from_candid_ResultCostAllocation_n652(result);
+        return from_candid_ResultCostAllocation_n668(result);
     }
     async record_governance_review(arg0: GovernanceReviewInput, arg1: string): Promise<ResultProposalReview> {
-        const result = await this.actor.record_governance_review(to_candid_GovernanceReviewInput_n654(arg0), arg1);
-        return from_candid_ResultProposalReview_n657(result);
+        const result = await this.actor.record_governance_review(to_candid_GovernanceReviewInput_n670(arg0), arg1);
+        return from_candid_ResultProposalReview_n673(result);
     }
     async record_harvest(arg0: HarvestInput, arg1: string): Promise<ResultHarvest> {
-        const result = await this.actor.record_harvest(to_candid_HarvestInput_n659(arg0), arg1);
-        return from_candid_ResultHarvest_n352(result);
+        const result = await this.actor.record_harvest(to_candid_HarvestInput_n675(arg0), arg1);
+        return from_candid_ResultHarvest_n363(result);
     }
     async record_inventory_loss(arg0: string, arg1: string, arg2: bigint, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultInventoryItem> {
         const result = await this.actor.record_inventory_loss(arg0, arg1, arg2, arg3, arg4, arg5);
         return from_candid_ResultInventoryItem_n50(result);
     }
     async record_quality(arg0: string, arg1: string, arg2: string, arg3: boolean, arg4: string | null, arg5: string | null, arg6: QualityMeasurementsInput | null, arg7: Array<string>, arg8: string): Promise<ResultTraceabilityEvent> {
-        const result = await this.actor.record_quality(arg0, arg1, arg2, arg3, to_candid_opt_n25(arg4), to_candid_opt_n25(arg5), to_candid_opt_n661(arg6), arg7, arg8);
+        const result = await this.actor.record_quality(arg0, arg1, arg2, arg3, to_candid_opt_n25(arg4), to_candid_opt_n25(arg5), to_candid_opt_n677(arg6), arg7, arg8);
         return from_candid_ResultTraceabilityEvent_n26(result);
     }
     async record_shipment(arg0: string, arg1: string, arg2: string, arg3: string, arg4: bigint, arg5: bigint, arg6: bigint | null, arg7: Array<string>, arg8: string): Promise<ResultTraceabilityEvent> {
-        const result = await this.actor.record_shipment(arg0, arg1, arg2, arg3, arg4, arg5, to_candid_opt_n381(arg6), arg7, arg8);
+        const result = await this.actor.record_shipment(arg0, arg1, arg2, arg3, arg4, arg5, to_candid_opt_n392(arg6), arg7, arg8);
         return from_candid_ResultTraceabilityEvent_n26(result);
     }
     async record_solution_lifecycle_event(arg0: SolutionLifecycleEventInput, arg1: string): Promise<ResultSolutionLifecycleEvent> {
-        const result = await this.actor.record_solution_lifecycle_event(to_candid_SolutionLifecycleEventInput_n664(arg0), arg1);
-        return from_candid_ResultSolutionLifecycleEvent_n667(result);
+        const result = await this.actor.record_solution_lifecycle_event(to_candid_SolutionLifecycleEventInput_n680(arg0), arg1);
+        return from_candid_ResultSolutionLifecycleEvent_n683(result);
     }
     async record_true_cost_budget(arg0: BudgetInput, arg1: string): Promise<ResultBudget> {
         const result = await this.actor.record_true_cost_budget(arg0, arg1);
-        return from_candid_ResultBudget_n669(result);
+        return from_candid_ResultBudget_n685(result);
     }
     async record_true_cost_entry(arg0: TrueCostEntryInput, arg1: string): Promise<ResultTrueCostEntry> {
-        const result = await this.actor.record_true_cost_entry(to_candid_TrueCostEntryInput_n671(arg0), arg1);
-        return from_candid_ResultTrueCostEntry_n635(result);
+        const result = await this.actor.record_true_cost_entry(to_candid_TrueCostEntryInput_n687(arg0), arg1);
+        return from_candid_ResultTrueCostEntry_n651(result);
     }
     async recover_organization_owner(arg0: string, arg1: Principal, arg2: string): Promise<ResultOrganization> {
         const result = await this.actor.recover_organization_owner(arg0, arg1, arg2);
-        return from_candid_ResultOrganization_n270(result);
+        return from_candid_ResultOrganization_n281(result);
     }
     async register_agent(arg0: Principal, arg1: AgentManifest, arg2: string): Promise<ResultAgentRegistration> {
-        const result = await this.actor.register_agent(arg0, to_candid_AgentManifest_n676(arg1), arg2);
-        return from_candid_ResultAgentRegistration_n339(result);
+        const result = await this.actor.register_agent(arg0, to_candid_AgentManifest_n692(arg1), arg2);
+        return from_candid_ResultAgentRegistration_n350(result);
     }
     async register_metric_definition(arg0: MetricDefinition): Promise<ResultMetricDefinition> {
-        const result = await this.actor.register_metric_definition(to_candid_MetricDefinition_n678(arg0));
-        return from_candid_ResultMetricDefinition_n682(result);
+        const result = await this.actor.register_metric_definition(to_candid_MetricDefinition_n694(arg0));
+        return from_candid_ResultMetricDefinition_n698(result);
     }
     async reject_agent_task(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultAgentTask> {
         const result = await this.actor.reject_agent_task(arg0, arg1, arg2, arg3);
@@ -5166,7 +5253,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async reject_harvest(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultHarvest> {
         const result = await this.actor.reject_harvest(arg0, arg1, arg2, arg3);
-        return from_candid_ResultHarvest_n352(result);
+        return from_candid_ResultHarvest_n363(result);
     }
     async reject_metric_value(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultMetricValue> {
         const result = await this.actor.reject_metric_value(arg0, arg1, arg2, arg3);
@@ -5178,7 +5265,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async reject_true_cost_entry(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTrueCostEntry> {
         const result = await this.actor.reject_true_cost_entry(arg0, arg1, arg2, arg3);
-        return from_candid_ResultTrueCostEntry_n635(result);
+        return from_candid_ResultTrueCostEntry_n651(result);
     }
     async reject_true_cost_reserve(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultReserve> {
         const result = await this.actor.reject_true_cost_reserve(arg0, arg1, arg2, arg3);
@@ -5190,7 +5277,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async replay_workflow_outbox_event(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultOutboxEvent> {
         const result = await this.actor.replay_workflow_outbox_event(arg0, arg1, arg2, arg3);
-        return from_candid_ResultOutboxEvent_n322(result);
+        return from_candid_ResultOutboxEvent_n333(result);
     }
     async replenish_inventory(arg0: string, arg1: string, arg2: bigint, arg3: string | null, arg4: Array<string>, arg5: string): Promise<ResultInventoryItem> {
         const result = await this.actor.replenish_inventory(arg0, arg1, arg2, to_candid_opt_n25(arg3), arg4, arg5);
@@ -5202,7 +5289,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async request_metric_attestation(arg0: MetricAttestationRequest, arg1: string): Promise<ResultMetricAttestationIntent> {
         const result = await this.actor.request_metric_attestation(arg0, arg1);
-        return from_candid_ResultMetricAttestationIntent_n357(result);
+        return from_candid_ResultMetricAttestationIntent_n368(result);
     }
     async reserve_inventory(arg0: string, arg1: string, arg2: bigint, arg3: string | null, arg4: Array<string>, arg5: string): Promise<ResultInventoryItem> {
         const result = await this.actor.reserve_inventory(arg0, arg1, arg2, to_candid_opt_n25(arg3), arg4, arg5);
@@ -5210,15 +5297,15 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async resolve_governance_objection(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string): Promise<ResultProposalObjection> {
         const result = await this.actor.resolve_governance_objection(arg0, arg1, arg2, arg3, arg4, arg5);
-        return from_candid_ResultProposalObjection_n640(result);
+        return from_candid_ResultProposalObjection_n656(result);
     }
     async revoke_agent_delegation(arg0: string, arg1: string, arg2: string): Promise<ResultAgentDelegation> {
         const result = await this.actor.revoke_agent_delegation(arg0, arg1, arg2);
-        return from_candid_ResultAgentDelegation_n313(result);
+        return from_candid_ResultAgentDelegation_n324(result);
     }
     async revoke_agent_registration(arg0: Principal, arg1: string): Promise<ResultAgentRegistration> {
         const result = await this.actor.revoke_agent_registration(arg0, arg1);
-        return from_candid_ResultAgentRegistration_n339(result);
+        return from_candid_ResultAgentRegistration_n350(result);
     }
     async revoke_membership(arg0: string, arg1: Principal, arg2: string): Promise<ResultMembership> {
         const result = await this.actor.revoke_membership(arg0, arg1, arg2);
@@ -5234,15 +5321,15 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async rework_true_cost_entry(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTrueCostEntry> {
         const result = await this.actor.rework_true_cost_entry(arg0, arg1, arg2, arg3);
-        return from_candid_ResultTrueCostEntry_n635(result);
+        return from_candid_ResultTrueCostEntry_n651(result);
     }
     async schedule_workflow_run(arg0: string, arg1: GovernanceWorkflowScheduleInput, arg2: string): Promise<ResultWorkflowRun> {
         const result = await this.actor.schedule_workflow_run(arg0, arg1, arg2);
-        return from_candid_ResultWorkflowRun_n684(result);
+        return from_candid_ResultWorkflowRun_n700(result);
     }
     async sign_attestation_intent(arg0: AttestationSigningRequest): Promise<ResultSignedAttestationTransaction> {
         const result = await this.actor.sign_attestation_intent(arg0);
-        return from_candid_ResultSignedAttestationTransaction_n362(result);
+        return from_candid_ResultSignedAttestationTransaction_n373(result);
     }
     async start_governance_proposal_review(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultProposal> {
         const result = await this.actor.start_governance_proposal_review(arg0, arg1, arg2, arg3);
@@ -5250,7 +5337,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async storage_state(): Promise<StorageState> {
         const result = await this.actor.storage_state();
-        return from_candid_StorageState_n686(result);
+        return from_candid_StorageState_n702(result);
     }
     async submit_agent_task(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultAgentTask> {
         const result = await this.actor.submit_agent_task(arg0, arg1, arg2, arg3);
@@ -5258,7 +5345,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async submit_attestation_intent(arg0: string, arg1: string): Promise<ResultAttestationSubmission> {
         const result = await this.actor.submit_attestation_intent(arg0, arg1);
-        return from_candid_ResultAttestationSubmission_n364(result);
+        return from_candid_ResultAttestationSubmission_n375(result);
     }
     async submit_farm_activity(arg0: string, arg1: string, arg2: string | null, arg3: string): Promise<ResultFarmActivity> {
         const result = await this.actor.submit_farm_activity(arg0, arg1, to_candid_opt_n25(arg2), arg3);
@@ -5274,7 +5361,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async submit_harvest(arg0: string, arg1: string, arg2: string | null, arg3: string): Promise<ResultHarvest> {
         const result = await this.actor.submit_harvest(arg0, arg1, to_candid_opt_n25(arg2), arg3);
-        return from_candid_ResultHarvest_n352(result);
+        return from_candid_ResultHarvest_n363(result);
     }
     async submit_observation(arg0: string, arg1: string, arg2: string): Promise<ResultObservation> {
         const result = await this.actor.submit_observation(arg0, arg1, arg2);
@@ -5286,14 +5373,14 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async supersede_living_wage_benchmark(arg0: string, arg1: string, arg2: string, arg3: Array<string>, arg4: string): Promise<ResultLivingWageBenchmark> {
         const result = await this.actor.supersede_living_wage_benchmark(arg0, arg1, arg2, arg3, arg4);
-        return from_candid_ResultLivingWageBenchmark_n234(result);
+        return from_candid_ResultLivingWageBenchmark_n245(result);
     }
     async transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: string | null, arg7: string | null, arg8: string | null, arg9: Array<string>, arg10: string): Promise<ResultTraceabilityEvent> {
         const result = await this.actor.transfer_custody(arg0, arg1, arg2, arg3, arg4, arg5, to_candid_opt_n25(arg6), to_candid_opt_n25(arg7), to_candid_opt_n25(arg8), arg9, arg10);
         return from_candid_ResultTraceabilityEvent_n26(result);
     }
     async transition_batch_status(arg0: string, arg1: string, arg2: BatchStatus, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultTraceabilityEvent> {
-        const result = await this.actor.transition_batch_status(arg0, arg1, to_candid_BatchStatus_n688(arg2), arg3, arg4, arg5);
+        const result = await this.actor.transition_batch_status(arg0, arg1, to_candid_BatchStatus_n704(arg2), arg3, arg4, arg5);
         return from_candid_ResultTraceabilityEvent_n26(result);
     }
     async triage_governance_tension(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTension> {
@@ -5301,12 +5388,12 @@ export class Kokonut_core implements kokonut_coreInterface {
         return from_candid_ResultTension_n210(result);
     }
     async update_lca_assessment_status(arg0: string, arg1: string, arg2: LcaAssessmentStatus, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultLcaAssessment> {
-        const result = await this.actor.update_lca_assessment_status(arg0, arg1, to_candid_LcaAssessmentStatus_n689(arg2), arg3, arg4, arg5);
-        return from_candid_ResultLcaAssessment_n226(result);
+        const result = await this.actor.update_lca_assessment_status(arg0, arg1, to_candid_LcaAssessmentStatus_n705(arg2), arg3, arg4, arg5);
+        return from_candid_ResultLcaAssessment_n237(result);
     }
     async update_worker_safety_observation_status(arg0: string, arg1: string, arg2: WorkerSafetyObservationStatus, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultWorkerSafetyObservation> {
-        const result = await this.actor.update_worker_safety_observation_status(arg0, arg1, to_candid_WorkerSafetyObservationStatus_n690(arg2), arg3, arg4, arg5);
-        return from_candid_ResultWorkerSafetyObservation_n304(result);
+        const result = await this.actor.update_worker_safety_observation_status(arg0, arg1, to_candid_WorkerSafetyObservationStatus_n706(arg2), arg3, arg4, arg5);
+        return from_candid_ResultWorkerSafetyObservation_n315(result);
     }
     async verify_attestation_chain(): Promise<ResultAttestationChainConfig> {
         const result = await this.actor.verify_attestation_chain();
@@ -5318,7 +5405,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async verify_harvest(arg0: string, arg1: string, arg2: string | null, arg3: string): Promise<ResultHarvest> {
         const result = await this.actor.verify_harvest(arg0, arg1, to_candid_opt_n25(arg2), arg3);
-        return from_candid_ResultHarvest_n352(result);
+        return from_candid_ResultHarvest_n363(result);
     }
     async verify_metric_value(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultMetricValue> {
         const result = await this.actor.verify_metric_value(arg0, arg1, arg2, arg3);
@@ -5330,7 +5417,7 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async verify_true_cost_entry(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTrueCostEntry> {
         const result = await this.actor.verify_true_cost_entry(arg0, arg1, arg2, arg3);
-        return from_candid_ResultTrueCostEntry_n635(result);
+        return from_candid_ResultTrueCostEntry_n651(result);
     }
     async whoami(): Promise<Principal> {
         const result = await this.actor.whoami();
@@ -5338,50 +5425,50 @@ export class Kokonut_core implements kokonut_coreInterface {
     }
     async withdraw_governance_objection(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string): Promise<ResultProposalObjection> {
         const result = await this.actor.withdraw_governance_objection(arg0, arg1, arg2, arg3, arg4);
-        return from_candid_ResultProposalObjection_n640(result);
+        return from_candid_ResultProposalObjection_n656(result);
     }
 }
-function from_candid_AdapterDeliveryState_n333(value: _AdapterDeliveryState): AdapterDeliveryState {
+function from_candid_AdapterDeliveryState_n344(value: _AdapterDeliveryState): AdapterDeliveryState {
     return "PermanentFailure" in value ? AdapterDeliveryState.PermanentFailure : "RequiresHuman" in value ? AdapterDeliveryState.RequiresHuman : "Poisoned" in value ? AdapterDeliveryState.Poisoned : "Confirmed" in value ? AdapterDeliveryState.Confirmed : "Unknown" in value ? AdapterDeliveryState.Unknown : "RetryableFailure" in value ? AdapterDeliveryState.RetryableFailure : value;
 }
-function from_candid_AdapterKind_n331(value: _AdapterKind): AdapterKind {
+function from_candid_AdapterKind_n342(value: _AdapterKind): AdapterKind {
     return "GovernanceNotification" in value ? AdapterKind.GovernanceNotification : "GovernanceExternalAction" in value ? AdapterKind.GovernanceExternalAction : value;
 }
-function from_candid_AdapterRecord_n328(value: _AdapterRecord): AdapterRecord {
-    return from_candid_record_n329(value);
+function from_candid_AdapterRecord_n339(value: _AdapterRecord): AdapterRecord {
+    return from_candid_record_n340(value);
 }
-function from_candid_AgentActionPage_n388(value: _AgentActionPage): AgentActionPage {
-    return from_candid_record_n389(value);
+function from_candid_AgentActionPage_n399(value: _AgentActionPage): AgentActionPage {
+    return from_candid_record_n400(value);
 }
-function from_candid_AgentActionType_n393(value: _AgentActionType): AgentActionType {
+function from_candid_AgentActionType_n404(value: _AgentActionType): AgentActionType {
     return "DraftGenerated" in value ? AgentActionType.DraftGenerated : "HumanRejected" in value ? AgentActionType.HumanRejected : "HumanAccepted" in value ? AgentActionType.HumanAccepted : "TaskCreated" in value ? AgentActionType.TaskCreated : "Submitted" in value ? AgentActionType.Submitted : value;
 }
-function from_candid_AgentAction_n391(value: _AgentAction): AgentAction {
-    return from_candid_record_n392(value);
+function from_candid_AgentAction_n402(value: _AgentAction): AgentAction {
+    return from_candid_record_n403(value);
 }
-function from_candid_AgentCapability_n319(value: _AgentCapability): AgentCapability {
+function from_candid_AgentCapability_n330(value: _AgentCapability): AgentCapability {
     return "GovernanceSnapshotRead" in value ? AgentCapability.GovernanceSnapshotRead : "GovernanceDraft" in value ? AgentCapability.GovernanceDraft : "GovernanceDraftSubmit" in value ? AgentCapability.GovernanceDraftSubmit : value;
 }
-function from_candid_AgentDelegationPage_n396(value: _AgentDelegationPage): AgentDelegationPage {
-    return from_candid_record_n397(value);
+function from_candid_AgentDelegationPage_n407(value: _AgentDelegationPage): AgentDelegationPage {
+    return from_candid_record_n408(value);
 }
-function from_candid_AgentDelegation_n315(value: _AgentDelegation): AgentDelegation {
-    return from_candid_record_n316(value);
+function from_candid_AgentDelegation_n326(value: _AgentDelegation): AgentDelegation {
+    return from_candid_record_n327(value);
 }
-function from_candid_AgentManifest_n344(value: _AgentManifest): AgentManifest {
-    return from_candid_record_n345(value);
+function from_candid_AgentManifest_n355(value: _AgentManifest): AgentManifest {
+    return from_candid_record_n356(value);
 }
-function from_candid_AgentRegistrationPage_n406(value: _AgentRegistrationPage): AgentRegistrationPage {
-    return from_candid_record_n407(value);
+function from_candid_AgentRegistrationPage_n417(value: _AgentRegistrationPage): AgentRegistrationPage {
+    return from_candid_record_n418(value);
 }
-function from_candid_AgentRegistration_n341(value: _AgentRegistration): AgentRegistration {
-    return from_candid_record_n342(value);
+function from_candid_AgentRegistration_n352(value: _AgentRegistration): AgentRegistration {
+    return from_candid_record_n353(value);
 }
-function from_candid_AgentStatus_n343(value: _AgentStatus): AgentStatus {
+function from_candid_AgentStatus_n354(value: _AgentStatus): AgentStatus {
     return "Active" in value ? AgentStatus.Active : "Suspended" in value ? AgentStatus.Suspended : "Revoked" in value ? AgentStatus.Revoked : value;
 }
-function from_candid_AgentTaskPage_n401(value: _AgentTaskPage): AgentTaskPage {
-    return from_candid_record_n402(value);
+function from_candid_AgentTaskPage_n412(value: _AgentTaskPage): AgentTaskPage {
+    return from_candid_record_n413(value);
 }
 function from_candid_AgentTaskStatus_n5(value: _AgentTaskStatus): AgentTaskStatus {
     return "Draft" in value ? AgentTaskStatus.Draft : "Rejected" in value ? AgentTaskStatus.Rejected : "Accepted" in value ? AgentTaskStatus.Accepted : "Submitted" in value ? AgentTaskStatus.Submitted : value;
@@ -5398,20 +5485,20 @@ function from_candid_AssignmentType_n16(value: _AssignmentType): AssignmentType 
 function from_candid_Assignment_n11(value: _Assignment): Assignment {
     return from_candid_record_n12(value);
 }
-function from_candid_AttestationIntentStatus_n361(value: _AttestationIntentStatus): AttestationIntentStatus {
+function from_candid_AttestationIntentStatus_n372(value: _AttestationIntentStatus): AttestationIntentStatus {
     return "Failed" in value ? AttestationIntentStatus.Failed : "Confirmed" in value ? AttestationIntentStatus.Confirmed : "Ambiguous" in value ? AttestationIntentStatus.Ambiguous : "Approved" in value ? AttestationIntentStatus.Approved : "Submitted" in value ? AttestationIntentStatus.Submitted : "Reorged" in value ? AttestationIntentStatus.Reorged : "Signed" in value ? AttestationIntentStatus.Signed : value;
 }
-function from_candid_AttestationSignerView_n348(value: _AttestationSignerView): AttestationSignerView {
-    return from_candid_record_n349(value);
+function from_candid_AttestationSignerView_n359(value: _AttestationSignerView): AttestationSignerView {
+    return from_candid_record_n360(value);
 }
-function from_candid_AttestationSubmissionStatus_n368(value: _AttestationSubmissionStatus): AttestationSubmissionStatus {
+function from_candid_AttestationSubmissionStatus_n379(value: _AttestationSubmissionStatus): AttestationSubmissionStatus {
     return "Failed" in value ? AttestationSubmissionStatus.Failed : "Confirmed" in value ? AttestationSubmissionStatus.Confirmed : "Ambiguous" in value ? AttestationSubmissionStatus.Ambiguous : "Submitted" in value ? AttestationSubmissionStatus.Submitted : "Reorged" in value ? AttestationSubmissionStatus.Reorged : value;
 }
-function from_candid_AttestationSubmission_n366(value: _AttestationSubmission): AttestationSubmission {
-    return from_candid_record_n367(value);
+function from_candid_AttestationSubmission_n377(value: _AttestationSubmission): AttestationSubmission {
+    return from_candid_record_n378(value);
 }
-function from_candid_AuditPage_n549(value: _AuditPage): AuditPage {
-    return from_candid_record_n550(value);
+function from_candid_AuditPage_n565(value: _AuditPage): AuditPage {
+    return from_candid_record_n566(value);
 }
 function from_candid_AuthorityDomainStatus_n180(value: _AuthorityDomainStatus): AuthorityDomainStatus {
     return "Active" in value ? AuthorityDomainStatus.Active : "Draft" in value ? AuthorityDomainStatus.Draft : "Retired" in value ? AuthorityDomainStatus.Retired : value;
@@ -5422,8 +5509,8 @@ function from_candid_AuthorityDomain_n178(value: _AuthorityDomain): AuthorityDom
 function from_candid_AuthorityLevel_n181(value: _AuthorityLevel): AuthorityLevel {
     return "Observe" in value ? AuthorityLevel.Observe : "Execute" in value ? AuthorityLevel.Execute : "Decide" in value ? AuthorityLevel.Decide : "Recommend" in value ? AuthorityLevel.Recommend : value;
 }
-function from_candid_BatchPage_n411(value: _BatchPage): BatchPage {
-    return from_candid_record_n412(value);
+function from_candid_BatchPage_n422(value: _BatchPage): BatchPage {
+    return from_candid_record_n423(value);
 }
 function from_candid_BatchStatusDetail_n42(value: _BatchStatusDetail): BatchStatusDetail {
     return from_candid_record_n43(value);
@@ -5434,26 +5521,26 @@ function from_candid_BatchStatus_n44(value: _BatchStatus): BatchStatus {
 function from_candid_Batch_n116(value: _Batch): Batch {
     return from_candid_record_n117(value);
 }
-function from_candid_BioFactoryBatchPage_n416(value: _BioFactoryBatchPage): BioFactoryBatchPage {
-    return from_candid_record_n417(value);
+function from_candid_BioFactoryBatchPage_n427(value: _BioFactoryBatchPage): BioFactoryBatchPage {
+    return from_candid_record_n428(value);
 }
 function from_candid_BioFactoryBatch_n123(value: _BioFactoryBatch): BioFactoryBatch {
     return from_candid_record_n124(value);
 }
-function from_candid_BioFactoryDistributionPage_n421(value: _BioFactoryDistributionPage): BioFactoryDistributionPage {
-    return from_candid_record_n422(value);
+function from_candid_BioFactoryDistributionPage_n432(value: _BioFactoryDistributionPage): BioFactoryDistributionPage {
+    return from_candid_record_n433(value);
 }
 function from_candid_BioFactoryDistribution_n130(value: _BioFactoryDistribution): BioFactoryDistribution {
     return from_candid_record_n131(value);
 }
-function from_candid_BioFactoryQualityTestPage_n426(value: _BioFactoryQualityTestPage): BioFactoryQualityTestPage {
-    return from_candid_record_n427(value);
+function from_candid_BioFactoryQualityTestPage_n437(value: _BioFactoryQualityTestPage): BioFactoryQualityTestPage {
+    return from_candid_record_n438(value);
 }
 function from_candid_BioFactoryQualityTest_n138(value: _BioFactoryQualityTest): BioFactoryQualityTest {
     return from_candid_record_n139(value);
 }
-function from_candid_BioInputProvenancePage_n431(value: _BioInputProvenancePage): BioInputProvenancePage {
-    return from_candid_record_n432(value);
+function from_candid_BioInputProvenancePage_n442(value: _BioInputProvenancePage): BioInputProvenancePage {
+    return from_candid_record_n443(value);
 }
 function from_candid_BioInputProvenance_n146(value: _BioInputProvenance): BioInputProvenance {
     return from_candid_record_n147(value);
@@ -5464,8 +5551,8 @@ function from_candid_BioOriginRegion_n149(value: _BioOriginRegion): BioOriginReg
 function from_candid_BioQualityTestResult_n140(value: _BioQualityTestResult): BioQualityTestResult {
     return "Marginal" in value ? BioQualityTestResult.Marginal : "Fail" in value ? BioQualityTestResult.Fail : "Pass" in value ? BioQualityTestResult.Pass : "Pending" in value ? BioQualityTestResult.Pending : value;
 }
-function from_candid_BioRecipePage_n436(value: _BioRecipePage): BioRecipePage {
-    return from_candid_record_n437(value);
+function from_candid_BioRecipePage_n447(value: _BioRecipePage): BioRecipePage {
+    return from_candid_record_n448(value);
 }
 function from_candid_BioRecipe_n154(value: _BioRecipe): BioRecipe {
     return from_candid_record_n155(value);
@@ -5473,11 +5560,11 @@ function from_candid_BioRecipe_n154(value: _BioRecipe): BioRecipe {
 function from_candid_BioRecipientType_n132(value: _BioRecipientType): BioRecipientType {
     return "Research" in value ? BioRecipientType.Research : "Commercial" in value ? BioRecipientType.Commercial : "PublicAgency" in value ? BioRecipientType.PublicAgency : "FarmInternal" in value ? BioRecipientType.FarmInternal : "SmallholderNetwork" in value ? BioRecipientType.SmallholderNetwork : "Cooperative" in value ? BioRecipientType.Cooperative : "Other" in value ? BioRecipientType.Other : "CommunitySeedbank" in value ? BioRecipientType.CommunitySeedbank : value;
 }
-function from_candid_CapitalFlowType_n651(value: _CapitalFlowType): CapitalFlowType {
+function from_candid_CapitalFlowType_n667(value: _CapitalFlowType): CapitalFlowType {
     return "Regeneration" in value ? CapitalFlowType.Regeneration : "Investment" in value ? CapitalFlowType.Investment : "Depletion" in value ? CapitalFlowType.Depletion : "Transfer" in value ? CapitalFlowType.Transfer : value;
 }
-function from_candid_CapitalFlow_n649(value: _CapitalFlow): CapitalFlow {
-    return from_candid_record_n650(value);
+function from_candid_CapitalFlow_n665(value: _CapitalFlow): CapitalFlow {
+    return from_candid_record_n666(value);
 }
 function from_candid_Certificate_n47(value: _Certificate): Certificate {
     return from_candid_record_n48(value);
@@ -5488,20 +5575,20 @@ function from_candid_Circle_n187(value: _Circle): Circle {
 function from_candid_CoreError_n7(value: _CoreError): CoreError {
     return from_candid_variant_n8(value);
 }
-function from_candid_CostCategory_n617(value: _CostCategory): CostCategory {
+function from_candid_CostCategory_n633(value: _CostCategory): CostCategory {
     return "Pollution" in value ? CostCategory.Pollution : "Health" in value ? CostCategory.Health : "Social" in value ? CostCategory.Social : "Knowledge" in value ? CostCategory.Knowledge : "Other" in value ? CostCategory.Other : "Intergenerational" in value ? CostCategory.Intergenerational : "Environmental" in value ? CostCategory.Environmental : value;
 }
 function from_candid_Custody_n37(value: _Custody): Custody {
     return from_candid_record_n38(value);
 }
-function from_candid_DelegationStatus_n317(value: _DelegationStatus): DelegationStatus {
+function from_candid_DelegationStatus_n328(value: _DelegationStatus): DelegationStatus {
     return "Active" in value ? DelegationStatus.Active : "Revoked" in value ? DelegationStatus.Revoked : value;
 }
 function from_candid_FarmActivityDetails_n85(value: _FarmActivityDetails): FarmActivityDetails {
     return from_candid_record_n86(value);
 }
-function from_candid_FarmActivityPage_n441(value: _FarmActivityPage): FarmActivityPage {
-    return from_candid_record_n442(value);
+function from_candid_FarmActivityPage_n452(value: _FarmActivityPage): FarmActivityPage {
+    return from_candid_record_n453(value);
 }
 function from_candid_FarmActivityStatus_n83(value: _FarmActivityStatus): FarmActivityStatus {
     return "Draft" in value ? FarmActivityStatus.Draft : "Rejected" in value ? FarmActivityStatus.Rejected : "Submitted" in value ? FarmActivityStatus.Submitted : "Published" in value ? FarmActivityStatus.Published : "Verified" in value ? FarmActivityStatus.Verified : value;
@@ -5512,41 +5599,41 @@ function from_candid_FarmActivityType_n84(value: _FarmActivityType): FarmActivit
 function from_candid_FarmActivity_n81(value: _FarmActivity): FarmActivity {
     return from_candid_record_n82(value);
 }
-function from_candid_FarmPage_n553(value: _FarmPage): FarmPage {
-    return from_candid_record_n554(value);
+function from_candid_FarmPage_n569(value: _FarmPage): FarmPage {
+    return from_candid_record_n570(value);
 }
-function from_candid_FormulaId_n541(value: _FormulaId): FormulaId {
+function from_candid_FormulaId_n557(value: _FormulaId): FormulaId {
     return "LandlordDependencyRiskLevel" in value ? FormulaId.LandlordDependencyRiskLevel : "FederationProtocolCount" in value ? FormulaId.FederationProtocolCount : "BiologicalControlPct" in value ? FormulaId.BiologicalControlPct : "TrainingAccessHours" in value ? FormulaId.TrainingAccessHours : "EmergencyResponseTimeDays" in value ? FormulaId.EmergencyResponseTimeDays : "EbfImplementationQualityScore" in value ? FormulaId.EbfImplementationQualityScore : "IrrPct" in value ? FormulaId.IrrPct : "SoilCarbonDeltaTHa" in value ? FormulaId.SoilCarbonDeltaTHa : "RedistributionMechanismCount" in value ? FormulaId.RedistributionMechanismCount : "EbfCarbonSequestrationScore" in value ? FormulaId.EbfCarbonSequestrationScore : "CapitalEfficiencyUsdPerOutput" in value ? FormulaId.CapitalEfficiencyUsdPerOutput : "PesticideIntensityKgHa" in value ? FormulaId.PesticideIntensityKgHa : "BuyerDiversificationScore" in value ? FormulaId.BuyerDiversificationScore : "EbfSoilHealthScore" in value ? FormulaId.EbfSoilHealthScore : "ValueFlowed" in value ? FormulaId.ValueFlowed : "OperatorOrCommunityAllocationPct" in value ? FormulaId.OperatorOrCommunityAllocationPct : "RewardCalibrationScore" in value ? FormulaId.RewardCalibrationScore : "ExtractiveCapitalRiskCount" in value ? FormulaId.ExtractiveCapitalRiskCount : "ForecastAccuracyPct" in value ? FormulaId.ForecastAccuracyPct : "BenefitDistributionTransparency" in value ? FormulaId.BenefitDistributionTransparency : "SpeciesDiversityDelta" in value ? FormulaId.SpeciesDiversityDelta : "OperatorTimeReclaimedHours" in value ? FormulaId.OperatorTimeReclaimedHours : "NutrientUseEfficiencyPct" in value ? FormulaId.NutrientUseEfficiencyPct : "MutualAidSupportCount" in value ? FormulaId.MutualAidSupportCount : "BiocontrolEffectivenessPct" in value ? FormulaId.BiocontrolEffectivenessPct : "ReinvestmentRatePct" in value ? FormulaId.ReinvestmentRatePct : "RiskMitigationCoveragePct" in value ? FormulaId.RiskMitigationCoveragePct : "SpeciesRichnessPerHectare" in value ? FormulaId.SpeciesRichnessPerHectare : "CapitalProviderUtilityScore" in value ? FormulaId.CapitalProviderUtilityScore : "CommunityGovernanceParticipationPct" in value ? FormulaId.CommunityGovernanceParticipationPct : "DigitalLegoUsage" in value ? FormulaId.DigitalLegoUsage : "LossRatePct" in value ? FormulaId.LossRatePct : "PracticePaybackMonths" in value ? FormulaId.PracticePaybackMonths : "FarmLaunchCostUsd" in value ? FormulaId.FarmLaunchCostUsd : "GovernanceRepresentationCoveragePct" in value ? FormulaId.GovernanceRepresentationCoveragePct : "ParticipatorySignalExperimentCount" in value ? FormulaId.ParticipatorySignalExperimentCount : "PestOutbreakProbability" in value ? FormulaId.PestOutbreakProbability : "BaselineAssetValue" in value ? FormulaId.BaselineAssetValue : "AllocatedSharedCost" in value ? FormulaId.AllocatedSharedCost : "ProjectedRoiPct" in value ? FormulaId.ProjectedRoiPct : "BuyerRetentionRate" in value ? FormulaId.BuyerRetentionRate : "LandStewardshipCommitmentCount" in value ? FormulaId.LandStewardshipCommitmentCount : "BioInputProvenanceRatePct" in value ? FormulaId.BioInputProvenanceRatePct : "DownsideRunwayMonths" in value ? FormulaId.DownsideRunwayMonths : "TrophicBalanceIndex" in value ? FormulaId.TrophicBalanceIndex : "AlignedCapitalSharePct" in value ? FormulaId.AlignedCapitalSharePct : "ChemicalUseReductionPct" in value ? FormulaId.ChemicalUseReductionPct : "BioDistributionRecipientCount" in value ? FormulaId.BioDistributionRecipientCount : "WorkerSafetySignal" in value ? FormulaId.WorkerSafetySignal : "BiodiversityDelta" in value ? FormulaId.BiodiversityDelta : "PopulationStabilityIndex" in value ? FormulaId.PopulationStabilityIndex : "NetCropRevenue" in value ? FormulaId.NetCropRevenue : "PeaceAndSafetySignal" in value ? FormulaId.PeaceAndSafetySignal : "BioQualityTestPassRatePct" in value ? FormulaId.BioQualityTestPassRatePct : "AttestationCoverage" in value ? FormulaId.AttestationCoverage : "HectaresRestored" in value ? FormulaId.HectaresRestored : "ModifiedIrrPct" in value ? FormulaId.ModifiedIrrPct : "CapitalLeverageRatio" in value ? FormulaId.CapitalLeverageRatio : "EbfOverallScore" in value ? FormulaId.EbfOverallScore : "GnhAlignmentScore" in value ? FormulaId.GnhAlignmentScore : "OrganicInputCompliancePct" in value ? FormulaId.OrganicInputCompliancePct : "OrganicReadinessScore" in value ? FormulaId.OrganicReadinessScore : "EbfEquityCommunityScore" in value ? FormulaId.EbfEquityCommunityScore : "WaterUseEfficiencyKgM3" in value ? FormulaId.WaterUseEfficiencyKgM3 : "TreeSurvivalRatePct" in value ? FormulaId.TreeSurvivalRatePct : "ObjectiveCompletionPct" in value ? FormulaId.ObjectiveCompletionPct : "TreeDensityPerHectare" in value ? FormulaId.TreeDensityPerHectare : "IpmComplianceScore" in value ? FormulaId.IpmComplianceScore : "EbfAirQualityScore" in value ? FormulaId.EbfAirQualityScore : "OperatorCapabilityScore" in value ? FormulaId.OperatorCapabilityScore : "LocalLanguageReportingCoverage" in value ? FormulaId.LocalLanguageReportingCoverage : "ForecastMae" in value ? FormulaId.ForecastMae : "DemandSeasonalityIndex" in value ? FormulaId.DemandSeasonalityIndex : "GrantDependencyPct" in value ? FormulaId.GrantDependencyPct : "CulturalCapitalActivityCount" in value ? FormulaId.CulturalCapitalActivityCount : "SustainabilityRunwayMonths" in value ? FormulaId.SustainabilityRunwayMonths : "ScalingReadinessScore" in value ? FormulaId.ScalingReadinessScore : "LaborEfficiencyKgPerHour" in value ? FormulaId.LaborEfficiencyKgPerHour : "WalletRetention" in value ? FormulaId.WalletRetention : "OperatingMarginPct" in value ? FormulaId.OperatingMarginPct : "VulnerableGroupAccessCoveragePct" in value ? FormulaId.VulnerableGroupAccessCoveragePct : "ReworkRatePct" in value ? FormulaId.ReworkRatePct : "EnergyUseEfficiencyKgKwh" in value ? FormulaId.EnergyUseEfficiencyKgKwh : "BioRecipeReuseCount" in value ? FormulaId.BioRecipeReuseCount : "CommonsRedistributionPct" in value ? FormulaId.CommonsRedistributionPct : "BioLacInputSharePct" in value ? FormulaId.BioLacInputSharePct : "EcologicalInteractionCount" in value ? FormulaId.EcologicalInteractionCount : "FirstTimeThroughYieldPct" in value ? FormulaId.FirstTimeThroughYieldPct : "AntiCapturePolicyCount" in value ? FormulaId.AntiCapturePolicyCount : "DiscountRatePct" in value ? FormulaId.DiscountRatePct : "LeafLitterRateKgPerDay" in value ? FormulaId.LeafLitterRateKgPerDay : "CropNoi" in value ? FormulaId.CropNoi : "CostPerPlannedFarmUsd" in value ? FormulaId.CostPerPlannedFarmUsd : "PredationRatePerDay" in value ? FormulaId.PredationRatePerDay : "DecompositionRatePctPerDay" in value ? FormulaId.DecompositionRatePctPerDay : "PseudonymousParticipationEnabled" in value ? FormulaId.PseudonymousParticipationEnabled : "OpenSourceArtifactReuseCount" in value ? FormulaId.OpenSourceArtifactReuseCount : "BuyerPipelineValue" in value ? FormulaId.BuyerPipelineValue : "ResourceIntensityIndex" in value ? FormulaId.ResourceIntensityIndex : "RevenuePerAcreUsd" in value ? FormulaId.RevenuePerAcreUsd : "CostPerBeneficiaryUsd" in value ? FormulaId.CostPerBeneficiaryUsd : "EnergyFlowEfficiencyPct" in value ? FormulaId.EnergyFlowEfficiencyPct : "TokenRewardsPerEpoch" in value ? FormulaId.TokenRewardsPerEpoch : "CostPerHectareRestoredUsd" in value ? FormulaId.CostPerHectareRestoredUsd : "FieldReportingBurdenReductionPct" in value ? FormulaId.FieldReportingBurdenReductionPct : "DemandSupplyGapTonnes" in value ? FormulaId.DemandSupplyGapTonnes : "CropRevenue" in value ? FormulaId.CropRevenue : "EbfWaterManagementScore" in value ? FormulaId.EbfWaterManagementScore : "GrantFundingRate" in value ? FormulaId.GrantFundingRate : "GovernanceDecisionLatencyDays" in value ? FormulaId.GovernanceDecisionLatencyDays : "BaselineRevenue" in value ? FormulaId.BaselineRevenue : "TrainingImprovementPct" in value ? FormulaId.TrainingImprovementPct : "RegenerativeCostSavingsPct" in value ? FormulaId.RegenerativeCostSavingsPct : "PublicGoodsAllocationPct" in value ? FormulaId.PublicGoodsAllocationPct : "YieldDeltaKg" in value ? FormulaId.YieldDeltaKg : "AdoptionBarrierResolutionPct" in value ? FormulaId.AdoptionBarrierResolutionPct : "EbfBiodiversityScore" in value ? FormulaId.EbfBiodiversityScore : "GovernedLeadTimeDays" in value ? FormulaId.GovernedLeadTimeDays : "LocalLanguageAccessCoveragePct" in value ? FormulaId.LocalLanguageAccessCoveragePct : "BaselineCost" in value ? FormulaId.BaselineCost : "LandProductivityUsdHa" in value ? FormulaId.LandProductivityUsdHa : "AdaptiveStewardshipActionCompletionPct" in value ? FormulaId.AdaptiveStewardshipActionCompletionPct : "SoilCarbonDelta" in value ? FormulaId.SoilCarbonDelta : "CulturalPreservationActivityCount" in value ? FormulaId.CulturalPreservationActivityCount : "NeedsResolutionRate" in value ? FormulaId.NeedsResolutionRate : "DirectCropCost" in value ? FormulaId.DirectCropCost : "CommunityTrustSignal" in value ? FormulaId.CommunityTrustSignal : "NetworkSpeciesDiversity" in value ? FormulaId.NetworkSpeciesDiversity : "MarketPenetrationPct" in value ? FormulaId.MarketPenetrationPct : "FoundationalWellbeingScore" in value ? FormulaId.FoundationalWellbeingScore : "FossilEnergyDisplacementEstimate" in value ? FormulaId.FossilEnergyDisplacementEstimate : "FeedConversionRatio" in value ? FormulaId.FeedConversionRatio : "FertilizerUseEfficiencyKgKg" in value ? FormulaId.FertilizerUseEfficiencyKgKg : "ReplicationReadinessScore" in value ? FormulaId.ReplicationReadinessScore : "RenewableEnergySharePct" in value ? FormulaId.RenewableEnergySharePct : "NpvUsd" in value ? FormulaId.NpvUsd : "BioBatchYieldPct" in value ? FormulaId.BioBatchYieldPct : "BaselineCashFlow" in value ? FormulaId.BaselineCashFlow : "RainfallIrrigationDeltaMm" in value ? FormulaId.RainfallIrrigationDeltaMm : "CommunityVetoEnabled" in value ? FormulaId.CommunityVetoEnabled : "DemandCoveragePct" in value ? FormulaId.DemandCoveragePct : value;
 }
-function from_candid_GeoPolygonPage_n446(value: _GeoPolygonPage): GeoPolygonPage {
-    return from_candid_record_n447(value);
+function from_candid_GeoPolygonPage_n457(value: _GeoPolygonPage): GeoPolygonPage {
+    return from_candid_record_n458(value);
 }
-function from_candid_GovernanceAssignmentPage_n450(value: _GovernanceAssignmentPage): GovernanceAssignmentPage {
-    return from_candid_record_n451(value);
+function from_candid_GovernanceAssignmentPage_n461(value: _GovernanceAssignmentPage): GovernanceAssignmentPage {
+    return from_candid_record_n462(value);
 }
-function from_candid_GovernanceAuthorityDomainPage_n455(value: _GovernanceAuthorityDomainPage): GovernanceAuthorityDomainPage {
-    return from_candid_record_n456(value);
+function from_candid_GovernanceAuthorityDomainPage_n466(value: _GovernanceAuthorityDomainPage): GovernanceAuthorityDomainPage {
+    return from_candid_record_n467(value);
 }
-function from_candid_GovernanceCirclePage_n460(value: _GovernanceCirclePage): GovernanceCirclePage {
-    return from_candid_record_n461(value);
+function from_candid_GovernanceCirclePage_n471(value: _GovernanceCirclePage): GovernanceCirclePage {
+    return from_candid_record_n472(value);
 }
 function from_candid_GovernanceCircleStatus_n189(value: _GovernanceCircleStatus): GovernanceCircleStatus {
     return "Active" in value ? GovernanceCircleStatus.Active : "Suspended" in value ? GovernanceCircleStatus.Suspended : "Draft" in value ? GovernanceCircleStatus.Draft : "Rejected" in value ? GovernanceCircleStatus.Rejected : "Retired" in value ? GovernanceCircleStatus.Retired : "Submitted" in value ? GovernanceCircleStatus.Submitted : value;
 }
-function from_candid_GovernanceDecisionPage_n465(value: _GovernanceDecisionPage): GovernanceDecisionPage {
-    return from_candid_record_n466(value);
+function from_candid_GovernanceDecisionPage_n476(value: _GovernanceDecisionPage): GovernanceDecisionPage {
+    return from_candid_record_n477(value);
 }
-function from_candid_GovernanceObjectionPage_n473(value: _GovernanceObjectionPage): GovernanceObjectionPage {
-    return from_candid_record_n474(value);
+function from_candid_GovernanceObjectionPage_n484(value: _GovernanceObjectionPage): GovernanceObjectionPage {
+    return from_candid_record_n485(value);
 }
-function from_candid_GovernanceProposalPage_n482(value: _GovernanceProposalPage): GovernanceProposalPage {
-    return from_candid_record_n483(value);
+function from_candid_GovernanceProposalPage_n493(value: _GovernanceProposalPage): GovernanceProposalPage {
+    return from_candid_record_n494(value);
 }
-function from_candid_GovernanceReviewPage_n487(value: _GovernanceReviewPage): GovernanceReviewPage {
-    return from_candid_record_n488(value);
+function from_candid_GovernanceReviewPage_n498(value: _GovernanceReviewPage): GovernanceReviewPage {
+    return from_candid_record_n499(value);
 }
-function from_candid_GovernanceRolePage_n495(value: _GovernanceRolePage): GovernanceRolePage {
-    return from_candid_record_n496(value);
+function from_candid_GovernanceRolePage_n506(value: _GovernanceRolePage): GovernanceRolePage {
+    return from_candid_record_n507(value);
 }
 function from_candid_GovernanceRoleStatus_n202(value: _GovernanceRoleStatus): GovernanceRoleStatus {
     return "Active" in value ? GovernanceRoleStatus.Active : "Approved" in value ? GovernanceRoleStatus.Approved : "Suspended" in value ? GovernanceRoleStatus.Suspended : "Draft" in value ? GovernanceRoleStatus.Draft : "Rejected" in value ? GovernanceRoleStatus.Rejected : "Retired" in value ? GovernanceRoleStatus.Retired : "Submitted" in value ? GovernanceRoleStatus.Submitted : value;
@@ -5554,32 +5641,44 @@ function from_candid_GovernanceRoleStatus_n202(value: _GovernanceRoleStatus): Go
 function from_candid_GovernanceScopeType_n190(value: _GovernanceScopeType): GovernanceScopeType {
     return "Network" in value ? GovernanceScopeType.Network : "Farm" in value ? GovernanceScopeType.Farm : "Organization" in value ? GovernanceScopeType.Organization : "Cooperative" in value ? GovernanceScopeType.Cooperative : "Location" in value ? GovernanceScopeType.Location : "Initiative" in value ? GovernanceScopeType.Initiative : "Decision" in value ? GovernanceScopeType.Decision : "ValueStream" in value ? GovernanceScopeType.ValueStream : value;
 }
-function from_candid_GovernanceTensionPage_n500(value: _GovernanceTensionPage): GovernanceTensionPage {
-    return from_candid_record_n501(value);
+function from_candid_GovernanceTensionPage_n511(value: _GovernanceTensionPage): GovernanceTensionPage {
+    return from_candid_record_n512(value);
 }
-function from_candid_HarvestPage_n505(value: _HarvestPage): HarvestPage {
-    return from_candid_record_n506(value);
+function from_candid_HarvestContaminationRisk_n230(value: _HarvestContaminationRisk): HarvestContaminationRisk {
+    return "Low" in value ? HarvestContaminationRisk.Low : "High" in value ? HarvestContaminationRisk.High : "Medium" in value ? HarvestContaminationRisk.Medium : value;
 }
-function from_candid_HarvestStatus_n356(value: _HarvestStatus): HarvestStatus {
+function from_candid_HarvestHandlingRecordPage_n521(value: _HarvestHandlingRecordPage): HarvestHandlingRecordPage {
+    return from_candid_record_n522(value);
+}
+function from_candid_HarvestHandlingRecord_n226(value: _HarvestHandlingRecord): HarvestHandlingRecord {
+    return from_candid_record_n227(value);
+}
+function from_candid_HarvestHandlingType_n228(value: _HarvestHandlingType): HarvestHandlingType {
+    return "Cleaning" in value ? HarvestHandlingType.Cleaning : "Storage" in value ? HarvestHandlingType.Storage : "Drying" in value ? HarvestHandlingType.Drying : "Grading" in value ? HarvestHandlingType.Grading : "Packaging" in value ? HarvestHandlingType.Packaging : "Sorting" in value ? HarvestHandlingType.Sorting : "Processing" in value ? HarvestHandlingType.Processing : "Transport" in value ? HarvestHandlingType.Transport : value;
+}
+function from_candid_HarvestPage_n516(value: _HarvestPage): HarvestPage {
+    return from_candid_record_n517(value);
+}
+function from_candid_HarvestStatus_n367(value: _HarvestStatus): HarvestStatus {
     return "Draft" in value ? HarvestStatus.Draft : "Rejected" in value ? HarvestStatus.Rejected : "Submitted" in value ? HarvestStatus.Submitted : "Published" in value ? HarvestStatus.Published : "Verified" in value ? HarvestStatus.Verified : value;
 }
-function from_candid_Harvest_n354(value: _Harvest): Harvest {
-    return from_candid_record_n355(value);
+function from_candid_Harvest_n365(value: _Harvest): Harvest {
+    return from_candid_record_n366(value);
 }
-function from_candid_HumanDisposition_n332(value: _HumanDisposition): HumanDisposition {
+function from_candid_HumanDisposition_n343(value: _HumanDisposition): HumanDisposition {
     return "HumanIntervention" in value ? HumanDisposition.HumanIntervention : "PendingReview" in value ? HumanDisposition.PendingReview : "Rejected" in value ? HumanDisposition.Rejected : "Required" in value ? HumanDisposition.Required : "ApprovedReplay" in value ? HumanDisposition.ApprovedReplay : "NotRequired" in value ? HumanDisposition.NotRequired : "Discarded" in value ? HumanDisposition.Discarded : value;
 }
-function from_candid_InventoryEventPage_n510(value: _InventoryEventPage): InventoryEventPage {
-    return from_candid_record_n511(value);
+function from_candid_InventoryEventPage_n526(value: _InventoryEventPage): InventoryEventPage {
+    return from_candid_record_n527(value);
 }
-function from_candid_InventoryEventType_n515(value: _InventoryEventType): InventoryEventType {
+function from_candid_InventoryEventType_n531(value: _InventoryEventType): InventoryEventType {
     return "ConsumedAvailable" in value ? InventoryEventType.ConsumedAvailable : "ConsumedReserved" in value ? InventoryEventType.ConsumedReserved : "AdjustedIncrease" in value ? InventoryEventType.AdjustedIncrease : "Reserved" in value ? InventoryEventType.Reserved : "Loss" in value ? InventoryEventType.Loss : "Released" in value ? InventoryEventType.Released : "ReconciliationDecrease" in value ? InventoryEventType.ReconciliationDecrease : "AdjustedDecrease" in value ? InventoryEventType.AdjustedDecrease : "ReconciliationNoChange" in value ? InventoryEventType.ReconciliationNoChange : "Replenished" in value ? InventoryEventType.Replenished : "Created" in value ? InventoryEventType.Created : "ReconciliationIncrease" in value ? InventoryEventType.ReconciliationIncrease : value;
 }
-function from_candid_InventoryEvent_n513(value: _InventoryEvent): InventoryEvent {
-    return from_candid_record_n514(value);
+function from_candid_InventoryEvent_n529(value: _InventoryEvent): InventoryEvent {
+    return from_candid_record_n530(value);
 }
-function from_candid_InventoryItemPage_n518(value: _InventoryItemPage): InventoryItemPage {
-    return from_candid_record_n519(value);
+function from_candid_InventoryItemPage_n534(value: _InventoryItemPage): InventoryItemPage {
+    return from_candid_record_n535(value);
 }
 function from_candid_InventoryItemType_n55(value: _InventoryItemType): InventoryItemType {
     return "Seed" in value ? InventoryItemType.Seed : "Tool" in value ? InventoryItemType.Tool : "Compost" in value ? InventoryItemType.Compost : "Biofertilizer" in value ? InventoryItemType.Biofertilizer : "Packaging" in value ? InventoryItemType.Packaging : "Other" in value ? InventoryItemType.Other : "Equipment" in value ? InventoryItemType.Equipment : value;
@@ -5587,62 +5686,62 @@ function from_candid_InventoryItemType_n55(value: _InventoryItemType): Inventory
 function from_candid_InventoryItem_n52(value: _InventoryItem): InventoryItem {
     return from_candid_record_n53(value);
 }
-function from_candid_LcaAssessmentPage_n523(value: _LcaAssessmentPage): LcaAssessmentPage {
-    return from_candid_record_n524(value);
+function from_candid_LcaAssessmentPage_n539(value: _LcaAssessmentPage): LcaAssessmentPage {
+    return from_candid_record_n540(value);
 }
-function from_candid_LcaAssessmentStatus_n230(value: _LcaAssessmentStatus): LcaAssessmentStatus {
+function from_candid_LcaAssessmentStatus_n241(value: _LcaAssessmentStatus): LcaAssessmentStatus {
     return "Draft" in value ? LcaAssessmentStatus.Draft : "Published" in value ? LcaAssessmentStatus.Published : "Verified" in value ? LcaAssessmentStatus.Verified : value;
 }
-function from_candid_LcaAssessment_n228(value: _LcaAssessment): LcaAssessment {
-    return from_candid_record_n229(value);
+function from_candid_LcaAssessment_n239(value: _LcaAssessment): LcaAssessment {
+    return from_candid_record_n240(value);
 }
-function from_candid_LcaLifecycleStage_n231(value: _LcaLifecycleStage): LcaLifecycleStage {
+function from_candid_LcaLifecycleStage_n242(value: _LcaLifecycleStage): LcaLifecycleStage {
     return "Disposal" in value ? LcaLifecycleStage.Disposal : "InputProduction" in value ? LcaLifecycleStage.InputProduction : "Harvest" in value ? LcaLifecycleStage.Harvest : "Packaging" in value ? LcaLifecycleStage.Packaging : "Other" in value ? LcaLifecycleStage.Other : "Processing" in value ? LcaLifecycleStage.Processing : "Cultivation" in value ? LcaLifecycleStage.Cultivation : "Transport" in value ? LcaLifecycleStage.Transport : value;
 }
-function from_candid_LedgerEntryKind_n615(value: _LedgerEntryKind): LedgerEntryKind {
+function from_candid_LedgerEntryKind_n631(value: _LedgerEntryKind): LedgerEntryKind {
     return "HiddenCost" in value ? LedgerEntryKind.HiddenCost : "SocialCapital" in value ? LedgerEntryKind.SocialCapital : "NaturalCapital" in value ? LedgerEntryKind.NaturalCapital : "MarketRevenue" in value ? LedgerEntryKind.MarketRevenue : "MarketCost" in value ? LedgerEntryKind.MarketCost : value;
 }
-function from_candid_LedgerEntryStatus_n614(value: _LedgerEntryStatus): LedgerEntryStatus {
+function from_candid_LedgerEntryStatus_n630(value: _LedgerEntryStatus): LedgerEntryStatus {
     return "Draft" in value ? LedgerEntryStatus.Draft : "Rejected" in value ? LedgerEntryStatus.Rejected : "Published" in value ? LedgerEntryStatus.Published : "Verified" in value ? LedgerEntryStatus.Verified : value;
 }
-function from_candid_LivingWageBenchmarkPage_n528(value: _LivingWageBenchmarkPage): LivingWageBenchmarkPage {
-    return from_candid_record_n529(value);
+function from_candid_LivingWageBenchmarkPage_n544(value: _LivingWageBenchmarkPage): LivingWageBenchmarkPage {
+    return from_candid_record_n545(value);
 }
-function from_candid_LivingWageBenchmarkStatus_n238(value: _LivingWageBenchmarkStatus): LivingWageBenchmarkStatus {
+function from_candid_LivingWageBenchmarkStatus_n249(value: _LivingWageBenchmarkStatus): LivingWageBenchmarkStatus {
     return "Superseded" in value ? LivingWageBenchmarkStatus.Superseded : "Active" in value ? LivingWageBenchmarkStatus.Active : value;
 }
-function from_candid_LivingWageBenchmark_n236(value: _LivingWageBenchmark): LivingWageBenchmark {
-    return from_candid_record_n237(value);
+function from_candid_LivingWageBenchmark_n247(value: _LivingWageBenchmark): LivingWageBenchmark {
+    return from_candid_record_n248(value);
 }
-function from_candid_LocationFarmSetup_n264(value: _LocationFarmSetup): LocationFarmSetup {
-    return from_candid_record_n265(value);
+function from_candid_LocationFarmSetup_n275(value: _LocationFarmSetup): LocationFarmSetup {
+    return from_candid_record_n276(value);
 }
-function from_candid_LocationPage_n557(value: _LocationPage): LocationPage {
-    return from_candid_record_n558(value);
+function from_candid_LocationPage_n573(value: _LocationPage): LocationPage {
+    return from_candid_record_n574(value);
 }
-function from_candid_Location_n258(value: _Location): Location {
-    return from_candid_record_n259(value);
+function from_candid_Location_n269(value: _Location): Location {
+    return from_candid_record_n270(value);
 }
-function from_candid_MaterialityAssessmentPage_n533(value: _MaterialityAssessmentPage): MaterialityAssessmentPage {
-    return from_candid_record_n534(value);
+function from_candid_MaterialityAssessmentPage_n549(value: _MaterialityAssessmentPage): MaterialityAssessmentPage {
+    return from_candid_record_n550(value);
 }
-function from_candid_MaterialityAssessmentStatus_n247(value: _MaterialityAssessmentStatus): MaterialityAssessmentStatus {
+function from_candid_MaterialityAssessmentStatus_n258(value: _MaterialityAssessmentStatus): MaterialityAssessmentStatus {
     return "Draft" in value ? MaterialityAssessmentStatus.Draft : "Published" in value ? MaterialityAssessmentStatus.Published : value;
 }
-function from_candid_MaterialityAssessment_n245(value: _MaterialityAssessment): MaterialityAssessment {
-    return from_candid_record_n246(value);
+function from_candid_MaterialityAssessment_n256(value: _MaterialityAssessment): MaterialityAssessment {
+    return from_candid_record_n257(value);
 }
-function from_candid_MaterialityPriorityLevel_n249(value: _MaterialityPriorityLevel): MaterialityPriorityLevel {
+function from_candid_MaterialityPriorityLevel_n260(value: _MaterialityPriorityLevel): MaterialityPriorityLevel {
     return "Low" in value ? MaterialityPriorityLevel.Low : "High" in value ? MaterialityPriorityLevel.High : "Medium" in value ? MaterialityPriorityLevel.Medium : value;
 }
-function from_candid_MaterialityStakeholderGroup_n248(value: _MaterialityStakeholderGroup): MaterialityStakeholderGroup {
+function from_candid_MaterialityStakeholderGroup_n259(value: _MaterialityStakeholderGroup): MaterialityStakeholderGroup {
     return "Buyers" in value ? MaterialityStakeholderGroup.Buyers : "Farmers" in value ? MaterialityStakeholderGroup.Farmers : "Regulators" in value ? MaterialityStakeholderGroup.Regulators : "Workers" in value ? MaterialityStakeholderGroup.Workers : "Funders" in value ? MaterialityStakeholderGroup.Funders : "Other" in value ? MaterialityStakeholderGroup.Other : "Community" in value ? MaterialityStakeholderGroup.Community : value;
 }
-function from_candid_MaterialityTopicCategory_n250(value: _MaterialityTopicCategory): MaterialityTopicCategory {
+function from_candid_MaterialityTopicCategory_n261(value: _MaterialityTopicCategory): MaterialityTopicCategory {
     return "Social" in value ? MaterialityTopicCategory.Social : "Economic" in value ? MaterialityTopicCategory.Economic : "Governance" in value ? MaterialityTopicCategory.Governance : "Other" in value ? MaterialityTopicCategory.Other : "Environmental" in value ? MaterialityTopicCategory.Environmental : value;
 }
-function from_candid_MembershipPage_n577(value: _MembershipPage): MembershipPage {
-    return from_candid_record_n578(value);
+function from_candid_MembershipPage_n593(value: _MembershipPage): MembershipPage {
+    return from_candid_record_n594(value);
 }
 function from_candid_MembershipRole_n24(value: _MembershipRole): MembershipRole {
     return "Member" in value ? MembershipRole.Member : "Owner" in value ? MembershipRole.Owner : value;
@@ -5650,14 +5749,14 @@ function from_candid_MembershipRole_n24(value: _MembershipRole): MembershipRole 
 function from_candid_Membership_n22(value: _Membership): Membership {
     return from_candid_record_n23(value);
 }
-function from_candid_MetricAttestationIntentPage_n544(value: _MetricAttestationIntentPage): MetricAttestationIntentPage {
-    return from_candid_record_n545(value);
+function from_candid_MetricAttestationIntentPage_n560(value: _MetricAttestationIntentPage): MetricAttestationIntentPage {
+    return from_candid_record_n561(value);
 }
-function from_candid_MetricAttestationIntent_n359(value: _MetricAttestationIntent): MetricAttestationIntent {
-    return from_candid_record_n360(value);
+function from_candid_MetricAttestationIntent_n370(value: _MetricAttestationIntent): MetricAttestationIntent {
+    return from_candid_record_n371(value);
 }
-function from_candid_MetricDefinition_n539(value: _MetricDefinition): MetricDefinition {
-    return from_candid_record_n540(value);
+function from_candid_MetricDefinition_n555(value: _MetricDefinition): MetricDefinition {
+    return from_candid_record_n556(value);
 }
 function from_candid_MetricInputPayload_n101(value: _MetricInputPayload): MetricInputPayload {
     return from_candid_variant_n102(value);
@@ -5668,8 +5767,8 @@ function from_candid_MetricInput_n99(value: _MetricInput): MetricInput {
 function from_candid_MetricUnit_n98(value: _MetricUnit): MetricUnit {
     return "Usd" in value ? MetricUnit.Usd : "TreesPerHectare" in value ? MetricUnit.TreesPerHectare : "TonnesCo2Equivalent" in value ? MetricUnit.TonnesCo2Equivalent : "UnitOfMetric" in value ? MetricUnit.UnitOfMetric : "Hectares" in value ? MetricUnit.Hectares : "UsdPerAcre" in value ? MetricUnit.UsdPerAcre : "UsdPerFarm" in value ? MetricUnit.UsdPerFarm : "Days" in value ? MetricUnit.Days : "UsdPerHectare" in value ? MetricUnit.UsdPerHectare : "KilogramsPerHour" in value ? MetricUnit.KilogramsPerHour : "SpeciesPerHectare" in value ? MetricUnit.SpeciesPerHectare : "Percent" in value ? MetricUnit.Percent : "Boolean" in value ? MetricUnit.Boolean : "TokenAmount" in value ? MetricUnit.TokenAmount : "KilogramsPerDay" in value ? MetricUnit.KilogramsPerDay : "Index" in value ? MetricUnit.Index : "Score0To100" in value ? MetricUnit.Score0To100 : "KilogramsPerKilogram" in value ? MetricUnit.KilogramsPerKilogram : "Score0To1" in value ? MetricUnit.Score0To1 : "Delta" in value ? MetricUnit.Delta : "Ratio" in value ? MetricUnit.Ratio : "Score0To10" in value ? MetricUnit.Score0To10 : "RiskLevel" in value ? MetricUnit.RiskLevel : "PercentPerDay" in value ? MetricUnit.PercentPerDay : "TonnesPerHectare" in value ? MetricUnit.TonnesPerHectare : "EventsPerDay" in value ? MetricUnit.EventsPerDay : "Hours" in value ? MetricUnit.Hours : "KilogramsPerHectare" in value ? MetricUnit.KilogramsPerHectare : "Tonnes" in value ? MetricUnit.Tonnes : "Kilograms" in value ? MetricUnit.Kilograms : "KilogramsPerCubicMetre" in value ? MetricUnit.KilogramsPerCubicMetre : "Millimetres" in value ? MetricUnit.Millimetres : "Count" in value ? MetricUnit.Count : "KilogramsPerKilowattHour" in value ? MetricUnit.KilogramsPerKilowattHour : "UsdPerBeneficiary" in value ? MetricUnit.UsdPerBeneficiary : "Months" in value ? MetricUnit.Months : value;
 }
-function from_candid_MetricValuePage_n562(value: _MetricValuePage): MetricValuePage {
-    return from_candid_record_n563(value);
+function from_candid_MetricValuePage_n578(value: _MetricValuePage): MetricValuePage {
+    return from_candid_record_n579(value);
 }
 function from_candid_MetricValueStatus_n97(value: _MetricValueStatus): MetricValueStatus {
     return "Draft" in value ? MetricValueStatus.Draft : "Rejected" in value ? MetricValueStatus.Rejected : "Verified" in value ? MetricValueStatus.Verified : value;
@@ -5677,17 +5776,17 @@ function from_candid_MetricValueStatus_n97(value: _MetricValueStatus): MetricVal
 function from_candid_MetricValue_n95(value: _MetricValue): MetricValue {
     return from_candid_record_n96(value);
 }
-function from_candid_ObjectionStatus_n478(value: _ObjectionStatus): ObjectionStatus {
+function from_candid_ObjectionStatus_n489(value: _ObjectionStatus): ObjectionStatus {
     return "Open" in value ? ObjectionStatus.Open : "Withdrawn" in value ? ObjectionStatus.Withdrawn : "Rejected" in value ? ObjectionStatus.Rejected : "Resolved" in value ? ObjectionStatus.Resolved : value;
 }
-function from_candid_ObjectionType_n479(value: _ObjectionType): ObjectionType {
+function from_candid_ObjectionType_n490(value: _ObjectionType): ObjectionType {
     return "Clarity" in value ? ObjectionType.Clarity : "MaterialHarm" in value ? ObjectionType.MaterialHarm : "Process" in value ? ObjectionType.Process : "Other" in value ? ObjectionType.Other : "Material" in value ? ObjectionType.Material : "Consent" in value ? ObjectionType.Consent : value;
 }
-function from_candid_ObservationPage_n567(value: _ObservationPage): ObservationPage {
-    return from_candid_record_n568(value);
+function from_candid_ObservationPage_n583(value: _ObservationPage): ObservationPage {
+    return from_candid_record_n584(value);
 }
-function from_candid_ObservationRework_n373(value: _ObservationRework): ObservationRework {
-    return from_candid_record_n374(value);
+function from_candid_ObservationRework_n384(value: _ObservationRework): ObservationRework {
+    return from_candid_record_n385(value);
 }
 function from_candid_ObservationStatus_n162(value: _ObservationStatus): ObservationStatus {
     return "Rework" in value ? ObservationStatus.Rework : "Draft" in value ? ObservationStatus.Draft : "Rejected" in value ? ObservationStatus.Rejected : "Submitted" in value ? ObservationStatus.Submitted : "Verified" in value ? ObservationStatus.Verified : value;
@@ -5695,8 +5794,8 @@ function from_candid_ObservationStatus_n162(value: _ObservationStatus): Observat
 function from_candid_Observation_n160(value: _Observation): Observation {
     return from_candid_record_n161(value);
 }
-function from_candid_OrganizationPage_n572(value: _OrganizationPage): OrganizationPage {
-    return from_candid_record_n573(value);
+function from_candid_OrganizationPage_n588(value: _OrganizationPage): OrganizationPage {
+    return from_candid_record_n589(value);
 }
 function from_candid_OutboxEvent_n73(value: _OutboxEvent): OutboxEvent {
     return from_candid_record_n74(value);
@@ -5704,17 +5803,17 @@ function from_candid_OutboxEvent_n73(value: _OutboxEvent): OutboxEvent {
 function from_candid_OutboxStatus_n75(value: _OutboxStatus): OutboxStatus {
     return "Delivered" in value ? OutboxStatus.Delivered : "DeadLettered" in value ? OutboxStatus.DeadLettered : "RetryScheduled" in value ? OutboxStatus.RetryScheduled : "Leased" in value ? OutboxStatus.Leased : "Discarded" in value ? OutboxStatus.Discarded : "Pending" in value ? OutboxStatus.Pending : value;
 }
-function from_candid_ProposalDecisionType_n470(value: _ProposalDecisionType): ProposalDecisionType {
+function from_candid_ProposalDecisionType_n481(value: _ProposalDecisionType): ProposalDecisionType {
     return "Superseded" in value ? ProposalDecisionType.Superseded : "ReviewStarted" in value ? ProposalDecisionType.ReviewStarted : "ObjectionRaised" in value ? ProposalDecisionType.ObjectionRaised : "Approved" in value ? ProposalDecisionType.Approved : "Implemented" in value ? ProposalDecisionType.Implemented : "ReviewRecorded" in value ? ProposalDecisionType.ReviewRecorded : "Rejected" in value ? ProposalDecisionType.Rejected : "ObjectionResolved" in value ? ProposalDecisionType.ObjectionResolved : "Cancelled" in value ? ProposalDecisionType.Cancelled : "Submitted" in value ? ProposalDecisionType.Submitted : "ObjectionWithdrawn" in value ? ProposalDecisionType.ObjectionWithdrawn : "Created" in value ? ProposalDecisionType.Created : value;
 }
-function from_candid_ProposalDecision_n468(value: _ProposalDecision): ProposalDecision {
-    return from_candid_record_n469(value);
+function from_candid_ProposalDecision_n479(value: _ProposalDecision): ProposalDecision {
+    return from_candid_record_n480(value);
 }
-function from_candid_ProposalObjection_n476(value: _ProposalObjection): ProposalObjection {
-    return from_candid_record_n477(value);
+function from_candid_ProposalObjection_n487(value: _ProposalObjection): ProposalObjection {
+    return from_candid_record_n488(value);
 }
-function from_candid_ProposalReview_n490(value: _ProposalReview): ProposalReview {
-    return from_candid_record_n491(value);
+function from_candid_ProposalReview_n501(value: _ProposalReview): ProposalReview {
+    return from_candid_record_n502(value);
 }
 function from_candid_ProposalStatus_n60(value: _ProposalStatus): ProposalStatus {
     return "Superseded" in value ? ProposalStatus.Superseded : "Approved" in value ? ProposalStatus.Approved : "InReview" in value ? ProposalStatus.InReview : "Draft" in value ? ProposalStatus.Draft : "Implemented" in value ? ProposalStatus.Implemented : "Rejected" in value ? ProposalStatus.Rejected : "Cancelled" in value ? ProposalStatus.Cancelled : "Submitted" in value ? ProposalStatus.Submitted : value;
@@ -5728,8 +5827,8 @@ function from_candid_Proposal_n58(value: _Proposal): Proposal {
 function from_candid_ProvenanceLink_n45(value: _ProvenanceLink): ProvenanceLink {
     return from_candid_record_n46(value);
 }
-function from_candid_PublicMetricValue_n377(value: _PublicMetricValue): PublicMetricValue {
-    return from_candid_record_n378(value);
+function from_candid_PublicMetricValue_n388(value: _PublicMetricValue): PublicMetricValue {
+    return from_candid_record_n389(value);
 }
 function from_candid_Quality_n33(value: _Quality): Quality {
     return from_candid_record_n34(value);
@@ -5737,7 +5836,7 @@ function from_candid_Quality_n33(value: _Quality): Quality {
 function from_candid_QuantityUnit_n39(value: _QuantityUnit): QuantityUnit {
     return "Bag" in value ? QuantityUnit.Bag : "Liter" in value ? QuantityUnit.Liter : "Kilogram" in value ? QuantityUnit.Kilogram : "Gram" in value ? QuantityUnit.Gram : "Unit" in value ? QuantityUnit.Unit : "Bunch" in value ? QuantityUnit.Bunch : "Tonne" in value ? QuantityUnit.Tonne : value;
 }
-function from_candid_ReconciliationResult_n330(value: _ReconciliationResult): ReconciliationResult {
+function from_candid_ReconciliationResult_n341(value: _ReconciliationResult): ReconciliationResult {
     return "RequiresHuman" in value ? ReconciliationResult.RequiresHuman : "Confirmed" in value ? ReconciliationResult.Confirmed : "NotFound" in value ? ReconciliationResult.NotFound : "Rejected" in value ? ReconciliationResult.Rejected : "Unknown" in value ? ReconciliationResult.Unknown : "NotRequired" in value ? ReconciliationResult.NotRequired : "Conflict" in value ? ReconciliationResult.Conflict : value;
 }
 function from_candid_RecusalStatus_n18(value: _RecusalStatus): RecusalStatus {
@@ -5749,23 +5848,23 @@ function from_candid_ReserveStatus_n68(value: _ReserveStatus): ReserveStatus {
 function from_candid_Reserve_n66(value: _Reserve): Reserve {
     return from_candid_record_n67(value);
 }
-function from_candid_ResultAgentActionPage_n386(value: _ResultAgentActionPage): ResultAgentActionPage {
-    return from_candid_variant_n387(value);
+function from_candid_ResultAgentActionPage_n397(value: _ResultAgentActionPage): ResultAgentActionPage {
+    return from_candid_variant_n398(value);
 }
-function from_candid_ResultAgentDelegationPage_n394(value: _ResultAgentDelegationPage): ResultAgentDelegationPage {
-    return from_candid_variant_n395(value);
+function from_candid_ResultAgentDelegationPage_n405(value: _ResultAgentDelegationPage): ResultAgentDelegationPage {
+    return from_candid_variant_n406(value);
 }
-function from_candid_ResultAgentDelegation_n313(value: _ResultAgentDelegation): ResultAgentDelegation {
-    return from_candid_variant_n314(value);
+function from_candid_ResultAgentDelegation_n324(value: _ResultAgentDelegation): ResultAgentDelegation {
+    return from_candid_variant_n325(value);
 }
-function from_candid_ResultAgentRegistrationPage_n404(value: _ResultAgentRegistrationPage): ResultAgentRegistrationPage {
-    return from_candid_variant_n405(value);
+function from_candid_ResultAgentRegistrationPage_n415(value: _ResultAgentRegistrationPage): ResultAgentRegistrationPage {
+    return from_candid_variant_n416(value);
 }
-function from_candid_ResultAgentRegistration_n339(value: _ResultAgentRegistration): ResultAgentRegistration {
-    return from_candid_variant_n340(value);
+function from_candid_ResultAgentRegistration_n350(value: _ResultAgentRegistration): ResultAgentRegistration {
+    return from_candid_variant_n351(value);
 }
-function from_candid_ResultAgentTaskPage_n399(value: _ResultAgentTaskPage): ResultAgentTaskPage {
-    return from_candid_variant_n400(value);
+function from_candid_ResultAgentTaskPage_n410(value: _ResultAgentTaskPage): ResultAgentTaskPage {
+    return from_candid_variant_n411(value);
 }
 function from_candid_ResultAgentTask_n1(value: _ResultAgentTask): ResultAgentTask {
     return from_candid_variant_n2(value);
@@ -5776,239 +5875,245 @@ function from_candid_ResultAssignment_n9(value: _ResultAssignment): ResultAssign
 function from_candid_ResultAttestationChainConfig_n103(value: _ResultAttestationChainConfig): ResultAttestationChainConfig {
     return from_candid_variant_n104(value);
 }
-function from_candid_ResultAttestationSignerView_n346(value: _ResultAttestationSignerView): ResultAttestationSignerView {
-    return from_candid_variant_n347(value);
+function from_candid_ResultAttestationSignerView_n357(value: _ResultAttestationSignerView): ResultAttestationSignerView {
+    return from_candid_variant_n358(value);
 }
-function from_candid_ResultAttestationSubmission_n364(value: _ResultAttestationSubmission): ResultAttestationSubmission {
-    return from_candid_variant_n365(value);
+function from_candid_ResultAttestationSubmission_n375(value: _ResultAttestationSubmission): ResultAttestationSubmission {
+    return from_candid_variant_n376(value);
 }
-function from_candid_ResultAuditPage_n547(value: _ResultAuditPage): ResultAuditPage {
-    return from_candid_variant_n548(value);
+function from_candid_ResultAuditPage_n563(value: _ResultAuditPage): ResultAuditPage {
+    return from_candid_variant_n564(value);
 }
 function from_candid_ResultAuthorityDomain_n176(value: _ResultAuthorityDomain): ResultAuthorityDomain {
     return from_candid_variant_n177(value);
 }
-function from_candid_ResultBatchPage_n409(value: _ResultBatchPage): ResultBatchPage {
-    return from_candid_variant_n410(value);
+function from_candid_ResultBatchPage_n420(value: _ResultBatchPage): ResultBatchPage {
+    return from_candid_variant_n421(value);
 }
 function from_candid_ResultBatch_n114(value: _ResultBatch): ResultBatch {
     return from_candid_variant_n115(value);
 }
-function from_candid_ResultBioFactoryBatchPage_n414(value: _ResultBioFactoryBatchPage): ResultBioFactoryBatchPage {
-    return from_candid_variant_n415(value);
+function from_candid_ResultBioFactoryBatchPage_n425(value: _ResultBioFactoryBatchPage): ResultBioFactoryBatchPage {
+    return from_candid_variant_n426(value);
 }
 function from_candid_ResultBioFactoryBatch_n121(value: _ResultBioFactoryBatch): ResultBioFactoryBatch {
     return from_candid_variant_n122(value);
 }
-function from_candid_ResultBioFactoryDistributionPage_n419(value: _ResultBioFactoryDistributionPage): ResultBioFactoryDistributionPage {
-    return from_candid_variant_n420(value);
+function from_candid_ResultBioFactoryDistributionPage_n430(value: _ResultBioFactoryDistributionPage): ResultBioFactoryDistributionPage {
+    return from_candid_variant_n431(value);
 }
 function from_candid_ResultBioFactoryDistribution_n128(value: _ResultBioFactoryDistribution): ResultBioFactoryDistribution {
     return from_candid_variant_n129(value);
 }
-function from_candid_ResultBioFactoryQualityTestPage_n424(value: _ResultBioFactoryQualityTestPage): ResultBioFactoryQualityTestPage {
-    return from_candid_variant_n425(value);
+function from_candid_ResultBioFactoryQualityTestPage_n435(value: _ResultBioFactoryQualityTestPage): ResultBioFactoryQualityTestPage {
+    return from_candid_variant_n436(value);
 }
 function from_candid_ResultBioFactoryQualityTest_n136(value: _ResultBioFactoryQualityTest): ResultBioFactoryQualityTest {
     return from_candid_variant_n137(value);
 }
-function from_candid_ResultBioInputProvenancePage_n429(value: _ResultBioInputProvenancePage): ResultBioInputProvenancePage {
-    return from_candid_variant_n430(value);
+function from_candid_ResultBioInputProvenancePage_n440(value: _ResultBioInputProvenancePage): ResultBioInputProvenancePage {
+    return from_candid_variant_n441(value);
 }
 function from_candid_ResultBioInputProvenance_n144(value: _ResultBioInputProvenance): ResultBioInputProvenance {
     return from_candid_variant_n145(value);
 }
-function from_candid_ResultBioRecipePage_n434(value: _ResultBioRecipePage): ResultBioRecipePage {
-    return from_candid_variant_n435(value);
+function from_candid_ResultBioRecipePage_n445(value: _ResultBioRecipePage): ResultBioRecipePage {
+    return from_candid_variant_n446(value);
 }
 function from_candid_ResultBioRecipe_n152(value: _ResultBioRecipe): ResultBioRecipe {
     return from_candid_variant_n153(value);
 }
-function from_candid_ResultBlob_n320(value: _ResultBlob): ResultBlob {
-    return from_candid_variant_n321(value);
+function from_candid_ResultBlob_n331(value: _ResultBlob): ResultBlob {
+    return from_candid_variant_n332(value);
 }
-function from_candid_ResultBudget_n669(value: _ResultBudget): ResultBudget {
-    return from_candid_variant_n670(value);
+function from_candid_ResultBudget_n685(value: _ResultBudget): ResultBudget {
+    return from_candid_variant_n686(value);
 }
-function from_candid_ResultCapitalFlow_n647(value: _ResultCapitalFlow): ResultCapitalFlow {
-    return from_candid_variant_n648(value);
+function from_candid_ResultCapitalFlow_n663(value: _ResultCapitalFlow): ResultCapitalFlow {
+    return from_candid_variant_n664(value);
 }
 function from_candid_ResultCircle_n185(value: _ResultCircle): ResultCircle {
     return from_candid_variant_n186(value);
 }
-function from_candid_ResultCostAllocation_n652(value: _ResultCostAllocation): ResultCostAllocation {
-    return from_candid_variant_n653(value);
+function from_candid_ResultCostAllocation_n668(value: _ResultCostAllocation): ResultCostAllocation {
+    return from_candid_variant_n669(value);
 }
-function from_candid_ResultEncryptedObservationPayload_n369(value: _ResultEncryptedObservationPayload): ResultEncryptedObservationPayload {
-    return from_candid_variant_n370(value);
+function from_candid_ResultEncryptedObservationPayload_n380(value: _ResultEncryptedObservationPayload): ResultEncryptedObservationPayload {
+    return from_candid_variant_n381(value);
 }
-function from_candid_ResultFarmActivityPage_n439(value: _ResultFarmActivityPage): ResultFarmActivityPage {
-    return from_candid_variant_n440(value);
+function from_candid_ResultFarmActivityPage_n450(value: _ResultFarmActivityPage): ResultFarmActivityPage {
+    return from_candid_variant_n451(value);
 }
 function from_candid_ResultFarmActivity_n79(value: _ResultFarmActivity): ResultFarmActivity {
     return from_candid_variant_n80(value);
 }
-function from_candid_ResultFarmPage_n551(value: _ResultFarmPage): ResultFarmPage {
-    return from_candid_variant_n552(value);
+function from_candid_ResultFarmPage_n567(value: _ResultFarmPage): ResultFarmPage {
+    return from_candid_variant_n568(value);
 }
-function from_candid_ResultFarm_n252(value: _ResultFarm): ResultFarm {
-    return from_candid_variant_n253(value);
+function from_candid_ResultFarm_n263(value: _ResultFarm): ResultFarm {
+    return from_candid_variant_n264(value);
 }
-function from_candid_ResultGeoArea_n350(value: _ResultGeoArea): ResultGeoArea {
-    return from_candid_variant_n351(value);
+function from_candid_ResultGeoArea_n361(value: _ResultGeoArea): ResultGeoArea {
+    return from_candid_variant_n362(value);
 }
-function from_candid_ResultGeoContainment_n337(value: _ResultGeoContainment): ResultGeoContainment {
-    return from_candid_variant_n338(value);
+function from_candid_ResultGeoContainment_n348(value: _ResultGeoContainment): ResultGeoContainment {
+    return from_candid_variant_n349(value);
 }
-function from_candid_ResultGeoPolygonPage_n444(value: _ResultGeoPolygonPage): ResultGeoPolygonPage {
-    return from_candid_variant_n445(value);
+function from_candid_ResultGeoPolygonPage_n455(value: _ResultGeoPolygonPage): ResultGeoPolygonPage {
+    return from_candid_variant_n456(value);
 }
 function from_candid_ResultGeoPolygon_n168(value: _ResultGeoPolygon): ResultGeoPolygon {
     return from_candid_variant_n169(value);
 }
-function from_candid_ResultGovernanceAssignmentPage_n448(value: _ResultGovernanceAssignmentPage): ResultGovernanceAssignmentPage {
-    return from_candid_variant_n449(value);
+function from_candid_ResultGovernanceAssignmentPage_n459(value: _ResultGovernanceAssignmentPage): ResultGovernanceAssignmentPage {
+    return from_candid_variant_n460(value);
 }
-function from_candid_ResultGovernanceAuthorityDomainPage_n453(value: _ResultGovernanceAuthorityDomainPage): ResultGovernanceAuthorityDomainPage {
-    return from_candid_variant_n454(value);
+function from_candid_ResultGovernanceAuthorityDomainPage_n464(value: _ResultGovernanceAuthorityDomainPage): ResultGovernanceAuthorityDomainPage {
+    return from_candid_variant_n465(value);
 }
-function from_candid_ResultGovernanceCirclePage_n458(value: _ResultGovernanceCirclePage): ResultGovernanceCirclePage {
-    return from_candid_variant_n459(value);
+function from_candid_ResultGovernanceCirclePage_n469(value: _ResultGovernanceCirclePage): ResultGovernanceCirclePage {
+    return from_candid_variant_n470(value);
 }
-function from_candid_ResultGovernanceDecisionPage_n463(value: _ResultGovernanceDecisionPage): ResultGovernanceDecisionPage {
-    return from_candid_variant_n464(value);
+function from_candid_ResultGovernanceDecisionPage_n474(value: _ResultGovernanceDecisionPage): ResultGovernanceDecisionPage {
+    return from_candid_variant_n475(value);
 }
-function from_candid_ResultGovernanceObjectionPage_n471(value: _ResultGovernanceObjectionPage): ResultGovernanceObjectionPage {
-    return from_candid_variant_n472(value);
+function from_candid_ResultGovernanceObjectionPage_n482(value: _ResultGovernanceObjectionPage): ResultGovernanceObjectionPage {
+    return from_candid_variant_n483(value);
 }
-function from_candid_ResultGovernanceProposalPage_n480(value: _ResultGovernanceProposalPage): ResultGovernanceProposalPage {
-    return from_candid_variant_n481(value);
+function from_candid_ResultGovernanceProposalPage_n491(value: _ResultGovernanceProposalPage): ResultGovernanceProposalPage {
+    return from_candid_variant_n492(value);
 }
-function from_candid_ResultGovernanceReviewPage_n485(value: _ResultGovernanceReviewPage): ResultGovernanceReviewPage {
-    return from_candid_variant_n486(value);
+function from_candid_ResultGovernanceReviewPage_n496(value: _ResultGovernanceReviewPage): ResultGovernanceReviewPage {
+    return from_candid_variant_n497(value);
 }
-function from_candid_ResultGovernanceRolePage_n493(value: _ResultGovernanceRolePage): ResultGovernanceRolePage {
-    return from_candid_variant_n494(value);
+function from_candid_ResultGovernanceRolePage_n504(value: _ResultGovernanceRolePage): ResultGovernanceRolePage {
+    return from_candid_variant_n505(value);
 }
-function from_candid_ResultGovernanceTensionPage_n498(value: _ResultGovernanceTensionPage): ResultGovernanceTensionPage {
-    return from_candid_variant_n499(value);
+function from_candid_ResultGovernanceTensionPage_n509(value: _ResultGovernanceTensionPage): ResultGovernanceTensionPage {
+    return from_candid_variant_n510(value);
 }
-function from_candid_ResultHarvestPage_n503(value: _ResultHarvestPage): ResultHarvestPage {
-    return from_candid_variant_n504(value);
+function from_candid_ResultHarvestHandlingRecordPage_n519(value: _ResultHarvestHandlingRecordPage): ResultHarvestHandlingRecordPage {
+    return from_candid_variant_n520(value);
 }
-function from_candid_ResultHarvest_n352(value: _ResultHarvest): ResultHarvest {
-    return from_candid_variant_n353(value);
+function from_candid_ResultHarvestHandlingRecord_n224(value: _ResultHarvestHandlingRecord): ResultHarvestHandlingRecord {
+    return from_candid_variant_n225(value);
+}
+function from_candid_ResultHarvestPage_n514(value: _ResultHarvestPage): ResultHarvestPage {
+    return from_candid_variant_n515(value);
+}
+function from_candid_ResultHarvest_n363(value: _ResultHarvest): ResultHarvest {
+    return from_candid_variant_n364(value);
 }
 function from_candid_ResultIntegrationCanister_n108(value: _ResultIntegrationCanister): ResultIntegrationCanister {
     return from_candid_variant_n106(value);
 }
-function from_candid_ResultInventoryEventPage_n508(value: _ResultInventoryEventPage): ResultInventoryEventPage {
-    return from_candid_variant_n509(value);
+function from_candid_ResultInventoryEventPage_n524(value: _ResultInventoryEventPage): ResultInventoryEventPage {
+    return from_candid_variant_n525(value);
 }
-function from_candid_ResultInventoryItemPage_n516(value: _ResultInventoryItemPage): ResultInventoryItemPage {
-    return from_candid_variant_n517(value);
+function from_candid_ResultInventoryItemPage_n532(value: _ResultInventoryItemPage): ResultInventoryItemPage {
+    return from_candid_variant_n533(value);
 }
 function from_candid_ResultInventoryItem_n50(value: _ResultInventoryItem): ResultInventoryItem {
     return from_candid_variant_n51(value);
 }
-function from_candid_ResultLcaAssessmentPage_n521(value: _ResultLcaAssessmentPage): ResultLcaAssessmentPage {
-    return from_candid_variant_n522(value);
+function from_candid_ResultLcaAssessmentPage_n537(value: _ResultLcaAssessmentPage): ResultLcaAssessmentPage {
+    return from_candid_variant_n538(value);
 }
-function from_candid_ResultLcaAssessment_n226(value: _ResultLcaAssessment): ResultLcaAssessment {
-    return from_candid_variant_n227(value);
+function from_candid_ResultLcaAssessment_n237(value: _ResultLcaAssessment): ResultLcaAssessment {
+    return from_candid_variant_n238(value);
 }
-function from_candid_ResultLivingWageBenchmarkPage_n526(value: _ResultLivingWageBenchmarkPage): ResultLivingWageBenchmarkPage {
-    return from_candid_variant_n527(value);
+function from_candid_ResultLivingWageBenchmarkPage_n542(value: _ResultLivingWageBenchmarkPage): ResultLivingWageBenchmarkPage {
+    return from_candid_variant_n543(value);
 }
-function from_candid_ResultLivingWageBenchmark_n234(value: _ResultLivingWageBenchmark): ResultLivingWageBenchmark {
-    return from_candid_variant_n235(value);
+function from_candid_ResultLivingWageBenchmark_n245(value: _ResultLivingWageBenchmark): ResultLivingWageBenchmark {
+    return from_candid_variant_n246(value);
 }
-function from_candid_ResultLocationFarmSetup_n262(value: _ResultLocationFarmSetup): ResultLocationFarmSetup {
-    return from_candid_variant_n263(value);
+function from_candid_ResultLocationFarmSetup_n273(value: _ResultLocationFarmSetup): ResultLocationFarmSetup {
+    return from_candid_variant_n274(value);
 }
-function from_candid_ResultLocationPage_n555(value: _ResultLocationPage): ResultLocationPage {
-    return from_candid_variant_n556(value);
+function from_candid_ResultLocationPage_n571(value: _ResultLocationPage): ResultLocationPage {
+    return from_candid_variant_n572(value);
 }
-function from_candid_ResultLocation_n256(value: _ResultLocation): ResultLocation {
-    return from_candid_variant_n257(value);
+function from_candid_ResultLocation_n267(value: _ResultLocation): ResultLocation {
+    return from_candid_variant_n268(value);
 }
-function from_candid_ResultMaterialityAssessmentPage_n531(value: _ResultMaterialityAssessmentPage): ResultMaterialityAssessmentPage {
-    return from_candid_variant_n532(value);
+function from_candid_ResultMaterialityAssessmentPage_n547(value: _ResultMaterialityAssessmentPage): ResultMaterialityAssessmentPage {
+    return from_candid_variant_n548(value);
 }
-function from_candid_ResultMaterialityAssessment_n243(value: _ResultMaterialityAssessment): ResultMaterialityAssessment {
-    return from_candid_variant_n244(value);
+function from_candid_ResultMaterialityAssessment_n254(value: _ResultMaterialityAssessment): ResultMaterialityAssessment {
+    return from_candid_variant_n255(value);
 }
-function from_candid_ResultMembershipPage_n575(value: _ResultMembershipPage): ResultMembershipPage {
-    return from_candid_variant_n576(value);
+function from_candid_ResultMembershipPage_n591(value: _ResultMembershipPage): ResultMembershipPage {
+    return from_candid_variant_n592(value);
 }
-function from_candid_ResultMembershipRole_n335(value: _ResultMembershipRole): ResultMembershipRole {
-    return from_candid_variant_n336(value);
+function from_candid_ResultMembershipRole_n346(value: _ResultMembershipRole): ResultMembershipRole {
+    return from_candid_variant_n347(value);
 }
 function from_candid_ResultMembership_n20(value: _ResultMembership): ResultMembership {
     return from_candid_variant_n21(value);
 }
-function from_candid_ResultMetricAttestationIntentPage_n542(value: _ResultMetricAttestationIntentPage): ResultMetricAttestationIntentPage {
-    return from_candid_variant_n543(value);
+function from_candid_ResultMetricAttestationIntentPage_n558(value: _ResultMetricAttestationIntentPage): ResultMetricAttestationIntentPage {
+    return from_candid_variant_n559(value);
 }
-function from_candid_ResultMetricAttestationIntent_n357(value: _ResultMetricAttestationIntent): ResultMetricAttestationIntent {
-    return from_candid_variant_n358(value);
+function from_candid_ResultMetricAttestationIntent_n368(value: _ResultMetricAttestationIntent): ResultMetricAttestationIntent {
+    return from_candid_variant_n369(value);
 }
-function from_candid_ResultMetricDefinitionList_n536(value: _ResultMetricDefinitionList): ResultMetricDefinitionList {
-    return from_candid_variant_n537(value);
+function from_candid_ResultMetricDefinitionList_n552(value: _ResultMetricDefinitionList): ResultMetricDefinitionList {
+    return from_candid_variant_n553(value);
 }
-function from_candid_ResultMetricDefinition_n682(value: _ResultMetricDefinition): ResultMetricDefinition {
-    return from_candid_variant_n683(value);
+function from_candid_ResultMetricDefinition_n698(value: _ResultMetricDefinition): ResultMetricDefinition {
+    return from_candid_variant_n699(value);
 }
-function from_candid_ResultMetricValuePage_n560(value: _ResultMetricValuePage): ResultMetricValuePage {
-    return from_candid_variant_n561(value);
+function from_candid_ResultMetricValuePage_n576(value: _ResultMetricValuePage): ResultMetricValuePage {
+    return from_candid_variant_n577(value);
 }
 function from_candid_ResultMetricValue_n93(value: _ResultMetricValue): ResultMetricValue {
     return from_candid_variant_n94(value);
 }
-function from_candid_ResultObservationPage_n565(value: _ResultObservationPage): ResultObservationPage {
-    return from_candid_variant_n566(value);
+function from_candid_ResultObservationPage_n581(value: _ResultObservationPage): ResultObservationPage {
+    return from_candid_variant_n582(value);
 }
-function from_candid_ResultObservationRework_n371(value: _ResultObservationRework): ResultObservationRework {
-    return from_candid_variant_n372(value);
+function from_candid_ResultObservationRework_n382(value: _ResultObservationRework): ResultObservationRework {
+    return from_candid_variant_n383(value);
 }
 function from_candid_ResultObservation_n158(value: _ResultObservation): ResultObservation {
     return from_candid_variant_n159(value);
 }
-function from_candid_ResultOrganizationPage_n570(value: _ResultOrganizationPage): ResultOrganizationPage {
-    return from_candid_variant_n571(value);
+function from_candid_ResultOrganizationPage_n586(value: _ResultOrganizationPage): ResultOrganizationPage {
+    return from_candid_variant_n587(value);
 }
-function from_candid_ResultOrganization_n270(value: _ResultOrganization): ResultOrganization {
-    return from_candid_variant_n271(value);
+function from_candid_ResultOrganization_n281(value: _ResultOrganization): ResultOrganization {
+    return from_candid_variant_n282(value);
 }
 function from_candid_ResultOutboxEventList_n70(value: _ResultOutboxEventList): ResultOutboxEventList {
     return from_candid_variant_n71(value);
 }
-function from_candid_ResultOutboxEvent_n322(value: _ResultOutboxEvent): ResultOutboxEvent {
-    return from_candid_variant_n323(value);
+function from_candid_ResultOutboxEvent_n333(value: _ResultOutboxEvent): ResultOutboxEvent {
+    return from_candid_variant_n334(value);
 }
 function from_candid_ResultPrincipal_n105(value: _ResultPrincipal): ResultPrincipal {
     return from_candid_variant_n106(value);
 }
-function from_candid_ResultProfile_n266(value: _ResultProfile): ResultProfile {
-    return from_candid_variant_n267(value);
+function from_candid_ResultProfile_n277(value: _ResultProfile): ResultProfile {
+    return from_candid_variant_n278(value);
 }
-function from_candid_ResultProposalObjection_n640(value: _ResultProposalObjection): ResultProposalObjection {
-    return from_candid_variant_n641(value);
+function from_candid_ResultProposalObjection_n656(value: _ResultProposalObjection): ResultProposalObjection {
+    return from_candid_variant_n657(value);
 }
-function from_candid_ResultProposalReview_n657(value: _ResultProposalReview): ResultProposalReview {
-    return from_candid_variant_n658(value);
+function from_candid_ResultProposalReview_n673(value: _ResultProposalReview): ResultProposalReview {
+    return from_candid_variant_n674(value);
 }
 function from_candid_ResultProposal_n56(value: _ResultProposal): ResultProposal {
     return from_candid_variant_n57(value);
 }
-function from_candid_ResultPublicMetricValue_n375(value: _ResultPublicMetricValue): ResultPublicMetricValue {
-    return from_candid_variant_n376(value);
+function from_candid_ResultPublicMetricValue_n386(value: _ResultPublicMetricValue): ResultPublicMetricValue {
+    return from_candid_variant_n387(value);
 }
-function from_candid_ResultPublicObservation_n379(value: _ResultPublicObservation): ResultPublicObservation {
-    return from_candid_variant_n380(value);
+function from_candid_ResultPublicObservation_n390(value: _ResultPublicObservation): ResultPublicObservation {
+    return from_candid_variant_n391(value);
 }
-function from_candid_ResultReconciliation_n642(value: _ResultReconciliation): ResultReconciliation {
-    return from_candid_variant_n643(value);
+function from_candid_ResultReconciliation_n658(value: _ResultReconciliation): ResultReconciliation {
+    return from_candid_variant_n659(value);
 }
 function from_candid_ResultRecoveryPolicy_n77(value: _ResultRecoveryPolicy): ResultRecoveryPolicy {
     return from_candid_variant_n78(value);
@@ -6019,76 +6124,76 @@ function from_candid_ResultReserve_n64(value: _ResultReserve): ResultReserve {
 function from_candid_ResultRole_n198(value: _ResultRole): ResultRole {
     return from_candid_variant_n199(value);
 }
-function from_candid_ResultSignedAttestationTransaction_n362(value: _ResultSignedAttestationTransaction): ResultSignedAttestationTransaction {
-    return from_candid_variant_n363(value);
+function from_candid_ResultSignedAttestationTransaction_n373(value: _ResultSignedAttestationTransaction): ResultSignedAttestationTransaction {
+    return from_candid_variant_n374(value);
 }
-function from_candid_ResultSolutionLifecycleEventPage_n580(value: _ResultSolutionLifecycleEventPage): ResultSolutionLifecycleEventPage {
-    return from_candid_variant_n581(value);
+function from_candid_ResultSolutionLifecycleEventPage_n596(value: _ResultSolutionLifecycleEventPage): ResultSolutionLifecycleEventPage {
+    return from_candid_variant_n597(value);
 }
-function from_candid_ResultSolutionLifecycleEvent_n667(value: _ResultSolutionLifecycleEvent): ResultSolutionLifecycleEvent {
-    return from_candid_variant_n668(value);
+function from_candid_ResultSolutionLifecycleEvent_n683(value: _ResultSolutionLifecycleEvent): ResultSolutionLifecycleEvent {
+    return from_candid_variant_n684(value);
 }
-function from_candid_ResultSolutionPage_n587(value: _ResultSolutionPage): ResultSolutionPage {
-    return from_candid_variant_n588(value);
+function from_candid_ResultSolutionPage_n603(value: _ResultSolutionPage): ResultSolutionPage {
+    return from_candid_variant_n604(value);
 }
-function from_candid_ResultSolution_n277(value: _ResultSolution): ResultSolution {
-    return from_candid_variant_n278(value);
+function from_candid_ResultSolution_n288(value: _ResultSolution): ResultSolution {
+    return from_candid_variant_n289(value);
 }
-function from_candid_ResultSupplierProfilePage_n592(value: _ResultSupplierProfilePage): ResultSupplierProfilePage {
-    return from_candid_variant_n593(value);
+function from_candid_ResultSupplierProfilePage_n608(value: _ResultSupplierProfilePage): ResultSupplierProfilePage {
+    return from_candid_variant_n609(value);
 }
-function from_candid_ResultSupplierProfile_n289(value: _ResultSupplierProfile): ResultSupplierProfile {
-    return from_candid_variant_n290(value);
+function from_candid_ResultSupplierProfile_n300(value: _ResultSupplierProfile): ResultSupplierProfile {
+    return from_candid_variant_n301(value);
 }
-function from_candid_ResultSupplierQualityAssessmentPage_n597(value: _ResultSupplierQualityAssessmentPage): ResultSupplierQualityAssessmentPage {
-    return from_candid_variant_n598(value);
+function from_candid_ResultSupplierQualityAssessmentPage_n613(value: _ResultSupplierQualityAssessmentPage): ResultSupplierQualityAssessmentPage {
+    return from_candid_variant_n614(value);
 }
-function from_candid_ResultSupplierQualityAssessment_n296(value: _ResultSupplierQualityAssessment): ResultSupplierQualityAssessment {
-    return from_candid_variant_n297(value);
+function from_candid_ResultSupplierQualityAssessment_n307(value: _ResultSupplierQualityAssessment): ResultSupplierQualityAssessment {
+    return from_candid_variant_n308(value);
 }
 function from_candid_ResultTension_n210(value: _ResultTension): ResultTension {
     return from_candid_variant_n211(value);
 }
-function from_candid_ResultTraceabilityEventPage_n602(value: _ResultTraceabilityEventPage): ResultTraceabilityEventPage {
-    return from_candid_variant_n603(value);
+function from_candid_ResultTraceabilityEventPage_n618(value: _ResultTraceabilityEventPage): ResultTraceabilityEventPage {
+    return from_candid_variant_n619(value);
 }
 function from_candid_ResultTraceabilityEvent_n26(value: _ResultTraceabilityEvent): ResultTraceabilityEvent {
     return from_candid_variant_n27(value);
 }
-function from_candid_ResultTrueCostEntryPage_n607(value: _ResultTrueCostEntryPage): ResultTrueCostEntryPage {
-    return from_candid_variant_n608(value);
+function from_candid_ResultTrueCostEntryPage_n623(value: _ResultTrueCostEntryPage): ResultTrueCostEntryPage {
+    return from_candid_variant_n624(value);
 }
-function from_candid_ResultTrueCostEntry_n635(value: _ResultTrueCostEntry): ResultTrueCostEntry {
-    return from_candid_variant_n636(value);
+function from_candid_ResultTrueCostEntry_n651(value: _ResultTrueCostEntry): ResultTrueCostEntry {
+    return from_candid_variant_n652(value);
 }
-function from_candid_ResultTrueCostStatement_n382(value: _ResultTrueCostStatement): ResultTrueCostStatement {
-    return from_candid_variant_n383(value);
+function from_candid_ResultTrueCostStatement_n393(value: _ResultTrueCostStatement): ResultTrueCostStatement {
+    return from_candid_variant_n394(value);
 }
 function from_candid_ResultVetKeyConfig_n109(value: _ResultVetKeyConfig): ResultVetKeyConfig {
     return from_candid_variant_n110(value);
 }
-function from_candid_ResultVetKeyPolicy_n384(value: _ResultVetKeyPolicy): ResultVetKeyPolicy {
-    return from_candid_variant_n385(value);
+function from_candid_ResultVetKeyPolicy_n395(value: _ResultVetKeyPolicy): ResultVetKeyPolicy {
+    return from_candid_variant_n396(value);
 }
-function from_candid_ResultWorkerSafetyObservationPage_n619(value: _ResultWorkerSafetyObservationPage): ResultWorkerSafetyObservationPage {
-    return from_candid_variant_n620(value);
+function from_candid_ResultWorkerSafetyObservationPage_n635(value: _ResultWorkerSafetyObservationPage): ResultWorkerSafetyObservationPage {
+    return from_candid_variant_n636(value);
 }
-function from_candid_ResultWorkerSafetyObservation_n304(value: _ResultWorkerSafetyObservation): ResultWorkerSafetyObservation {
-    return from_candid_variant_n305(value);
+function from_candid_ResultWorkerSafetyObservation_n315(value: _ResultWorkerSafetyObservation): ResultWorkerSafetyObservation {
+    return from_candid_variant_n316(value);
 }
-function from_candid_ResultWorkflowAdapterDispatch_n324(value: _ResultWorkflowAdapterDispatch): ResultWorkflowAdapterDispatch {
-    return from_candid_variant_n325(value);
+function from_candid_ResultWorkflowAdapterDispatch_n335(value: _ResultWorkflowAdapterDispatch): ResultWorkflowAdapterDispatch {
+    return from_candid_variant_n336(value);
 }
-function from_candid_ResultWorkflowOutboxPage_n624(value: _ResultWorkflowOutboxPage): ResultWorkflowOutboxPage {
-    return from_candid_variant_n625(value);
+function from_candid_ResultWorkflowOutboxPage_n640(value: _ResultWorkflowOutboxPage): ResultWorkflowOutboxPage {
+    return from_candid_variant_n641(value);
 }
-function from_candid_ResultWorkflowRun_n684(value: _ResultWorkflowRun): ResultWorkflowRun {
-    return from_candid_variant_n685(value);
+function from_candid_ResultWorkflowRun_n700(value: _ResultWorkflowRun): ResultWorkflowRun {
+    return from_candid_variant_n701(value);
 }
-function from_candid_ResultWorkflowSchedulePage_n628(value: _ResultWorkflowSchedulePage): ResultWorkflowSchedulePage {
-    return from_candid_variant_n629(value);
+function from_candid_ResultWorkflowSchedulePage_n644(value: _ResultWorkflowSchedulePage): ResultWorkflowSchedulePage {
+    return from_candid_variant_n645(value);
 }
-function from_candid_ReviewStatus_n492(value: _ReviewStatus): ReviewStatus {
+function from_candid_ReviewStatus_n503(value: _ReviewStatus): ReviewStatus {
     return "Satisfied" in value ? ReviewStatus.Satisfied : "Rejected" in value ? ReviewStatus.Rejected : "Pending" in value ? ReviewStatus.Pending : value;
 }
 function from_candid_ReviewType_n62(value: _ReviewType): ReviewType {
@@ -6100,49 +6205,49 @@ function from_candid_Role_n200(value: _Role): Role {
 function from_candid_Shipment_n40(value: _Shipment): Shipment {
     return from_candid_record_n41(value);
 }
-function from_candid_SolutionLifecycleEventPage_n582(value: _SolutionLifecycleEventPage): SolutionLifecycleEventPage {
-    return from_candid_record_n583(value);
+function from_candid_SolutionLifecycleEventPage_n598(value: _SolutionLifecycleEventPage): SolutionLifecycleEventPage {
+    return from_candid_record_n599(value);
 }
-function from_candid_SolutionLifecycleEvent_n585(value: _SolutionLifecycleEvent): SolutionLifecycleEvent {
-    return from_candid_record_n586(value);
+function from_candid_SolutionLifecycleEvent_n601(value: _SolutionLifecycleEvent): SolutionLifecycleEvent {
+    return from_candid_record_n602(value);
 }
-function from_candid_SolutionPage_n589(value: _SolutionPage): SolutionPage {
-    return from_candid_record_n590(value);
+function from_candid_SolutionPage_n605(value: _SolutionPage): SolutionPage {
+    return from_candid_record_n606(value);
 }
-function from_candid_SolutionReversibility_n285(value: _SolutionReversibility): SolutionReversibility {
+function from_candid_SolutionReversibility_n296(value: _SolutionReversibility): SolutionReversibility {
     return "Low" in value ? SolutionReversibility.Low : "High" in value ? SolutionReversibility.High : "Medium" in value ? SolutionReversibility.Medium : "Unknown" in value ? SolutionReversibility.Unknown : value;
 }
-function from_candid_SolutionRiskClass_n284(value: _SolutionRiskClass): SolutionRiskClass {
+function from_candid_SolutionRiskClass_n295(value: _SolutionRiskClass): SolutionRiskClass {
     return "Low" in value ? SolutionRiskClass.Low : "High" in value ? SolutionRiskClass.High : "Medium" in value ? SolutionRiskClass.Medium : "Critical" in value ? SolutionRiskClass.Critical : value;
 }
-function from_candid_SolutionStage_n283(value: _SolutionStage): SolutionStage {
+function from_candid_SolutionStage_n294(value: _SolutionStage): SolutionStage {
     return "Discovered" in value ? SolutionStage.Discovered : value;
 }
-function from_candid_SolutionStatus_n281(value: _SolutionStatus): SolutionStatus {
+function from_candid_SolutionStatus_n292(value: _SolutionStatus): SolutionStatus {
     return "Active" in value ? SolutionStatus.Active : value;
 }
-function from_candid_SolutionType_n282(value: _SolutionType): SolutionType {
+function from_candid_SolutionType_n293(value: _SolutionType): SolutionType {
     return "DataProduct" in value ? SolutionType.DataProduct : "Policy" in value ? SolutionType.Policy : "BusinessModel" in value ? SolutionType.BusinessModel : "EcologicalIntervention" in value ? SolutionType.EcologicalIntervention : "Practice" in value ? SolutionType.Practice : "Technology" in value ? SolutionType.Technology : "Governance" in value ? SolutionType.Governance : "Other" in value ? SolutionType.Other : "Service" in value ? SolutionType.Service : value;
 }
-function from_candid_Solution_n279(value: _Solution): Solution {
-    return from_candid_record_n280(value);
+function from_candid_Solution_n290(value: _Solution): Solution {
+    return from_candid_record_n291(value);
 }
-function from_candid_StorageState_n686(value: _StorageState): StorageState {
-    return from_candid_record_n687(value);
+function from_candid_StorageState_n702(value: _StorageState): StorageState {
+    return from_candid_record_n703(value);
 }
-function from_candid_SupplierProfilePage_n594(value: _SupplierProfilePage): SupplierProfilePage {
-    return from_candid_record_n595(value);
+function from_candid_SupplierProfilePage_n610(value: _SupplierProfilePage): SupplierProfilePage {
+    return from_candid_record_n611(value);
 }
-function from_candid_SupplierProfile_n291(value: _SupplierProfile): SupplierProfile {
-    return from_candid_record_n292(value);
+function from_candid_SupplierProfile_n302(value: _SupplierProfile): SupplierProfile {
+    return from_candid_record_n303(value);
 }
-function from_candid_SupplierQualityAssessmentPage_n599(value: _SupplierQualityAssessmentPage): SupplierQualityAssessmentPage {
-    return from_candid_record_n600(value);
+function from_candid_SupplierQualityAssessmentPage_n615(value: _SupplierQualityAssessmentPage): SupplierQualityAssessmentPage {
+    return from_candid_record_n616(value);
 }
-function from_candid_SupplierQualityAssessment_n298(value: _SupplierQualityAssessment): SupplierQualityAssessment {
-    return from_candid_record_n299(value);
+function from_candid_SupplierQualityAssessment_n309(value: _SupplierQualityAssessment): SupplierQualityAssessment {
+    return from_candid_record_n310(value);
 }
-function from_candid_SupplierStatus_n293(value: _SupplierStatus): SupplierStatus {
+function from_candid_SupplierStatus_n304(value: _SupplierStatus): SupplierStatus {
     return "Inactive" in value ? SupplierStatus.Inactive : "Active" in value ? SupplierStatus.Active : "Suspended" in value ? SupplierStatus.Suspended : "Blacklisted" in value ? SupplierStatus.Blacklisted : value;
 }
 function from_candid_TensionLinkKind_n218(value: _TensionLinkKind): TensionLinkKind {
@@ -6163,8 +6268,8 @@ function from_candid_Tension_n212(value: _Tension): Tension {
 function from_candid_TraceabilityDetail_n31(value: _TraceabilityDetail): TraceabilityDetail {
     return from_candid_variant_n32(value);
 }
-function from_candid_TraceabilityEventPage_n604(value: _TraceabilityEventPage): TraceabilityEventPage {
-    return from_candid_record_n605(value);
+function from_candid_TraceabilityEventPage_n620(value: _TraceabilityEventPage): TraceabilityEventPage {
+    return from_candid_record_n621(value);
 }
 function from_candid_TraceabilityEventType_n30(value: _TraceabilityEventType): TraceabilityEventType {
     return "Quality" in value ? TraceabilityEventType.Quality : "Custody" in value ? TraceabilityEventType.Custody : "Shipment" in value ? TraceabilityEventType.Shipment : "BatchStatus" in value ? TraceabilityEventType.BatchStatus : "Provenance" in value ? TraceabilityEventType.Provenance : "Certificate" in value ? TraceabilityEventType.Certificate : value;
@@ -6172,41 +6277,41 @@ function from_candid_TraceabilityEventType_n30(value: _TraceabilityEventType): T
 function from_candid_TraceabilityEvent_n28(value: _TraceabilityEvent): TraceabilityEvent {
     return from_candid_record_n29(value);
 }
-function from_candid_TrueCostEntryPage_n609(value: _TrueCostEntryPage): TrueCostEntryPage {
-    return from_candid_record_n610(value);
+function from_candid_TrueCostEntryPage_n625(value: _TrueCostEntryPage): TrueCostEntryPage {
+    return from_candid_record_n626(value);
 }
-function from_candid_TrueCostEntry_n612(value: _TrueCostEntry): TrueCostEntry {
-    return from_candid_record_n613(value);
+function from_candid_TrueCostEntry_n628(value: _TrueCostEntry): TrueCostEntry {
+    return from_candid_record_n629(value);
 }
-function from_candid_ValuationMethod_n618(value: _ValuationMethod): ValuationMethod {
+function from_candid_ValuationMethod_n634(value: _ValuationMethod): ValuationMethod {
     return "IntegratedValuation" in value ? ValuationMethod.IntegratedValuation : "SocialCostOfCarbon" in value ? ValuationMethod.SocialCostOfCarbon : "WillingnessToPay" in value ? ValuationMethod.WillingnessToPay : "MarketPrice" in value ? ValuationMethod.MarketPrice : "DamageCost" in value ? ValuationMethod.DamageCost : "BenefitTransfer" in value ? ValuationMethod.BenefitTransfer : "Other" in value ? ValuationMethod.Other : "ReplacementCost" in value ? ValuationMethod.ReplacementCost : value;
 }
-function from_candid_WorkerSafetyIncidentType_n310(value: _WorkerSafetyIncidentType): WorkerSafetyIncidentType {
+function from_candid_WorkerSafetyIncidentType_n321(value: _WorkerSafetyIncidentType): WorkerSafetyIncidentType {
     return "NearMiss" in value ? WorkerSafetyIncidentType.NearMiss : "Illness" in value ? WorkerSafetyIncidentType.Illness : "Other" in value ? WorkerSafetyIncidentType.Other : "Injury" in value ? WorkerSafetyIncidentType.Injury : "Exposure" in value ? WorkerSafetyIncidentType.Exposure : value;
 }
-function from_candid_WorkerSafetyObservationPage_n621(value: _WorkerSafetyObservationPage): WorkerSafetyObservationPage {
-    return from_candid_record_n622(value);
+function from_candid_WorkerSafetyObservationPage_n637(value: _WorkerSafetyObservationPage): WorkerSafetyObservationPage {
+    return from_candid_record_n638(value);
 }
-function from_candid_WorkerSafetyObservationStatus_n308(value: _WorkerSafetyObservationStatus): WorkerSafetyObservationStatus {
+function from_candid_WorkerSafetyObservationStatus_n319(value: _WorkerSafetyObservationStatus): WorkerSafetyObservationStatus {
     return "Open" in value ? WorkerSafetyObservationStatus.Open : "Closed" in value ? WorkerSafetyObservationStatus.Closed : "Investigating" in value ? WorkerSafetyObservationStatus.Investigating : "Resolved" in value ? WorkerSafetyObservationStatus.Resolved : value;
 }
-function from_candid_WorkerSafetyObservation_n306(value: _WorkerSafetyObservation): WorkerSafetyObservation {
-    return from_candid_record_n307(value);
+function from_candid_WorkerSafetyObservation_n317(value: _WorkerSafetyObservation): WorkerSafetyObservation {
+    return from_candid_record_n318(value);
 }
-function from_candid_WorkerSafetySeverity_n309(value: _WorkerSafetySeverity): WorkerSafetySeverity {
+function from_candid_WorkerSafetySeverity_n320(value: _WorkerSafetySeverity): WorkerSafetySeverity {
     return "Critical" in value ? WorkerSafetySeverity.Critical : "Minor" in value ? WorkerSafetySeverity.Minor : "Moderate" in value ? WorkerSafetySeverity.Moderate : "Serious" in value ? WorkerSafetySeverity.Serious : value;
 }
-function from_candid_WorkflowAdapterDispatch_n326(value: _WorkflowAdapterDispatch): WorkflowAdapterDispatch {
-    return from_candid_record_n327(value);
+function from_candid_WorkflowAdapterDispatch_n337(value: _WorkflowAdapterDispatch): WorkflowAdapterDispatch {
+    return from_candid_record_n338(value);
 }
-function from_candid_WorkflowOutboxPage_n626(value: _WorkflowOutboxPage): WorkflowOutboxPage {
-    return from_candid_record_n627(value);
+function from_candid_WorkflowOutboxPage_n642(value: _WorkflowOutboxPage): WorkflowOutboxPage {
+    return from_candid_record_n643(value);
 }
-function from_candid_WorkflowRun_n633(value: _WorkflowRun): WorkflowRun {
-    return from_candid_record_n634(value);
+function from_candid_WorkflowRun_n649(value: _WorkflowRun): WorkflowRun {
+    return from_candid_record_n650(value);
 }
-function from_candid_WorkflowSchedulePage_n630(value: _WorkflowSchedulePage): WorkflowSchedulePage {
-    return from_candid_record_n631(value);
+function from_candid_WorkflowSchedulePage_n646(value: _WorkflowSchedulePage): WorkflowSchedulePage {
+    return from_candid_record_n647(value);
 }
 function from_candid_opt_n118(value: [] | [boolean]): boolean | null {
     return value.length === 0 ? null : value[0];
@@ -6223,7 +6328,10 @@ function from_candid_opt_n15(value: [] | [bigint]): bigint | null {
 function from_candid_opt_n17(value: [] | [Principal]): Principal | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n251(value: [] | [number]): number | null {
+function from_candid_opt_n229(value: [] | [_HarvestContaminationRisk]): HarvestContaminationRisk | null {
+    return value.length === 0 ? null : from_candid_HarvestContaminationRisk_n230(value[0]);
+}
+function from_candid_opt_n262(value: [] | [number]): number | null {
     return value.length === 0 ? null : value[0];
 }
 function from_candid_opt_n35(value: [] | [bigint]): bigint | null {
@@ -6238,8 +6346,8 @@ function from_candid_opt_n54(value: [] | [_InventoryItemType]): InventoryItemTyp
 function from_candid_opt_n6(value: [] | [_AgentHumanReview]): AgentHumanReview | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n616(value: [] | [_CostCategory]): CostCategory | null {
-    return value.length === 0 ? null : from_candid_CostCategory_n617(value[0]);
+function from_candid_opt_n632(value: [] | [_CostCategory]): CostCategory | null {
+    return value.length === 0 ? null : from_candid_CostCategory_n633(value[0]);
 }
 function from_candid_opt_n76(value: [] | [_Lease]): Lease | null {
     return value.length === 0 ? null : value[0];
@@ -6712,7 +6820,85 @@ function from_candid_record_n217(value: {
         kind: from_candid_TensionLinkKind_n218(value.kind)
     };
 }
-function from_candid_record_n229(value: {
+function from_candid_record_n227(value: {
+    location_id: string;
+    evidence_refs: Array<string>;
+    handling_date: string;
+    handling_type: _HarvestHandlingType;
+    handling_key: string;
+    transport_conditions: [] | [string];
+    created_by: Principal;
+    organic_segregated: [] | [boolean];
+    created_at_ns: bigint;
+    storage_conditions: [] | [string];
+    buyer_requirements_met: [] | [boolean];
+    notes: [] | [string];
+    contamination_risk: [] | [_HarvestContaminationRisk];
+    temperature_controlled: [] | [boolean];
+    organization_id: string;
+    harvest_key: string;
+    organic_lot_number: [] | [string];
+    equipment_cleaned: [] | [boolean];
+}): {
+    location_id: string;
+    evidence_refs: Array<string>;
+    handling_date: string;
+    handling_type: HarvestHandlingType;
+    handling_key: string;
+    transport_conditions?: string;
+    created_by: Principal;
+    organic_segregated?: boolean;
+    created_at_ns: bigint;
+    storage_conditions?: string;
+    buyer_requirements_met?: boolean;
+    notes?: string;
+    contamination_risk?: HarvestContaminationRisk;
+    temperature_controlled?: boolean;
+    organization_id: string;
+    harvest_key: string;
+    organic_lot_number?: string;
+    equipment_cleaned?: boolean;
+} {
+    return {
+        location_id: value.location_id,
+        evidence_refs: value.evidence_refs,
+        handling_date: value.handling_date,
+        handling_type: from_candid_HarvestHandlingType_n228(value.handling_type),
+        handling_key: value.handling_key,
+        transport_conditions: record_opt_to_undefined(from_candid_opt_n14(value.transport_conditions)),
+        created_by: value.created_by,
+        organic_segregated: record_opt_to_undefined(from_candid_opt_n118(value.organic_segregated)),
+        created_at_ns: value.created_at_ns,
+        storage_conditions: record_opt_to_undefined(from_candid_opt_n14(value.storage_conditions)),
+        buyer_requirements_met: record_opt_to_undefined(from_candid_opt_n118(value.buyer_requirements_met)),
+        notes: record_opt_to_undefined(from_candid_opt_n14(value.notes)),
+        contamination_risk: record_opt_to_undefined(from_candid_opt_n229(value.contamination_risk)),
+        temperature_controlled: record_opt_to_undefined(from_candid_opt_n118(value.temperature_controlled)),
+        organization_id: value.organization_id,
+        harvest_key: value.harvest_key,
+        organic_lot_number: record_opt_to_undefined(from_candid_opt_n14(value.organic_lot_number)),
+        equipment_cleaned: record_opt_to_undefined(from_candid_opt_n118(value.equipment_cleaned))
+    };
+}
+function from_candid_record_n23(value: {
+    role: _MembershipRole;
+    created_at_ns: bigint;
+    organization_id: string;
+    principal_id: Principal;
+}): {
+    role: MembershipRole;
+    created_at_ns: bigint;
+    organization_id: string;
+    principal_id: Principal;
+} {
+    return {
+        role: from_candid_MembershipRole_n24(value.role),
+        created_at_ns: value.created_at_ns,
+        organization_id: value.organization_id,
+        principal_id: value.principal_id
+    };
+}
+function from_candid_record_n240(value: {
     location_id: string;
     status: _LcaAssessmentStatus;
     assessment_date: string;
@@ -6751,7 +6937,7 @@ function from_candid_record_n229(value: {
 } {
     return {
         location_id: value.location_id,
-        status: from_candid_LcaAssessmentStatus_n230(value.status),
+        status: from_candid_LcaAssessmentStatus_n241(value.status),
         assessment_date: value.assessment_date,
         source_record_ids: value.source_record_ids,
         energy_footprint_kwh_scaled: record_opt_to_undefined(from_candid_opt_n15(value.energy_footprint_kwh_scaled)),
@@ -6762,32 +6948,14 @@ function from_candid_record_n229(value: {
         created_at_ns: value.created_at_ns,
         water_footprint_liters_scaled: record_opt_to_undefined(from_candid_opt_n15(value.water_footprint_liters_scaled)),
         organization_id: value.organization_id,
-        lifecycle_stage: from_candid_LcaLifecycleStage_n231(value.lifecycle_stage),
+        lifecycle_stage: from_candid_LcaLifecycleStage_n242(value.lifecycle_stage),
         input_type: value.input_type,
         waste_generated_kg_scaled: record_opt_to_undefined(from_candid_opt_n15(value.waste_generated_kg_scaled)),
         carbon_footprint_kg_co2e_scaled: record_opt_to_undefined(from_candid_opt_n15(value.carbon_footprint_kg_co2e_scaled)),
         quantity_scaled: value.quantity_scaled
     };
 }
-function from_candid_record_n23(value: {
-    role: _MembershipRole;
-    created_at_ns: bigint;
-    organization_id: string;
-    principal_id: Principal;
-}): {
-    role: MembershipRole;
-    created_at_ns: bigint;
-    organization_id: string;
-    principal_id: Principal;
-} {
-    return {
-        role: from_candid_MembershipRole_n24(value.role),
-        created_at_ns: value.created_at_ns,
-        organization_id: value.organization_id,
-        principal_id: value.principal_id
-    };
-}
-function from_candid_record_n237(value: {
+function from_candid_record_n248(value: {
     location_id: string;
     status: _LivingWageBenchmarkStatus;
     country: string;
@@ -6814,7 +6982,7 @@ function from_candid_record_n237(value: {
 } {
     return {
         location_id: value.location_id,
-        status: from_candid_LivingWageBenchmarkStatus_n238(value.status),
+        status: from_candid_LivingWageBenchmarkStatus_n249(value.status),
         country: value.country,
         living_wage_hourly_usd: value.living_wage_hourly_usd,
         source: record_opt_to_undefined(from_candid_opt_n14(value.source)),
@@ -6826,7 +6994,7 @@ function from_candid_record_n237(value: {
         benchmark_date: value.benchmark_date
     };
 }
-function from_candid_record_n246(value: {
+function from_candid_record_n257(value: {
     location_id: string;
     status: _MaterialityAssessmentStatus;
     assessment_date: string;
@@ -6859,22 +7027,22 @@ function from_candid_record_n246(value: {
 } {
     return {
         location_id: value.location_id,
-        status: from_candid_MaterialityAssessmentStatus_n247(value.status),
+        status: from_candid_MaterialityAssessmentStatus_n258(value.status),
         assessment_date: value.assessment_date,
         importance_to_business: value.importance_to_business,
-        stakeholder_group: from_candid_MaterialityStakeholderGroup_n248(value.stakeholder_group),
-        priority_level: from_candid_MaterialityPriorityLevel_n249(value.priority_level),
+        stakeholder_group: from_candid_MaterialityStakeholderGroup_n259(value.stakeholder_group),
+        priority_level: from_candid_MaterialityPriorityLevel_n260(value.priority_level),
         material_topic: value.material_topic,
         assessment_key: value.assessment_key,
-        topic_category: from_candid_MaterialityTopicCategory_n250(value.topic_category),
-        current_performance: record_opt_to_undefined(from_candid_opt_n251(value.current_performance)),
+        topic_category: from_candid_MaterialityTopicCategory_n261(value.topic_category),
+        current_performance: record_opt_to_undefined(from_candid_opt_n262(value.current_performance)),
         created_by: value.created_by,
         importance_to_stakeholder: value.importance_to_stakeholder,
         created_at_ns: value.created_at_ns,
         organization_id: value.organization_id
     };
 }
-function from_candid_record_n259(value: {
+function from_candid_record_n270(value: {
     id: string;
     region: string;
     latitude: number;
@@ -6913,7 +7081,7 @@ function from_candid_record_n259(value: {
         organization_id: value.organization_id
     };
 }
-function from_candid_record_n265(value: {
+function from_candid_record_n276(value: {
     farm: _Farm;
     location: _Location;
 }): {
@@ -6922,10 +7090,40 @@ function from_candid_record_n265(value: {
 } {
     return {
         farm: value.farm,
-        location: from_candid_Location_n258(value.location)
+        location: from_candid_Location_n269(value.location)
     };
 }
-function from_candid_record_n280(value: {
+function from_candid_record_n29(value: {
+    event_key: string;
+    evidence_refs: Array<string>;
+    actor: Principal;
+    occurred_at_ns: bigint;
+    kind: _TraceabilityEventType;
+    detail: _TraceabilityDetail;
+    batch_key: string;
+    reason: [] | [string];
+}): {
+    event_key: string;
+    evidence_refs: Array<string>;
+    actor: Principal;
+    occurred_at_ns: bigint;
+    kind: TraceabilityEventType;
+    detail: TraceabilityDetail;
+    batch_key: string;
+    reason?: string;
+} {
+    return {
+        event_key: value.event_key,
+        evidence_refs: value.evidence_refs,
+        actor: value.actor,
+        occurred_at_ns: value.occurred_at_ns,
+        kind: from_candid_TraceabilityEventType_n30(value.kind),
+        detail: from_candid_TraceabilityDetail_n31(value.detail),
+        batch_key: value.batch_key,
+        reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
+    };
+}
+function from_candid_record_n291(value: {
     status: _SolutionStatus;
     canonical_key: string;
     solution_type: _SolutionType;
@@ -6963,56 +7161,26 @@ function from_candid_record_n280(value: {
     problem_statement: string;
 } {
     return {
-        status: from_candid_SolutionStatus_n281(value.status),
+        status: from_candid_SolutionStatus_n292(value.status),
         canonical_key: value.canonical_key,
-        solution_type: from_candid_SolutionType_n282(value.solution_type),
-        current_stage: from_candid_SolutionStage_n283(value.current_stage),
+        solution_type: from_candid_SolutionType_n293(value.solution_type),
+        current_stage: from_candid_SolutionStage_n294(value.current_stage),
         owner: value.owner,
         name: value.name,
         updated_at_ns: value.updated_at_ns,
         created_by: value.created_by,
         created_at_ns: value.created_at_ns,
-        risk_class: from_candid_SolutionRiskClass_n284(value.risk_class),
+        risk_class: from_candid_SolutionRiskClass_n295(value.risk_class),
         baseline_alternative: record_opt_to_undefined(from_candid_opt_n14(value.baseline_alternative)),
         organization_id: value.organization_id,
         theory_of_change: record_opt_to_undefined(from_candid_opt_n14(value.theory_of_change)),
-        reversibility: from_candid_SolutionReversibility_n285(value.reversibility),
+        reversibility: from_candid_SolutionReversibility_n296(value.reversibility),
         solution_key: value.solution_key,
         supersedes_solution_key: record_opt_to_undefined(from_candid_opt_n14(value.supersedes_solution_key)),
         problem_statement: value.problem_statement
     };
 }
-function from_candid_record_n29(value: {
-    event_key: string;
-    evidence_refs: Array<string>;
-    actor: Principal;
-    occurred_at_ns: bigint;
-    kind: _TraceabilityEventType;
-    detail: _TraceabilityDetail;
-    batch_key: string;
-    reason: [] | [string];
-}): {
-    event_key: string;
-    evidence_refs: Array<string>;
-    actor: Principal;
-    occurred_at_ns: bigint;
-    kind: TraceabilityEventType;
-    detail: TraceabilityDetail;
-    batch_key: string;
-    reason?: string;
-} {
-    return {
-        event_key: value.event_key,
-        evidence_refs: value.evidence_refs,
-        actor: value.actor,
-        occurred_at_ns: value.occurred_at_ns,
-        kind: from_candid_TraceabilityEventType_n30(value.kind),
-        detail: from_candid_TraceabilityDetail_n31(value.detail),
-        batch_key: value.batch_key,
-        reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
-    };
-}
-function from_candid_record_n292(value: {
+function from_candid_record_n303(value: {
     status: _SupplierStatus;
     name: string;
     supplier_key: string;
@@ -7036,7 +7204,7 @@ function from_candid_record_n292(value: {
     payment_terms?: string;
 } {
     return {
-        status: from_candid_SupplierStatus_n293(value.status),
+        status: from_candid_SupplierStatus_n304(value.status),
         name: value.name,
         supplier_key: value.supplier_key,
         supplier_type: record_opt_to_undefined(from_candid_opt_n14(value.supplier_type)),
@@ -7048,7 +7216,7 @@ function from_candid_record_n292(value: {
         payment_terms: record_opt_to_undefined(from_candid_opt_n14(value.payment_terms))
     };
 }
-function from_candid_record_n299(value: {
+function from_candid_record_n310(value: {
     assessment_date: string;
     overall_score: [] | [number];
     actor: Principal;
@@ -7090,7 +7258,7 @@ function from_candid_record_n299(value: {
         communication_score: record_opt_to_undefined(from_candid_opt_n36(value.communication_score))
     };
 }
-function from_candid_record_n307(value: {
+function from_candid_record_n318(value: {
     location_id: string;
     status: _WorkerSafetyObservationStatus;
     observation_key: string;
@@ -7117,19 +7285,19 @@ function from_candid_record_n307(value: {
 } {
     return {
         location_id: value.location_id,
-        status: from_candid_WorkerSafetyObservationStatus_n308(value.status),
+        status: from_candid_WorkerSafetyObservationStatus_n319(value.status),
         observation_key: value.observation_key,
         medical_cost_cents: value.medical_cost_cents,
         created_by: value.created_by,
         created_at_ns: value.created_at_ns,
         days_lost: value.days_lost,
-        severity: from_candid_WorkerSafetySeverity_n309(value.severity),
+        severity: from_candid_WorkerSafetySeverity_n320(value.severity),
         organization_id: value.organization_id,
-        incident_type: from_candid_WorkerSafetyIncidentType_n310(value.incident_type),
+        incident_type: from_candid_WorkerSafetyIncidentType_n321(value.incident_type),
         observation_date: value.observation_date
     };
 }
-function from_candid_record_n316(value: {
+function from_candid_record_n327(value: {
     status: _DelegationStatus;
     capabilities: Array<_AgentCapability>;
     agent_principal: Principal;
@@ -7151,8 +7319,8 @@ function from_candid_record_n316(value: {
     expires_at_ns: bigint;
 } {
     return {
-        status: from_candid_DelegationStatus_n317(value.status),
-        capabilities: from_candid_vec_n318(value.capabilities),
+        status: from_candid_DelegationStatus_n328(value.status),
+        capabilities: from_candid_vec_n329(value.capabilities),
         agent_principal: value.agent_principal,
         delegation_key: value.delegation_key,
         created_at_ns: value.created_at_ns,
@@ -7162,7 +7330,7 @@ function from_candid_record_n316(value: {
         expires_at_ns: value.expires_at_ns
     };
 }
-function from_candid_record_n327(value: {
+function from_candid_record_n338(value: {
     outbox_event: _OutboxEvent;
     adapter_record: _AdapterRecord;
     event_id: string;
@@ -7173,59 +7341,8 @@ function from_candid_record_n327(value: {
 } {
     return {
         outbox_event: from_candid_OutboxEvent_n73(value.outbox_event),
-        adapter_record: from_candid_AdapterRecord_n328(value.adapter_record),
+        adapter_record: from_candid_AdapterRecord_n339(value.adapter_record),
         event_id: value.event_id
-    };
-}
-function from_candid_record_n329(value: {
-    tenant_scope: string;
-    failure_reason: [] | [string];
-    reconciliation_result: _ReconciliationResult;
-    adapter_kind: _AdapterKind;
-    external_reference: [] | [string];
-    requested_action: string;
-    confirmation_digest: [] | [string];
-    source_version: number;
-    schema_version: number;
-    human_disposition: _HumanDisposition;
-    delivery_state: _AdapterDeliveryState;
-    event_id: string;
-    payload_digest: string;
-    source_record: string;
-    idempotency_key: string;
-}): {
-    tenant_scope: string;
-    failure_reason?: string;
-    reconciliation_result: ReconciliationResult;
-    adapter_kind: AdapterKind;
-    external_reference?: string;
-    requested_action: string;
-    confirmation_digest?: string;
-    source_version: number;
-    schema_version: number;
-    human_disposition: HumanDisposition;
-    delivery_state: AdapterDeliveryState;
-    event_id: string;
-    payload_digest: string;
-    source_record: string;
-    idempotency_key: string;
-} {
-    return {
-        tenant_scope: value.tenant_scope,
-        failure_reason: record_opt_to_undefined(from_candid_opt_n14(value.failure_reason)),
-        reconciliation_result: from_candid_ReconciliationResult_n330(value.reconciliation_result),
-        adapter_kind: from_candid_AdapterKind_n331(value.adapter_kind),
-        external_reference: record_opt_to_undefined(from_candid_opt_n14(value.external_reference)),
-        requested_action: value.requested_action,
-        confirmation_digest: record_opt_to_undefined(from_candid_opt_n14(value.confirmation_digest)),
-        source_version: value.source_version,
-        schema_version: value.schema_version,
-        human_disposition: from_candid_HumanDisposition_n332(value.human_disposition),
-        delivery_state: from_candid_AdapterDeliveryState_n333(value.delivery_state),
-        event_id: value.event_id,
-        payload_digest: value.payload_digest,
-        source_record: value.source_record,
-        idempotency_key: value.idempotency_key
     };
 }
 function from_candid_record_n34(value: {
@@ -7291,7 +7408,58 @@ function from_candid_record_n34(value: {
         reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
     };
 }
-function from_candid_record_n342(value: {
+function from_candid_record_n340(value: {
+    tenant_scope: string;
+    failure_reason: [] | [string];
+    reconciliation_result: _ReconciliationResult;
+    adapter_kind: _AdapterKind;
+    external_reference: [] | [string];
+    requested_action: string;
+    confirmation_digest: [] | [string];
+    source_version: number;
+    schema_version: number;
+    human_disposition: _HumanDisposition;
+    delivery_state: _AdapterDeliveryState;
+    event_id: string;
+    payload_digest: string;
+    source_record: string;
+    idempotency_key: string;
+}): {
+    tenant_scope: string;
+    failure_reason?: string;
+    reconciliation_result: ReconciliationResult;
+    adapter_kind: AdapterKind;
+    external_reference?: string;
+    requested_action: string;
+    confirmation_digest?: string;
+    source_version: number;
+    schema_version: number;
+    human_disposition: HumanDisposition;
+    delivery_state: AdapterDeliveryState;
+    event_id: string;
+    payload_digest: string;
+    source_record: string;
+    idempotency_key: string;
+} {
+    return {
+        tenant_scope: value.tenant_scope,
+        failure_reason: record_opt_to_undefined(from_candid_opt_n14(value.failure_reason)),
+        reconciliation_result: from_candid_ReconciliationResult_n341(value.reconciliation_result),
+        adapter_kind: from_candid_AdapterKind_n342(value.adapter_kind),
+        external_reference: record_opt_to_undefined(from_candid_opt_n14(value.external_reference)),
+        requested_action: value.requested_action,
+        confirmation_digest: record_opt_to_undefined(from_candid_opt_n14(value.confirmation_digest)),
+        source_version: value.source_version,
+        schema_version: value.schema_version,
+        human_disposition: from_candid_HumanDisposition_n343(value.human_disposition),
+        delivery_state: from_candid_AdapterDeliveryState_n344(value.delivery_state),
+        event_id: value.event_id,
+        payload_digest: value.payload_digest,
+        source_record: value.source_record,
+        idempotency_key: value.idempotency_key
+    };
+}
+function from_candid_record_n353(value: {
     controller: Principal;
     status: _AgentStatus;
     manifest_version: number;
@@ -7310,15 +7478,15 @@ function from_candid_record_n342(value: {
 } {
     return {
         controller: value.controller,
-        status: from_candid_AgentStatus_n343(value.status),
+        status: from_candid_AgentStatus_n354(value.status),
         manifest_version: value.manifest_version,
         agent_principal: value.agent_principal,
         created_at_ns: value.created_at_ns,
         manifest_hash: value.manifest_hash,
-        manifest: from_candid_AgentManifest_n344(value.manifest)
+        manifest: from_candid_AgentManifest_n355(value.manifest)
     };
 }
-function from_candid_record_n345(value: {
+function from_candid_record_n356(value: {
     capabilities: Array<_AgentCapability>;
     max_resource_limits: _AgentResourceLimits;
     input_schema: _SchemaRef;
@@ -7332,14 +7500,14 @@ function from_candid_record_n345(value: {
     output_schema: SchemaRef;
 } {
     return {
-        capabilities: from_candid_vec_n318(value.capabilities),
+        capabilities: from_candid_vec_n329(value.capabilities),
         max_resource_limits: value.max_resource_limits,
         input_schema: value.input_schema,
         version: value.version,
         output_schema: value.output_schema
     };
 }
-function from_candid_record_n349(value: {
+function from_candid_record_n360(value: {
     public_key: Uint8Array;
     derivation_path: Array<Uint8Array>;
     updated_at_ns: bigint;
@@ -7366,7 +7534,7 @@ function from_candid_record_n349(value: {
         pending_intent_id: record_opt_to_undefined(from_candid_opt_n14(value.pending_intent_id))
     };
 }
-function from_candid_record_n355(value: {
+function from_candid_record_n366(value: {
     location_id: string;
     status: _HarvestStatus;
     evidence_refs: Array<string>;
@@ -7419,7 +7587,7 @@ function from_candid_record_n355(value: {
 } {
     return {
         location_id: value.location_id,
-        status: from_candid_HarvestStatus_n356(value.status),
+        status: from_candid_HarvestStatus_n367(value.status),
         evidence_refs: value.evidence_refs,
         destination: record_opt_to_undefined(from_candid_opt_n14(value.destination)),
         loss_quantity: record_opt_to_undefined(from_candid_opt_n15(value.loss_quantity)),
@@ -7444,7 +7612,7 @@ function from_candid_record_n355(value: {
         harvest_date: value.harvest_date
     };
 }
-function from_candid_record_n360(value: {
+function from_candid_record_n371(value: {
     id: string;
     location_id: string;
     status: _AttestationIntentStatus;
@@ -7498,7 +7666,7 @@ function from_candid_record_n360(value: {
     return {
         id: value.id,
         location_id: value.location_id,
-        status: from_candid_AttestationIntentStatus_n361(value.status),
+        status: from_candid_AttestationIntentStatus_n372(value.status),
         value: value.value,
         reviewed_at_ns: value.reviewed_at_ns,
         eas_data: value.eas_data,
@@ -7522,7 +7690,7 @@ function from_candid_record_n360(value: {
         resolver_address: value.resolver_address
     };
 }
-function from_candid_record_n367(value: {
+function from_candid_record_n378(value: {
     status: _AttestationSubmissionStatus;
     transaction_hash: string;
     failure: [] | [string];
@@ -7550,7 +7718,7 @@ function from_candid_record_n367(value: {
     intent_id: string;
 } {
     return {
-        status: from_candid_AttestationSubmissionStatus_n368(value.status),
+        status: from_candid_AttestationSubmissionStatus_n379(value.status),
         transaction_hash: value.transaction_hash,
         failure: record_opt_to_undefined(from_candid_opt_n14(value.failure)),
         attestation_uid: record_opt_to_undefined(from_candid_opt_n14(value.attestation_uid)),
@@ -7562,72 +7730,6 @@ function from_candid_record_n367(value: {
         first_submitted_at_ns: value.first_submitted_at_ns,
         organization_id: value.organization_id,
         intent_id: value.intent_id
-    };
-}
-function from_candid_record_n374(value: {
-    observation_id: string;
-    actor: Principal;
-    previous_reviewed_at_ns: [] | [bigint];
-    occurred_at_ns: bigint;
-    organization_id: string;
-    previous_review_reason: [] | [string];
-    previous_reviewer: [] | [Principal];
-    reason: string;
-}): {
-    observation_id: string;
-    actor: Principal;
-    previous_reviewed_at_ns?: bigint;
-    occurred_at_ns: bigint;
-    organization_id: string;
-    previous_review_reason?: string;
-    previous_reviewer?: Principal;
-    reason: string;
-} {
-    return {
-        observation_id: value.observation_id,
-        actor: value.actor,
-        previous_reviewed_at_ns: record_opt_to_undefined(from_candid_opt_n15(value.previous_reviewed_at_ns)),
-        occurred_at_ns: value.occurred_at_ns,
-        organization_id: value.organization_id,
-        previous_review_reason: record_opt_to_undefined(from_candid_opt_n14(value.previous_review_reason)),
-        previous_reviewer: record_opt_to_undefined(from_candid_opt_n17(value.previous_reviewer)),
-        reason: value.reason
-    };
-}
-function from_candid_record_n378(value: {
-    value: [] | [bigint];
-    reviewed_at_ns: bigint;
-    unit: _MetricUnit;
-    scale: number;
-    formula_version: number;
-    period_start_ns: [] | [bigint];
-    public_summary: string;
-    metric_key: string;
-    period_end_ns: [] | [bigint];
-    input_digest: string;
-}): {
-    value?: bigint;
-    reviewed_at_ns: bigint;
-    unit: MetricUnit;
-    scale: number;
-    formula_version: number;
-    period_start_ns?: bigint;
-    public_summary: string;
-    metric_key: string;
-    period_end_ns?: bigint;
-    input_digest: string;
-} {
-    return {
-        value: record_opt_to_undefined(from_candid_opt_n35(value.value)),
-        reviewed_at_ns: value.reviewed_at_ns,
-        unit: from_candid_MetricUnit_n98(value.unit),
-        scale: value.scale,
-        formula_version: value.formula_version,
-        period_start_ns: record_opt_to_undefined(from_candid_opt_n15(value.period_start_ns)),
-        public_summary: value.public_summary,
-        metric_key: value.metric_key,
-        period_end_ns: record_opt_to_undefined(from_candid_opt_n15(value.period_end_ns)),
-        input_digest: value.input_digest
     };
 }
 function from_candid_record_n38(value: {
@@ -7672,64 +7774,70 @@ function from_candid_record_n38(value: {
         from_location: record_opt_to_undefined(from_candid_opt_n14(value.from_location))
     };
 }
-function from_candid_record_n389(value: {
-    next_after_action_key: [] | [string];
-    scanned: number;
-    entries: Array<_AgentAction>;
+function from_candid_record_n385(value: {
+    observation_id: string;
+    actor: Principal;
+    previous_reviewed_at_ns: [] | [bigint];
+    occurred_at_ns: bigint;
+    organization_id: string;
+    previous_review_reason: [] | [string];
+    previous_reviewer: [] | [Principal];
+    reason: string;
 }): {
-    next_after_action_key?: string;
-    scanned: number;
-    entries: Array<AgentAction>;
+    observation_id: string;
+    actor: Principal;
+    previous_reviewed_at_ns?: bigint;
+    occurred_at_ns: bigint;
+    organization_id: string;
+    previous_review_reason?: string;
+    previous_reviewer?: Principal;
+    reason: string;
 } {
     return {
-        next_after_action_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_action_key)),
-        scanned: value.scanned,
-        entries: from_candid_vec_n390(value.entries)
-    };
-}
-function from_candid_record_n392(value: {
-    actor: Principal;
-    task_id: string;
-    occurred_at_ns: bigint;
-    kind: _AgentActionType;
-    output_digest: [] | [string];
-    action_key: string;
-    input_digest: [] | [string];
-    reason: [] | [string];
-}): {
-    actor: Principal;
-    task_id: string;
-    occurred_at_ns: bigint;
-    kind: AgentActionType;
-    output_digest?: string;
-    action_key: string;
-    input_digest?: string;
-    reason?: string;
-} {
-    return {
+        observation_id: value.observation_id,
         actor: value.actor,
-        task_id: value.task_id,
+        previous_reviewed_at_ns: record_opt_to_undefined(from_candid_opt_n15(value.previous_reviewed_at_ns)),
         occurred_at_ns: value.occurred_at_ns,
-        kind: from_candid_AgentActionType_n393(value.kind),
-        output_digest: record_opt_to_undefined(from_candid_opt_n14(value.output_digest)),
-        action_key: value.action_key,
-        input_digest: record_opt_to_undefined(from_candid_opt_n14(value.input_digest)),
-        reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
+        organization_id: value.organization_id,
+        previous_review_reason: record_opt_to_undefined(from_candid_opt_n14(value.previous_review_reason)),
+        previous_reviewer: record_opt_to_undefined(from_candid_opt_n17(value.previous_reviewer)),
+        reason: value.reason
     };
 }
-function from_candid_record_n397(value: {
-    scanned: number;
-    entries: Array<_AgentDelegation>;
-    next_after_delegation_key: [] | [string];
+function from_candid_record_n389(value: {
+    value: [] | [bigint];
+    reviewed_at_ns: bigint;
+    unit: _MetricUnit;
+    scale: number;
+    formula_version: number;
+    period_start_ns: [] | [bigint];
+    public_summary: string;
+    metric_key: string;
+    period_end_ns: [] | [bigint];
+    input_digest: string;
 }): {
-    scanned: number;
-    entries: Array<AgentDelegation>;
-    next_after_delegation_key?: string;
+    value?: bigint;
+    reviewed_at_ns: bigint;
+    unit: MetricUnit;
+    scale: number;
+    formula_version: number;
+    period_start_ns?: bigint;
+    public_summary: string;
+    metric_key: string;
+    period_end_ns?: bigint;
+    input_digest: string;
 } {
     return {
-        scanned: value.scanned,
-        entries: from_candid_vec_n398(value.entries),
-        next_after_delegation_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_delegation_key))
+        value: record_opt_to_undefined(from_candid_opt_n35(value.value)),
+        reviewed_at_ns: value.reviewed_at_ns,
+        unit: from_candid_MetricUnit_n98(value.unit),
+        scale: value.scale,
+        formula_version: value.formula_version,
+        period_start_ns: record_opt_to_undefined(from_candid_opt_n15(value.period_start_ns)),
+        public_summary: value.public_summary,
+        metric_key: value.metric_key,
+        period_end_ns: record_opt_to_undefined(from_candid_opt_n15(value.period_end_ns)),
+        input_digest: value.input_digest
     };
 }
 function from_candid_record_n4(value: {
@@ -7777,34 +7885,64 @@ function from_candid_record_n4(value: {
         input_digest: value.input_digest
     };
 }
-function from_candid_record_n402(value: {
+function from_candid_record_n400(value: {
+    next_after_action_key: [] | [string];
     scanned: number;
-    entries: Array<_AgentTask>;
-    next_after_task_id: [] | [string];
+    entries: Array<_AgentAction>;
 }): {
+    next_after_action_key?: string;
     scanned: number;
-    entries: Array<AgentTask>;
-    next_after_task_id?: string;
+    entries: Array<AgentAction>;
 } {
     return {
+        next_after_action_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_action_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n403(value.entries),
-        next_after_task_id: record_opt_to_undefined(from_candid_opt_n14(value.next_after_task_id))
+        entries: from_candid_vec_n401(value.entries)
     };
 }
-function from_candid_record_n407(value: {
+function from_candid_record_n403(value: {
+    actor: Principal;
+    task_id: string;
+    occurred_at_ns: bigint;
+    kind: _AgentActionType;
+    output_digest: [] | [string];
+    action_key: string;
+    input_digest: [] | [string];
+    reason: [] | [string];
+}): {
+    actor: Principal;
+    task_id: string;
+    occurred_at_ns: bigint;
+    kind: AgentActionType;
+    output_digest?: string;
+    action_key: string;
+    input_digest?: string;
+    reason?: string;
+} {
+    return {
+        actor: value.actor,
+        task_id: value.task_id,
+        occurred_at_ns: value.occurred_at_ns,
+        kind: from_candid_AgentActionType_n404(value.kind),
+        output_digest: record_opt_to_undefined(from_candid_opt_n14(value.output_digest)),
+        action_key: value.action_key,
+        input_digest: record_opt_to_undefined(from_candid_opt_n14(value.input_digest)),
+        reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
+    };
+}
+function from_candid_record_n408(value: {
     scanned: number;
-    entries: Array<_AgentRegistration>;
-    next_after_agent_principal: [] | [string];
+    entries: Array<_AgentDelegation>;
+    next_after_delegation_key: [] | [string];
 }): {
     scanned: number;
-    entries: Array<AgentRegistration>;
-    next_after_agent_principal?: string;
+    entries: Array<AgentDelegation>;
+    next_after_delegation_key?: string;
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n408(value.entries),
-        next_after_agent_principal: record_opt_to_undefined(from_candid_opt_n14(value.next_after_agent_principal))
+        entries: from_candid_vec_n409(value.entries),
+        next_after_delegation_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_delegation_key))
     };
 }
 function from_candid_record_n41(value: {
@@ -7834,7 +7972,37 @@ function from_candid_record_n41(value: {
         shipment_key: value.shipment_key
     };
 }
-function from_candid_record_n412(value: {
+function from_candid_record_n413(value: {
+    scanned: number;
+    entries: Array<_AgentTask>;
+    next_after_task_id: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<AgentTask>;
+    next_after_task_id?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n414(value.entries),
+        next_after_task_id: record_opt_to_undefined(from_candid_opt_n14(value.next_after_task_id))
+    };
+}
+function from_candid_record_n418(value: {
+    scanned: number;
+    entries: Array<_AgentRegistration>;
+    next_after_agent_principal: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<AgentRegistration>;
+    next_after_agent_principal?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n419(value.entries),
+        next_after_agent_principal: record_opt_to_undefined(from_candid_opt_n14(value.next_after_agent_principal))
+    };
+}
+function from_candid_record_n423(value: {
     next_after_batch_key: [] | [string];
     scanned: number;
     entries: Array<_Batch>;
@@ -7846,10 +8014,10 @@ function from_candid_record_n412(value: {
     return {
         next_after_batch_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_batch_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n413(value.entries)
+        entries: from_candid_vec_n424(value.entries)
     };
 }
-function from_candid_record_n417(value: {
+function from_candid_record_n428(value: {
     next_after_batch_key: [] | [string];
     scanned: number;
     entries: Array<_BioFactoryBatch>;
@@ -7861,37 +8029,7 @@ function from_candid_record_n417(value: {
     return {
         next_after_batch_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_batch_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n418(value.entries)
-    };
-}
-function from_candid_record_n422(value: {
-    scanned: number;
-    entries: Array<_BioFactoryDistribution>;
-    next_after_distribution_key: [] | [string];
-}): {
-    scanned: number;
-    entries: Array<BioFactoryDistribution>;
-    next_after_distribution_key?: string;
-} {
-    return {
-        scanned: value.scanned,
-        entries: from_candid_vec_n423(value.entries),
-        next_after_distribution_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_distribution_key))
-    };
-}
-function from_candid_record_n427(value: {
-    scanned: number;
-    entries: Array<_BioFactoryQualityTest>;
-    next_after_test_key: [] | [string];
-}): {
-    scanned: number;
-    entries: Array<BioFactoryQualityTest>;
-    next_after_test_key?: string;
-} {
-    return {
-        scanned: value.scanned,
-        entries: from_candid_vec_n428(value.entries),
-        next_after_test_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_test_key))
+        entries: from_candid_vec_n429(value.entries)
     };
 }
 function from_candid_record_n43(value: {
@@ -7906,7 +8044,37 @@ function from_candid_record_n43(value: {
         from: from_candid_BatchStatus_n44(value.from)
     };
 }
-function from_candid_record_n432(value: {
+function from_candid_record_n433(value: {
+    scanned: number;
+    entries: Array<_BioFactoryDistribution>;
+    next_after_distribution_key: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<BioFactoryDistribution>;
+    next_after_distribution_key?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n434(value.entries),
+        next_after_distribution_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_distribution_key))
+    };
+}
+function from_candid_record_n438(value: {
+    scanned: number;
+    entries: Array<_BioFactoryQualityTest>;
+    next_after_test_key: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<BioFactoryQualityTest>;
+    next_after_test_key?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n439(value.entries),
+        next_after_test_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_test_key))
+    };
+}
+function from_candid_record_n443(value: {
     next_after_input_key: [] | [string];
     scanned: number;
     entries: Array<_BioInputProvenance>;
@@ -7918,10 +8086,10 @@ function from_candid_record_n432(value: {
     return {
         next_after_input_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_input_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n433(value.entries)
+        entries: from_candid_vec_n444(value.entries)
     };
 }
-function from_candid_record_n437(value: {
+function from_candid_record_n448(value: {
     scanned: number;
     entries: Array<_BioRecipe>;
     next_after_recipe_key: [] | [string];
@@ -7932,11 +8100,11 @@ function from_candid_record_n437(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n438(value.entries),
+        entries: from_candid_vec_n449(value.entries),
         next_after_recipe_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_recipe_key))
     };
 }
-function from_candid_record_n442(value: {
+function from_candid_record_n453(value: {
     scanned: number;
     next_after_activity_key: [] | [string];
     entries: Array<_FarmActivity>;
@@ -7948,10 +8116,10 @@ function from_candid_record_n442(value: {
     return {
         scanned: value.scanned,
         next_after_activity_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_activity_key)),
-        entries: from_candid_vec_n443(value.entries)
+        entries: from_candid_vec_n454(value.entries)
     };
 }
-function from_candid_record_n447(value: {
+function from_candid_record_n458(value: {
     next_after_polygon_key: [] | [string];
     scanned: number;
     entries: Array<_GeoPolygonRecord>;
@@ -7964,36 +8132,6 @@ function from_candid_record_n447(value: {
         next_after_polygon_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_polygon_key)),
         scanned: value.scanned,
         entries: value.entries
-    };
-}
-function from_candid_record_n451(value: {
-    next_after_assignment_key: [] | [string];
-    scanned: number;
-    entries: Array<_Assignment>;
-}): {
-    next_after_assignment_key?: string;
-    scanned: number;
-    entries: Array<Assignment>;
-} {
-    return {
-        next_after_assignment_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_assignment_key)),
-        scanned: value.scanned,
-        entries: from_candid_vec_n452(value.entries)
-    };
-}
-function from_candid_record_n456(value: {
-    scanned: number;
-    entries: Array<_AuthorityDomain>;
-    next_after_domain_key: [] | [string];
-}): {
-    scanned: number;
-    entries: Array<AuthorityDomain>;
-    next_after_domain_key?: string;
-} {
-    return {
-        scanned: value.scanned,
-        entries: from_candid_vec_n457(value.entries),
-        next_after_domain_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_domain_key))
     };
 }
 function from_candid_record_n46(value: {
@@ -8020,7 +8158,37 @@ function from_candid_record_n46(value: {
         reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
     };
 }
-function from_candid_record_n461(value: {
+function from_candid_record_n462(value: {
+    next_after_assignment_key: [] | [string];
+    scanned: number;
+    entries: Array<_Assignment>;
+}): {
+    next_after_assignment_key?: string;
+    scanned: number;
+    entries: Array<Assignment>;
+} {
+    return {
+        next_after_assignment_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_assignment_key)),
+        scanned: value.scanned,
+        entries: from_candid_vec_n463(value.entries)
+    };
+}
+function from_candid_record_n467(value: {
+    scanned: number;
+    entries: Array<_AuthorityDomain>;
+    next_after_domain_key: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<AuthorityDomain>;
+    next_after_domain_key?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n468(value.entries),
+        next_after_domain_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_domain_key))
+    };
+}
+function from_candid_record_n472(value: {
     scanned: number;
     entries: Array<_Circle>;
     next_after_circle_key: [] | [string];
@@ -8031,11 +8199,11 @@ function from_candid_record_n461(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n462(value.entries),
+        entries: from_candid_vec_n473(value.entries),
         next_after_circle_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_circle_key))
     };
 }
-function from_candid_record_n466(value: {
+function from_candid_record_n477(value: {
     scanned: number;
     next_after_decision_key: [] | [string];
     entries: Array<_ProposalDecision>;
@@ -8047,85 +8215,7 @@ function from_candid_record_n466(value: {
     return {
         scanned: value.scanned,
         next_after_decision_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_decision_key)),
-        entries: from_candid_vec_n467(value.entries)
-    };
-}
-function from_candid_record_n469(value: {
-    actor: Principal;
-    decision_key: string;
-    decision_type: _ProposalDecisionType;
-    occurred_at_ns: bigint;
-    proposal_key: string;
-    evidence: Array<string>;
-    reason: string;
-}): {
-    actor: Principal;
-    decision_key: string;
-    decision_type: ProposalDecisionType;
-    occurred_at_ns: bigint;
-    proposal_key: string;
-    evidence: Array<string>;
-    reason: string;
-} {
-    return {
-        actor: value.actor,
-        decision_key: value.decision_key,
-        decision_type: from_candid_ProposalDecisionType_n470(value.decision_type),
-        occurred_at_ns: value.occurred_at_ns,
-        proposal_key: value.proposal_key,
-        evidence: value.evidence,
-        reason: value.reason
-    };
-}
-function from_candid_record_n474(value: {
-    next_after_objection_key: [] | [string];
-    scanned: number;
-    entries: Array<_ProposalObjection>;
-}): {
-    next_after_objection_key?: string;
-    scanned: number;
-    entries: Array<ProposalObjection>;
-} {
-    return {
-        next_after_objection_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_objection_key)),
-        scanned: value.scanned,
-        entries: from_candid_vec_n475(value.entries)
-    };
-}
-function from_candid_record_n477(value: {
-    status: _ObjectionStatus;
-    objection_key: string;
-    resolution_summary: [] | [string];
-    updated_at_ns: bigint;
-    created_at_ns: bigint;
-    proposal_key: string;
-    objector: Principal;
-    evidence: Array<string>;
-    objection_type: _ObjectionType;
-    reason: string;
-}): {
-    status: ObjectionStatus;
-    objection_key: string;
-    resolution_summary?: string;
-    updated_at_ns: bigint;
-    created_at_ns: bigint;
-    proposal_key: string;
-    objector: Principal;
-    evidence: Array<string>;
-    objection_type: ObjectionType;
-    reason: string;
-} {
-    return {
-        status: from_candid_ObjectionStatus_n478(value.status),
-        objection_key: value.objection_key,
-        resolution_summary: record_opt_to_undefined(from_candid_opt_n14(value.resolution_summary)),
-        updated_at_ns: value.updated_at_ns,
-        created_at_ns: value.created_at_ns,
-        proposal_key: value.proposal_key,
-        objector: value.objector,
-        evidence: value.evidence,
-        objection_type: from_candid_ObjectionType_n479(value.objection_type),
-        reason: value.reason
+        entries: from_candid_vec_n478(value.entries)
     };
 }
 function from_candid_record_n48(value: {
@@ -8167,7 +8257,85 @@ function from_candid_record_n48(value: {
         certificate_key: value.certificate_key
     };
 }
-function from_candid_record_n483(value: {
+function from_candid_record_n480(value: {
+    actor: Principal;
+    decision_key: string;
+    decision_type: _ProposalDecisionType;
+    occurred_at_ns: bigint;
+    proposal_key: string;
+    evidence: Array<string>;
+    reason: string;
+}): {
+    actor: Principal;
+    decision_key: string;
+    decision_type: ProposalDecisionType;
+    occurred_at_ns: bigint;
+    proposal_key: string;
+    evidence: Array<string>;
+    reason: string;
+} {
+    return {
+        actor: value.actor,
+        decision_key: value.decision_key,
+        decision_type: from_candid_ProposalDecisionType_n481(value.decision_type),
+        occurred_at_ns: value.occurred_at_ns,
+        proposal_key: value.proposal_key,
+        evidence: value.evidence,
+        reason: value.reason
+    };
+}
+function from_candid_record_n485(value: {
+    next_after_objection_key: [] | [string];
+    scanned: number;
+    entries: Array<_ProposalObjection>;
+}): {
+    next_after_objection_key?: string;
+    scanned: number;
+    entries: Array<ProposalObjection>;
+} {
+    return {
+        next_after_objection_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_objection_key)),
+        scanned: value.scanned,
+        entries: from_candid_vec_n486(value.entries)
+    };
+}
+function from_candid_record_n488(value: {
+    status: _ObjectionStatus;
+    objection_key: string;
+    resolution_summary: [] | [string];
+    updated_at_ns: bigint;
+    created_at_ns: bigint;
+    proposal_key: string;
+    objector: Principal;
+    evidence: Array<string>;
+    objection_type: _ObjectionType;
+    reason: string;
+}): {
+    status: ObjectionStatus;
+    objection_key: string;
+    resolution_summary?: string;
+    updated_at_ns: bigint;
+    created_at_ns: bigint;
+    proposal_key: string;
+    objector: Principal;
+    evidence: Array<string>;
+    objection_type: ObjectionType;
+    reason: string;
+} {
+    return {
+        status: from_candid_ObjectionStatus_n489(value.status),
+        objection_key: value.objection_key,
+        resolution_summary: record_opt_to_undefined(from_candid_opt_n14(value.resolution_summary)),
+        updated_at_ns: value.updated_at_ns,
+        created_at_ns: value.created_at_ns,
+        proposal_key: value.proposal_key,
+        objector: value.objector,
+        evidence: value.evidence,
+        objection_type: from_candid_ObjectionType_n490(value.objection_type),
+        reason: value.reason
+    };
+}
+function from_candid_record_n494(value: {
     scanned: number;
     entries: Array<_Proposal>;
     next_after_proposal_key: [] | [string];
@@ -8178,11 +8346,11 @@ function from_candid_record_n483(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n484(value.entries),
+        entries: from_candid_vec_n495(value.entries),
         next_after_proposal_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_proposal_key))
     };
 }
-function from_candid_record_n488(value: {
+function from_candid_record_n499(value: {
     next_after_review_key: [] | [string];
     scanned: number;
     entries: Array<_ProposalReview>;
@@ -8194,10 +8362,10 @@ function from_candid_record_n488(value: {
     return {
         next_after_review_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_review_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n489(value.entries)
+        entries: from_candid_vec_n500(value.entries)
     };
 }
-function from_candid_record_n491(value: {
+function from_candid_record_n502(value: {
     status: _ReviewStatus;
     updated_at_ns: bigint;
     review_key: string;
@@ -8219,7 +8387,7 @@ function from_candid_record_n491(value: {
     reason: string;
 } {
     return {
-        status: from_candid_ReviewStatus_n492(value.status),
+        status: from_candid_ReviewStatus_n503(value.status),
         updated_at_ns: value.updated_at_ns,
         review_key: value.review_key,
         created_at_ns: value.created_at_ns,
@@ -8230,7 +8398,7 @@ function from_candid_record_n491(value: {
         reason: value.reason
     };
 }
-function from_candid_record_n496(value: {
+function from_candid_record_n507(value: {
     scanned: number;
     entries: Array<_Role>;
     next_after_role_key: [] | [string];
@@ -8241,11 +8409,11 @@ function from_candid_record_n496(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n497(value.entries),
+        entries: from_candid_vec_n508(value.entries),
         next_after_role_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_role_key))
     };
 }
-function from_candid_record_n501(value: {
+function from_candid_record_n512(value: {
     scanned: number;
     next_after_tension_key: [] | [string];
     entries: Array<_Tension>;
@@ -8257,10 +8425,10 @@ function from_candid_record_n501(value: {
     return {
         scanned: value.scanned,
         next_after_tension_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_tension_key)),
-        entries: from_candid_vec_n502(value.entries)
+        entries: from_candid_vec_n513(value.entries)
     };
 }
-function from_candid_record_n506(value: {
+function from_candid_record_n517(value: {
     scanned: number;
     entries: Array<_Harvest>;
     next_after_harvest_key: [] | [string];
@@ -8271,11 +8439,26 @@ function from_candid_record_n506(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n507(value.entries),
+        entries: from_candid_vec_n518(value.entries),
         next_after_harvest_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_harvest_key))
     };
 }
-function from_candid_record_n511(value: {
+function from_candid_record_n522(value: {
+    scanned: number;
+    entries: Array<_HarvestHandlingRecord>;
+    next_after_handling_key: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<HarvestHandlingRecord>;
+    next_after_handling_key?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n523(value.entries),
+        next_after_handling_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_handling_key))
+    };
+}
+function from_candid_record_n527(value: {
     next_after_event_key: [] | [string];
     scanned: number;
     entries: Array<_InventoryEvent>;
@@ -8287,94 +8470,7 @@ function from_candid_record_n511(value: {
     return {
         next_after_event_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_event_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n512(value.entries)
-    };
-}
-function from_candid_record_n514(value: {
-    event_key: string;
-    evidence_refs: Array<string>;
-    actor: Principal;
-    occurred_at_ns: bigint;
-    kind: _InventoryEventType;
-    unit: _QuantityUnit;
-    source_version: [] | [number];
-    item_key: string;
-    corrects_event_key: [] | [string];
-    amount: bigint;
-    source_record: [] | [string];
-    reason: [] | [string];
-}): {
-    event_key: string;
-    evidence_refs: Array<string>;
-    actor: Principal;
-    occurred_at_ns: bigint;
-    kind: InventoryEventType;
-    unit: QuantityUnit;
-    source_version?: number;
-    item_key: string;
-    corrects_event_key?: string;
-    amount: bigint;
-    source_record?: string;
-    reason?: string;
-} {
-    return {
-        event_key: value.event_key,
-        evidence_refs: value.evidence_refs,
-        actor: value.actor,
-        occurred_at_ns: value.occurred_at_ns,
-        kind: from_candid_InventoryEventType_n515(value.kind),
-        unit: from_candid_QuantityUnit_n39(value.unit),
-        source_version: record_opt_to_undefined(from_candid_opt_n36(value.source_version)),
-        item_key: value.item_key,
-        corrects_event_key: record_opt_to_undefined(from_candid_opt_n14(value.corrects_event_key)),
-        amount: value.amount,
-        source_record: record_opt_to_undefined(from_candid_opt_n14(value.source_record)),
-        reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
-    };
-}
-function from_candid_record_n519(value: {
-    next_after_item_key: [] | [string];
-    scanned: number;
-    entries: Array<_InventoryItem>;
-}): {
-    next_after_item_key?: string;
-    scanned: number;
-    entries: Array<InventoryItem>;
-} {
-    return {
-        next_after_item_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_item_key)),
-        scanned: value.scanned,
-        entries: from_candid_vec_n520(value.entries)
-    };
-}
-function from_candid_record_n524(value: {
-    scanned: number;
-    entries: Array<_LcaAssessment>;
-    next_after_assessment_key: [] | [string];
-}): {
-    scanned: number;
-    entries: Array<LcaAssessment>;
-    next_after_assessment_key?: string;
-} {
-    return {
-        scanned: value.scanned,
-        entries: from_candid_vec_n525(value.entries),
-        next_after_assessment_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_assessment_key))
-    };
-}
-function from_candid_record_n529(value: {
-    scanned: number;
-    entries: Array<_LivingWageBenchmark>;
-    next_after_benchmark_key: [] | [string];
-}): {
-    scanned: number;
-    entries: Array<LivingWageBenchmark>;
-    next_after_benchmark_key?: string;
-} {
-    return {
-        scanned: value.scanned,
-        entries: from_candid_vec_n530(value.entries),
-        next_after_benchmark_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_benchmark_key))
+        entries: from_candid_vec_n528(value.entries)
     };
 }
 function from_candid_record_n53(value: {
@@ -8434,7 +8530,94 @@ function from_candid_record_n53(value: {
         on_hand: value.on_hand
     };
 }
-function from_candid_record_n534(value: {
+function from_candid_record_n530(value: {
+    event_key: string;
+    evidence_refs: Array<string>;
+    actor: Principal;
+    occurred_at_ns: bigint;
+    kind: _InventoryEventType;
+    unit: _QuantityUnit;
+    source_version: [] | [number];
+    item_key: string;
+    corrects_event_key: [] | [string];
+    amount: bigint;
+    source_record: [] | [string];
+    reason: [] | [string];
+}): {
+    event_key: string;
+    evidence_refs: Array<string>;
+    actor: Principal;
+    occurred_at_ns: bigint;
+    kind: InventoryEventType;
+    unit: QuantityUnit;
+    source_version?: number;
+    item_key: string;
+    corrects_event_key?: string;
+    amount: bigint;
+    source_record?: string;
+    reason?: string;
+} {
+    return {
+        event_key: value.event_key,
+        evidence_refs: value.evidence_refs,
+        actor: value.actor,
+        occurred_at_ns: value.occurred_at_ns,
+        kind: from_candid_InventoryEventType_n531(value.kind),
+        unit: from_candid_QuantityUnit_n39(value.unit),
+        source_version: record_opt_to_undefined(from_candid_opt_n36(value.source_version)),
+        item_key: value.item_key,
+        corrects_event_key: record_opt_to_undefined(from_candid_opt_n14(value.corrects_event_key)),
+        amount: value.amount,
+        source_record: record_opt_to_undefined(from_candid_opt_n14(value.source_record)),
+        reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
+    };
+}
+function from_candid_record_n535(value: {
+    next_after_item_key: [] | [string];
+    scanned: number;
+    entries: Array<_InventoryItem>;
+}): {
+    next_after_item_key?: string;
+    scanned: number;
+    entries: Array<InventoryItem>;
+} {
+    return {
+        next_after_item_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_item_key)),
+        scanned: value.scanned,
+        entries: from_candid_vec_n536(value.entries)
+    };
+}
+function from_candid_record_n540(value: {
+    scanned: number;
+    entries: Array<_LcaAssessment>;
+    next_after_assessment_key: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<LcaAssessment>;
+    next_after_assessment_key?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n541(value.entries),
+        next_after_assessment_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_assessment_key))
+    };
+}
+function from_candid_record_n545(value: {
+    scanned: number;
+    entries: Array<_LivingWageBenchmark>;
+    next_after_benchmark_key: [] | [string];
+}): {
+    scanned: number;
+    entries: Array<LivingWageBenchmark>;
+    next_after_benchmark_key?: string;
+} {
+    return {
+        scanned: value.scanned,
+        entries: from_candid_vec_n546(value.entries),
+        next_after_benchmark_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_benchmark_key))
+    };
+}
+function from_candid_record_n550(value: {
     scanned: number;
     entries: Array<_MaterialityAssessment>;
     next_after_assessment_key: [] | [string];
@@ -8445,11 +8628,11 @@ function from_candid_record_n534(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n535(value.entries),
+        entries: from_candid_vec_n551(value.entries),
         next_after_assessment_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_assessment_key))
     };
 }
-function from_candid_record_n540(value: {
+function from_candid_record_n556(value: {
     active: boolean;
     unit: _MetricUnit;
     display_name: string;
@@ -8473,10 +8656,10 @@ function from_candid_record_n540(value: {
         scale: value.scale,
         version: value.version,
         metric_key: value.metric_key,
-        formula: from_candid_FormulaId_n541(value.formula)
+        formula: from_candid_FormulaId_n557(value.formula)
     };
 }
-function from_candid_record_n545(value: {
+function from_candid_record_n561(value: {
     next_after_intent_id: [] | [string];
     scanned: number;
     entries: Array<_MetricAttestationIntent>;
@@ -8488,10 +8671,10 @@ function from_candid_record_n545(value: {
     return {
         next_after_intent_id: record_opt_to_undefined(from_candid_opt_n14(value.next_after_intent_id)),
         scanned: value.scanned,
-        entries: from_candid_vec_n546(value.entries)
+        entries: from_candid_vec_n562(value.entries)
     };
 }
-function from_candid_record_n550(value: {
+function from_candid_record_n566(value: {
     next_after_sequence: [] | [bigint];
     scanned: number;
     entries: Array<_AuditEntry>;
@@ -8506,7 +8689,7 @@ function from_candid_record_n550(value: {
         entries: value.entries
     };
 }
-function from_candid_record_n554(value: {
+function from_candid_record_n570(value: {
     next_after_farm_id: [] | [string];
     scanned: number;
     entries: Array<_Farm>;
@@ -8521,7 +8704,7 @@ function from_candid_record_n554(value: {
         entries: value.entries
     };
 }
-function from_candid_record_n558(value: {
+function from_candid_record_n574(value: {
     scanned: number;
     entries: Array<_Location>;
     next_after_location_id: [] | [string];
@@ -8532,11 +8715,11 @@ function from_candid_record_n558(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n559(value.entries),
+        entries: from_candid_vec_n575(value.entries),
         next_after_location_id: record_opt_to_undefined(from_candid_opt_n14(value.next_after_location_id))
     };
 }
-function from_candid_record_n563(value: {
+function from_candid_record_n579(value: {
     next_after_value_id: [] | [string];
     scanned: number;
     entries: Array<_MetricValue>;
@@ -8548,10 +8731,10 @@ function from_candid_record_n563(value: {
     return {
         next_after_value_id: record_opt_to_undefined(from_candid_opt_n14(value.next_after_value_id)),
         scanned: value.scanned,
-        entries: from_candid_vec_n564(value.entries)
+        entries: from_candid_vec_n580(value.entries)
     };
 }
-function from_candid_record_n568(value: {
+function from_candid_record_n584(value: {
     next_after_observation_id: [] | [string];
     scanned: number;
     entries: Array<_Observation>;
@@ -8563,10 +8746,10 @@ function from_candid_record_n568(value: {
     return {
         next_after_observation_id: record_opt_to_undefined(from_candid_opt_n14(value.next_after_observation_id)),
         scanned: value.scanned,
-        entries: from_candid_vec_n569(value.entries)
+        entries: from_candid_vec_n585(value.entries)
     };
 }
-function from_candid_record_n573(value: {
+function from_candid_record_n589(value: {
     scanned: number;
     entries: Array<_Organization>;
     next_after_organization_id: [] | [string];
@@ -8579,66 +8762,6 @@ function from_candid_record_n573(value: {
         scanned: value.scanned,
         entries: value.entries,
         next_after_organization_id: record_opt_to_undefined(from_candid_opt_n14(value.next_after_organization_id))
-    };
-}
-function from_candid_record_n578(value: {
-    next_after_principal: [] | [Principal];
-    scanned: number;
-    entries: Array<_Membership>;
-}): {
-    next_after_principal?: Principal;
-    scanned: number;
-    entries: Array<Membership>;
-} {
-    return {
-        next_after_principal: record_opt_to_undefined(from_candid_opt_n17(value.next_after_principal)),
-        scanned: value.scanned,
-        entries: from_candid_vec_n579(value.entries)
-    };
-}
-function from_candid_record_n583(value: {
-    next_after_event_key: [] | [string];
-    scanned: number;
-    entries: Array<_SolutionLifecycleEvent>;
-}): {
-    next_after_event_key?: string;
-    scanned: number;
-    entries: Array<SolutionLifecycleEvent>;
-} {
-    return {
-        next_after_event_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_event_key)),
-        scanned: value.scanned,
-        entries: from_candid_vec_n584(value.entries)
-    };
-}
-function from_candid_record_n586(value: {
-    event_key: string;
-    evidence_refs: Array<string>;
-    actor: Principal;
-    to_stage: _SolutionStage;
-    created_at_ns: bigint;
-    rationale: string;
-    organization_id: string;
-    solution_key: string;
-}): {
-    event_key: string;
-    evidence_refs: Array<string>;
-    actor: Principal;
-    to_stage: SolutionStage;
-    created_at_ns: bigint;
-    rationale: string;
-    organization_id: string;
-    solution_key: string;
-} {
-    return {
-        event_key: value.event_key,
-        evidence_refs: value.evidence_refs,
-        actor: value.actor,
-        to_stage: from_candid_SolutionStage_n283(value.to_stage),
-        created_at_ns: value.created_at_ns,
-        rationale: value.rationale,
-        organization_id: value.organization_id,
-        solution_key: value.solution_key
     };
 }
 function from_candid_record_n59(value: {
@@ -8692,7 +8815,67 @@ function from_candid_record_n59(value: {
         proposed_by: value.proposed_by
     };
 }
-function from_candid_record_n590(value: {
+function from_candid_record_n594(value: {
+    next_after_principal: [] | [Principal];
+    scanned: number;
+    entries: Array<_Membership>;
+}): {
+    next_after_principal?: Principal;
+    scanned: number;
+    entries: Array<Membership>;
+} {
+    return {
+        next_after_principal: record_opt_to_undefined(from_candid_opt_n17(value.next_after_principal)),
+        scanned: value.scanned,
+        entries: from_candid_vec_n595(value.entries)
+    };
+}
+function from_candid_record_n599(value: {
+    next_after_event_key: [] | [string];
+    scanned: number;
+    entries: Array<_SolutionLifecycleEvent>;
+}): {
+    next_after_event_key?: string;
+    scanned: number;
+    entries: Array<SolutionLifecycleEvent>;
+} {
+    return {
+        next_after_event_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_event_key)),
+        scanned: value.scanned,
+        entries: from_candid_vec_n600(value.entries)
+    };
+}
+function from_candid_record_n602(value: {
+    event_key: string;
+    evidence_refs: Array<string>;
+    actor: Principal;
+    to_stage: _SolutionStage;
+    created_at_ns: bigint;
+    rationale: string;
+    organization_id: string;
+    solution_key: string;
+}): {
+    event_key: string;
+    evidence_refs: Array<string>;
+    actor: Principal;
+    to_stage: SolutionStage;
+    created_at_ns: bigint;
+    rationale: string;
+    organization_id: string;
+    solution_key: string;
+} {
+    return {
+        event_key: value.event_key,
+        evidence_refs: value.evidence_refs,
+        actor: value.actor,
+        to_stage: from_candid_SolutionStage_n294(value.to_stage),
+        created_at_ns: value.created_at_ns,
+        rationale: value.rationale,
+        organization_id: value.organization_id,
+        solution_key: value.solution_key
+    };
+}
+function from_candid_record_n606(value: {
     next_after_solution_key: [] | [string];
     scanned: number;
     entries: Array<_Solution>;
@@ -8704,10 +8887,10 @@ function from_candid_record_n590(value: {
     return {
         next_after_solution_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_solution_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n591(value.entries)
+        entries: from_candid_vec_n607(value.entries)
     };
 }
-function from_candid_record_n595(value: {
+function from_candid_record_n611(value: {
     scanned: number;
     entries: Array<_SupplierProfile>;
     next_after_supplier_key: [] | [string];
@@ -8718,11 +8901,11 @@ function from_candid_record_n595(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n596(value.entries),
+        entries: from_candid_vec_n612(value.entries),
         next_after_supplier_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_supplier_key))
     };
 }
-function from_candid_record_n600(value: {
+function from_candid_record_n616(value: {
     scanned: number;
     entries: Array<_SupplierQualityAssessment>;
     next_after_assessment_key: [] | [string];
@@ -8733,11 +8916,11 @@ function from_candid_record_n600(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n601(value.entries),
+        entries: from_candid_vec_n617(value.entries),
         next_after_assessment_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_assessment_key))
     };
 }
-function from_candid_record_n605(value: {
+function from_candid_record_n621(value: {
     next_after_event_key: [] | [string];
     scanned: number;
     entries: Array<_TraceabilityEvent>;
@@ -8749,10 +8932,10 @@ function from_candid_record_n605(value: {
     return {
         next_after_event_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_event_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n606(value.entries)
+        entries: from_candid_vec_n622(value.entries)
     };
 }
-function from_candid_record_n610(value: {
+function from_candid_record_n626(value: {
     next_after_entry_key: [] | [string];
     scanned: number;
     entries: Array<_TrueCostEntry>;
@@ -8764,10 +8947,10 @@ function from_candid_record_n610(value: {
     return {
         next_after_entry_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_entry_key)),
         scanned: value.scanned,
-        entries: from_candid_vec_n611(value.entries)
+        entries: from_candid_vec_n627(value.entries)
     };
 }
-function from_candid_record_n613(value: {
+function from_candid_record_n629(value: {
     location_id: string;
     status: _LedgerEntryStatus;
     uncertainty_level: [] | [string];
@@ -8818,18 +9001,18 @@ function from_candid_record_n613(value: {
 } {
     return {
         location_id: value.location_id,
-        status: from_candid_LedgerEntryStatus_n614(value.status),
+        status: from_candid_LedgerEntryStatus_n630(value.status),
         uncertainty_level: record_opt_to_undefined(from_candid_opt_n14(value.uncertainty_level)),
         evidence_refs: value.evidence_refs,
         entry_key: value.entry_key,
-        kind: from_candid_LedgerEntryKind_n615(value.kind),
+        kind: from_candid_LedgerEntryKind_n631(value.kind),
         cost_subcategory: record_opt_to_undefined(from_candid_opt_n14(value.cost_subcategory)),
         reviewed_by: record_opt_to_undefined(from_candid_opt_n17(value.reviewed_by)),
         description: record_opt_to_undefined(from_candid_opt_n14(value.description)),
         updated_at_ns: value.updated_at_ns,
         created_by: value.created_by,
         source_version: record_opt_to_undefined(from_candid_opt_n36(value.source_version)),
-        cost_category: record_opt_to_undefined(from_candid_opt_n616(value.cost_category)),
+        cost_category: record_opt_to_undefined(from_candid_opt_n632(value.cost_category)),
         created_at_ns: value.created_at_ns,
         review_reason: record_opt_to_undefined(from_candid_opt_n14(value.review_reason)),
         period_start_ns: value.period_start_ns,
@@ -8839,10 +9022,10 @@ function from_candid_record_n613(value: {
         period_end_ns: value.period_end_ns,
         source_record: record_opt_to_undefined(from_candid_opt_n14(value.source_record)),
         submitted_by: record_opt_to_undefined(from_candid_opt_n17(value.submitted_by)),
-        valuation_method: from_candid_ValuationMethod_n618(value.valuation_method)
+        valuation_method: from_candid_ValuationMethod_n634(value.valuation_method)
     };
 }
-function from_candid_record_n622(value: {
+function from_candid_record_n638(value: {
     scanned: number;
     entries: Array<_WorkerSafetyObservation>;
     next_after_observation_key: [] | [string];
@@ -8853,11 +9036,11 @@ function from_candid_record_n622(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n623(value.entries),
+        entries: from_candid_vec_n639(value.entries),
         next_after_observation_key: record_opt_to_undefined(from_candid_opt_n14(value.next_after_observation_key))
     };
 }
-function from_candid_record_n627(value: {
+function from_candid_record_n643(value: {
     next_after_event_id: [] | [string];
     scanned: number;
     entries: Array<_OutboxEvent>;
@@ -8872,7 +9055,7 @@ function from_candid_record_n627(value: {
         entries: from_candid_vec_n72(value.entries)
     };
 }
-function from_candid_record_n631(value: {
+function from_candid_record_n647(value: {
     scanned: number;
     entries: Array<_WorkflowRun>;
     next_after_run_id: [] | [string];
@@ -8883,11 +9066,11 @@ function from_candid_record_n631(value: {
 } {
     return {
         scanned: value.scanned,
-        entries: from_candid_vec_n632(value.entries),
+        entries: from_candid_vec_n648(value.entries),
         next_after_run_id: record_opt_to_undefined(from_candid_opt_n14(value.next_after_run_id))
     };
 }
-function from_candid_record_n634(value: {
+function from_candid_record_n650(value: {
     status: _OutboxStatus;
     tenant_scope: string;
     due_at_ns: bigint;
@@ -8923,7 +9106,7 @@ function from_candid_record_n634(value: {
         terminal_outcome: record_opt_to_undefined(from_candid_opt_n14(value.terminal_outcome))
     };
 }
-function from_candid_record_n650(value: {
+function from_candid_record_n666(value: {
     to: string;
     location_id: [] | [string];
     status: _LedgerEntryStatus;
@@ -8955,14 +9138,14 @@ function from_candid_record_n650(value: {
     return {
         to: value.to,
         location_id: record_opt_to_undefined(from_candid_opt_n14(value.location_id)),
-        status: from_candid_LedgerEntryStatus_n614(value.status),
+        status: from_candid_LedgerEntryStatus_n630(value.status),
         evidence_refs: value.evidence_refs,
         from: value.from,
         approved_by: value.approved_by,
         created_by: value.created_by,
         flow_key: value.flow_key,
         created_at_ns: value.created_at_ns,
-        flow_type: from_candid_CapitalFlowType_n651(value.flow_type),
+        flow_type: from_candid_CapitalFlowType_n667(value.flow_type),
         amount: value.amount,
         source_record: record_opt_to_undefined(from_candid_opt_n14(value.source_record)),
         reason: value.reason
@@ -8992,7 +9175,7 @@ function from_candid_record_n67(value: {
         reason: value.reason
     };
 }
-function from_candid_record_n687(value: {
+function from_candid_record_n703(value: {
     current_record_version: number;
     migrated_through_sequence: [] | [bigint];
     first_supported_version: number;
@@ -10705,7 +10888,26 @@ function from_candid_variant_n211(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n227(value: {
+function from_candid_variant_n225(value: {
+    Ok: _HarvestHandlingRecord;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: HarvestHandlingRecord;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_HarvestHandlingRecord_n226(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n238(value: {
     Ok: _LcaAssessment;
 } | {
     Err: _CoreError;
@@ -10718,13 +10920,13 @@ function from_candid_variant_n227(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_LcaAssessment_n228(value.Ok)
+        Ok: from_candid_LcaAssessment_n239(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n235(value: {
+function from_candid_variant_n246(value: {
     Ok: _LivingWageBenchmark;
 } | {
     Err: _CoreError;
@@ -10737,13 +10939,13 @@ function from_candid_variant_n235(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_LivingWageBenchmark_n236(value.Ok)
+        Ok: from_candid_LivingWageBenchmark_n247(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n244(value: {
+function from_candid_variant_n255(value: {
     Ok: _MaterialityAssessment;
 } | {
     Err: _CoreError;
@@ -10756,13 +10958,13 @@ function from_candid_variant_n244(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MaterialityAssessment_n245(value.Ok)
+        Ok: from_candid_MaterialityAssessment_n256(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n253(value: {
+function from_candid_variant_n264(value: {
     Ok: _Farm;
 } | {
     Err: _CoreError;
@@ -10781,7 +10983,7 @@ function from_candid_variant_n253(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n257(value: {
+function from_candid_variant_n268(value: {
     Ok: _Location;
 } | {
     Err: _CoreError;
@@ -10794,45 +10996,7 @@ function from_candid_variant_n257(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_Location_n258(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n263(value: {
-    Ok: _LocationFarmSetup;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: LocationFarmSetup;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_LocationFarmSetup_n264(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n267(value: {
-    Ok: _Profile;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: Profile;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: value.Ok
+        Ok: from_candid_Location_n269(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
@@ -10857,7 +11021,45 @@ function from_candid_variant_n27(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n271(value: {
+function from_candid_variant_n274(value: {
+    Ok: _LocationFarmSetup;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: LocationFarmSetup;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_LocationFarmSetup_n275(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n278(value: {
+    Ok: _Profile;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: Profile;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: value.Ok
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n282(value: {
     Ok: _Organization;
 } | {
     Err: _CoreError;
@@ -10876,7 +11078,7 @@ function from_candid_variant_n271(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n278(value: {
+function from_candid_variant_n289(value: {
     Ok: _Solution;
 } | {
     Err: _CoreError;
@@ -10889,13 +11091,13 @@ function from_candid_variant_n278(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_Solution_n279(value.Ok)
+        Ok: from_candid_Solution_n290(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n290(value: {
+function from_candid_variant_n301(value: {
     Ok: _SupplierProfile;
 } | {
     Err: _CoreError;
@@ -10908,13 +11110,13 @@ function from_candid_variant_n290(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_SupplierProfile_n291(value.Ok)
+        Ok: from_candid_SupplierProfile_n302(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n297(value: {
+function from_candid_variant_n308(value: {
     Ok: _SupplierQualityAssessment;
 } | {
     Err: _CoreError;
@@ -10927,13 +11129,13 @@ function from_candid_variant_n297(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_SupplierQualityAssessment_n298(value.Ok)
+        Ok: from_candid_SupplierQualityAssessment_n309(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n305(value: {
+function from_candid_variant_n316(value: {
     Ok: _WorkerSafetyObservation;
 } | {
     Err: _CoreError;
@@ -10946,26 +11148,7 @@ function from_candid_variant_n305(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_WorkerSafetyObservation_n306(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n314(value: {
-    Ok: _AgentDelegation;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: AgentDelegation;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_AgentDelegation_n315(value.Ok)
+        Ok: from_candid_WorkerSafetyObservation_n317(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
@@ -11022,7 +11205,26 @@ function from_candid_variant_n32(value: {
         Certificate: from_candid_Certificate_n47(value.Certificate)
     } : value;
 }
-function from_candid_variant_n321(value: {
+function from_candid_variant_n325(value: {
+    Ok: _AgentDelegation;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: AgentDelegation;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_AgentDelegation_n326(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n332(value: {
     Ok: Uint8Array;
 } | {
     Err: _CoreError;
@@ -11041,7 +11243,7 @@ function from_candid_variant_n321(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n323(value: {
+function from_candid_variant_n334(value: {
     Ok: _OutboxEvent;
 } | {
     Err: _CoreError;
@@ -11060,7 +11262,7 @@ function from_candid_variant_n323(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n325(value: {
+function from_candid_variant_n336(value: {
     Ok: _WorkflowAdapterDispatch;
 } | {
     Err: _CoreError;
@@ -11073,13 +11275,13 @@ function from_candid_variant_n325(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_WorkflowAdapterDispatch_n326(value.Ok)
+        Ok: from_candid_WorkflowAdapterDispatch_n337(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n336(value: {
+function from_candid_variant_n347(value: {
     Ok: _MembershipRole;
 } | {
     Err: _CoreError;
@@ -11098,7 +11300,7 @@ function from_candid_variant_n336(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n338(value: {
+function from_candid_variant_n349(value: {
     Ok: _GeoContainment;
 } | {
     Err: _CoreError;
@@ -11117,7 +11319,7 @@ function from_candid_variant_n338(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n340(value: {
+function from_candid_variant_n351(value: {
     Ok: _AgentRegistration;
 } | {
     Err: _CoreError;
@@ -11130,13 +11332,13 @@ function from_candid_variant_n340(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AgentRegistration_n341(value.Ok)
+        Ok: from_candid_AgentRegistration_n352(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n347(value: {
+function from_candid_variant_n358(value: {
     Ok: _AttestationSignerView;
 } | {
     Err: _CoreError;
@@ -11149,13 +11351,13 @@ function from_candid_variant_n347(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AttestationSignerView_n348(value.Ok)
+        Ok: from_candid_AttestationSignerView_n359(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n351(value: {
+function from_candid_variant_n362(value: {
     Ok: string;
 } | {
     Err: _CoreError;
@@ -11174,7 +11376,7 @@ function from_candid_variant_n351(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n353(value: {
+function from_candid_variant_n364(value: {
     Ok: _Harvest;
 } | {
     Err: _CoreError;
@@ -11187,13 +11389,13 @@ function from_candid_variant_n353(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_Harvest_n354(value.Ok)
+        Ok: from_candid_Harvest_n365(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n358(value: {
+function from_candid_variant_n369(value: {
     Ok: _MetricAttestationIntent;
 } | {
     Err: _CoreError;
@@ -11206,13 +11408,13 @@ function from_candid_variant_n358(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MetricAttestationIntent_n359(value.Ok)
+        Ok: from_candid_MetricAttestationIntent_n370(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n363(value: {
+function from_candid_variant_n374(value: {
     Ok: _SignedAttestationTransaction;
 } | {
     Err: _CoreError;
@@ -11231,7 +11433,7 @@ function from_candid_variant_n363(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n365(value: {
+function from_candid_variant_n376(value: {
     Ok: _AttestationSubmission;
 } | {
     Err: _CoreError;
@@ -11244,13 +11446,13 @@ function from_candid_variant_n365(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AttestationSubmission_n366(value.Ok)
+        Ok: from_candid_AttestationSubmission_n377(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n370(value: {
+function from_candid_variant_n381(value: {
     Ok: _EncryptedObservationPayload;
 } | {
     Err: _CoreError;
@@ -11269,7 +11471,7 @@ function from_candid_variant_n370(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n372(value: {
+function from_candid_variant_n383(value: {
     Ok: _ObservationRework;
 } | {
     Err: _CoreError;
@@ -11282,13 +11484,13 @@ function from_candid_variant_n372(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ObservationRework_n373(value.Ok)
+        Ok: from_candid_ObservationRework_n384(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n376(value: {
+function from_candid_variant_n387(value: {
     Ok: _PublicMetricValue;
 } | {
     Err: _CoreError;
@@ -11301,13 +11503,13 @@ function from_candid_variant_n376(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_PublicMetricValue_n377(value.Ok)
+        Ok: from_candid_PublicMetricValue_n388(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n380(value: {
+function from_candid_variant_n391(value: {
     Ok: _PublicObservation;
 } | {
     Err: _CoreError;
@@ -11326,7 +11528,7 @@ function from_candid_variant_n380(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n383(value: {
+function from_candid_variant_n394(value: {
     Ok: _TrueCostStatement;
 } | {
     Err: _CoreError;
@@ -11345,7 +11547,7 @@ function from_candid_variant_n383(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n385(value: {
+function from_candid_variant_n396(value: {
     Ok: _VetKeyPolicyView;
 } | {
     Err: _CoreError;
@@ -11364,7 +11566,7 @@ function from_candid_variant_n385(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n387(value: {
+function from_candid_variant_n398(value: {
     Ok: _AgentActionPage;
 } | {
     Err: _CoreError;
@@ -11377,13 +11579,13 @@ function from_candid_variant_n387(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AgentActionPage_n388(value.Ok)
+        Ok: from_candid_AgentActionPage_n399(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n395(value: {
+function from_candid_variant_n406(value: {
     Ok: _AgentDelegationPage;
 } | {
     Err: _CoreError;
@@ -11396,13 +11598,13 @@ function from_candid_variant_n395(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AgentDelegationPage_n396(value.Ok)
+        Ok: from_candid_AgentDelegationPage_n407(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n400(value: {
+function from_candid_variant_n411(value: {
     Ok: _AgentTaskPage;
 } | {
     Err: _CoreError;
@@ -11415,13 +11617,13 @@ function from_candid_variant_n400(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AgentTaskPage_n401(value.Ok)
+        Ok: from_candid_AgentTaskPage_n412(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n405(value: {
+function from_candid_variant_n416(value: {
     Ok: _AgentRegistrationPage;
 } | {
     Err: _CoreError;
@@ -11434,13 +11636,13 @@ function from_candid_variant_n405(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AgentRegistrationPage_n406(value.Ok)
+        Ok: from_candid_AgentRegistrationPage_n417(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n410(value: {
+function from_candid_variant_n421(value: {
     Ok: _BatchPage;
 } | {
     Err: _CoreError;
@@ -11453,13 +11655,13 @@ function from_candid_variant_n410(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_BatchPage_n411(value.Ok)
+        Ok: from_candid_BatchPage_n422(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n415(value: {
+function from_candid_variant_n426(value: {
     Ok: _BioFactoryBatchPage;
 } | {
     Err: _CoreError;
@@ -11472,13 +11674,13 @@ function from_candid_variant_n415(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_BioFactoryBatchPage_n416(value.Ok)
+        Ok: from_candid_BioFactoryBatchPage_n427(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n420(value: {
+function from_candid_variant_n431(value: {
     Ok: _BioFactoryDistributionPage;
 } | {
     Err: _CoreError;
@@ -11491,13 +11693,13 @@ function from_candid_variant_n420(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_BioFactoryDistributionPage_n421(value.Ok)
+        Ok: from_candid_BioFactoryDistributionPage_n432(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n425(value: {
+function from_candid_variant_n436(value: {
     Ok: _BioFactoryQualityTestPage;
 } | {
     Err: _CoreError;
@@ -11510,13 +11712,13 @@ function from_candid_variant_n425(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_BioFactoryQualityTestPage_n426(value.Ok)
+        Ok: from_candid_BioFactoryQualityTestPage_n437(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n430(value: {
+function from_candid_variant_n441(value: {
     Ok: _BioInputProvenancePage;
 } | {
     Err: _CoreError;
@@ -11529,13 +11731,13 @@ function from_candid_variant_n430(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_BioInputProvenancePage_n431(value.Ok)
+        Ok: from_candid_BioInputProvenancePage_n442(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n435(value: {
+function from_candid_variant_n446(value: {
     Ok: _BioRecipePage;
 } | {
     Err: _CoreError;
@@ -11548,13 +11750,13 @@ function from_candid_variant_n435(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_BioRecipePage_n436(value.Ok)
+        Ok: from_candid_BioRecipePage_n447(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n440(value: {
+function from_candid_variant_n451(value: {
     Ok: _FarmActivityPage;
 } | {
     Err: _CoreError;
@@ -11567,13 +11769,13 @@ function from_candid_variant_n440(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_FarmActivityPage_n441(value.Ok)
+        Ok: from_candid_FarmActivityPage_n452(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n445(value: {
+function from_candid_variant_n456(value: {
     Ok: _GeoPolygonPage;
 } | {
     Err: _CoreError;
@@ -11586,13 +11788,13 @@ function from_candid_variant_n445(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GeoPolygonPage_n446(value.Ok)
+        Ok: from_candid_GeoPolygonPage_n457(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n449(value: {
+function from_candid_variant_n460(value: {
     Ok: _GovernanceAssignmentPage;
 } | {
     Err: _CoreError;
@@ -11605,13 +11807,13 @@ function from_candid_variant_n449(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GovernanceAssignmentPage_n450(value.Ok)
+        Ok: from_candid_GovernanceAssignmentPage_n461(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n454(value: {
+function from_candid_variant_n465(value: {
     Ok: _GovernanceAuthorityDomainPage;
 } | {
     Err: _CoreError;
@@ -11624,13 +11826,13 @@ function from_candid_variant_n454(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GovernanceAuthorityDomainPage_n455(value.Ok)
+        Ok: from_candid_GovernanceAuthorityDomainPage_n466(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n459(value: {
+function from_candid_variant_n470(value: {
     Ok: _GovernanceCirclePage;
 } | {
     Err: _CoreError;
@@ -11643,13 +11845,13 @@ function from_candid_variant_n459(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GovernanceCirclePage_n460(value.Ok)
+        Ok: from_candid_GovernanceCirclePage_n471(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n464(value: {
+function from_candid_variant_n475(value: {
     Ok: _GovernanceDecisionPage;
 } | {
     Err: _CoreError;
@@ -11662,13 +11864,13 @@ function from_candid_variant_n464(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GovernanceDecisionPage_n465(value.Ok)
+        Ok: from_candid_GovernanceDecisionPage_n476(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n472(value: {
+function from_candid_variant_n483(value: {
     Ok: _GovernanceObjectionPage;
 } | {
     Err: _CoreError;
@@ -11681,13 +11883,13 @@ function from_candid_variant_n472(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GovernanceObjectionPage_n473(value.Ok)
+        Ok: from_candid_GovernanceObjectionPage_n484(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n481(value: {
+function from_candid_variant_n492(value: {
     Ok: _GovernanceProposalPage;
 } | {
     Err: _CoreError;
@@ -11700,13 +11902,13 @@ function from_candid_variant_n481(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GovernanceProposalPage_n482(value.Ok)
+        Ok: from_candid_GovernanceProposalPage_n493(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n486(value: {
+function from_candid_variant_n497(value: {
     Ok: _GovernanceReviewPage;
 } | {
     Err: _CoreError;
@@ -11719,13 +11921,13 @@ function from_candid_variant_n486(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GovernanceReviewPage_n487(value.Ok)
+        Ok: from_candid_GovernanceReviewPage_n498(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n494(value: {
+function from_candid_variant_n505(value: {
     Ok: _GovernanceRolePage;
 } | {
     Err: _CoreError;
@@ -11738,64 +11940,7 @@ function from_candid_variant_n494(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_GovernanceRolePage_n495(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n499(value: {
-    Ok: _GovernanceTensionPage;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: GovernanceTensionPage;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_GovernanceTensionPage_n500(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n504(value: {
-    Ok: _HarvestPage;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: HarvestPage;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_HarvestPage_n505(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n509(value: {
-    Ok: _InventoryEventPage;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: InventoryEventPage;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_InventoryEventPage_n510(value.Ok)
+        Ok: from_candid_GovernanceRolePage_n506(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
@@ -11820,7 +11965,83 @@ function from_candid_variant_n51(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n517(value: {
+function from_candid_variant_n510(value: {
+    Ok: _GovernanceTensionPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: GovernanceTensionPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_GovernanceTensionPage_n511(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n515(value: {
+    Ok: _HarvestPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: HarvestPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_HarvestPage_n516(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n520(value: {
+    Ok: _HarvestHandlingRecordPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: HarvestHandlingRecordPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_HarvestHandlingRecordPage_n521(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n525(value: {
+    Ok: _InventoryEventPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: InventoryEventPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_InventoryEventPage_n526(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n533(value: {
     Ok: _InventoryItemPage;
 } | {
     Err: _CoreError;
@@ -11833,13 +12054,13 @@ function from_candid_variant_n517(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_InventoryItemPage_n518(value.Ok)
+        Ok: from_candid_InventoryItemPage_n534(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n522(value: {
+function from_candid_variant_n538(value: {
     Ok: _LcaAssessmentPage;
 } | {
     Err: _CoreError;
@@ -11852,13 +12073,13 @@ function from_candid_variant_n522(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_LcaAssessmentPage_n523(value.Ok)
+        Ok: from_candid_LcaAssessmentPage_n539(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n527(value: {
+function from_candid_variant_n543(value: {
     Ok: _LivingWageBenchmarkPage;
 } | {
     Err: _CoreError;
@@ -11871,13 +12092,13 @@ function from_candid_variant_n527(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_LivingWageBenchmarkPage_n528(value.Ok)
+        Ok: from_candid_LivingWageBenchmarkPage_n544(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n532(value: {
+function from_candid_variant_n548(value: {
     Ok: _MaterialityAssessmentPage;
 } | {
     Err: _CoreError;
@@ -11890,13 +12111,13 @@ function from_candid_variant_n532(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MaterialityAssessmentPage_n533(value.Ok)
+        Ok: from_candid_MaterialityAssessmentPage_n549(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n537(value: {
+function from_candid_variant_n553(value: {
     Ok: Array<_MetricDefinition>;
 } | {
     Err: _CoreError;
@@ -11909,13 +12130,13 @@ function from_candid_variant_n537(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n538(value.Ok)
+        Ok: from_candid_vec_n554(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n543(value: {
+function from_candid_variant_n559(value: {
     Ok: _MetricAttestationIntentPage;
 } | {
     Err: _CoreError;
@@ -11928,13 +12149,13 @@ function from_candid_variant_n543(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MetricAttestationIntentPage_n544(value.Ok)
+        Ok: from_candid_MetricAttestationIntentPage_n560(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n548(value: {
+function from_candid_variant_n564(value: {
     Ok: _AuditPage;
 } | {
     Err: _CoreError;
@@ -11947,13 +12168,13 @@ function from_candid_variant_n548(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AuditPage_n549(value.Ok)
+        Ok: from_candid_AuditPage_n565(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n552(value: {
+function from_candid_variant_n568(value: {
     Ok: _FarmPage;
 } | {
     Err: _CoreError;
@@ -11966,64 +12187,7 @@ function from_candid_variant_n552(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_FarmPage_n553(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n556(value: {
-    Ok: _LocationPage;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: LocationPage;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_LocationPage_n557(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n561(value: {
-    Ok: _MetricValuePage;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: MetricValuePage;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_MetricValuePage_n562(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n566(value: {
-    Ok: _ObservationPage;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: ObservationPage;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_ObservationPage_n567(value.Ok)
+        Ok: from_candid_FarmPage_n569(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
@@ -12048,7 +12212,64 @@ function from_candid_variant_n57(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n571(value: {
+function from_candid_variant_n572(value: {
+    Ok: _LocationPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: LocationPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_LocationPage_n573(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n577(value: {
+    Ok: _MetricValuePage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: MetricValuePage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_MetricValuePage_n578(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n582(value: {
+    Ok: _ObservationPage;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: ObservationPage;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_ObservationPage_n583(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n587(value: {
     Ok: _OrganizationPage;
 } | {
     Err: _CoreError;
@@ -12061,13 +12282,13 @@ function from_candid_variant_n571(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_OrganizationPage_n572(value.Ok)
+        Ok: from_candid_OrganizationPage_n588(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n576(value: {
+function from_candid_variant_n592(value: {
     Ok: _MembershipPage;
 } | {
     Err: _CoreError;
@@ -12080,13 +12301,13 @@ function from_candid_variant_n576(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MembershipPage_n577(value.Ok)
+        Ok: from_candid_MembershipPage_n593(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n581(value: {
+function from_candid_variant_n597(value: {
     Ok: _SolutionLifecycleEventPage;
 } | {
     Err: _CoreError;
@@ -12099,13 +12320,13 @@ function from_candid_variant_n581(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_SolutionLifecycleEventPage_n582(value.Ok)
+        Ok: from_candid_SolutionLifecycleEventPage_n598(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n588(value: {
+function from_candid_variant_n604(value: {
     Ok: _SolutionPage;
 } | {
     Err: _CoreError;
@@ -12118,13 +12339,13 @@ function from_candid_variant_n588(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_SolutionPage_n589(value.Ok)
+        Ok: from_candid_SolutionPage_n605(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n593(value: {
+function from_candid_variant_n609(value: {
     Ok: _SupplierProfilePage;
 } | {
     Err: _CoreError;
@@ -12137,13 +12358,13 @@ function from_candid_variant_n593(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_SupplierProfilePage_n594(value.Ok)
+        Ok: from_candid_SupplierProfilePage_n610(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n598(value: {
+function from_candid_variant_n614(value: {
     Ok: _SupplierQualityAssessmentPage;
 } | {
     Err: _CoreError;
@@ -12156,13 +12377,13 @@ function from_candid_variant_n598(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_SupplierQualityAssessmentPage_n599(value.Ok)
+        Ok: from_candid_SupplierQualityAssessmentPage_n615(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n603(value: {
+function from_candid_variant_n619(value: {
     Ok: _TraceabilityEventPage;
 } | {
     Err: _CoreError;
@@ -12175,13 +12396,13 @@ function from_candid_variant_n603(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_TraceabilityEventPage_n604(value.Ok)
+        Ok: from_candid_TraceabilityEventPage_n620(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n608(value: {
+function from_candid_variant_n624(value: {
     Ok: _TrueCostEntryPage;
 } | {
     Err: _CoreError;
@@ -12194,13 +12415,13 @@ function from_candid_variant_n608(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_TrueCostEntryPage_n609(value.Ok)
+        Ok: from_candid_TrueCostEntryPage_n625(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n620(value: {
+function from_candid_variant_n636(value: {
     Ok: _WorkerSafetyObservationPage;
 } | {
     Err: _CoreError;
@@ -12213,13 +12434,13 @@ function from_candid_variant_n620(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_WorkerSafetyObservationPage_n621(value.Ok)
+        Ok: from_candid_WorkerSafetyObservationPage_n637(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n625(value: {
+function from_candid_variant_n641(value: {
     Ok: _WorkflowOutboxPage;
 } | {
     Err: _CoreError;
@@ -12232,13 +12453,13 @@ function from_candid_variant_n625(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_WorkflowOutboxPage_n626(value.Ok)
+        Ok: from_candid_WorkflowOutboxPage_n642(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n629(value: {
+function from_candid_variant_n645(value: {
     Ok: _WorkflowSchedulePage;
 } | {
     Err: _CoreError;
@@ -12251,83 +12472,7 @@ function from_candid_variant_n629(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_WorkflowSchedulePage_n630(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n636(value: {
-    Ok: _TrueCostEntry;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: TrueCostEntry;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_TrueCostEntry_n612(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n641(value: {
-    Ok: _ProposalObjection;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: ProposalObjection;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_ProposalObjection_n476(value.Ok)
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n643(value: {
-    Ok: _Reconciliation;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: Reconciliation;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: value.Ok
-    } : "Err" in value ? {
-        __kind__: "Err",
-        Err: from_candid_CoreError_n7(value.Err)
-    } : value;
-}
-function from_candid_variant_n648(value: {
-    Ok: _CapitalFlow;
-} | {
-    Err: _CoreError;
-}): {
-    __kind__: "Ok";
-    Ok: CapitalFlow;
-} | {
-    __kind__: "Err";
-    Err: CoreError;
-} {
-    return "Ok" in value ? {
-        __kind__: "Ok",
-        Ok: from_candid_CapitalFlow_n649(value.Ok)
+        Ok: from_candid_WorkflowSchedulePage_n646(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
@@ -12352,7 +12497,83 @@ function from_candid_variant_n65(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n653(value: {
+function from_candid_variant_n652(value: {
+    Ok: _TrueCostEntry;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: TrueCostEntry;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_TrueCostEntry_n628(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n657(value: {
+    Ok: _ProposalObjection;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: ProposalObjection;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_ProposalObjection_n487(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n659(value: {
+    Ok: _Reconciliation;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: Reconciliation;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: value.Ok
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n664(value: {
+    Ok: _CapitalFlow;
+} | {
+    Err: _CoreError;
+}): {
+    __kind__: "Ok";
+    Ok: CapitalFlow;
+} | {
+    __kind__: "Err";
+    Err: CoreError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: from_candid_CapitalFlow_n665(value.Ok)
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_CoreError_n7(value.Err)
+    } : value;
+}
+function from_candid_variant_n669(value: {
     Ok: _CostAllocation;
 } | {
     Err: _CoreError;
@@ -12371,7 +12592,7 @@ function from_candid_variant_n653(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n658(value: {
+function from_candid_variant_n674(value: {
     Ok: _ProposalReview;
 } | {
     Err: _CoreError;
@@ -12384,13 +12605,13 @@ function from_candid_variant_n658(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ProposalReview_n490(value.Ok)
+        Ok: from_candid_ProposalReview_n501(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n668(value: {
+function from_candid_variant_n684(value: {
     Ok: _SolutionLifecycleEvent;
 } | {
     Err: _CoreError;
@@ -12403,13 +12624,13 @@ function from_candid_variant_n668(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_SolutionLifecycleEvent_n585(value.Ok)
+        Ok: from_candid_SolutionLifecycleEvent_n601(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n670(value: {
+function from_candid_variant_n686(value: {
     Ok: _Budget;
 } | {
     Err: _CoreError;
@@ -12428,7 +12649,7 @@ function from_candid_variant_n670(value: {
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n683(value: {
+function from_candid_variant_n699(value: {
     Ok: _MetricDefinition;
 } | {
     Err: _CoreError;
@@ -12441,13 +12662,13 @@ function from_candid_variant_n683(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_MetricDefinition_n539(value.Ok)
+        Ok: from_candid_MetricDefinition_n555(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
     } : value;
 }
-function from_candid_variant_n685(value: {
+function from_candid_variant_n701(value: {
     Ok: _WorkflowRun;
 } | {
     Err: _CoreError;
@@ -12460,7 +12681,7 @@ function from_candid_variant_n685(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_WorkflowRun_n633(value.Ok)
+        Ok: from_candid_WorkflowRun_n649(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_CoreError_n7(value.Err)
@@ -12604,136 +12825,139 @@ function from_candid_variant_n94(value: {
 function from_candid_vec_n215(value: Array<_TensionLink>): Array<TensionLink> {
     return value.map((x)=>from_candid_TensionLink_n216(x));
 }
-function from_candid_vec_n318(value: Array<_AgentCapability>): Array<AgentCapability> {
-    return value.map((x)=>from_candid_AgentCapability_n319(x));
+function from_candid_vec_n329(value: Array<_AgentCapability>): Array<AgentCapability> {
+    return value.map((x)=>from_candid_AgentCapability_n330(x));
 }
-function from_candid_vec_n390(value: Array<_AgentAction>): Array<AgentAction> {
-    return value.map((x)=>from_candid_AgentAction_n391(x));
+function from_candid_vec_n401(value: Array<_AgentAction>): Array<AgentAction> {
+    return value.map((x)=>from_candid_AgentAction_n402(x));
 }
-function from_candid_vec_n398(value: Array<_AgentDelegation>): Array<AgentDelegation> {
-    return value.map((x)=>from_candid_AgentDelegation_n315(x));
+function from_candid_vec_n409(value: Array<_AgentDelegation>): Array<AgentDelegation> {
+    return value.map((x)=>from_candid_AgentDelegation_n326(x));
 }
-function from_candid_vec_n403(value: Array<_AgentTask>): Array<AgentTask> {
+function from_candid_vec_n414(value: Array<_AgentTask>): Array<AgentTask> {
     return value.map((x)=>from_candid_AgentTask_n3(x));
 }
-function from_candid_vec_n408(value: Array<_AgentRegistration>): Array<AgentRegistration> {
-    return value.map((x)=>from_candid_AgentRegistration_n341(x));
+function from_candid_vec_n419(value: Array<_AgentRegistration>): Array<AgentRegistration> {
+    return value.map((x)=>from_candid_AgentRegistration_n352(x));
 }
-function from_candid_vec_n413(value: Array<_Batch>): Array<Batch> {
+function from_candid_vec_n424(value: Array<_Batch>): Array<Batch> {
     return value.map((x)=>from_candid_Batch_n116(x));
 }
-function from_candid_vec_n418(value: Array<_BioFactoryBatch>): Array<BioFactoryBatch> {
+function from_candid_vec_n429(value: Array<_BioFactoryBatch>): Array<BioFactoryBatch> {
     return value.map((x)=>from_candid_BioFactoryBatch_n123(x));
 }
-function from_candid_vec_n423(value: Array<_BioFactoryDistribution>): Array<BioFactoryDistribution> {
+function from_candid_vec_n434(value: Array<_BioFactoryDistribution>): Array<BioFactoryDistribution> {
     return value.map((x)=>from_candid_BioFactoryDistribution_n130(x));
 }
-function from_candid_vec_n428(value: Array<_BioFactoryQualityTest>): Array<BioFactoryQualityTest> {
+function from_candid_vec_n439(value: Array<_BioFactoryQualityTest>): Array<BioFactoryQualityTest> {
     return value.map((x)=>from_candid_BioFactoryQualityTest_n138(x));
 }
-function from_candid_vec_n433(value: Array<_BioInputProvenance>): Array<BioInputProvenance> {
+function from_candid_vec_n444(value: Array<_BioInputProvenance>): Array<BioInputProvenance> {
     return value.map((x)=>from_candid_BioInputProvenance_n146(x));
 }
-function from_candid_vec_n438(value: Array<_BioRecipe>): Array<BioRecipe> {
+function from_candid_vec_n449(value: Array<_BioRecipe>): Array<BioRecipe> {
     return value.map((x)=>from_candid_BioRecipe_n154(x));
 }
-function from_candid_vec_n443(value: Array<_FarmActivity>): Array<FarmActivity> {
+function from_candid_vec_n454(value: Array<_FarmActivity>): Array<FarmActivity> {
     return value.map((x)=>from_candid_FarmActivity_n81(x));
 }
-function from_candid_vec_n452(value: Array<_Assignment>): Array<Assignment> {
+function from_candid_vec_n463(value: Array<_Assignment>): Array<Assignment> {
     return value.map((x)=>from_candid_Assignment_n11(x));
 }
-function from_candid_vec_n457(value: Array<_AuthorityDomain>): Array<AuthorityDomain> {
+function from_candid_vec_n468(value: Array<_AuthorityDomain>): Array<AuthorityDomain> {
     return value.map((x)=>from_candid_AuthorityDomain_n178(x));
 }
-function from_candid_vec_n462(value: Array<_Circle>): Array<Circle> {
+function from_candid_vec_n473(value: Array<_Circle>): Array<Circle> {
     return value.map((x)=>from_candid_Circle_n187(x));
 }
-function from_candid_vec_n467(value: Array<_ProposalDecision>): Array<ProposalDecision> {
-    return value.map((x)=>from_candid_ProposalDecision_n468(x));
+function from_candid_vec_n478(value: Array<_ProposalDecision>): Array<ProposalDecision> {
+    return value.map((x)=>from_candid_ProposalDecision_n479(x));
 }
-function from_candid_vec_n475(value: Array<_ProposalObjection>): Array<ProposalObjection> {
-    return value.map((x)=>from_candid_ProposalObjection_n476(x));
+function from_candid_vec_n486(value: Array<_ProposalObjection>): Array<ProposalObjection> {
+    return value.map((x)=>from_candid_ProposalObjection_n487(x));
 }
-function from_candid_vec_n484(value: Array<_Proposal>): Array<Proposal> {
+function from_candid_vec_n495(value: Array<_Proposal>): Array<Proposal> {
     return value.map((x)=>from_candid_Proposal_n58(x));
 }
-function from_candid_vec_n489(value: Array<_ProposalReview>): Array<ProposalReview> {
-    return value.map((x)=>from_candid_ProposalReview_n490(x));
+function from_candid_vec_n500(value: Array<_ProposalReview>): Array<ProposalReview> {
+    return value.map((x)=>from_candid_ProposalReview_n501(x));
 }
-function from_candid_vec_n497(value: Array<_Role>): Array<Role> {
+function from_candid_vec_n508(value: Array<_Role>): Array<Role> {
     return value.map((x)=>from_candid_Role_n200(x));
 }
-function from_candid_vec_n502(value: Array<_Tension>): Array<Tension> {
+function from_candid_vec_n513(value: Array<_Tension>): Array<Tension> {
     return value.map((x)=>from_candid_Tension_n212(x));
 }
-function from_candid_vec_n507(value: Array<_Harvest>): Array<Harvest> {
-    return value.map((x)=>from_candid_Harvest_n354(x));
+function from_candid_vec_n518(value: Array<_Harvest>): Array<Harvest> {
+    return value.map((x)=>from_candid_Harvest_n365(x));
 }
-function from_candid_vec_n512(value: Array<_InventoryEvent>): Array<InventoryEvent> {
-    return value.map((x)=>from_candid_InventoryEvent_n513(x));
+function from_candid_vec_n523(value: Array<_HarvestHandlingRecord>): Array<HarvestHandlingRecord> {
+    return value.map((x)=>from_candid_HarvestHandlingRecord_n226(x));
 }
-function from_candid_vec_n520(value: Array<_InventoryItem>): Array<InventoryItem> {
+function from_candid_vec_n528(value: Array<_InventoryEvent>): Array<InventoryEvent> {
+    return value.map((x)=>from_candid_InventoryEvent_n529(x));
+}
+function from_candid_vec_n536(value: Array<_InventoryItem>): Array<InventoryItem> {
     return value.map((x)=>from_candid_InventoryItem_n52(x));
 }
-function from_candid_vec_n525(value: Array<_LcaAssessment>): Array<LcaAssessment> {
-    return value.map((x)=>from_candid_LcaAssessment_n228(x));
+function from_candid_vec_n541(value: Array<_LcaAssessment>): Array<LcaAssessment> {
+    return value.map((x)=>from_candid_LcaAssessment_n239(x));
 }
-function from_candid_vec_n530(value: Array<_LivingWageBenchmark>): Array<LivingWageBenchmark> {
-    return value.map((x)=>from_candid_LivingWageBenchmark_n236(x));
+function from_candid_vec_n546(value: Array<_LivingWageBenchmark>): Array<LivingWageBenchmark> {
+    return value.map((x)=>from_candid_LivingWageBenchmark_n247(x));
 }
-function from_candid_vec_n535(value: Array<_MaterialityAssessment>): Array<MaterialityAssessment> {
-    return value.map((x)=>from_candid_MaterialityAssessment_n245(x));
+function from_candid_vec_n551(value: Array<_MaterialityAssessment>): Array<MaterialityAssessment> {
+    return value.map((x)=>from_candid_MaterialityAssessment_n256(x));
 }
-function from_candid_vec_n538(value: Array<_MetricDefinition>): Array<MetricDefinition> {
-    return value.map((x)=>from_candid_MetricDefinition_n539(x));
+function from_candid_vec_n554(value: Array<_MetricDefinition>): Array<MetricDefinition> {
+    return value.map((x)=>from_candid_MetricDefinition_n555(x));
 }
-function from_candid_vec_n546(value: Array<_MetricAttestationIntent>): Array<MetricAttestationIntent> {
-    return value.map((x)=>from_candid_MetricAttestationIntent_n359(x));
+function from_candid_vec_n562(value: Array<_MetricAttestationIntent>): Array<MetricAttestationIntent> {
+    return value.map((x)=>from_candid_MetricAttestationIntent_n370(x));
 }
-function from_candid_vec_n559(value: Array<_Location>): Array<Location> {
-    return value.map((x)=>from_candid_Location_n258(x));
+function from_candid_vec_n575(value: Array<_Location>): Array<Location> {
+    return value.map((x)=>from_candid_Location_n269(x));
 }
-function from_candid_vec_n564(value: Array<_MetricValue>): Array<MetricValue> {
+function from_candid_vec_n580(value: Array<_MetricValue>): Array<MetricValue> {
     return value.map((x)=>from_candid_MetricValue_n95(x));
 }
-function from_candid_vec_n569(value: Array<_Observation>): Array<Observation> {
+function from_candid_vec_n585(value: Array<_Observation>): Array<Observation> {
     return value.map((x)=>from_candid_Observation_n160(x));
 }
-function from_candid_vec_n579(value: Array<_Membership>): Array<Membership> {
+function from_candid_vec_n595(value: Array<_Membership>): Array<Membership> {
     return value.map((x)=>from_candid_Membership_n22(x));
 }
-function from_candid_vec_n584(value: Array<_SolutionLifecycleEvent>): Array<SolutionLifecycleEvent> {
-    return value.map((x)=>from_candid_SolutionLifecycleEvent_n585(x));
+function from_candid_vec_n600(value: Array<_SolutionLifecycleEvent>): Array<SolutionLifecycleEvent> {
+    return value.map((x)=>from_candid_SolutionLifecycleEvent_n601(x));
 }
-function from_candid_vec_n591(value: Array<_Solution>): Array<Solution> {
-    return value.map((x)=>from_candid_Solution_n279(x));
-}
-function from_candid_vec_n596(value: Array<_SupplierProfile>): Array<SupplierProfile> {
-    return value.map((x)=>from_candid_SupplierProfile_n291(x));
-}
-function from_candid_vec_n601(value: Array<_SupplierQualityAssessment>): Array<SupplierQualityAssessment> {
-    return value.map((x)=>from_candid_SupplierQualityAssessment_n298(x));
-}
-function from_candid_vec_n606(value: Array<_TraceabilityEvent>): Array<TraceabilityEvent> {
-    return value.map((x)=>from_candid_TraceabilityEvent_n28(x));
+function from_candid_vec_n607(value: Array<_Solution>): Array<Solution> {
+    return value.map((x)=>from_candid_Solution_n290(x));
 }
 function from_candid_vec_n61(value: Array<_ReviewType>): Array<ReviewType> {
     return value.map((x)=>from_candid_ReviewType_n62(x));
 }
-function from_candid_vec_n611(value: Array<_TrueCostEntry>): Array<TrueCostEntry> {
-    return value.map((x)=>from_candid_TrueCostEntry_n612(x));
+function from_candid_vec_n612(value: Array<_SupplierProfile>): Array<SupplierProfile> {
+    return value.map((x)=>from_candid_SupplierProfile_n302(x));
 }
-function from_candid_vec_n623(value: Array<_WorkerSafetyObservation>): Array<WorkerSafetyObservation> {
-    return value.map((x)=>from_candid_WorkerSafetyObservation_n306(x));
+function from_candid_vec_n617(value: Array<_SupplierQualityAssessment>): Array<SupplierQualityAssessment> {
+    return value.map((x)=>from_candid_SupplierQualityAssessment_n309(x));
 }
-function from_candid_vec_n632(value: Array<_WorkflowRun>): Array<WorkflowRun> {
-    return value.map((x)=>from_candid_WorkflowRun_n633(x));
+function from_candid_vec_n622(value: Array<_TraceabilityEvent>): Array<TraceabilityEvent> {
+    return value.map((x)=>from_candid_TraceabilityEvent_n28(x));
+}
+function from_candid_vec_n627(value: Array<_TrueCostEntry>): Array<TrueCostEntry> {
+    return value.map((x)=>from_candid_TrueCostEntry_n628(x));
+}
+function from_candid_vec_n639(value: Array<_WorkerSafetyObservation>): Array<WorkerSafetyObservation> {
+    return value.map((x)=>from_candid_WorkerSafetyObservation_n317(x));
+}
+function from_candid_vec_n648(value: Array<_WorkflowRun>): Array<WorkflowRun> {
+    return value.map((x)=>from_candid_WorkflowRun_n649(x));
 }
 function from_candid_vec_n72(value: Array<_OutboxEvent>): Array<OutboxEvent> {
     return value.map((x)=>from_candid_OutboxEvent_n73(x));
 }
-function to_candid_AgentCapability_n312(value: AgentCapability): _AgentCapability {
+function to_candid_AgentCapability_n323(value: AgentCapability): _AgentCapability {
     return value == AgentCapability.GovernanceSnapshotRead ? {
         GovernanceSnapshotRead: null
     } : value == AgentCapability.GovernanceDraft ? {
@@ -12742,8 +12966,8 @@ function to_candid_AgentCapability_n312(value: AgentCapability): _AgentCapabilit
         GovernanceDraftSubmit: null
     } : value;
 }
-function to_candid_AgentManifest_n676(value: AgentManifest): _AgentManifest {
-    return to_candid_record_n677(value);
+function to_candid_AgentManifest_n692(value: AgentManifest): _AgentManifest {
+    return to_candid_record_n693(value);
 }
 function to_candid_AssignmentType_n172(value: AssignmentType): _AssignmentType {
     return value == AssignmentType.Delegate ? {
@@ -12770,7 +12994,7 @@ function to_candid_AuthorityLevel_n175(value: AuthorityLevel): _AuthorityLevel {
 function to_candid_BatchInput_n111(value: BatchInput): _BatchInput {
     return to_candid_record_n112(value);
 }
-function to_candid_BatchStatus_n688(value: BatchStatus): _BatchStatus {
+function to_candid_BatchStatus_n704(value: BatchStatus): _BatchStatus {
     return value == BatchStatus.InTransit ? {
         InTransit: null
     } : value == BatchStatus.Active ? {
@@ -12845,10 +13069,10 @@ function to_candid_BioRecipientType_n127(value: BioRecipientType): _BioRecipient
         CommunitySeedbank: null
     } : value;
 }
-function to_candid_CapitalFlowInput_n644(value: CapitalFlowInput): _CapitalFlowInput {
-    return to_candid_record_n645(value);
+function to_candid_CapitalFlowInput_n660(value: CapitalFlowInput): _CapitalFlowInput {
+    return to_candid_record_n661(value);
 }
-function to_candid_CapitalFlowType_n646(value: CapitalFlowType): _CapitalFlowType {
+function to_candid_CapitalFlowType_n662(value: CapitalFlowType): _CapitalFlowType {
     return value == CapitalFlowType.Regeneration ? {
         Regeneration: null
     } : value == CapitalFlowType.Investment ? {
@@ -12859,7 +13083,7 @@ function to_candid_CapitalFlowType_n646(value: CapitalFlowType): _CapitalFlowTyp
         Transfer: null
     } : value;
 }
-function to_candid_CostCategory_n674(value: CostCategory): _CostCategory {
+function to_candid_CostCategory_n690(value: CostCategory): _CostCategory {
     return value == CostCategory.Pollution ? {
         Pollution: null
     } : value == CostCategory.Health ? {
@@ -12918,7 +13142,7 @@ function to_candid_FarmActivityType_n165(value: FarmActivityType): _FarmActivity
         Expense: null
     } : value;
 }
-function to_candid_FormulaId_n681(value: FormulaId): _FormulaId {
+function to_candid_FormulaId_n697(value: FormulaId): _FormulaId {
     return value == FormulaId.LandlordDependencyRiskLevel ? {
         LandlordDependencyRiskLevel: null
     } : value == FormulaId.FederationProtocolCount ? {
@@ -13212,14 +13436,14 @@ function to_candid_GovernanceAuthorityDomainInput_n173(value: GovernanceAuthorit
 function to_candid_GovernanceCircleInput_n182(value: GovernanceCircleInput): _GovernanceCircleInput {
     return to_candid_record_n183(value);
 }
-function to_candid_GovernanceObjectionInput_n637(value: GovernanceObjectionInput): _GovernanceObjectionInput {
-    return to_candid_record_n638(value);
+function to_candid_GovernanceObjectionInput_n653(value: GovernanceObjectionInput): _GovernanceObjectionInput {
+    return to_candid_record_n654(value);
 }
 function to_candid_GovernanceProposalInput_n191(value: GovernanceProposalInput): _GovernanceProposalInput {
     return to_candid_record_n192(value);
 }
-function to_candid_GovernanceReviewInput_n654(value: GovernanceReviewInput): _GovernanceReviewInput {
-    return to_candid_record_n655(value);
+function to_candid_GovernanceReviewInput_n670(value: GovernanceReviewInput): _GovernanceReviewInput {
+    return to_candid_record_n671(value);
 }
 function to_candid_GovernanceRoleInput_n196(value: GovernanceRoleInput): _GovernanceRoleInput {
     return to_candid_record_n197(value);
@@ -13246,8 +13470,39 @@ function to_candid_GovernanceScopeType_n184(value: GovernanceScopeType): _Govern
 function to_candid_GovernanceTensionInput_n203(value: GovernanceTensionInput): _GovernanceTensionInput {
     return to_candid_record_n204(value);
 }
-function to_candid_HarvestInput_n659(value: HarvestInput): _HarvestInput {
-    return to_candid_record_n660(value);
+function to_candid_HarvestContaminationRisk_n223(value: HarvestContaminationRisk): _HarvestContaminationRisk {
+    return value == HarvestContaminationRisk.Low ? {
+        Low: null
+    } : value == HarvestContaminationRisk.High ? {
+        High: null
+    } : value == HarvestContaminationRisk.Medium ? {
+        Medium: null
+    } : value;
+}
+function to_candid_HarvestHandlingRecordInput_n220(value: HarvestHandlingRecordInput): _HarvestHandlingRecordInput {
+    return to_candid_record_n221(value);
+}
+function to_candid_HarvestHandlingType_n222(value: HarvestHandlingType): _HarvestHandlingType {
+    return value == HarvestHandlingType.Cleaning ? {
+        Cleaning: null
+    } : value == HarvestHandlingType.Storage ? {
+        Storage: null
+    } : value == HarvestHandlingType.Drying ? {
+        Drying: null
+    } : value == HarvestHandlingType.Grading ? {
+        Grading: null
+    } : value == HarvestHandlingType.Packaging ? {
+        Packaging: null
+    } : value == HarvestHandlingType.Sorting ? {
+        Sorting: null
+    } : value == HarvestHandlingType.Processing ? {
+        Processing: null
+    } : value == HarvestHandlingType.Transport ? {
+        Transport: null
+    } : value;
+}
+function to_candid_HarvestInput_n675(value: HarvestInput): _HarvestInput {
+    return to_candid_record_n676(value);
 }
 function to_candid_IntegrationDomain_n107(value: IntegrationDomain): _IntegrationDomain {
     return value == IntegrationDomain.Analytics ? {
@@ -13269,10 +13524,10 @@ function to_candid_InventoryAdjustmentDirection_n49(value: InventoryAdjustmentDi
         Increase: null
     } : value;
 }
-function to_candid_InventoryItemInput_n220(value: InventoryItemInput): _InventoryItemInput {
-    return to_candid_record_n221(value);
+function to_candid_InventoryItemInput_n231(value: InventoryItemInput): _InventoryItemInput {
+    return to_candid_record_n232(value);
 }
-function to_candid_InventoryItemType_n222(value: InventoryItemType): _InventoryItemType {
+function to_candid_InventoryItemType_n233(value: InventoryItemType): _InventoryItemType {
     return value == InventoryItemType.Seed ? {
         Seed: null
     } : value == InventoryItemType.Tool ? {
@@ -13289,10 +13544,10 @@ function to_candid_InventoryItemType_n222(value: InventoryItemType): _InventoryI
         Equipment: null
     } : value;
 }
-function to_candid_LcaAssessmentInput_n223(value: LcaAssessmentInput): _LcaAssessmentInput {
-    return to_candid_record_n224(value);
+function to_candid_LcaAssessmentInput_n234(value: LcaAssessmentInput): _LcaAssessmentInput {
+    return to_candid_record_n235(value);
 }
-function to_candid_LcaAssessmentStatus_n689(value: LcaAssessmentStatus): _LcaAssessmentStatus {
+function to_candid_LcaAssessmentStatus_n705(value: LcaAssessmentStatus): _LcaAssessmentStatus {
     return value == LcaAssessmentStatus.Draft ? {
         Draft: null
     } : value == LcaAssessmentStatus.Published ? {
@@ -13301,7 +13556,7 @@ function to_candid_LcaAssessmentStatus_n689(value: LcaAssessmentStatus): _LcaAss
         Verified: null
     } : value;
 }
-function to_candid_LcaLifecycleStage_n225(value: LcaLifecycleStage): _LcaLifecycleStage {
+function to_candid_LcaLifecycleStage_n236(value: LcaLifecycleStage): _LcaLifecycleStage {
     return value == LcaLifecycleStage.Disposal ? {
         Disposal: null
     } : value == LcaLifecycleStage.InputProduction ? {
@@ -13320,7 +13575,7 @@ function to_candid_LcaLifecycleStage_n225(value: LcaLifecycleStage): _LcaLifecyc
         Transport: null
     } : value;
 }
-function to_candid_LedgerEntryKind_n673(value: LedgerEntryKind): _LedgerEntryKind {
+function to_candid_LedgerEntryKind_n689(value: LedgerEntryKind): _LedgerEntryKind {
     return value == LedgerEntryKind.HiddenCost ? {
         HiddenCost: null
     } : value == LedgerEntryKind.SocialCapital ? {
@@ -13333,19 +13588,19 @@ function to_candid_LedgerEntryKind_n673(value: LedgerEntryKind): _LedgerEntryKin
         MarketCost: null
     } : value;
 }
-function to_candid_LivingWageBenchmarkInput_n232(value: LivingWageBenchmarkInput): _LivingWageBenchmarkInput {
-    return to_candid_record_n233(value);
+function to_candid_LivingWageBenchmarkInput_n243(value: LivingWageBenchmarkInput): _LivingWageBenchmarkInput {
+    return to_candid_record_n244(value);
 }
-function to_candid_LocationFarmSetupInput_n260(value: LocationFarmSetupInput): _LocationFarmSetupInput {
-    return to_candid_record_n261(value);
+function to_candid_LocationFarmSetupInput_n271(value: LocationFarmSetupInput): _LocationFarmSetupInput {
+    return to_candid_record_n272(value);
 }
-function to_candid_LocationInput_n254(value: LocationInput): _LocationInput {
-    return to_candid_record_n255(value);
+function to_candid_LocationInput_n265(value: LocationInput): _LocationInput {
+    return to_candid_record_n266(value);
 }
-function to_candid_MaterialityAssessmentInput_n239(value: MaterialityAssessmentInput): _MaterialityAssessmentInput {
-    return to_candid_record_n240(value);
+function to_candid_MaterialityAssessmentInput_n250(value: MaterialityAssessmentInput): _MaterialityAssessmentInput {
+    return to_candid_record_n251(value);
 }
-function to_candid_MaterialityStakeholderGroup_n241(value: MaterialityStakeholderGroup): _MaterialityStakeholderGroup {
+function to_candid_MaterialityStakeholderGroup_n252(value: MaterialityStakeholderGroup): _MaterialityStakeholderGroup {
     return value == MaterialityStakeholderGroup.Buyers ? {
         Buyers: null
     } : value == MaterialityStakeholderGroup.Farmers ? {
@@ -13362,7 +13617,7 @@ function to_candid_MaterialityStakeholderGroup_n241(value: MaterialityStakeholde
         Community: null
     } : value;
 }
-function to_candid_MaterialityTopicCategory_n242(value: MaterialityTopicCategory): _MaterialityTopicCategory {
+function to_candid_MaterialityTopicCategory_n253(value: MaterialityTopicCategory): _MaterialityTopicCategory {
     return value == MaterialityTopicCategory.Social ? {
         Social: null
     } : value == MaterialityTopicCategory.Economic ? {
@@ -13385,8 +13640,8 @@ function to_candid_MembershipRole_n19(value: MembershipRole): _MembershipRole {
 function to_candid_MetricComputationRequest_n87(value: MetricComputationRequest): _MetricComputationRequest {
     return to_candid_record_n88(value);
 }
-function to_candid_MetricDefinition_n678(value: MetricDefinition): _MetricDefinition {
-    return to_candid_record_n679(value);
+function to_candid_MetricDefinition_n694(value: MetricDefinition): _MetricDefinition {
+    return to_candid_record_n695(value);
 }
 function to_candid_MetricInputPayload_n91(value: MetricInputPayload): _MetricInputPayload {
     return to_candid_variant_n92(value);
@@ -13394,7 +13649,7 @@ function to_candid_MetricInputPayload_n91(value: MetricInputPayload): _MetricInp
 function to_candid_MetricInput_n89(value: MetricInput): _MetricInput {
     return to_candid_record_n90(value);
 }
-function to_candid_MetricUnit_n680(value: MetricUnit): _MetricUnit {
+function to_candid_MetricUnit_n696(value: MetricUnit): _MetricUnit {
     return value == MetricUnit.Usd ? {
         Usd: null
     } : value == MetricUnit.TreesPerHectare ? {
@@ -13469,7 +13724,7 @@ function to_candid_MetricUnit_n680(value: MetricUnit): _MetricUnit {
         Months: null
     } : value;
 }
-function to_candid_ObjectionType_n639(value: ObjectionType): _ObjectionType {
+function to_candid_ObjectionType_n655(value: ObjectionType): _ObjectionType {
     return value == ObjectionType.Clarity ? {
         Clarity: null
     } : value == ObjectionType.MaterialHarm ? {
@@ -13484,8 +13739,8 @@ function to_candid_ObjectionType_n639(value: ObjectionType): _ObjectionType {
         Consent: null
     } : value;
 }
-function to_candid_ObservationInput_n268(value: ObservationInput): _ObservationInput {
-    return to_candid_record_n269(value);
+function to_candid_ObservationInput_n279(value: ObservationInput): _ObservationInput {
+    return to_candid_record_n280(value);
 }
 function to_candid_ProposalType_n195(value: ProposalType): _ProposalType {
     return value == ProposalType.Technical ? {
@@ -13504,8 +13759,8 @@ function to_candid_ProposalType_n195(value: ProposalType): _ProposalType {
         Resource: null
     } : value;
 }
-function to_candid_QualityMeasurementsInput_n662(value: QualityMeasurementsInput): _QualityMeasurementsInput {
-    return to_candid_record_n663(value);
+function to_candid_QualityMeasurementsInput_n678(value: QualityMeasurementsInput): _QualityMeasurementsInput {
+    return to_candid_record_n679(value);
 }
 function to_candid_QuantityUnit_n113(value: QuantityUnit): _QuantityUnit {
     return value == QuantityUnit.Bag ? {
@@ -13524,7 +13779,7 @@ function to_candid_QuantityUnit_n113(value: QuantityUnit): _QuantityUnit {
         Tonne: null
     } : value;
 }
-function to_candid_ReviewStatus_n656(value: ReviewStatus): _ReviewStatus {
+function to_candid_ReviewStatus_n672(value: ReviewStatus): _ReviewStatus {
     return value == ReviewStatus.Satisfied ? {
         Satisfied: null
     } : value == ReviewStatus.Rejected ? {
@@ -13546,13 +13801,13 @@ function to_candid_ReviewType_n194(value: ReviewType): _ReviewType {
         Other: null
     } : value;
 }
-function to_candid_SolutionInput_n272(value: SolutionInput): _SolutionInput {
-    return to_candid_record_n273(value);
+function to_candid_SolutionInput_n283(value: SolutionInput): _SolutionInput {
+    return to_candid_record_n284(value);
 }
-function to_candid_SolutionLifecycleEventInput_n664(value: SolutionLifecycleEventInput): _SolutionLifecycleEventInput {
-    return to_candid_record_n665(value);
+function to_candid_SolutionLifecycleEventInput_n680(value: SolutionLifecycleEventInput): _SolutionLifecycleEventInput {
+    return to_candid_record_n681(value);
 }
-function to_candid_SolutionReversibility_n276(value: SolutionReversibility): _SolutionReversibility {
+function to_candid_SolutionReversibility_n287(value: SolutionReversibility): _SolutionReversibility {
     return value == SolutionReversibility.Low ? {
         Low: null
     } : value == SolutionReversibility.High ? {
@@ -13563,7 +13818,7 @@ function to_candid_SolutionReversibility_n276(value: SolutionReversibility): _So
         Unknown: null
     } : value;
 }
-function to_candid_SolutionRiskClass_n275(value: SolutionRiskClass): _SolutionRiskClass {
+function to_candid_SolutionRiskClass_n286(value: SolutionRiskClass): _SolutionRiskClass {
     return value == SolutionRiskClass.Low ? {
         Low: null
     } : value == SolutionRiskClass.High ? {
@@ -13574,12 +13829,12 @@ function to_candid_SolutionRiskClass_n275(value: SolutionRiskClass): _SolutionRi
         Critical: null
     } : value;
 }
-function to_candid_SolutionStage_n666(value: SolutionStage): _SolutionStage {
+function to_candid_SolutionStage_n682(value: SolutionStage): _SolutionStage {
     return value == SolutionStage.Discovered ? {
         Discovered: null
     } : value;
 }
-function to_candid_SolutionType_n274(value: SolutionType): _SolutionType {
+function to_candid_SolutionType_n285(value: SolutionType): _SolutionType {
     return value == SolutionType.DataProduct ? {
         DataProduct: null
     } : value == SolutionType.Policy ? {
@@ -13600,13 +13855,13 @@ function to_candid_SolutionType_n274(value: SolutionType): _SolutionType {
         Service: null
     } : value;
 }
-function to_candid_SupplierProfileInput_n286(value: SupplierProfileInput): _SupplierProfileInput {
-    return to_candid_record_n287(value);
+function to_candid_SupplierProfileInput_n297(value: SupplierProfileInput): _SupplierProfileInput {
+    return to_candid_record_n298(value);
 }
-function to_candid_SupplierQualityAssessmentInput_n294(value: SupplierQualityAssessmentInput): _SupplierQualityAssessmentInput {
-    return to_candid_record_n295(value);
+function to_candid_SupplierQualityAssessmentInput_n305(value: SupplierQualityAssessmentInput): _SupplierQualityAssessmentInput {
+    return to_candid_record_n306(value);
 }
-function to_candid_SupplierStatus_n288(value: SupplierStatus): _SupplierStatus {
+function to_candid_SupplierStatus_n299(value: SupplierStatus): _SupplierStatus {
     return value == SupplierStatus.Inactive ? {
         Inactive: null
     } : value == SupplierStatus.Active ? {
@@ -13650,10 +13905,10 @@ function to_candid_TensionType_n209(value: TensionType): _TensionType {
         Resource: null
     } : value;
 }
-function to_candid_TrueCostEntryInput_n671(value: TrueCostEntryInput): _TrueCostEntryInput {
-    return to_candid_record_n672(value);
+function to_candid_TrueCostEntryInput_n687(value: TrueCostEntryInput): _TrueCostEntryInput {
+    return to_candid_record_n688(value);
 }
-function to_candid_ValuationMethod_n675(value: ValuationMethod): _ValuationMethod {
+function to_candid_ValuationMethod_n691(value: ValuationMethod): _ValuationMethod {
     return value == ValuationMethod.IntegratedValuation ? {
         IntegratedValuation: null
     } : value == ValuationMethod.SocialCostOfCarbon ? {
@@ -13672,7 +13927,7 @@ function to_candid_ValuationMethod_n675(value: ValuationMethod): _ValuationMetho
         ReplacementCost: null
     } : value;
 }
-function to_candid_WorkerSafetyIncidentType_n303(value: WorkerSafetyIncidentType): _WorkerSafetyIncidentType {
+function to_candid_WorkerSafetyIncidentType_n314(value: WorkerSafetyIncidentType): _WorkerSafetyIncidentType {
     return value == WorkerSafetyIncidentType.NearMiss ? {
         NearMiss: null
     } : value == WorkerSafetyIncidentType.Illness ? {
@@ -13685,10 +13940,10 @@ function to_candid_WorkerSafetyIncidentType_n303(value: WorkerSafetyIncidentType
         Exposure: null
     } : value;
 }
-function to_candid_WorkerSafetyObservationInput_n300(value: WorkerSafetyObservationInput): _WorkerSafetyObservationInput {
-    return to_candid_record_n301(value);
+function to_candid_WorkerSafetyObservationInput_n311(value: WorkerSafetyObservationInput): _WorkerSafetyObservationInput {
+    return to_candid_record_n312(value);
 }
-function to_candid_WorkerSafetyObservationStatus_n690(value: WorkerSafetyObservationStatus): _WorkerSafetyObservationStatus {
+function to_candid_WorkerSafetyObservationStatus_n706(value: WorkerSafetyObservationStatus): _WorkerSafetyObservationStatus {
     return value == WorkerSafetyObservationStatus.Open ? {
         Open: null
     } : value == WorkerSafetyObservationStatus.Closed ? {
@@ -13699,7 +13954,7 @@ function to_candid_WorkerSafetyObservationStatus_n690(value: WorkerSafetyObserva
         Resolved: null
     } : value;
 }
-function to_candid_WorkerSafetySeverity_n302(value: WorkerSafetySeverity): _WorkerSafetySeverity {
+function to_candid_WorkerSafetySeverity_n313(value: WorkerSafetySeverity): _WorkerSafetySeverity {
     return value == WorkerSafetySeverity.Critical ? {
         Critical: null
     } : value == WorkerSafetySeverity.Minor ? {
@@ -13713,17 +13968,17 @@ function to_candid_WorkerSafetySeverity_n302(value: WorkerSafetySeverity): _Work
 function to_candid_opt_n25(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n334(value: FarmActivityDetails | null): [] | [_FarmActivityDetails] {
+function to_candid_opt_n345(value: FarmActivityDetails | null): [] | [_FarmActivityDetails] {
     return value === null ? candid_none() : candid_some(to_candid_FarmActivityDetails_n166(value));
 }
-function to_candid_opt_n381(value: bigint | null): [] | [bigint] {
+function to_candid_opt_n392(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n574(value: Principal | null): [] | [Principal] {
+function to_candid_opt_n590(value: Principal | null): [] | [Principal] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n661(value: QualityMeasurementsInput | null): [] | [_QualityMeasurementsInput] {
-    return value === null ? candid_none() : candid_some(to_candid_QualityMeasurementsInput_n662(value));
+function to_candid_opt_n677(value: QualityMeasurementsInput | null): [] | [_QualityMeasurementsInput] {
+    return value === null ? candid_none() : candid_some(to_candid_QualityMeasurementsInput_n678(value));
 }
 function to_candid_opt_n69(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
@@ -14211,6 +14466,60 @@ function to_candid_record_n207(value: {
 function to_candid_record_n221(value: {
     location_id: string;
     evidence_refs: Array<string>;
+    handling_date: string;
+    handling_type: HarvestHandlingType;
+    handling_key: string;
+    transport_conditions?: string;
+    organic_segregated?: boolean;
+    storage_conditions?: string;
+    buyer_requirements_met?: boolean;
+    notes?: string;
+    contamination_risk?: HarvestContaminationRisk;
+    temperature_controlled?: boolean;
+    organization_id: string;
+    harvest_key: string;
+    organic_lot_number?: string;
+    equipment_cleaned?: boolean;
+}): {
+    location_id: string;
+    evidence_refs: Array<string>;
+    handling_date: string;
+    handling_type: _HarvestHandlingType;
+    handling_key: string;
+    transport_conditions: [] | [string];
+    organic_segregated: [] | [boolean];
+    storage_conditions: [] | [string];
+    buyer_requirements_met: [] | [boolean];
+    notes: [] | [string];
+    contamination_risk: [] | [_HarvestContaminationRisk];
+    temperature_controlled: [] | [boolean];
+    organization_id: string;
+    harvest_key: string;
+    organic_lot_number: [] | [string];
+    equipment_cleaned: [] | [boolean];
+} {
+    return {
+        location_id: value.location_id,
+        evidence_refs: value.evidence_refs,
+        handling_date: value.handling_date,
+        handling_type: to_candid_HarvestHandlingType_n222(value.handling_type),
+        handling_key: value.handling_key,
+        transport_conditions: value.transport_conditions ? candid_some(value.transport_conditions) : candid_none(),
+        organic_segregated: value.organic_segregated ? candid_some(value.organic_segregated) : candid_none(),
+        storage_conditions: value.storage_conditions ? candid_some(value.storage_conditions) : candid_none(),
+        buyer_requirements_met: value.buyer_requirements_met ? candid_some(value.buyer_requirements_met) : candid_none(),
+        notes: value.notes ? candid_some(value.notes) : candid_none(),
+        contamination_risk: value.contamination_risk ? candid_some(to_candid_HarvestContaminationRisk_n223(value.contamination_risk)) : candid_none(),
+        temperature_controlled: value.temperature_controlled ? candid_some(value.temperature_controlled) : candid_none(),
+        organization_id: value.organization_id,
+        harvest_key: value.harvest_key,
+        organic_lot_number: value.organic_lot_number ? candid_some(value.organic_lot_number) : candid_none(),
+        equipment_cleaned: value.equipment_cleaned ? candid_some(value.equipment_cleaned) : candid_none()
+    };
+}
+function to_candid_record_n232(value: {
+    location_id: string;
+    evidence_refs: Array<string>;
     initial_on_hand: bigint;
     supplier?: string;
     storage_location?: string;
@@ -14245,7 +14554,7 @@ function to_candid_record_n221(value: {
         storage_location: value.storage_location ? candid_some(value.storage_location) : candid_none(),
         name: value.name,
         unit: to_candid_QuantityUnit_n113(value.unit),
-        item_type: value.item_type ? candid_some(to_candid_InventoryItemType_n222(value.item_type)) : candid_none(),
+        item_type: value.item_type ? candid_some(to_candid_InventoryItemType_n233(value.item_type)) : candid_none(),
         source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
         notes: value.notes ? candid_some(value.notes) : candid_none(),
         item_key: value.item_key,
@@ -14253,7 +14562,7 @@ function to_candid_record_n221(value: {
         source_record: value.source_record ? candid_some(value.source_record) : candid_none()
     };
 }
-function to_candid_record_n224(value: {
+function to_candid_record_n235(value: {
     location_id: string;
     assessment_date: string;
     source_record_ids: Array<string>;
@@ -14294,14 +14603,14 @@ function to_candid_record_n224(value: {
         assessment_key: value.assessment_key,
         water_footprint_liters_scaled: value.water_footprint_liters_scaled ? candid_some(value.water_footprint_liters_scaled) : candid_none(),
         organization_id: value.organization_id,
-        lifecycle_stage: to_candid_LcaLifecycleStage_n225(value.lifecycle_stage),
+        lifecycle_stage: to_candid_LcaLifecycleStage_n236(value.lifecycle_stage),
         input_type: value.input_type,
         waste_generated_kg_scaled: value.waste_generated_kg_scaled ? candid_some(value.waste_generated_kg_scaled) : candid_none(),
         carbon_footprint_kg_co2e_scaled: value.carbon_footprint_kg_co2e_scaled ? candid_some(value.carbon_footprint_kg_co2e_scaled) : candid_none(),
         quantity_scaled: value.quantity_scaled
     };
 }
-function to_candid_record_n233(value: {
+function to_candid_record_n244(value: {
     location_id: string;
     country: string;
     living_wage_hourly_usd: bigint;
@@ -14331,7 +14640,7 @@ function to_candid_record_n233(value: {
         benchmark_date: value.benchmark_date
     };
 }
-function to_candid_record_n240(value: {
+function to_candid_record_n251(value: {
     location_id: string;
     assessment_date: string;
     importance_to_business: number;
@@ -14358,16 +14667,16 @@ function to_candid_record_n240(value: {
         location_id: value.location_id,
         assessment_date: value.assessment_date,
         importance_to_business: value.importance_to_business,
-        stakeholder_group: to_candid_MaterialityStakeholderGroup_n241(value.stakeholder_group),
+        stakeholder_group: to_candid_MaterialityStakeholderGroup_n252(value.stakeholder_group),
         material_topic: value.material_topic,
         assessment_key: value.assessment_key,
-        topic_category: to_candid_MaterialityTopicCategory_n242(value.topic_category),
+        topic_category: to_candid_MaterialityTopicCategory_n253(value.topic_category),
         current_performance: value.current_performance ? candid_some(value.current_performance) : candid_none(),
         importance_to_stakeholder: value.importance_to_stakeholder,
         organization_id: value.organization_id
     };
 }
-function to_candid_record_n255(value: {
+function to_candid_record_n266(value: {
     region: string;
     latitude: number;
     timezone: string;
@@ -14400,7 +14709,7 @@ function to_candid_record_n255(value: {
         organization_id: value.organization_id
     };
 }
-function to_candid_record_n261(value: {
+function to_candid_record_n272(value: {
     farm: FarmSetupInput;
     location: LocationInput;
 }): {
@@ -14409,10 +14718,10 @@ function to_candid_record_n261(value: {
 } {
     return {
         farm: value.farm,
-        location: to_candid_LocationInput_n254(value.location)
+        location: to_candid_LocationInput_n265(value.location)
     };
 }
-function to_candid_record_n269(value: {
+function to_candid_record_n280(value: {
     location_id: string;
     source: string;
     farm_id: string;
@@ -14439,7 +14748,7 @@ function to_candid_record_n269(value: {
         public_summary: value.public_summary ? candid_some(value.public_summary) : candid_none()
     };
 }
-function to_candid_record_n273(value: {
+function to_candid_record_n284(value: {
     canonical_key: string;
     solution_type: SolutionType;
     name: string;
@@ -14466,19 +14775,19 @@ function to_candid_record_n273(value: {
 } {
     return {
         canonical_key: value.canonical_key,
-        solution_type: to_candid_SolutionType_n274(value.solution_type),
+        solution_type: to_candid_SolutionType_n285(value.solution_type),
         name: value.name,
-        risk_class: value.risk_class ? candid_some(to_candid_SolutionRiskClass_n275(value.risk_class)) : candid_none(),
+        risk_class: value.risk_class ? candid_some(to_candid_SolutionRiskClass_n286(value.risk_class)) : candid_none(),
         baseline_alternative: value.baseline_alternative ? candid_some(value.baseline_alternative) : candid_none(),
         organization_id: value.organization_id,
         theory_of_change: value.theory_of_change ? candid_some(value.theory_of_change) : candid_none(),
-        reversibility: value.reversibility ? candid_some(to_candid_SolutionReversibility_n276(value.reversibility)) : candid_none(),
+        reversibility: value.reversibility ? candid_some(to_candid_SolutionReversibility_n287(value.reversibility)) : candid_none(),
         solution_key: value.solution_key,
         supersedes_solution_key: value.supersedes_solution_key ? candid_some(value.supersedes_solution_key) : candid_none(),
         problem_statement: value.problem_statement
     };
 }
-function to_candid_record_n287(value: {
+function to_candid_record_n298(value: {
     status?: SupplierStatus;
     name: string;
     supplier_key: string;
@@ -14502,7 +14811,7 @@ function to_candid_record_n287(value: {
     payment_terms: [] | [string];
 } {
     return {
-        status: value.status ? candid_some(to_candid_SupplierStatus_n288(value.status)) : candid_none(),
+        status: value.status ? candid_some(to_candid_SupplierStatus_n299(value.status)) : candid_none(),
         name: value.name,
         supplier_key: value.supplier_key,
         supplier_type: value.supplier_type ? candid_some(value.supplier_type) : candid_none(),
@@ -14514,7 +14823,7 @@ function to_candid_record_n287(value: {
         payment_terms: value.payment_terms ? candid_some(value.payment_terms) : candid_none()
     };
 }
-function to_candid_record_n295(value: {
+function to_candid_record_n306(value: {
     assessment_date: string;
     overall_score?: number;
     pricing_fairness_score?: number;
@@ -14550,7 +14859,7 @@ function to_candid_record_n295(value: {
         communication_score: value.communication_score ? candid_some(value.communication_score) : candid_none()
     };
 }
-function to_candid_record_n301(value: {
+function to_candid_record_n312(value: {
     location_id: string;
     observation_key: string;
     medical_cost_cents: bigint;
@@ -14574,13 +14883,13 @@ function to_candid_record_n301(value: {
         observation_key: value.observation_key,
         medical_cost_cents: value.medical_cost_cents,
         days_lost: value.days_lost,
-        severity: to_candid_WorkerSafetySeverity_n302(value.severity),
+        severity: to_candid_WorkerSafetySeverity_n313(value.severity),
         organization_id: value.organization_id,
-        incident_type: to_candid_WorkerSafetyIncidentType_n303(value.incident_type),
+        incident_type: to_candid_WorkerSafetyIncidentType_n314(value.incident_type),
         observation_date: value.observation_date
     };
 }
-function to_candid_record_n638(value: {
+function to_candid_record_n654(value: {
     objection_key: string;
     proposal_key: string;
     evidence: Array<string>;
@@ -14599,12 +14908,12 @@ function to_candid_record_n638(value: {
         objection_key: value.objection_key,
         proposal_key: value.proposal_key,
         evidence: value.evidence,
-        objection_type: to_candid_ObjectionType_n639(value.objection_type),
+        objection_type: to_candid_ObjectionType_n655(value.objection_type),
         organization_id: value.organization_id,
         reason: value.reason
     };
 }
-function to_candid_record_n645(value: {
+function to_candid_record_n661(value: {
     to: string;
     location_id?: string;
     evidence_refs: Array<string>;
@@ -14634,13 +14943,13 @@ function to_candid_record_n645(value: {
         from: value.from,
         flow_key: value.flow_key,
         organization_id: value.organization_id,
-        flow_type: value.flow_type ? candid_some(to_candid_CapitalFlowType_n646(value.flow_type)) : candid_none(),
+        flow_type: value.flow_type ? candid_some(to_candid_CapitalFlowType_n662(value.flow_type)) : candid_none(),
         amount: value.amount,
         source_record: value.source_record ? candid_some(value.source_record) : candid_none(),
         reason: value.reason
     };
 }
-function to_candid_record_n655(value: {
+function to_candid_record_n671(value: {
     status: ReviewStatus;
     review_key: string;
     proposal_key: string;
@@ -14658,7 +14967,7 @@ function to_candid_record_n655(value: {
     reason: string;
 } {
     return {
-        status: to_candid_ReviewStatus_n656(value.status),
+        status: to_candid_ReviewStatus_n672(value.status),
         review_key: value.review_key,
         proposal_key: value.proposal_key,
         evidence: value.evidence,
@@ -14667,7 +14976,7 @@ function to_candid_record_n655(value: {
         reason: value.reason
     };
 }
-function to_candid_record_n660(value: {
+function to_candid_record_n676(value: {
     location_id: string;
     evidence_refs: Array<string>;
     destination?: string;
@@ -14724,7 +15033,7 @@ function to_candid_record_n660(value: {
         harvest_date: value.harvest_date
     };
 }
-function to_candid_record_n663(value: {
+function to_candid_record_n679(value: {
     appearance_score_scaled?: bigint;
     temperature_c_scaled?: bigint;
     size_uniformity_scaled?: bigint;
@@ -14769,7 +15078,7 @@ function to_candid_record_n663(value: {
         defect_notes: value.defect_notes ? candid_some(value.defect_notes) : candid_none()
     };
 }
-function to_candid_record_n665(value: {
+function to_candid_record_n681(value: {
     event_key: string;
     evidence_refs: Array<string>;
     to_stage: SolutionStage;
@@ -14787,13 +15096,13 @@ function to_candid_record_n665(value: {
     return {
         event_key: value.event_key,
         evidence_refs: value.evidence_refs,
-        to_stage: to_candid_SolutionStage_n666(value.to_stage),
+        to_stage: to_candid_SolutionStage_n682(value.to_stage),
         rationale: value.rationale,
         organization_id: value.organization_id,
         solution_key: value.solution_key
     };
 }
-function to_candid_record_n672(value: {
+function to_candid_record_n688(value: {
     location_id: string;
     uncertainty_level?: string;
     evidence_refs: Array<string>;
@@ -14833,21 +15142,21 @@ function to_candid_record_n672(value: {
         uncertainty_level: value.uncertainty_level ? candid_some(value.uncertainty_level) : candid_none(),
         evidence_refs: value.evidence_refs,
         entry_key: value.entry_key,
-        kind: to_candid_LedgerEntryKind_n673(value.kind),
+        kind: to_candid_LedgerEntryKind_n689(value.kind),
         cost_subcategory: value.cost_subcategory ? candid_some(value.cost_subcategory) : candid_none(),
         description: value.description ? candid_some(value.description) : candid_none(),
         source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
-        cost_category: value.cost_category ? candid_some(to_candid_CostCategory_n674(value.cost_category)) : candid_none(),
+        cost_category: value.cost_category ? candid_some(to_candid_CostCategory_n690(value.cost_category)) : candid_none(),
         period_start_ns: value.period_start_ns,
         organization_id: value.organization_id,
         affected_population: value.affected_population ? candid_some(value.affected_population) : candid_none(),
         amount: value.amount,
         period_end_ns: value.period_end_ns,
         source_record: value.source_record ? candid_some(value.source_record) : candid_none(),
-        valuation_method: to_candid_ValuationMethod_n675(value.valuation_method)
+        valuation_method: to_candid_ValuationMethod_n691(value.valuation_method)
     };
 }
-function to_candid_record_n677(value: {
+function to_candid_record_n693(value: {
     capabilities: Array<AgentCapability>;
     max_resource_limits: AgentResourceLimits;
     input_schema: SchemaRef;
@@ -14861,14 +15170,14 @@ function to_candid_record_n677(value: {
     output_schema: _SchemaRef;
 } {
     return {
-        capabilities: to_candid_vec_n311(value.capabilities),
+        capabilities: to_candid_vec_n322(value.capabilities),
         max_resource_limits: value.max_resource_limits,
         input_schema: value.input_schema,
         version: value.version,
         output_schema: value.output_schema
     };
 }
-function to_candid_record_n679(value: {
+function to_candid_record_n695(value: {
     active: boolean;
     unit: MetricUnit;
     display_name: string;
@@ -14887,12 +15196,12 @@ function to_candid_record_n679(value: {
 } {
     return {
         active: value.active,
-        unit: to_candid_MetricUnit_n680(value.unit),
+        unit: to_candid_MetricUnit_n696(value.unit),
         display_name: value.display_name,
         scale: value.scale,
         version: value.version,
         metric_key: value.metric_key,
-        formula: to_candid_FormulaId_n681(value.formula)
+        formula: to_candid_FormulaId_n697(value.formula)
     };
 }
 function to_candid_record_n88(value: {
@@ -15936,8 +16245,8 @@ function to_candid_vec_n193(value: Array<ReviewType>): Array<_ReviewType> {
 function to_candid_vec_n205(value: Array<TensionLink>): Array<_TensionLink> {
     return value.map((x)=>to_candid_TensionLink_n206(x));
 }
-function to_candid_vec_n311(value: Array<AgentCapability>): Array<_AgentCapability> {
-    return value.map((x)=>to_candid_AgentCapability_n312(x));
+function to_candid_vec_n322(value: Array<AgentCapability>): Array<_AgentCapability> {
+    return value.map((x)=>to_candid_AgentCapability_n323(x));
 }
 export interface CreateActorOptions {
     agent?: Agent;
