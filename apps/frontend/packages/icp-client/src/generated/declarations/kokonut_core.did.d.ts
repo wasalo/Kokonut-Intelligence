@@ -2193,6 +2193,7 @@ export interface ProvenanceLink {
   'relationship' : string,
   'provenance_key' : string,
   'linked_batch_key' : string,
+  'location_name' : [] | [string],
   'reason' : [] | [string],
 }
 export interface PseudonymousParticipationEnabledInput {
@@ -3119,6 +3120,7 @@ export interface _SERVICE {
       string,
       string,
       string,
+      [] | [string],
       [] | [string],
       Array<string>,
       string,

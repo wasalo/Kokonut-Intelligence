@@ -2126,6 +2126,7 @@ export interface ProvenanceLink {
     relationship: string;
     provenance_key: string;
     linked_batch_key: string;
+    location_name?: string;
     reason?: string;
 }
 export interface PseudonymousParticipationEnabledInput {
@@ -4167,7 +4168,7 @@ export interface kokonut_coreInterface {
     accept_agent_task(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultAgentTask>;
     activate_governance_assignment(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultAssignment>;
     add_member(arg0: string, arg1: Principal, arg2: MembershipRole, arg3: string): Promise<ResultMembership>;
-    add_provenance_link(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: Array<string>, arg7: string): Promise<ResultTraceabilityEvent>;
+    add_provenance_link(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: string | null, arg7: Array<string>, arg8: string): Promise<ResultTraceabilityEvent>;
     adjust_inventory(arg0: string, arg1: string, arg2: InventoryAdjustmentDirection, arg3: bigint, arg4: string, arg5: Array<string>, arg6: string | null, arg7: string): Promise<ResultInventoryItem>;
     approve_governance_proposal(arg0: string, arg1: string, arg2: string, arg3: Array<string>, arg4: string): Promise<ResultProposal>;
     approve_true_cost_reserve(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultReserve>;
@@ -4410,8 +4411,8 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.add_member(arg0, arg1, to_candid_MembershipRole_n19(arg2), arg3);
         return from_candid_ResultMembership_n20(result);
     }
-    async add_provenance_link(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: Array<string>, arg7: string): Promise<ResultTraceabilityEvent> {
-        const result = await this.actor.add_provenance_link(arg0, arg1, arg2, arg3, arg4, to_candid_opt_n25(arg5), arg6, arg7);
+    async add_provenance_link(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: string | null, arg7: Array<string>, arg8: string): Promise<ResultTraceabilityEvent> {
+        const result = await this.actor.add_provenance_link(arg0, arg1, arg2, arg3, arg4, to_candid_opt_n25(arg5), to_candid_opt_n25(arg6), arg7, arg8);
         return from_candid_ResultTraceabilityEvent_n26(result);
     }
     async adjust_inventory(arg0: string, arg1: string, arg2: InventoryAdjustmentDirection, arg3: bigint, arg4: string, arg5: Array<string>, arg6: string | null, arg7: string): Promise<ResultInventoryItem> {
@@ -7970,12 +7971,14 @@ function from_candid_record_n46(value: {
     relationship: string;
     provenance_key: string;
     linked_batch_key: string;
+    location_name: [] | [string];
     reason: [] | [string];
 }): {
     evidence_refs: Array<string>;
     relationship: string;
     provenance_key: string;
     linked_batch_key: string;
+    location_name?: string;
     reason?: string;
 } {
     return {
@@ -7983,6 +7986,7 @@ function from_candid_record_n46(value: {
         relationship: value.relationship,
         provenance_key: value.provenance_key,
         linked_batch_key: value.linked_batch_key,
+        location_name: record_opt_to_undefined(from_candid_opt_n14(value.location_name)),
         reason: record_opt_to_undefined(from_candid_opt_n14(value.reason))
     };
 }
