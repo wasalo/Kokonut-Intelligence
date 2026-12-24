@@ -11837,6 +11837,33 @@ fn checked_inventory_source(
     Ok((source, version))
 }
 
+fn checked_quality_bounded_u64(
+    value: Option<u64>,
+    field: &str,
+    max: u64,
+) -> ApiResult<Option<u64>> {
+    match value {
+        Some(value) if value > max => Err(CoreError::InvalidInput(format!(
+            "{field} must be between 0 and {max}"
+        ))),
+        _ => Ok(value),
+    }
+}
+
+fn checked_quality_bounded_i64(
+    value: Option<i64>,
+    field: &str,
+    min: i64,
+    max: i64,
+) -> ApiResult<Option<i64>> {
+    match value {
+        Some(value) if !(min..=max).contains(&value) => Err(CoreError::InvalidInput(format!(
+            "{field} must be between {min} and {max}"
+        ))),
+        _ => Ok(value),
+    }
+}
+
 fn checked_amount(amount: u64, field: &str) -> ApiResult<u64> {
     if amount == 0 {
         Err(CoreError::InvalidInput(format!(
@@ -13113,7 +13140,50 @@ pub struct Quality {
     pub grade: Option<String>,
     pub reason: Option<String>,
     pub evidence_refs: Vec<String>,
+    #[serde(default)]
+    pub inspector_name: Option<String>,
+    #[serde(default)]
+    pub inspector_org: Option<String>,
+    #[serde(default)]
+    pub score_scaled: Option<u64>,
+    #[serde(default)]
+    pub moisture_pct_scaled: Option<i64>,
+    #[serde(default)]
+    pub foreign_material_pct_scaled: Option<i64>,
+    #[serde(default)]
+    pub temperature_c_scaled: Option<u64>,
+    #[serde(default)]
+    pub appearance_score_scaled: Option<i64>,
+    #[serde(default)]
+    pub freshness_score_scaled: Option<i64>,
+    #[serde(default)]
+    pub size_uniformity_scaled: Option<i64>,
+    #[serde(default)]
+    pub defect_count: Option<u32>,
+    #[serde(default)]
+    pub defect_notes: Option<String>,
+    #[serde(default)]
+    pub corrective_action: Option<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
 }
+#[derive(CandidType, Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct QualityMeasurementsInput {
+    pub inspector_name: Option<String>,
+    pub inspector_org: Option<String>,
+    pub score_scaled: Option<u64>,
+    pub moisture_pct_scaled: Option<i64>,
+    pub foreign_material_pct_scaled: Option<i64>,
+    pub temperature_c_scaled: Option<u64>,
+    pub appearance_score_scaled: Option<i64>,
+    pub freshness_score_scaled: Option<i64>,
+    pub size_uniformity_scaled: Option<i64>,
+    pub defect_count: Option<u32>,
+    pub defect_notes: Option<String>,
+    pub corrective_action: Option<String>,
+    pub notes: Option<String>,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Certificate {
     pub certificate_key: String,
@@ -13630,6 +13700,7 @@ fn record_quality(
     passed: bool,
     grade: Option<String>,
     reason: Option<String>,
+    measurements: Option<QualityMeasurementsInput>,
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
@@ -13639,9 +13710,57 @@ fn record_quality(
     let inspection_point = checked_inventory_id(&inspection_point, "inspection_point")?;
     let grade = checked_inventory_optional(grade, "grade")?;
     let checked_reason = checked_inventory_reason(reason.clone())?;
+    let measurements = measurements.unwrap_or_default();
+    let inspector_name =
+        checked_inventory_optional_text(measurements.inspector_name, "inspector_name", 250)?;
+    let inspector_org =
+        checked_inventory_optional_text(measurements.inspector_org, "inspector_org", 250)?;
+    let score_scaled =
+        checked_quality_bounded_u64(measurements.score_scaled, "score_scaled", 10_000)?;
+    let moisture_pct_scaled = checked_quality_bounded_i64(
+        measurements.moisture_pct_scaled,
+        "moisture_pct_scaled",
+        -99_999,
+        99_999,
+    )?;
+    let foreign_material_pct_scaled = checked_quality_bounded_i64(
+        measurements.foreign_material_pct_scaled,
+        "foreign_material_pct_scaled",
+        -99_999,
+        99_999,
+    )?;
+    let temperature_c_scaled = checked_quality_bounded_u64(
+        measurements.temperature_c_scaled,
+        "temperature_c_scaled",
+        99_999,
+    )?;
+    let appearance_score_scaled = checked_quality_bounded_i64(
+        measurements.appearance_score_scaled,
+        "appearance_score_scaled",
+        -99_999,
+        99_999,
+    )?;
+    let freshness_score_scaled = checked_quality_bounded_i64(
+        measurements.freshness_score_scaled,
+        "freshness_score_scaled",
+        -99_999,
+        99_999,
+    )?;
+    let size_uniformity_scaled = checked_quality_bounded_i64(
+        measurements.size_uniformity_scaled,
+        "size_uniformity_scaled",
+        -99_999,
+        99_999,
+    )?;
+    let defect_count = measurements.defect_count;
+    let defect_notes =
+        checked_inventory_optional_text(measurements.defect_notes, "defect_notes", 4096)?;
+    let corrective_action =
+        checked_inventory_optional_text(measurements.corrective_action, "corrective_action", 4096)?;
+    let notes = checked_inventory_optional_text(measurements.notes, "notes", 4096)?;
     let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
     let request_json = inventory_request_json(
-        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"inspection_point":inspection_point,"passed":passed,"grade":grade,"reason":reason,"evidence_refs":evidence_refs}),
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"inspection_point":inspection_point,"passed":passed,"grade":grade,"reason":reason,"inspector_name":inspector_name,"inspector_org":inspector_org,"score_scaled":score_scaled,"moisture_pct_scaled":moisture_pct_scaled,"foreign_material_pct_scaled":foreign_material_pct_scaled,"temperature_c_scaled":temperature_c_scaled,"appearance_score_scaled":appearance_score_scaled,"freshness_score_scaled":freshness_score_scaled,"size_uniformity_scaled":size_uniformity_scaled,"defect_count":defect_count,"defect_notes":defect_notes,"corrective_action":corrective_action,"notes":notes,"evidence_refs":evidence_refs}),
     )?;
     if let Some(replay) = traceability_replay(
         "traceability_quality",
@@ -13660,6 +13779,19 @@ fn record_quality(
         grade,
         reason: checked_reason.clone(),
         evidence_refs: evidence_refs.clone(),
+        inspector_name,
+        inspector_org,
+        score_scaled,
+        moisture_pct_scaled,
+        foreign_material_pct_scaled,
+        temperature_c_scaled,
+        appearance_score_scaled,
+        freshness_score_scaled,
+        size_uniformity_scaled,
+        defect_count,
+        defect_notes,
+        corrective_action,
+        notes,
     };
     commit_traceability_event(
         "traceability_quality",

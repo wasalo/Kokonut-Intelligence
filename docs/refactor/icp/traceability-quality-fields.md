@@ -1,10 +1,11 @@
 # Traceability R3 quality measurement fields (OD-14)
 
-**Status:** owner-selected bounded R3 contract recorded 23 Dec 2026;
-**documentation-only scope record — no field, method, Candid/binding, formula or
-status lifecycle is implemented yet, and Traceability remains evidence-collection
-/ owner decision pending.** This document records the confirmed owner contract
-for a separate focused implementation PR.
+**Status:** owner-selected bounded R3 contract recorded and implemented 23 Dec
+2026; **the bounded `Quality` fields and `QualityMeasurementsInput` contract
+are implemented with Candid/meta/TS bindings and PocketIC tests, while
+Traceability remains evidence-collection / owner decision pending for R4/R5,
+R7 and remaining gaps.** This document records the confirmed owner contract
+and implementation evidence.
 
 Source references:
 `schemas/postgres/143_traceability.sql`,
@@ -59,11 +60,42 @@ Owner selected **Option A — bounded quality measurements**:
   `evidence_urls`) remain unchanged.
 - `inspection_date` maps to the append-only event observed time
   (`occurred_at_ns`); no separate inspection-date field is added.
-- `record_quality` adds the optional fields between `reason` and
-  `evidence_refs`; request canonicalization/replay/conflict and serde defaults
-  for existing stored `Quality`/receipts are preserved. No new method,
+- `record_quality` adds an optional bounded `QualityMeasurementsInput` record
+  argument between `reason` and `evidence_refs` carrying the 13 selected
+  optional fields (Candid update tuple arity limit; selected field names and
+  bounds are unchanged). Request canonicalization/replay/conflict and serde
+  defaults for existing stored `Quality`/receipts are preserved. No new method,
   lifecycle/status transition, score formula/threshold, or authorization change
   is introduced; `farm_review_access` and registered-agent rejection remain.
+
+## Implementation evidence (23 Dec 2026)
+
+- Core `Quality` adds the 13 bounded optional fields and a
+  `QualityMeasurementsInput` Candid record; `record_quality` accepts
+  `Option<QualityMeasurementsInput>` between `reason` and `evidence_refs` and
+  validates every field bound. No new service method is added (**230 core
+  methods** unchanged); Candid/meta and generated TypeScript bindings are
+  synced.
+- `traceability_crosswalk.json` maps the selected `quality_inspection`
+  columns to the new bounded fields and records deferred columns/statuses;
+  PocketIC coverage is in
+  `rust/canisters/kokonut-core/tests/traceability.rs::traceability_r3_quality_measurements_validate_replay_isolation_and_upgrade`.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4539.5 KiB**
+  (4,648,442 bytes; **580.5 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `9c0dddbb23790ebd1a0a381b31c359116eef06b41cafdda27168ee2d103931b7`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut_core
+  --test traceability` (2 passed), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_traceability_crosswalk.py
+  tests/test_icp_true_cost_crosswalk.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (36 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (230
+  core service methods, both traceability tests passed, 169 upgrade tests
+  passed (3 ignored)).
 
 ## Deferred / out of scope
 
@@ -76,8 +108,8 @@ Owner selected **Option A — bounded quality measurements**:
 
 ## Non-claims
 
-- This scope record does not implement code, schema, Candid/bindings, formulas,
-  import, public reporting, retention policy, legacy deletion or domain
-  retirement.
+- This implementation record does not add schema migration, formulas, import,
+  public reporting, retention policy, legacy deletion or domain retirement, and
+  does not claim production or live integration.
 - No score formula, threshold, lifecycle or metadata behavior is inferred
   beyond the recorded owner decision.

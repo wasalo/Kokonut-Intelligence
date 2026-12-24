@@ -364,18 +364,18 @@
         },
         "inspection_date": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality inspection_date; event envelope occurred_at_ns mapping requires owner decision."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R3 23 Dec 2026: maps to append-only TraceabilityEvent occurred_at_ns envelope time; no Quality inspection_date field is added."
         },
         "inspector_name": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality inspector name field; owner decision required."
+          "icp": "inspector_name",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional bounded Quality.inspector_name max 250 UTF-8 bytes."
         },
         "inspector_org": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality inspector org field; owner decision required."
+          "icp": "inspector_org",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional bounded Quality.inspector_org max 250 UTF-8 bytes."
         },
         "inspection_point": {
           "icp": "inspection_point",
@@ -388,49 +388,49 @@
           "note": "Legacy grade string vs optional ICP grade; bounds/semantics require owner decision."
         },
         "score": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality score field; owner decision required."
+          "icp": "score_scaled",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional u64 exact 10^-2 score_scaled bounded 0..=10,000 (legacy 0..100)."
         },
         "moisture_pct": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality moisture field; owner decision required."
+          "icp": "moisture_pct_scaled",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional i64 exact 10^-2 moisture_pct_scaled bounded -99,999..=99,999 (legacy NUMERIC(5,2))."
         },
         "foreign_material_pct": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality foreign material field; owner decision required."
+          "icp": "foreign_material_pct_scaled",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional i64 exact 10^-2 foreign_material_pct_scaled bounded -99,999..=99,999 (legacy NUMERIC(5,2))."
         },
         "temperature_c": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality temperature field; owner decision required."
+          "icp": "temperature_c_scaled",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional u64 exact 10^-2 temperature_c_scaled bounded 0..=99,999 (non-negative; negative values reject)."
         },
         "appearance_score": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality appearance score field; owner decision required."
+          "icp": "appearance_score_scaled",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional i64 exact 10^-2 appearance_score_scaled bounded -99,999..=99,999."
         },
         "freshness_score": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality freshness score field; owner decision required."
+          "icp": "freshness_score_scaled",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional i64 exact 10^-2 freshness_score_scaled bounded -99,999..=99,999."
         },
         "size_uniformity": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality size uniformity field; owner decision required."
+          "icp": "size_uniformity_scaled",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional i64 exact 10^-2 size_uniformity_scaled bounded -99,999..=99,999."
         },
         "defect_count": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality defect count field; owner decision required."
+          "icp": "defect_count",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional u32 non-negative defect_count; zero allowed."
         },
         "defect_notes": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality defect notes field; owner decision required."
+          "icp": "defect_notes",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional bounded Quality.defect_notes max 4096 UTF-8 bytes; legacy TEXT unbounded."
         },
         "passed": {
           "icp": "passed",
@@ -443,9 +443,9 @@
           "note": "Legacy rejection_reason TEXT vs optional ICP reason; semantics/bounds require owner decision."
         },
         "corrective_action": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality corrective_action field; owner decision required."
+          "icp": "corrective_action",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional bounded Quality.corrective_action max 4096 UTF-8 bytes; legacy TEXT unbounded."
         },
         "evidence_urls": {
           "icp": "evidence_refs",
@@ -458,9 +458,9 @@
           "note": "Legacy quality_inspection status lifecycle (recorded/reviewed/escalated/closed) has no ICP Quality status; lifecycle gap G2 requires owner decision."
         },
         "notes": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Quality notes field; owner decision required."
+          "icp": "notes",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-14 R3 23 Dec 2026: optional bounded Quality.notes max 4096 UTF-8 bytes; legacy TEXT unbounded."
         },
         "metadata": {
           "icp": null,
@@ -870,6 +870,7 @@
     "OD-14 Permissions/consumer cutover: legacy Gateway traceability route scopes/operator roles and workflow spec transitions require mapping to ICP owner/member capabilities and consumer cutover.",
     "OD-14 R6 decision 17 Dec 2026: append-only linear owner batch lifecycle contract recorded (BatchStatus + BatchStatus TraceabilityEvent detail; exact transitions/terminal states; owner ManageRegistry writer; reason required; no extra independent review gate); R1-R5/R7 deferred.",
     "OD-14 R1 decision 17 Dec 2026: implement optional bounded Batch fields crop_name (max 200 bytes), variety (max 200 bytes), organic (optional bool), expiry_date (YYYY-MM-DD), notes (max 4096 bytes); defer GPS, source lineage, updated_at/updated_by and metadata.",
-    "OD-14 R2 decision 17 Dec 2026: implement optional bounded Custody fields transfer_method (max 100 bytes), vehicle_id (max 100 bytes), notes (max 4096 bytes); defer GPS, temperature, received/transfer dates, actor names/types, sequence_num, status and source lineage."
+    "OD-14 R2 decision 17 Dec 2026: implement optional bounded Custody fields transfer_method (max 100 bytes), vehicle_id (max 100 bytes), notes (max 4096 bytes); defer GPS, temperature, received/transfer dates, actor names/types, sequence_num, status and source lineage.",
+    "OD-14 R3 decision 23 Dec 2026: implemented bounded optional QualityMeasurementsInput/Quality fields (inspector_name/org max 250 bytes, score_scaled 0..=10,000, five signed NUMERIC(5,2) scaled fields -99,999..=99,999, temperature_c_scaled 0..=99,999, defect_count u32, defect_notes/corrective_action/notes max 4096 bytes); inspection_date maps to event observed time; status lifecycle/metadata/source tags/reference quality_grade/report formulas remain deferred/reporting-only."
   ]
 }
