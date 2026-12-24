@@ -13228,6 +13228,8 @@ pub struct ProvenanceLink {
     pub relationship: String,
     pub reason: Option<String>,
     pub evidence_refs: Vec<String>,
+    #[serde(default)]
+    pub location_name: Option<String>,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum TraceabilityDetail {
@@ -13975,6 +13977,7 @@ fn add_provenance_link(
     linked_batch_key: String,
     relationship: String,
     reason: Option<String>,
+    location_name: Option<String>,
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
@@ -13985,9 +13988,10 @@ fn add_provenance_link(
     let linked_batch_key = checked_inventory_id(&linked_batch_key, "linked_batch_key")?;
     let relationship = checked_inventory_id(&relationship, "relationship")?;
     let checked_reason = checked_inventory_reason(reason.clone())?;
+    let location_name = checked_inventory_optional_text(location_name, "location_name", 250)?;
     let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
     let request_json = inventory_request_json(
-        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"provenance_key":provenance_key,"linked_batch_key":linked_batch_key,"relationship":relationship,"reason":reason,"evidence_refs":evidence_refs}),
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"provenance_key":provenance_key,"linked_batch_key":linked_batch_key,"relationship":relationship,"reason":reason,"location_name":location_name,"evidence_refs":evidence_refs}),
     )?;
     if let Some(replay) = traceability_replay(
         "traceability_provenance",
@@ -14005,6 +14009,7 @@ fn add_provenance_link(
         relationship,
         reason: checked_reason.clone(),
         evidence_refs: evidence_refs.clone(),
+        location_name,
     };
     commit_traceability_event(
         "traceability_provenance",

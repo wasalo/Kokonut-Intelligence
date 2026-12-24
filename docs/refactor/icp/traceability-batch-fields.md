@@ -3,7 +3,7 @@
 **Status:** owner-selected R1 bounded subset recorded and implemented 17 Dec
 2026 (`Batch` optional `crop_name`, `variety`, `organic`, `expiry_date`,
 `notes`); Traceability remains evidence-collection / owner decision pending.
-R3 and R4 are implemented 23 Dec 2026 in [R3 quality fields](traceability-quality-fields.md) and [R4 certificate fields](traceability-certificate-fields.md); R5 is owner-selected with contract pending implementation in [R5 provenance fields](traceability-provenance-fields.md); R7 reporting/consumer scope is deferred in [R7 disposition](traceability-secondary-consumer-disposition.md).
+R3, R4 and R5 are implemented 23 Dec 2026 in [R3 quality fields](traceability-quality-fields.md), [R4 certificate fields](traceability-certificate-fields.md) and [R5 provenance fields](traceability-provenance-fields.md); R7 reporting/consumer scope is deferred in [R7 disposition](traceability-secondary-consumer-disposition.md).
 
 ## Owner-selected contract
 

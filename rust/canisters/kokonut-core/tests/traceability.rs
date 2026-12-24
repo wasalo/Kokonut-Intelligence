@@ -779,6 +779,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         "batch-2".to_owned(),
         "split".to_owned(),
         Some("split from".to_owned()),
+        None::<String>,
         vec!["provenance-evidence".to_owned()],
         provenance_idem.clone(),
     );
@@ -1492,6 +1493,183 @@ fn traceability_r4_certificate_scope_notes_validate_replay_isolation_and_upgrade
                 if detail.scope.as_deref() == Some("Kenya organic")
                     && detail.scope_areas == vec!["field-1".to_owned(), "storage-2".to_owned()]
                     && detail.notes.as_deref() == Some("bounded certificate note")
+        )
+    }));
+}
+
+#[test]
+fn traceability_r5_provenance_location_name_validate_replay_isolation_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"trace-r5-owner");
+    let foreign = user(b"trace-r5-foreign");
+    let organization = org(&pic, canister, owner, "Kokonut Adelphi", "r5-org");
+    let organization_id = organization.id.clone();
+    let foreign_org = org(&pic, canister, foreign, "Foreign", "r5-foreign-org");
+    let location = location(&pic, canister, owner, &organization_id);
+    for batch_key in ["batch-1", "batch-2"] {
+        let input = batch_input(&organization_id, &location.id, batch_key);
+        let created = update::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "create_batch",
+            encode_args((input, key(&format!("r5-{batch_key}")))).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(created.batch_key, batch_key);
+    }
+    let prov_args = (
+        organization_id.clone(),
+        "batch-1".to_owned(),
+        "prov-1".to_owned(),
+        "batch-2".to_owned(),
+        "derived_from".to_owned(),
+        Some("linked provenance description".to_owned()),
+        Some("Kokonut Adelphi Farm".to_owned()),
+        vec!["prov-evidence".to_owned()],
+        key("prov-r5-1"),
+    );
+    let event = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "add_provenance_link",
+        encode_args(prov_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(event.kind, TraceabilityEventType::Provenance);
+    assert_eq!(event.actor, owner);
+    assert!(event.occurred_at_ns > 0);
+    match &event.detail {
+        TraceabilityDetail::Provenance(detail) => {
+            assert_eq!(detail.provenance_key, "prov-1");
+            assert_eq!(detail.linked_batch_key, "batch-2");
+            assert_eq!(detail.relationship, "derived_from");
+            assert_eq!(
+                detail.reason.as_deref(),
+                Some("linked provenance description")
+            );
+            assert_eq!(
+                detail.location_name.as_deref(),
+                Some("Kokonut Adelphi Farm")
+            );
+            assert_eq!(detail.evidence_refs, vec!["prov-evidence".to_owned()]);
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    let replay = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "add_provenance_link",
+        encode_args(prov_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, event);
+    let mut changed = prov_args.clone();
+    changed.6 = Some("Other Farm".to_owned());
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "add_provenance_link",
+            encode_args(changed).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            foreign,
+            "add_provenance_link",
+            encode_args((
+                foreign_org.id.clone(),
+                "batch-1".to_owned(),
+                "prov-foreign".to_owned(),
+                "batch-2".to_owned(),
+                "split".to_owned(),
+                None::<String>,
+                Some("Foreign Farm".to_owned()),
+                Vec::<String>::new(),
+                key("prov-r5-foreign"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    for (location_name, idem) in [
+        (Some(" ".to_owned()), "prov-blank-location"),
+        (Some("x".repeat(251)), "prov-long-location"),
+    ] {
+        assert!(matches!(
+            update::<ApiResult<TraceabilityEvent>>(
+                &pic,
+                canister,
+                owner,
+                "add_provenance_link",
+                encode_args((
+                    organization_id.clone(),
+                    "batch-1".to_owned(),
+                    "prov-invalid".to_owned(),
+                    "batch-2".to_owned(),
+                    "split".to_owned(),
+                    None::<String>,
+                    location_name,
+                    Vec::<String>::new(),
+                    key(idem),
+                ))
+                .unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(_)
+        ));
+    }
+
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"trace-r5-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "add_provenance_link",
+            encode_args(prov_args).unwrap(),
+        )
+        .unwrap(),
+        event
+    );
+    let events = query::<ApiResult<TraceabilityEventPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_traceability_events",
+        encode_args((
+            organization_id,
+            Some("batch-1".to_owned()),
+            None::<String>,
+            Some(100u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap()
+    .entries;
+    assert!(events.iter().any(|event| {
+        matches!(
+            &event.detail,
+            TraceabilityDetail::Provenance(detail)
+                if detail.location_name.as_deref() == Some("Kokonut Adelphi Farm")
+                    && detail.relationship == "derived_from"
+                    && detail.reason.as_deref() == Some("linked provenance description")
         )
     }));
 }

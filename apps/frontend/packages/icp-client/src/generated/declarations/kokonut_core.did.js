@@ -188,6 +188,7 @@ export const idlFactory = ({ IDL }) => {
     'relationship' : IDL.Text,
     'provenance_key' : IDL.Text,
     'linked_batch_key' : IDL.Text,
+    'location_name' : IDL.Opt(IDL.Text),
     'reason' : IDL.Opt(IDL.Text),
   });
   const Certificate = IDL.Record({
@@ -3393,6 +3394,7 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
           IDL.Text,
           IDL.Text,
+          IDL.Opt(IDL.Text),
           IDL.Opt(IDL.Text),
           IDL.Vec(IDL.Text),
           IDL.Text,

@@ -245,6 +245,7 @@ const traceabilityFixture: TraceabilityEvent[] = [
         relationship: "split",
         reason: [],
         evidence_refs: [],
+        location_name: [],
       },
     },
   },

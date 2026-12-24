@@ -236,7 +236,7 @@ type Quality=record{quality_key:text;inspection_point:text;passed:bool;grade:opt
 type QualityMeasurementsInput=record{inspector_name:opt text;inspector_org:opt text;score_scaled:opt nat64;moisture_pct_scaled:opt int64;foreign_material_pct_scaled:opt int64;temperature_c_scaled:opt nat64;appearance_score_scaled:opt int64;freshness_score_scaled:opt int64;size_uniformity_scaled:opt int64;defect_count:opt nat32;defect_notes:opt text;corrective_action:opt text;notes:opt text};
 type Certificate=record{certificate_key:text;name:text;issuing_body:text;certificate_number:opt text;issued_date:text;expiry_date:opt text;evidence_refs:vec text;created_by:principal;scope:opt text;scope_areas:vec text;notes:opt text};
 type Shipment=record{shipment_key:text;destination:text;quantity:nat64;unit:QuantityUnit;shipped_at_ns:nat64;received_at_ns:opt nat64;evidence_refs:vec text};
-type ProvenanceLink=record{provenance_key:text;linked_batch_key:text;relationship:text;reason:opt text;evidence_refs:vec text};
+type ProvenanceLink=record{provenance_key:text;linked_batch_key:text;relationship:text;reason:opt text;evidence_refs:vec text;location_name:opt text};
 type TraceabilityDetail=variant{Custody:Custody;Quality:Quality;Certificate:Certificate;Shipment:Shipment;Provenance:ProvenanceLink;BatchStatus:BatchStatusDetail};
 type TraceabilityEventType=variant{Custody;Quality;Certificate;Shipment;Provenance;BatchStatus};
 type TraceabilityEvent=record{event_key:text;batch_key:text;kind:TraceabilityEventType;actor:principal;reason:opt text;evidence_refs:vec text;occurred_at_ns:nat64;detail:TraceabilityDetail};
@@ -1997,7 +1997,7 @@ transfer_custody:(text,text,principal,text,nat64,text,opt text,opt text,opt text
 record_quality:(text,text,text,bool,opt text,opt text,opt QualityMeasurementsInput,vec text,text)->(ResultTraceabilityEvent);
 record_certificate:(text,text,text,text,text,opt text,text,opt text,opt text,vec text,opt text,vec text,text)->(ResultTraceabilityEvent);
 record_shipment:(text,text,text,text,nat64,nat64,opt nat64,vec text,text)->(ResultTraceabilityEvent);
-add_provenance_link:(text,text,text,text,text,opt text,vec text,text)->(ResultTraceabilityEvent);
+add_provenance_link:(text,text,text,text,text,opt text,opt text,vec text,text)->(ResultTraceabilityEvent);
 get_batch:(text,text)->(ResultBatch)query;
 list_batches:(text,opt text,opt nat16)->(ResultBatchPage)query;
 list_traceability_events:(text,opt text,opt text,opt nat16)->(ResultTraceabilityEventPage)query;
