@@ -973,6 +973,7 @@ export type FormulaId = { 'LandlordDependencyRiskLevel' : null } |
   { 'EbfOverallScore' : null } |
   { 'GnhAlignmentScore' : null } |
   { 'OrganicInputCompliancePct' : null } |
+  { 'OrganicReadinessScore' : null } |
   { 'EbfEquityCommunityScore' : null } |
   { 'WaterUseEfficiencyKgM3' : null } |
   { 'TreeSurvivalRatePct' : null } |
@@ -989,6 +990,7 @@ export type FormulaId = { 'LandlordDependencyRiskLevel' : null } |
   { 'SustainabilityRunwayMonths' : null } |
   { 'ScalingReadinessScore' : null } |
   { 'LaborEfficiencyKgPerHour' : null } |
+  { 'WalletRetention' : null } |
   { 'OperatingMarginPct' : null } |
   { 'VulnerableGroupAccessCoveragePct' : null } |
   { 'ReworkRatePct' : null } |
@@ -1736,6 +1738,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'RenewableEnergyShare' : RenewableEnergySharePctInput } |
   { 'TrophicBalance' : TrophicBalanceIndexInput } |
   { 'ScalingReadinessScore' : ScalingReadinessScoreInput } |
+  { 'WalletRetention' : WalletRetentionInput } |
   { 'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput } |
   { 'DecompositionRate' : DecompositionRatePctPerDayInput } |
   { 'LandProductivity' : LandProductivityUsdHaInput } |
@@ -1751,6 +1754,7 @@ export type MetricInputPayload = { 'Irr' : IrrPctInput } |
   { 'DemandSeasonality' : DemandSeasonalityIndexInput } |
   { 'GrantDependency' : GrantDependencyPctInput } |
   { 'AntiCapturePolicyCount' : AntiCapturePolicyCountInput } |
+  { 'OrganicReadiness' : OrganicReadinessScoreInput } |
   { 'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput } |
   { 'OperatingMargin' : OperatingMarginPctInput } |
   { 'CropNoi' : CropNoiInput } |
@@ -1978,6 +1982,7 @@ export interface OrganicInputCompliancePctInput {
   'organic_certified_input_count' : bigint,
   'total_input_count' : bigint,
 }
+export interface OrganicReadinessScoreInput { 'overall_score_scaled' : bigint }
 export interface Organization {
   'id' : string,
   'owner' : Principal,
@@ -2926,6 +2931,10 @@ export interface VetKeyUsage {
 export interface VulnerableGroupAccessCoveragePctInput {
   'identified_access_barriers' : bigint,
   'addressed_access_barriers' : bigint,
+}
+export interface WalletRetentionInput {
+  'retained_wallets' : bigint,
+  'prior_wallets' : bigint,
 }
 export interface WaterUseEfficiencyKgM3Input {
   'total_harvest_kg_scaled' : bigint,

@@ -23051,3 +23051,208 @@ fn metric_batch_twenty_matches_confirmed_metadata_and_public_gates() {
         5
     );
 }
+
+#[test]
+fn metric_batch_twenty_one_matches_confirmed_metadata_and_public_gates() {
+    let wasm = core_wasm();
+    let pic = new_pocket_ic();
+    let canister = install_core(&pic, wasm.clone());
+    let (owner, organization, location, _farm) = owner_with_observation_scope(
+        &pic,
+        canister,
+        b"metric-batch-twenty-one-owner",
+        "Kokonut Adelphi",
+        "metric-batch-twenty-one",
+    );
+    let member = grant_reviewer(
+        &pic,
+        canister,
+        owner,
+        &organization.id,
+        b"metric-batch-twenty-one-reviewer",
+        &format!("metric-batch-twenty-one-reviewer-{}", organization.id),
+    );
+    let controller = set_test_controller(&pic, canister, b"metric-batch-twenty-one-controller");
+    let request =
+        |metric_key: &str, payload: MetricInputPayload, source_id: &str| MetricComputationRequest {
+            organization_id: organization.id.clone(),
+            location_id: location.id.clone(),
+            metric_key: metric_key.to_owned(),
+            formula_version: 1,
+            period_start_ns: Some(1),
+            period_end_ns: Some(2),
+            input: MetricInput {
+                payload,
+                source_records: vec![SourceRecordRef {
+                    kind: "organic_wallet".to_owned(),
+                    id: source_id.to_owned(),
+                }],
+            },
+            public_consent: true,
+            public_summary: Some(format!("{metric_key} verified summary")),
+        };
+    let cases = vec![
+        (
+            "organic_readiness_score",
+            "Organic Readiness Score",
+            FormulaId::OrganicReadinessScore,
+            MetricInputPayload::OrganicReadiness(kokonut_core::OrganicReadinessScoreInput {
+                overall_score_scaled: 7_250,
+            }),
+            7_250,
+            MetricUnit::Score0To100,
+            2,
+        ),
+        (
+            "wallet_retention",
+            "Wallet Retention",
+            FormulaId::WalletRetention,
+            MetricInputPayload::WalletRetention(kokonut_core::WalletRetentionInput {
+                retained_wallets: 40,
+                prior_wallets: 100,
+            }),
+            4_000,
+            MetricUnit::Percent,
+            2,
+        ),
+    ];
+    let mut computed = Vec::new();
+    for (metric_key, display_name, formula, payload, expected, unit, scale) in cases {
+        let definition = MetricDefinition {
+            metric_key: metric_key.to_owned(),
+            version: 1,
+            formula,
+            display_name: display_name.to_owned(),
+            unit,
+            scale,
+            active: true,
+        };
+        assert_eq!(
+            register_metric_definition(&pic, canister, controller, definition.clone()).unwrap(),
+            definition
+        );
+        let value = compute_metric(
+            &pic,
+            canister,
+            owner,
+            request(metric_key, payload, &format!("{metric_key}-1")),
+            &format!("batch-twenty-one-{metric_key}-{}", organization.id),
+        )
+        .unwrap();
+        assert_eq!(value.value, Some(expected));
+        assert_eq!(value.unit, unit);
+        assert_eq!(value.scale, scale);
+        assert_eq!(value.status, MetricValueStatus::Draft);
+        computed.push(value);
+    }
+    let organic_value = computed[0].clone();
+    let wallet_value = computed[1].clone();
+    let wallet_request = request(
+        "wallet_retention",
+        MetricInputPayload::WalletRetention(kokonut_core::WalletRetentionInput {
+            retained_wallets: 40,
+            prior_wallets: 100,
+        }),
+        "wallet_retention-1",
+    );
+    let replay_key = format!("batch-twenty-one-replay-{}", organization.id);
+    let replay =
+        compute_metric(&pic, canister, owner, wallet_request.clone(), &replay_key).unwrap();
+    assert_eq!(replay.value, Some(4_000));
+    assert_eq!(
+        compute_metric(&pic, canister, owner, wallet_request.clone(), &replay_key).unwrap(),
+        replay
+    );
+    let mut changed = wallet_request;
+    changed.input.source_records[0].id = "organic-wallet-changed".to_owned();
+    assert_eq!(
+        compute_metric(&pic, canister, owner, changed, &replay_key).unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert!(public_metric_value(&pic, canister, &organization.id, &organic_value.id).is_err());
+    assert!(public_metric_value(&pic, canister, &organization.id, &wallet_value.id).is_err());
+    assert_eq!(
+        verify_metric_value(
+            &pic,
+            canister,
+            owner,
+            &organization.id,
+            &organic_value.id,
+            "self",
+            &format!("batch-twenty-one-self-{}", organization.id),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput("the computer cannot verify its own metric value".to_owned())
+    );
+    let verified = verify_metric_value(
+        &pic,
+        canister,
+        member,
+        &organization.id,
+        &organic_value.id,
+        "independently checked against organic readiness evidence",
+        &format!("batch-twenty-one-verify-{}", organization.id),
+    )
+    .unwrap();
+    assert_eq!(verified.status, MetricValueStatus::Verified);
+    let public_value = public_metric_value(&pic, canister, &organization.id, &verified.id).unwrap();
+    assert_eq!(public_value.value, Some(7_250));
+    assert_eq!(public_value.unit, MetricUnit::Score0To100);
+    assert_eq!(public_value.scale, 2);
+
+    let invalid_cases = vec![
+        (
+            "organic_readiness_score",
+            MetricInputPayload::OrganicReadiness(kokonut_core::OrganicReadinessScoreInput {
+                overall_score_scaled: 10_001,
+            }),
+            "organic-above-max",
+            "organic readiness score must be between 0 and 100",
+        ),
+        (
+            "wallet_retention",
+            MetricInputPayload::WalletRetention(kokonut_core::WalletRetentionInput {
+                retained_wallets: 2,
+                prior_wallets: 1,
+            }),
+            "wallet-retained-above-prior",
+            "retained wallets cannot exceed prior wallets",
+        ),
+        (
+            "wallet_retention",
+            MetricInputPayload::WalletRetention(kokonut_core::WalletRetentionInput {
+                retained_wallets: 1,
+                prior_wallets: 0,
+            }),
+            "wallet-zero-prior",
+            "wallet retention prior wallets must be positive",
+        ),
+    ];
+    for (metric_key, payload, suffix, message) in invalid_cases {
+        assert_eq!(
+            compute_metric(
+                &pic,
+                canister,
+                owner,
+                request(metric_key, payload, &format!("organic-{suffix}")),
+                &format!("batch-twenty-one-{suffix}-{}", organization.id),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+
+    pic.upgrade_canister(canister, wasm, unit_args(), Some(controller))
+        .expect("controller upgrades the canister");
+    assert_eq!(
+        get_metric_value(&pic, canister, owner, &organization.id, &verified.id).unwrap(),
+        verified
+    );
+    assert_eq!(
+        list_metric_values(&pic, canister, owner, &organization.id, None, None)
+            .unwrap()
+            .entries
+            .len(),
+        3
+    );
+}

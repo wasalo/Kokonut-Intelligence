@@ -153,8 +153,8 @@ organic readiness and wallet retention family selection and metadata were
 confirmed on 23 December 2026 for the final two keys in
 [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
 (no new units; existing `score` scale 2 stored-score pass-through and `percent`
-scale 2 half-even ratio); implementation is pending a separate focused PR; no
-manifest key remains unselected.
+scale 2 half-even ratio); all two final formulas are implemented on 23 December
+2026; no manifest key remains unported.
 Source-governance and helper disposition questions are recorded in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
 and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
@@ -177,7 +177,7 @@ or acceptance.
 - **221** additional `compute_*` / `calculate_*` helpers across **990** scanned
   services Python files; these require source-by-source review and are not
   automatically canonical.
-- **139** ICP-implemented formulas:
+- **141** ICP-implemented formulas:
   - `loss_rate_pct` — v1, percent, scale 2
   - `first_time_through_yield_pct` — v1, percent, scale 2
   - `soil_carbon_delta` — v1, tonnes_per_ha, scale 4 (expanded in Phase 6 PR6)
@@ -317,11 +317,10 @@ or acceptance.
   - `pseudonymous_participation_enabled` — v1, boolean, scale 0
   - `landlord_dependency_risk_level` — v1, risk_level, scale 0
   - `fossil_energy_displacement_estimate` — v1, tCO2e, scale 6
-- **2** seeded keys remain `not_ported` in the manifest
-  (`organic_readiness_score` and `wallet_retention`); both are selected with
-  metadata confirmed on 23 December 2026 in
-  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md),
-  implementation pending a separate focused PR.
+  - `organic_readiness_score` — v1, score, scale 2
+  - `wallet_retention` — v1, percent, scale 2
+- **0** seeded keys remain `not_ported` in the manifest; all 141 seeded keys are
+  implemented.
 
 ### Source-field gaps carried from the manifest
 
@@ -382,51 +381,51 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 
 | metric_key | display_name | unit | update_frequency | icp_status | legacy_calculator | owner decision |
 |---|---|---|---|---|---|---|
-| `adaptive_stewardship_action_completion_pct` | Adaptive Stewardship Action Completion % | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `adaptive_stewardship_action_completion_pct` | Adaptive Stewardship Action Completion % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `adoption_barrier_resolution_pct` | Adoption Barrier Resolution % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `aligned_capital_share_pct` | Aligned Capital Share % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `allocated_shared_cost` | Allocated Shared Cost | currency | daily | not_ported | services/metrics/calculators/allocated_shared_cost.py | in scope |
+| `allocated_shared_cost` | Allocated Shared Cost | currency | daily | implemented | services/metrics/calculators/allocated_shared_cost.py | in scope |
 | `anti_capture_policy_count` | Anti-Capture Policy Count | count | quarterly | implemented | UNKNOWN | in scope |
-| `attestation_coverage` | Attestation Coverage | percentage | monthly | not_ported | services/metrics/calculators/attestation_coverage.py | in scope |
-| `baseline_asset_value` | Baseline Asset Value | currency | once | not_ported | services/metrics/calculators/baseline_asset_value.py | in scope |
-| `baseline_cash_flow` | Baseline Cash Flow | currency | once | not_ported | services/metrics/calculators/baseline_cash_flow.py | in scope |
-| `baseline_cost` | Baseline Cost | currency | once | not_ported | services/metrics/calculators/baseline_cost.py | in scope |
-| `baseline_revenue` | Baseline Revenue | currency | once | not_ported | services/metrics/calculators/baseline_revenue.py | in scope |
-| `benefit_distribution_transparency` | Benefit Distribution Transparency | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
+| `attestation_coverage` | Attestation Coverage | percentage | monthly | implemented | services/metrics/calculators/attestation_coverage.py | in scope |
+| `baseline_asset_value` | Baseline Asset Value | currency | once | implemented | services/metrics/calculators/baseline_asset_value.py | in scope |
+| `baseline_cash_flow` | Baseline Cash Flow | currency | once | implemented | services/metrics/calculators/baseline_cash_flow.py | in scope |
+| `baseline_cost` | Baseline Cost | currency | once | implemented | services/metrics/calculators/baseline_cost.py | in scope |
+| `baseline_revenue` | Baseline Revenue | currency | once | implemented | services/metrics/calculators/baseline_revenue.py | in scope |
+| `benefit_distribution_transparency` | Benefit Distribution Transparency | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
 | `bio_batch_yield_pct` | Bio Batch Yield % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `bio_distribution_recipient_count` | Bio Distribution Recipient Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `bio_input_provenance_rate_pct` | Input Provenance Verification Rate % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `bio_lac_input_share_pct` | LAC Regional Input Share % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `bio_quality_test_pass_rate_pct` | Bio Quality Test Pass Rate % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `bio_recipe_reuse_count` | Recipe Reuse Count | count | quarterly | implemented | UNKNOWN | in scope |
-| `biocontrol_effectiveness_pct` | Biocontrol Effectiveness % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `biodiversity_delta` | Biodiversity Delta | count | quarterly | not_ported | services/metrics/calculators/biodiversity_delta.py | in scope |
-| `biological_control_pct` | Biological Control Share % | % | quarterly | not_ported | UNKNOWN | in scope |
-| `buyer_diversification_score` | Buyer Diversification Score | score | monthly | not_ported | UNKNOWN | in scope |
-| `buyer_pipeline_value` | Buyer Pipeline Value | currency | weekly | not_ported | UNKNOWN | in scope |
+| `biocontrol_effectiveness_pct` | Biocontrol Effectiveness % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `biodiversity_delta` | Biodiversity Delta | count | quarterly | implemented | services/metrics/calculators/biodiversity_delta.py | in scope |
+| `biological_control_pct` | Biological Control Share % | % | quarterly | implemented | UNKNOWN | in scope |
+| `buyer_diversification_score` | Buyer Diversification Score | score | monthly | implemented | UNKNOWN | in scope |
+| `buyer_pipeline_value` | Buyer Pipeline Value | currency | weekly | implemented | UNKNOWN | in scope |
 | `buyer_retention_rate` | Buyer Retention Rate | percentage | monthly | implemented | UNKNOWN | in scope |
 | `capital_efficiency_usd_per_output` | Capital Efficiency USD Per Output | ratio | quarterly | implemented | UNKNOWN | in scope |
 | `capital_leverage_ratio` | Capital Leverage Ratio | ratio | quarterly | implemented | UNKNOWN | in scope |
-| `capital_provider_utility_score` | Capital Provider Utility Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
-| `chemical_use_reduction_pct` | Chemical Use Reduction % | % | quarterly | not_ported | UNKNOWN | in scope |
+| `capital_provider_utility_score` | Capital Provider Utility Score | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
+| `chemical_use_reduction_pct` | Chemical Use Reduction % | % | quarterly | implemented | UNKNOWN | in scope |
 | `commons_redistribution_pct` | Commons Redistribution % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `community_governance_participation_pct` | Community Governance Participation % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `community_trust_signal` | Community Trust Signal | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
-| `community_veto_enabled` | Community Veto Enabled | boolean | quarterly | not_ported | UNKNOWN | in scope |
+| `community_governance_participation_pct` | Community Governance Participation % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `community_trust_signal` | Community Trust Signal | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
+| `community_veto_enabled` | Community Veto Enabled | boolean | quarterly | implemented | UNKNOWN | in scope |
 | `cost_per_beneficiary_usd` | Cost Per Beneficiary USD | USD/beneficiary | quarterly | implemented | UNKNOWN | in scope |
 | `cost_per_hectare_restored_usd` | Cost Per Hectare Restored USD | USD/hectare | quarterly | implemented | UNKNOWN | in scope |
 | `cost_per_planned_farm_usd` | Cost Per Planned Farm USD | USD/farm | quarterly | implemented | UNKNOWN | in scope |
-| `crop_noi` | Crop NOI | currency | daily | not_ported | services/metrics/calculators/crop_noi.py | in scope |
-| `crop_revenue` | Crop Revenue | currency | daily | not_ported | services/metrics/calculators/crop_revenue.py | in scope |
+| `crop_noi` | Crop NOI | currency | daily | implemented | services/metrics/calculators/crop_noi.py | in scope |
+| `crop_revenue` | Crop Revenue | currency | daily | implemented | services/metrics/calculators/crop_revenue.py | in scope |
 | `cultural_capital_activity_count` | Cultural Capital Activity Count | count | quarterly | implemented | UNKNOWN | in scope |
-| `cultural_preservation_activity_count` | Cultural Preservation Activity Count | count | quarterly | not_ported | UNKNOWN | in scope |
-| `decomposition_rate_pct_per_day` | Decomposition Rate (%/day) | percentage_per_day | monthly | not_ported | UNKNOWN | in scope |
+| `cultural_preservation_activity_count` | Cultural Preservation Activity Count | count | quarterly | implemented | UNKNOWN | in scope |
+| `decomposition_rate_pct_per_day` | Decomposition Rate (%/day) | percentage_per_day | monthly | implemented | UNKNOWN | in scope |
 | `demand_coverage_pct` | Demand Coverage % | percentage | weekly | implemented | UNKNOWN | in scope |
-| `demand_seasonality_index` | Demand Seasonality Index | ratio | quarterly | not_ported | UNKNOWN | in scope |
+| `demand_seasonality_index` | Demand Seasonality Index | ratio | quarterly | implemented | UNKNOWN | in scope |
 | `demand_supply_gap_tonnes` | Demand-Supply Gap (tonnes) | tonnes | weekly | implemented | UNKNOWN | in scope |
-| `digital_lego_usage` | Digital Lego Usage | count | weekly | not_ported | services/metrics/calculators/digital_lego.py | in scope |
-| `direct_crop_cost` | Direct Crop Cost | currency | daily | not_ported | services/metrics/calculators/direct_crop_cost.py | in scope |
-| `discount_rate_pct` | Discount Rate | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `digital_lego_usage` | Digital Lego Usage | count | weekly | implemented | services/metrics/calculators/digital_lego.py | in scope |
+| `direct_crop_cost` | Direct Crop Cost | currency | daily | implemented | services/metrics/calculators/direct_crop_cost.py | in scope |
+| `discount_rate_pct` | Discount Rate | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `downside_runway_months` | Downside Runway Months | months | quarterly | implemented | UNKNOWN | in scope |
 | `ebf_air_quality_score` | EBF Air Quality Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
 | `ebf_biodiversity_score` | EBF Biodiversity Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
@@ -436,90 +435,90 @@ Every seeded key is **in scope** under the recorded full-coverage decision.
 | `ebf_overall_score` | EBF Overall Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
 | `ebf_soil_health_score` | EBF Soil Health Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
 | `ebf_water_management_score` | EBF Water Management Score | score_0_10 | annually | implemented | UNKNOWN | in scope |
-| `ecological_interaction_count` | Ecological Interaction Count | count | quarterly | not_ported | UNKNOWN | in scope |
+| `ecological_interaction_count` | Ecological Interaction Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `emergency_response_time_days` | Emergency Response Time | days | quarterly | implemented | UNKNOWN | in scope |
-| `energy_flow_efficiency_pct` | Energy Flow Efficiency % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `energy_use_efficiency_kg_kwh` | Energy Use Efficiency (kg/kWh) | kg/kWh | seasonal | not_ported | UNKNOWN | in scope |
+| `energy_flow_efficiency_pct` | Energy Flow Efficiency % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `energy_use_efficiency_kg_kwh` | Energy Use Efficiency (kg/kWh) | kg/kWh | seasonal | implemented | UNKNOWN | in scope |
 | `extractive_capital_risk_count` | Extractive Capital Risk Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `farm_launch_cost_usd` | Farm Launch Cost USD | USD | quarterly | implemented | UNKNOWN | in scope |
 | `federation_protocol_count` | Federation Protocol Count | count | quarterly | implemented | UNKNOWN | in scope |
-| `feed_conversion_ratio` | Feed Conversion Ratio | ratio | monthly | not_ported | UNKNOWN | in scope |
-| `fertilizer_use_efficiency_kg_kg` | Fertilizer Use Efficiency (kg yield/kg input) | kg/kg | seasonal | not_ported | UNKNOWN | in scope |
+| `feed_conversion_ratio` | Feed Conversion Ratio | ratio | monthly | implemented | UNKNOWN | in scope |
+| `fertilizer_use_efficiency_kg_kg` | Fertilizer Use Efficiency (kg yield/kg input) | kg/kg | seasonal | implemented | UNKNOWN | in scope |
 | `field_reporting_burden_reduction_pct` | Field Reporting Burden Reduction % | percentage | monthly | implemented | UNKNOWN | in scope |
 | `first_time_through_yield_pct` | First-Time-Through Yield (%) | percent | daily | implemented | services/metrics/calculators/first_time_through_yield.py | in scope |
 | `forecast_accuracy_pct` | Forecast Accuracy % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `forecast_mae` | Forecast Mean Absolute Error | unit_of_metric | quarterly | implemented | UNKNOWN | in scope |
-| `fossil_energy_displacement_estimate` | Fossil Energy Displacement Estimate | tCO2e | quarterly | not_ported | UNKNOWN | in scope |
-| `foundational_wellbeing_score` | Foundational Well-being Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
-| `gnh_alignment_score` | GNH Alignment Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
+| `fossil_energy_displacement_estimate` | Fossil Energy Displacement Estimate | tCO2e | quarterly | implemented | UNKNOWN | in scope |
+| `foundational_wellbeing_score` | Foundational Well-being Score | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
+| `gnh_alignment_score` | GNH Alignment Score | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
 | `governance_decision_latency_days` | Governance Decision Latency Days | days | monthly | implemented | UNKNOWN | in scope |
 | `governance_representation_coverage_pct` | Governance Representation Coverage % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `governed_lead_time_days` | Governed Lead Time (days) | days | daily | implemented | services/metrics/calculators/governed_lead_time.py | in scope |
 | `grant_dependency_pct` | Grant Dependency % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `grant_funding_rate` | Grant Funding Rate | percentage | annually | implemented | UNKNOWN | in scope |
-| `hectares_restored` | Hectares Restored | hectares | quarterly | not_ported | UNKNOWN | in scope |
-| `ipm_compliance_score` | IPM Compliance Score | score | quarterly | not_ported | UNKNOWN | in scope |
-| `irr_pct` | Internal Rate of Return | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `labor_efficiency_kg_per_hour` | Labor Efficiency (kg/hour) | kg_per_hour | quarterly | not_ported | UNKNOWN | in scope |
-| `land_productivity_usd_ha` | Land Productivity (USD/ha) | USD/ha | seasonal | not_ported | UNKNOWN | in scope |
+| `hectares_restored` | Hectares Restored | hectares | quarterly | implemented | UNKNOWN | in scope |
+| `ipm_compliance_score` | IPM Compliance Score | score | quarterly | implemented | UNKNOWN | in scope |
+| `irr_pct` | Internal Rate of Return | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `labor_efficiency_kg_per_hour` | Labor Efficiency (kg/hour) | kg_per_hour | quarterly | implemented | UNKNOWN | in scope |
+| `land_productivity_usd_ha` | Land Productivity (USD/ha) | USD/ha | seasonal | implemented | UNKNOWN | in scope |
 | `land_stewardship_commitment_count` | Land Stewardship Commitment Count | count | quarterly | implemented | UNKNOWN | in scope |
-| `landlord_dependency_risk_level` | Landlord Dependency Risk Level | risk_level | quarterly | not_ported | UNKNOWN | in scope |
-| `leaf_litter_rate_kg_per_day` | Leaf Litter Rate (kg/day) | kg_per_day | monthly | not_ported | UNKNOWN | in scope |
-| `local_language_access_coverage_pct` | Local-Language Access Coverage % | percentage | monthly | not_ported | UNKNOWN | in scope |
+| `landlord_dependency_risk_level` | Landlord Dependency Risk Level | risk_level | quarterly | implemented | UNKNOWN | in scope |
+| `leaf_litter_rate_kg_per_day` | Leaf Litter Rate (kg/day) | kg_per_day | monthly | implemented | UNKNOWN | in scope |
+| `local_language_access_coverage_pct` | Local-Language Access Coverage % | percentage | monthly | implemented | UNKNOWN | in scope |
 | `local_language_reporting_coverage` | Local-Language Reporting Coverage | percentage | monthly | implemented | UNKNOWN | in scope |
 | `loss_rate_pct` | Loss Rate % | percentage | daily | implemented | services/metrics/calculators/loss_rate_pct.py | in scope |
 | `market_penetration_pct` | Market Penetration % | percentage | monthly | implemented | UNKNOWN | in scope |
-| `modified_irr_pct` | Modified Internal Rate of Return | percentage | quarterly | not_ported | UNKNOWN | in scope |
+| `modified_irr_pct` | Modified Internal Rate of Return | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `mutual_aid_support_count` | Mutual Aid Support Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `needs_resolution_rate` | Needs Resolution Rate | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `net_crop_revenue` | Net Crop Revenue | currency | daily | not_ported | services/metrics/calculators/net_crop_revenue.py | in scope |
+| `net_crop_revenue` | Net Crop Revenue | currency | daily | implemented | services/metrics/calculators/net_crop_revenue.py | in scope |
 | `network_species_diversity` | Network Species Diversity | count | quarterly | implemented | UNKNOWN | in scope |
-| `npv_usd` | Net Present Value | currency | quarterly | not_ported | UNKNOWN | in scope |
-| `nutrient_use_efficiency_pct` | Nutrient Use Efficiency % | % | seasonal | not_ported | UNKNOWN | in scope |
+| `npv_usd` | Net Present Value | currency | quarterly | implemented | UNKNOWN | in scope |
+| `nutrient_use_efficiency_pct` | Nutrient Use Efficiency % | % | seasonal | implemented | UNKNOWN | in scope |
 | `objective_completion_pct` | Objective Completion % | percentage | monthly | implemented | UNKNOWN | in scope |
 | `open_source_artifact_reuse_count` | Open Source Artifact Reuse Count | count | quarterly | implemented | UNKNOWN | in scope |
-| `operating_margin_pct` | Operating Margin % | percentage | daily | not_ported | services/metrics/calculators/operating_margin.py | in scope |
-| `operator_capability_score` | Operator Capability Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
+| `operating_margin_pct` | Operating Margin % | percentage | daily | implemented | services/metrics/calculators/operating_margin.py | in scope |
+| `operator_capability_score` | Operator Capability Score | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
 | `operator_or_community_allocation_pct` | Operator Or Community Allocation % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `operator_time_reclaimed_hours` | Operator Time Reclaimed Hours | hours | monthly | implemented | UNKNOWN | in scope |
-| `organic_input_compliance_pct` | Organic Input Compliance Percentage | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `organic_readiness_score` | Organic Readiness Score | score | quarterly | not_ported | UNKNOWN | in scope |
+| `organic_input_compliance_pct` | Organic Input Compliance Percentage | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `organic_readiness_score` | Organic Readiness Score | score | quarterly | implemented | UNKNOWN | in scope |
 | `participatory_signal_experiment_count` | Participatory Signal Experiment Count | count | quarterly | implemented | UNKNOWN | in scope |
-| `peace_and_safety_signal` | Peace And Safety Signal | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
-| `pest_outbreak_probability` | Pest Outbreak Probability | percentage | monthly | not_ported | UNKNOWN | in scope |
-| `pesticide_intensity_kg_ha` | Pesticide Intensity (kg active ingredient/ha) | kg/ha | monthly | not_ported | UNKNOWN | in scope |
-| `population_stability_index` | Population Stability Index | index | quarterly | not_ported | UNKNOWN | in scope |
+| `peace_and_safety_signal` | Peace And Safety Signal | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
+| `pest_outbreak_probability` | Pest Outbreak Probability | percentage | monthly | implemented | UNKNOWN | in scope |
+| `pesticide_intensity_kg_ha` | Pesticide Intensity (kg active ingredient/ha) | kg/ha | monthly | implemented | UNKNOWN | in scope |
+| `population_stability_index` | Population Stability Index | index | quarterly | implemented | UNKNOWN | in scope |
 | `practice_payback_months` | Practice Payback Months | months | quarterly | implemented | UNKNOWN | in scope |
-| `predation_rate_per_day` | Predation Rate (per day) | events_per_day | monthly | not_ported | UNKNOWN | in scope |
+| `predation_rate_per_day` | Predation Rate (per day) | events_per_day | monthly | implemented | UNKNOWN | in scope |
 | `projected_roi_pct` | Projected ROI % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `pseudonymous_participation_enabled` | Pseudonymous Participation Enabled | boolean | quarterly | not_ported | UNKNOWN | in scope |
+| `pseudonymous_participation_enabled` | Pseudonymous Participation Enabled | boolean | quarterly | implemented | UNKNOWN | in scope |
 | `public_goods_allocation_pct` | Public Goods Allocation % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `rainfall_irrigation_delta_mm` | Rainfall minus Irrigation (mm) | mm | quarterly | not_ported | UNKNOWN | in scope |
+| `rainfall_irrigation_delta_mm` | Rainfall minus Irrigation (mm) | mm | quarterly | implemented | UNKNOWN | in scope |
 | `redistribution_mechanism_count` | Redistribution Mechanism Count | count | quarterly | implemented | UNKNOWN | in scope |
 | `regenerative_cost_savings_pct` | Regenerative Cost Savings % | percentage | quarterly | implemented | UNKNOWN | in scope |
 | `reinvestment_rate_pct` | Reinvestment Rate % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `renewable_energy_share_pct` | Renewable Energy Share % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `replication_readiness_score` | Replication Readiness Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
-| `resource_intensity_index` | Resource Intensity Index | index | quarterly | not_ported | UNKNOWN | in scope |
+| `renewable_energy_share_pct` | Renewable Energy Share % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `replication_readiness_score` | Replication Readiness Score | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
+| `resource_intensity_index` | Resource Intensity Index | index | quarterly | implemented | UNKNOWN | in scope |
 | `revenue_per_acre_usd` | Revenue per Acre (USD) | usd_per_acre | quarterly | implemented | UNKNOWN | in scope |
-| `reward_calibration_score` | Reward Calibration Score | score_0_1 | quarterly | not_ported | UNKNOWN | in scope |
+| `reward_calibration_score` | Reward Calibration Score | score_0_1 | quarterly | implemented | UNKNOWN | in scope |
 | `rework_rate_pct` | Rework Rate (%) | percent | daily | implemented | services/metrics/calculators/rework_rate.py | in scope |
 | `risk_mitigation_coverage_pct` | Risk Mitigation Coverage % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `scaling_readiness_score` | Scaling Readiness Score | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
+| `scaling_readiness_score` | Scaling Readiness Score | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
 | `soil_carbon_delta` | Soil Carbon Delta | tonnes_per_ha | quarterly | implemented | services/metrics/calculators/soil_carbon_delta.py | in scope |
-| `soil_carbon_delta_t_ha` | Soil Carbon Delta t/ha | t/ha | quarterly | not_ported | UNKNOWN | in scope |
-| `species_diversity_delta` | Species Diversity Delta | delta | quarterly | not_ported | UNKNOWN | in scope |
-| `species_richness_per_ha` | Species Richness per Hectare | species_per_ha | quarterly | not_ported | UNKNOWN | in scope |
+| `soil_carbon_delta_t_ha` | Soil Carbon Delta t/ha | t/ha | quarterly | implemented | UNKNOWN | in scope |
+| `species_diversity_delta` | Species Diversity Delta | delta | quarterly | implemented | UNKNOWN | in scope |
+| `species_richness_per_ha` | Species Richness per Hectare | species_per_ha | quarterly | implemented | UNKNOWN | in scope |
 | `sustainability_runway_months` | Sustainability Runway Months | months | quarterly | implemented | UNKNOWN | in scope |
-| `token_rewards_per_epoch` | Token Rewards per Epoch | token_amount | monthly | not_ported | UNKNOWN | in scope |
+| `token_rewards_per_epoch` | Token Rewards per Epoch | token_amount | monthly | implemented | UNKNOWN | in scope |
 | `training_access_hours` | Training Access Hours | hours | monthly | implemented | UNKNOWN | in scope |
 | `training_improvement_pct` | Training Improvement % | percentage | quarterly | implemented | UNKNOWN | in scope |
-| `tree_density_per_ha` | Tree Density per Hectare | trees_per_hectare | quarterly | not_ported | UNKNOWN | in scope |
-| `tree_survival_rate_pct` | Tree Survival Rate % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `trophic_balance_index` | Trophic Balance Index | ratio | quarterly | not_ported | UNKNOWN | in scope |
-| `value_flowed` | Value Flowed | currency | weekly | not_ported | services/metrics/calculators/value_flowed.py | in scope |
-| `vulnerable_group_access_coverage_pct` | Vulnerable Group Access Coverage % | percentage | quarterly | not_ported | UNKNOWN | in scope |
-| `wallet_retention` | Wallet Retention | count | monthly | not_ported | services/metrics/calculators/wallet_retention.py | in scope |
-| `water_use_efficiency_kg_m3` | Water Use Efficiency (kg/m³) | kg/m³ | seasonal | not_ported | UNKNOWN | in scope |
-| `worker_safety_signal` | Worker Safety Signal | score_0_10 | quarterly | not_ported | UNKNOWN | in scope |
-| `yield_delta_kg` | Yield Delta (kg) | kg | per_cycle | not_ported | UNKNOWN | in scope |
+| `tree_density_per_ha` | Tree Density per Hectare | trees_per_hectare | quarterly | implemented | UNKNOWN | in scope |
+| `tree_survival_rate_pct` | Tree Survival Rate % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `trophic_balance_index` | Trophic Balance Index | ratio | quarterly | implemented | UNKNOWN | in scope |
+| `value_flowed` | Value Flowed | currency | weekly | implemented | services/metrics/calculators/value_flowed.py | in scope |
+| `vulnerable_group_access_coverage_pct` | Vulnerable Group Access Coverage % | percentage | quarterly | implemented | UNKNOWN | in scope |
+| `wallet_retention` | Wallet Retention | count | monthly | implemented | services/metrics/calculators/wallet_retention.py | in scope |
+| `water_use_efficiency_kg_m3` | Water Use Efficiency (kg/m³) | kg/m³ | seasonal | implemented | UNKNOWN | in scope |
+| `worker_safety_signal` | Worker Safety Signal | score_0_10 | quarterly | implemented | UNKNOWN | in scope |
+| `yield_delta_kg` | Yield Delta (kg) | kg | per_cycle | implemented | UNKNOWN | in scope |

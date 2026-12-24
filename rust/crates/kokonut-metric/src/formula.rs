@@ -1287,6 +1287,24 @@ pub const FORMULA_SPECS: &[FormulaSpec] = &[
         scale: 6,
         active: true,
     },
+    FormulaSpec {
+        metric_key: "organic_readiness_score",
+        version: 1,
+        formula: FormulaId::OrganicReadinessScore,
+        display_name: "Organic Readiness Score",
+        unit: MetricUnit::Score0To100,
+        scale: 2,
+        active: true,
+    },
+    FormulaSpec {
+        metric_key: "wallet_retention",
+        version: 1,
+        formula: FormulaId::WalletRetention,
+        display_name: "Wallet Retention",
+        unit: MetricUnit::Percent,
+        scale: PERCENT_SCALE,
+        active: true,
+    },
 ];
 
 pub fn formula_spec(metric_key: &str, version: u32) -> Option<&'static FormulaSpec> {
@@ -1794,6 +1812,13 @@ pub fn compute(
                 input.fossil_emission_factor_kg_per_kwh_scaled,
             )?)
         }
+        MetricInputPayload::OrganicReadiness(input) => {
+            Some(compute_organic_readiness_score(input.overall_score_scaled)?)
+        }
+        MetricInputPayload::WalletRetention(input) => Some(compute_wallet_retention(
+            input.retained_wallets,
+            input.prior_wallets,
+        )?),
     };
 
     let metric_value = MetricValue {
@@ -3325,6 +3350,19 @@ fn compute_fossil_energy_displacement_estimate(
     i64::try_from(scaled).map_err(|_| MetricError::Overflow)
 }
 
+fn compute_organic_readiness_score(overall_score_scaled: u64) -> Result<i64, MetricError> {
+    if overall_score_scaled > 10_000 {
+        return Err(MetricError::InvalidInput(
+            "organic readiness score must be between 0 and 100".to_owned(),
+        ));
+    }
+    i64::try_from(overall_score_scaled).map_err(|_| MetricError::Overflow)
+}
+
+fn compute_wallet_retention(retained_wallets: u64, prior_wallets: u64) -> Result<i64, MetricError> {
+    compute_ratio_percent(retained_wallets, prior_wallets)
+}
+
 /// Divide two non-negative integers and round the exact rational to the
 /// nearest integer, with ties going to the even integer.
 fn div_round_half_even_signed(numerator: i128, denominator: i128) -> Result<i128, MetricError> {
@@ -3392,7 +3430,7 @@ mod tests {
 
     #[test]
     fn the_registry_is_closed_and_versioned() {
-        assert_eq!(FORMULA_SPECS.len(), 139);
+        assert_eq!(FORMULA_SPECS.len(), 141);
         assert!(formula_spec("loss_rate_pct", 1).is_some());
         assert!(formula_spec("first_time_through_yield_pct", 1).is_some());
         assert!(formula_spec("soil_carbon_delta", 1).is_some());
@@ -3532,10 +3570,11 @@ mod tests {
         assert!(formula_spec("pseudonymous_participation_enabled", 1).is_some());
         assert!(formula_spec("landlord_dependency_risk_level", 1).is_some());
         assert!(formula_spec("fossil_energy_displacement_estimate", 1).is_some());
+        assert!(formula_spec("organic_readiness_score", 1).is_some());
+        assert!(formula_spec("wallet_retention", 1).is_some());
         assert!(formula_spec("farm_launch_cost_usd", 2).is_none());
         assert!(formula_spec("economic_social_score", 1).is_none());
         assert!(formula_spec("loss_rate_pct", 2).is_none());
-        assert!(formula_spec("wallet_retention", 1).is_none());
     }
 
     #[test]
@@ -9675,6 +9714,99 @@ fn governance_risk_tco2e_batch_twenty_metrics_match_confirmed_metadata() {
             make(MetricInputPayload::LandlordDependencyRisk(
                 LandlordDependencyRiskLevelInput { risk_level_code: 1 },
             )),
+            0,
+        ),
+        Err(MetricError::FormulaMismatch { .. })
+    ));
+}
+
+#[test]
+fn organic_wallet_batch_twenty_one_metrics_match_confirmed_metadata() {
+    use crate::model::{OrganicReadinessScoreInput, WalletRetentionInput};
+    let make = |payload| MetricInput {
+        payload,
+        source_records: Vec::new(),
+    };
+    for (metric_key, formula, unit, scale) in [
+        (
+            "organic_readiness_score",
+            FormulaId::OrganicReadinessScore,
+            MetricUnit::Score0To100,
+            2,
+        ),
+        (
+            "wallet_retention",
+            FormulaId::WalletRetention,
+            MetricUnit::Percent,
+            2,
+        ),
+    ] {
+        let spec = formula_spec(metric_key, 1).unwrap();
+        assert_eq!(spec.formula, formula);
+        assert_eq!(spec.unit, unit);
+        assert_eq!(spec.scale, scale);
+    }
+    assert_eq!(MetricUnit::Score0To100.as_str(), "score");
+    assert_eq!(MetricUnit::Percent.as_str(), "percent");
+
+    let organic = |overall_score_scaled: u64| {
+        compute(
+            "organic_readiness_score",
+            1,
+            make(MetricInputPayload::OrganicReadiness(
+                OrganicReadinessScoreInput {
+                    overall_score_scaled,
+                },
+            )),
+            0,
+        )
+    };
+    assert_eq!(organic(0).unwrap().value.value, Some(0));
+    assert_eq!(organic(7_250).unwrap().value.value, Some(7_250));
+    assert_eq!(organic(10_000).unwrap().value.value, Some(10_000));
+    assert_eq!(
+        organic(10_001),
+        Err(MetricError::InvalidInput(
+            "organic readiness score must be between 0 and 100".to_owned()
+        ))
+    );
+
+    let wallet = |retained_wallets: u64, prior_wallets: u64| {
+        compute(
+            "wallet_retention",
+            1,
+            make(MetricInputPayload::WalletRetention(WalletRetentionInput {
+                retained_wallets,
+                prior_wallets,
+            })),
+            0,
+        )
+    };
+    assert_eq!(wallet(40, 100).unwrap().value.value, Some(4_000));
+    assert_eq!(wallet(100, 100).unwrap().value.value, Some(10_000));
+    assert_eq!(wallet(0, 100).unwrap().value.value, Some(0));
+    assert_eq!(wallet(1, 160).unwrap().value.value, Some(62));
+    assert_eq!(wallet(3, 160).unwrap().value.value, Some(188));
+    assert_eq!(
+        wallet(1, 0),
+        Err(MetricError::InvalidInput(
+            "wallet retention prior wallets must be positive".to_owned()
+        ))
+    );
+    assert_eq!(
+        wallet(2, 1),
+        Err(MetricError::InvalidInput(
+            "retained wallets cannot exceed prior wallets".to_owned()
+        ))
+    );
+    assert!(matches!(
+        compute(
+            "organic_readiness_score",
+            1,
+            make(MetricInputPayload::WalletRetention(WalletRetentionInput {
+                retained_wallets: 1,
+                prior_wallets: 1,
+            })),
             0,
         ),
         Err(MetricError::FormulaMismatch { .. })

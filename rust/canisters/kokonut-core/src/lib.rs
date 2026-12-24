@@ -83,7 +83,7 @@ pub use kokonut_metric::{
     NetworkSpeciesDiversityInput, NpvUsdInput, NutrientUseEfficiencyPctInput,
     ObjectiveCompletionPctInput, OpenSourceArtifactReuseCountInput, OperatingMarginPctInput,
     OperatorCapabilityScoreInput, OperatorOrCommunityAllocationPctInput,
-    OperatorTimeReclaimedHoursInput, OrganicInputCompliancePctInput,
+    OperatorTimeReclaimedHoursInput, OrganicInputCompliancePctInput, OrganicReadinessScoreInput,
     ParticipatorySignalExperimentCountInput, PeaceAndSafetySignalInput,
     PestOutbreakProbabilityInput, PesticideIntensityKgHaInput, PopulationStabilityIndexInput,
     PracticePaybackMonthsInput, PredationRatePerDayInput, ProjectedRoiPctInput,
@@ -96,8 +96,8 @@ pub use kokonut_metric::{
     SpeciesDiversityDeltaInput, SpeciesRichnessPerHectareInput, SustainabilityRunwayMonthsInput,
     TokenRewardsPerEpochInput, TrainingAccessHoursInput, TrainingImprovementPctInput,
     TreeDensityPerHectareInput, TreeSurvivalRatePctInput, TrophicBalanceIndexInput,
-    ValueFlowedInput, VulnerableGroupAccessCoveragePctInput, WaterUseEfficiencyKgM3Input,
-    WorkerSafetySignalInput, YieldDeltaKgInput,
+    ValueFlowedInput, VulnerableGroupAccessCoveragePctInput, WalletRetentionInput,
+    WaterUseEfficiencyKgM3Input, WorkerSafetySignalInput, YieldDeltaKgInput,
 };
 // `Membership.role` is part of this crate's public Candid surface, so its type has
 // to be nameable through this crate. Importing it privately left every consumer to

@@ -3,11 +3,10 @@
 **Status:** owner-selected and implemented (23 Dec 2026); **three legacy
 `070_financial_enhancements.sql` formulas (`irr_pct`, `npv_usd`,
 `modified_irr_pct`) are implemented in `kokonut-metric`, `discount_rate_pct`
-remains separately implemented, `organic_readiness_score` is selected in
-[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
-pending implementation, the remaining 10 keys still need metadata confirmation
-or disposition, and the Metrics domain remains evidence-collection / owner
-decision pending.** This document
+remains separately implemented, `organic_readiness_score` is implemented in
+[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md),
+the remaining 10 keys were completed in later batches, and the Metrics domain
+remains evidence-collection / owner decision pending.** This document
 records source facts, confirmed owner decisions and implementation evidence
 for this focused OD-03 family.
 
@@ -63,10 +62,9 @@ Seed and legacy facts:
   no sign-change, multiple-root or discount-rate `<= -1` guard, and
   `compute_investment_analysis` conflates decimal and percentage rate units.
 - `discount_rate_pct` remains the separately implemented v1 Percent scale 4
-  pass-through bounded `0 < value <= 50`; `organic_readiness_score` is selected
-  in [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
-  pending implementation; the other remaining canonical keys stay outside this
-  family.
+  pass-through bounded `0 < value <= 50`; `organic_readiness_score` is implemented
+  in [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md);
+  the other canonical keys were completed in later batches outside this family.
 
 ## Owner decisions recorded 23 Dec 2026
 
@@ -110,11 +108,10 @@ Seed and legacy facts:
   filters, rate configuration, evidence and report semantics remain
   source-assembly responsibilities. No legacy deletion and the Metrics domain
   is not retired.
-- **Deferred keys:** `organic_readiness_score` is selected in
-  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
-  pending implementation; the remaining 10 keys still need owner metadata or
-  disposition; `discount_rate_pct` remains the separately implemented
-  configuration pass-through.
+- **Deferred keys:** `organic_readiness_score` is implemented in
+  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md);
+  the remaining 10 keys were completed in later batches; `discount_rate_pct`
+  remains the separately implemented configuration pass-through.
 
 ## Formula implementation (23 Dec 2026)
 

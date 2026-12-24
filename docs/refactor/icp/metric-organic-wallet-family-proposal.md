@@ -1,11 +1,11 @@
 # Organic readiness and wallet retention metric family scope proposal (OD-03)
 
-**Status:** owner-selected documentation-only scope record (23 Dec 2026);
-**two deferred formulas (`organic_readiness_score` and `wallet_retention`)
-are selected with metadata confirmed, no formula is implemented yet, and the
-Metrics domain remains evidence-collection / owner decision pending.** This
-document records source facts, confirmed owner decisions and non-claims for
-the final two keys.
+**Status:** owner-selected and implemented (23 Dec 2026); **two deferred
+formulas (`organic_readiness_score` and `wallet_retention`) are implemented in
+`kokonut-metric`, no manifest key remains `not_ported`, and the Metrics domain
+remains evidence-collection / owner decision pending.** This document records
+source facts, confirmed owner decisions and implementation evidence for the
+final two keys.
 
 Source references:
 `schemas/seeds/055_organic_certification.sql`,
@@ -133,11 +133,49 @@ Seed and schema facts:
   is expected to move the manifest to **141 implemented / 0 `not_ported`** and
   **141 A / 0 B / 0 C1 / 0 C2**.
 
+## Formula implementation (23 Dec 2026)
+
+- `kokonut-metric` closed registry adds two v1 `FormulaId`/`FORMULA_SPECS`
+  entries: `OrganicReadinessScore` (reuse `MetricUnit::Score0To100` code
+  `score` scale 2 stored-score pass-through) and `WalletRetention` (reuse
+  `MetricUnit::Percent` code `percent` scale 2 half-even ratio). No new metric
+  unit is added.
+- `MetricInputPayload` adds `OrganicReadiness(OrganicReadinessScoreInput)`
+  (u64 `overall_score_scaled` exact `10^-2` bounded `0..=10,000`) and
+  `WalletRetention(WalletRetentionInput)` (u64 `retained_wallets` and
+  `prior_wallets` with zero-denominator and retained-above-prior rejection),
+  canonical JSON keys and SHA-256 input digests; no new public service method
+  (226 core methods unchanged). Candid/meta and generated TypeScript bindings
+  are synced.
+- Python-reference differential fixture grows to 410 cases (8 batch-twenty-one
+  cases covering both formulas); `cargo test --locked -p kokonut-metric`
+  passes 41 unit + 1 differential test.
+- Core PocketIC test
+  `metric_batch_twenty_one_matches_confirmed_metadata_and_public_gates` covers
+  both batch-twenty-one formulas, replay/conflict, independent review, public
+  gate, invalid inputs and upgrade persistence.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4459.4 KiB**
+  (4,566,403 bytes; **660.6 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `03a01bb70ddeb9e91507090fefec9246dcde54e9d9ed5de81946f68f9dbdbc18`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut-metric --tests -- -D warnings`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p
+  kokonut-metric` (41 unit + 1 differential), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (27 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (226
+  core service methods, batch-twenty-one metric test passed, 169 upgrade tests
+  passed (3 ignored)).
+
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This implementation record does not add schema, import, public report,
+  retention policy, legacy deletion or domain retirement, and does not claim
+  production or live integration.
 - No formula, unit conversion, unit scale, rounding, confidence/verification
   threshold, consent, period or threshold is inferred beyond the recorded
   owner decisions.

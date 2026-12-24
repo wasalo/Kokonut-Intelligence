@@ -546,7 +546,7 @@ BiodiversityDelta;AttestationCoverage;OperatingMarginPct;NpvUsd;IrrPct;
 ModifiedIrrPct;SoilCarbonDeltaTHa;SpeciesDiversityDelta;
 LandProductivityUsdHa;IpmComplianceScore;CommunityVetoEnabled;
 PseudonymousParticipationEnabled;LandlordDependencyRiskLevel;
-FossilEnergyDisplacementEstimate
+FossilEnergyDisplacementEstimate;OrganicReadinessScore;WalletRetention
 };
 type MetricDefinition=record{
 metric_key:text;
@@ -1069,6 +1069,13 @@ type FossilEnergyDisplacementEstimateInput=record{
 renewable_kwh_scaled:nat64;
 fossil_emission_factor_kg_per_kwh_scaled:nat64;
 };
+type OrganicReadinessScoreInput=record{
+overall_score_scaled:nat64;
+};
+type WalletRetentionInput=record{
+retained_wallets:nat64;
+prior_wallets:nat64;
+};
 type MetricInputPayload=variant{
 LossRate:LossRateInput;
 FirstTimeThroughYield:FirstTimeThroughYieldInput;
@@ -1209,6 +1216,8 @@ CommunityVeto:CommunityVetoEnabledInput;
 PseudonymousParticipation:PseudonymousParticipationEnabledInput;
 LandlordDependencyRisk:LandlordDependencyRiskLevelInput;
 FossilEnergyDisplacement:FossilEnergyDisplacementEstimateInput;
+OrganicReadiness:OrganicReadinessScoreInput;
+WalletRetention:WalletRetentionInput;
 };
 type MetricInput=record{
 payload:MetricInputPayload;

@@ -462,6 +462,10 @@ pub enum FormulaId {
     LandlordDependencyRiskLevel,
     /// Repository `fossil_energy_displacement_estimate`, v1.
     FossilEnergyDisplacementEstimate,
+    /// Repository `organic_readiness_score`, v1.
+    OrganicReadinessScore,
+    /// Repository `wallet_retention`, v1.
+    WalletRetention,
 }
 
 impl FormulaId {
@@ -608,6 +612,8 @@ impl FormulaId {
             Self::PseudonymousParticipationEnabled => "pseudonymous_participation_enabled",
             Self::LandlordDependencyRiskLevel => "landlord_dependency_risk_level",
             Self::FossilEnergyDisplacementEstimate => "fossil_energy_displacement_estimate",
+            Self::OrganicReadinessScore => "organic_readiness_score",
+            Self::WalletRetention => "wallet_retention",
         }
     }
 }
@@ -1507,6 +1513,17 @@ pub struct FossilEnergyDisplacementEstimateInput {
     pub fossil_emission_factor_kg_per_kwh_scaled: u64,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicReadinessScoreInput {
+    pub overall_score_scaled: u64,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WalletRetentionInput {
+    pub retained_wallets: u64,
+    pub prior_wallets: u64,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum MetricInputPayload {
     LossRate(LossRateInput),
@@ -1648,6 +1665,8 @@ pub enum MetricInputPayload {
     PseudonymousParticipation(PseudonymousParticipationEnabledInput),
     LandlordDependencyRisk(LandlordDependencyRiskLevelInput),
     FossilEnergyDisplacement(FossilEnergyDisplacementEstimateInput),
+    OrganicReadiness(OrganicReadinessScoreInput),
+    WalletRetention(WalletRetentionInput),
 }
 
 impl MetricInputPayload {
@@ -1802,6 +1821,8 @@ impl MetricInputPayload {
             Self::PseudonymousParticipation(_) => FormulaId::PseudonymousParticipationEnabled,
             Self::LandlordDependencyRisk(_) => FormulaId::LandlordDependencyRiskLevel,
             Self::FossilEnergyDisplacement(_) => FormulaId::FossilEnergyDisplacementEstimate,
+            Self::OrganicReadiness(_) => FormulaId::OrganicReadinessScore,
+            Self::WalletRetention(_) => FormulaId::WalletRetention,
         }
     }
 }
@@ -2734,6 +2755,25 @@ impl MetricInput {
                 }
             }
             MetricInputPayload::FossilEnergyDisplacement(_) => {}
+            MetricInputPayload::OrganicReadiness(input) => {
+                if input.overall_score_scaled > 10_000 {
+                    return Err(MetricError::InvalidInput(
+                        "organic readiness score must be between 0 and 100".to_owned(),
+                    ));
+                }
+            }
+            MetricInputPayload::WalletRetention(input) => {
+                if input.prior_wallets == 0 {
+                    return Err(MetricError::InvalidInput(
+                        "wallet retention prior wallets must be positive".to_owned(),
+                    ));
+                }
+                if input.retained_wallets > input.prior_wallets {
+                    return Err(MetricError::InvalidInput(
+                        "retained wallets cannot exceed prior wallets".to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -3958,6 +3998,22 @@ impl MetricInput {
                 input.insert(
                     "fossil_emission_factor_kg_per_kwh_scaled",
                     Value::String(value.fossil_emission_factor_kg_per_kwh_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::OrganicReadiness(value) => {
+                input.insert(
+                    "overall_score_scaled",
+                    Value::String(value.overall_score_scaled.to_string()),
+                );
+            }
+            MetricInputPayload::WalletRetention(value) => {
+                input.insert(
+                    "retained_wallets",
+                    Value::String(value.retained_wallets.to_string()),
+                );
+                input.insert(
+                    "prior_wallets",
+                    Value::String(value.prior_wallets.to_string()),
                 );
             }
         }

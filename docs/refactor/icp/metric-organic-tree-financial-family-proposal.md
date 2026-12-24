@@ -2,9 +2,9 @@
 
 **Status:** owner-selected subset implemented (21 Dec 2026); **three
 organic/tree/financial formulas are implemented in `kokonut-metric`,
-`organic_readiness_score` is selected in
-[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
-pending implementation, `irr_pct`, `modified_irr_pct` and `npv_usd` are
+`organic_readiness_score` is implemented in
+[organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md),
+`irr_pct`, `modified_irr_pct` and `npv_usd` are
 implemented in
 [financial enhancements family proposal](metric-financial-enhancements-family-proposal.md),
 and the Metrics domain remains evidence-collection / owner decision pending.** This document covers three independent seeded
@@ -389,9 +389,9 @@ Schema and legacy facts:
   `10^-4`; require `0 < value <= 50` (scaled `1..=500000`), reject zero,
   greater than 50 or overflow.
 - **Deferred keys at the time:** `organic_readiness_score` was deferred pending
-  owner metadata and is now selected in
-  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
-  pending implementation; `irr_pct`, `modified_irr_pct` and `npv_usd` are
+  owner metadata and is now implemented in
+  [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md);
+  `irr_pct`, `modified_irr_pct` and `npv_usd` are
   implemented in
   [financial enhancements family proposal](metric-financial-enhancements-family-proposal.md).
 - **Source-record scope and gates:** formula-only caller-supplied aggregate

@@ -4,9 +4,9 @@
 `000_metric_definitions.sql` currency keys are implemented in
 `kokonut-metric`, four of the five remaining unported legacy 000 non-currency
 keys are implemented in [legacy 000 non-currency family proposal](metric-legacy-000-non-currency-family-proposal.md)
-and `wallet_retention` is selected in
+and `wallet_retention` is implemented in
 [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
-pending implementation (the seed's other two, `loss_rate_pct` and
+(the seed's other two, `loss_rate_pct` and
 `soil_carbon_delta`, were already implemented), and the Metrics domain remains
 evidence-collection / owner decision pending.** This document records source facts, owner questions,
 confirmed decisions, implementation evidence and non-claims for this focused
@@ -89,7 +89,7 @@ Seed facts and gaps:
   allowed; reject overflow.
 - **Deferred keys:** `wallet_retention` was deferred pending count-versus-rate
   semantics (seed unit `count` versus legacy calculator retention-rate
-  percentage) and is now selected in
+  percentage) and is now implemented in
   [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md);
   `attestation_coverage`, `biodiversity_delta`, `digital_lego_usage` and
   `operating_margin_pct` are implemented in
