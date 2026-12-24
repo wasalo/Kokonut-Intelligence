@@ -215,6 +215,7 @@ When a domain inventory finds a real parity gap:
 
 ## 7. Links
 
+- [Phase 8 domain closure and retirement readiness plan](phase-8-domain-closure-plan.md)
 - [Domain retirement and production-rollout package](domain-retirement.md)
 - [Phase 7 acceptance and owner decision package](phase-7-acceptance-package.md)
 - [Browser acceptance evidence](browser-acceptance.md)
