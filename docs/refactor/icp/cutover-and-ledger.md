@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#419)
+## 1. Exact-commit evidence ledger (#249–#424)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -164,6 +164,10 @@ substituted for reviewed-head evidence.
 | #416 | Batch-twenty governance/risk/tCO2e metric families (OD-03) | `c7ceddb1e9f524ee019c6ebfe47acfc43d3b7e1c` | `1b24ef316f5fc79c5a953ea6ce68e6c5e97ee615` | `51445811490` | `51445811404` | `51445811454` |
 | #418 | Batch-twenty-one organic readiness and wallet retention scope and owner decisions (OD-03) | `417e8cf111aeba69919a4b2d26108e0bd907ab70` | `40f3ad59c1639cb8497a2d4c895a04a74b06fe3b` | `51459006191` | `51459006048` | `51459006005` |
 | #419 | Batch-twenty-one organic readiness and wallet retention metric families (OD-03) | `fad6bffe1ae8d3ecb24c897738f60b5ea1ffe6c3` | `ec60b3720170356ac8adc05eae7c6446566a575f` | `51470893015` | `51470892910` | `51470892974` |
+| #421 | Phase 8 domain closure and retirement readiness plan (owner decisions) | `befec2bcc7e6020f5b4f2d336c9d4fecb16187e0` | `106868c460a790d52fe2e3a970b62bfca8cfc800` | `51487938189` | `51487938190` | `51487938041` |
+| #422 | Metrics Wave 0 gap dispositions and owner decisions | `629d86b39218565411f2784cc23a43b30229e022` | `1b9a87d2875e2320d6df79cc627800ca9ab6ac0c` | `51491343201` | `51491343272` | `51491343445` |
+| #423 | True cost T5 LCA assessment and GRI disposition scope | `f489aa5a0f9d3219abdaa0a54610ee28a4ca820b` | `4ea5ea33301763efefedec748e7d2bf4b63b2169` | `51495250255` | `51495250288` | `51495250211` |
+| #424 | True cost T5 LCA assessment core record (OD-13) | `ea452b11d021799ed47aaf0d15df7b6e1b401783` | `541f6760940cf9d7d43ed66d0a16de915850799d` | `51504313797` | `51504313854` | `51504313804` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -358,6 +362,10 @@ Remaining owner inputs and decisions are consolidated in the
 | #416 | OD-03 four owner-confirmed governance/risk/tCO2e formulas in `kokonut-metric` (new `Boolean`/`RiskLevel`/`TonnesCo2Equivalent`, canonical JSON/digests, Candid/meta/TS bindings, 402-case differential fixture, batch-twenty PocketIC test); 139 implemented manifest keys (139 A / 1 B / 1 C1 / 0 C2), 2 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4448.6 KiB (671.4 KiB headroom under 5120 KiB), SHA-256 `58ed682fed132e3005bb7f6fc9bbda497564ba3a1527a6d394493e0749f8c019`; no domain retired or legacy deleted |
 | #418 | OD-03 owner-selected final two keys (`organic_readiness_score`, `wallet_retention`) with confirmed metadata (existing `score` scale 2 stored-score pass-through and `percent` scale 2 half-even ratio); docs-only; all 141 keys selected pending implementation |
 | #419 | OD-03 two owner-confirmed final formulas in `kokonut-metric` (existing `Score0To100`/`Percent`, canonical JSON/digests, Candid/meta/TS bindings, 410-case differential fixture, batch-twenty-one PocketIC test); 141 implemented manifest keys (141 A / 0 B / 0 C1 / 0 C2), 0 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4459.4 KiB (660.6 KiB headroom under 5120 KiB), SHA-256 `03a01bb70ddeb9e91507090fefec9246dcde54e9d9ed5de81946f68f9dbdbc18`; no domain retired or legacy deleted |
+| #421 | Phase 8 owner-approved plan: domain closure and retirement readiness; owner decisions (Metrics legacy calculator/helpers reference-only no deletion; residual G2 unknowns non-blocking for formula implementation; True cost LCA/GRI next); per-slice gates and tracking; docs-only |
+| #422 | Metrics Wave 0 closure: G1 closed (#419/#420 evidence), G2 residual source-field unknowns owner-disposed non-blocking for formula implementation, G3 20 legacy calculator modules + 221 ad hoc helpers reference-only/no deletion/no automatic canonical mapping, G4 reporting/export and G5 browser gate remain open; owner packet/plan/retirement scope updated; docs-only |
+| #423 | True cost T5 owner selections: LCA assessment Option A bounded core LcaAssessment contract and GRI indicator Option B reporting-only/deferred; T5 owner packet, T5/T6 disposition, retirement evidence, OD-13 owner packet, Phase 8 Wave 1 and cutover matrix updated; docs-only |
+| #424 | OD-13 T5 bounded LcaAssessment core record on storage map 76 (create/update_status/get/list, strict adjacent Draft->Verified->Published, ManageRegistry/ReadRegistry, agent rejection, replay/conflict/audit/paging/tenant isolation, Candid/meta/TS bindings, true-cost crosswalk and LCA PocketIC tests); 230 core methods; manifest-equivalent wasm 4521.9 KiB (598.1 KiB headroom under 5120 KiB), SHA-256 `904ae4abd14c7c2f825618f88ac8083b637f0f693205105c30dc32ff808c122a`; GRI reporting-only/deferred; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
