@@ -6,11 +6,11 @@ the final two keys (`organic_readiness_score` and `wallet_retention`) were
 selected with metadata confirmed in
 [organic readiness and wallet retention family proposal](metric-organic-wallet-family-proposal.md)
 (existing `score` scale 2 stored-score pass-through and `percent` scale 2
-half-even ratio; no new units), implementation pending a separate focused PR;
-the pre-implementation snapshot remains **139 implemented / 2 `not_ported`**
-and **139 A / 1 B / 1 C1 / 0 C2**. This does not retire the Metrics domain.
+half-even ratio; no new units), both formulas are implemented in `kokonut-metric`;
+the snapshot counts are **141 implemented / 0 `not_ported`** and
+**141 A / 0 B / 0 C1 / 0 C2**. This does not retire the Metrics domain.
 
-**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `b15299af66d9f0ae486381b18223e2241140134cb089d98af3281ff9a921825a`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
+**Source snapshot:** `docs/refactor/icp/metric-formula-manifest.json` (schema version `1`, SHA-256 `ec4d2f2ef6670db496500e50c46069fbf1a0dd64a0a632fc445df82ab37bd3a6`), derived from the [metric formula manifest](metric-formula-manifest.md). Re-scan the manifest and source files before any formula-family PR; this classification does not replace the manifest or [metric retirement scope](metric-retirement-scope.md).
 
 ## 1. Classification rules
 
@@ -18,13 +18,13 @@ Each of the 141 unique seeded metric keys is assigned exactly one class from the
 
 | Class | Definition | Count | Legacy calculator keys |
 |---|---|---:|---:|
-| **A — implemented** | Manifest `icp_status` is `implemented`; existing ICP formula registry/tests cover the key. | 139 | 19 |
-| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 1 | 0 |
-| **C1 — source-record gaps (governance/validation fields missing)** | `not_ported`; description, formula, source tables, inclusion/exclusion rules, unit, data type and update frequency are present, but `version`, `active`, `validation_tests`, `owner`, `report_usage` and `deprecation_policy` are missing. | 1 | 1 |
+| **A — implemented** | Manifest `icp_status` is `implemented`; existing ICP formula registry/tests cover the key. | 141 | 20 |
+| **B — source record present; owner metadata pending** | `not_ported` and all inspected source-record fields are present: description, formula, source tables, inclusion/exclusion rules, unit, data type, update frequency, version, active, validation tests, owner, report usage, deprecation policy. Still blocked by cross-cutting OD-03 owner metadata (scale/rounding, period/evidence, consent/verification/publication/retention/aggregation, source-version policy, etc.). | 0 | 0 |
+| **C1 — source-record gaps (governance/validation fields missing)** | `not_ported`; description, formula, source tables, inclusion/exclusion rules, unit, data type and update frequency are present, but `version`, `active`, `validation_tests`, `owner`, `report_usage` and `deprecation_policy` are missing. | 0 | 0 |
 | **C2 — source-record gaps (description/rules/governance missing)** | `not_ported`; formula, source tables, unit, data type, update frequency and `validation_tests` are present, but `description`, `inclusion_rules`, `exclusion_rules`, `version`, `active`, `owner`, `report_usage` and `deprecation_policy` are missing. | 0 | 0 |
 | **Total** | | **141** | **20** |
 
-**No key is currently classified “ready to port.”** All 2 `not_ported` keys lack explicit ICP formula metadata in the committed manifest (`icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` are `null`) and need owner-confirmed OD-03 metadata before a formula-family PR. Class B keys have the richest source record; classes C1/C2 need both source-record gap disposition and OD-03 metadata confirmation.
+**No key remains `not_ported`.** All 141 unique seeded keys are implemented in the committed manifest (`icp_status` = `implemented`, with `icp_formula`, `icp_formula_version`, `icp_unit` and `icp_scale` populated); classes B, C1 and C2 are empty.
 
 ## 2. Manifest-wide field unknowns
 
@@ -52,7 +52,7 @@ The manifest also records these cross-cutting unknowns:
 
 ## 3. Legacy calculators and helpers
 
-- **20 legacy calculator modules / 20 compute functions** map one-to-one to 20 seeded keys: 5 class A, 0 class B, 15 class C1, 0 class C2.
+- **20 legacy calculator modules / 20 compute functions** map one-to-one to 20 seeded keys: 20 class A, 0 class B, 0 class C1, 0 class C2.
 - **221 ad hoc `compute_*` / `calculate_*` helpers** are listed in the manifest for source-by-source disposition; none is canonical or automatically ported.
 - No calculator or helper is deleted, rewritten or assumed equivalent by this classification.
 
@@ -62,7 +62,7 @@ The owner can confirm metadata per key or per coherent source family; no family 
 
 | Seed source file | Keys | A | B | C1 | C2 |
 |---|---:|---:|---:|---:|---:|
-| `schemas/seeds/000_metric_definitions.sql` | 17 | 16 | 0 | 1 | 0 |
+| `schemas/seeds/000_metric_definitions.sql` | 17 | 17 | 0 | 0 | 0 |
 | `schemas/seeds/032_ebf_rubric.sql` | 8 | 8 | 0 | 0 | 0 |
 | `schemas/seeds/035_holistic_wellbeing.sql` | 7 | 7 | 0 | 0 | 0 |
 | `schemas/seeds/036_financial_resilience_and_scaling.sql` | 6 | 6 | 0 | 0 | 0 |
@@ -81,17 +81,17 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `schemas/seeds/051_gap_closures.sql` | 3 | 3 | 0 | 0 | 0 |
 | `schemas/seeds/053_configurable_containers.sql` | 2 | 2 | 0 | 0 | 0 |
 | `schemas/seeds/054_grant_network.sql` | 2 | 2 | 0 | 0 | 0 |
-| `schemas/seeds/055_organic_certification.sql` | 2 | 1 | 1 | 0 | 0 |
+| `schemas/seeds/055_organic_certification.sql` | 2 | 2 | 0 | 0 | 0 |
 | `schemas/seeds/056_emergency_response.sql` | 1 | 1 | 0 | 0 | 0 |
 | `schemas/seeds/057_tree_tracking.sql` | 1 | 1 | 0 | 0 | 0 |
 | `schemas/seeds/069_demand_analysis.sql` | 7 | 7 | 0 | 0 | 0 |
-| `schemas/seeds/070_financial_enhancements.sql` | 4 | 1 | 3 | 0 | 0 |
+| `schemas/seeds/070_financial_enhancements.sql` | 4 | 4 | 0 | 0 | 0 |
 | `schemas/seeds/092_if_efficiency_metrics.sql` | 9 | 9 | 0 | 0 | 0 |
 | `schemas/seeds/103_flow_metrics.sql` | 3 | 3 | 0 | 0 | 0 |
 
 ## 5. Appendix — all 141 keys
 
-### Class A — implemented (139)
+### Class A — implemented (141)
 
 | Metric key | Source file | Legacy calculator |
 |---|---|---|
@@ -235,22 +235,22 @@ The owner can confirm metadata per key or per coherent source family; no family 
 | `species_diversity_delta` | `schemas/seeds/040_regenerative_outcomes_and_stewardship.sql` | — |
 | `land_productivity_usd_ha` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
 | `ipm_compliance_score` | `schemas/seeds/092_if_efficiency_metrics.sql` | — |
+| `organic_readiness_score` | `schemas/seeds/055_organic_certification.sql` | — |
+| `wallet_retention` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/wallet_retention.py` |
 | `community_veto_enabled` | `schemas/seeds/042_kokonut_commons_governance.sql` | — |
 | `pseudonymous_participation_enabled` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
 | `landlord_dependency_risk_level` | `schemas/seeds/038_commons_liberation_and_stewardship.sql` | — |
 | `fossil_energy_displacement_estimate` | `schemas/seeds/039_gnh_alignment_and_inclusion.sql` | — |
 
-### Class B — source record present; owner metadata pending (1)
+### Class B — source record present; owner metadata pending (0)
 
 | Metric key | Source file | Legacy calculator |
 |---|---|---|
-| `organic_readiness_score` | `schemas/seeds/055_organic_certification.sql` | — |
 
-### Class C1 — governance/validation source-record gaps (1)
+### Class C1 — governance/validation source-record gaps (0)
 
 | Metric key | Source file | Legacy calculator |
 |---|---|---|
-| `wallet_retention` | `schemas/seeds/000_metric_definitions.sql` | `services/metrics/calculators/wallet_retention.py` |
 
 ### Class C2 — description/rules/governance source-record gaps (0)
 

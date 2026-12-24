@@ -411,6 +411,14 @@ def test_metric_fixture_covers_both_formulas_and_edge_cases():
         "fossil_energy_displacement_zero_factor",
         "fossil_energy_displacement_half_even_down",
         "fossil_energy_displacement_half_even_up",
+        "organic_readiness_stored_zero",
+        "organic_readiness_stored_seeded",
+        "organic_readiness_stored_max",
+        "wallet_retention_basic",
+        "wallet_retention_zero_retained",
+        "wallet_retention_full",
+        "wallet_retention_half_even_down",
+        "wallet_retention_half_even_up",
     } <= names
     for case in cases:
         assert case["expected_scaled"] == case["legacy_scaled"], (

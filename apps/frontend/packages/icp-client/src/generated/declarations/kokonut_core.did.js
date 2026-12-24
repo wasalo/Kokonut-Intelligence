@@ -693,6 +693,10 @@ export const idlFactory = ({ IDL }) => {
   const ScalingReadinessScoreInput = IDL.Record({
     'normalized_score_tenths' : IDL.Nat64,
   });
+  const WalletRetentionInput = IDL.Record({
+    'retained_wallets' : IDL.Nat64,
+    'prior_wallets' : IDL.Nat64,
+  });
   const OpenSourceArtifactReuseCountInput = IDL.Record({
     'reuse_count' : IDL.Nat64,
   });
@@ -747,6 +751,9 @@ export const idlFactory = ({ IDL }) => {
   });
   const AntiCapturePolicyCountInput = IDL.Record({
     'published_anti_capture_policy_count' : IDL.Nat64,
+  });
+  const OrganicReadinessScoreInput = IDL.Record({
+    'overall_score_scaled' : IDL.Nat64,
   });
   const FieldReportingBurdenReductionPctInput = IDL.Record({
     'baseline_hours_scaled' : IDL.Nat64,
@@ -992,6 +999,7 @@ export const idlFactory = ({ IDL }) => {
     'RenewableEnergyShare' : RenewableEnergySharePctInput,
     'TrophicBalance' : TrophicBalanceIndexInput,
     'ScalingReadinessScore' : ScalingReadinessScoreInput,
+    'WalletRetention' : WalletRetentionInput,
     'OpenSourceArtifactReuse' : OpenSourceArtifactReuseCountInput,
     'DecompositionRate' : DecompositionRatePctPerDayInput,
     'LandProductivity' : LandProductivityUsdHaInput,
@@ -1007,6 +1015,7 @@ export const idlFactory = ({ IDL }) => {
     'DemandSeasonality' : DemandSeasonalityIndexInput,
     'GrantDependency' : GrantDependencyPctInput,
     'AntiCapturePolicyCount' : AntiCapturePolicyCountInput,
+    'OrganicReadiness' : OrganicReadinessScoreInput,
     'FieldReportingBurdenReduction' : FieldReportingBurdenReductionPctInput,
     'OperatingMargin' : OperatingMarginPctInput,
     'CropNoi' : CropNoiInput,
@@ -2727,6 +2736,7 @@ export const idlFactory = ({ IDL }) => {
     'EbfOverallScore' : IDL.Null,
     'GnhAlignmentScore' : IDL.Null,
     'OrganicInputCompliancePct' : IDL.Null,
+    'OrganicReadinessScore' : IDL.Null,
     'EbfEquityCommunityScore' : IDL.Null,
     'WaterUseEfficiencyKgM3' : IDL.Null,
     'TreeSurvivalRatePct' : IDL.Null,
@@ -2743,6 +2753,7 @@ export const idlFactory = ({ IDL }) => {
     'SustainabilityRunwayMonths' : IDL.Null,
     'ScalingReadinessScore' : IDL.Null,
     'LaborEfficiencyKgPerHour' : IDL.Null,
+    'WalletRetention' : IDL.Null,
     'OperatingMarginPct' : IDL.Null,
     'VulnerableGroupAccessCoveragePct' : IDL.Null,
     'ReworkRatePct' : IDL.Null,

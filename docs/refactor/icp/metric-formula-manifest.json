@@ -35,7 +35,7 @@
     ],
     "duplicate_occurrences": 17,
     "legacy_metric_calculator_modules": 20,
-    "implemented_icp_formulas": 139,
+    "implemented_icp_formulas": 141,
     "ad_hoc_compute_helpers": 221,
     "services_python_files_scanned_for_ad_hoc": 990
   },
@@ -4413,11 +4413,11 @@
       "legacy_calculator": null,
       "legacy_compute_functions": [],
       "legacy_doc_formula_lines": [],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "score",
+      "icp_scale": 2,
+      "icp_formula": "stored overall_score pass-through exact 10^-2 in 0..=100 (scaled 0..=10000); zero allowed; reject >10000; no recomputation or weights; source assembly owns latest assessment, 12-month exclusion, status gates and no-assessment handling"
     },
     {
       "metric_key": "participatory_signal_experiment_count",
@@ -5932,11 +5932,11 @@
         "Formula: COUNT(DISTINCT wallet_id) WHERE active_in_current AND active_in_prior",
         "Definition: Wallet active across defined periods"
       ],
-      "icp_status": "not_ported",
-      "icp_formula_version": null,
-      "icp_unit": null,
-      "icp_scale": null,
-      "icp_formula": null
+      "icp_status": "implemented",
+      "icp_formula_version": 1,
+      "icp_unit": "percent",
+      "icp_scale": 2,
+      "icp_formula": "round_half_even(retained_wallets * 10000 / prior_wallets); scale 2 percent; zero retained allowed; reject prior_wallets=0, retained_wallets > prior_wallets or overflow; source assembly owns period windows, active-wallet predicates and wallet-to-location/owner joins"
     },
     {
       "metric_key": "water_use_efficiency_kg_m3",
@@ -7545,6 +7545,24 @@
       "unit": "tCO2e",
       "scale": 6,
       "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/039_gnh_alignment_and_inclusion.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "organic_readiness_score",
+      "formula_version": 1,
+      "formula": "stored overall_score pass-through exact 10^-2 in 0..=100 (scaled 0..=10000); zero allowed; reject >10000; no recomputation or weights; source assembly owns latest assessment, 12-month exclusion, status gates and no-assessment handling",
+      "unit": "score",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/055_organic_certification.sql",
+      "status": "implemented"
+    },
+    {
+      "metric_key": "wallet_retention",
+      "formula_version": 1,
+      "formula": "round_half_even(retained_wallets * 10000 / prior_wallets); scale 2 percent; zero retained allowed; reject prior_wallets=0, retained_wallets > prior_wallets or overflow; source assembly owns period windows, active-wallet predicates and wallet-to-location/owner joins",
+      "unit": "percent",
+      "scale": 2,
+      "source": "rust/crates/kokonut-metric/src/formula.rs FORMULA_SPECS; schemas/seeds/000_metric_definitions.sql",
       "status": "implemented"
     }
   ],

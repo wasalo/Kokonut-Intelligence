@@ -13412,6 +13412,260 @@
       "input_digest": "0b654d107aa8030ca2fe421f16b182c85bacbbad691737daeccd6f9ed36aece4",
       "expected_scaled": 2,
       "legacy_scaled": 2
+    },
+    {
+      "name": "organic_readiness_stored_zero",
+      "metric_key": "organic_readiness_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OrganicReadiness": {
+            "overall_score_scaled": 0
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "organic_readiness_score",
+        "formula_version": 1,
+        "metric_key": "organic_readiness_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "overall_score_scaled": "0"
+        },
+        "source_records": []
+      },
+      "input_digest": "5643ed944351628edf4de5b5d9764367614735c1dacd2db1e379164f7bcaa221",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "organic_readiness_stored_seeded",
+      "metric_key": "organic_readiness_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OrganicReadiness": {
+            "overall_score_scaled": 7250
+          }
+        },
+        "source_records": [
+          {
+            "kind": "organic_readiness_assessment",
+            "id": "organic-readiness-assessment-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "organic_readiness_score",
+        "formula_version": 1,
+        "metric_key": "organic_readiness_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "overall_score_scaled": "7250"
+        },
+        "source_records": [
+          {
+            "kind": "organic_readiness_assessment",
+            "id": "organic-readiness-assessment-1"
+          }
+        ]
+      },
+      "input_digest": "5b7161159c6a9703d029d7a7f59948433797734e883bc383d719fc4428643638",
+      "expected_scaled": 7250,
+      "legacy_scaled": 7250
+    },
+    {
+      "name": "organic_readiness_stored_max",
+      "metric_key": "organic_readiness_score",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "OrganicReadiness": {
+            "overall_score_scaled": 10000
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "organic_readiness_score",
+        "formula_version": 1,
+        "metric_key": "organic_readiness_score",
+        "scale": 2,
+        "unit": "score",
+        "input": {
+          "overall_score_scaled": "10000"
+        },
+        "source_records": []
+      },
+      "input_digest": "3ca1b98a71b49b49cf322679fb0a327659f8f17dde8fcf8f067c79ae1d933112",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "wallet_retention_basic",
+      "metric_key": "wallet_retention",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "WalletRetention": {
+            "retained_wallets": 40,
+            "prior_wallets": 100
+          }
+        },
+        "source_records": [
+          {
+            "kind": "wallet_activity_event",
+            "id": "wallet-activity-1"
+          }
+        ]
+      },
+      "canonical": {
+        "formula": "wallet_retention",
+        "formula_version": 1,
+        "metric_key": "wallet_retention",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "retained_wallets": "40",
+          "prior_wallets": "100"
+        },
+        "source_records": [
+          {
+            "kind": "wallet_activity_event",
+            "id": "wallet-activity-1"
+          }
+        ]
+      },
+      "input_digest": "f4a15ee3b47dbe9367da62094cae9acfc03889a6a811b6f3c1257de8179f5c6b",
+      "expected_scaled": 4000,
+      "legacy_scaled": 4000
+    },
+    {
+      "name": "wallet_retention_zero_retained",
+      "metric_key": "wallet_retention",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "WalletRetention": {
+            "retained_wallets": 0,
+            "prior_wallets": 100
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "wallet_retention",
+        "formula_version": 1,
+        "metric_key": "wallet_retention",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "retained_wallets": "0",
+          "prior_wallets": "100"
+        },
+        "source_records": []
+      },
+      "input_digest": "145b17f86c0e7504e7911ea9f2e6910f214d1f485609988b196d05929f2055b9",
+      "expected_scaled": 0,
+      "legacy_scaled": 0
+    },
+    {
+      "name": "wallet_retention_full",
+      "metric_key": "wallet_retention",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "WalletRetention": {
+            "retained_wallets": 100,
+            "prior_wallets": 100
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "wallet_retention",
+        "formula_version": 1,
+        "metric_key": "wallet_retention",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "retained_wallets": "100",
+          "prior_wallets": "100"
+        },
+        "source_records": []
+      },
+      "input_digest": "d8ecd2c643cd2ce577dd331ba81491fb40ab1c08621e4bb0f4bbb12173d193b4",
+      "expected_scaled": 10000,
+      "legacy_scaled": 10000
+    },
+    {
+      "name": "wallet_retention_half_even_down",
+      "metric_key": "wallet_retention",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "WalletRetention": {
+            "retained_wallets": 1,
+            "prior_wallets": 160
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "wallet_retention",
+        "formula_version": 1,
+        "metric_key": "wallet_retention",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "retained_wallets": "1",
+          "prior_wallets": "160"
+        },
+        "source_records": []
+      },
+      "input_digest": "61e7a3e1ee297da09e1b42dd4dc44ce559d00b8ac312ea17fd7b482c053a5e3e",
+      "expected_scaled": 62,
+      "legacy_scaled": 62
+    },
+    {
+      "name": "wallet_retention_half_even_up",
+      "metric_key": "wallet_retention",
+      "formula_version": 1,
+      "scale": 2,
+      "input": {
+        "payload": {
+          "WalletRetention": {
+            "retained_wallets": 3,
+            "prior_wallets": 160
+          }
+        },
+        "source_records": []
+      },
+      "canonical": {
+        "formula": "wallet_retention",
+        "formula_version": 1,
+        "metric_key": "wallet_retention",
+        "scale": 2,
+        "unit": "percent",
+        "input": {
+          "retained_wallets": "3",
+          "prior_wallets": "160"
+        },
+        "source_records": []
+      },
+      "input_digest": "c8e4b29725abb6b7f5d3af6928a78bdb3e2a9d72e954ad04c1533686a2f0acee",
+      "expected_scaled": 188,
+      "legacy_scaled": 188
     }
   ]
 }
