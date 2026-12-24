@@ -232,7 +232,8 @@ type ResultBatch=variant{Ok:Batch;Err:CoreError};
 type BatchPage=record{entries:vec Batch;next_after_batch_key:opt text;scanned:nat32};
 type ResultBatchPage=variant{Ok:BatchPage;Err:CoreError};
 type Custody=record{custody_key:text;from:principal;to:principal;from_location:opt text;to_location:text;quantity:nat64;unit:QuantityUnit;reason:text;evidence_refs:vec text;transfer_method:opt text;vehicle_id:opt text;notes:opt text};
-type Quality=record{quality_key:text;inspection_point:text;passed:bool;grade:opt text;reason:opt text;evidence_refs:vec text};
+type Quality=record{quality_key:text;inspection_point:text;passed:bool;grade:opt text;reason:opt text;evidence_refs:vec text;inspector_name:opt text;inspector_org:opt text;score_scaled:opt nat64;moisture_pct_scaled:opt int64;foreign_material_pct_scaled:opt int64;temperature_c_scaled:opt nat64;appearance_score_scaled:opt int64;freshness_score_scaled:opt int64;size_uniformity_scaled:opt int64;defect_count:opt nat32;defect_notes:opt text;corrective_action:opt text;notes:opt text};
+type QualityMeasurementsInput=record{inspector_name:opt text;inspector_org:opt text;score_scaled:opt nat64;moisture_pct_scaled:opt int64;foreign_material_pct_scaled:opt int64;temperature_c_scaled:opt nat64;appearance_score_scaled:opt int64;freshness_score_scaled:opt int64;size_uniformity_scaled:opt int64;defect_count:opt nat32;defect_notes:opt text;corrective_action:opt text;notes:opt text};
 type Certificate=record{certificate_key:text;name:text;issuing_body:text;certificate_number:opt text;issued_date:text;expiry_date:opt text;evidence_refs:vec text;created_by:principal};
 type Shipment=record{shipment_key:text;destination:text;quantity:nat64;unit:QuantityUnit;shipped_at_ns:nat64;received_at_ns:opt nat64;evidence_refs:vec text};
 type ProvenanceLink=record{provenance_key:text;linked_batch_key:text;relationship:text;reason:opt text;evidence_refs:vec text};
@@ -1993,7 +1994,7 @@ list_bio_factory_quality_tests:(text,opt text,opt nat16)->(ResultBioFactoryQuali
 create_batch:(BatchInput,text)->(ResultBatch);
 transition_batch_status:(text,text,BatchStatus,text,vec text,text)->(ResultTraceabilityEvent);
 transfer_custody:(text,text,principal,text,nat64,text,opt text,opt text,opt text,vec text,text)->(ResultTraceabilityEvent);
-record_quality:(text,text,text,bool,opt text,opt text,vec text,text)->(ResultTraceabilityEvent);
+record_quality:(text,text,text,bool,opt text,opt text,opt QualityMeasurementsInput,vec text,text)->(ResultTraceabilityEvent);
 record_certificate:(text,text,text,text,text,opt text,text,opt text,vec text,text)->(ResultTraceabilityEvent);
 record_shipment:(text,text,text,text,nat64,nat64,opt nat64,vec text,text)->(ResultTraceabilityEvent);
 add_provenance_link:(text,text,text,text,text,opt text,vec text,text)->(ResultTraceabilityEvent);

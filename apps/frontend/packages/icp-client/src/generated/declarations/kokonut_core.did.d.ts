@@ -2230,11 +2230,39 @@ export interface PublicObservation {
 }
 export interface Quality {
   'evidence_refs' : Array<string>,
+  'appearance_score_scaled' : [] | [bigint],
   'quality_key' : string,
+  'temperature_c_scaled' : [] | [bigint],
+  'size_uniformity_scaled' : [] | [bigint],
+  'inspector_org' : [] | [string],
+  'freshness_score_scaled' : [] | [bigint],
   'inspection_point' : string,
+  'foreign_material_pct_scaled' : [] | [bigint],
+  'corrective_action' : [] | [string],
   'grade' : [] | [string],
+  'defect_count' : [] | [number],
+  'notes' : [] | [string],
+  'inspector_name' : [] | [string],
+  'moisture_pct_scaled' : [] | [bigint],
+  'score_scaled' : [] | [bigint],
   'passed' : boolean,
+  'defect_notes' : [] | [string],
   'reason' : [] | [string],
+}
+export interface QualityMeasurementsInput {
+  'appearance_score_scaled' : [] | [bigint],
+  'temperature_c_scaled' : [] | [bigint],
+  'size_uniformity_scaled' : [] | [bigint],
+  'inspector_org' : [] | [string],
+  'freshness_score_scaled' : [] | [bigint],
+  'foreign_material_pct_scaled' : [] | [bigint],
+  'corrective_action' : [] | [string],
+  'defect_count' : [] | [number],
+  'notes' : [] | [string],
+  'inspector_name' : [] | [string],
+  'moisture_pct_scaled' : [] | [bigint],
+  'score_scaled' : [] | [bigint],
+  'defect_notes' : [] | [string],
 }
 export type QuantityUnit = { 'Bag' : null } |
   { 'Liter' : null } |
@@ -3698,6 +3726,7 @@ export interface _SERVICE {
       boolean,
       [] | [string],
       [] | [string],
+      [] | [QualityMeasurementsInput],
       Array<string>,
       string,
     ],

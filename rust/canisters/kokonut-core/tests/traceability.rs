@@ -3,8 +3,8 @@ use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
     Batch, BatchInput, BatchPage, BatchStatus, BatchStatusDetail, CoreError, Membership,
-    MembershipRole, Organization, Profile, QuantityUnit, TraceabilityDetail, TraceabilityEvent,
-    TraceabilityEventPage, TraceabilityEventType,
+    MembershipRole, Organization, Profile, QualityMeasurementsInput, QuantityUnit,
+    TraceabilityDetail, TraceabilityEvent, TraceabilityEventPage, TraceabilityEventType,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -639,6 +639,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         true,
         Some("A".to_owned()),
         Some("checked".to_owned()),
+        None::<QualityMeasurementsInput>,
         vec!["quality-evidence".to_owned()],
         quality_idem.clone(),
     );
@@ -986,4 +987,287 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
     .unwrap()
     .entries;
     assert_eq!(history_after_replay.len(), history_before_replay.len());
+}
+
+#[test]
+fn traceability_r3_quality_measurements_validate_replay_isolation_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"trace-r3-owner");
+    let member = user(b"trace-r3-member");
+    let foreign = user(b"trace-r3-foreign");
+    let organization = org(&pic, canister, owner, "Kokonut Adelphi", "r3-org");
+    let organization_id = organization.id.clone();
+    let foreign_org = org(&pic, canister, foreign, "Foreign", "r3-foreign-org");
+    let location = location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("r3-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let input = batch_input(&organization_id, &location.id, "batch-1");
+    let created = update::<ApiResult<Batch>>(
+        &pic,
+        canister,
+        owner,
+        "create_batch",
+        encode_args((input, key("r3-batch"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.batch_key, "batch-1");
+
+    let measurements = QualityMeasurementsInput {
+        inspector_name: Some("Inspector Ada".into()),
+        inspector_org: Some("Organic Org".into()),
+        score_scaled: Some(8_750),
+        moisture_pct_scaled: Some(1_250),
+        foreign_material_pct_scaled: Some(-150),
+        temperature_c_scaled: Some(425),
+        appearance_score_scaled: Some(9_000),
+        freshness_score_scaled: Some(8_500),
+        size_uniformity_scaled: Some(8_995),
+        defect_count: Some(2),
+        defect_notes: Some("minor blemishes".into()),
+        corrective_action: Some("re-sort".into()),
+        notes: Some("bounded quality note".into()),
+    };
+    let quality_args = (
+        organization_id.clone(),
+        "batch-1".to_owned(),
+        "harvest".to_owned(),
+        true,
+        Some("A".to_owned()),
+        Some("checked".to_owned()),
+        Some(measurements.clone()),
+        vec!["quality-evidence".to_owned()],
+        key("quality-r3-1"),
+    );
+    let quality = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        member,
+        "record_quality",
+        encode_args(quality_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(quality.kind, TraceabilityEventType::Quality);
+    match &quality.detail {
+        TraceabilityDetail::Quality(detail) => {
+            assert_eq!(detail.inspection_point, "harvest");
+            assert!(detail.passed);
+            assert_eq!(detail.grade.as_deref(), Some("A"));
+            assert_eq!(detail.inspector_name.as_deref(), Some("Inspector Ada"));
+            assert_eq!(detail.inspector_org.as_deref(), Some("Organic Org"));
+            assert_eq!(detail.score_scaled, Some(8_750));
+            assert_eq!(detail.moisture_pct_scaled, Some(1_250));
+            assert_eq!(detail.foreign_material_pct_scaled, Some(-150));
+            assert_eq!(detail.temperature_c_scaled, Some(425));
+            assert_eq!(detail.appearance_score_scaled, Some(9_000));
+            assert_eq!(detail.freshness_score_scaled, Some(8_500));
+            assert_eq!(detail.size_uniformity_scaled, Some(8_995));
+            assert_eq!(detail.defect_count, Some(2));
+            assert_eq!(detail.defect_notes.as_deref(), Some("minor blemishes"));
+            assert_eq!(detail.corrective_action.as_deref(), Some("re-sort"));
+            assert_eq!(detail.notes.as_deref(), Some("bounded quality note"));
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    let replay = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        member,
+        "record_quality",
+        encode_args(quality_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, quality);
+    let mut changed = quality_args.clone();
+    changed.6.as_mut().unwrap().score_scaled = Some(8_751);
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            member,
+            "record_quality",
+            encode_args(changed).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            foreign,
+            "record_quality",
+            encode_args((
+                foreign_org.id.clone(),
+                "batch-1".to_owned(),
+                "harvest".to_owned(),
+                true,
+                Some("A".to_owned()),
+                Some("foreign".to_owned()),
+                Some(measurements.clone()),
+                vec!["quality-evidence".to_owned()],
+                key("quality-r3-foreign"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    let record_invalid = |bad: QualityMeasurementsInput, idem: &str| {
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            member,
+            "record_quality",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                "harvest".to_owned(),
+                true,
+                Some("A".to_owned()),
+                Some("checked".to_owned()),
+                Some(bad),
+                vec!["quality-evidence".to_owned()],
+                key(idem),
+            ))
+            .unwrap(),
+        )
+    };
+    let mut bad = measurements.clone();
+    bad.inspector_name = Some("x".repeat(251));
+    assert!(matches!(
+        record_invalid(bad, "bad-inspector-name").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    let mut bad = measurements.clone();
+    bad.inspector_org = Some(" ".into());
+    assert!(matches!(
+        record_invalid(bad, "bad-inspector-org").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    let mut bad = measurements.clone();
+    bad.score_scaled = Some(10_001);
+    assert_eq!(
+        record_invalid(bad, "bad-score").unwrap_err(),
+        CoreError::InvalidInput("score_scaled must be between 0 and 10000".to_owned())
+    );
+    let mut bad = measurements.clone();
+    bad.moisture_pct_scaled = Some(-100_000);
+    assert_eq!(
+        record_invalid(bad, "bad-moisture").unwrap_err(),
+        CoreError::InvalidInput("moisture_pct_scaled must be between -99999 and 99999".to_owned())
+    );
+    let mut bad = measurements.clone();
+    bad.foreign_material_pct_scaled = Some(100_000);
+    assert_eq!(
+        record_invalid(bad, "bad-foreign").unwrap_err(),
+        CoreError::InvalidInput(
+            "foreign_material_pct_scaled must be between -99999 and 99999".to_owned()
+        )
+    );
+    let mut bad = measurements.clone();
+    bad.temperature_c_scaled = Some(100_000);
+    assert_eq!(
+        record_invalid(bad, "bad-temperature").unwrap_err(),
+        CoreError::InvalidInput("temperature_c_scaled must be between 0 and 99999".to_owned())
+    );
+    let mut bad = measurements.clone();
+    bad.appearance_score_scaled = Some(-100_000);
+    assert_eq!(
+        record_invalid(bad, "bad-appearance").unwrap_err(),
+        CoreError::InvalidInput(
+            "appearance_score_scaled must be between -99999 and 99999".to_owned()
+        )
+    );
+    let mut bad = measurements.clone();
+    bad.freshness_score_scaled = Some(100_000);
+    assert_eq!(
+        record_invalid(bad, "bad-freshness").unwrap_err(),
+        CoreError::InvalidInput(
+            "freshness_score_scaled must be between -99999 and 99999".to_owned()
+        )
+    );
+    let mut bad = measurements.clone();
+    bad.size_uniformity_scaled = Some(-100_000);
+    assert_eq!(
+        record_invalid(bad, "bad-size").unwrap_err(),
+        CoreError::InvalidInput(
+            "size_uniformity_scaled must be between -99999 and 99999".to_owned()
+        )
+    );
+    let mut bad = measurements.clone();
+    bad.defect_notes = Some("x".repeat(4097));
+    assert!(matches!(
+        record_invalid(bad, "bad-defect-notes").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    let mut bad = measurements.clone();
+    bad.corrective_action = Some(" ".into());
+    assert!(matches!(
+        record_invalid(bad, "bad-corrective-action").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    let mut bad = measurements;
+    bad.notes = Some("x".repeat(4097));
+    assert!(matches!(
+        record_invalid(bad, "bad-notes").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"trace-r3-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            member,
+            "record_quality",
+            encode_args(quality_args).unwrap(),
+        )
+        .unwrap(),
+        quality
+    );
+    let events = query::<ApiResult<TraceabilityEventPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_traceability_events",
+        encode_args((
+            organization_id,
+            Some("batch-1".to_owned()),
+            None::<String>,
+            Some(100u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap()
+    .entries;
+    assert!(events.iter().any(|event| {
+        matches!(
+            &event.detail,
+            TraceabilityDetail::Quality(detail)
+                if detail.score_scaled == Some(8_750)
+                    && detail.inspector_name.as_deref() == Some("Inspector Ada")
+                    && detail.defect_count == Some(2)
+                    && detail.notes.as_deref() == Some("bounded quality note")
+        )
+    }));
 }

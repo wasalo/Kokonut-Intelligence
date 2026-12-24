@@ -120,10 +120,23 @@ export const idlFactory = ({ IDL }) => {
   });
   const Quality = IDL.Record({
     'evidence_refs' : IDL.Vec(IDL.Text),
+    'appearance_score_scaled' : IDL.Opt(IDL.Int64),
     'quality_key' : IDL.Text,
+    'temperature_c_scaled' : IDL.Opt(IDL.Nat64),
+    'size_uniformity_scaled' : IDL.Opt(IDL.Int64),
+    'inspector_org' : IDL.Opt(IDL.Text),
+    'freshness_score_scaled' : IDL.Opt(IDL.Int64),
     'inspection_point' : IDL.Text,
+    'foreign_material_pct_scaled' : IDL.Opt(IDL.Int64),
+    'corrective_action' : IDL.Opt(IDL.Text),
     'grade' : IDL.Opt(IDL.Text),
+    'defect_count' : IDL.Opt(IDL.Nat32),
+    'notes' : IDL.Opt(IDL.Text),
+    'inspector_name' : IDL.Opt(IDL.Text),
+    'moisture_pct_scaled' : IDL.Opt(IDL.Int64),
+    'score_scaled' : IDL.Opt(IDL.Nat64),
     'passed' : IDL.Bool,
+    'defect_notes' : IDL.Opt(IDL.Text),
     'reason' : IDL.Opt(IDL.Text),
   });
   const QuantityUnit = IDL.Variant({
@@ -3256,6 +3269,21 @@ export const idlFactory = ({ IDL }) => {
     'harvest_key' : IDL.Text,
     'harvest_date' : IDL.Text,
   });
+  const QualityMeasurementsInput = IDL.Record({
+    'appearance_score_scaled' : IDL.Opt(IDL.Int64),
+    'temperature_c_scaled' : IDL.Opt(IDL.Nat64),
+    'size_uniformity_scaled' : IDL.Opt(IDL.Int64),
+    'inspector_org' : IDL.Opt(IDL.Text),
+    'freshness_score_scaled' : IDL.Opt(IDL.Int64),
+    'foreign_material_pct_scaled' : IDL.Opt(IDL.Int64),
+    'corrective_action' : IDL.Opt(IDL.Text),
+    'defect_count' : IDL.Opt(IDL.Nat32),
+    'notes' : IDL.Opt(IDL.Text),
+    'inspector_name' : IDL.Opt(IDL.Text),
+    'moisture_pct_scaled' : IDL.Opt(IDL.Int64),
+    'score_scaled' : IDL.Opt(IDL.Nat64),
+    'defect_notes' : IDL.Opt(IDL.Text),
+  });
   const SolutionLifecycleEventInput = IDL.Record({
     'event_key' : IDL.Text,
     'evidence_refs' : IDL.Vec(IDL.Text),
@@ -4221,6 +4249,7 @@ export const idlFactory = ({ IDL }) => {
           IDL.Bool,
           IDL.Opt(IDL.Text),
           IDL.Opt(IDL.Text),
+          IDL.Opt(QualityMeasurementsInput),
           IDL.Vec(IDL.Text),
           IDL.Text,
         ],
