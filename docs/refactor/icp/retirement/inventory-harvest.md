@@ -8,12 +8,12 @@
 
 **Owner update (23 Dec 2026, Phase 8 Wave 3):** owner selected IH1
 inventory item attributes in
-[inventory fields](../inventory-harvest-inventory-fields.md), IH2 harvest
-notes/evidence hashes in
+[inventory fields](../inventory-harvest-inventory-fields.md)
+(implemented 23 Dec 2026), IH2 harvest notes/evidence hashes in
 [harvest fields](../inventory-harvest-harvest-fields.md) and IH3 bounded
 `HarvestHandlingRecord` in
-[harvest handling record](../harvest-handling-record.md), pending separate
-focused implementation PR(s); recorded IH4 mapping-only disposition in
+[harvest handling record](../harvest-handling-record.md), with IH2/IH3 pending
+separate focused implementation PR(s); recorded IH4 mapping-only disposition in
 [role capability mapping](../inventory-harvest-role-capability-mapping.md);
 deferred IH5 reporting/consumer scope under OD-04 and kept IH6 signed-in Orca
 gate open under OD-02. Inventory + harvest remains evidence-collection / owner
@@ -62,7 +62,7 @@ decision pending.
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Field and record shape | partial | Core `InventoryItem`/`InventoryEvent` and `Harvest` records cover keys, location, unit, on-hand/reserved, append-only events, harvest quantity/loss/quality/destination/evidence/source/status; `inventory_harvest.rs` | G1: IH1 inventory item type/supplier/storage_location/notes selected 23 Dec 2026 pending implementation in [inventory fields](../inventory-harvest-inventory-fields.md); costs/currency/workflow status/schema/raw/event_date deferred; G2: IH2 harvest notes/evidence_hashes selected 23 Dec 2026 pending implementation in [harvest fields](../inventory-harvest-harvest-fields.md), IH3 bounded `HarvestHandlingRecord` selected 23 Dec 2026 pending implementation in [harvest handling record](../harvest-handling-record.md); loss_estimated_value/loss_unit/source fields and adjacent 055 organic tables deferred |
+| Field and record shape | partial | Core `InventoryItem`/`InventoryEvent` and `Harvest` records cover keys, location, unit, on-hand/reserved, append-only events, harvest quantity/loss/quality/destination/evidence/source/status; `inventory_harvest.rs` | G1: IH1 inventory item type/supplier/storage_location/notes implemented 23 Dec 2026 in [inventory fields](../inventory-harvest-inventory-fields.md); costs/currency/workflow status/schema/raw/event_date deferred; G2: IH2 harvest notes/evidence_hashes selected 23 Dec 2026 pending implementation in [harvest fields](../inventory-harvest-harvest-fields.md), IH3 bounded `HarvestHandlingRecord` selected 23 Dec 2026 pending implementation in [harvest handling record](../harvest-handling-record.md); loss_estimated_value/loss_unit/source fields and adjacent 055 organic tables deferred |
 | Conservation, units, reservation, no-negative, loss, reconciliation, allocation | covered | Core closed `QuantityUnit` vocabulary (no implicit conversion), conservation/reservation checks, loss/reconciliation/adjustment methods, append-only event history with compensating corrections; tests cover over-reserve, no-negative, overflow, reconciliation and loss; owner-approved exact alias mapping in `tests/fixtures/icp/inventory_unit_mapping.json` | — |
 | Lifecycle transitions | covered | Core inventory append-only events + adjustments; harvest Draft → Submitted → Verified → Published or Rejected, plus Draft/Submitted/Verified → Rejected, with independent human review; `inventory_harvest.rs` covers replay/conflict, draft and post-publication terminal rejection, self-review denial, publication, upgrade persistence | — |
 | Permissions and human gates | partial | Core authoring/harvest recording uses ManageRegistry (owner); harvest review/publication uses ReviewEvidence (owner/member); registered agents rejected; tests cover independent verification, publication and self-review denial | G5: IH4 mapping-only disposition recorded 23 Dec 2026 in [role capability mapping](../inventory-harvest-role-capability-mapping.md) (farmer→ManageRegistry, reviewer→ReviewEvidence, system→human publish; location-scoped grants deferred); consumer cutover remains open |
@@ -71,7 +71,7 @@ decision pending.
 | Paging and bounded queries | covered | Inventory items, inventory events, and harvest cursor/limit tests cover bounded paging and unique traversal | — |
 | Audit and cross-tenant denial | covered | Core audit/event history and cross-tenant/outsider denial paired with positive owner/member reads in `inventory_harvest.rs` | — |
 | Source lineage and reporting/export | partial | Core source record/version fields; synthetic import fixture/drill; `loss_rate_pct` is one implemented metric | G6: IH5 reporting/export/dashboard/analytics consumer parity deferred 23 Dec 2026 under OD-04 mapping-docs-only; legacy consumers remain reference-only; no reporting parity/cutover claimed |
-| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence; core manifest-equivalent artifact 4544.4 KiB < 5120 KiB (575.6 KiB headroom at Wave 3 scope head); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence including IH1 item attributes; core manifest-equivalent artifact 4554.7 KiB < 5120 KiB (565.3 KiB headroom); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/farm-operations` renders inventory, inventory event history, and harvest; `FarmOperationsScreen.test.tsx` covers rendered states | G7: signed-in Orca browser pass and harvest/inventory workflow capture remain open |
 
 ## Consumer inventory
@@ -118,7 +118,7 @@ prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy inventory item/business fields (item type, costs/currency, supplier, storage, notes, source raw, schema/workflow status) not mapped to core inventory records | yes | partially-decided | IH1 item_type/supplier/storage_location/notes selected 23 Dec 2026 pending implementation in [inventory fields](../inventory-harvest-inventory-fields.md); costs/currency/workflow status/schema_version/source_raw/event_date deferred |
+| G1: Legacy inventory item/business fields (item type, costs/currency, supplier, storage, notes, source raw, schema/workflow status) not mapped to core inventory records | yes | partially-decided | IH1 item_type/supplier/storage_location/notes implemented 23 Dec 2026 in [inventory fields](../inventory-harvest-inventory-fields.md); costs/currency/workflow status/schema_version/source_raw/event_date deferred |
 | G2: Legacy harvest fields (loss unit/estimated value, evidence hashes, notes, source system/raw) and post-harvest organic handling/compliance records not mapped | yes | partially-decided | IH2 notes/evidence_hashes selected 23 Dec 2026 pending implementation in [harvest fields](../inventory-harvest-harvest-fields.md); IH3 bounded `HarvestHandlingRecord` selected 23 Dec 2026 pending implementation in [harvest handling record](../harvest-handling-record.md); loss_estimated_value/loss_unit/source raw and adjacent 055 organic certification tables deferred |
 | G3: Legacy free-form unit vocabulary versus closed `QuantityUnit`; unit mapping/conversion policy needed without inventing conversions | no | closed | Owner decision OD-07 (16 Dec 2026): exact aliases only (`kg`→Kilogram, `tonnes`→Tonne, `bags`→Bag, `bunches`→Bunch, `liters`→Liter, `grams`→Gram, `unit`→Unit); unknown unit strings reject for owner review; `loss_unit` same mapping; no conversion/rounding; fixture/test `tests/fixtures/icp/inventory_unit_mapping.json` / `tests/test_icp_inventory_unit_mapping.py` |
 | G4: Legacy harvest Published state/reject transitions versus core `HarvestStatus` (Draft/Submitted/Verified/Rejected) | no | closed | Closed by harvest publication lifecycle gap-fix PR: `HarvestStatus::Published`, human `publish_harvest` gate, Draft/Submitted/Verified rejection paths, Published/Rejected terminal guards, Candid/bindings sync, and PocketIC tests |
@@ -129,7 +129,7 @@ prerequisites for cutover.
 ## Evidence
 
 - Commands: `python3 -m pytest tests/test_icp_inventory_unit_mapping.py -q`;
-  `cargo test --locked -p kokonut_core --test inventory_harvest` (2 passed);
+  `cargo test --locked -p kokonut_core --test inventory_harvest` (2 passed, includes IH1 attributes);
   `cargo test --locked -p kokonut-farm` (8 passed);
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
   `python3 scripts/check_icp_retirement_evidence.py --require-all`;
@@ -140,15 +140,21 @@ prerequisites for cutover.
 - Unit mapping fixture: `tests/fixtures/icp/inventory_unit_mapping.json`
   records owner decision OD-07 exact aliases/no conversion; test verifies
   coverage of the closed `QuantityUnit` vocabulary.
-- Artifact budget: 4096 KiB unchanged; refreshed core manifest 4088.7 KiB
-  (7.3 KiB headroom), shrunk 4041.7 KiB, raw 4381.4 KiB; production
-  restore/canary remain owner-gated.
+- Artifact budget: 5120 KiB (owner-raised 21 Dec 2026); current core
+  manifest-equivalent artifact 4554.7 KiB (4,664,013 bytes; 565.3 KiB
+  headroom), SHA-256
+  `bd1c5f8586b86e1a3b7d717176d190d24f0e9c140684cf15e3e75ab0b0daea79`;
+  production restore/canary remain owner-gated.
 - Browser/role evidence: rendered inventory/harvest states in
   `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G7).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (186
   core methods) and `npm run generate:icp-bindings` diff gate;
-  `publish_harvest`, `HarvestStatus::Published`, and regenerated metadata/
-  bindings are included in this gap-fix PR.
+  `publish_harvest`, `HarvestStatus::Published`, IH1 optional inventory item
+  attributes (`InventoryItemType`, `supplier`, `storage_location`, `notes`) and
+  regenerated metadata/bindings are included.
+- Full gate: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/
+  contract artifacts valid, **230 core service methods**, both inventory/
+  harvest PocketIC tests passed and **169 upgrade tests passed (3 ignored)**.
 
 ## Owner decision
 
@@ -159,7 +165,8 @@ mapping.
   selected Option A pending implementation in
   [inventory fields](../inventory-harvest-inventory-fields.md) (item_type enum,
   supplier/storage_location max 255 bytes, notes max 4096 bytes; costs/
-  currency/workflow/source_raw/event_date deferred); IH2 optional notes max
+  currency/workflow/source_raw/event_date deferred) and implemented 23 Dec
+  2026; IH2 optional notes max
   4096 bytes and evidence_hashes max 32 × 1–120 bytes selected Option A
   pending implementation in
   [harvest fields](../inventory-harvest-harvest-fields.md); IH3 bounded

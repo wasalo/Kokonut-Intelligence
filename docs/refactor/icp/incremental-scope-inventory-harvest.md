@@ -1,16 +1,15 @@
 # Incremental scope proposal — Inventory + harvest (G1–G7)
 
 **Status:** proposal for owner decision updated 23 Dec 2026. **Owner selected
-IH1 inventory item attributes, IH2 harvest notes/evidence hashes and IH3
-bounded HarvestHandlingRecord with contracts in
+IH1 inventory item attributes (implemented 23 Dec 2026), IH2 harvest
+notes/evidence hashes and IH3 bounded HarvestHandlingRecord with contracts in
 [inventory fields](inventory-harvest-inventory-fields.md),
 [harvest fields](inventory-harvest-harvest-fields.md) and
-[harvest handling record](harvest-handling-record.md), pending separate focused
-implementation PR(s); recorded IH4 mapping-only disposition in
+[harvest handling record](harvest-handling-record.md), with IH2/IH3 pending
+separate focused implementation PR(s); recorded IH4 mapping-only disposition in
 [role capability mapping](inventory-harvest-role-capability-mapping.md);
 deferred IH5 reporting/consumer scope under OD-04 and kept IH6 Orca browser
-gate open under OD-02. No code, schema, Candid or deletion change is
-implemented here, and the Inventory + harvest domain remains evidence-collection
+gate open under OD-02. The Inventory + harvest domain remains evidence-collection
 / owner decision pending.**
 
 Source basis: [inventory harvest retirement](retirement/inventory-harvest.md),
@@ -94,8 +93,8 @@ aliases only.
   Other, `supplier` max 255 bytes, `storage_location` max 255 bytes, `notes`
   max 4096 bytes) on `InventoryItem`/`InventoryItemInput`; costs/currency/
   workflow status/schema_version/source_raw/event_date deferred. Contract in
-  [inventory fields](inventory-harvest-inventory-fields.md); implementation
-  pending a separate focused PR.
+  [inventory fields](inventory-harvest-inventory-fields.md); implemented 23 Dec
+  2026.
 - **IH2 harvest:** owner selected Option A — optional `notes` max 4096 bytes
   and bounded `evidence_hashes` (max 32 refs, each 1–120 bytes, empty allowed)
   on `Harvest`/`HarvestInput`; loss_estimated_value/loss_unit/schema/raw/actor

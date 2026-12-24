@@ -1363,13 +1363,17 @@ export type InventoryEventType = { 'ConsumedAvailable' : null } |
 export interface InventoryItem {
   'location_id' : string,
   'evidence_refs' : Array<string>,
+  'supplier' : [] | [string],
+  'storage_location' : [] | [string],
   'name' : string,
   'unit' : QuantityUnit,
   'reserved' : bigint,
   'updated_at_ns' : bigint,
   'created_by' : Principal,
+  'item_type' : [] | [InventoryItemType],
   'source_version' : [] | [number],
   'created_at_ns' : bigint,
+  'notes' : [] | [string],
   'item_key' : string,
   'organization_id' : string,
   'source_record' : [] | [string],
@@ -1379,9 +1383,13 @@ export interface InventoryItemInput {
   'location_id' : string,
   'evidence_refs' : Array<string>,
   'initial_on_hand' : bigint,
+  'supplier' : [] | [string],
+  'storage_location' : [] | [string],
   'name' : string,
   'unit' : QuantityUnit,
+  'item_type' : [] | [InventoryItemType],
   'source_version' : [] | [number],
+  'notes' : [] | [string],
   'item_key' : string,
   'organization_id' : string,
   'source_record' : [] | [string],
@@ -1391,6 +1399,13 @@ export interface InventoryItemPage {
   'scanned' : number,
   'entries' : Array<InventoryItem>,
 }
+export type InventoryItemType = { 'Seed' : null } |
+  { 'Tool' : null } |
+  { 'Compost' : null } |
+  { 'Biofertilizer' : null } |
+  { 'Packaging' : null } |
+  { 'Other' : null } |
+  { 'Equipment' : null };
 export interface IpmComplianceScoreInput {
   'intervention_ladder_score_scaled' : bigint,
   'threshold_adherence_score_scaled' : bigint,

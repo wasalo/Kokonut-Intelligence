@@ -67,6 +67,10 @@ const inventoryFixture: InventoryItem = {
   created_by: createdBy,
   created_at_ns: 1n,
   updated_at_ns: 2n,
+  item_type: [],
+  supplier: [],
+  storage_location: [],
+  notes: [],
 };
 const inventoryEventFixture: InventoryEvent = {
   event_key: "maize:inventory_reserved:1",

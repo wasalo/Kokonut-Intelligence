@@ -189,6 +189,7 @@ type FarmActivityPage = record {
 type ResultFarmActivityPage = variant { Ok : FarmActivityPage; Err : CoreError };
 
 type QuantityUnit = variant { Kilogram; Tonne; Bag; Bunch; Liter; Gram; Unit };
+type InventoryItemType = variant { Seed; Tool; Equipment; Compost; Biofertilizer; Packaging; Other };
 type InventoryItemInput = record {
   organization_id : text;
   item_key : text;
@@ -199,6 +200,10 @@ type InventoryItemInput = record {
   evidence_refs : vec text;
   source_record : opt text;
   source_version : opt nat32;
+  item_type : opt InventoryItemType;
+  supplier : opt text;
+  storage_location : opt text;
+  notes : opt text;
 };
 type InventoryItem = record {
   organization_id : text;
@@ -214,6 +219,10 @@ type InventoryItem = record {
   created_by : principal;
   created_at_ns : nat64;
   updated_at_ns : nat64;
+  item_type : opt InventoryItemType;
+  supplier : opt text;
+  storage_location : opt text;
+  notes : opt text;
 };
 type ResultInventoryItem = variant { Ok : InventoryItem; Err : CoreError };
 type InventoryItemPage = record { entries : vec InventoryItem; next_after_item_key : opt text; scanned : nat32 };
