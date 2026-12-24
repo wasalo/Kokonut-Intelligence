@@ -7,7 +7,8 @@ use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
     CoreError, Harvest, HarvestInput, HarvestPage, HarvestStatus, InventoryAdjustmentDirection,
     InventoryEvent, InventoryEventPage, InventoryEventType, InventoryItem, InventoryItemInput,
-    InventoryItemPage, Membership, MembershipRole, Organization, Profile, QuantityUnit,
+    InventoryItemPage, InventoryItemType, Membership, MembershipRole, Organization, Profile,
+    QuantityUnit,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -129,6 +130,10 @@ fn inventory_input(organization_id: &str, location_id: &str, item_key: &str) -> 
         evidence_refs: vec!["inventory-evidence-1".into()],
         source_record: Some("legacy-inventory".into()),
         source_version: Some(1),
+        item_type: None,
+        supplier: None,
+        storage_location: None,
+        notes: None,
     }
 }
 fn harvest_input(organization_id: &str, location_id: &str, harvest_key: &str) -> HarvestInput {
@@ -1183,4 +1188,238 @@ fn harvest_provenance_lifecycle_independent_verification_replay_rejection_paging
         .unwrap(),
         published
     );
+}
+
+#[test]
+fn inventory_ih1_business_attributes_validate_replay_isolation_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"inv-ih1-owner");
+    let member = user(b"inv-ih1-member");
+    let foreign = user(b"inv-ih1-foreign");
+    let organization = create_org(&pic, canister, owner, "Kokonut Adelphi", "ih1-org");
+    let organization_id = organization.id.clone();
+    let _foreign_org = create_org(&pic, canister, foreign, "Foreign", "ih1-foreign-org");
+    let location = create_location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("ih1-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut input = inventory_input(&organization_id, &location.id, "item-1");
+    input.item_type = Some(InventoryItemType::Seed);
+    input.supplier = Some("Kokonut Seeds Ltd".into());
+    input.storage_location = Some("Dry store A".into());
+    input.notes = Some("bounded inventory note".into());
+    let created = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "create_inventory_item",
+        encode_args((input.clone(), key("ih1-create"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.item_key, "item-1");
+    assert_eq!(created.item_type, Some(InventoryItemType::Seed));
+    assert_eq!(created.supplier.as_deref(), Some("Kokonut Seeds Ltd"));
+    assert_eq!(created.storage_location.as_deref(), Some("Dry store A"));
+    assert_eq!(created.notes.as_deref(), Some("bounded inventory note"));
+    assert_eq!(created.on_hand, 100);
+    let replay = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "create_inventory_item",
+        encode_args((input.clone(), key("ih1-create"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, created);
+    let mut changed = input.clone();
+    changed.supplier = Some("Other supplier".into());
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            owner,
+            "create_inventory_item",
+            encode_args((changed, key("ih1-create"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            owner,
+            "create_inventory_item",
+            encode_args((input.clone(), key("ih1-create-dup"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::AlreadyExists
+    );
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            member,
+            "create_inventory_item",
+            encode_args((
+                inventory_input(&organization_id, &location.id, "item-member"),
+                key("ih1-member-create"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            foreign,
+            "create_inventory_item",
+            encode_args((
+                inventory_input(&organization_id, &location.id, "item-foreign"),
+                key("ih1-foreign-create"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    for (field, mutate, expected) in [
+        (
+            "supplier",
+            (|input: &mut InventoryItemInput| input.supplier = Some("x".repeat(256)))
+                as fn(&mut InventoryItemInput),
+            "supplier must contain 1–255 UTF-8 bytes",
+        ),
+        (
+            "storage_location",
+            (|input: &mut InventoryItemInput| {
+                input.storage_location = Some("x".repeat(256));
+            }) as fn(&mut InventoryItemInput),
+            "storage_location must contain 1–255 UTF-8 bytes",
+        ),
+        (
+            "notes",
+            (|input: &mut InventoryItemInput| {
+                input.notes = Some("x".repeat(4097));
+            }) as fn(&mut InventoryItemInput),
+            "notes must contain 1–4096 UTF-8 bytes",
+        ),
+        (
+            "blank_supplier",
+            (|input: &mut InventoryItemInput| {
+                input.supplier = Some(" ".into());
+            }) as fn(&mut InventoryItemInput),
+            "supplier must contain 1–255 UTF-8 bytes",
+        ),
+    ] {
+        let mut bad = inventory_input(&organization_id, &location.id, "item-bad");
+        mutate(&mut bad);
+        assert_eq!(
+            update::<ApiResult<InventoryItem>>(
+                &pic,
+                canister,
+                owner,
+                "create_inventory_item",
+                encode_args((bad, key(&format!("ih1-bad-{field}")))).unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(expected.to_owned())
+        );
+    }
+    let optional = inventory_input(&organization_id, &location.id, "item-optional");
+    let created_optional = update::<ApiResult<InventoryItem>>(
+        &pic,
+        canister,
+        owner,
+        "create_inventory_item",
+        encode_args((optional, key("ih1-optional"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created_optional.item_type, None);
+    assert_eq!(created_optional.supplier, None);
+    assert_eq!(created_optional.storage_location, None);
+    assert_eq!(created_optional.notes, None);
+    assert_eq!(
+        query::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            member,
+            "get_inventory_item",
+            encode_args((organization_id.clone(), "item-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    assert_eq!(
+        query::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            foreign,
+            "get_inventory_item",
+            encode_args((organization_id.clone(), "item-1".to_owned())).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"inv-ih1-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        query::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            owner,
+            "get_inventory_item",
+            encode_args((organization_id.clone(), "item-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    assert_eq!(
+        update::<ApiResult<InventoryItem>>(
+            &pic,
+            canister,
+            owner,
+            "create_inventory_item",
+            encode_args((input, key("ih1-create"))).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    let events = query::<ApiResult<InventoryEventPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_inventory_events",
+        encode_args((
+            organization_id,
+            Some("item-1".to_owned()),
+            None::<String>,
+            Some(100u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap()
+    .entries;
+    assert!(events
+        .iter()
+        .any(|event| event.kind == InventoryEventType::Created && event.item_key == "item-1"));
 }

@@ -107,8 +107,9 @@ Owner confirmed the **IH4 mapping-only** disposition:
   deletion or authorization change is approved.
 - IH5 reporting/export/dashboards/`loss_rate_pct` remain deferred under OD-04
   mapping-docs-only; IH6 signed-in Orca browser gate stays open per OD-02.
-- IH1 inventory item attributes, IH2 harvest notes/evidence hashes and IH3
-  bounded `HarvestHandlingRecord` are separately selected with contracts in
+- IH1 inventory item attributes implemented 23 Dec 2026, IH2 harvest
+  notes/evidence hashes and IH3 bounded `HarvestHandlingRecord` separately
+  selected with contracts in
   [inventory fields](inventory-harvest-inventory-fields.md),
   [harvest fields](inventory-harvest-harvest-fields.md) and
   [harvest handling record](harvest-handling-record.md).

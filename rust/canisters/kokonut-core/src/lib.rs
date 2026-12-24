@@ -11583,6 +11583,17 @@ fn list_farm_activity(
 // independent verification; replay + conflict; reversible compensating entries.
 // ---------------------------------------------------------------------------
 
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum InventoryItemType {
+    Seed,
+    Tool,
+    Equipment,
+    Compost,
+    Biofertilizer,
+    Packaging,
+    Other,
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct InventoryItemInput {
     pub organization_id: String,
@@ -11594,6 +11605,14 @@ pub struct InventoryItemInput {
     pub evidence_refs: Vec<String>,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
+    #[serde(default)]
+    pub item_type: Option<InventoryItemType>,
+    #[serde(default)]
+    pub supplier: Option<String>,
+    #[serde(default)]
+    pub storage_location: Option<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -11611,6 +11630,14 @@ pub struct InventoryItem {
     pub created_by: Principal,
     pub created_at_ns: u64,
     pub updated_at_ns: u64,
+    #[serde(default)]
+    pub item_type: Option<InventoryItemType>,
+    #[serde(default)]
+    pub supplier: Option<String>,
+    #[serde(default)]
+    pub storage_location: Option<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -12109,6 +12136,10 @@ fn create_inventory_item(
     let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
     let (source_record, source_version) =
         checked_inventory_source(input.source_record.clone(), input.source_version)?;
+    let supplier = checked_inventory_optional_text(input.supplier.clone(), "supplier", 255)?;
+    let storage_location =
+        checked_inventory_optional_text(input.storage_location.clone(), "storage_location", 255)?;
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
     farm_manage_access(&organization_id, caller)?;
     check_farm_location(&organization_id, &location_id, None)?;
 
@@ -12143,6 +12174,10 @@ fn create_inventory_item(
         created_by: caller,
         created_at_ns,
         updated_at_ns: created_at_ns,
+        item_type: input.item_type,
+        supplier,
+        storage_location,
+        notes,
     };
     let event = inventory_event(
         &item_key,
