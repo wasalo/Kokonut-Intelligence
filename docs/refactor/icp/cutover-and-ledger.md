@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#416)
+## 1. Exact-commit evidence ledger (#249–#419)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -162,6 +162,8 @@ substituted for reviewed-head evidence.
 | #413 | Batch-nineteen regenerative/IF deferred metric families (OD-03) | `0a80616796559b70d7127bf40cb26f430b772a44` | `f1cf2d8b51d497a294d39e31487002008b7d0501` | `51411280035` | `51411281086` | `51411280283` |
 | #415 | Batch-twenty governance/risk/tCO2e scope and owner decisions (OD-03) | `7f2dc51919bb78e1583f64c7433f5d50032a9fa5` | `4d18bcfeb7696d5588b9338f95da4bc06d78f319` | `51430518605` | `51430519098` | `51430518486` |
 | #416 | Batch-twenty governance/risk/tCO2e metric families (OD-03) | `c7ceddb1e9f524ee019c6ebfe47acfc43d3b7e1c` | `1b24ef316f5fc79c5a953ea6ce68e6c5e97ee615` | `51445811490` | `51445811404` | `51445811454` |
+| #418 | Batch-twenty-one organic readiness and wallet retention scope and owner decisions (OD-03) | `417e8cf111aeba69919a4b2d26108e0bd907ab70` | `40f3ad59c1639cb8497a2d4c895a04a74b06fe3b` | `51459006191` | `51459006048` | `51459006005` |
+| #419 | Batch-twenty-one organic readiness and wallet retention metric families (OD-03) | `fad6bffe1ae8d3ecb24c897738f60b5ea1ffe6c3` | `ec60b3720170356ac8adc05eae7c6446566a575f` | `51470893015` | `51470892910` | `51470892974` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -354,6 +356,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #413 | OD-03 four owner-confirmed regenerative/IF deferred formulas in `kokonut-metric` (new `MetricUnit::Delta`, reuse `TonnesPerHectare`/`UsdPerHectare`/`Score0To100`, canonical JSON/digests, Candid/meta/TS bindings, 388-case differential fixture, batch-nineteen PocketIC test); 135 implemented manifest keys (135 A / 5 B / 1 C1 / 0 C2), 6 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4425.0 KiB (695.0 KiB headroom under 5120 KiB), SHA-256 `3ac2bb64df5b51bf7f1a8f23590b1c7bdee8f56e1bd121d5d02fa222aa464e51`; no domain retired or legacy deleted |
 | #415 | OD-03 owner-selected four deferred keys (`community_veto_enabled`, `pseudonymous_participation_enabled`, `landlord_dependency_risk_level`, `fossil_energy_displacement_estimate`) with confirmed metadata (new `boolean`/`risk_level` scale 0 and `tCO2e` scale 6 contracts); docs-only; remaining 2 keys pending |
 | #416 | OD-03 four owner-confirmed governance/risk/tCO2e formulas in `kokonut-metric` (new `Boolean`/`RiskLevel`/`TonnesCo2Equivalent`, canonical JSON/digests, Candid/meta/TS bindings, 402-case differential fixture, batch-twenty PocketIC test); 139 implemented manifest keys (139 A / 1 B / 1 C1 / 0 C2), 2 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4448.6 KiB (671.4 KiB headroom under 5120 KiB), SHA-256 `58ed682fed132e3005bb7f6fc9bbda497564ba3a1527a6d394493e0749f8c019`; no domain retired or legacy deleted |
+| #418 | OD-03 owner-selected final two keys (`organic_readiness_score`, `wallet_retention`) with confirmed metadata (existing `score` scale 2 stored-score pass-through and `percent` scale 2 half-even ratio); docs-only; all 141 keys selected pending implementation |
+| #419 | OD-03 two owner-confirmed final formulas in `kokonut-metric` (existing `Score0To100`/`Percent`, canonical JSON/digests, Candid/meta/TS bindings, 410-case differential fixture, batch-twenty-one PocketIC test); 141 implemented manifest keys (141 A / 0 B / 0 C1 / 0 C2), 0 not_ported on 141-key baseline; 226 core methods unchanged; manifest-equivalent wasm 4459.4 KiB (660.6 KiB headroom under 5120 KiB), SHA-256 `03a01bb70ddeb9e91507090fefec9246dcde54e9d9ed5de81946f68f9dbdbc18`; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
