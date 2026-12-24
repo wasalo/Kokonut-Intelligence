@@ -35,7 +35,7 @@ pending**. Blocking gap registers remain in each linked document.
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields/draft-edit/role mapping implemented; Field Collector use-gate kept import owner scope (G4 closed); remaining deferred extras, reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
 | Traceability | [traceability.md](retirement/traceability.md) | R6 batch lifecycle, R1 bounded batch fields and R2 bounded custody fields implemented; R3–R5 field/lifecycle/chain/document/quality detail and R7 reporting/consumer gaps; Orca pass | pending |
-| True cost + controls | [true-cost.md](retirement/true-cost.md) | T5 living-wage, worker-safety and materiality assessment bounded core records implemented; LCA/GRI pending; legacy valuation/observation fields; Gateway/analytics/report consumers; Orca pass | pending |
+| True cost + controls | [true-cost.md](retirement/true-cost.md) | T5 living-wage, worker-safety and materiality assessment bounded core records implemented; LCA assessment Option A owner-selected 23 Dec 2026 pending implementation and GRI indicator Option B reporting-only/deferred; legacy valuation/observation fields; Gateway/analytics/report consumers; Orca pass | pending |
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy (G6); legacy capital fields/reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
@@ -659,8 +659,13 @@ owner-only pending.
   bounded reason/evidence, create/publish/get/list methods,
   `ManageRegistry`/`ReadRegistry` with registered-agent rejection,
   replay/audit/paging/tenant isolation, storage map 75; legacy notes free text
-  and GRI compliance/materiality report formulas reporting-only); LCA and GRI
-  remain pending; T6 documentation-only disposition recorded in
+  and GRI compliance/materiality report formulas reporting-only); **Owner
+  update (23 Dec 2026, Phase 8 Wave 1):** T5 LCA assessment selected Option A
+  bounded core `LcaAssessment` record pending implementation in
+  [lca-assessment.md](lca-assessment.md); GRI indicator selected Option B
+  reporting-only/deferred in
+  [gri-indicator-disposition.md](gri-indicator-disposition.md) (no core record
+  or dynamic SQL); T6 documentation-only disposition recorded in
   [true-cost T5/T6 dispositions](true-cost-t5-t6-disposition.md).
 - **Affected domain:** True cost + controls (and reporting/analytics consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/true_cost_crosswalk.json` accounts
@@ -681,21 +686,28 @@ owner-only pending.
   implemented per
   [living-wage-benchmark.md](living-wage-benchmark.md),
   [worker-safety-observation.md](worker-safety-observation.md) and
-  [materiality-assessment.md](materiality-assessment.md); LCA and GRI have no
-  core true-cost ledger record (T5 pending).
+  [materiality-assessment.md](materiality-assessment.md); LCA assessment was
+  owner-selected 23 Dec 2026 as Option A bounded core record pending
+  implementation in [lca-assessment.md](lca-assessment.md) and GRI indicator
+  was owner-disposed as Option B reporting-only/deferred in
+  [gri-indicator-disposition.md](gri-indicator-disposition.md) (no core
+  record).
   Core `approved_by` has no legacy field. Legacy statement
   uses verified/published sums with float/rounding and extra report fields;
   core uses checked cents and includes verified/published ledger entries
   (T6 docs-only).
 - **Needed input:** decide remaining field/vocabulary/lifecycle mappings,
   remaining T5 secondary-table field/lifecycle/formula inputs (living-wage,
-  worker-safety and materiality slices implemented; LCA/GRI pending), and T6
+  worker-safety and materiality slices implemented; LCA owner-selected pending
+  implementation; GRI reporting-only/deferred), and T6
   statement/report/view parity and rounding/scale rules; no new table, formula,
   conversion or report parity is invented here.
 - **References:** [true-cost.md](retirement/true-cost.md) G1/G3,
   [living-wage benchmark](living-wage-benchmark.md),
   [worker-safety observation](worker-safety-observation.md),
   [materiality assessment](materiality-assessment.md),
+  [LCA assessment](lca-assessment.md),
+  [GRI indicator disposition](gri-indicator-disposition.md),
   `tests/fixtures/icp/true_cost_crosswalk.json`,
   `tests/test_icp_true_cost_crosswalk.py`.
 
@@ -751,7 +763,7 @@ without an agent filling them:
 | OD-10 | Production-readiness templates documentation-only; production canary/restore/rollback/reviewers/secrets/cycles/custody/acceptance remain separate owner gates | 17 Dec 2026 | [production-readiness-evidence.md](production-readiness-evidence.md) |
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
 | OD-12 | W2 outbox status mapping (incl. `resolved`→`Discarded` with reason), task-run status mapping recorded, W1 `delivered_at_ns` implemented; W4/W5/W6 deferred | 16-17 Dec 2026 | [workflows outbox status mapping](workflows-outbox-status-mapping.md) |
-| OD-13 | T2+T3 mapping recorded; T1 three-field subset and T4 CapitalFlow fields selected for separate storage-layout PRs; T5 living-wage, worker-safety and materiality assessment bounded core records implemented, LCA/GRI pending; T6 docs-only mapping | 16-20 Dec 2026 | [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md), [T5/T6 dispositions](true-cost-t5-t6-disposition.md), [T5 proposal](true-cost-t5-secondary-tables-proposal.md), [living-wage benchmark](living-wage-benchmark.md), [worker-safety observation](worker-safety-observation.md), [materiality assessment](materiality-assessment.md) |
+| OD-13 | T2+T3 mapping recorded; T1 three-field subset and T4 CapitalFlow fields selected for separate storage-layout PRs; T5 living-wage, worker-safety and materiality assessment bounded core records implemented; LCA assessment Option A owner-selected 23 Dec 2026 pending implementation and GRI indicator Option B reporting-only/deferred 23 Dec 2026; T6 docs-only mapping | 16-23 Dec 2026 | [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md), [T5/T6 dispositions](true-cost-t5-t6-disposition.md), [T5 proposal](true-cost-t5-secondary-tables-proposal.md), [living-wage benchmark](living-wage-benchmark.md), [worker-safety observation](worker-safety-observation.md), [materiality assessment](materiality-assessment.md), [LCA assessment](lca-assessment.md), [GRI disposition](gri-indicator-disposition.md) |
 | OD-14 | R6 batch lifecycle implemented; R1 optional bounded `crop_name`/`variety`/`organic`/`expiry_date`/`notes` and R2 optional bounded `transfer_method`/`vehicle_id`/`notes` implemented; R3–R5/R7 deferred | 17 Dec 2026 | [traceability batch lifecycle](traceability-batch-lifecycle.md), [R1 batch fields](traceability-batch-fields.md), [R2 custody fields](traceability-custody-fields.md) |
 
 ## 5. Non-claims
