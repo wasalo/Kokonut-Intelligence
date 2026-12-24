@@ -109,6 +109,8 @@ const harvestFixture: Harvest = {
   review_reason: ["checked"],
   created_at_ns: 1n,
   updated_at_ns: 2n,
+  notes: [],
+  evidence_hashes: [],
 };
 const batchFixture: Batch = {
   organization_id: "org-1",

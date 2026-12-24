@@ -1,10 +1,11 @@
 # Harvest field parity — IH2 (OD-07/Wave 3)
 
-**Status:** owner-selected bounded IH2 contract recorded 23 Dec 2026;
-**documentation-only scope record — no field, method, Candid/binding, formula or
-lifecycle is implemented yet, and Inventory + harvest remains evidence-collection
-/ owner decision pending.** This document records the confirmed owner contract
-for a separate focused implementation PR.
+**Status:** owner-selected bounded IH2 contract recorded and implemented 23 Dec
+2026; **the bounded harvest `notes`/`evidence_hashes` fields, Candid/meta/TS
+bindings and PocketIC tests are implemented, while Inventory + harvest remains
+evidence-collection / owner decision pending for IH3 and remaining gaps.**
+This document records the confirmed owner contract and implementation
+evidence.
 
 Source references:
 `schemas/postgres/003_operations.sql` (`harvest_event`),
@@ -47,6 +48,32 @@ Owner selected **Option A — notes plus bounded evidence hashes**:
   `verified_by` maps to existing `reviewed_by`; existing `loss_quantity`/
   `unit` mapping follows OD-07 exact aliases (no conversion).
 
+## Implementation evidence (23 Dec 2026)
+
+- Core `HarvestInput`/`Harvest` add optional `notes` (max 4096 bytes) and
+  `evidence_hashes` (empty allowed; max 32 refs, each 1–120 bytes);
+  `record_harvest` validates every bound and preserves optional absence. No new
+  service method is added (**230 core methods** unchanged); Candid/meta and
+  generated TypeScript bindings are synced.
+- PocketIC coverage is in
+  `rust/canisters/kokonut-core/tests/inventory_harvest.rs::harvest_ih2_notes_evidence_hashes_validate_replay_isolation_and_upgrade`.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4557.6 KiB**
+  (4,666,967 bytes; **562.4 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `e7a0de20887476b9408a4ba4685a27395c6bd7b4583756c460bafc7c1b4bb4e4`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut_core
+  --test inventory_harvest` (3 passed), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_inventory_unit_mapping.py
+  tests/test_icp_retirement_evidence.py tests/test_icp_traceability_crosswalk.py
+  tests/test_icp_true_cost_crosswalk.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_candidate_check_mapping.py -q` (38 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (230
+  core service methods, all three inventory/harvest PocketIC tests passed, 169
+  upgrade tests passed (3 ignored)).
+
 ## Deferred / out of scope
 
 - `loss_estimated_value`, separate `loss_unit` when different from harvest
@@ -56,8 +83,8 @@ Owner selected **Option A — notes plus bounded evidence hashes**:
 
 ## Non-claims
 
-- This scope record does not implement code, schema, Candid/bindings, formulas,
-  import, public reporting, retention policy, legacy deletion or domain
-  retirement.
+- This implementation record does not add schema migration, formulas, import,
+  public reporting, retention policy, legacy deletion or domain retirement, and
+  does not claim production or live integration.
 - No loss-value/currency policy, media handling or lifecycle behavior is
   inferred beyond the recorded owner decision.

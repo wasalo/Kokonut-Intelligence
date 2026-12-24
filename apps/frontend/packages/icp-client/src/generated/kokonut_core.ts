@@ -1096,8 +1096,10 @@ export interface Harvest {
     quality_grade?: string;
     created_at_ns: bigint;
     review_reason?: string;
+    evidence_hashes: Array<string>;
     plot_id?: string;
     loss_reason?: string;
+    notes?: string;
     quantity: bigint;
     organization_id: string;
     source_record?: string;
@@ -1114,8 +1116,10 @@ export interface HarvestInput {
     crop_cycle_id?: string;
     source_version?: number;
     quality_grade?: string;
+    evidence_hashes: Array<string>;
     plot_id?: string;
     loss_reason?: string;
+    notes?: string;
     quantity: bigint;
     organization_id: string;
     source_record?: string;
@@ -7377,8 +7381,10 @@ function from_candid_record_n355(value: {
     quality_grade: [] | [string];
     created_at_ns: bigint;
     review_reason: [] | [string];
+    evidence_hashes: Array<string>;
     plot_id: [] | [string];
     loss_reason: [] | [string];
+    notes: [] | [string];
     quantity: bigint;
     organization_id: string;
     source_record: [] | [string];
@@ -7400,8 +7406,10 @@ function from_candid_record_n355(value: {
     quality_grade?: string;
     created_at_ns: bigint;
     review_reason?: string;
+    evidence_hashes: Array<string>;
     plot_id?: string;
     loss_reason?: string;
+    notes?: string;
     quantity: bigint;
     organization_id: string;
     source_record?: string;
@@ -7424,8 +7432,10 @@ function from_candid_record_n355(value: {
         quality_grade: record_opt_to_undefined(from_candid_opt_n14(value.quality_grade)),
         created_at_ns: value.created_at_ns,
         review_reason: record_opt_to_undefined(from_candid_opt_n14(value.review_reason)),
+        evidence_hashes: value.evidence_hashes,
         plot_id: record_opt_to_undefined(from_candid_opt_n14(value.plot_id)),
         loss_reason: record_opt_to_undefined(from_candid_opt_n14(value.loss_reason)),
+        notes: record_opt_to_undefined(from_candid_opt_n14(value.notes)),
         quantity: value.quantity,
         organization_id: value.organization_id,
         source_record: record_opt_to_undefined(from_candid_opt_n14(value.source_record)),
@@ -14666,8 +14676,10 @@ function to_candid_record_n660(value: {
     crop_cycle_id?: string;
     source_version?: number;
     quality_grade?: string;
+    evidence_hashes: Array<string>;
     plot_id?: string;
     loss_reason?: string;
+    notes?: string;
     quantity: bigint;
     organization_id: string;
     source_record?: string;
@@ -14682,8 +14694,10 @@ function to_candid_record_n660(value: {
     crop_cycle_id: [] | [string];
     source_version: [] | [number];
     quality_grade: [] | [string];
+    evidence_hashes: Array<string>;
     plot_id: [] | [string];
     loss_reason: [] | [string];
+    notes: [] | [string];
     quantity: bigint;
     organization_id: string;
     source_record: [] | [string];
@@ -14699,8 +14713,10 @@ function to_candid_record_n660(value: {
         crop_cycle_id: value.crop_cycle_id ? candid_some(value.crop_cycle_id) : candid_none(),
         source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
         quality_grade: value.quality_grade ? candid_some(value.quality_grade) : candid_none(),
+        evidence_hashes: value.evidence_hashes,
         plot_id: value.plot_id ? candid_some(value.plot_id) : candid_none(),
         loss_reason: value.loss_reason ? candid_some(value.loss_reason) : candid_none(),
+        notes: value.notes ? candid_some(value.notes) : candid_none(),
         quantity: value.quantity,
         organization_id: value.organization_id,
         source_record: value.source_record ? candid_some(value.source_record) : candid_none(),

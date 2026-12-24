@@ -2,11 +2,12 @@
 
 **Status:** proposal for owner decision updated 23 Dec 2026. **Owner selected
 IH1 inventory item attributes (implemented 23 Dec 2026), IH2 harvest
-notes/evidence hashes and IH3 bounded HarvestHandlingRecord with contracts in
+notes/evidence hashes (implemented 23 Dec 2026) and IH3 bounded
+HarvestHandlingRecord with contracts in
 [inventory fields](inventory-harvest-inventory-fields.md),
 [harvest fields](inventory-harvest-harvest-fields.md) and
-[harvest handling record](harvest-handling-record.md), with IH2/IH3 pending
-separate focused implementation PR(s); recorded IH4 mapping-only disposition in
+[harvest handling record](harvest-handling-record.md), with IH3 pending a
+separate focused implementation PR; recorded IH4 mapping-only disposition in
 [role capability mapping](inventory-harvest-role-capability-mapping.md);
 deferred IH5 reporting/consumer scope under OD-04 and kept IH6 Orca browser
 gate open under OD-02. The Inventory + harvest domain remains evidence-collection
@@ -99,8 +100,8 @@ aliases only.
   and bounded `evidence_hashes` (max 32 refs, each 1–120 bytes, empty allowed)
   on `Harvest`/`HarvestInput`; loss_estimated_value/loss_unit/schema/raw/actor
   timestamp mapping deferred. Contract in
-  [harvest fields](inventory-harvest-harvest-fields.md); implementation pending
-  a separate focused PR.
+  [harvest fields](inventory-harvest-harvest-fields.md); implemented 23 Dec
+  2026.
 - **IH3 organic handling:** owner selected Option A — bounded core
   `HarvestHandlingRecord` on planned storage map 77 with stable
   handling/location/harvest keys, YYYY-MM-DD handling_date, closed handling

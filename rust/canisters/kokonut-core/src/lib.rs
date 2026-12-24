@@ -11749,6 +11749,10 @@ pub struct HarvestInput {
     pub evidence_refs: Vec<String>,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
+    #[serde(default)]
+    pub notes: Option<String>,
+    #[serde(default)]
+    pub evidence_hashes: Vec<String>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -11775,6 +11779,10 @@ pub struct Harvest {
     pub review_reason: Option<String>,
     pub created_at_ns: u64,
     pub updated_at_ns: u64,
+    #[serde(default)]
+    pub notes: Option<String>,
+    #[serde(default)]
+    pub evidence_hashes: Vec<String>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -11862,6 +11870,18 @@ fn checked_inventory_source(
         ));
     }
     Ok((source, version))
+}
+
+fn checked_harvest_evidence_hashes(hashes: Vec<String>) -> ApiResult<Vec<String>> {
+    if hashes.len() > kokonut_farm::MAX_EVIDENCE_REFS {
+        return Err(CoreError::InvalidInput(
+            "too many evidence_hashes".to_owned(),
+        ));
+    }
+    hashes
+        .into_iter()
+        .map(|value| checked_inventory_id(&value, "evidence_hash"))
+        .collect()
 }
 
 fn checked_certificate_scope_areas(references: Vec<String>) -> ApiResult<Vec<String>> {
@@ -12707,6 +12727,8 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
     let loss_reason = checked_inventory_reason(input.loss_reason.clone())?;
     let quality_grade = checked_inventory_optional(input.quality_grade.clone(), "quality_grade")?;
     let destination = checked_inventory_optional(input.destination.clone(), "destination")?;
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let evidence_hashes = checked_harvest_evidence_hashes(input.evidence_hashes.clone())?;
     farm_manage_access(&organization_id, caller)?;
     check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
 
@@ -12760,6 +12782,8 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
         review_reason: None,
         created_at_ns,
         updated_at_ns: created_at_ns,
+        notes,
+        evidence_hashes,
     };
     let receipt_bytes = encode_record(&HarvestCreateReceipt {
         input,
