@@ -1,0 +1,137 @@
+# Phase 8 — Domain closure and retirement readiness plan
+
+**Status:** owner-approved scope recorded 23 Dec 2026; implementation pending.
+This plan records the post-metrics phase of the ICP-native refactor. It does
+**not** retire any domain, delete legacy code/data, authorize production
+deployment, live providers/chain/import, controller transfer, or record
+production/domain acceptance. Every domain remains evidence-collection / owner
+decision pending until the owner records a separate decision.
+
+**Baseline:** `develop` at
+`950da4c40eea9d0fcb24e799adda8ce4ea82fc8e` (ledger through #419). All 141
+seeded metric keys are implemented; the manifest snapshot is **141 A / 0 B /
+0 C1 / 0 C2** and **0 `not_ported`**. The final core manifest-equivalent
+artifact is **4459.4 KiB** (4,566,403 bytes; **660.6 KiB** headroom under the
+5120 KiB repository budget), SHA-256
+`03a01bb70ddeb9e91507090fefec9246dcde54e9d9ed5de81946f68f9dbdbc18`.
+Full local `./scripts/ci-icp-pocket-ic.sh` passes 226 core service methods,
+the batch-twenty-one metric test and 169 upgrade tests (3 ignored); frontend
+`npm test` passes 262 tests. `kokonut-adelphi` remains canonical.
+
+## 1. Outcome
+
+Move all ten domains from partially-closed gap registers toward
+**evidence-ready / owner decision pending** using small, owner-confirmed slices
+and exact-head evidence, without claiming retirement or production acceptance.
+
+The phase ends when:
+
+- each domain's blocking gaps are either closed with linked evidence or
+  explicitly owner-deferred;
+- remaining owner-only gates are consolidated for a per-domain
+  `proceed / repeat-evidence / defer / stop` decision;
+- every implementation slice carries authorization, idempotency/replay,
+  paging/tenant isolation, audit, upgrade persistence, Candid/bindings,
+  frontend where applicable, and measured budget evidence;
+- the cutover/evidence ledger cites exact reviewed heads and run IDs for every
+  merged PR, without repointing historical evidence.
+
+## 2. Owner decisions recorded 23 Dec 2026
+
+1. **Phase focus:** domain closure and retirement readiness is the next phase
+   (not a production-release tranche and not new capability expansion).
+2. **Metrics Wave 0 disposition:** keep the **20 legacy calculator modules**
+   and **221 ad hoc helpers** as **reference-only, no deletion**; residual G2
+   source-field unknowns are recorded as **non-blocking for formula
+   implementation** (they remain documented manifest unknowns, not invented
+   metadata and not a claim of source-field completeness).
+3. **First domain after Metrics:** **True cost** (starting with the pending
+   T5 LCA assessment and GRI indicator owner packet).
+4. **Tracking:** this document is the Phase 8 plan of record; per-slice status
+   is updated in the linked domain evidence and the exact-commit ledger.
+
+## 3. Scope and non-goals
+
+### In scope
+
+- Domain gap-register closure/status updates grounded in merged evidence and
+  explicit owner dispositions.
+- Owner-confirmed metadata/contract proposals for remaining domain slices
+  (starting with True cost LCA/GRI).
+- Small implementation PRs for approved slices (records, fields, methods,
+  tests, frontend where needed, Candid/bindings).
+- Documentation reconciliation and exact-commit evidence ledger refreshes.
+- Consolidated owner decision packets for whichever domains become ready.
+
+### Non-goals
+
+- Retiring/marking a domain retired, deleting or rewriting legacy code/data,
+  or switching authority.
+- Production deployment, mainnet, live chain writes, live providers, real
+  source imports, controller transfer, or production acceptance.
+- Binary media, private pilot data, plaintext secrets, or invented
+  retention/consent/threshold/SLA/RPO/RTO values.
+- New canisters without measured boundary evidence and owner approval.
+- Inventing formula, unit, scale, rounding, lifecycle, permission, or
+  reporting policy where the owner has not confirmed it.
+- Permanent dual-write or hidden authority switches.
+
+## 4. Waves and PR sequence
+
+Each wave follows the established small-increment pattern:
+
+1. **Scope / owner decision PR** (docs-only) records confirmed metadata and
+   non-claims.
+2. **Implementation PR(s)** (one concern each) add source, tests, bindings and
+   evidence.
+3. **Ledger refresh PR** records exact reviewed head, merge commit and
+   CI/Security/ICP run IDs.
+
+| Wave | Concern | Status | Depends / owner input |
+|---|---|---|---|
+| 0 | **Metrics closure** — close G1; record G2 residual source unknowns as non-blocking for formula implementation; close G3 by owner disposition (20 legacy calculator modules + 221 ad hoc helpers retained reference-only, no deletion, no automatic canonical mapping); keep G4 reporting/export (OD-04 docs-only) and G5 browser gate (OD-02) open; record Metrics evidence for owner decision | planned next | Owner dispositions recorded above; domain retirement decision remains owner-only |
+| 1 | **True cost T5 — LCA + GRI** — owner selection of bounded LCA/GRI records from [remaining owner packet](true-cost-t5-owner-decision-packet.md); scope proposal, implementation, ledger | next implementation domain | Owner must confirm exact field/lifecycle contracts before implementation |
+| 2 | **Traceability R3–R5/R7** — remaining custody/quality/certificate/provenance fields, statuses, secondary tables and reporting/consumer disposition | pending owner selection | OD-14 owner contract needed |
+| 3 | **Inventory + harvest IH1–IH4** — inventory business fields, harvest parity, post-harvest organic handling scope, role/consumer mapping | pending owner selection | [incremental scope inventory](incremental-scope-inventory-harvest.md) |
+| 4 | **Workflows + providers W4/W5/W6** — scheduler/task-run fields, worker identity, observability; live providers remain OD-08 deferred | pending owner selection | OD-12 owner mapping needed |
+| 5 | **Remaining domains** — farm operations deferred extras, governance + strategy, analytics + reporting, supervised agents | pending owner priority | Per-domain gap registers and owner inputs |
+| — | **Owner-only gates** — OD-01 real source exports, OD-02 signed-in Orca pass, OD-04 reporting/export parity, OD-08 live providers, OD-10 production/recovery/acceptance, per-domain retirement decisions | open, owner-only | Separate owner authorization; no agent action |
+
+## 5. Per-slice acceptance gates
+
+A slice is complete only with:
+
+- owner-confirmed metadata/contract recorded before implementation, if new
+  fields/records/formulas are added;
+- append-only stable IDs with documented ownership and no renumber/reuse;
+- Candid source and generated TypeScript bindings synced and the contract check
+  passing;
+- deny-by-default capability checks, caller-derived identity, registered-agent
+  rejection where existing boundaries apply, cross-tenant denial paired with
+  positive controls;
+- idempotent writes with conflict detection, bounded paging, append-only audit
+  and upgrade-persistence PocketIC coverage;
+- frontend data-layer/rendered tests where a human workflow exists, and no
+  browser-acceptance claim without actual signed-in Orca evidence;
+- measured manifest artifact size/hash within the **5120 KiB** repository
+  budget (owner-raised 21 Dec 2026);
+- checks passing: `cargo fmt --all --check`, Clippy with `-D warnings`,
+  unit/differential tests, `./scripts/ci-icp-pocket-ic.sh`, frontend
+  typecheck/test/build where touched, contract/retirement fixture checks,
+  secret scan and `git diff --check`;
+- no legacy deletion, no domain retirement, no production/live claim.
+
+## 6. Tracking
+
+- Domain gap registers: [retirement/](retirement/)
+- Domain retirement plan: [domain-retirement-plan.md](domain-retirement-plan.md)
+- Owner decisions: [owner-decision-packet.md](owner-decision-packet.md)
+- Exact-commit evidence ledger: [cutover-and-ledger.md](cutover-and-ledger.md)
+- Metrics evidence: [retirement/metrics.md](retirement/metrics.md)
+- True-cost T5 owner packet:
+  [true-cost-t5-owner-decision-packet.md](true-cost-t5-owner-decision-packet.md)
+
+Update the owning domain evidence document and the cutover/evidence ledger in
+the PR that changes the evidence. Never repoint historical run IDs at a
+different commit. No agent records a domain retirement or production
+acceptance.

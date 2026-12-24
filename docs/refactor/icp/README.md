@@ -437,6 +437,14 @@ assets, adversaries, trust boundaries, key lifecycle, control matrix, and
 independent cryptographic review brief. **Not production key policy or
 permission to ingest private data.**
 
+## Phase 8 plan
+
+The owner-approved [Phase 8 domain closure and retirement readiness plan](phase-8-domain-closure-plan.md)
+sequences the post-metrics phase: Metrics evidence closure, owner-selected
+domain gap slices beginning with True cost LCA/GRI, and owner-gated
+retirement/production decisions. It does not retire any domain or authorize
+production.
+
 ## Phase 7 plan
 
 **Proposed** [Phase 7 plan](phase-7-plan.md) — Production pilot acceptance and

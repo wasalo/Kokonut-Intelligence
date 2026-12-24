@@ -1,6 +1,6 @@
 # Refactor documentation
 
-Start with the **[ICP-native architecture and implementation PRD](icp-native-architecture-and-implementation-prd.md)** for the authoritative architecture, implementation sequence, and future finish line. It supersedes the earlier PostgreSQL/Coolify Kernel target. The [candidate completion guide](current-state-and-implementation.md) and [closure checklist](closure-checklist.md) remain the status/evidence ledger for the existing candidate only; their G1–G7 finish line does not gate or redefine the ICP-native roadmap.
+Start with the **[ICP-native architecture and implementation PRD](icp-native-architecture-and-implementation-prd.md)** for the authoritative architecture, implementation sequence, and future finish line. It supersedes the earlier PostgreSQL/Coolify Kernel target. The [candidate completion guide](current-state-and-implementation.md) and [closure checklist](closure-checklist.md) remain the status/evidence ledger for the existing candidate only; their G1–G7 finish line does not gate or redefine the ICP-native roadmap. After the 141-key metric port, the owner-approved [Phase 8 domain closure and retirement readiness plan](icp/phase-8-domain-closure-plan.md) sequences the remaining domain gap closure and owner-decision readiness work.
 
 ## Documentation authority
 
