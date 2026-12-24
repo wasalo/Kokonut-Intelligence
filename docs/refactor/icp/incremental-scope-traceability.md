@@ -5,9 +5,9 @@ R3 bounded quality measurements in [traceability-quality-fields.md](traceability
 R4 bounded non-chain certificate metadata in [traceability-certificate-fields.md](traceability-certificate-fields.md),
 R5 provenance mapping + location_name in [traceability-provenance-fields.md](traceability-provenance-fields.md),
 and deferred R7 reporting/consumer scope in [traceability-secondary-consumer-disposition.md](traceability-secondary-consumer-disposition.md);
-R3 is implemented 23 Dec 2026; R4–R5 implementation is pending separate
-focused PR(s), no R4/R5 code is implemented here, and the Traceability domain
-remains evidence-collection / owner decision pending.**
+R3 and R4 are implemented 23 Dec 2026; R5 implementation is pending a
+separate focused PR, no R5 code is implemented here, and the Traceability
+domain remains evidence-collection / owner decision pending.**
 
 Source basis: [traceability.md](retirement/traceability.md),
 `tests/fixtures/icp/traceability_crosswalk.json`,
@@ -40,26 +40,26 @@ Source basis: [traceability.md](retirement/traceability.md),
 | **R1 — Batch provenance metadata** | Owner selects exact legacy `produce_batch` fields to add to core `Batch`: `crop_name`, `variety`, `organic`, `origin_latitude`/`origin_longitude`, `origin_farm_name`, `expiry_date`, `notes`, `metadata`, `updated_at`/`updated_by`, `source_system`/`source_id`; and confirms `batch_number` ↔ `name`, `crop_name`, quantity/unit/date mappings | Core `Batch` has bounded key/name/location/plot/crop-cycle/harvest/quantity/unit/date/source/creator/time fields. Crosswalk flags conflicting `batch_number` vs `crop_name` → `name`, missing origin/GPS/organic/expiry/notes/metadata/update fields, free-form `quantity_unit`, and `source_system`/`source_id` vs `source_record`. Owner must name exact fields, bounded representations (no GPS scale invention), and date/unit mapping | Raw metadata JSON, public provenance view, arbitrary media/URLs |
 | **R2 — Custody fields** | Owner selects exact `chain_of_custody` additions to `Custody` detail: `transfer_method`, `vehicle_id`, `received_date`, `temperature_at_transfer_c`, GPS coordinates, `notes`, actor name/type fields, `sequence_num`, source lineage; confirm `from_actor_id`/`to_actor_id` → `Principal`, rejection_reason/notes → bounded `reason`, event envelope timestamp mapping | Core `Custody` has Principal `from`/`to`, optional from_location/to_location, quantity/unit, reason, evidence refs; append-only event envelope has occurred_at_ns/actor. Owner must confirm Principal mapping and whether GPS/temperature/actor-name fields are modeled or deferred | Chain-of-custody status lifecycle, arbitrary note/metadata blobs |
 | **R3 — Quality measurement fields** | **Owner-selected and implemented 23 Dec 2026:** bounded optional inspector_name/org (250 bytes), `score_scaled` (u64 0..=10,000), five NUMERIC(5,2) fields (`moisture_pct`/`foreign_material`/`appearance_score`/`freshness_score`/`size_uniformity` as i64 -99,999..=99,999), `temperature_c_scaled` (u64 0..=99,999), `defect_count` u32, `defect_notes`/`corrective_action`/`notes` 4096 bytes; `inspection_date` maps to event observed time; status/metadata deferred | Contract and evidence in [traceability-quality-fields.md](traceability-quality-fields.md); `Quality`/`QualityMeasurementsInput`/`record_quality` implemented 23 Dec 2026 | Quality score formulas/thresholds, legacy reference `quality_grade` table, status lifecycle and metadata |
-| **R4 — Certificate fields** | **Owner-selected 23 Dec 2026:** optional `scope` max 100 bytes, `scope_areas` max 32 refs (1–120 bytes), `notes` max 4096 bytes on `Certificate`/`record_certificate`; `document_url` maps to existing `evidence_refs`; `location_id` derived from batch; chain fields/verification actor/timestamp/status/metadata deferred | Contract in [traceability-certificate-fields.md](traceability-certificate-fields.md); implementation pending separate focused PR | On-chain verification/transaction metadata, certificate generation documents, media storage, status lifecycle |
+| **R4 — Certificate fields** | **Owner-selected and implemented 23 Dec 2026:** optional `scope` max 100 bytes, `scope_areas` max 32 refs (1–120 bytes), `notes` max 4096 bytes on `Certificate`/`record_certificate`; `document_url` maps to existing `evidence_refs`; `location_id` derived from batch; chain fields/verification actor/timestamp/status/metadata deferred | Contract and evidence in [traceability-certificate-fields.md](traceability-certificate-fields.md); `Certificate`/`record_certificate` implemented 23 Dec 2026 | On-chain verification/transaction metadata, certificate generation documents, media storage, status lifecycle |
 | **R5 — Provenance fields** | **Owner-selected 23 Dec 2026:** mapping `event_type`→`relationship`, `description`→`reason`, `evidence_urls`→`evidence_refs`, actor/event_time→event envelope, `immutable` not stored (append-only); add optional `location_name` max 250 bytes on `ProvenanceLink`/`add_provenance_link` | Contract in [traceability-provenance-fields.md](traceability-provenance-fields.md); implementation pending separate focused PR | Arbitrary `data` JSON, GPS, actor_name/type, chain metadata, status lifecycle |
 | **R6 — Lifecycle/status representation** | Decide whether legacy batch/custody/quality/certificate/provenance statuses/review transitions are represented as append-only typed traceability events/review records, or explicitly deferred as legacy reference | Core traceability events are append-only with no review/status lifecycle. Adding status lifecycles requires owner-confirmed semantics, human gates and tests; do not infer transitions from legacy strings | Approval/verification workflow implementation without owner decision |
 | **R7 — Secondary records and consumers** | **Owner-disposed 23 Dec 2026:** defer R7 reporting/consumer scope under OD-04/OD-14; no new core reference/food-safety schema, view, public projection or consumer cutover; legacy assets retained reference-only; existing role capability mapping retained | Disposition in [traceability-secondary-consumer-disposition.md](traceability-secondary-consumer-disposition.md) | New reference/food-safety schema, public views, certificate generation, chain/shipment consumers, reporting parity |
 
 ## Selected implementation slices (owner selection 23 Dec 2026)
 
-R1/R2 are implemented; R3 is implemented 23 Dec 2026 in
-[traceability-quality-fields.md](traceability-quality-fields.md); R4 and R5 are
-owner-selected with exact contracts in
-[traceability-certificate-fields.md](traceability-certificate-fields.md) and
-[traceability-provenance-fields.md](traceability-provenance-fields.md) pending
-separate focused implementation PR(s); R6 batch lifecycle is implemented and
+R1/R2 are implemented; R3 and R4 are implemented 23 Dec 2026 in
+[traceability-quality-fields.md](traceability-quality-fields.md) and
+[traceability-certificate-fields.md](traceability-certificate-fields.md); R5 is
+owner-selected with exact contract in
+[traceability-provenance-fields.md](traceability-provenance-fields.md) pending a
+separate focused implementation PR; R6 batch lifecycle is implemented and
 other status lifecycles remain deferred; R7 reporting/consumer scope is
 deferred in [traceability-secondary-consumer-disposition.md](traceability-secondary-consumer-disposition.md).
 
 Owner decisions 23 Dec 2026:
 
 1. R3 bounded quality measurements selected (Option A) and implemented 23 Dec 2026.
-2. R4 bounded non-chain certificate metadata selected (Option A).
+2. R4 bounded non-chain certificate metadata selected (Option A) and implemented 23 Dec 2026.
 3. R5 provenance mapping + optional location_name selected (Option A).
 4. R7 reporting/consumer scope deferred; R6 batch lifecycle remains implemented.
 Remaining R3–R5 implementation follows separate focused PR(s).

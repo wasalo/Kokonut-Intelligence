@@ -687,6 +687,9 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         Some("CERT-1".to_owned()),
         "2026-12-01".to_owned(),
         Some("2027-12-01".to_owned()),
+        None::<String>,
+        Vec::<String>::new(),
+        None::<String>,
         vec!["certificate-evidence".to_owned()],
         certificate_idem.clone(),
     );
@@ -1268,6 +1271,227 @@ fn traceability_r3_quality_measurements_validate_replay_isolation_and_upgrade() 
                     && detail.inspector_name.as_deref() == Some("Inspector Ada")
                     && detail.defect_count == Some(2)
                     && detail.notes.as_deref() == Some("bounded quality note")
+        )
+    }));
+}
+
+#[test]
+fn traceability_r4_certificate_scope_notes_validate_replay_isolation_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"trace-r4-owner");
+    let member = user(b"trace-r4-member");
+    let foreign = user(b"trace-r4-foreign");
+    let organization = org(&pic, canister, owner, "Kokonut Adelphi", "r4-org");
+    let organization_id = organization.id.clone();
+    let foreign_org = org(&pic, canister, foreign, "Foreign", "r4-foreign-org");
+    let location = location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("r4-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let input = batch_input(&organization_id, &location.id, "batch-1");
+    let created = update::<ApiResult<Batch>>(
+        &pic,
+        canister,
+        owner,
+        "create_batch",
+        encode_args((input, key("r4-batch"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.batch_key, "batch-1");
+
+    let cert_args = (
+        organization_id.clone(),
+        "batch-1".to_owned(),
+        "cert-1".to_owned(),
+        "Organic".to_owned(),
+        "Kokonut".to_owned(),
+        Some("CERT-1".to_owned()),
+        "2026-12-01".to_owned(),
+        Some("2027-12-01".to_owned()),
+        Some("Kenya organic".to_owned()),
+        vec!["field-1".to_owned(), "storage-2".to_owned()],
+        Some("bounded certificate note".to_owned()),
+        vec!["certificate-evidence".to_owned()],
+        key("cert-r4-1"),
+    );
+    let certificate = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        member,
+        "record_certificate",
+        encode_args(cert_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(certificate.kind, TraceabilityEventType::Certificate);
+    match &certificate.detail {
+        TraceabilityDetail::Certificate(detail) => {
+            assert_eq!(detail.certificate_key, "cert-1");
+            assert_eq!(detail.name, "Organic");
+            assert_eq!(detail.issuing_body, "Kokonut");
+            assert_eq!(detail.certificate_number.as_deref(), Some("CERT-1"));
+            assert_eq!(detail.issued_date, "2026-12-01");
+            assert_eq!(detail.expiry_date.as_deref(), Some("2027-12-01"));
+            assert_eq!(detail.scope.as_deref(), Some("Kenya organic"));
+            assert_eq!(
+                detail.scope_areas,
+                vec!["field-1".to_owned(), "storage-2".to_owned()]
+            );
+            assert_eq!(detail.notes.as_deref(), Some("bounded certificate note"));
+            assert_eq!(detail.created_by, member);
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    let replay = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        member,
+        "record_certificate",
+        encode_args(cert_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, certificate);
+    let mut changed = cert_args.clone();
+    changed.8 = Some("Changed scope".to_owned());
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            member,
+            "record_certificate",
+            encode_args(changed).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            foreign,
+            "record_certificate",
+            encode_args((
+                foreign_org.id.clone(),
+                "batch-1".to_owned(),
+                "cert-foreign".to_owned(),
+                "Organic".to_owned(),
+                "Kokonut".to_owned(),
+                Some("CERT-F".to_owned()),
+                "2026-12-01".to_owned(),
+                None::<String>,
+                Some("scope".to_owned()),
+                vec!["area".to_owned()],
+                None::<String>,
+                vec!["certificate-evidence".to_owned()],
+                key("cert-r4-foreign"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    let record_invalid =
+        |scope: Option<String>, scope_areas: Vec<String>, notes: Option<String>, idem: &str| {
+            update::<ApiResult<TraceabilityEvent>>(
+                &pic,
+                canister,
+                member,
+                "record_certificate",
+                encode_args((
+                    organization_id.clone(),
+                    "batch-1".to_owned(),
+                    "cert-invalid".to_owned(),
+                    "Organic".to_owned(),
+                    "Kokonut".to_owned(),
+                    Some("CERT-I".to_owned()),
+                    "2026-12-01".to_owned(),
+                    None::<String>,
+                    scope,
+                    scope_areas,
+                    notes,
+                    vec!["certificate-evidence".to_owned()],
+                    key(idem),
+                ))
+                .unwrap(),
+            )
+        };
+    assert!(matches!(
+        record_invalid(Some("x".repeat(101)), Vec::new(), None, "bad-scope").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    assert!(matches!(
+        record_invalid(None, vec!["a".to_owned(); 33], None, "too-many-scope-areas").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    assert!(matches!(
+        record_invalid(None, vec![" ".to_owned()], None, "blank-scope-area").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    assert!(matches!(
+        record_invalid(None, vec!["a".repeat(121)], None, "long-scope-area").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    assert!(matches!(
+        record_invalid(None, Vec::new(), Some(" ".to_owned()), "blank-notes").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    assert!(matches!(
+        record_invalid(None, Vec::new(), Some("x".repeat(4097)), "long-notes").unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"trace-r4-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            member,
+            "record_certificate",
+            encode_args(cert_args).unwrap(),
+        )
+        .unwrap(),
+        certificate
+    );
+    let events = query::<ApiResult<TraceabilityEventPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_traceability_events",
+        encode_args((
+            organization_id,
+            Some("batch-1".to_owned()),
+            None::<String>,
+            Some(100u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap()
+    .entries;
+    assert!(events.iter().any(|event| {
+        matches!(
+            &event.detail,
+            TraceabilityDetail::Certificate(detail)
+                if detail.scope.as_deref() == Some("Kenya organic")
+                    && detail.scope_areas == vec!["field-1".to_owned(), "storage-2".to_owned()]
+                    && detail.notes.as_deref() == Some("bounded certificate note")
         )
     }));
 }

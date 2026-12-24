@@ -193,11 +193,14 @@ export const idlFactory = ({ IDL }) => {
   const Certificate = IDL.Record({
     'evidence_refs' : IDL.Vec(IDL.Text),
     'issuing_body' : IDL.Text,
+    'scope_areas' : IDL.Vec(IDL.Text),
     'name' : IDL.Text,
     'created_by' : IDL.Principal,
+    'scope' : IDL.Opt(IDL.Text),
     'issued_date' : IDL.Text,
     'certificate_number' : IDL.Opt(IDL.Text),
     'expiry_date' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
     'certificate_key' : IDL.Text,
   });
   const TraceabilityDetail = IDL.Variant({
@@ -4218,6 +4221,9 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
           IDL.Opt(IDL.Text),
           IDL.Text,
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Vec(IDL.Text),
           IDL.Opt(IDL.Text),
           IDL.Vec(IDL.Text),
           IDL.Text,

@@ -567,11 +567,14 @@ export interface CapitalProviderUtilityScoreInput {
 export interface Certificate {
     evidence_refs: Array<string>;
     issuing_body: string;
+    scope_areas: Array<string>;
     name: string;
     created_by: Principal;
+    scope?: string;
     issued_date: string;
     certificate_number?: string;
     expiry_date?: string;
+    notes?: string;
     certificate_key: string;
 }
 export interface ChemicalUseReductionPctInput {
@@ -4331,7 +4334,7 @@ export interface kokonut_coreInterface {
     reconcile_inventory(arg0: string, arg1: string, arg2: bigint, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultInventoryItem>;
     reconcile_true_cost(arg0: ReconciliationInput, arg1: string): Promise<ResultReconciliation>;
     record_capital_flow(arg0: CapitalFlowInput, arg1: string): Promise<ResultCapitalFlow>;
-    record_certificate(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: string, arg7: string | null, arg8: Array<string>, arg9: string): Promise<ResultTraceabilityEvent>;
+    record_certificate(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: string, arg7: string | null, arg8: string | null, arg9: Array<string>, arg10: string | null, arg11: Array<string>, arg12: string): Promise<ResultTraceabilityEvent>;
     record_cost_allocation(arg0: CostAllocationInput, arg1: string): Promise<ResultCostAllocation>;
     record_governance_review(arg0: GovernanceReviewInput, arg1: string): Promise<ResultProposalReview>;
     record_harvest(arg0: HarvestInput, arg1: string): Promise<ResultHarvest>;
@@ -5075,8 +5078,8 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.record_capital_flow(to_candid_CapitalFlowInput_n641(arg0), arg1);
         return from_candid_ResultCapitalFlow_n644(result);
     }
-    async record_certificate(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: string, arg7: string | null, arg8: Array<string>, arg9: string): Promise<ResultTraceabilityEvent> {
-        const result = await this.actor.record_certificate(arg0, arg1, arg2, arg3, arg4, to_candid_opt_n25(arg5), arg6, to_candid_opt_n25(arg7), arg8, arg9);
+    async record_certificate(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string, arg5: string | null, arg6: string, arg7: string | null, arg8: string | null, arg9: Array<string>, arg10: string | null, arg11: Array<string>, arg12: string): Promise<ResultTraceabilityEvent> {
+        const result = await this.actor.record_certificate(arg0, arg1, arg2, arg3, arg4, to_candid_opt_n25(arg5), arg6, to_candid_opt_n25(arg7), to_candid_opt_n25(arg8), arg9, to_candid_opt_n25(arg10), arg11, arg12);
         return from_candid_ResultTraceabilityEvent_n26(result);
     }
     async record_cost_allocation(arg0: CostAllocationInput, arg1: string): Promise<ResultCostAllocation> {
@@ -8079,30 +8082,39 @@ function from_candid_record_n474(value: {
 function from_candid_record_n48(value: {
     evidence_refs: Array<string>;
     issuing_body: string;
+    scope_areas: Array<string>;
     name: string;
     created_by: Principal;
+    scope: [] | [string];
     issued_date: string;
     certificate_number: [] | [string];
     expiry_date: [] | [string];
+    notes: [] | [string];
     certificate_key: string;
 }): {
     evidence_refs: Array<string>;
     issuing_body: string;
+    scope_areas: Array<string>;
     name: string;
     created_by: Principal;
+    scope?: string;
     issued_date: string;
     certificate_number?: string;
     expiry_date?: string;
+    notes?: string;
     certificate_key: string;
 } {
     return {
         evidence_refs: value.evidence_refs,
         issuing_body: value.issuing_body,
+        scope_areas: value.scope_areas,
         name: value.name,
         created_by: value.created_by,
+        scope: record_opt_to_undefined(from_candid_opt_n14(value.scope)),
         issued_date: value.issued_date,
         certificate_number: record_opt_to_undefined(from_candid_opt_n14(value.certificate_number)),
         expiry_date: record_opt_to_undefined(from_candid_opt_n14(value.expiry_date)),
+        notes: record_opt_to_undefined(from_candid_opt_n14(value.notes)),
         certificate_key: value.certificate_key
     };
 }

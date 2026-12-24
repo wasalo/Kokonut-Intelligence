@@ -11837,6 +11837,16 @@ fn checked_inventory_source(
     Ok((source, version))
 }
 
+fn checked_certificate_scope_areas(references: Vec<String>) -> ApiResult<Vec<String>> {
+    if references.len() > kokonut_farm::MAX_EVIDENCE_REFS {
+        return Err(CoreError::InvalidInput("too many scope_areas".to_owned()));
+    }
+    references
+        .into_iter()
+        .map(|value| checked_inventory_id(&value, "scope_area"))
+        .collect()
+}
+
 fn checked_quality_bounded_u64(
     value: Option<u64>,
     field: &str,
@@ -13194,6 +13204,12 @@ pub struct Certificate {
     pub expiry_date: Option<String>,
     pub evidence_refs: Vec<String>,
     pub created_by: Principal,
+    #[serde(default)]
+    pub scope: Option<String>,
+    #[serde(default)]
+    pub scope_areas: Vec<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Shipment {
@@ -13819,6 +13835,9 @@ fn record_certificate(
     certificate_number: Option<String>,
     issued_date: String,
     expiry_date: Option<String>,
+    scope: Option<String>,
+    scope_areas: Vec<String>,
+    notes: Option<String>,
     evidence_refs: Vec<String>,
     idempotency_key: String,
 ) -> ApiResult<TraceabilityEvent> {
@@ -13835,9 +13854,12 @@ fn record_certificate(
         Some(date) => checked_certificate_date(&date, "expiry_date", false)?,
         None => None,
     };
+    let scope = checked_inventory_optional_text(scope, "scope", 100)?;
+    let scope_areas = checked_certificate_scope_areas(scope_areas)?;
+    let notes = checked_inventory_optional_text(notes, "notes", 4096)?;
     let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
     let request_json = inventory_request_json(
-        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"certificate_key":certificate_key,"name":name,"issuing_body":issuing_body,"certificate_number":certificate_number,"issued_date":issued_date,"expiry_date":expiry_date,"evidence_refs":evidence_refs}),
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"certificate_key":certificate_key,"name":name,"issuing_body":issuing_body,"certificate_number":certificate_number,"issued_date":issued_date,"expiry_date":expiry_date,"scope":scope,"scope_areas":scope_areas,"notes":notes,"evidence_refs":evidence_refs}),
     )?;
     if let Some(replay) = traceability_replay(
         "traceability_certificate",
@@ -13857,6 +13879,9 @@ fn record_certificate(
         expiry_date,
         evidence_refs: evidence_refs.clone(),
         created_by: caller,
+        scope,
+        scope_areas,
+        notes,
     };
     commit_traceability_event(
         "traceability_certificate",

@@ -8,11 +8,11 @@
 
 **Owner update (23 Dec 2026, Phase 8 Wave 2):** owner selected R3 bounded
 quality measurements in [traceability-quality-fields.md](../traceability-quality-fields.md)
-(implemented 23 Dec 2026), R4 bounded non-chain certificate metadata in
-[traceability-certificate-fields.md](../traceability-certificate-fields.md) and R5
-provenance mapping + location_name in
+and R4 bounded non-chain certificate metadata in
+[traceability-certificate-fields.md](../traceability-certificate-fields.md), both
+implemented 23 Dec 2026, plus R5 provenance mapping + location_name in
 [traceability-provenance-fields.md](../traceability-provenance-fields.md), with
-R4/R5 pending separate focused implementation PR(s); owner deferred R7 reporting/consumer
+R5 pending a separate focused implementation PR; owner deferred R7 reporting/consumer
 scope in
 [traceability-secondary-consumer-disposition.md](../traceability-secondary-consumer-disposition.md).
 Traceability remains evidence-collection / owner decision pending.
@@ -58,7 +58,7 @@ Traceability remains evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | `list_batches` / `list_traceability_events` cursor/limit tests cover bounded paging and unique traversal | — |
 | Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial paired with positive owner/member reads in `traceability.rs` | — |
 | Source lineage and reporting/export | partial | Core source record/version on batches; synthetic import fixture/drill; crosswalk records legacy views/reference tables | G4: legacy analytics traceability, export/report, certificate generation, food-safety/reference tables, and chain/shipment consumers are recorded but require owner reporting/export scope decision OD-14 |
-| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence including R3 quality measurements; core manifest-equivalent artifact 4539.5 KiB < 5120 KiB (580.5 KiB headroom); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence including R3 quality measurements and R4 certificate fields; core manifest-equivalent artifact 4543.4 KiB < 5120 KiB (576.6 KiB headroom); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/farm-operations` renders traceability batches/events; `FarmOperationsScreen.test.tsx` covers rendered states | G5: signed-in Orca browser pass and traceability workflow capture remain open |
 
 ## Consumer inventory
@@ -102,7 +102,7 @@ backup/restore and rollback window remain prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy batch/custody/quality/certificate/provenance fields (origin/GPS, actor metadata, scores, scope, chain/document fields, notes, source raw, metadata) not mapped to core records | yes | partially-decided | R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) implemented per [traceability-batch-fields.md](../traceability-batch-fields.md); R2 bounded custody text fields (`transfer_method`, `vehicle_id`, `notes`) implemented per [traceability-custody-fields.md](../traceability-custody-fields.md); remaining batch/meta/lineage and custody fields deferred; R3 quality bounded contract implemented 23 Dec 2026 per [R3 quality fields](../traceability-quality-fields.md); R4 certificate and R5 provenance bounded contracts selected 23 Dec 2026 pending implementation per [R4 certificate fields](../traceability-certificate-fields.md) and [R5 provenance fields](../traceability-provenance-fields.md) |
+| G1: Legacy batch/custody/quality/certificate/provenance fields (origin/GPS, actor metadata, scores, scope, chain/document fields, notes, source raw, metadata) not mapped to core records | yes | partially-decided | R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) implemented per [traceability-batch-fields.md](../traceability-batch-fields.md); R2 bounded custody text fields (`transfer_method`, `vehicle_id`, `notes`) implemented per [traceability-custody-fields.md](../traceability-custody-fields.md); remaining batch/meta/lineage and custody fields deferred; R3 quality and R4 certificate bounded contracts implemented 23 Dec 2026 per [R3 quality fields](../traceability-quality-fields.md) and [R4 certificate fields](../traceability-certificate-fields.md); R5 provenance bounded contract selected 23 Dec 2026 pending implementation per [R5 provenance fields](../traceability-provenance-fields.md) |
 | G2: Legacy traceability status lifecycles and review/verification transitions not represented in core append-only records | yes | partially-decided | R6 batch lifecycle implemented per owner contract (`BatchStatus` + `BatchStatus` events, owner writer, exact transitions/terminal states); custody/quality/certificate/provenance statuses remain deferred/pending; R3–R5 contracts add no status lifecycle |
 | G3: Legacy Gateway route scopes/operator roles and workflow transitions need consumer/capability cutover mapping | yes | open | Pending consumer cutover mapping (OD-14 includes consumer/permissions scope) |
 | G4: Reporting/export/certificate/analytics/chain consumer parity not mapped to ICP evidence | yes | open | Crosswalk records views/secondary tables; reporting/export/certificate/chain consumer scope owner decision OD-14; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-traceability.md](../reporting-consumer-mapping-traceability.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; OD-14 R7 reporting/consumer scope deferred 23 Dec 2026 in [R7 disposition](../traceability-secondary-consumer-disposition.md) with legacy assets reference-only and existing role capability mapping retained; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected traceability view/report/certificate/chain consumer/projection/digest mapping remain pending |
@@ -111,7 +111,7 @@ backup/restore and rollback window remain prerequisites for cutover.
 ## Evidence
 
 - Commands: `python3 -m pytest tests/test_icp_traceability_crosswalk.py -q`;
-  `cargo test --locked -p kokonut-core --test traceability` (includes `traceability_r3_quality_measurements_validate_replay_isolation_and_upgrade`);
+  `cargo test --locked -p kokonut-core --test traceability` (includes R3 quality and R4 certificate PocketIC tests);
   `cargo test --locked -p kokonut-import --test retirement_fixtures`;
   `python3 scripts/check_icp_retirement_evidence.py --require-all`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
@@ -123,9 +123,9 @@ backup/restore and rollback window remain prerequisites for cutover.
   food_safety_record tables, views, status vocabularies and boundary notes;
   owner decision OD-14.
 - Artifact budget: 5120 KiB (owner-raised 21 Dec 2026); current core
-  manifest-equivalent artifact 4539.5 KiB (4,648,442 bytes; 580.5 KiB headroom
-  at this PR head including R1/R2/R3 fields), SHA-256
-  `9c0dddbb23790ebd1a0a381b31c359116eef06b41cafdda27168ee2d103931b7`;
+  manifest-equivalent artifact 4543.4 KiB (4,652,414 bytes; 576.6 KiB headroom
+  at this PR head including R1/R2/R3/R4 fields), SHA-256
+  `e41d96d22714b8d85c2d33b4f1f031c4be513d3780a39eca6782e169fa1b41d9`;
   refresh at the merged domain head.
 - Browser/role evidence: rendered traceability states in
   `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G5).
@@ -136,9 +136,10 @@ backup/restore and rollback window remain prerequisites for cutover.
   `organic`, `expiry_date`, `notes` to `BatchInput`/`Batch`; R2 adds optional
   `transfer_method`, `vehicle_id`, `notes` to `Custody`/`transfer_custody`;
   R3 adds `QualityMeasurementsInput` and the bounded optional quality fields to
-  `Quality`/`record_quality`, with regenerated bindings.
+  `Quality`/`record_quality`; R4 adds optional `scope`/`scope_areas`/`notes` to
+  `Certificate`/`record_certificate`, with regenerated bindings.
 - Full gate: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/
-  contract artifacts valid, **230 core service methods**, both traceability
+  contract artifacts valid, **230 core service methods**, all three traceability
   PocketIC tests passed and **169 upgrade tests passed (3 ignored)**.
 
 ## Owner decision
@@ -166,11 +167,11 @@ Recorded owner scope input (16 Dec 2026):
   measurements, temperature_c_scaled, defect_count, defect_notes,
   corrective_action and notes on `QualityMeasurementsInput`/`Quality` via
   `record_quality`; status lifecycle/metadata deferred.
-- OD-14 R4 bounded non-chain certificate metadata selected 23 Dec 2026 in
-  [traceability-certificate-fields.md](../traceability-certificate-fields.md)
-  pending implementation: optional scope, scope_areas and notes; document_url
-  maps to evidence_refs; chain fields, verification actor/timestamp and status
-  lifecycle deferred.
+- OD-14 R4 bounded non-chain certificate metadata selected and implemented 23
+  Dec 2026 in [traceability-certificate-fields.md](../traceability-certificate-fields.md):
+  optional scope, scope_areas and notes on `Certificate`/`record_certificate`;
+  document_url maps to evidence_refs; chain fields, verification
+  actor/timestamp and status lifecycle deferred.
 - OD-14 R5 provenance mapping + optional location_name selected 23 Dec 2026 in
   [traceability-provenance-fields.md](../traceability-provenance-fields.md)
   pending implementation: event_type→relationship, description→reason,
