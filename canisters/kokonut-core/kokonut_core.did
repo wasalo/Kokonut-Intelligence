@@ -245,7 +245,7 @@ type HarvestInput = record {
   organization_id : text; harvest_key : text; location_id : text; plot_id : opt text; crop_cycle_id : opt text;
   harvest_date : text; quantity : nat64; unit : QuantityUnit; loss_quantity : opt nat64;
   loss_reason : opt text; quality_grade : opt text; destination : opt text; evidence_refs : vec text;
-  source_record : opt text; source_version : opt nat32;
+  source_record : opt text; source_version : opt nat32; notes : opt text; evidence_hashes : vec text;
 };
 type Harvest = record {
   organization_id : text; harvest_key : text; location_id : text; plot_id : opt text; crop_cycle_id : opt text;
@@ -253,6 +253,7 @@ type Harvest = record {
   loss_reason : opt text; quality_grade : opt text; destination : opt text; evidence_refs : vec text;
   source_record : opt text; source_version : opt nat32; status : HarvestStatus; created_by : principal;
   submitted_by : opt principal; reviewed_by : opt principal; review_reason : opt text; created_at_ns : nat64; updated_at_ns : nat64;
+  notes : opt text; evidence_hashes : vec text;
 };
 type ResultHarvest = variant { Ok : Harvest; Err : CoreError };
 type HarvestPage = record { entries : vec Harvest; next_after_harvest_key : opt text; scanned : nat32 };

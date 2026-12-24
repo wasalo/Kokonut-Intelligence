@@ -153,6 +153,8 @@ fn harvest_input(organization_id: &str, location_id: &str, harvest_key: &str) ->
         evidence_refs: vec!["harvest-evidence-1".into()],
         source_record: Some("legacy-harvest".into()),
         source_version: Some(1),
+        notes: None,
+        evidence_hashes: Vec::new(),
     }
 }
 fn inventory(
@@ -1422,4 +1424,222 @@ fn inventory_ih1_business_attributes_validate_replay_isolation_and_upgrade() {
     assert!(events
         .iter()
         .any(|event| event.kind == InventoryEventType::Created && event.item_key == "item-1"));
+}
+
+#[test]
+fn harvest_ih2_notes_evidence_hashes_validate_replay_isolation_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"har-ih2-owner");
+    let member = user(b"har-ih2-member");
+    let foreign = user(b"har-ih2-foreign");
+    let organization = create_org(&pic, canister, owner, "Kokonut Adelphi", "ih2-org");
+    let organization_id = organization.id.clone();
+    let _foreign_org = create_org(&pic, canister, foreign, "Foreign", "ih2-foreign-org");
+    let location = create_location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("ih2-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut input = harvest_input(&organization_id, &location.id, "harvest-1");
+    input.notes = Some("bounded harvest note".into());
+    input.evidence_hashes = vec!["a".repeat(64), "hash-2".into()];
+    let created = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((input.clone(), key("ih2-create"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.harvest_key, "harvest-1");
+    assert_eq!(created.notes.as_deref(), Some("bounded harvest note"));
+    assert_eq!(
+        created.evidence_hashes,
+        vec!["a".repeat(64), "hash-2".into()]
+    );
+    assert_eq!(created.status, HarvestStatus::Draft);
+    let replay = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((input.clone(), key("ih2-create"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, created);
+    let mut changed = input.clone();
+    changed.notes = Some("changed harvest note".into());
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "record_harvest",
+            encode_args((changed, key("ih2-create"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            member,
+            "record_harvest",
+            encode_args((
+                harvest_input(&organization_id, &location.id, "harvest-member"),
+                key("ih2-member-create"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            foreign,
+            "record_harvest",
+            encode_args((
+                harvest_input(&organization_id, &location.id, "harvest-foreign"),
+                key("ih2-foreign-create"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    for (field, mutate, expected) in [
+        (
+            "blank-notes",
+            (|input: &mut HarvestInput| input.notes = Some(" ".into())) as fn(&mut HarvestInput),
+            "notes must contain 1–4096 UTF-8 bytes",
+        ),
+        (
+            "long-notes",
+            (|input: &mut HarvestInput| input.notes = Some("x".repeat(4097)))
+                as fn(&mut HarvestInput),
+            "notes must contain 1–4096 UTF-8 bytes",
+        ),
+        (
+            "too-many-hashes",
+            (|input: &mut HarvestInput| input.evidence_hashes = vec!["h".into(); 33])
+                as fn(&mut HarvestInput),
+            "too many evidence_hashes",
+        ),
+        (
+            "blank-hash",
+            (|input: &mut HarvestInput| input.evidence_hashes = vec![" ".into()])
+                as fn(&mut HarvestInput),
+            "evidence_hash must contain 1–120 UTF-8 bytes",
+        ),
+        (
+            "long-hash",
+            (|input: &mut HarvestInput| input.evidence_hashes = vec!["h".repeat(121)])
+                as fn(&mut HarvestInput),
+            "evidence_hash must contain 1–120 UTF-8 bytes",
+        ),
+    ] {
+        let mut bad = harvest_input(&organization_id, &location.id, "harvest-bad");
+        mutate(&mut bad);
+        assert_eq!(
+            update::<ApiResult<Harvest>>(
+                &pic,
+                canister,
+                owner,
+                "record_harvest",
+                encode_args((bad, key(&format!("ih2-bad-{field}")))).unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(expected.to_owned())
+        );
+    }
+    let optional = harvest_input(&organization_id, &location.id, "harvest-optional");
+    let created_optional = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((optional, key("ih2-optional"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created_optional.notes, None);
+    assert!(created_optional.evidence_hashes.is_empty());
+    assert_eq!(
+        query::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            member,
+            "get_harvest",
+            encode_args((organization_id.clone(), "harvest-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    assert_eq!(
+        query::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            foreign,
+            "get_harvest",
+            encode_args((organization_id.clone(), "harvest-1".to_owned())).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"har-ih2-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        query::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "get_harvest",
+            encode_args((organization_id.clone(), "harvest-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    assert_eq!(
+        update::<ApiResult<Harvest>>(
+            &pic,
+            canister,
+            owner,
+            "record_harvest",
+            encode_args((input, key("ih2-create"))).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    let listed = query::<ApiResult<HarvestPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_harvest",
+        encode_args((organization_id, None::<String>, Some(100u16))).unwrap(),
+    )
+    .unwrap();
+    assert!(listed
+        .entries
+        .iter()
+        .any(|entry| entry.harvest_key == "harvest-1"
+            && entry.notes.as_deref() == Some("bounded harvest note")
+            && entry.evidence_hashes.len() == 2));
 }
