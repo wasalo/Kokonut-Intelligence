@@ -6,6 +6,14 @@
 - Owner decision: pending
 - Last evidence head: pending
 
+**Owner update (23 Dec 2026, Phase 8 Wave 1):** owner selected LCA assessment
+Option A — bounded core `LcaAssessment` record pending separate focused
+implementation PR per [lca-assessment.md](../lca-assessment.md), and GRI
+indicator Option B — reporting-only/deferred per
+[gri-indicator-disposition.md](../gri-indicator-disposition.md) (no core
+record or dynamic SQL). True cost + controls remains evidence-collection /
+owner decision pending.
+
 ## Scope and source lineage
 
 - Domain: True cost + controls
@@ -51,7 +59,7 @@
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Field and record shape | partial | Core ledger entries cover market cost/revenue, hidden cost, natural capital, social capital, verification/rejection/rework/publication, allocations, budgets, capital flows, reserves, reconciliation, plus owner-selected T1 metadata fields (`cost_subcategory` validated legacy 16 values, `affected_population` max 200 bytes, `uncertainty_level` low/medium/high), T4 `CapitalFlow` fields (optional `location_id`, `flow_type` investment/depletion/regeneration/transfer, `status` existing Draft/Verified/Published/Rejected, `source_record`, `created_by`, `created_at_ns`) and T5 bounded living-wage `LivingWageBenchmark` record (`benchmark_key`, `location_id`, `benchmark_date` YYYY-MM-DD, `country` max 100 bytes, positive integer USD cents hourly living/minimum wage, optional `source` max 200 bytes, `Active`/`Superseded`, server `created_by`/`created_at_ns`, one active row per location) and bounded worker-safety `WorkerSafetyObservation` record (`observation_key`, `location_id`, `observation_date` YYYY-MM-DD, closed incident/severity enums, non-negative `days_lost` u32 and `medical_cost_cents` i64 integer USD cents, `Open`/`Investigating`/`Resolved`/`Closed` strictly forward-only status updates, server `created_by`/`created_at_ns`) and T5 bounded materiality `MaterialityAssessment` record (`assessment_key`, `location_id`, `assessment_date` YYYY-MM-DD, closed stakeholder/topic enums, `material_topic` max 200 bytes, importance values 1..5, optional `current_performance`, derived priority High/Medium/Low, `Draft` -> `Published` terminal publish transition, server `created_by`/`created_at_ns`); `true_cost_accounting.rs`, `true_cost_controls.rs`, `living_wage.rs`, `worker_safety.rs` and `materiality_assessment.rs`; field/computation crosswalk in `tests/fixtures/icp/true_cost_crosswalk.json` | G1: T1/T4 fields and T5 living-wage, worker-safety and materiality bounded core records implemented per [living-wage-benchmark.md](../living-wage-benchmark.md), [worker-safety-observation.md](../worker-safety-observation.md) and [materiality-assessment.md](../materiality-assessment.md); legacy LCA/GRI tables pending T5; `observation_date`, `updated_at`, `updated_by`, metadata/`source_raw` and legacy `source_system`/`source_id` lineage mapping deferred; crosswalk records exact dispositions |
+| Field and record shape | partial | Core ledger entries cover market cost/revenue, hidden cost, natural capital, social capital, verification/rejection/rework/publication, allocations, budgets, capital flows, reserves, reconciliation, plus owner-selected T1 metadata fields (`cost_subcategory` validated legacy 16 values, `affected_population` max 200 bytes, `uncertainty_level` low/medium/high), T4 `CapitalFlow` fields (optional `location_id`, `flow_type` investment/depletion/regeneration/transfer, `status` existing Draft/Verified/Published/Rejected, `source_record`, `created_by`, `created_at_ns`) and T5 bounded living-wage `LivingWageBenchmark` record (`benchmark_key`, `location_id`, `benchmark_date` YYYY-MM-DD, `country` max 100 bytes, positive integer USD cents hourly living/minimum wage, optional `source` max 200 bytes, `Active`/`Superseded`, server `created_by`/`created_at_ns`, one active row per location) and bounded worker-safety `WorkerSafetyObservation` record (`observation_key`, `location_id`, `observation_date` YYYY-MM-DD, closed incident/severity enums, non-negative `days_lost` u32 and `medical_cost_cents` i64 integer USD cents, `Open`/`Investigating`/`Resolved`/`Closed` strictly forward-only status updates, server `created_by`/`created_at_ns`) and T5 bounded materiality `MaterialityAssessment` record (`assessment_key`, `location_id`, `assessment_date` YYYY-MM-DD, closed stakeholder/topic enums, `material_topic` max 200 bytes, importance values 1..5, optional `current_performance`, derived priority High/Medium/Low, `Draft` -> `Published` terminal publish transition, server `created_by`/`created_at_ns`); `true_cost_accounting.rs`, `true_cost_controls.rs`, `living_wage.rs`, `worker_safety.rs` and `materiality_assessment.rs`; field/computation crosswalk in `tests/fixtures/icp/true_cost_crosswalk.json` | G1: T1/T4 fields and T5 living-wage, worker-safety and materiality bounded core records implemented per [living-wage-benchmark.md](../living-wage-benchmark.md), [worker-safety-observation.md](../worker-safety-observation.md) and [materiality-assessment.md](../materiality-assessment.md); LCA assessment Option A owner-selected pending implementation per [lca-assessment.md](../lca-assessment.md); GRI indicator Option B reporting-only/deferred per [gri-indicator-disposition.md](../gri-indicator-disposition.md); `observation_date`, `updated_at`, `updated_by`, metadata/`source_raw` and legacy `source_system`/`source_id` lineage mapping deferred; crosswalk records exact dispositions |
 | Lifecycle transitions | covered | Core Draft → Verified/Rejected → Rework → Published ledger transitions, independent review rules, replay/conflict, upgrade tests, living-wage `Active -> Superseded` terminal transition, worker-safety strictly forward-only `Open -> Investigating -> Resolved -> Closed` updates and materiality terminal `Draft -> Published` publish transition with bounded reason/evidence/replay/conflict/audit | — |
 | Permissions and human gates | partial | Core authoring uses organization management capability; review uses independent review capability; reserve approval/rejection requires independent review; living-wage, worker-safety and materiality writes use `ManageRegistry` with registered-agent rejection and reads use `ReadRegistry`; tests cover replay/denial/independent approval/agent rejection | G2: legacy Gateway `true_cost_accounting` route scope and operator roles need mapping to ICP capabilities and consumer cutover |
 | Evidence and consent | partial | Core evidence refs, source record/version fields, bounded T1/T4 metadata fields, living-wage bounded supersede reason/evidence refs, worker-safety bounded status-update reason/evidence refs and materiality bounded publish reason/evidence refs; tests cover evidence and metadata behavior | G1/G3: legacy source evidence blobs, metadata/source_raw, source lineage mapping, observation_date and updated_by remain deferred; no private leakage claim beyond bounded references |
@@ -105,7 +113,7 @@ prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy hidden/natural/social cost, worker safety, living-wage, LCA, valuation method/uncertainty, metadata, and source-raw fields not all mapped to core true-cost records | yes | partially-decided | T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 CapitalFlow fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 living-wage bounded core record implemented 17 Dec 2026 in [living-wage-benchmark.md](../living-wage-benchmark.md); worker-safety/LCA/GRI/materiality pending T5; observation_date/updated_at/updated_by/metadata/source_raw/source lineage mapping deferred |
+| G1: Legacy hidden/natural/social cost, worker safety, living-wage, LCA, valuation method/uncertainty, metadata, and source-raw fields not all mapped to core true-cost records | yes | partially-decided | T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 CapitalFlow fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 living-wage bounded core record implemented 17 Dec 2026 in [living-wage-benchmark.md](../living-wage-benchmark.md), worker-safety implemented 19 Dec 2026, materiality implemented 20 Dec 2026; LCA assessment Option A owner-selected 23 Dec 2026 pending implementation per [lca-assessment.md](../lca-assessment.md); GRI indicator Option B reporting-only/deferred 23 Dec 2026 per [gri-indicator-disposition.md](../gri-indicator-disposition.md); observation_date/updated_at/updated_by/metadata/source_raw/source lineage mapping deferred |
 | G2: Legacy Gateway `true_cost_accounting` route scope, operator roles, and workflow consumers need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
 | G3: Legacy summary/analytics/export/report/dashboard parity not mapped to ICP analytics/export-manifest evidence | yes | open | Crosswalk records statement/view facts; formula/rounding/report fields/consumers require owner decision OD-13 and reporting scope; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-true-cost.md](../reporting-consumer-mapping-true-cost.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; OD-13 T6 docs-only mapping with legacy views/floats/rounding reference in [true-cost T5/T6 dispositions](../true-cost-t5-t6-disposition.md); open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, OD-13 T6 statement/report/consumer decisions, and selected true-cost view/report/dashboard/projection/digest mapping remain pending |
 | G4: Signed-in Orca browser pass and true-cost workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
@@ -178,6 +186,10 @@ Recorded owner scope input (16 Dec 2026):
   execution); T5 all five secondary tables scoped for later focused proposals;
   T6 documentation-only mapping in
   [true-cost T5/T6 dispositions](../true-cost-t5-t6-disposition.md).
+- OD-13 decisions 23 Dec 2026: T5 LCA assessment selected Option A bounded core
+  `LcaAssessment` record with contract in [lca-assessment.md](../lca-assessment.md)
+  pending implementation; GRI indicator selected Option B
+  reporting-only/deferred in [gri-indicator-disposition.md](../gri-indicator-disposition.md).
 - OD-13 T5 living-wage selection recorded and implemented 17 Dec 2026 in
   [living-wage-benchmark.md](../living-wage-benchmark.md) (selection in
   [true-cost T5 secondary tables proposal](../true-cost-t5-secondary-tables-proposal.md)):
@@ -213,8 +225,21 @@ Recorded owner scope input (16 Dec 2026):
   create/publish/get/list, `ManageRegistry` writes and `ReadRegistry` reads with
   registered-agent rejection, replay/conflict/audit/paging/tenant isolation,
   storage map 75); legacy `notes` free text and GRI compliance/materiality
-  report formulas remain reporting-only. LCA and GRI tables remain pending
-  owner input.
+  report formulas remain reporting-only.
+- OD-13 T5 LCA assessment Option A selected 23 Dec 2026 in
+  [lca-assessment.md](../lca-assessment.md) pending implementation: bounded
+  core `LcaAssessment` record with stable identity/location/optional
+  crop_cycle, YYYY-MM-DD date, closed lifecycle-stage enum, bounded input/unit
+  labels, exact `10^-4` scaled quantity and optional footprints bounded to
+  legacy `NUMERIC(12,4)`, bounded source refs, strict forward-only adjacent
+  `Draft -> Verified -> Published` updates with reason/evidence, and planned
+  create/update_status/get/list with `ManageRegistry`/`ReadRegistry` and
+  registered-agent rejection; per-unit/intensity formulas remain
+  reporting-only.
+- OD-13 T5 GRI indicator Option B selected 23 Dec 2026 in
+  [gri-indicator-disposition.md](../gri-indicator-disposition.md):
+  reporting-only/deferred; no core record, dynamic SQL or arbitrary table
+  execution; legacy table/consumer remain reference-only under G3/OD-04.
 
 Recorded batch dispositions (owner decision remains pending; gap statuses/blocking unchanged):
 - OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
