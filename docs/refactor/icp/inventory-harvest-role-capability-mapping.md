@@ -1,13 +1,14 @@
 # Inventory + harvest role/scope → ICP capability mapping (docs-only)
 
-**Status:** documentation-only mapping prepared for owner review; no owner
-selection or owner decision is recorded here. This document maps documented
-legacy Inventory + harvest roles/scopes to existing ICP capabilities; it does
-**not** add per-action role templates, location-scoped grants, new capabilities,
-or remove legacy roles/routes. Inventory + harvest remains evidence-collection /
-owner decision pending (OD-07 recorded unit aliases only); legacy workflow,
-Gateway/mobile/Directus/OpenAPI consumers remain legacy reference under the
-rollback checkpoint until owner cutover.
+**Status:** documentation-only mapping with owner disposition recorded 23 Dec
+2026 (Wave 3 IH4 mapping-only decision). This document maps documented legacy
+Inventory + harvest roles/scopes to existing ICP capabilities; it does **not**
+add per-action role templates, location-scoped grants, new capabilities, or
+remove legacy roles/routes. Inventory + harvest remains evidence-collection /
+owner decision pending; legacy workflow, Gateway/mobile/Directus/OpenAPI
+consumers remain legacy reference under the rollback checkpoint until owner
+cutover, and IH5 reporting/consumer parity plus IH6 signed-in Orca gate remain
+deferred/open.
 
 Source basis: [Inventory + harvest retirement](retirement/inventory-harvest.md),
 [incremental scope proposal](incremental-scope-inventory-harvest.md),
@@ -90,7 +91,30 @@ independent reviewer rollback with tombstones, double-rollback refusal) and
 core replay/upgrade tests. It is not production rollback evidence; owner
 backup/restore and rollback window remain cutover prerequisites.
 
-## Open owner questions
+## Owner disposition (23 Dec 2026)
+
+Owner confirmed the **IH4 mapping-only** disposition:
+
+- Legacy `farmer` authoring maps to `ManageRegistry` (owner), `reviewer`
+  review/publication maps to `ReviewEvidence` (owner/member with existing
+  creator/submitter separation), and `system` terminal publication maps to the
+  human `publish_harvest` gate (no autonomous/system capability).
+- No per-location grant or per-action role-template model is added in this
+  phase; location-scoped grants are explicitly deferred. Membership remains
+  organization-wide and record `location_id` remains a validated data field.
+- Legacy Gateway/operator/mobile/Directus/OpenAPI scopes and consumers remain
+  legacy reference with the documented rollback boundary; no consumer cutover,
+  deletion or authorization change is approved.
+- IH5 reporting/export/dashboards/`loss_rate_pct` remain deferred under OD-04
+  mapping-docs-only; IH6 signed-in Orca browser gate stays open per OD-02.
+- IH1 inventory item attributes, IH2 harvest notes/evidence hashes and IH3
+  bounded `HarvestHandlingRecord` are separately selected with contracts in
+  [inventory fields](inventory-harvest-inventory-fields.md),
+  [harvest fields](inventory-harvest-harvest-fields.md) and
+  [harvest handling record](harvest-handling-record.md).
+
+## Open owner questions (historical; IH4 answered 23 Dec 2026)
+
 
 1. **IH4 roles/consumers:** Confirm the mapping of legacy `farmer`/`reviewer`/
    `system` harvest workflow roles and shared mobile/operator scopes to existing

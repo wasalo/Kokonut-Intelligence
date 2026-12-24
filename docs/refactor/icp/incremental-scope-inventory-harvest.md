@@ -1,11 +1,17 @@
 # Incremental scope proposal — Inventory + harvest (G1–G7)
 
-**Status:** proposal for owner decision. The recorded OD-07 unit-alias
-decision (16 Dec 2026) and closed gaps G3/G4 are existing facts. **No new
-field, lifecycle/status, organic record, role/location-grant, consumer or
-reporting mapping is approved by this document; no code, schema, Candid or
-deletion change is implemented here, and the Inventory + harvest domain
-remains evidence-collection / owner decision pending.**
+**Status:** proposal for owner decision updated 23 Dec 2026. **Owner selected
+IH1 inventory item attributes, IH2 harvest notes/evidence hashes and IH3
+bounded HarvestHandlingRecord with contracts in
+[inventory fields](inventory-harvest-inventory-fields.md),
+[harvest fields](inventory-harvest-harvest-fields.md) and
+[harvest handling record](harvest-handling-record.md), pending separate focused
+implementation PR(s); recorded IH4 mapping-only disposition in
+[role capability mapping](inventory-harvest-role-capability-mapping.md);
+deferred IH5 reporting/consumer scope under OD-04 and kept IH6 Orca browser
+gate open under OD-02. No code, schema, Candid or deletion change is
+implemented here, and the Inventory + harvest domain remains evidence-collection
+/ owner decision pending.**
 
 Source basis: [inventory harvest retirement](retirement/inventory-harvest.md),
 `tests/fixtures/icp/inventory_unit_mapping.json`,
@@ -81,17 +87,41 @@ aliases only.
 | **IH5 — Reporting/export/analytics boundary** | Record inventory/harvest legacy consumer mapping (OpenAPI `/items/harvest_event`, `services/export/exporter.py`, `services/export/reports/operations.py`, `services/metrics/calculators/loss_rate_pct.py`, `services/analytics/*`, Directus/Metabase dashboards `04_harvest_sales`, `05_loss_rate`, `08_eagle_view_harvest`) against ICP analytics/export-manifest evidence. Under OD-04 mapping docs only, legacy reports/dashboards/exports stay reference unless owner selects a slice | Retirement G6 records no parity mapping; OD-04 disposition records metadata-only mapping, no reporting parity migration, no binary media/R2/object write and no retention/TTL change. Owner must confirm whether any inventory/harvest report or projection is selected and what source digest/lineage evidence would be required | New analytics canister projections, dashboards, report formulas, CSV/binary/PDF/R2 exports, ClickHouse retention changes, public views |
 | **IH6 — Signed-in browser acceptance** | Owner either supplies a signed-in Orca browser pass and inventory/harvest workflow capture or explicitly accepts keeping G7 open; no code change | `/ops/farm-operations` renders inventory/events/harvest states and has component tests, but no signed-in Orca capture | Browser screenshot/interaction claims, UI removal or route changes |
 
-## Proposed first implementation slice (owner selection required)
+## Selected slices and owner decisions (23 Dec 2026)
 
-Candidate smallest next step for owner consideration, not selected: **IH4
-mapping document** (roles/location-grant/consumer disposition) together with
-an explicit owner decision on **IH3** scope/deferral. **IH1/IH2** are suitable
-for a focused core storage/Candid slice only after the owner names exact
-fields, bounded representations, currency/cost scale and source-metadata
-disposition; **IH5/IH6** remain mapping/browser-boundary work and do not
-authorize code or reporting parity.
+- **IH1 inventory:** owner selected Option A — bounded optional item attributes
+  (`item_type` closed enum Seed/Tool/Equipment/Compost/Biofertilizer/Packaging/
+  Other, `supplier` max 255 bytes, `storage_location` max 255 bytes, `notes`
+  max 4096 bytes) on `InventoryItem`/`InventoryItemInput`; costs/currency/
+  workflow status/schema_version/source_raw/event_date deferred. Contract in
+  [inventory fields](inventory-harvest-inventory-fields.md); implementation
+  pending a separate focused PR.
+- **IH2 harvest:** owner selected Option A — optional `notes` max 4096 bytes
+  and bounded `evidence_hashes` (max 32 refs, each 1–120 bytes, empty allowed)
+  on `Harvest`/`HarvestInput`; loss_estimated_value/loss_unit/schema/raw/actor
+  timestamp mapping deferred. Contract in
+  [harvest fields](inventory-harvest-harvest-fields.md); implementation pending
+  a separate focused PR.
+- **IH3 organic handling:** owner selected Option A — bounded core
+  `HarvestHandlingRecord` on planned storage map 77 with stable
+  handling/location/harvest keys, YYYY-MM-DD handling_date, closed handling
+  and contamination-risk enums, optional booleans/conditions/lot/notes/evidence
+  refs, create/get/list, ManageRegistry/ReadRegistry, agent rejection,
+  replay/conflict/audit/paging/tenant isolation; adjacent 055 certification
+  workflow tables and metadata/source raw remain deferred. Contract in
+  [harvest handling record](harvest-handling-record.md); implementation
+  pending a separate focused PR.
+- **IH4 roles/consumers:** owner confirmed mapping-only disposition in
+  [role capability mapping](inventory-harvest-role-capability-mapping.md) —
+  farmer authoring→ManageRegistry, reviewer→ReviewEvidence, system terminal
+  publication→human publish_harvest gate; no location-scoped grants or
+  role-template model in this phase; legacy consumer scopes reference-only.
+- **IH5 reporting/consumer:** deferred under OD-04 mapping-docs-only; no new
+  report/projection or binary/CSV/R2 export or retention/TTL change.
+- **IH6 browser:** signed-in Orca browser gate stays open under OD-02;
+  rendered farm-operations coverage retained without browser acceptance claim.
 
-## Questions for owner
+## Historical owner questions (answered 23 Dec 2026)
 
 1. **IH1 fields and bounds:** Which exact legacy `inventory_event` fields are
    in scope first (or defer all)? For selected fields, confirm `item_type` and
@@ -152,9 +182,10 @@ authorize code or reporting parity.
 
 ## Non-claims
 
-No new inventory/harvest field, organic handling record, role/location grant,
-consumer mapping, reporting/analytics parity, browser acceptance, domain
-retirement, legacy deletion, cutover or production acceptance is claimed or
-approved by this proposal. No owner selection is made or implied, and no code,
-schema or Candid change is implemented by it. OD-07/G3 and the harvest
-publication lifecycle/G4 remain the only recorded closed decisions cited here.
+This scope-proposal update records owner selections but implements no code,
+schema or Candid change. IH1–IH3 implementation follows separate focused
+PR(s); IH4 is mapping-only with no location-scoped grants; IH5 reporting/
+consumer parity remains deferred under OD-04; IH6 browser gate remains open
+under OD-02. No inventory/harvest legacy deletion, consumer cutover, domain
+retirement, reporting parity, browser acceptance or production acceptance is
+claimed or approved.
