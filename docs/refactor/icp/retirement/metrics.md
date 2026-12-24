@@ -6,6 +6,15 @@
 - Owner decision: pending
 - Last evidence head: pending
 
+**Owner update (23 Dec 2026, Phase 8 Wave 0):** all 141 seeded metric keys are
+implemented with final evidence at #419/#420; the owner recorded in the
+[Phase 8 domain closure plan](../phase-8-domain-closure-plan.md) that residual
+G2 source-field unknowns are non-blocking for formula implementation and that
+the 20 legacy calculator modules and 221 ad hoc helpers remain reference-only
+with no deletion and no automatic canonical mapping. G4 reporting/export and G5
+signed-in Orca browser gates remain open; Metrics domain retirement remains
+owner-only pending.
+
 Metrics scope decision recorded separately on 15 December 2026: full 141-key
 coverage after the 19 Dec 2026 EBF baseline reconciliation in [metric-retirement-scope.md](../metric-retirement-scope.md).
 Next bio-factory family scope and metadata were owner-confirmed on 18 December
@@ -250,17 +259,17 @@ requester rollback refusal, independent reviewer rollback with two tombstones,
 and double-rollback refusal using `ImportStore`. Core metric tests prove
 formula/version registration bounds, draft computation, independent review,
 rejection, replay/conflict, public gates, paging, cross-tenant isolation, and
-upgrade persistence for implemented formulas. Per-formula rollback proof must
-accompany each remaining unported formula port; this is not production
-rollback evidence.
+upgrade persistence for implemented formulas. All 141 formula ports have landed; no unported formula port remains.
+Per-domain production rollback and retirement evidence remain owner-gated;
+this is not production rollback evidence.
 
 ## Gap register
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Full coverage decision leaves 0 of 141 seeded metric keys `not_ported`; all 141 are implemented | yes | open | Owner scope recorded full coverage; flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling, economic and social enhancement, batch-one, batch-two, batch-three, batch-four, batch-five, batch-six, batch-seven, batch-eight, batch-nine, batch-ten, batch-eleven, batch-twelve, batch-thirteen, batch-fourteen, batch-fifteen, batch-sixteen, batch-seventeen, batch-eighteen, batch-nineteen, batch-twenty and batch-twenty-one families implemented; domain retirement gates remain open |
-| G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | yes | open | Pending owner/domain metadata review and per-formula gap-fix PRs |
-| G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | yes | open | Pending gap-fix PRs and owner disposition |
+| G1: Full coverage decision leaves 0 of 141 seeded metric keys `not_ported`; all 141 are implemented | no | closed | Closed at #419/#420: all 141 seeded keys implemented (141 A / 0 B / 0 C1 / 0 C2), 410-case differential fixture, 169 upgrade tests passed, Wasm 4459.4 KiB / 5120 KiB; flow through batch-twenty-one families implemented; domain retirement gates remain open separately |
+| G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | no | owner-disposed | Owner disposition 23 Dec 2026 in [Phase 8 plan](../phase-8-domain-closure-plan.md): residual source-field unknowns remain documented manifest unknowns (no invented values) and are non-blocking for formula implementation; all 141 formulas implemented with owner-confirmed metadata |
+| G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | no | owner-disposed | Owner disposition 23 Dec 2026 in [Phase 8 plan](../phase-8-domain-closure-plan.md): keep the 20 legacy calculator modules and 221 ad hoc helpers reference-only, no deletion, no automatic canonical mapping; see [legacy calculator/helper disposition](../metric-legacy-calculator-helper-disposition.md) |
 | G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Pending gap-fix PR; OD-04 minimal batch posture recorded 19 Dec 2026 (mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover); reporting-reader/consent/privacy, retention/legal-hold and selected report/projection/digest mapping remain open owner inputs; see [reporting disposition](../reporting-export-retention-disposition.md) and [owner decision packet](../owner-decision-packet.md) |
 | G5: Signed-in Orca browser pass and current-head `/ops/metrics` workflow capture remain open | yes | open | OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open; owner browser pass / explicit acceptance of gate open. See [owner decision packet](../owner-decision-packet.md) and [browser acceptance runbook](../browser-acceptance-runbook.md) |
 
@@ -534,5 +543,6 @@ OD-01 keeps synthetic Adelphi fixtures only; real exports/checksums/mappings/
 dry-run/apply/reconciliation/rollback remain owner-gated/private. OD-02 records
 an explicit batch deferral for the signed-in Orca gate; the gate stays open
 with no browser acceptance claim and the human passkey/biometric pass open.
-This domain decision remains pending until the full coverage evidence is
-complete.
+This owner decision remains pending / owner-only: full 141-key coverage is
+implemented, while G4 reporting/export and G5 signed-in Orca browser gates
+remain open; no domain retirement or production acceptance is claimed.
