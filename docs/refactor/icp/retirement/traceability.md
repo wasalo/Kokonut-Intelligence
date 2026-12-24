@@ -6,6 +6,17 @@
 - Owner decision: pending
 - Last evidence head: pending
 
+**Owner update (23 Dec 2026, Phase 8 Wave 2):** owner selected R3 bounded
+quality measurements in [traceability-quality-fields.md](../traceability-quality-fields.md),
+R4 bounded non-chain certificate metadata in
+[traceability-certificate-fields.md](../traceability-certificate-fields.md) and R5
+provenance mapping + location_name in
+[traceability-provenance-fields.md](../traceability-provenance-fields.md), pending
+separate focused implementation PR(s); owner deferred R7 reporting/consumer
+scope in
+[traceability-secondary-consumer-disposition.md](../traceability-secondary-consumer-disposition.md).
+Traceability remains evidence-collection / owner decision pending.
+
 ## Scope and source lineage
 
 - Domain: Traceability
@@ -91,10 +102,10 @@ backup/restore and rollback window remain prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy batch/custody/quality/certificate/provenance fields (origin/GPS, actor metadata, scores, scope, chain/document fields, notes, source raw, metadata) not mapped to core records | yes | partially-decided | R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) implemented per [traceability-batch-fields.md](../traceability-batch-fields.md); R2 bounded custody text fields (`transfer_method`, `vehicle_id`, `notes`) implemented per [traceability-custody-fields.md](../traceability-custody-fields.md); remaining batch/meta/lineage, custody, R3–R5 fields pending under OD-14 |
-| G2: Legacy traceability status lifecycles and review/verification transitions not represented in core append-only records | yes | partially-decided | R6 batch lifecycle implemented per owner contract (`BatchStatus` + `BatchStatus` events, owner writer, exact transitions/terminal states); custody/quality/certificate/provenance statuses remain deferred/pending |
+| G1: Legacy batch/custody/quality/certificate/provenance fields (origin/GPS, actor metadata, scores, scope, chain/document fields, notes, source raw, metadata) not mapped to core records | yes | partially-decided | R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) implemented per [traceability-batch-fields.md](../traceability-batch-fields.md); R2 bounded custody text fields (`transfer_method`, `vehicle_id`, `notes`) implemented per [traceability-custody-fields.md](../traceability-custody-fields.md); remaining batch/meta/lineage and custody fields deferred; R3 quality, R4 certificate and R5 provenance bounded contracts selected 23 Dec 2026 pending implementation per [R3 quality fields](../traceability-quality-fields.md), [R4 certificate fields](../traceability-certificate-fields.md) and [R5 provenance fields](../traceability-provenance-fields.md) |
+| G2: Legacy traceability status lifecycles and review/verification transitions not represented in core append-only records | yes | partially-decided | R6 batch lifecycle implemented per owner contract (`BatchStatus` + `BatchStatus` events, owner writer, exact transitions/terminal states); custody/quality/certificate/provenance statuses remain deferred/pending; R3–R5 contracts add no status lifecycle |
 | G3: Legacy Gateway route scopes/operator roles and workflow transitions need consumer/capability cutover mapping | yes | open | Pending consumer cutover mapping (OD-14 includes consumer/permissions scope) |
-| G4: Reporting/export/certificate/analytics/chain consumer parity not mapped to ICP evidence | yes | open | Crosswalk records views/secondary tables; reporting/export/certificate/chain consumer scope owner decision OD-14; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-traceability.md](../reporting-consumer-mapping-traceability.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; OD-14 reporting/consumer scope remains owner decision; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected traceability view/report/certificate/chain consumer/projection/digest mapping remain pending |
+| G4: Reporting/export/certificate/analytics/chain consumer parity not mapped to ICP evidence | yes | open | Crosswalk records views/secondary tables; reporting/export/certificate/chain consumer scope owner decision OD-14; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-traceability.md](../reporting-consumer-mapping-traceability.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; OD-14 R7 reporting/consumer scope deferred 23 Dec 2026 in [R7 disposition](../traceability-secondary-consumer-disposition.md) with legacy assets reference-only and existing role capability mapping retained; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected traceability view/report/certificate/chain consumer/projection/digest mapping remain pending |
 | G5: Signed-in Orca browser pass and traceability workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
@@ -141,8 +152,27 @@ Recorded owner scope input (16 Dec 2026):
   optional `transfer_method` (max 100 bytes), `vehicle_id` (max 100 bytes),
   `notes` (max 4096 bytes) in
   [traceability-custody-fields.md](../traceability-custody-fields.md); GPS,
-  temperature, dates, actor names/types, sequence, status, source lineage,
-  metadata and R3–R5/R7 remain deferred/pending.
+  temperature, dates, actor names/types, sequence, status, source lineage and
+  metadata remain deferred.
+- OD-14 R3 bounded quality measurement fields selected 23 Dec 2026 in
+  [traceability-quality-fields.md](../traceability-quality-fields.md) pending
+  implementation: optional inspector_name/org, score_scaled, five NUMERIC(5,2)
+  scaled measurements, temperature_c_scaled, defect_count, defect_notes,
+  corrective_action and notes; status lifecycle/metadata deferred.
+- OD-14 R4 bounded non-chain certificate metadata selected 23 Dec 2026 in
+  [traceability-certificate-fields.md](../traceability-certificate-fields.md)
+  pending implementation: optional scope, scope_areas and notes; document_url
+  maps to evidence_refs; chain fields, verification actor/timestamp and status
+  lifecycle deferred.
+- OD-14 R5 provenance mapping + optional location_name selected 23 Dec 2026 in
+  [traceability-provenance-fields.md](../traceability-provenance-fields.md)
+  pending implementation: event_type→relationship, description→reason,
+  evidence_urls→evidence_refs, actor/event_time envelope, optional location_name
+  max 250 bytes; immutable/GPS/data/actor/chain/status deferred.
+- OD-14 R7 secondary records and reporting/consumer scope deferred 23 Dec 2026
+  in [traceability-secondary-consumer-disposition.md](../traceability-secondary-consumer-disposition.md):
+  legacy reference-only; no new core schema/view/consumer cutover/reporting
+  parity; existing role capability mapping retained.
 
 Recorded batch dispositions (owner decision remains pending; gap statuses/blocking unchanged):
 - OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).

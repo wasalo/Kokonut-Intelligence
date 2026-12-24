@@ -2,8 +2,12 @@
 
 **Status:** owner-selected R2 bounded text subset recorded and implemented
 17 Dec 2026 (`Custody` optional `transfer_method`, `vehicle_id`, `notes`);
-Traceability remains evidence-collection / owner decision pending. R3–R5
-fields and R7 secondary/consumer/reporting scope remain deferred/pending.
+Traceability remains evidence-collection / owner decision pending.
+R3–R5 are owner-selected with contracts pending implementation in
+[R3 quality fields](traceability-quality-fields.md),
+[R4 certificate fields](traceability-certificate-fields.md) and
+[R5 provenance fields](traceability-provenance-fields.md); R7 reporting/consumer
+scope is deferred in [R7 disposition](traceability-secondary-consumer-disposition.md).
 
 ## Owner-selected contract
 
