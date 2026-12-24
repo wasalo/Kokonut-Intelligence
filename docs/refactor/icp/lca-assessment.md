@@ -1,10 +1,11 @@
 # LCA assessment core record (OD-13 T5)
 
-**Status:** owner-selected bounded core record contract recorded 23 Dec 2026;
-**documentation-only scope record — no formula, schema, Candid, binding or core
-method is implemented yet, and True cost + controls remains evidence-collection
-/ owner decision pending.** This document records the confirmed owner contract
-and non-claims for the next focused implementation PR. GRI indicator is
+**Status:** owner-selected bounded core record contract recorded and
+implemented 23 Dec 2026; **the LcaAssessment core record, Candid/meta/TS
+bindings and PocketIC tests are implemented, while True cost + controls remains
+evidence-collection / owner decision pending for remaining gaps.** This
+document records the confirmed owner contract, implementation evidence and
+non-claims. GRI indicator is
 separately owner-disposed reporting-only/deferred in
 [GRI indicator disposition](gri-indicator-disposition.md).
 
@@ -83,6 +84,36 @@ core `LcaAssessment` record:
   methods above, with generated bindings synced; no public projection or
   reporting method is added.
 
+## Implementation evidence (23 Dec 2026)
+
+- Core adds bounded `LcaAssessment` record types/enums and the planned
+  methods:
+  `create_lca_assessment`, `update_lca_assessment_status`,
+  `get_lca_assessment` and `list_lca_assessments`, with strict adjacent
+  `Draft -> Verified -> Published` updates, `ManageRegistry`/`ReadRegistry`
+  checks, registered-agent rejection, replay/conflict, audit, cursor paging,
+  tenant isolation and storage map **76**; core service methods increase from
+  226 to **230**. Candid/meta and generated TypeScript bindings are synced.
+- `true_cost_crosswalk.json` records `lca_assessment` as partially mapped to
+  `LcaAssessment` and GRI indicator as owner-disposed reporting-only/deferred;
+  new PocketIC tests are in
+  `rust/canisters/kokonut-core/tests/lca_assessment.rs`.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4521.9 KiB**
+  (4,630,437 bytes; **598.1 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `904ae4abd14c7c2f825618f88ac8083b637f0f693205105c30dc32ff808c122a`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut-core
+  --test lca_assessment` (2 passed), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_true_cost_crosswalk.py
+  tests/test_icp_metric_fixtures.py tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (32 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (230
+  core service methods, both LCA PocketIC tests passed, 169 upgrade tests
+  passed (3 ignored)).
+
 ## Deferred / out of scope
 
 - Legacy `metadata`, `source_system`, `source_id`, `source_raw`,
@@ -101,9 +132,9 @@ core `LcaAssessment` record:
 
 ## Non-claims
 
-- This owner-selected scope record does not implement code, schema, formulas,
-  Candid/bindings, import, public report, retention policy, legacy deletion or
-  domain retirement.
+- This implementation record does not add legacy schema migration, import,
+  public report, retention policy, legacy deletion or domain retirement, and
+  does not claim production or live integration.
 - No formula, unit conversion, unit scale, rounding, lifecycle transition
   beyond the confirmed contract, authorization or reporting policy is inferred
   beyond the recorded owner decision.

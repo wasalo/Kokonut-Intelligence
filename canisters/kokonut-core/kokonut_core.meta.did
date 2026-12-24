@@ -309,6 +309,13 @@ type MaterialityAssessment=record{organization_id:text;assessment_key:text;locat
 type ResultMaterialityAssessment=variant{Ok:MaterialityAssessment;Err:CoreError};
 type MaterialityAssessmentPage=record{entries:vec MaterialityAssessment;next_after_assessment_key:opt text;scanned:nat32};
 type ResultMaterialityAssessmentPage=variant{Ok:MaterialityAssessmentPage;Err:CoreError};
+type LcaLifecycleStage=variant{InputProduction;Cultivation;Harvest;Processing;Transport;Packaging;Disposal;Other};
+type LcaAssessmentStatus=variant{Draft;Verified;Published};
+type LcaAssessmentInput=record{organization_id:text;assessment_key:text;location_id:text;crop_cycle_id:opt text;assessment_date:text;lifecycle_stage:LcaLifecycleStage;input_type:text;unit:text;quantity_scaled:nat64;carbon_footprint_kg_co2e_scaled:opt nat64;water_footprint_liters_scaled:opt nat64;energy_footprint_kwh_scaled:opt nat64;waste_generated_kg_scaled:opt nat64;source_record_ids:vec text};
+type LcaAssessment=record{organization_id:text;assessment_key:text;location_id:text;crop_cycle_id:opt text;assessment_date:text;lifecycle_stage:LcaLifecycleStage;input_type:text;unit:text;quantity_scaled:nat64;carbon_footprint_kg_co2e_scaled:opt nat64;water_footprint_liters_scaled:opt nat64;energy_footprint_kwh_scaled:opt nat64;waste_generated_kg_scaled:opt nat64;source_record_ids:vec text;status:LcaAssessmentStatus;created_by:principal;created_at_ns:nat64};
+type ResultLcaAssessment=variant{Ok:LcaAssessment;Err:CoreError};
+type LcaAssessmentPage=record{entries:vec LcaAssessment;next_after_assessment_key:opt text;scanned:nat32};
+type ResultLcaAssessmentPage=variant{Ok:LcaAssessmentPage;Err:CoreError};
 type SupplierStatus=variant{Active;Inactive;Suspended;Blacklisted};
 type SupplierProfileInput=record{organization_id:text;supplier_key:text;name:text;supplier_type:opt text;product_categories:vec text;quality_rating:opt nat32;reliability_score:opt nat32;delivery_lead_time_days:opt nat32;payment_terms:opt text;status:opt SupplierStatus};
 type SupplierProfile=record{organization_id:text;supplier_key:text;name:text;supplier_type:opt text;product_categories:vec text;quality_rating:nat32;reliability_score:nat32;delivery_lead_time_days:nat32;payment_terms:opt text;status:SupplierStatus};
@@ -1953,6 +1960,10 @@ create_materiality_assessment:(MaterialityAssessmentInput,text)->(ResultMaterial
 publish_materiality_assessment:(text,text,text,vec text,text)->(ResultMaterialityAssessment);
 get_materiality_assessment:(text,text)->(ResultMaterialityAssessment)query;
 list_materiality_assessments:(text,opt text,opt nat16)->(ResultMaterialityAssessmentPage)query;
+create_lca_assessment:(LcaAssessmentInput,text)->(ResultLcaAssessment);
+update_lca_assessment_status:(text,text,LcaAssessmentStatus,text,vec text,text)->(ResultLcaAssessment);
+get_lca_assessment:(text,text)->(ResultLcaAssessment)query;
+list_lca_assessments:(text,opt text,opt nat16)->(ResultLcaAssessmentPage)query;
 create_supplier_profile:(SupplierProfileInput,text)->(ResultSupplierProfile);
 get_supplier_profile:(text,text)->(ResultSupplierProfile)query;
 list_supplier_profiles:(text,opt text,opt nat16)->(ResultSupplierProfilePage)query;

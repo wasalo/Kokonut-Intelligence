@@ -5,10 +5,13 @@ in response to the OD-13 T5 scope decision. Owner selected and implemented the
 `living_wage_benchmark` bounded core record first slice on 17 Dec 2026 in
 [living-wage-benchmark.md](living-wage-benchmark.md), the
 `worker_safety_observation` bounded core record second slice on 19 Dec 2026
-in [worker-safety-observation.md](worker-safety-observation.md), and the
+in [worker-safety-observation.md](worker-safety-observation.md), the
 `materiality_assessment` bounded core record third slice on 20 Dec 2026 in
-[materiality-assessment.md](materiality-assessment.md). The two remaining
-tables `lca_assessment` and `gri_indicator` remain owner-decision pending.
+[materiality-assessment.md](materiality-assessment.md), and the
+`lca_assessment` bounded core record fourth slice on 23 Dec 2026 in
+[lca-assessment.md](lca-assessment.md). The final `gri_indicator` table is
+owner-disposed Option B reporting-only/deferred in
+[gri-indicator-disposition.md](gri-indicator-disposition.md).
 **This document itself implements no core record, schema, field, formula,
 unit/scale/rounding, lifecycle, human gate, report or legacy retirement; True
 cost + controls remains evidence-collection / owner decision pending.**
@@ -165,6 +168,11 @@ Owner questions:
    fallbacks are reporting-only or explicitly ported; reporting/consumer
    prerequisites.
 
+### Owner selection (23 Dec 2026)
+
+Owner selected **Option A — bounded core record**; contract and implementation
+evidence are recorded in [lca-assessment.md](lca-assessment.md).
+
 ## 4. `gri_indicator`
 
 Source columns: `id`, `gri_code` (VARCHAR(20) NOT NULL UNIQUE), `gri_standard`
@@ -191,6 +199,11 @@ Owner questions:
    semantics (no arbitrary table SQL, no unvalidated dynamic query);
 4. Whether compliance coverage formula/rounding is reporting-only; reporting/
    consumer prerequisites.
+
+### Owner selection (23 Dec 2026)
+
+Owner selected **Option B — reporting-only / deferred**; disposition and
+non-claims are recorded in [gri-indicator-disposition.md](gri-indicator-disposition.md).
 
 ## 5. `materiality_assessment`
 

@@ -655,9 +655,9 @@
         "created_by",
         "updated_by"
       ],
-      "target": "none in core true-cost ledger",
-      "disposition": "unmapped-owner-decision",
-      "note": "Legacy LCA assessment (lifecycle stages, quantity/unit, carbon/water/energy/waste footprints, source ids, status draft/verified/published) has no direct core true-cost record; owner decision required."
+      "target": "LcaAssessment (bounded core record)",
+      "disposition": "partially-mapped",
+      "note": "Owner-selected T5 bounded core LCA assessment implemented (stable organization_id/assessment_key/location_id + optional crop_cycle_id, assessment_date YYYY-MM-DD, closed lifecycle_stage InputProduction/Cultivation/Harvest/Processing/Transport/Packaging/Disposal/Other, bounded input_type max 200 bytes and unit max 50 bytes source label, u64 exact 10^-4 quantity_scaled and four optional footprint scaled fields bounded to legacy NUMERIC(12,4) max 999999999999 scaled, optional bounded source_record_ids max 32 refs, strict forward-only adjacent Draft->Verified->Published status updates with bounded reason/evidence, ManageRegistry writes/ReadRegistry reads, registered agents rejected, replay/audit/paging/tenant isolation, storage map 76); legacy metadata/source_system/source_id/source_raw/created_at/updated_at/created_by/updated_by and per-unit/intensity formulas remain deferred/reporting-only."
     },
     "gri_indicator": {
       "columns": [
@@ -676,8 +676,8 @@
         "updated_at"
       ],
       "target": "none in core true-cost ledger",
-      "disposition": "unmapped-owner-decision",
-      "note": "Legacy GRI indicator mapping/reporting reference has no core true-cost ledger record; reporting scope is owner decision."
+      "disposition": "owner-decision",
+      "note": "Owner-disposed 23 Dec 2026 Option B reporting-only/deferred; no core GRI record, dynamic SQL, schema change or legacy deletion; legacy table/consumer remain reference under G3/OD-04."
     },
     "materiality_assessment": {
       "columns": [
@@ -813,18 +813,19 @@
   },
   "boundary_notes": [
     "Legacy true-cost schema uses UUID IDs, NUMERIC/USD floats, TIMESTAMPTZ dates, free-text metadata/source_raw and table-specific status sets; core uses stable string keys, integer UsdCents, nanoseconds, bounded text/evidence refs and typed enums.",
-    "Legacy worker safety, living wage, LCA, GRI indicator and materiality tables have no direct core true-cost ledger/control record; living wage, worker safety and materiality now have owner-selected bounded T5 LivingWageBenchmark, WorkerSafetyObservation and MaterialityAssessment records; LCA and GRI have no direct core record; no new schema or report model is invented here.",
+    "Legacy worker safety, living wage, LCA, GRI indicator and materiality tables have no direct core true-cost ledger/control record; living wage, worker safety, materiality and LCA now have owner-selected bounded T5 LivingWageBenchmark, WorkerSafetyObservation, MaterialityAssessment and LcaAssessment records; GRI indicator is owner-disposed reporting-only/deferred with no core record; no new schema or report model is invented here.",
     "Legacy public views and analytics summaries/report consumers remain reporting G3 owner-decision scope; no public/report parity is claimed.",
     "Core true-cost controls (allocations, budgets, capital flows, reserves, reconciliation) exist separately; legacy capital_flow_observation maps partially to core CapitalFlow with T4 selected location/flow_type/status/source_record/created_by/created_at_ns fields; observation_date/updated_at/updated_by/metadata/source_raw and legacy source_system/source_id lineage mapping remain deferred."
   ],
   "owner_decisions": [
     "OD-13 True-cost field mapping: UUID-to-key, TIMESTAMPTZ-to-ns, NUMERIC/float-to-UsdCents scale/rounding, source metadata/source_raw mapping, category/method vocabularies, status lifecycle/review/rework and updated_by/approver fields.",
-    "OD-13 True-cost unmapped tables: living wage, worker safety and materiality assessment selected and implemented as bounded T5 LivingWageBenchmark, WorkerSafetyObservation and MaterialityAssessment records; LCA assessment and GRI indicator require owner scope/defer/retirement decision; no other core records exist.",
+    "OD-13 True-cost unmapped tables: living wage, worker safety, materiality assessment and LCA assessment selected and implemented as bounded T5 LivingWageBenchmark, WorkerSafetyObservation, MaterialityAssessment and LcaAssessment records; GRI indicator owner-disposed 23 Dec 2026 Option B reporting-only/deferred with no core record or dynamic SQL; no other core records exist.",
     "OD-13 True-cost reporting/analytics: legacy views, summary functions, report outputs/margins/denominators and public projections require owner reporting/export disposition and formula/rounding confirmation.",
     "OD-13 T1 decision 17 Dec 2026: bounded three-field subset added to LedgerEntry (cost_subcategory validated legacy 16 values, affected_population max 200 bytes, uncertainty_level low/medium/high); updated_by/source lineage/metadata/source_raw/observation-date period deferred.",
     "OD-13 T4 decision 17 Dec 2026: added CapitalFlow optional location_id, flow_type (investment/depletion/regeneration/transfer), status (existing Draft/Verified/Published/Rejected), source_record, created_by, created_at_ns; observation_date/updated_at/updated_by/metadata/source_raw and legacy source lineage mapping deferred; no credit/payment/treasury execution.",
     "OD-13 T5 decision 17 Dec 2026: implemented bounded core LivingWageBenchmark (stable benchmark_key, location_id, benchmark_date, country max 100 bytes, positive integer USD cents living/minimum wage, optional source max 200 bytes, Active/Superseded terminal owner supersede with bounded reason/evidence/replay/audit/paging/tenant isolation, one active row per location); legacy metadata/source lineage/updated_at/updated_by and 5.0 fallback/first-row/wage-score formulas remain deferred/reporting-only; worker safety, LCA, GRI and materiality remain owner-decision pending.",
     "OD-13 T5 decision 19 Dec 2026: implemented bounded core WorkerSafetyObservation (stable observation_key, location_id, observation_date YYYY-MM-DD, closed incident_type Injury/NearMiss/Illness/Exposure/Other and severity Minor/Moderate/Serious/Critical, non-negative days_lost u32 and medical_cost_cents i64 integer USD cents, status Open/Investigating/Resolved/Closed with strictly forward-only status updates carrying bounded reason/evidence, ManageRegistry writes/ReadRegistry reads, registered agents rejected, replay/audit/paging/tenant isolation, storage map 74); legacy free-text/private worker fields, metadata/source lineage/updated_at/updated_by and human-capital safety-score formulas remain reporting-only.",
-    "OD-13 T5 decision 19 Dec 2026: implemented bounded core MaterialityAssessment (stable assessment_key, location_id, assessment_date YYYY-MM-DD, closed stakeholder_group Farmers/Workers/Community/Funders/Buyers/Regulators/Other and topic_category Environmental/Social/Economic/Governance/Other, material_topic max 200 bytes, importance values 1..5, optional current_performance 1..5, derived priority_level High/Medium/Low, Draft->Published terminal publish transition with bounded reason/evidence, ManageRegistry writes/ReadRegistry reads, registered agents rejected, replay/audit/paging/tenant isolation, storage map 75); legacy notes/metadata/source lineage/updated_at/updated_by and GRI compliance/materiality report formulas remain reporting-only."
+    "OD-13 T5 decision 19 Dec 2026: implemented bounded core MaterialityAssessment (stable assessment_key, location_id, assessment_date YYYY-MM-DD, closed stakeholder_group Farmers/Workers/Community/Funders/Buyers/Regulators/Other and topic_category Environmental/Social/Economic/Governance/Other, material_topic max 200 bytes, importance values 1..5, optional current_performance 1..5, derived priority_level High/Medium/Low, Draft->Published terminal publish transition with bounded reason/evidence, ManageRegistry writes/ReadRegistry reads, registered agents rejected, replay/audit/paging/tenant isolation, storage map 75); legacy notes/metadata/source lineage/updated_at/updated_by and GRI compliance/materiality report formulas remain reporting-only.",
+    "OD-13 T5 decision 23 Dec 2026: implemented bounded core LcaAssessment (stable identity/location/optional crop_cycle, assessment_date YYYY-MM-DD, closed lifecycle_stage enum, bounded input_type 200 bytes and unit 50 bytes source label, exact 10^-4 quantity_scaled and optional footprints bounded to legacy NUMERIC(12,4) max 999999999999 scaled, optional source_record_ids max 32 refs, strict adjacent Draft->Verified->Published status updates with bounded reason/evidence, ManageRegistry writes/ReadRegistry reads, registered agents rejected, replay/audit/paging/tenant isolation, storage map 76); per-unit/intensity formulas remain reporting-only. GRI indicator owner-disposed Option B reporting-only/deferred with no core record/dynamic SQL."
   ]
 }
