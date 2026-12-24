@@ -1,10 +1,11 @@
 # True-cost T5/T6 dispositions (OD-13)
 
 **Status:** owner-selected dispositions recorded 17 Dec 2026; updated 23 Dec
-2026 with LCA Option A and GRI Option B selections. **No core record, formula,
-view, dashboard, export or reporting parity is implemented by this document
-for LCA/GRI; True cost + controls remains evidence-collection / owner decision
-pending.**
+2026 with LCA Option A and GRI Option B selections. **No formula, view,
+dashboard, export or reporting parity is implemented by this document; LCA
+Option A is implemented in a separate focused PR/evidence document and GRI
+Option B has no core record; True cost + controls remains
+evidence-collection / owner decision pending.**
 
 ## T5 — secondary legacy tables scoped for later proposals
 
@@ -27,9 +28,9 @@ representations before implementation; none is approved or invented here.
 The documentation-only source inventory and per-table owner questions are in
 [true-cost T5 secondary tables proposal](true-cost-t5-secondary-tables-proposal.md).
 Owner updates 23 Dec 2026: `lca_assessment` selected **Option A — bounded core
-record** with contract in [lca-assessment.md](lca-assessment.md) pending
-implementation; `gri_indicator` selected **Option B — reporting-only /
-deferred** in [gri-indicator-disposition.md](gri-indicator-disposition.md) with
+record** with contract and implementation evidence in
+[lca-assessment.md](lca-assessment.md); `gri_indicator` selected **Option B —
+reporting-only / deferred** in [gri-indicator-disposition.md](gri-indicator-disposition.md) with
 no core record or dynamic SQL.
 
 ## T6 — documentation-only reporting/views mapping

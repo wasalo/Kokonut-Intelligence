@@ -1407,6 +1407,57 @@ export interface LandStewardshipCommitmentCountInput {
   'published_land_stewardship_commitment_count' : bigint,
 }
 export interface LandlordDependencyRiskLevelInput { 'risk_level_code' : bigint }
+export interface LcaAssessment {
+  'location_id' : string,
+  'status' : LcaAssessmentStatus,
+  'assessment_date' : string,
+  'source_record_ids' : Array<string>,
+  'energy_footprint_kwh_scaled' : [] | [bigint],
+  'unit' : string,
+  'crop_cycle_id' : [] | [string],
+  'assessment_key' : string,
+  'created_by' : Principal,
+  'created_at_ns' : bigint,
+  'water_footprint_liters_scaled' : [] | [bigint],
+  'organization_id' : string,
+  'lifecycle_stage' : LcaLifecycleStage,
+  'input_type' : string,
+  'waste_generated_kg_scaled' : [] | [bigint],
+  'carbon_footprint_kg_co2e_scaled' : [] | [bigint],
+  'quantity_scaled' : bigint,
+}
+export interface LcaAssessmentInput {
+  'location_id' : string,
+  'assessment_date' : string,
+  'source_record_ids' : Array<string>,
+  'energy_footprint_kwh_scaled' : [] | [bigint],
+  'unit' : string,
+  'crop_cycle_id' : [] | [string],
+  'assessment_key' : string,
+  'water_footprint_liters_scaled' : [] | [bigint],
+  'organization_id' : string,
+  'lifecycle_stage' : LcaLifecycleStage,
+  'input_type' : string,
+  'waste_generated_kg_scaled' : [] | [bigint],
+  'carbon_footprint_kg_co2e_scaled' : [] | [bigint],
+  'quantity_scaled' : bigint,
+}
+export interface LcaAssessmentPage {
+  'scanned' : number,
+  'entries' : Array<LcaAssessment>,
+  'next_after_assessment_key' : [] | [string],
+}
+export type LcaAssessmentStatus = { 'Draft' : null } |
+  { 'Published' : null } |
+  { 'Verified' : null };
+export type LcaLifecycleStage = { 'Disposal' : null } |
+  { 'InputProduction' : null } |
+  { 'Harvest' : null } |
+  { 'Packaging' : null } |
+  { 'Other' : null } |
+  { 'Processing' : null } |
+  { 'Cultivation' : null } |
+  { 'Transport' : null };
 export interface LeafLitterRateKgPerDayInput {
   'measurement_count' : bigint,
   'total_litter_rate_kg_per_day_scaled' : bigint,
@@ -2385,6 +2436,10 @@ export type ResultInventoryItem = { 'Ok' : InventoryItem } |
   { 'Err' : CoreError };
 export type ResultInventoryItemPage = { 'Ok' : InventoryItemPage } |
   { 'Err' : CoreError };
+export type ResultLcaAssessment = { 'Ok' : LcaAssessment } |
+  { 'Err' : CoreError };
+export type ResultLcaAssessmentPage = { 'Ok' : LcaAssessmentPage } |
+  { 'Err' : CoreError };
 export type ResultLivingWageBenchmark = { 'Ok' : LivingWageBenchmark } |
   { 'Err' : CoreError };
 export type ResultLivingWageBenchmarkPage = { 'Ok' : LivingWageBenchmarkPage } |
@@ -3161,6 +3216,10 @@ export interface _SERVICE {
     [InventoryItemInput, string],
     ResultInventoryItem
   >,
+  'create_lca_assessment' : ActorMethod<
+    [LcaAssessmentInput, string],
+    ResultLcaAssessment
+  >,
   'create_living_wage_benchmark' : ActorMethod<
     [LivingWageBenchmarkInput, string],
     ResultLivingWageBenchmark
@@ -3285,6 +3344,7 @@ export interface _SERVICE {
   'get_governance_tension' : ActorMethod<[string, string], ResultTension>,
   'get_harvest' : ActorMethod<[string, string], ResultHarvest>,
   'get_inventory_item' : ActorMethod<[string, string], ResultInventoryItem>,
+  'get_lca_assessment' : ActorMethod<[string, string], ResultLcaAssessment>,
   'get_living_wage_benchmark' : ActorMethod<
     [string, string],
     ResultLivingWageBenchmark
@@ -3452,6 +3512,10 @@ export interface _SERVICE {
   'list_inventory_items' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultInventoryItemPage
+  >,
+  'list_lca_assessments' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultLcaAssessmentPage
   >,
   'list_living_wage_benchmarks' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -3830,6 +3894,10 @@ export interface _SERVICE {
   'triage_governance_tension' : ActorMethod<
     [string, string, string, string],
     ResultTension
+  >,
+  'update_lca_assessment_status' : ActorMethod<
+    [string, string, LcaAssessmentStatus, string, Array<string>, string],
+    ResultLcaAssessment
   >,
   'update_worker_safety_observation_status' : ActorMethod<
     [

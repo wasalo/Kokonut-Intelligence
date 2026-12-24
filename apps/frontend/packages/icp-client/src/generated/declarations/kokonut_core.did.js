@@ -1649,6 +1649,60 @@ export const idlFactory = ({ IDL }) => {
     'organization_id' : IDL.Text,
     'source_record' : IDL.Opt(IDL.Text),
   });
+  const LcaLifecycleStage = IDL.Variant({
+    'Disposal' : IDL.Null,
+    'InputProduction' : IDL.Null,
+    'Harvest' : IDL.Null,
+    'Packaging' : IDL.Null,
+    'Other' : IDL.Null,
+    'Processing' : IDL.Null,
+    'Cultivation' : IDL.Null,
+    'Transport' : IDL.Null,
+  });
+  const LcaAssessmentInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'assessment_date' : IDL.Text,
+    'source_record_ids' : IDL.Vec(IDL.Text),
+    'energy_footprint_kwh_scaled' : IDL.Opt(IDL.Nat64),
+    'unit' : IDL.Text,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'assessment_key' : IDL.Text,
+    'water_footprint_liters_scaled' : IDL.Opt(IDL.Nat64),
+    'organization_id' : IDL.Text,
+    'lifecycle_stage' : LcaLifecycleStage,
+    'input_type' : IDL.Text,
+    'waste_generated_kg_scaled' : IDL.Opt(IDL.Nat64),
+    'carbon_footprint_kg_co2e_scaled' : IDL.Opt(IDL.Nat64),
+    'quantity_scaled' : IDL.Nat64,
+  });
+  const LcaAssessmentStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Published' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const LcaAssessment = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : LcaAssessmentStatus,
+    'assessment_date' : IDL.Text,
+    'source_record_ids' : IDL.Vec(IDL.Text),
+    'energy_footprint_kwh_scaled' : IDL.Opt(IDL.Nat64),
+    'unit' : IDL.Text,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'assessment_key' : IDL.Text,
+    'created_by' : IDL.Principal,
+    'created_at_ns' : IDL.Nat64,
+    'water_footprint_liters_scaled' : IDL.Opt(IDL.Nat64),
+    'organization_id' : IDL.Text,
+    'lifecycle_stage' : LcaLifecycleStage,
+    'input_type' : IDL.Text,
+    'waste_generated_kg_scaled' : IDL.Opt(IDL.Nat64),
+    'carbon_footprint_kg_co2e_scaled' : IDL.Opt(IDL.Nat64),
+    'quantity_scaled' : IDL.Nat64,
+  });
+  const ResultLcaAssessment = IDL.Variant({
+    'Ok' : LcaAssessment,
+    'Err' : CoreError,
+  });
   const LivingWageBenchmarkInput = IDL.Record({
     'location_id' : IDL.Text,
     'country' : IDL.Text,
@@ -2656,6 +2710,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : InventoryItemPage,
     'Err' : CoreError,
   });
+  const LcaAssessmentPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(LcaAssessment),
+    'next_after_assessment_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultLcaAssessmentPage = IDL.Variant({
+    'Ok' : LcaAssessmentPage,
+    'Err' : CoreError,
+  });
   const LivingWageBenchmarkPage = IDL.Record({
     'scanned' : IDL.Nat32,
     'entries' : IDL.Vec(LivingWageBenchmark),
@@ -3481,6 +3544,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultInventoryItem],
         [],
       ),
+    'create_lca_assessment' : IDL.Func(
+        [LcaAssessmentInput, IDL.Text],
+        [ResultLcaAssessment],
+        [],
+      ),
     'create_living_wage_benchmark' : IDL.Func(
         [LivingWageBenchmarkInput, IDL.Text],
         [ResultLivingWageBenchmark],
@@ -3693,6 +3761,11 @@ export const idlFactory = ({ IDL }) => {
     'get_inventory_item' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultInventoryItem],
+        ['query'],
+      ),
+    'get_lca_assessment' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultLcaAssessment],
         ['query'],
       ),
     'get_living_wage_benchmark' : IDL.Func(
@@ -3916,6 +3989,11 @@ export const idlFactory = ({ IDL }) => {
     'list_inventory_items' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultInventoryItemPage],
+        ['query'],
+      ),
+    'list_lca_assessments' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultLcaAssessmentPage],
         ['query'],
       ),
     'list_living_wage_benchmarks' : IDL.Func(
@@ -4413,6 +4491,18 @@ export const idlFactory = ({ IDL }) => {
     'triage_governance_tension' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [ResultTension],
+        [],
+      ),
+    'update_lca_assessment_status' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          LcaAssessmentStatus,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultLcaAssessment],
         [],
       ),
     'update_worker_safety_observation_status' : IDL.Func(

@@ -278,6 +278,8 @@ mod memory_id {
     pub const WORKER_SAFETY_OBSERVATIONS: u8 = 74;
     // Phase 8 T5 materiality assessments. Appended, never renumbered.
     pub const MATERIALITY_ASSESSMENTS: u8 = 75;
+    // Phase 8 T5 LCA assessments. Appended, never renumbered.
+    pub const LCA_ASSESSMENTS: u8 = 76;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -971,6 +973,8 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::WORKER_SAFETY_OBSERVATIONS));
     static MATERIALITY_ASSESSMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::MATERIALITY_ASSESSMENTS));
+    static LCA_ASSESSMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::LCA_ASSESSMENTS));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -15835,6 +15839,344 @@ fn list_materiality_assessments(
         None
     };
     Ok(MaterialityAssessmentPage {
+        entries,
+        next_after_assessment_key,
+        scanned,
+    })
+}
+
+// Phase 8 T5 LCA assessments: bounded owner-managed record with strict
+// adjacent Draft -> Verified -> Published status updates. Legacy per-unit and
+// intensity formulas remain reporting-only and are not ported.
+const MAX_LCA_SCALED_VALUE: u64 = 999_999_999_999;
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum LcaLifecycleStage {
+    InputProduction,
+    Cultivation,
+    Harvest,
+    Processing,
+    Transport,
+    Packaging,
+    Disposal,
+    Other,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum LcaAssessmentStatus {
+    Draft,
+    Verified,
+    Published,
+}
+impl LcaAssessmentStatus {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Verified => "verified",
+            Self::Published => "published",
+        }
+    }
+
+    fn next_status(self) -> Option<Self> {
+        match self {
+            Self::Draft => Some(Self::Verified),
+            Self::Verified => Some(Self::Published),
+            Self::Published => None,
+        }
+    }
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LcaAssessmentInput {
+    pub organization_id: String,
+    pub assessment_key: String,
+    pub location_id: String,
+    pub crop_cycle_id: Option<String>,
+    pub assessment_date: String,
+    pub lifecycle_stage: LcaLifecycleStage,
+    pub input_type: String,
+    pub unit: String,
+    pub quantity_scaled: u64,
+    pub carbon_footprint_kg_co2e_scaled: Option<u64>,
+    pub water_footprint_liters_scaled: Option<u64>,
+    pub energy_footprint_kwh_scaled: Option<u64>,
+    pub waste_generated_kg_scaled: Option<u64>,
+    pub source_record_ids: Vec<String>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LcaAssessment {
+    pub organization_id: String,
+    pub assessment_key: String,
+    pub location_id: String,
+    pub crop_cycle_id: Option<String>,
+    pub assessment_date: String,
+    pub lifecycle_stage: LcaLifecycleStage,
+    pub input_type: String,
+    pub unit: String,
+    pub quantity_scaled: u64,
+    pub carbon_footprint_kg_co2e_scaled: Option<u64>,
+    pub water_footprint_liters_scaled: Option<u64>,
+    pub energy_footprint_kwh_scaled: Option<u64>,
+    pub waste_generated_kg_scaled: Option<u64>,
+    pub source_record_ids: Vec<String>,
+    pub status: LcaAssessmentStatus,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LcaAssessmentPage {
+    pub entries: Vec<LcaAssessment>,
+    pub next_after_assessment_key: Option<String>,
+    pub scanned: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct LcaAssessmentCreateReceipt {
+    input: LcaAssessmentInput,
+    result: LcaAssessment,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct LcaAssessmentStatusUpdateReceipt {
+    request_json: String,
+    result: LcaAssessment,
+}
+
+fn lca_assessment_storage_key(organization_id: &str, assessment_key: &str) -> String {
+    format!("lcaassessment:{organization_id}:{assessment_key}")
+}
+
+fn lca_subject(organization_id: &str, assessment_key: &str) -> AuditSubject {
+    true_cost_subject(organization_id, &format!("lca/{assessment_key}"))
+}
+
+fn validate_lca_scaled(value: u64, field: &str) -> ApiResult<u64> {
+    if value > MAX_LCA_SCALED_VALUE {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be between 0 and {MAX_LCA_SCALED_VALUE}"
+        )));
+    }
+    Ok(value)
+}
+
+fn validate_lca_optional_scaled(value: Option<u64>, field: &str) -> ApiResult<Option<u64>> {
+    value
+        .map(|scaled| validate_lca_scaled(scaled, field))
+        .transpose()
+}
+
+fn checked_lca_source_refs(references: Vec<String>) -> ApiResult<Vec<String>> {
+    if references.len() > kokonut_farm::MAX_EVIDENCE_REFS {
+        return Err(CoreError::InvalidInput(
+            "too many source_record_ids".to_owned(),
+        ));
+    }
+    references
+        .into_iter()
+        .map(|value| checked_inventory_id(&value, "source_record_id"))
+        .collect()
+}
+
+fn load_lca_assessment(organization_id: &str, assessment_key: &str) -> ApiResult<LcaAssessment> {
+    let key = lca_assessment_storage_key(organization_id, assessment_key);
+    let stored = record_map_get(&LCA_ASSESSMENTS, &key).ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_lca_assessment(
+    input: LcaAssessmentInput,
+    idempotency_key: String,
+) -> ApiResult<LcaAssessment> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("lca_assessment_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: LcaAssessmentCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let assessment_key = checked_inventory_id(&input.assessment_key, "assessment_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let crop_cycle_id = checked_inventory_optional(input.crop_cycle_id.clone(), "crop_cycle_id")?;
+    let assessment_date =
+        checked_certificate_date(&input.assessment_date, "assessment_date", true)?.ok_or_else(
+            || CoreError::InvalidInput("assessment_date must not be empty".to_owned()),
+        )?;
+    let input_type = checked_inventory_text(&input.input_type, "input_type", 200)?;
+    let unit = checked_inventory_text(&input.unit, "unit", 50)?;
+    let quantity_scaled = validate_lca_scaled(input.quantity_scaled, "quantity_scaled")?;
+    let carbon_footprint_kg_co2e_scaled = validate_lca_optional_scaled(
+        input.carbon_footprint_kg_co2e_scaled,
+        "carbon_footprint_kg_co2e_scaled",
+    )?;
+    let water_footprint_liters_scaled = validate_lca_optional_scaled(
+        input.water_footprint_liters_scaled,
+        "water_footprint_liters_scaled",
+    )?;
+    let energy_footprint_kwh_scaled = validate_lca_optional_scaled(
+        input.energy_footprint_kwh_scaled,
+        "energy_footprint_kwh_scaled",
+    )?;
+    let waste_generated_kg_scaled =
+        validate_lca_optional_scaled(input.waste_generated_kg_scaled, "waste_generated_kg_scaled")?;
+    let source_record_ids = checked_lca_source_refs(input.source_record_ids.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    let key = lca_assessment_storage_key(&organization_id, &assessment_key);
+    if record_map_contains(&LCA_ASSESSMENTS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = LcaAssessment {
+        organization_id: organization_id.clone(),
+        assessment_key,
+        location_id,
+        crop_cycle_id,
+        assessment_date,
+        lifecycle_stage: input.lifecycle_stage,
+        input_type,
+        unit,
+        quantity_scaled,
+        carbon_footprint_kg_co2e_scaled,
+        water_footprint_liters_scaled,
+        energy_footprint_kwh_scaled,
+        waste_generated_kg_scaled,
+        source_record_ids,
+        status: LcaAssessmentStatus::Draft,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&LcaAssessmentCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &LCA_ASSESSMENTS,
+        lca_assessment_storage_key(&result.organization_id, &result.assessment_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "lca_assessment_created",
+        lca_subject(&result.organization_id, &result.assessment_key),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[update]
+fn update_lca_assessment_status(
+    organization_id: String,
+    assessment_key: String,
+    new_status: LcaAssessmentStatus,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<LcaAssessment> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let assessment_key = checked_inventory_id(&assessment_key, "assessment_key")?;
+    let reason = checked_inventory_text(&reason, "reason", kokonut_true_cost::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs)?;
+    let request_json = inventory_request_json(&serde_json::json!({
+        "organization_id": organization_id,
+        "assessment_key": assessment_key,
+        "new_status": new_status.as_str(),
+        "reason": reason,
+        "evidence_refs": evidence_refs
+    }))?;
+    let receipt_key = receipt_key("lca_assessment_status_update", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: LcaAssessmentStatusUpdateReceipt = decode(&bytes.0)?;
+        if receipt.request_json != request_json {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    farm_manage_access(&organization_id, caller)?;
+    let mut assessment = load_lca_assessment(&organization_id, &assessment_key)?;
+    if assessment.status.next_status() != Some(new_status) {
+        return Err(CoreError::InvalidInput(format!(
+            "lca assessment transition from {} to {} is not allowed",
+            assessment.status.as_str(),
+            new_status.as_str()
+        )));
+    }
+    assessment.status = new_status;
+    let record_bytes = encode_record(&assessment)?;
+    let receipt_bytes = encode_record(&LcaAssessmentStatusUpdateReceipt {
+        request_json,
+        result: assessment.clone(),
+    })?;
+    record_map_put(
+        &LCA_ASSESSMENTS,
+        lca_assessment_storage_key(&organization_id, &assessment_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "lca_assessment_status_updated",
+        lca_subject(&organization_id, &assessment_key),
+        api::time(),
+    )?;
+    Ok(assessment)
+}
+
+#[query]
+fn get_lca_assessment(organization_id: String, assessment_key: String) -> ApiResult<LcaAssessment> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let assessment_key = checked_inventory_id(&assessment_key, "assessment_key")?;
+    load_lca_assessment(&organization_id, &assessment_key)
+}
+
+#[query]
+fn list_lca_assessments(
+    organization_id: String,
+    after_assessment_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<LcaAssessmentPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("lcaassessment:{organization_id}:");
+    let start = match after_assessment_key.as_deref() {
+        Some(after) => RangeBound::Excluded(lca_assessment_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = LCA_ASSESSMENTS.with(|assessments| {
+        let assessments = assessments.borrow();
+        assessments
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<LcaAssessment>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_assessment_key = if has_more {
+        entries.last().map(|entry| entry.assessment_key.clone())
+    } else {
+        None
+    };
+    Ok(LcaAssessmentPage {
         entries,
         next_after_assessment_key,
         scanned,
