@@ -591,11 +591,14 @@ export interface CapitalProviderUtilityScoreInput {
 export interface Certificate {
   'evidence_refs' : Array<string>,
   'issuing_body' : string,
+  'scope_areas' : Array<string>,
   'name' : string,
   'created_by' : Principal,
+  'scope' : [] | [string],
   'issued_date' : string,
   'certificate_number' : [] | [string],
   'expiry_date' : [] | [string],
+  'notes' : [] | [string],
   'certificate_key' : string,
 }
 export interface ChemicalUseReductionPctInput {
@@ -3699,6 +3702,9 @@ export interface _SERVICE {
       string,
       [] | [string],
       string,
+      [] | [string],
+      [] | [string],
+      Array<string>,
       [] | [string],
       Array<string>,
       string,

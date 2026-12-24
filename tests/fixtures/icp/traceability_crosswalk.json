@@ -495,8 +495,8 @@
         },
         "location_id": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Core Certificate has no location_id field; owner decision required."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: location_id stays derived from the batch; no separate Certificate field is added."
         },
         "certification_type_id": {
           "icp": "name",
@@ -529,82 +529,77 @@
           "note": "Legacy DATE vs optional ICP YYYY-MM-DD string; date semantics/validation require owner decision."
         },
         "scope": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate scope field; owner decision required."
+          "icp": "scope",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R4 23 Dec 2026: optional bounded Certificate.scope max 100 UTF-8 bytes."
         },
         "scope_areas": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate scope_areas field; owner decision required."
+          "icp": "scope_areas",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-14 R4 23 Dec 2026: bounded Certificate.scope_areas max 32 refs (1–120 UTF-8 bytes), empty allowed; legacy JSONB array is unbounded."
         },
         "verified": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate verified flag/status; owner decision required."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "verified_by": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate verifier field; owner decision required."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "verified_at": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate verified_at field; owner decision required."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "chain_verified": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate chain_verified field; chain semantics are separate owner gate."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "onchain_tx_hash": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate onchain transaction field; chain metadata is not stored/invented."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "onchain_schema_uid": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate onchain schema field; chain metadata is not stored/invented."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "document_url": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate document URL/media field; owner decision required."
+          "icp": "evidence_refs",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-14 R4 23 Dec 2026: document_url maps to existing bounded Certificate.evidence_refs; no URL/media field is added."
         },
         "status": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Legacy certification_verify status lifecycle (pending/verified/expired/revoked/suspended) has no ICP Certificate status; lifecycle gap G2 requires owner decision."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "notes": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate notes field; owner decision required."
+          "icp": "notes",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-14 R4 23 Dec 2026: optional bounded Certificate.notes max 4096 UTF-8 bytes; legacy TEXT unbounded."
         },
         "metadata": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate metadata field; owner decision required."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "created_at": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate created_at field; owner decision required."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         },
         "updated_at": {
           "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No ICP Certificate updated_at field; owner decision required."
+          "disposition": "owner-decision",
+          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
         }
       },
       "icp_only_fields": {
-        "evidence_refs": {
-          "icp": null,
-          "disposition": "icp-only-owner-decision",
-          "note": "Legacy has document_url only; ICP evidence_refs mapping requires owner decision."
-        },
         "created_by": {
           "icp": null,
           "disposition": "icp-only-owner-decision",
@@ -871,6 +866,7 @@
     "OD-14 R6 decision 17 Dec 2026: append-only linear owner batch lifecycle contract recorded (BatchStatus + BatchStatus TraceabilityEvent detail; exact transitions/terminal states; owner ManageRegistry writer; reason required; no extra independent review gate); R1-R5/R7 deferred.",
     "OD-14 R1 decision 17 Dec 2026: implement optional bounded Batch fields crop_name (max 200 bytes), variety (max 200 bytes), organic (optional bool), expiry_date (YYYY-MM-DD), notes (max 4096 bytes); defer GPS, source lineage, updated_at/updated_by and metadata.",
     "OD-14 R2 decision 17 Dec 2026: implement optional bounded Custody fields transfer_method (max 100 bytes), vehicle_id (max 100 bytes), notes (max 4096 bytes); defer GPS, temperature, received/transfer dates, actor names/types, sequence_num, status and source lineage.",
-    "OD-14 R3 decision 23 Dec 2026: implemented bounded optional QualityMeasurementsInput/Quality fields (inspector_name/org max 250 bytes, score_scaled 0..=10,000, five signed NUMERIC(5,2) scaled fields -99,999..=99,999, temperature_c_scaled 0..=99,999, defect_count u32, defect_notes/corrective_action/notes max 4096 bytes); inspection_date maps to event observed time; status lifecycle/metadata/source tags/reference quality_grade/report formulas remain deferred/reporting-only."
+    "OD-14 R3 decision 23 Dec 2026: implemented bounded optional QualityMeasurementsInput/Quality fields (inspector_name/org max 250 bytes, score_scaled 0..=10,000, five signed NUMERIC(5,2) scaled fields -99,999..=99,999, temperature_c_scaled 0..=99,999, defect_count u32, defect_notes/corrective_action/notes max 4096 bytes); inspection_date maps to event observed time; status lifecycle/metadata/source tags/reference quality_grade/report formulas remain deferred/reporting-only.",
+    "OD-14 R4 decision 23 Dec 2026: implemented bounded non-chain Certificate metadata (optional scope max 100 bytes, scope_areas max 32 refs 1–120 bytes, notes max 4096 bytes); document_url maps to existing evidence_refs; location_id derived from batch; chain fields, verification actor/timestamp, status lifecycle, metadata, reference certification_type and report/certificate generation consumers remain deferred/reporting-only."
   ]
 }

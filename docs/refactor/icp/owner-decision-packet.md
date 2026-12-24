@@ -34,7 +34,7 @@ pending**. Blocking gap registers remain in each linked document.
 |---|---|---|---|
 | Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields/draft-edit/role mapping implemented; Field Collector use-gate kept import owner scope (G4 closed); remaining deferred extras, reporting/consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Legacy fields/units/organic handling; reporting/consumer cutover; Orca pass | pending |
-| Traceability | [traceability.md](retirement/traceability.md) | R6 batch lifecycle, R1 bounded batch fields, R2 bounded custody fields and R3 bounded quality measurements implemented; R4 non-chain certificate and R5 provenance contracts selected 23 Dec 2026 pending implementation; R7 reporting/consumer scope deferred; Orca pass | pending |
+| Traceability | [traceability.md](retirement/traceability.md) | R6 batch lifecycle, R1 bounded batch fields, R2 bounded custody fields, R3 bounded quality measurements and R4 bounded non-chain certificate metadata implemented; R5 provenance contract selected 23 Dec 2026 pending implementation; R7 reporting/consumer scope deferred; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | T5 living-wage, worker-safety, materiality and LCA bounded core records implemented; GRI indicator Option B reporting-only/deferred; legacy valuation/observation fields; Gateway/analytics/report consumers; Orca pass | pending |
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy (G6); legacy capital fields/reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
@@ -713,7 +713,7 @@ owner-only pending.
 
 ### OD-14 — Traceability field, lifecycle and consumer parity (G1–G4)
 
-- **Status:** owner contract recorded and implemented 17 Dec 2026 — R6 append-only linear owner lifecycle in [traceability-batch-lifecycle.md](traceability-batch-lifecycle.md) (BatchStatus + append-only BatchStatus TraceabilityEvent detail, exact transitions/terminal states, owner ManageRegistry writer, no extra review gate); R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) in [traceability-batch-fields.md](traceability-batch-fields.md); R2 bounded custody fields (`transfer_method`, `vehicle_id`, `notes`) in [traceability-custody-fields.md](traceability-custody-fields.md); R3–R5/R7 remain deferred/pending. **Owner update (23 Dec 2026, Phase 8 Wave 2):** R3 bounded quality measurements selected and implemented 23 Dec 2026 in [traceability-quality-fields.md](traceability-quality-fields.md); R4 bounded non-chain certificate metadata in [traceability-certificate-fields.md](traceability-certificate-fields.md) pending implementation; R5 provenance mapping + optional location_name in [traceability-provenance-fields.md](traceability-provenance-fields.md) pending implementation; R7 reporting/consumer scope deferred in [traceability-secondary-consumer-disposition.md](traceability-secondary-consumer-disposition.md).
+- **Status:** owner contract recorded and implemented 17 Dec 2026 — R6 append-only linear owner lifecycle in [traceability-batch-lifecycle.md](traceability-batch-lifecycle.md) (BatchStatus + append-only BatchStatus TraceabilityEvent detail, exact transitions/terminal states, owner ManageRegistry writer, no extra review gate); R1 bounded batch fields (`crop_name`, `variety`, `organic`, `expiry_date`, `notes`) in [traceability-batch-fields.md](traceability-batch-fields.md); R2 bounded custody fields (`transfer_method`, `vehicle_id`, `notes`) in [traceability-custody-fields.md](traceability-custody-fields.md); R3–R5/R7 remain deferred/pending. **Owner update (23 Dec 2026, Phase 8 Wave 2):** R3 bounded quality measurements and R4 bounded non-chain certificate metadata selected and implemented 23 Dec 2026 in [traceability-quality-fields.md](traceability-quality-fields.md) and [traceability-certificate-fields.md](traceability-certificate-fields.md); R5 provenance mapping + optional location_name in [traceability-provenance-fields.md](traceability-provenance-fields.md) pending implementation; R7 reporting/consumer scope deferred in [traceability-secondary-consumer-disposition.md](traceability-secondary-consumer-disposition.md).
 - **Affected domain:** Traceability (and reporting/export/certificate/chain consumers).
 - **Observed crosswalk:** `tests/fixtures/icp/traceability_crosswalk.json`
   accounts for every `produce_batch`, `chain_of_custody`,
@@ -726,16 +726,16 @@ owner-only pending.
   actor names/types vs Principal, closed unit/quantity conversion, origin
   GPS/farm/grade, metadata/source lineage, updated_at/updated_by, remaining
   custody fields (actor metadata, sequence, dates/timestamps, GPS, temperature,
-  status, rejection reason), R3 bounded quality measurements were selected and implemented 23 Dec 2026;
-  R4 non-chain certificate metadata and R5 provenance mapping + location_name
-  were selected 23 Dec 2026 pending implementation; remaining
+  status, rejection reason), R3 bounded quality measurements and R4 bounded non-chain certificate metadata
+  were selected and implemented 23 Dec 2026; R5 provenance mapping +
+  location_name was selected 23 Dec 2026 pending implementation; remaining
   quality/certificate/provenance fields, legacy
   custody/quality/certificate/provenance statuses, chain metadata and R7
   secondary/reporting/consumer scope remain deferred/owner decision. Batch status lifecycle is implemented (R6); custody/quality/
   certificate/provenance statuses/review lifecycles remain deferred. Core has
   no certification/quality-grade reference or food-safety record; legacy
   reporting/export/certificate/analytics/chain consumers remain scope items.
-- **Needed input:** R3 is implemented; R4/R5 contracts are selected pending
+- **Needed input:** R3/R4 are implemented; R5 contract is selected pending
   implementation; remaining field/vocabulary/lifecycle mappings, status lifecycles, R7
   secondary/reference/food-safety table and reporting/export/certificate/chain
   consumer disposition are deferred to OD-04/OD-14 owner scope; Gateway/workflow
@@ -772,7 +772,7 @@ without an agent filling them:
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
 | OD-12 | W2 outbox status mapping (incl. `resolved`→`Discarded` with reason), task-run status mapping recorded, W1 `delivered_at_ns` implemented; W4/W5/W6 deferred | 16-17 Dec 2026 | [workflows outbox status mapping](workflows-outbox-status-mapping.md) |
 | OD-13 | T2+T3 mapping recorded; T1 three-field subset and T4 CapitalFlow fields selected for separate storage-layout PRs; T5 living-wage, worker-safety, materiality and LCA bounded core records implemented; GRI indicator Option B reporting-only/deferred 23 Dec 2026; T6 docs-only mapping | 16-23 Dec 2026 | [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md), [T5/T6 dispositions](true-cost-t5-t6-disposition.md), [T5 proposal](true-cost-t5-secondary-tables-proposal.md), [living-wage benchmark](living-wage-benchmark.md), [worker-safety observation](worker-safety-observation.md), [materiality assessment](materiality-assessment.md), [LCA assessment](lca-assessment.md), [GRI disposition](gri-indicator-disposition.md) |
-| OD-14 | R6 batch lifecycle implemented; R1 optional bounded `crop_name`/`variety`/`organic`/`expiry_date`/`notes` and R2 optional bounded `transfer_method`/`vehicle_id`/`notes` implemented; R3 bounded quality measurements implemented 23 Dec 2026; R4 bounded non-chain certificate metadata and R5 provenance mapping + location_name selected 23 Dec 2026 pending implementation; R7 reporting/consumer scope deferred | 17-23 Dec 2026 | [traceability batch lifecycle](traceability-batch-lifecycle.md), [R1 batch fields](traceability-batch-fields.md), [R2 custody fields](traceability-custody-fields.md), [R3 quality fields](traceability-quality-fields.md), [R4 certificate fields](traceability-certificate-fields.md), [R5 provenance fields](traceability-provenance-fields.md), [R7 disposition](traceability-secondary-consumer-disposition.md) |
+| OD-14 | R6 batch lifecycle implemented; R1 optional bounded `crop_name`/`variety`/`organic`/`expiry_date`/`notes` and R2 optional bounded `transfer_method`/`vehicle_id`/`notes` implemented; R3 bounded quality measurements and R4 bounded non-chain certificate metadata implemented 23 Dec 2026; R5 provenance mapping + location_name selected 23 Dec 2026 pending implementation; R7 reporting/consumer scope deferred | 17-23 Dec 2026 | [traceability batch lifecycle](traceability-batch-lifecycle.md), [R1 batch fields](traceability-batch-fields.md), [R2 custody fields](traceability-custody-fields.md), [R3 quality fields](traceability-quality-fields.md), [R4 certificate fields](traceability-certificate-fields.md), [R5 provenance fields](traceability-provenance-fields.md), [R7 disposition](traceability-secondary-consumer-disposition.md) |
 
 ## 5. Non-claims
 

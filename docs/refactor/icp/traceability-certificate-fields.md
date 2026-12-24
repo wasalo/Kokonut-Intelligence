@@ -1,10 +1,11 @@
 # Traceability R4 certificate non-chain fields (OD-14)
 
-**Status:** owner-selected bounded R4 contract recorded 23 Dec 2026;
-**documentation-only scope record — no field, method, Candid/binding, chain
-metadata or status lifecycle is implemented yet, and Traceability remains
-evidence-collection / owner decision pending.** This document records the
-confirmed owner contract for a separate focused implementation PR.
+**Status:** owner-selected bounded R4 contract recorded and implemented 23 Dec
+2026; **the bounded non-chain `Certificate` fields and Candid/meta/TS bindings
+are implemented with PocketIC tests, while Traceability remains
+evidence-collection / owner decision pending for R5, R7 and remaining gaps.**
+This document records the confirmed owner contract and implementation
+evidence.
 
 Source references:
 `schemas/postgres/143_traceability.sql`,
@@ -55,6 +56,35 @@ Owner selected **Option A — bounded non-chain metadata**:
   No new method, status lifecycle, verification workflow or chain metadata is
   added; `farm_review_access` and registered-agent rejection remain.
 
+## Implementation evidence (23 Dec 2026)
+
+- Core `Certificate` adds optional `scope` (max 100 bytes),
+  `scope_areas` (empty allowed; max 32 refs each 1–120 bytes) and `notes`
+  (max 4096 bytes); `record_certificate` accepts these three optional
+  arguments between `expiry_date` and `evidence_refs` and validates bounds.
+  No new service method is added (**230 core methods** unchanged);
+  Candid/meta and generated TypeScript bindings are synced.
+- `traceability_crosswalk.json` maps selected `certification_verify` columns to
+  the bounded fields/evidence_refs and records deferred chain/verification/
+  status columns; PocketIC coverage is in
+  `rust/canisters/kokonut-core/tests/traceability.rs::traceability_r4_certificate_scope_notes_validate_replay_isolation_and_upgrade`.
+- Budget: manifest-equivalent `kokonut_core` Wasm is **4543.4 KiB**
+  (4,652,414 bytes; **576.6 KiB** headroom under the owner-raised 5120 KiB
+  budget), SHA-256
+  `e41d96d22714b8d85c2d33b4f1f031c4be513d3780a39eca6782e169fa1b41d9`.
+- Verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut_core
+  --test traceability` (3 passed), `python3 -m pytest
+  tests/test_icp_contract.py tests/test_icp_traceability_crosswalk.py
+  tests/test_icp_true_cost_crosswalk.py tests/test_icp_metric_fixtures.py
+  tests/test_icp_retirement_evidence.py
+  tests/test_icp_candidate_check_mapping.py -q` (36 passed), frontend
+  `npm run typecheck`, `npm test` (262 passed) and `npm run build`,
+  retirement evidence/fixture checks, `scripts/check-tracked-secrets.sh`,
+  `git diff --check`, and full `./scripts/ci-icp-pocket-ic.sh` exit 0 (230
+  core service methods, all three traceability PocketIC tests passed, 169
+  upgrade tests passed (3 ignored)).
+
 ## Deferred / out of scope
 
 - `chain_verified`, `onchain_tx_hash`, `onchain_schema_uid` and any chain
@@ -66,8 +96,8 @@ Owner selected **Option A — bounded non-chain metadata**:
 
 ## Non-claims
 
-- This scope record does not implement code, schema, Candid/bindings, formulas,
-  chain integration, import, public reporting, retention policy, legacy
-  deletion or domain retirement.
+- This implementation record does not add schema migration, formulas, chain
+  integration, import, public reporting, retention policy, legacy deletion or
+  domain retirement, and does not claim production or live integration.
 - No verification lifecycle, chain metadata or reporting behavior is inferred
   beyond the recorded owner decision.
