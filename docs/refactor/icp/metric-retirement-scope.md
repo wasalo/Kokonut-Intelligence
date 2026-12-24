@@ -155,9 +155,13 @@ confirmed on 23 December 2026 for the final two keys in
 (no new units; existing `score` scale 2 stored-score pass-through and `percent`
 scale 2 half-even ratio); all two final formulas are implemented on 23 December
 2026; no manifest key remains unported.
-Source-governance and helper disposition questions are recorded in
+Source-governance and helper disposition records are in
 [C1 source-governance gap disposition](metric-c1-source-governance-gap-disposition.md)
-and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md).
+and [legacy calculator/helper disposition](metric-legacy-calculator-helper-disposition.md);
+the Phase 8 Wave 0 owner disposition (23 Dec 2026) keeps the 20 legacy
+calculator modules and 221 ad hoc helpers reference-only with no deletion and
+no automatic canonical mapping, and records residual G2 source-field unknowns
+as non-blocking for formula implementation.
 This document records the scope and inventory; it does not invent unknown
 fields or mark the Metrics domain retired.
 

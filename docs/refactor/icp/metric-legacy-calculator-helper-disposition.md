@@ -1,12 +1,13 @@
 # Legacy metric calculator and helper disposition (G3)
 
-**Status:** documentation-only inventory and disposition record; **G3 remains
-open, no automatic canonical mapping or deletion is recorded, no metadata is
-selected or confirmed, and the Metrics domain remains evidence-collection /
-owner decision pending.** This document records the manifest's 20 legacy
-`services/metrics/calculators` modules, the 221 ad hoc
-`compute_*`/`calculate_*` helpers, candidate disposition categories and open
-owner questions for source-by-source review.
+**Status:** documentation-only inventory and disposition record; **G3 is
+owner-disposed (23 Dec 2026): the 20 legacy `services/metrics/calculators`
+modules and 221 ad hoc `compute_*`/`calculate_*` helpers are retained
+reference-only with no deletion and no automatic canonical mapping; residual G2
+source-field unknowns are non-blocking for formula implementation; the Metrics
+domain remains evidence-collection / owner decision pending (G4/G5 open).**
+This document records the manifest inventory, the owner disposition and the
+descriptive helper categories.
 
 Source references: `docs/refactor/icp/metric-formula-manifest.json`,
 `docs/refactor/icp/metric-formula-manifest.md`,
@@ -30,9 +31,12 @@ Source references: `docs/refactor/icp/metric-formula-manifest.json`,
   adds them.
 - **20 legacy calculator modules / 20 compute functions** under
   `services/metrics/calculators/` map one-to-one to 20 seeded metric keys
-  through the manifest's `legacy_calculator` field: **5 class A**
-  (implemented) and **15 class C1** (governance/validation source-record
-  gaps); **0 class B** and **0 class C2** keys have a legacy calculator module.
+  through the manifest's `legacy_calculator` field: all 20 mapped keys are now
+  **class A (implemented)** in the completed 141-key manifest snapshot
+  (5 originally class A, 15 originally class C1); **0 class B** and
+  **0 class C2** keys have a legacy calculator module. Per the owner
+  disposition of 23 Dec 2026, the legacy modules remain reference-only with no
+  deletion and no automatic canonical mapping.
 - The 221 helpers are listed only under `ad_hoc_compute_helpers`; the manifest
   does not map any of them as a canonical calculator or `legacy_calculator`.
 - Helper breakdown by top-level services directory (sum 221):
@@ -73,32 +77,33 @@ disposition categories are listed for owner review, not as decisions.
 
 | Module | Compute function | Mapped metric key | Manifest class | Candidate disposition category |
 |---|---|---|---|---|
-| `services/metrics/calculators/allocated_shared_cost.py` | `compute_allocated_shared_cost` | `allocated_shared_cost` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/attestation_coverage.py` | `compute_attestation_coverage` | `attestation_coverage` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/baseline_asset_value.py` | `compute_baseline_asset_value` | `baseline_asset_value` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/baseline_cash_flow.py` | `compute_baseline_cash_flow` | `baseline_cash_flow` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/baseline_cost.py` | `compute_baseline_cost` | `baseline_cost` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/baseline_revenue.py` | `compute_baseline_revenue` | `baseline_revenue` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/biodiversity_delta.py` | `compute_biodiversity_delta` | `biodiversity_delta` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/crop_noi.py` | `compute_crop_noi` | `crop_noi` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/crop_revenue.py` | `compute_crop_revenue` | `crop_revenue` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/digital_lego.py` | `compute_digital_lego_usage` | `digital_lego_usage` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/direct_crop_cost.py` | `compute_direct_crop_cost` | `direct_crop_cost` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/first_time_through_yield.py` | `compute_first_time_through_yield` | `first_time_through_yield_pct` | A (implemented) | Implemented-key legacy module; parity/cutover disposition open, retain |
-| `services/metrics/calculators/governed_lead_time.py` | `compute_governed_lead_time` | `governed_lead_time_days` | A (implemented) | Implemented-key legacy module; parity/cutover disposition open, retain |
-| `services/metrics/calculators/loss_rate_pct.py` | `compute_loss_rate_pct` | `loss_rate_pct` | A (implemented) | Implemented-key legacy module; parity/cutover disposition open, retain |
-| `services/metrics/calculators/net_crop_revenue.py` | `compute_net_crop_revenue` | `net_crop_revenue` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/operating_margin.py` | `compute_operating_margin` | `operating_margin_pct` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/rework_rate.py` | `compute_rework_rate` | `rework_rate_pct` | A (implemented) | Implemented-key legacy module; parity/cutover disposition open, retain |
-| `services/metrics/calculators/soil_carbon_delta.py` | `compute_soil_carbon_delta` | `soil_carbon_delta` | A (implemented) | Implemented-key legacy module; parity/cutover disposition open, retain |
-| `services/metrics/calculators/value_flowed.py` | `compute_value_flowed` | `value_flowed` | C1 | C1-blocked; legacy reference only, retain |
-| `services/metrics/calculators/wallet_retention.py` | `compute_wallet_retention` | `wallet_retention` | C1 | C1-blocked; legacy reference only, retain |
+| `services/metrics/calculators/allocated_shared_cost.py` | `compute_allocated_shared_cost` | `allocated_shared_cost` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/attestation_coverage.py` | `compute_attestation_coverage` | `attestation_coverage` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/baseline_asset_value.py` | `compute_baseline_asset_value` | `baseline_asset_value` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/baseline_cash_flow.py` | `compute_baseline_cash_flow` | `baseline_cash_flow` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/baseline_cost.py` | `compute_baseline_cost` | `baseline_cost` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/baseline_revenue.py` | `compute_baseline_revenue` | `baseline_revenue` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/biodiversity_delta.py` | `compute_biodiversity_delta` | `biodiversity_delta` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/crop_noi.py` | `compute_crop_noi` | `crop_noi` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/crop_revenue.py` | `compute_crop_revenue` | `crop_revenue` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/digital_lego.py` | `compute_digital_lego_usage` | `digital_lego_usage` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/direct_crop_cost.py` | `compute_direct_crop_cost` | `direct_crop_cost` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/first_time_through_yield.py` | `compute_first_time_through_yield` | `first_time_through_yield_pct` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/governed_lead_time.py` | `compute_governed_lead_time` | `governed_lead_time_days` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/loss_rate_pct.py` | `compute_loss_rate_pct` | `loss_rate_pct` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/net_crop_revenue.py` | `compute_net_crop_revenue` | `net_crop_revenue` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/operating_margin.py` | `compute_operating_margin` | `operating_margin_pct` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/rework_rate.py` | `compute_rework_rate` | `rework_rate_pct` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/soil_carbon_delta.py` | `compute_soil_carbon_delta` | `soil_carbon_delta` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/value_flowed.py` | `compute_value_flowed` | `value_flowed` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
+| `services/metrics/calculators/wallet_retention.py` | `compute_wallet_retention` | `wallet_retention` | A (implemented) | Reference-only legacy module; no deletion; no automatic canonical mapping |
 
 Source facts affecting disposition (details in the
 [C1 source-governance disposition](metric-c1-source-governance-gap-disposition.md)):
 
-- The 15 C1 modules compute formulas from `000_metric_definitions.sql` while
-  `006_pilot_farm_dao.sql` and `022_metric_governance.sql` later overwrite
+- The 15 originally C1-classified modules compute formulas from
+  `000_metric_definitions.sql` while `006_pilot_farm_dao.sql` and
+  `022_metric_governance.sql` later overwrite
   formulas, units or governance fields for the same keys. Several legacy
   modules also diverge from their own docstrings or seed records (for example
   `direct_crop_cost.py` omits an allocation-method filter,
@@ -106,14 +111,20 @@ Source facts affecting disposition (details in the
   `v_crop_cycle_noi`, `wallet_retention.py` returns a 60/30-day percentage
   with an `owner_id` join, and `biodiversity_delta.py` adds Shannon metadata
   without a status filter).
-- The 5 class A modules correspond to implemented ICP keys, but the manifest
-  and retirement evidence do not assert legacy-to-ICP parity for each legacy
-  module; no legacy module, test, fixture or report is deleted or rewritten
-  here.
+- All 20 modules correspond to implemented ICP keys in the final manifest
+  snapshot, but the manifest and retirement evidence do not assert
+  legacy-to-ICP parity for each legacy module; no legacy module, test, fixture
+  or report is deleted or rewritten here. The owner disposition of 23 Dec 2026
+  keeps all 20 modules reference-only, with no deletion and no automatic
+  canonical mapping.
 
-## 3. Ad hoc helper disposition categories (candidate, for owner review)
+## 3. Ad hoc helper disposition categories (owner-disposed reference-only)
 
-No helper is assigned a final disposition and no helper is mapped to a
+**Owner disposition recorded 23 Dec 2026:** the 221 manifest-listed helpers
+remain reference-only, outside the canonical metric registry, with no deletion
+and no automatic canonical mapping. The H1–H5 categories below remain a
+descriptive taxonomy for later review; no helper is assigned a final mapping
+and no helper is mapped to a
 canonical metric by this document. The following categories structure
 source-by-source review; the appendix lists all 221 helpers with source files
 and manifest line numbers.
@@ -166,7 +177,14 @@ and manifest line numbers.
   definitions, schemas, consumers and tests remains unreviewed; no formula,
   canonical status or deletion is inferred from its name.
 
-## 4. Owner questions for G3 disposition
+## 4. Owner disposition and remaining questions for G3
+
+**Owner disposition recorded 23 Dec 2026:** G3 is owner-disposed as described
+above — keep the 20 legacy calculator modules and 221 ad hoc helpers
+reference-only, no deletion, no automatic canonical mapping; residual G2
+source-field unknowns are non-blocking for formula implementation. The
+questions below remain background only for any future parity/cutover or
+helper-mapping proposal; they are not pending for this phase.
 
 1. **Inventory boundary:** confirm whether the G3 inventory is the manifest's
    name-based 221 `compute_*`/`calculate_*` helpers in 990 scanned Python
@@ -213,9 +231,11 @@ and manifest line numbers.
 
 - This disposition does not map helpers to keys, select metadata, port or
   rewrite code, modify schemas/seeds, delete or deprecate any calculator,
-  helper, test, fixture or consumer, or close G3.
-- G3 remains open; the Metrics domain remains evidence-collection / owner
-  decision pending.
+  helper, test, fixture or consumer, or claim legacy-to-ICP parity.
+- G3 is owner-disposed as reference-only retention with no deletion and no
+  automatic canonical mapping; G4 reporting/export and G5 signed-in Orca
+  browser gates remain open; the Metrics domain remains evidence-collection /
+  owner decision pending.
 
 ## Appendix — all 221 ad hoc compute/calculate helpers (manifest snapshot)
 
