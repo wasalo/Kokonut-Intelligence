@@ -1,13 +1,17 @@
 # Workflows + providers role/scope → ICP capability mapping (docs-only)
 
-**Status:** documentation-only mapping prepared for owner review; no owner
-selection or owner decision is recorded here. This document maps documented
-legacy Workflows + providers roles/scopes to existing ICP capabilities; it does
-**not** add per-action role templates, location-scoped grants, new capabilities,
-worker identities, live provider adapters, or remove legacy roles/routes.
+**Status:** documentation-only mapping with owner disposition recorded 24 Dec
+2026 (Phase 8 Wave 4 W5 mapping-only decision). This document maps documented
+legacy Workflows + providers roles/scopes and worker/operator identities to
+existing ICP capabilities; it does **not** add per-action role templates,
+location-scoped grants, new capabilities, worker identities, per-attempt
+history records, live provider adapters, or remove legacy roles/routes.
 Workflows + providers remains evidence-collection / owner decision pending;
-OD-12 recorded W1/W2 outbox and task-run status mappings and OD-08 keeps
-deterministic sandbox-only with live providers deferred. Legacy scheduler,
+OD-12 recorded W1/W2 outbox and task-run status mappings (W1
+`delivered_at_ns` implemented) and the W5 mapping-only disposition
+(per-attempt history deferred), and OD-08 keeps deterministic sandbox-only
+with live providers deferred. W4 schedule/task-run fields and W6
+observability/reporting remain deferred/owner-gated. Legacy scheduler,
 outbox, notification and provider adapters/workers remain legacy reference
 under the rollback checkpoint until owner cutover.
 
@@ -42,8 +46,10 @@ Source basis: [Workflows + providers retirement](retirement/workflows-providers.
   or external effect).
 - Workflow lease fields (`lease_owner`, `lease_token`) are data checked by
   core methods, not an authentication identity. Crosswalk records **no
-  standalone external worker identity model** in ICP; live workers remain
-  owner-gated.
+  standalone external worker identity model** in ICP; W5 mapping-only records
+  that legacy worker/operator identities map to existing owner/member
+  governance capabilities with per-attempt history deferred, and live
+  workers remain owner-gated.
 - Core policy has **no location-scoped grant or per-action role-template
   model** unless separately owner-selected. Legacy scheduler/outbox route
   policy uses global operator capabilities (`scope_required: False`,
@@ -76,13 +82,70 @@ worker model) after cutover.
 | `clickhouse_outbox:replay` | `operator_auth.py` global capability for dead-letter replay | `ManageGovernance` (owner only) (`replay_workflow_outbox_event`) | Legacy arbitrary payload/sink/target columns not mapped |
 | `clickhouse_outbox:resolve` | `operator_auth.py` global capability for dead-letter resolve | OD-12 W2 maps `resolved` → `Discarded` with reason; core `discard_workflow_outbox_event` requires `ManageGovernance` (owner only) | No new core status; prior operator audit remains legacy history until consumer cutover |
 | `clickhouse_outbox:discard` | `operator_auth.py` global capability for dead-letter discard | `ManageGovernance` (owner only) (`discard_workflow_outbox_event`) | Terminal reason recorded on core event/audit |
-| Legacy worker/operator identities: `kokonut_scheduler_login`, `kokonut_clickhouse_outbox_login`, `kokonut_notification_enqueue_login`, `kokonut_notification_delivery_login`, `kokonut_clickhouse_outbox_operator_login`; legacy `worker_id`/`lease_owner` fields | `services/common/worker_database.py`, `services/gateway/clickhouse_outbox_operator.py`, scheduler/outbox schemas | No ICP role capability; core workflow mutations require caller-derived `ManageGovernance` (owner only) and reads `ReadGovernance`; lease owner/token are data fields | No standalone external worker identity or DB-login role model; worker identity/attempt mapping W5 owner-deferred; legacy workers/credentials remain legacy reference |
-| Notification outbox worker paths (`services/events/notification_outbox.py`, notification worker) | Legacy notification outbox rows/worker; no notification operator route scope found in `operator_auth.py` | Core outbox reads `ReadGovernance` (owner/member); delivery/retry/discard mutations `ManageGovernance` (owner only) | Arbitrary JSON payload, channels/destination keys/credentials and notification worker identity remain legacy/owner-gated; W4/W5/W6 deferred |
+| Legacy worker/operator identities: `kokonut_scheduler_login`, `kokonut_clickhouse_outbox_login`, `kokonut_notification_enqueue_login`, `kokonut_notification_delivery_login`, `kokonut_clickhouse_outbox_operator_login`; legacy `worker_id`/`lease_owner` fields | `services/common/worker_database.py`, `services/gateway/clickhouse_outbox_operator.py`, scheduler/outbox schemas | No ICP role capability; core workflow mutations require caller-derived `ManageGovernance` (owner only) and reads `ReadGovernance`; lease owner/token are data fields | No standalone external worker identity or DB-login role model; W5 mapping-only recorded 24 Dec 2026 (worker/operator identities map to existing owner/member capabilities; `worker_id`/`lease_owner` are data fields; per-attempt history deferred); legacy workers/credentials remain legacy reference |
+| Notification outbox worker paths (`services/events/notification_outbox.py`, notification worker) | Legacy notification outbox rows/worker; no notification operator route scope found in `operator_auth.py` | Core outbox reads `ReadGovernance` (owner/member); delivery/retry/discard mutations `ManageGovernance` (owner only) | Arbitrary JSON payload, channels/destination keys/credentials and notification worker identity remain legacy/owner-gated; W4/W6 deferred; W5 mapping-only recorded 24 Dec 2026 (no standalone worker identity/login model; per-attempt history deferred) |
 | Provider adapters/workers (`services/core/providers.py`, ingestion/EAS/RPC/notification/remote-sensing/export workers) | Legacy provider HTTP/RPC/notification adapters and credentials; no provider operator route scope/role template found in `operator_auth.py` | No legacy role-to-capability mapping; `kokonut_provider` operations use `ReadGovernance`/`ManageGovernance`/`ReviewGovernance` as above | OD-08 keeps deterministic sandbox-only and defers live providers; no live adapter, credential, endpoint, network call or arbitrary URL approved; legacy adapters remain reference with rollback checkpoint |
 
 No role-template module exists for scheduler/outbox/provider. Global operator
 capabilities in legacy Gateway are accounted for above; no location-scoped
 grant or role template is created by this mapping.
+
+## W5 worker/operator identity and attempt history mapping (owner disposition 24 Dec 2026)
+
+Owner confirmed the **W5 mapping-only** disposition: legacy Workflows +
+providers worker/operator identities map to existing ICP owner/member
+governance capabilities, and per-attempt history remains deferred. This is
+mapping evidence only; it adds no code, schema/Candid/binding, worker identity
+model, DB-login role, location-scoped grant, per-action role template,
+consumer cutover, automatic migration or legacy deletion.
+
+- Legacy Gateway scheduler/outbox global operator scopes map to
+  `ReadGovernance` (owner or member) for reads and `ManageGovernance` (owner
+  only) for mutation classes; no new core enable/disable toggle, cron engine,
+  location grant or operator scope is invented.
+- Legacy worker/operator DB logins and `worker_id`/`lease_owner` have no
+  standalone ICP worker identity or authority mapping. `worker_id`/`lease_owner`
+  map as data fields only to bounded core `Lease.owner`; core lease
+  owner/token checks are not authentication, and callers still require
+  organization-membership capability.
+- Per-attempt history, legacy task-run worker logs/heartbeat/completion fields
+  and operator-audit prior counters/payload hashes remain **deferred**; no
+  append-only attempt record, worker registry, audit schema change or legacy
+  row migration is added.
+- W4 schedule/task-run fields and W6 observability/reporting remain
+  deferred/owner-gated; OD-08 keeps providers deterministic sandbox-only with
+  live workers/providers deferred; G6 signed-in Orca pass stays open; the
+  domain remains evidence-collection / owner decision pending.
+
+### Legacy operator route scopes
+
+The legacy Gateway OIDC route policies in `operator_auth.py` use global
+operator capabilities (`scope_required: False`, `location_id: None`). Their
+mapping to existing ICP capabilities is recorded in the legacy table above:
+`scheduler:read` and `clickhouse_outbox:read` map to `ReadGovernance`
+(owner or member), while scheduler enable/disable mutation authorization and
+`clickhouse_outbox:replay`/`resolve`/`discard` map to `ManageGovernance`
+(owner only). W2 maps `resolved` to `Discarded` with reason and no new status;
+scheduler enable/disable fields remain W4-deferred.
+
+### Legacy worker/operator identities
+
+| Legacy identity / field | Source | ICP mapping | Authority and deferral boundary |
+|---|---|---|---|
+| `kokonut_scheduler_login` (scheduler worker DB login) | `services/common/worker_database.py`, `services/scheduler/*`, scheduler schemas `748_scheduler_executor_privileges.sql` | No ICP DB login, worker principal or standalone worker role; any caller using core workflow methods is authorized by organization membership: mutations/claims `ManageGovernance` (owner only), reads `ReadGovernance` (owner or member) | Legacy worker login and credentials remain legacy reference; no credential, worker registry or autonomous capability is added |
+| `kokonut_clickhouse_outbox_login` (ClickHouse outbox worker DB login) | `services/common/worker_database.py`, `services/ingestion/clickhouse_outbox*.py`, `schemas/postgres/646_isolated_clickhouse_outbox_worker.sql` | Same caller-derived membership mapping: core outbox reads `ReadGovernance`; claim/deliver/fail/poison/requires-human/reclaim/replay/discard `ManageGovernance` (owner only) | ClickHouse projection remains optional/owner-decision scope; no worker identity/login mapping; W4/W6 deferred |
+| `kokonut_notification_enqueue_login`, `kokonut_notification_delivery_login` (notification outbox workers) | `services/common/worker_database.py`, `services/events/notification_outbox.py`, `schemas/postgres/375_notification_outbox.sql` | No ICP worker identity/login; core outbox reads `ReadGovernance` (owner/member) and mutations `ManageGovernance` (owner only); notification outbox rows/worker remain legacy reference | No notification channel/destination/credential, live delivery or worker migration is approved; live provider/worker work stays OD-08 deferred |
+| `kokonut_clickhouse_outbox_operator_login` (legacy operator-action DB login) | `services/gateway/clickhouse_outbox_operator.py`, `schemas/postgres/746_clickhouse_outbox_operator_actions.sql` | No ICP operator login/principal; legacy operator route scopes map as above (read `ReadGovernance`; replay/resolve/discard `ManageGovernance` owner only) | Core audit actor is the authenticated caller principal, not the legacy operator login; legacy routes/actions stay under rollback checkpoint |
+| Other dedicated legacy worker DB logins in `services/common/worker_database.py` (provider/indexer/sensor/agent/export workers) | `services/common/worker_database.py`, provider/ingestion/worker services | No inherent ICP worker login/role mapping; any workflow/provider core operation still requires organization-membership capability and agent rejection applies where implemented | Provider-related adapters stay deterministic sandbox-only under OD-08; other domains' worker logins remain governed by their own domain mappings/owner decisions; live workers remain owner-gated |
+| Legacy `worker_id`/`lease_owner` fields | `schemas/postgres/117_task_scheduler.sql`, `164_scheduler_durability.sql`, `335_clickhouse_outbox.sql`, `375_notification_outbox.sql`, scheduler/outbox workers | Data-field mapping only to bounded core `Lease.owner` on `WorkflowRun`/`OutboxEvent`; no identity or authority mapping | Core lease owner/token are validated data fields checked by lease transitions, not authentication; `worker_id` is not an ICP Principal or capability; no standalone worker record or heartbeat field is added |
+
+### Attempt and audit history
+
+| Legacy history source | Legacy facts | ICP state today | W5 disposition |
+|---|---|---|---|
+| `notification_outbox_attempt` rows | Per-attempt `attempt_number`, `lease_owner`, `lease_token`, `status`, `error_class`, `started_at`, `finished_at` | Core `OutboxEvent` keeps `attempts` count, `last_error`, `lease`, `terminal_reason`, status and timestamps only | **Deferred:** no append-only attempt record, per-attempt history table, error-class taxonomy or automatic row migration is added; legacy attempt rows remain legacy reference |
+| Scheduler `task_run` / worker history | Per-run rows with `worker_id`, `attempt_count`, `retry_count`, `heartbeat_at`, `stdout`/`stderr`, `completed_at`, `duration_ms`, `error_message` | Core `WorkflowRun` keeps bounded run state (`attempts`, `status`, `lease`, `terminal_outcome`, `due_at_ns`, timestamps) only | **Deferred:** per-run history, worker logs, heartbeat and completion/timing fields (W3/W4) remain legacy reference; no worker history table or log storage is added |
+| `notification_outbox_operator_audit` and `clickhouse_outbox_operator_audit` prior-state fields | `prior_status`, `prior_attempt_count`, `replay_count`, `payload_hash`, `reason` for operator replay/resolve/discard | Core append-only audit records caller actor, action, subject and timestamp; core event `terminal_reason` captures discard/resolve reason where applicable | **Deferred:** audit entries do not gain prior-count/payload-hash fields, and legacy operator audit rows remain legacy history until consumer cutover; no audit schema or import change |
 
 ## Consumer cutover and rollback boundary
 
@@ -103,13 +166,14 @@ plus core workflow timer/lease/retry/dead-letter/replay/discard and provider
 sandbox/disposition/upgrade tests. It is not production rollback evidence;
 owner backup/restore and rollback window remain cutover prerequisites.
 
-## Open owner questions
+## Open owner questions (historical; W5 mapping answered 24 Dec 2026)
 
-1. **W5/G4 roles and cutover:** Confirm mapping/cutover of legacy
-   scheduler/outbox global operator scopes and `worker_id`/`lease_owner`/worker
-   DB logins to existing core owner/member governance capabilities, or confirm
-   deferral. Is a per-location grant, worker identity model, or role-template
-   model in scope, or explicitly deferred?
+1. **W5/G4 roles and cutover (answered 24 Dec 2026):** W5 mapping-only
+   disposition recorded above — legacy global operator scopes and worker DB
+   logins map to existing owner/member `ReadGovernance`/`ManageGovernance`;
+   no per-location grant, worker identity model or role-template model is in
+   scope; per-attempt history remains deferred. Consumer cutover/rollback for
+   legacy routes/workers remains open (see #4).
 2. **W4/W6 deferred scope:** Confirm schedule/task-run fields (cron, priority,
    dependency, overlap, run windows, logs) and observability metrics/dashboards
    remain deferred or specify a scoped slice.
@@ -134,11 +198,14 @@ claimed.
 
 ## Non-claims
 
-- Documentation-only mapping; no owner selection, policy approval, OD-12/OD-08
-  scope expansion, or live-provider approval is made or implied here.
+- Documentation-only mapping; the owner-selected W5 mapping-only disposition
+  is recorded here, while no policy expansion, per-attempt history approval,
+  W4/W6 selection, OD-08 live-provider approval or consumer cutover is made or
+  implied.
 - No code, schema/migration, Candid/bindings, contract, role-template,
-  location-scoped authorization, worker identity model, provider adapter, secret,
-  credential, network call, or legacy route/role change.
+  location-scoped authorization, worker identity model, per-attempt history
+  record, provider adapter, secret, credential, network call, or legacy
+  route/role change.
 - No domain retirement, legacy deletion, consumer cutover, automatic migration
   of existing rows, production acceptance, telemetry pipeline, or
   reporting/observability parity is claimed.

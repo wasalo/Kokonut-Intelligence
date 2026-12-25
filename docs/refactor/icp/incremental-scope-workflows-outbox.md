@@ -1,10 +1,16 @@
 # Incremental scope proposal — Workflows + outbox (OD-12)
 
-**Status:** owner selected W2 + W1 (delivered_at_ns) as first slice (16 Dec
+**Status:** owner selected W2 + W1 (`delivered_at_ns`) as first slice (16 Dec
 2026); see [workflows outbox status mapping](workflows-outbox-status-mapping.md).
-**No field, worker identity or provider mapping is implemented by this
-proposal; the Workflows + providers domain remains evidence-collection / owner
-decision pending.**
+**Owner selected W5 mapping-only disposition 24 Dec 2026 in
+[workflows role capability mapping](workflows-providers-role-capability-mapping.md):
+legacy worker/operator identities map to existing owner/member
+`ReadGovernance`/`ManageGovernance` capabilities with no standalone external
+worker identity, DB-login role, per-location grant or role-template model;
+per-attempt history remains deferred. W4 schedule/task-run fields and W6
+observability remain deferred/owner-gated. No field, worker identity model or
+provider mapping is implemented by this proposal; the Workflows + providers
+domain remains evidence-collection / owner decision pending.**
 
 Source basis: [workflows-providers.md](retirement/workflows-providers.md),
 `tests/fixtures/icp/workflows_outbox_crosswalk.json`,
@@ -41,26 +47,57 @@ Source basis: [workflows-providers.md](retirement/workflows-providers.md),
 | **W5 — Worker/operator identity + attempt history** | Record/mapping document for legacy Gateway scheduler/outbox operator route scopes and `worker_id`/`lease_owner` to existing core owner/member governance capabilities; decide whether per-attempt history is added as append-only bounded records or deferred | Core authority is caller-derived owner/member capability; crosswalk notes no standalone external worker identity model and core stores only attempts count/last_error | External worker identities, per-attempt raw logs, operator auth rewrite |
 | **W6 — Observability/reporting** | Map legacy lease-age/retry/dead-letter/provider metrics and dashboards to ICP monitoring/reporting evidence; no new telemetry pipeline implied | G5 remains owner operational evidence input; reporting/export scope is separate OD-04 input | Production monitoring deployment, live provider/live delivery |
 
-## Proposed first implementation slice (owner selection required)
+## Selected slices and owner decisions (16–24 Dec 2026)
 
-Recommended smallest candidate: **W2 mapping document + W1 limited to
-`delivered_at_ns`** (if owner confirms exact fields/status mapping). W4, W5 and
-W6 stay explicit deferrals until separately approved; W3 only if owner selects
-the exact completion fields.
+- **W2 + W1 `delivered_at_ns`:** owner selected 16 Dec 2026; outbox and
+  task-run status mapping (including `resolved` → `Discarded` with reason, no
+  new status) recorded in [workflows outbox status mapping](workflows-outbox-status-mapping.md);
+  optional `OutboxEvent.delivered_at_ns` implemented (set only on Delivered,
+  preserved on exact replay, cleared on replay). W1 source lineage fields were
+  not selected and remain deferred.
+- **W5 worker/operator identity + attempt history (mapping-only):** owner
+  selected 24 Dec 2026; disposition recorded in
+  [workflows role capability mapping](workflows-providers-role-capability-mapping.md).
+  Legacy Gateway scheduler/outbox global operator scopes and legacy worker/
+  operator DB logins map to existing caller-derived owner/member
+  `ReadGovernance` (reads) and `ManageGovernance` (owner-only mutations);
+  `worker_id`/`lease_owner` map as data fields only to bounded core
+  `Lease.owner` with no identity/authority semantics. No standalone external
+  worker identity, DB-login role, per-location grant or per-action role
+  template is added. Per-attempt history (`notification_outbox_attempt`,
+  task-run worker logs/heartbeat, operator-audit prior counters/payload hashes)
+  remains **deferred**; docs-only, no schema/Candid/code/migration.
+- **W3/W4/W6 and consumer cutover:** W3 workflow completion metadata, W4
+  schedule/task-run fields (cron/priority/dependency/overlap/windows/command
+  args/logs) and W6 observability/reporting remain deferred/owner-gated; live
+  providers remain OD-08 deterministic sandbox-only/live-deferred; legacy
+  route/worker consumer cutover and G6 signed-in Orca pass remain open owner
+  decisions. No domain retirement or legacy deletion.
 
-Questions for owner:
+## Open owner questions
 
-1. Approve W2 status mapping as proposed (including `resolved` disposition), or
-   specify exact mappings?
-2. For W1, which exact fields should be added: `delivered_at_ns` only, or also
-   bounded source lineage (`source_record` vs `source_table` + `source_id`)?
-3. For W3/W4/W5, confirm defer or name the exact fields/history to add next.
+1. **W1 lineage:** Should any bounded source lineage field
+   (`source_record` or `source_table` + `source_id`) be added to `OutboxEvent`
+   later, or remain deferred? Current target is `originating_workflow` only.
+2. **W3/W4 schedule, completion and history fields:** Confirm W3 completion
+   metadata, W4 schedule definition/task-run fields and per-run logs/heartbeat
+   remain deferred, or name the exact fields and invariants to select next.
+3. **W5 consumer cutover:** Confirm cutover/rollback actions for legacy
+   scheduler/outbox/notification workers, operator routes and DB logins; the
+   24 Dec 2026 mapping-only disposition does not approve consumer cutover,
+   deletion or credential change.
+4. **W6 observability/reporting and provider boundary:** Confirm whether any
+   legacy metrics/dashboards are selected for metadata-only mapping under
+   OD-04, and keep live providers/workers deferred under OD-08 unless a
+   separate owner-approved live-provider PR supplies all required inputs.
+5. **G6 browser acceptance:** Supply a signed-in Orca browser pass and
+   workflow/provider UI capture, or explicitly accept keeping G6 open.
 
 ## Acceptance gates for any approved slice
 
 - Focused core/kernel PR with typed Candid changes, regenerated bindings,
   receipt replay/conflict, paging, cross-tenant denial, upgrade persistence,
-  and budget check within 4096 KiB.
+  and budget check within the owner-raised 5120 KiB budget.
 - Preserve bounded strings/digests, fixed retry policy, lease semantics,
   human gates and no arbitrary JSON/credentials/live external effects.
 - Update workflows crosswalk/evidence gap statuses without marking the domain
@@ -69,6 +106,6 @@ Questions for owner:
 ## Non-claims
 
 No live provider, external delivery, ClickHouse/notification sink migration,
-worker identity registry, production monitoring, domain retirement, legacy
-deletion, cutover or production acceptance is claimed or approved by this
-proposal.
+standalone worker identity model, per-attempt history record, worker registry,
+production monitoring, domain retirement, legacy deletion, consumer cutover or
+production acceptance is claimed or approved by this proposal.
