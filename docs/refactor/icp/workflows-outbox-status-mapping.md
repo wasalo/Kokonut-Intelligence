@@ -2,9 +2,13 @@
 
 **Status:** owner-selected W2 mapping recorded 16 Dec 2026 and paired with
 the focused W1 `delivered_at_ns` increment (implemented on `OutboxEvent`).
-**No scheduler/payload/worker/operator identity/sink/provider or live-delivery
-change is implemented by this document; Workflows + providers remains
-evidence-collection / owner decision pending.**
+**Owner selected W5 mapping-only disposition 24 Dec 2026 in
+[workflows role capability mapping](workflows-providers-role-capability-mapping.md)
+(worker/operator identities map to existing owner/member capabilities;
+per-attempt history deferred; no standalone external worker identity or
+DB-login role model). No scheduler/payload/worker identity model/sink/provider
+or live-delivery change is implemented by this document; Workflows + providers
+remains evidence-collection / owner decision pending.**
 
 Source basis: [workflows-providers.md](retirement/workflows-providers.md),
 [incremental-scope-workflows-outbox.md](incremental-scope-workflows-outbox.md),
@@ -32,7 +36,8 @@ Applies to legacy `clickhouse_outbox.status` and `notification_outbox.status`:
   capability; no standalone external worker identity/role model is added.
 - Legacy arbitrary JSON `columns`/`rows`/`payload`, target tables/channels,
   destination keys, credentials and live sink/provider effects remain outside
-  the core outbox target (W4/W5/W6 deferred).
+  the core outbox target (W4/W6 deferred; W5 mapping-only disposition recorded
+  separately 24 Dec 2026 with per-attempt history deferred).
 - No automatic migration of existing legacy rows is implied; this is mapping
   evidence, not a data migration or public parity claim.
 
@@ -50,9 +55,11 @@ the owner:
 | `cancelled` | `Discarded` |
 
 The unconstrained legacy `scheduled_task.last_status` uses the same mapping.
-No scheduler/task-run fields (W4), worker identity model (W5), observability
-(W6), or automatic migration of existing rows is implemented by this mapping;
-those remain owner-deferred and no code/import mapping is claimed.
+No scheduler/task-run fields (W4), worker identity model or per-attempt
+history (W5 mapping-only disposition recorded separately 24 Dec 2026),
+observability (W6), or automatic migration of existing rows is implemented by
+this mapping; those remain owner-deferred and no code/import mapping is
+claimed.
 
 ## W1 `delivered_at_ns` contract (paired increment)
 
@@ -69,6 +76,7 @@ those remain owner-deferred and no code/import mapping is claimed.
 ## Non-claims
 
 No live provider/sink, ClickHouse/notification worker migration, scheduler
-fields (W4), worker identity model (W5), observability (W6), legacy deletion,
-domain retirement, cutover or production acceptance is claimed or approved by
-this mapping.
+fields (W4), standalone worker identity model or per-attempt history record
+(W5 mapping-only recorded separately), observability (W6), legacy deletion,
+domain retirement, consumer cutover or production acceptance is claimed or
+approved by this mapping.
