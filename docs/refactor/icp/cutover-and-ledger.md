@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#436)
+## 1. Exact-commit evidence ledger (#249–#438)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -177,6 +177,7 @@ substituted for reviewed-head evidence.
 | #433 | Inventory IH2 harvest fields (OD-07) | `ce3c5bf52cfedcf2b7003cac94679e553fb89777` | `5635914e56d1fed51aa53b151a7809040febbe23` | `51667731900` | `51667731888` | `51667731871` |
 | #434 | Inventory IH3 harvest handling record (OD-07) | `da6c0635368b5bc1211374a30d9b25150a1b9d90` | `207807ac00ff32a3c0a4101c53ff7dbe06b806c1` | `51678566150` | `51678566143` | `51678566140` |
 | #436 | Workflows + providers W5 worker/operator identity mapping (OD-12) | `af9c99cdf167666421632c2505abb39da8b2832f` | `a0ffc26696f1dd12c692645627ae59d854023b8a` | `51721508095` | `51721507995` | `51721507958` |
+| #438 | Workflows W4 schedule definition fields explicit deferral (OD-12) | `53b186639f4dcbf45f0c6e4639812301d4b16a4a` | `07cf9b437e9d91b8d89b10682bf40f910c731b6b` | `51729303002` | `51729302918` | `51729303032` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -384,6 +385,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #433 | OD-07 IH2 bounded harvest `notes` (4096 bytes) and `evidence_hashes` (max 32 refs × 1–120 bytes) on `HarvestInput`/`Harvest` via `record_harvest` (bounds, replay/isolation, binding sync, docs/PocketIC test); 230 core methods; manifest-equivalent wasm 4557.6 KiB (562.4 KiB headroom under 5120 KiB), SHA-256 `e7a0de20887476b9408a4ba4685a27395c6bd7b4583756c460bafc7c1b4bb4e4`; loss-value/currency/source raw deferred; no domain retired or legacy deleted |
 | #434 | OD-07 IH3 bounded `HarvestHandlingRecord` on storage map 77 (closed `HarvestHandlingType`/`HarvestContaminationRisk`, bounded fields/handling date/evidence refs, `create_harvest_handling_record`/`get_harvest_handling_record`/`list_harvest_handling_records`, ManageRegistry/ReadRegistry, agent rejection, replay/conflict/audit/paging/tenant isolation, binding sync, docs/PocketIC test); 233 core methods; manifest-equivalent wasm 4615.9 KiB (504.1 KiB headroom under 5120 KiB), SHA-256 `f27c175f4d1fae7a5db6c5811b41a74566b3cda63a9841a725ddd0e45420dd61`; adjacent organic certification workflows/formulas/reporting deferred; no domain retired or legacy deleted |
 | #436 | OD-12 W5 mapping-only disposition (docs-only): legacy Gateway scheduler/outbox global operator scopes and worker/operator DB logins map to existing caller-derived owner/member `ReadGovernance`/`ManageGovernance`; `worker_id`/`lease_owner` are data fields mapping only to bounded `Lease.owner` with no identity/authority semantics; no standalone external worker identity, DB-login role, per-location grant or role-template model; per-attempt history, worker logs/heartbeat and operator-audit prior counters/payload hashes deferred; W3/W4/W6, OD-08 live providers and consumer cutover remain deferred/owner-gated; no domain retired or legacy deleted |
+| #438 | OD-12 W4 explicit deferral (docs-only): legacy `scheduled_task` definition/state fields (`module_path`, `cron_expression`, `priority`, `timeout_seconds`, `max_retries`, `retry_delay_seconds`, `depends_on`, `is_enabled`, `last_run_at`, `last_duration_ms`, `consecutive_failures`, `command_args`, `allow_overlap`, `dependency_mode`, `run_window_at`, `retry_attempt`, `retry_at`) deferred; bounded due-at `WorkflowRun` schedules and fixed retry policy retained; no cron/dependency/overlap/window engine, arbitrary command args, enable/disable toggle, core field/method, schema/Candid or migration change; W3 completion metadata, W6 observability/reporting and consumer cutover remain deferred/owner-gated; no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
