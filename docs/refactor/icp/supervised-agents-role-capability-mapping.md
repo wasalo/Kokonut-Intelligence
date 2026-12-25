@@ -10,8 +10,10 @@ remove legacy roles/routes. Supervised agents remains evidence-collection /
 owner decision pending; legacy Directus agent roles/hooks, Gateway `ai_summary`
 routes, Python agent runtime/workers, manifests, task registry and dashboards
 remain legacy reference under the rollback checkpoint until owner cutover. G2
-is partially-decided with SA3 mapping-only recorded; G1 agent-domain
-capabilities, SA2 fields, SA4 safety, SA5 reporting and G5 browser remain
+is partially-decided with SA3 mapping-only recorded; G4 is
+deferred-owner-decision with SA5 explicit deferral recorded 25 Dec 2026 in
+[SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md);
+G1 agent-domain capabilities, SA2 fields, SA4 safety and G5 browser remain
 open/deferred.
 
 Source basis: [Supervised agents retirement](retirement/supervised-agents.md),
@@ -130,8 +132,10 @@ deletion or domain retirement is approved.
 - Preserve self-grant denial, non-widening/non-renewal, bounded expiry,
   revocation, registered-agent denial, no live OIDC/worker provisioning and no
   live model/provider effects. G1 domain-agent/manifests/task-registry/worker-
-  profile mapping, SA4/G3 safety/source-reader/write-boundary disposition,
-  SA5/G4 reporting/observability and G5 browser remain open/deferred.
+  profile mapping, SA4/G3 safety/source-reader/write-boundary disposition and
+  G5 browser remain open/deferred; SA5/G4 reporting/observability is explicitly
+  owner-deferred 25 Dec 2026 in
+  [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md).
 
 ### Operator and worker identity mapping
 
@@ -164,7 +168,7 @@ review, cross-tenant isolation, paging, audit, upgrade persistence). It is not
 production rollback evidence; owner backup/restore and rollback window remain
 cutover prerequisites.
 
-## Open owner questions (historical; SA3 identity/role mapping answered 25 Dec 2026)
+## Open owner questions (historical; SA3 identity/role mapping and SA5 reporting answered 25 Dec 2026)
 
 1. **G1/G2 agent-domain and identity mapping (SA3 identity/roles answered 25
    Dec 2026):** SA3 mapping-only disposition recorded above — legacy
@@ -181,9 +185,13 @@ cutover prerequisites.
 3. **Consumer cutover:** Confirm cutover/rollback actions for legacy agent
    runtime, workers, agent schemas, Gateway `ai_summary` routes, Directus/
    Metabase and candidate tests.
-4. **G4 provenance/reporting:** Map legacy agent output provenance/attribution
-   inventories, worker observability and dashboards to ICP audit/reporting
-   evidence; OD-04 keeps reports/dashboards reference unless selected.
+4. **G4 provenance/reporting (answered 25 Dec 2026):** SA5 explicit deferral
+   recorded in
+   [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md):
+   legacy provenance/observability/dashboard/report outputs remain legacy
+   reference under OD-04 with no telemetry pipeline, field/source-digest
+   mapping or reporting parity; core AgentAction/provenance/audit remains
+   bounded functional evidence only.
 5. **G5 browser acceptance:** Supply a signed-in Orca browser pass and
    `/ops/agents` owner/reviewer workflow capture, or explicitly accept keeping
    G5 open.
