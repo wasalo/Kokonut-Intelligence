@@ -13,8 +13,11 @@ remain legacy reference under the rollback checkpoint until owner cutover. G2
 is partially-decided with SA3 mapping-only recorded; G4 is
 deferred-owner-decision with SA5 explicit deferral recorded 25 Dec 2026 in
 [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md);
-G1 agent-domain capabilities, SA2 fields, SA4 safety and G5 browser remain
-open/deferred.
+G1 agent-domain capabilities, SA2 fields and SA4 safety remain
+open/deferred; SA6 consumer/browser mapping-only recorded 25 Dec 2026 in
+[SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
+(all consumers remain legacy reference/owner-gated under rollback checkpoint;
+no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
 
 Source basis: [Supervised agents retirement](retirement/supervised-agents.md),
 [incremental scope proposal](incremental-scope-supervised-agents.md),
@@ -151,6 +154,13 @@ deletion or domain retirement is approved.
 
 ## Consumer cutover and rollback boundary
 
+SA6 mapping-only disposition recorded 25 Dec 2026 in
+[SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md):
+the consumer inventory and rollback checkpoints are recorded; all legacy
+consumers remain legacy reference/owner-gated under the rollback checkpoint;
+no cutover, migration or deletion is approved; G5 signed-in Orca capture
+remains open under OD-02.
+
 | Consumer | Current dependency | ICP target | Cutover action | Rollback path |
 |---|---|---|---|---|
 | Control Plane `/ops/agents` (`AgentScreen.tsx`, `agentData.ts`) | `kokonut_core` agent registry/delegation/task methods | Same ICP route | retain as reference | Legacy candidate remains available for comparison |
@@ -168,7 +178,7 @@ review, cross-tenant isolation, paging, audit, upgrade persistence). It is not
 production rollback evidence; owner backup/restore and rollback window remain
 cutover prerequisites.
 
-## Open owner questions (historical; SA3 identity/role mapping and SA5 reporting answered 25 Dec 2026)
+## Open owner questions (historical; SA3 identity/roles, SA5 reporting and SA6 consumer/browser mapping answered 25 Dec 2026)
 
 1. **G1/G2 agent-domain and identity mapping (SA3 identity/roles answered 25
    Dec 2026):** SA3 mapping-only disposition recorded above — legacy
@@ -182,9 +192,15 @@ cutover prerequisites.
    worker/source-reader policy, Directus agent roles (`agent_read_only`,
    `agent_write`, `agent_full`) and write-boundary inventory against core
    rules (agents cannot verify/publish/attest/approve/spend/elevate).
-3. **Consumer cutover:** Confirm cutover/rollback actions for legacy agent
-   runtime, workers, agent schemas, Gateway `ai_summary` routes, Directus/
-   Metabase and candidate tests.
+3. **Consumer cutover (SA6 mapping recorded 25 Dec 2026):** SA6 mapping-only
+   disposition recorded in
+   [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md):
+   consumer/rollback mapping recorded for legacy runtime, workers, schemas,
+   Gateway/operator routes/scopes, Directus/Metabase, docs/provenance
+   inventories and candidate tests; all remain legacy reference/owner-gated
+   under rollback checkpoint; no cutover, migration or deletion approved; any
+   future cutover requires separate owner-approved PR with scope and rollback
+   window.
 4. **G4 provenance/reporting (answered 25 Dec 2026):** SA5 explicit deferral
    recorded in
    [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md):
@@ -192,21 +208,29 @@ cutover prerequisites.
    reference under OD-04 with no telemetry pipeline, field/source-digest
    mapping or reporting parity; core AgentAction/provenance/audit remains
    bounded functional evidence only.
-5. **G5 browser acceptance:** Supply a signed-in Orca browser pass and
-   `/ops/agents` owner/reviewer workflow capture, or explicitly accept keeping
-   G5 open.
+5. **G5 browser acceptance (SA6 recorded; G5 stays open):** SA6 mapping-only
+   recorded 25 Dec 2026 in
+   [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md):
+   rendered `/ops/agents` tests remain functional UI evidence only;
+   signed-in Orca browser pass and owner/reviewer workflow capture remain open
+   G5 under OD-02 explicit batch deferral (19 Dec 2026); no browser acceptance
+   claim.
 
 ## Browser boundary
 
 `/ops/agents` renders registry/delegation/task data and role states with
 frontend tests (`agentData.test.ts`, `AgentScreen` tests); no signed-in Orca
-capture exists. The signed-in Orca browser pass and agent owner/reviewer
-workflow capture remain open (G5); no browser acceptance is claimed.
+capture exists. SA6 mapping-only recorded 25 Dec 2026 in
+[SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
+retains rendered tests as functional UI evidence only; the signed-in Orca
+browser pass and agent owner/reviewer workflow capture remain open (G5) under
+OD-02; no browser acceptance is claimed.
 
 ## Non-claims
 
-- Documentation-only mapping; the owner-selected SA3 mapping-only disposition
-  is recorded here, while no policy expansion, new agent capability,
+- Documentation-only mapping; the owner-selected SA3 identity/roles and SA6
+  consumer/browser mapping-only dispositions are recorded here (and SA5 in the
+  linked disposition), while no policy expansion, new agent capability,
   incremental-scope expansion, worker implementation, live-provider approval
   or consumer cutover is made or implied.
 - No code, schema/migration, Candid/bindings, contract, agent capability,

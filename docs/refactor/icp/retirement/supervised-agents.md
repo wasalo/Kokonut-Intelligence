@@ -23,8 +23,14 @@ deferred. **SA5 explicit deferral recorded 25 Dec 2026** in
 [SA5 provenance/reporting disposition](../supervised-agents-sa5-provenance-reporting-disposition.md):
 legacy provenance/observability/dashboard/report outputs remain legacy
 reference under OD-04 with no telemetry pipeline, field/source-digest mapping
-or reporting parity; G4 is deferred-owner-decision. G2 is partially-decided
-with consumer cutover open; G1, G3, G5 remain open/deferred; OD-08 keeps
+or reporting parity; G4 is deferred-owner-decision. **SA6 consumer/browser
+mapping-only recorded 25 Dec 2026** in
+[SA6 consumer/browser disposition](../supervised-agents-sa6-consumer-browser-disposition.md):
+consumer inventory and rollback checkpoints recorded; all legacy consumers
+remain legacy reference/owner-gated under rollback checkpoint; no cutover,
+migration or deletion; G5 signed-in Orca gate remains open under OD-02 (no
+browser acceptance claim). G2 is partially-decided with consumer cutover
+mapping recorded; G1 and G3 remain open/deferred; OD-08 keeps
 sandbox-only/live-deferred and OD-04 keeps mapping docs only. Supervised agents
 remains evidence-collection / owner decision pending.
 
@@ -72,9 +78,16 @@ remains evidence-collection / owner decision pending.
 | Audit and cross-tenant denial | covered | Agent action log, audit actions, cross-tenant denial paired with positive controls, controller/agent role separation tests | — |
 | Reporting/observability/provenance | partial | Core action log/provenance fields and audit; no external telemetry claim | G4: SA5 explicit deferral recorded 25 Dec 2026 in [SA5 provenance/reporting disposition](../supervised-agents-sa5-provenance-reporting-disposition.md) — legacy agent output provenance/attribution inventories, provenance outputs, dashboards and worker observability remain legacy reference under OD-04; core AgentAction/provenance/audit bounded evidence only; no telemetry pipeline or reporting parity |
 | Upgrade, recovery, and budget | covered | Agent state/upgrade persistence tests; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
-| Browser/user workflow | partial | `/ops/agents` rendered data/role tests (`agentData.test.ts`, AgentScreen tests); no signed-in Orca capture | G5: signed-in Orca browser pass and agent owner/reviewer workflow capture remain open |
+| Browser/user workflow | partial | `/ops/agents` rendered data/role tests (`agentData.test.ts`, AgentScreen tests); no signed-in Orca capture | G5: SA6 consumer/browser mapping-only recorded 25 Dec 2026 in [SA6 consumer/browser disposition](../supervised-agents-sa6-consumer-browser-disposition.md) — consumer inventory/rollback checkpoints recorded; rendered tests functional UI evidence only; signed-in Orca browser pass and agent owner/reviewer workflow capture remain open under OD-02; no browser acceptance |
 
 ## Consumer inventory
+
+SA6 consumer/browser mapping-only disposition recorded 25 Dec 2026 in
+[SA6 consumer/browser disposition](../supervised-agents-sa6-consumer-browser-disposition.md):
+the inventory and rollback checkpoints below are mapped; all legacy consumers
+remain legacy reference/owner-gated under the rollback checkpoint; no cutover,
+migration or deletion is approved; G5 signed-in Orca capture remains open
+under OD-02.
 
 | Consumer | Current dependency | ICP target | Cutover action | Rollback path |
 |---|---|---|---|---|
@@ -121,7 +134,7 @@ cutover.
 | G2: Legacy delegation/operator-scope and worker-identity models need capability/consumer cutover mapping | yes | partially-decided | SA3 mapping-only disposition recorded 25 Dec 2026 in [role capability mapping](../supervised-agents-role-capability-mapping.md): legacy ai_summary draft/review scopes, worker source identities/readers, worker CLI receipt-gated writes, worker_principal/credential/scope-grant contexts and worker task attribution/request/result receipts map to existing controller/owner-delegation/human-review capabilities; no standalone worker identity model, worker credentials/principal record, role template or location grant; worker receipts/attempt history deferred; consumer cutover remains open; OD-08 sandbox-only/live-deferred; future live work needs separate owner-approved PR with inputs in ../live-provider-proposal.md; no live acceptance ([live-provider-proposal.md](../live-provider-proposal.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-08) |
 | G3: Legacy safety trigger/worker/source-reader policy and agent write-boundary inventory need disposition against core rules | yes | open | Owner/domain safety review and gap-fix PR |
 | G4: Legacy agent output provenance/attribution, worker observability, and dashboard/report evidence not mapped to ICP audit/reporting | yes | deferred-owner-decision | SA5 explicit deferral recorded 25 Dec 2026 in [SA5 provenance/reporting disposition](../supervised-agents-sa5-provenance-reporting-disposition.md): legacy provenance/observability/dashboard/report outputs remain legacy reference, no telemetry pipeline or reporting parity; future selection requires separate owner-approved PR naming exact outputs/fields/digests/privacy/consent/reporting-reader/retention/fixture/rollback. OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-supervised-agents.md](../reporting-consumer-mapping-supervised-agents.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; SA5 is explicitly deferred (no provenance/dashboard/report outputs selected); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected provenance/report/dashboard/projection/digest mapping remain pending |
-| G5: Signed-in Orca browser pass and `/ops/agents` owner/reviewer workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
+| G5: Signed-in Orca browser pass and `/ops/agents` owner/reviewer workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; SA6 consumer/browser mapping-only recorded 25 Dec 2026 in [SA6 consumer/browser disposition](../supervised-agents-sa6-consumer-browser-disposition.md) (consumer/rollback mapping recorded; all consumers legacy reference/owner-gated; no cutover/deletion); OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
 
@@ -143,6 +156,13 @@ cutover.
   observability, dashboards and reports as legacy reference under OD-04; no
   telemetry pipeline, field/source-digest mapping, populated-output parity,
   dashboard/report migration or retention/TTL change is added.
+- SA6 consumer/browser evidence (25 Dec 2026, docs-only): owner mapping-only
+  disposition in
+  [SA6 consumer/browser disposition](../supervised-agents-sa6-consumer-browser-disposition.md)
+  records consumer inventory/rollback checkpoints with all legacy consumers
+  reference/owner-gated, rendered `/ops/agents` tests as functional UI
+  evidence, no consumer cutover/migration/deletion and G5 signed-in Orca gate
+  open under OD-02.
 - Artifact budget: owner-raised 5120 KiB; current manifest-equivalent core
   artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 core methods)
   at the #440 docs-only head, unchanged by SA3 mapping-only PR.
@@ -171,7 +191,14 @@ legacy provenance/observability/dashboard/report outputs remain legacy
 reference under OD-04; no telemetry pipeline, field/source-digest mapping,
 populated-output parity or reporting/export parity; G4 deferred-owner-decision.
 
-Recorded batch dispositions (owner decision remains pending; G2 partially-decided and G4 deferred-owner-decision after SA3/SA5 dispositions; G1/G3/G5 stay open owner-scope decisions):
+Recorded owner scope input (25 Dec 2026, Phase 8 Wave 5 SA6): consumer/browser
+mapping-only disposition recorded in
+[SA6 consumer/browser disposition](../supervised-agents-sa6-consumer-browser-disposition.md):
+consumer inventory/rollback checkpoints mapped for all legacy consumers; no
+cutover/migration/deletion/retirement; rendered tests functional only; G5
+signed-in Orca gate remains open under OD-02; no browser acceptance.
+
+Recorded batch dispositions (owner decision remains pending; G2 partially-decided and G4 deferred-owner-decision after SA3/SA5 dispositions; G1/G3/G5 stay open owner-scope decisions with G5 consumer/browser mapping recorded via SA6):
 - OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
 - OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md)).
 - OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-supervised-agents.md](../reporting-consumer-mapping-supervised-agents.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). SA5 is explicitly deferred (no provenance/dashboard/report outputs selected); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected provenance/report/dashboard/projection/digest mapping remain pending.
