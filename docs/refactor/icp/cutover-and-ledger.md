@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#448)
+## 1. Exact-commit evidence ledger (#249–#450)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -183,6 +183,7 @@ substituted for reviewed-head evidence.
 | #444 | Supervised agents SA5 provenance/reporting disposition (Wave 5) | `ac1348f6fd30cc3f5aef54b66d21bfb35cb60ee9` | `9e74233f7d701c5684f1c79255055cbfcbbe0d15` | `51820681703` | `51820681684` | `51820682218` |
 | #446 | Supervised agents SA6 consumer/browser mapping (Wave 5) | `d5b6c0f7adbadd9168a1fd6a9cd6453daa68d063` | `b175e091629856ba46992479a485f2d70508431b` | `51846626887` | `51846626912` | `51846626939` |
 | #448 | Supervised agents SA1 legacy agents/manifests/task disposition (Wave 5) | `775251a4bbf3f6ae5a85125532374edc5a8a714d` | `d18e6bd0d1d6d319f7531bb0a4abc25eca242b23` | `51851431967` | `51851431928` | `51851431884` |
+| #450 | Supervised agents SA4 safety and write-boundary disposition (Wave 5) | `b423a812c92a2f61d2ecc76378188a8124c35411` | `3221d3f2ac988eef6a495f07366a93eed42897cf` | `51859380577` | `51859380563` | `51859380520` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -396,6 +397,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #444 | Supervised agents SA5 explicit deferral under OD-04 (docs-only): legacy provenance/attribution inventories, provenance outputs (CIDS views/worker, AI-summary, EBF evidence-gap, Delphi aggregate), worker observability, Directus/Metabase dashboards and reports remain legacy reference; core AgentAction/bounded AgentProvenance/audit bounded functional evidence only; no telemetry pipeline, field/source-digest mapping, populated-output parity, dashboard/report migration, retention/TTL change, raw source/participant rows, external log export or binary/R2/object write; G4 deferred-owner-decision; G2 partially-decided, G1/G3/G5 open/deferred; no code/schema/Candid/Wasm change, no domain retired or legacy deleted |
 | #446 | Supervised agents SA6 consumer/browser mapping-only disposition (docs-only): consumer inventory and rollback checkpoints mapped for Control Plane `/ops/agents`, legacy runtime/workers/schemas, Gateway/operator routes/scopes, Directus/Metabase, docs/provenance inventories, candidate tests and provenance outputs; all legacy consumers remain legacy reference/owner-gated under rollback checkpoint; rendered `/ops/agents` tests functional UI evidence only; G5 signed-in Orca gate remains open under OD-02; no browser acceptance, consumer cutover/migration/deletion or domain retirement; no code/schema/Candid/Wasm change |
 | #448 | Supervised agents SA1 explicit deferral (docs-only): legacy domain agent modules/framework, manifest metadata, task registry/TASK_CATALOGUE entries and worker profiles remain legacy reference/deferred; core retains only three closed capabilities/actions and bounded manifest; no new capability/action/manifest field/task/worker profile/live model/provider, no auto dispatch, schema/Candid/Wasm/migration/cutover/deletion/retirement; G1 deferred-owner-decision; G2 partially-decided, G4 deferred-owner-decision; G3/SA4 and G5 open; no domain retired or legacy deleted |
+| #450 | Supervised agents SA4 mapping/disposition (docs-only): legacy HIGH_RISK_ACTIONS/GOVERNED_COLLECTIONS/draftable exceptions/EBF cap/set_agent_context/assert_agent_safety triggers/source-reader policies/Directus roles/write-boundary inventory remain legacy reference/deferred; core closed capabilities/actions, human ReviewGovernance review, registered-agent denial and no autonomous verify/publish/attest/approve/spend/elevate unchanged; no new safety policy/threshold/trigger/role/DB privilege/test ported; G3 deferred-owner-decision; G1/G3/G4 deferred-owner-decision, G2 partially-decided, G5 open, SA2 fields open; no code/schema/Candid/Wasm change, no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
