@@ -1,14 +1,18 @@
 # Supervised agents role/scope → ICP capability mapping (docs-only)
 
-**Status:** documentation-only mapping prepared for owner review; no owner
-selection or owner decision is recorded here. This document maps documented
-legacy Supervised agents roles/scopes to existing ICP capabilities; it does
+**Status:** documentation-only mapping with owner disposition recorded 25 Dec
+2026 (Phase 8 Wave 5 SA3 mapping-only decision). This document maps documented
+legacy Supervised agents roles/scopes, operator/worker identities, task
+attribution/receipts and delegation flows to existing ICP capabilities; it does
 **not** add per-action role templates, location-scoped grants, new agent
-capabilities, worker identities, live model/provider paths, or remove legacy
-roles/routes. Supervised agents remains evidence-collection / owner decision
-pending; legacy Directus agent roles/hooks, Gateway `ai_summary` routes, Python
-agent runtime/workers, manifests, task registry and dashboards remain legacy
-reference under the rollback checkpoint until owner cutover.
+capabilities, worker identities/credentials, live model/provider paths, or
+remove legacy roles/routes. Supervised agents remains evidence-collection /
+owner decision pending; legacy Directus agent roles/hooks, Gateway `ai_summary`
+routes, Python agent runtime/workers, manifests, task registry and dashboards
+remain legacy reference under the rollback checkpoint until owner cutover. G2
+is partially-decided with SA3 mapping-only recorded; G1 agent-domain
+capabilities, SA2 fields, SA4 safety, SA5 reporting and G5 browser remain
+open/deferred.
 
 Source basis: [Supervised agents retirement](retirement/supervised-agents.md),
 [incremental scope proposal](incremental-scope-supervised-agents.md),
@@ -21,6 +25,9 @@ Source basis: [Supervised agents retirement](retirement/supervised-agents.md),
 `task_registry.py`, `tasks.py`, `worker_cli.py`, `worker_draft.py`,
 `ai_summary.py`, domain agents),
 `services/common/worker_database.py`,
+`schemas/postgres/405_signed_worker_tenant_context.sql`,
+`529`, `539`, `547`, `580`–`581`, `594`–`597`, `628`,
+`docs/refactor/agent-task-attribution-inventory.md`,
 `rust/crates/kokonut-policy/src/lib.rs` (`Capability`,
 `capabilities_for`), `rust/crates/kokonut-agent/src/lib.rs`, and supervised-
 agent methods in `rust/canisters/kokonut-core/src/lib.rs`
@@ -86,9 +93,57 @@ model) after cutover.
 | Any `agent*` Directus role slug (`agent_read_only`, `agent_write`, `agent_full`, or prefix `agent`) | `extensions/kokonut-hooks/src/agent-safety.ts` `isAgentActorByRoles` | No ICP role-slug matching; ICP identifies registered agent principals controlled by a controller and delegated by owner | Legacy hook role detection remains reference; not a capability model |
 | Gateway `ai_summary:draft` (location-scoped `POST /operator/api/ai-summaries/{location_id}/synthesis-requests` and `/drafts`) | `operator_auth.py` `ai_summary` `draft`, location-scoped OIDC grant | No direct core operator draft capability/method; core draft path is controller-registered agent principal with owner-delegated `GovernanceSnapshotRead` + `GovernanceDraft` (and `GovernanceDraftSubmit` to submit) | Not mapped to `ManageRegistry`/`ManageGovernance`; deterministic local draft only, no live model/provider; legacy route stays legacy reference |
 | Gateway `ai_summary:review` (location-scoped `GET /operator/api/ai-summaries/{location_id}/reviews` and `POST .../decision`) | `operator_auth.py` `ai_summary` `review`, location-scoped OIDC grant | Queue/detail reads → `ReadGovernance` (owner or member) (`get_agent_task`/`list_agent_tasks`/`list_agent_actions`); decisions → `ReviewGovernance` (owner or member) (`accept_agent_task`/`reject_agent_task`) with self-review denial | Legacy location-scoped review scope vs ICP org membership; no location grant; legacy AI summary fields/review records remain G1/G3 |
-| Legacy agent workers and DB identities: `services/agents/*` worker CLI/draft/AI summary/domain agents; worker logins `kokonut_agent_*_source_login`, `kokonut_agent_summary_draft_login`, `kokonut_agent_summary_deterministic_source_login`, `kokonut_agent_summary_inspection_login`, etc. | `services/common/worker_database.py`, `services/agents/worker_cli.py`, `worker_draft.py`, `ai_summary.py` | No ICP capability/worker identity; no standalone external worker identity model exists; core agent principal/controller/delegation model applies only to bounded deterministic governance drafts | Worker profiles/credentials/live model/LLM pipelines remain out of ICP scope until separate owner decision; no network/provider call or credential storage in canister (G2/G3) |
+| Legacy agent workers and DB identities: `services/agents/*` worker CLI/draft/AI summary/domain agents; worker logins `kokonut_agent_*_source_login`, `kokonut_agent_summary_draft_login`, `kokonut_agent_summary_deterministic_source_login`, `kokonut_agent_summary_inspection_login`, etc. | `services/common/worker_database.py`, `services/agents/worker_cli.py`, `worker_draft.py`, `ai_summary.py` | No ICP capability/worker identity; no standalone external worker identity model exists; core agent principal/controller/delegation model applies only to bounded deterministic governance drafts | SA3 mapping-only recorded 25 Dec 2026: no ICP worker identity/capability; legacy worker logins/readers/credentials/profiles remain legacy reference; no standalone worker identity model, role template, location grant or credential storage in canister; live model/provider/LLM pipelines deferred (G2/G3) |
 | Legacy Directus agent safety layers and role hooks (`agent_action_log`, DB constraints, `extensions/kokonut-hooks/src/agent-safety.ts`) | `docs/agent-access.md`, `docs/agent-safety.md`, Directus permissions/hooks/DB CHECKs | Core provides append-only actions/audit/provenance, closed action vocabulary, controller/agent separation and human review denial; no Directus RBAC/hook parity | Legacy hook/DB layers remain reference until owner cutover; no Directus token or static-token capability mapping |
 | Legacy domain agent modules/manifests (MRV, bio-factory, capital efficiency, CIDS, commons, Delphi facilitator, EBF calibration/evidence-gap/scorecard, ecological modeling, feedback, GNH, Kokonut Commons, open-source capitalist, organic readiness, regenerator, resilience, wellbeing) | `services/agents/*`, `docs/refactor/agents-domain-rules-reference.md` | Not mapped to the three closed core capabilities; no domain-agent task implementation in core | G1/G3 owner agent-domain scope/safety review needed; no invented mapping |
+
+## SA3 delegation/operator-scope/worker identity mapping (owner disposition 25 Dec 2026)
+
+Owner confirmed **SA3 mapping-only**: legacy operator/worker identities, task
+attribution/request receipts and delegation flows map to existing ICP
+owner/member/agent-delegation/human-review capabilities. No standalone
+external worker identity model, worker credential/principal record, role
+template or location-scoped grant is added; worker receipts/attempt history,
+worker profiles and legacy worker logins/credentials remain legacy reference
+and deferred. This is mapping evidence only; no code, schema/Candid/binding,
+worker provisioning, live OIDC, automatic dispatch, consumer cutover, legacy
+deletion or domain retirement is approved.
+
+- Legacy `ai_summary:draft` location-scoped operator routes map to no direct
+  core operator draft capability/method; core draft path is controller-
+  registered agent principal with owner-delegated `GovernanceSnapshotRead` +
+  `GovernanceDraft` (and `GovernanceDraftSubmit` to submit). Legacy routes/grants
+  remain legacy reference; no location-scoped grant.
+- Legacy `ai_summary:review` reads map to `ReadGovernance` (owner/member) via
+  `get_agent_task`/`list_agent_tasks`/`list_agent_actions`; decisions map to
+  `ReviewGovernance` (owner/member) via `accept_agent_task`/`reject_agent_task`
+  with self-review denial. Membership remains organization-wide.
+- Legacy worker DB logins/readers, `worker_principal`/`worker_credential`/
+  `worker_scope_grant` contexts and worker CLI receipt-gated write identity
+  have **no ICP capability or worker identity mapping**. Core authority stays
+  controller-only agent registration, organization-owner-granted delegation
+  and human review.
+- Legacy worker task registry/attribution/request/result-receipt tables and
+  per-attempt/worker history remain **deferred / legacy reference**; no new
+  receipt table, worker history record, worker result JSON or automatic
+  dispatch is added.
+- Preserve self-grant denial, non-widening/non-renewal, bounded expiry,
+  revocation, registered-agent denial, no live OIDC/worker provisioning and no
+  live model/provider effects. G1 domain-agent/manifests/task-registry/worker-
+  profile mapping, SA4/G3 safety/source-reader/write-boundary disposition,
+  SA5/G4 reporting/observability and G5 browser remain open/deferred.
+
+### Operator and worker identity mapping
+
+| Legacy identity / route / receipt | Source fact | ICP mapping | Authority / deferral boundary |
+|---|---|---|---|
+| Gateway `ai_summary:draft` (`POST /operator/api/ai-summaries/{location_id}/synthesis-requests` and `/drafts`) | `operator_auth.py` location-scoped OIDC grant | No direct core operator draft capability/method; core draft path is controller-registered agent principal with owner-delegated `GovernanceSnapshotRead` + `GovernanceDraft` (and `GovernanceDraftSubmit` to submit) | Legacy location-scoped route/grant remains legacy reference; no location grant or direct operator draft method; deterministic local draft only |
+| Gateway `ai_summary:review` (`GET /operator/api/ai-summaries/{location_id}/reviews` and `POST .../decision`) | `operator_auth.py` location-scoped OIDC grant | Queue/detail reads → `ReadGovernance` (owner or member) via `get_agent_task`/`list_agent_tasks`/`list_agent_actions`; decisions → `ReviewGovernance` (owner or member) via `accept_agent_task`/`reject_agent_task` with self-review denial | Legacy location-scoped review scope vs organization-wide membership; no location grant; legacy AI summary fields/review records remain G1/G3 |
+| Signed worker source identities/readers: `kokonut_agent_*_source_login` / `kokonut_agent_*_reader`, `kokonut_agent_*_login` / `kokonut_agent_*_reader`, `kokonut_agent_summary_draft_login`, `kokonut_agent_summary_inspection_login`/reader; retired shared `kokonut_agent_summary_source_login`/reader | `services/common/worker_database.py`, `schemas/postgres/405_signed_worker_tenant_context.sql`, `529`, `547`, `580`–`581`, `594` (shared identity retired) | No ICP worker DB login/principal/role or capability mapping; core agent tasks use controller-registered agent principal plus owner delegation; human review uses membership `ReviewGovernance` | Legacy worker logins/credentials/readers remain legacy reference; no worker credential/principal/scope-grant model, worker registry, live OIDC or provisioning |
+| Worker task registry/attribution/request/result receipts: `ai_summary_worker_task_registry`, `ai_summary_worker_task_attribution`, `ai_summary_worker_task_summary_type`, `ai_summary_operator_task_request`, `ai_summary_agent_draft_request`, `ai_summary_agent_draft_result` and worker review/result functions | `529`, `539`, `595`–`597`, `628`; `docs/refactor/agent-task-attribution-inventory.md` | Core `AgentTask`/`AgentAction`/provenance/digests/audit capture bounded task/draft/action evidence; no worker request/receipt/result table, worker-task registry or JSON result replay mapped | **Deferred / legacy reference:** no worker receipt/result/attempt table, worker task registry, operator request receipt or automatic dispatch added; receipt-gated worker persistence remains legacy reference/owner decision |
+| Worker CLI receipt-gated write identity (`worker_cli.py`, `worker_draft.py`, `ai_summary.py` signed context) | `services/common/worker_database.py`, `services/agents/worker_cli.py`, `worker_draft.py`, `ai_summary.py`, `529`/`595`/`628` | No ICP worker identity or write authority; core registered agent principal/owner delegation remains the only agent task path; no worker CLI or dispatch in core | Worker credentials/profiles/live model/draft pipelines remain out of ICP scope until separate owner decision; no automatic dispatch or external effect |
+| Legacy `worker_principal` / `worker_credential` / `worker_scope_grant` signed worker context | `schemas/postgres/405_signed_worker_tenant_context.sql`, `529`, `595` | No ICP equivalent; core authority is caller-derived membership/controller/owner-granted agent delegation plus human review, not signed worker tenant context | **Deferred / legacy reference:** no worker identity, credential, scope-grant or tenant-context record added; legacy worker contexts/credentials remain reference |
+| Legacy agent delegation flows | No standalone legacy agent-delegation table/route found in `services/agents` or Gateway `operator_auth.py`; legacy worker/operator route grants are location-scoped OIDC grants | Core `AgentDelegation` is organization-scoped and owner-granted, subset-of-manifest, bounded expiry/revocation with non-widening/non-renewal/self-grant denial; agent principal is controller-registered and distinct from controller | No legacy location-scoped agent grant or worker delegation; preserve owner-only grant, subset/expiry/revocation/self-grant denial and registered-agent denial; no role template added |
 
 ## Consumer cutover and rollback boundary
 
@@ -109,14 +164,16 @@ review, cross-tenant isolation, paging, audit, upgrade persistence). It is not
 production rollback evidence; owner backup/restore and rollback window remain
 cutover prerequisites.
 
-## Open owner questions
+## Open owner questions (historical; SA3 identity/role mapping answered 25 Dec 2026)
 
-1. **G1/G2 agent-domain and identity mapping:** Decide which legacy domain
+1. **G1/G2 agent-domain and identity mapping (SA3 identity/roles answered 25
+   Dec 2026):** SA3 mapping-only disposition recorded above — legacy
+   operator/worker identities and delegation mapping recorded; no standalone
+   worker identity model, worker credentials, role template or location-scoped
+   grant is in scope (deferred). Remaining G1: decide which legacy domain
    agents/manifests/task registry/worker profiles map to the closed core
-   capabilities (if any beyond governance snapshot/draft). Confirm
-   owner/controller/delegation model and legacy operator/worker identity
-   cutover; is any new agent capability, worker identity model, role template,
-   or location-scoped grant in scope or explicitly deferred?
+   capabilities (if any beyond governance snapshot/draft), confirm
+   owner/controller/delegation consumer cutover.
 2. **G3 safety/write boundary:** Disposition legacy safety triggers,
    worker/source-reader policy, Directus agent roles (`agent_read_only`,
    `agent_write`, `agent_full`) and write-boundary inventory against core
@@ -140,11 +197,14 @@ workflow capture remain open (G5); no browser acceptance is claimed.
 
 ## Non-claims
 
-- Documentation-only mapping; no owner selection, policy approval, or
-  incremental-scope expansion is made or implied here.
+- Documentation-only mapping; the owner-selected SA3 mapping-only disposition
+  is recorded here, while no policy expansion, new agent capability,
+  incremental-scope expansion, worker implementation, live-provider approval
+  or consumer cutover is made or implied.
 - No code, schema/migration, Candid/bindings, contract, agent capability,
-  role-template, location-scoped authorization, worker identity, live
-  model/provider adapter, or legacy route/role change.
+  role-template, location-scoped authorization, worker identity/credential/
+  scope-grant record, worker receipt/attempt history table, live model/
+  provider adapter, or legacy route/role change.
 - No domain retirement, legacy deletion, consumer cutover, data migration,
   production acceptance, agent marketplace/payment/escrow/reputation
   integration claim, or reporting/telemetry parity is claimed.
