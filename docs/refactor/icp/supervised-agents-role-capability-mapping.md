@@ -16,8 +16,11 @@ deferred-owner-decision with SA5 explicit deferral recorded 25 Dec 2026 in
 G1 is deferred-owner-decision with SA1 explicit deferral recorded 25 Dec 2026
 in [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md)
 (legacy domain agents/manifests/task registry/worker profiles remain legacy
-reference/deferred; three closed capabilities retained); SA2 fields and SA4
-safety remain open/deferred; SA6 consumer/browser mapping-only recorded 25 Dec 2026 in
+reference/deferred; three closed capabilities retained); G3 is deferred-owner-decision with SA4 mapping/disposition recorded 25 Dec 2026
+in [SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md)
+(legacy safety policies/collections/triggers/source-reader/write-boundary
+remain legacy reference/deferred; core closed rules/human gates unchanged);
+SA2 fields remain open/deferred; SA6 consumer/browser mapping-only recorded 25 Dec 2026 in
 [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
 (all consumers remain legacy reference/owner-gated under rollback checkpoint;
 no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
@@ -97,12 +100,12 @@ model) after cutover.
 |---|---|---|---|
 | Directus `agent_read_only` | `docs/agent-access.md`: read verified/published collections and agent metadata | No ICP membership capability and no general registry read for registered agents; closest closed capability `GovernanceSnapshotRead` (manifest + owner delegation) is used only for the bounded governance snapshot during `create_agent_task` (with `GovernanceDraft`), not `ReadRegistry`/`ReadGovernance` | General verified/published collection reads by agents are not provided by core; legacy role remains reference and owner decision G1 |
 | Directus `agent_write` | `docs/agent-access.md`: create drafts, submit for review, log actions | Only `GovernanceDraft` + `GovernanceDraftSubmit` where listed in manifest and independently delegated by organization owner; `create_agent_task` also requires `GovernanceSnapshotRead` | Bounded deterministic governance draft tasks and append-only actions only; no arbitrary collection drafts, Directus write scope parity, or publish |
-| Directus `agent_full` | `docs/agent-access.md`: broader writes with approval gates; no agent role can publish | No ICP equivalent; closed capability enum has no broad write/approval capability; agents cannot verify/publish/attest/approve/spend/elevate and are rejected from domain actions | Broad legacy writes, attestation requests and approval gates remain legacy/owner decision (G1/G3) |
+| Directus `agent_full` | `docs/agent-access.md`: broader writes with approval gates; no agent role can publish | No ICP equivalent; closed capability enum has no broad write/approval capability; agents cannot verify/publish/attest/approve/spend/elevate and are rejected from domain actions | Broad legacy writes, attestation requests and approval gates remain legacy reference/deferred (SA1/G1 and SA4/G3 deferred-owner-decision; no new capability) |
 | Any `agent*` Directus role slug (`agent_read_only`, `agent_write`, `agent_full`, or prefix `agent`) | `extensions/kokonut-hooks/src/agent-safety.ts` `isAgentActorByRoles` | No ICP role-slug matching; ICP identifies registered agent principals controlled by a controller and delegated by owner | Legacy hook role detection remains reference; not a capability model |
 | Gateway `ai_summary:draft` (location-scoped `POST /operator/api/ai-summaries/{location_id}/synthesis-requests` and `/drafts`) | `operator_auth.py` `ai_summary` `draft`, location-scoped OIDC grant | No direct core operator draft capability/method; core draft path is controller-registered agent principal with owner-delegated `GovernanceSnapshotRead` + `GovernanceDraft` (and `GovernanceDraftSubmit` to submit) | Not mapped to `ManageRegistry`/`ManageGovernance`; deterministic local draft only, no live model/provider; legacy route stays legacy reference |
 | Gateway `ai_summary:review` (location-scoped `GET /operator/api/ai-summaries/{location_id}/reviews` and `POST .../decision`) | `operator_auth.py` `ai_summary` `review`, location-scoped OIDC grant | Queue/detail reads → `ReadGovernance` (owner or member) (`get_agent_task`/`list_agent_tasks`/`list_agent_actions`); decisions → `ReviewGovernance` (owner or member) (`accept_agent_task`/`reject_agent_task`) with self-review denial | Legacy location-scoped review scope vs ICP org membership; no location grant; legacy AI summary fields/review records remain G1/G3 |
 | Legacy agent workers and DB identities: `services/agents/*` worker CLI/draft/AI summary/domain agents; worker logins `kokonut_agent_*_source_login`, `kokonut_agent_summary_draft_login`, `kokonut_agent_summary_deterministic_source_login`, `kokonut_agent_summary_inspection_login`, etc. | `services/common/worker_database.py`, `services/agents/worker_cli.py`, `worker_draft.py`, `ai_summary.py` | No ICP capability/worker identity; no standalone external worker identity model exists; core agent principal/controller/delegation model applies only to bounded deterministic governance drafts | SA3 mapping-only recorded 25 Dec 2026: no ICP worker identity/capability; legacy worker logins/readers/credentials/profiles remain legacy reference; no standalone worker identity model, role template, location grant or credential storage in canister; live model/provider/LLM pipelines deferred (G2/G3) |
-| Legacy Directus agent safety layers and role hooks (`agent_action_log`, DB constraints, `extensions/kokonut-hooks/src/agent-safety.ts`) | `docs/agent-access.md`, `docs/agent-safety.md`, Directus permissions/hooks/DB CHECKs | Core provides append-only actions/audit/provenance, closed action vocabulary, controller/agent separation and human review denial; no Directus RBAC/hook parity | Legacy hook/DB layers remain reference until owner cutover; no Directus token or static-token capability mapping |
+| Legacy Directus agent safety layers and role hooks (`agent_action_log`, DB constraints, `extensions/kokonut-hooks/src/agent-safety.ts`) | `docs/agent-access.md`, `docs/agent-safety.md`, Directus permissions/hooks/DB CHECKs | Core provides append-only actions/audit/provenance, closed action vocabulary, controller/agent separation and human review denial; no Directus RBAC/hook parity | Legacy hook/DB layers remain reference until owner cutover; no Directus token or static-token capability mapping; SA4 mapping/disposition recorded 25 Dec 2026 in [SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md): legacy reference/deferred, core closed rules/human gates unchanged |
 | Legacy domain agent modules/manifests (MRV, bio-factory, capital efficiency, CIDS, commons, Delphi facilitator, EBF calibration/evidence-gap/scorecard, ecological modeling, feedback, GNH, Kokonut Commons, open-source capitalist, organic readiness, regenerator, resilience, wellbeing) | `services/agents/*`, `docs/refactor/agents-domain-rules-reference.md` | Not mapped to the three closed core capabilities; no domain-agent task implementation in core | SA1 explicit deferral recorded 25 Dec 2026 in [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md): legacy domain agent modules/manifests/task registry/worker profiles remain legacy reference/deferred, no new capability/action/mapping; SA4/G3 safety review remains open; no invented mapping |
 
 ## SA3 delegation/operator-scope/worker identity mapping (owner disposition 25 Dec 2026)
@@ -137,11 +140,14 @@ deletion or domain retirement is approved.
   dispatch is added.
 - Preserve self-grant denial, non-widening/non-renewal, bounded expiry,
   revocation, registered-agent denial, no live OIDC/worker provisioning and no
-  live model/provider effects. G1 domain-agent/manifests/task-registry/worker-
-  profile mapping, SA4/G3 safety/source-reader/write-boundary disposition and
-  G5 browser remain open/deferred; SA5/G4 reporting/observability is explicitly
+  live model/provider effects. SA1/G1 and SA4/G3 are deferred-owner-decision in
+  [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md)
+  and [SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md);
+  G5 browser remains open/deferred; SA5/G4 reporting/observability is explicitly
   owner-deferred 25 Dec 2026 in
-  [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md).
+  [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md);
+  SA6 consumer/browser mapping-only recorded 25 Dec 2026 in
+  [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md).
 
 ### Operator and worker identity mapping
 
@@ -181,7 +187,7 @@ review, cross-tenant isolation, paging, audit, upgrade persistence). It is not
 production rollback evidence; owner backup/restore and rollback window remain
 cutover prerequisites.
 
-## Open owner questions (historical; SA1 domain agents, SA3 identity/roles, SA5 reporting and SA6 consumer/browser mapping answered 25 Dec 2026)
+## Open owner questions (historical; SA1 domain agents, SA3 identity/roles, SA4 safety and SA5 reporting and SA6 consumer/browser mapping answered 25 Dec 2026)
 
 1. **G1/G2 agent-domain and identity mapping (SA1 and SA3 answered 25 Dec
    2026):** SA3 mapping-only disposition recorded above — legacy operator/
@@ -193,10 +199,15 @@ cutover prerequisites.
    reference/deferred; core retains only the three closed capabilities; no new
    capability, action, manifest field or worker profile selected; future
    mapping/new capability requires a separate owner-approved PR.
-2. **G3 safety/write boundary:** Disposition legacy safety triggers,
-   worker/source-reader policy, Directus agent roles (`agent_read_only`,
-   `agent_write`, `agent_full`) and write-boundary inventory against core
-   rules (agents cannot verify/publish/attest/approve/spend/elevate).
+2. **G3 safety/write boundary (answered 25 Dec 2026):** SA4
+   mapping/disposition recorded in
+   [SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md):
+   legacy HIGH_RISK_ACTIONS/GOVERNED_COLLECTIONS/draftable exceptions/EBF
+   cap/assert_agent_safety triggers/source-reader policies/Directus roles/
+   write-boundary inventory remain legacy reference/deferred; core closed
+   capabilities/actions, human ReviewGovernance review, registered-agent
+   denial and no autonomous verify/publish/attest/approve/spend/elevate
+   remain unchanged; no new policy/threshold/trigger/role/test ported.
 3. **Consumer cutover (SA6 mapping recorded 25 Dec 2026):** SA6 mapping-only
    disposition recorded in
    [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md):

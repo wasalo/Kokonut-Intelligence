@@ -16,8 +16,11 @@ in
 G1 is deferred-owner-decision with SA1 explicit deferral recorded 25 Dec 2026
 in
 [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md);
-G3/G5 remain open/deferred; SA6 consumer/browser mapping-only recorded 25
-Dec 2026 in
+G3 is deferred-owner-decision with SA4 mapping/disposition recorded 25 Dec
+2026 in
+[SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md);
+G5 remains open/deferred; SA6 consumer/browser mapping-only recorded 25 Dec
+2026 in
 [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
 (consumer/rollback mapping recorded; all consumers legacy reference/owner-gated;
 no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
@@ -37,10 +40,13 @@ no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
   decision with SA1 explicit deferral recorded 25 Dec 2026 in
   [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md)
   (legacy manifests/domain agents/task registry/worker profiles remain legacy
-  reference; three closed capabilities retained); **G3** (safety trigger/
-  worker/source-reader policy and write-boundary inventory disposition)
-  remains open; **G2** is partially-decided with SA3 mapping-only recorded 25
-  Dec 2026 in
+  reference; three closed capabilities retained); **G3** is deferred-owner-
+  decision with SA4 mapping/disposition recorded 25 Dec 2026 in
+  [SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md)
+  (legacy safety policies/collections/triggers/source-reader/write-boundary
+  inventory remain legacy reference/deferred; core closed rules/human gates
+  unchanged; no new policy/threshold/trigger/role/test ported); **G2** is
+  partially-decided with SA3 mapping-only recorded 25 Dec 2026 in
   [role capability mapping](supervised-agents-role-capability-mapping.md)
   (operator/worker identities and receipts map to existing capabilities; no
   standalone worker identity model/credentials/role template/location grant;
@@ -162,7 +168,7 @@ populated-output parity proofs or production acceptance:
 
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
-| Agent registry / delegation / tasks / actions | Core `AgentRegistration`/`AgentManifest`/closed capabilities; controller-only registration, self-grant denial, status transitions, subset/expiry/revocation delegation checks, non-widening/non-renewal, task Draft/Submitted/Accepted/Rejected with human review, append-only `AgentAction`, provenance/digests, replay/conflict, paging, audit, cross-tenant and upgrade tests; `rust/crates/kokonut-agent`; `/ops/agents` | `services/agents/*` runtime/manifests/task registry; schemas `350`, `521`–`524`, `529`–`532`, `539`–`543`, `547`–`548`, `578`–`581`, `594`–`598`, `628`, `663`; candidate tests | Current supervised-agent record/lifecycle coverage only; G1 deferred-owner-decision with SA1 explicit deferral recorded 25 Dec 2026; G3 remains open; G2 partially-decided with SA3 mapping-only recorded 25 Dec 2026; not reporting parity. |
+| Agent registry / delegation / tasks / actions | Core `AgentRegistration`/`AgentManifest`/closed capabilities; controller-only registration, self-grant denial, status transitions, subset/expiry/revocation delegation checks, non-widening/non-renewal, task Draft/Submitted/Accepted/Rejected with human review, append-only `AgentAction`, provenance/digests, replay/conflict, paging, audit, cross-tenant and upgrade tests; `rust/crates/kokonut-agent`; `/ops/agents` | `services/agents/*` runtime/manifests/task registry; schemas `350`, `521`–`524`, `529`–`532`, `539`–`543`, `547`–`548`, `578`–`581`, `594`–`598`, `628`, `663`; candidate tests | Current supervised-agent record/lifecycle coverage only; G1/G3 deferred-owner-decision with SA1/SA4 dispositions recorded 25 Dec 2026; G2 partially-decided with SA3 mapping-only recorded 25 Dec 2026; not reporting parity. |
 | Provenance / audit / observability | Core action log, bounded provenance fields and audit; **no external telemetry claim or full row/field-level source footprint**; no reports/dashboards mapping | Provenance/attribution inventories above (12 synthesis workers, deterministic summaries, CIDS export, Delphi aggregate, AI-summary list/digest); `extensions/kokonut-hooks/src/*`, `dashboards/directus/agent-activity.json`, recorded `dashboards/metabase/*` agent/status joins; docs `docs/agent-*.md` | Legacy reference under OD-04; SA5 explicitly owner-deferred 25 Dec 2026 in [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md); G4 deferred-owner-decision; no field/source-digest mapping, telemetry pipeline, dashboard or report parity claim. |
 | Analytics / exports / artifacts | Generic `kokonut_analytics` metadata-only primitives only; no agent projection/digest mapping; no binary file generated | Generic `services/export/*` surfaces (`services/export/exporter.py`, `report_generator.py`, `report_snapshot_export.py`, `report_snapshot_export_worker.py`, `artifact_storage.py`); [report snapshot export contract](../report-snapshot-export-contract.md) | Legacy reference; no CSV/binary/PDF/Zip/R2/object write, URL fetch or export-manifest parity. |
 | Worker / provider boundary | Deterministic local draft paths only; `kokonut_provider` sandbox-only; no live model/provider authorized; workers/credentials out of ICP scope until separate owner decision | `services/agents/worker_cli.py`, `services/agents/worker_draft.py`, `services/agents/ai_summary.py`, `services/agents/cli.py`, domain agents; legacy worker/LLM/draft pipelines | Legacy reference / owner decision. OD-08 sandbox-only/live-deferred; G2 SA3 mapping-only recorded 25 Dec 2026 (no standalone worker identity/credentials/role template/location grant; worker receipts/history deferred); no live integration/credentials/network/external effect. |
@@ -181,7 +187,7 @@ approved; G5 signed-in Orca gate remains open under OD-02.
 | Control Plane `/ops/agents` | `AgentScreen.tsx`, `agentData.ts` | Same ICP route using core agent registry/delegation/task methods | retain as reference | Retained reference; rendered tests only; signed-in Orca capture open (G5/OD-02). |
 | Legacy agent runtime | `services/agents/base.py`, domain agents in `services/agents/`, `services/agents/manifest.py`, `services/agents/safety.py`, `services/agents/task_registry.py`, `services/agents/tasks.py` | Core supervised-agent registry, closed capabilities, tasks/actions, human review | owner decision | Retained reference until owner defines agent-domain retirement scope; no migration/deletion/parity. |
 | Agent workers | `services/agents/worker_cli.py`, `services/agents/worker_draft.py`, `services/agents/ai_summary.py`, domain agents; legacy LLM/draft pipelines | Deterministic local draft paths; no live model/provider authorized | owner decision | Retained reference; keep workers and credentials out of ICP scope until separate owner decision; OD-08 sandbox-only/deferred; no automatic dispatch or live call. |
-| Agent schemas | `schemas/postgres/350_agent_safety_triggers.sql`, `521`–`524`, `529`–`532`, `539`–`543`, `547`–`548`, `578`–`581`, `594`–`598`, `628`, `663` | Core agent records/audit and closed provenance | migrate | Preserve schema/data checkpoint until owner cutover; no schema migration or deletion approved; G1/G3 open; G2 SA3 mapping recorded, consumer cutover open. |
+| Agent schemas | `schemas/postgres/350_agent_safety_triggers.sql`, `521`–`524`, `529`–`532`, `539`–`543`, `547`–`548`, `578`–`581`, `594`–`598`, `628`, `663` | Core agent records/audit and closed provenance | migrate | Preserve schema/data checkpoint until owner cutover; no schema migration or deletion approved; G1/G3 deferred-owner-decision (SA1/SA4), G2 SA3 mapping recorded, G4 SA5 deferred; consumer cutover open. |
 | Gateway/operator agent and worker routes/scopes | `services/gateway/operator_auth.py` and legacy agent/worker routes | Core agent methods and future control-plane route | migrate | Legacy routes/grants under rollback checkpoint; SA3 mapping-only recorded 25 Dec 2026; G2 consumer cutover open; no cutover. |
 | Directus hooks / dashboards | `extensions/kokonut-hooks/src/*`, `dashboards/directus/*` (including `agent-activity.json`) | Core agent/audit and control-plane views | owner decision | Legacy reference; optional compatibility layer; no dashboard migration/parity. |
 | Metabase dashboards | recorded `dashboards/metabase/*` agent/status joins (no exact agent dashboard file is named in the retirement record) | Analytics projections/audit evidence (unmapped) | owner decision | Legacy reference under OD-04; no dashboard cutover or referenced metric parity. |
@@ -218,9 +224,14 @@ approved; G5 signed-in Orca gate remains open under OD-02.
    [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md)
    (legacy manifests/domain agents/task registry/worker profiles remain legacy
    reference/deferred; three closed capabilities retained; no new capability/
-   action/manifest field/worker profile). Safety trigger/worker/source-reader/
-   write-boundary (G3) remains open owner decision; no new capability, worker
-   identity model, grant or agent-domain retirement is approved.
+   action/manifest field/worker profile). SA4 mapping/disposition recorded 25
+   Dec 2026 in
+   [SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md)
+   (legacy safety policies/collections/triggers/source-reader/write-boundary
+   inventory remain legacy reference/deferred; core closed rules/human gates
+   unchanged; no new policy/threshold/trigger/role/test ported; G3
+   deferred-owner-decision). No new capability, worker identity model, grant
+   or agent-domain retirement is approved.
 4. **OD-02 browser / G5:** SA6 mapping-only recorded 25 Dec 2026 in
    [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md):
    rendered `/ops/agents` tests remain functional UI evidence only; explicit
@@ -253,8 +264,8 @@ approved; G5 signed-in Orca gate remains open under OD-02.
 - No consumer cutover/migration, legacy runtime/worker/schema/route/
   dashboard/script deletion or domain retirement is approved; SA6 mapping-only
   recorded 25 Dec 2026 with all consumers legacy reference/owner-gated;
-  **G1/G4 are deferred-owner-decision and G2 is partially-decided with
-  SA1/SA3/SA5/SA6 dispositions recorded; G3/G5 remain open (G5 under OD-02)**.
+  **G1/G3/G4 are deferred-owner-decision and G2 is partially-decided with
+  SA1/SA3/SA4/SA5/SA6 dispositions recorded; G5 remains open (OD-02)**.
 - No external telemetry pipeline, production monitoring deployment, raw
   source/participant rows, participant/operator identity exposure, external
   log export, new dashboard/report, public projection or binary media/CSV/
