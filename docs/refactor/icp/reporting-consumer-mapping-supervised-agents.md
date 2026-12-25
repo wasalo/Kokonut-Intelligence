@@ -10,14 +10,21 @@ agents remains evidence-collection / owner decision pending. OD-08 keeps
 external provider/live-model effects **sandbox-only / live-deferred**. G2 is
 partially-decided with SA3 mapping-only recorded 25 Dec 2026 in
 [role capability mapping](supervised-agents-role-capability-mapping.md);
-G1/G3/G4/G5 remain open/deferred.
+G4 is deferred-owner-decision with SA5 explicit deferral recorded 25 Dec 2026
+in
+[SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md);
+G1/G3/G5 remain open/deferred.
 
 ## Source basis
 
 - **Retirement evidence:** [supervised agents retirement](retirement/supervised-agents.md)
-  records **G4** (blocking, open): legacy agent output provenance/attribution,
-  worker observability and dashboard/report evidence are not mapped to ICP
-  audit/reporting, pending gap-fix PR and owner reporting scope; **G5**
+  records **G4** (blocking, `deferred-owner-decision`): SA5 explicit deferral
+  recorded 25 Dec 2026 in
+  [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md)
+  — legacy provenance/attribution inventories, outputs, worker observability,
+  dashboards and reports remain legacy reference under OD-04; core
+  `AgentAction`/provenance/audit evidence remains bounded functional evidence
+  only; **G5**
   (blocking, open): signed-in Orca browser pass and `/ops/agents`
   owner/reviewer workflow capture remain open. **G1** (agent manifests/domain
   agents/task registry/worker profiles) and **G3** (safety trigger/worker/
@@ -28,8 +35,9 @@ G1/G3/G4/G5 remain open/deferred.
   standalone worker identity model/credentials/role template/location grant;
   worker receipts/attempt history deferred; consumer cutover open). None is
   changed here. The [supervised agents scope proposal](incremental-scope-supervised-agents.md)
-  SA5/SA6 records the provenance/reporting and consumer/browser boundary under
-  OD-04.
+  records SA5/G4 provenance/reporting (explicitly owner-deferred 25 Dec 2026
+  in [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md))
+  and SA6/G5 consumer/browser boundary under OD-04.
 - **Disposition and sync references:**
   [reporting/export/retention disposition](reporting-export-retention-disposition.md),
   [owner decision packet](owner-decision-packet.md) (OD-01, OD-02, OD-04,
@@ -142,7 +150,7 @@ populated-output parity proofs or production acceptance:
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
 | Agent registry / delegation / tasks / actions | Core `AgentRegistration`/`AgentManifest`/closed capabilities; controller-only registration, self-grant denial, status transitions, subset/expiry/revocation delegation checks, non-widening/non-renewal, task Draft/Submitted/Accepted/Rejected with human review, append-only `AgentAction`, provenance/digests, replay/conflict, paging, audit, cross-tenant and upgrade tests; `rust/crates/kokonut-agent`; `/ops/agents` | `services/agents/*` runtime/manifests/task registry; schemas `350`, `521`–`524`, `529`–`532`, `539`–`543`, `547`–`548`, `578`–`581`, `594`–`598`, `628`, `663`; candidate tests | Current supervised-agent record/lifecycle coverage only; G1/G3 remain open; G2 partially-decided with SA3 mapping-only recorded 25 Dec 2026; not reporting parity. |
-| Provenance / audit / observability | Core action log, bounded provenance fields and audit; **no external telemetry claim or full row/field-level source footprint**; no reports/dashboards mapping | Provenance/attribution inventories above (12 synthesis workers, deterministic summaries, CIDS export, Delphi aggregate, AI-summary list/digest); `extensions/kokonut-hooks/src/*`, `dashboards/directus/agent-activity.json`, recorded `dashboards/metabase/*` agent/status joins; docs `docs/agent-*.md` | Legacy reference under OD-04/SA5. G4 open; no field/source-digest mapping, telemetry pipeline, dashboard or report parity claim. |
+| Provenance / audit / observability | Core action log, bounded provenance fields and audit; **no external telemetry claim or full row/field-level source footprint**; no reports/dashboards mapping | Provenance/attribution inventories above (12 synthesis workers, deterministic summaries, CIDS export, Delphi aggregate, AI-summary list/digest); `extensions/kokonut-hooks/src/*`, `dashboards/directus/agent-activity.json`, recorded `dashboards/metabase/*` agent/status joins; docs `docs/agent-*.md` | Legacy reference under OD-04; SA5 explicitly owner-deferred 25 Dec 2026 in [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md); G4 deferred-owner-decision; no field/source-digest mapping, telemetry pipeline, dashboard or report parity claim. |
 | Analytics / exports / artifacts | Generic `kokonut_analytics` metadata-only primitives only; no agent projection/digest mapping; no binary file generated | Generic `services/export/*` surfaces (`services/export/exporter.py`, `report_generator.py`, `report_snapshot_export.py`, `report_snapshot_export_worker.py`, `artifact_storage.py`); [report snapshot export contract](../report-snapshot-export-contract.md) | Legacy reference; no CSV/binary/PDF/Zip/R2/object write, URL fetch or export-manifest parity. |
 | Worker / provider boundary | Deterministic local draft paths only; `kokonut_provider` sandbox-only; no live model/provider authorized; workers/credentials out of ICP scope until separate owner decision | `services/agents/worker_cli.py`, `services/agents/worker_draft.py`, `services/agents/ai_summary.py`, `services/agents/cli.py`, domain agents; legacy worker/LLM/draft pipelines | Legacy reference / owner decision. OD-08 sandbox-only/live-deferred; G2 SA3 mapping-only recorded 25 Dec 2026 (no standalone worker identity/credentials/role template/location grant; worker receipts/history deferred); no live integration/credentials/network/external effect. |
 | Browser / source lineage | `/ops/agents` rendered data/role tests (`agentData.test.ts`, `AgentScreen` tests) only; synthetic fixture only | Legacy routes/screens and real source exports (owner-gated/private) | Signed-in Orca capture deferred (OD-02), gate open (G5); synthetic-only (OD-01). |
@@ -159,22 +167,22 @@ populated-output parity proofs or production acceptance:
 | Directus hooks / dashboards | `extensions/kokonut-hooks/src/*`, `dashboards/directus/*` (including `agent-activity.json`) | Core agent/audit and control-plane views | owner decision | Legacy reference; optional compatibility layer; no dashboard migration/parity. |
 | Metabase dashboards | recorded `dashboards/metabase/*` agent/status joins (no exact agent dashboard file is named in the retirement record) | Analytics projections/audit evidence (unmapped) | owner decision | Legacy reference under OD-04; no dashboard cutover or referenced metric parity. |
 | Documentation / provenance inventories | `docs/agent-access.md`, `docs/agent-safety.md`, `docs/agent-workflows.md`, `docs/refactor/agents-domain-rules-reference.md`, `docs/refactor/agent-output-provenance-inventory.md`, `docs/refactor/agent-task-attribution-inventory.md`, `docs/refactor/agent-write-boundary-inventory.json` | Updated ICP agent/task/action contract and audit evidence (not claimed) | retain as reference | Preserve history; update links only after owner review; this mapping does not edit them. |
-| Provenance outputs (CIDS, summaries, EBF gap, Delphi summary) | CIDS Essential export views/worker: `schemas/postgres/546_signed_cids_export_source.sql` and `services/agents/cids_agent.py`; `services/agents/ai_summary.py`, `services/agents/ebf_evidence_gap_agent.py`, `services/agents/delphi_facilitator_agent.py`; inventory rows above | Core `AgentAction`/provenance/audit evidence only; no bounded output-field mapping | owner decision | Legacy reference under OD-04/SA5; no new telemetry pipeline, raw source/participant rows, public projection, dashboard/report generation or external log export; privacy/consent limits preserved. |
+| Provenance outputs (CIDS, summaries, EBF gap, Delphi summary) | CIDS Essential export views/worker: `schemas/postgres/546_signed_cids_export_source.sql` and `services/agents/cids_agent.py`; `services/agents/ai_summary.py`, `services/agents/ebf_evidence_gap_agent.py`, `services/agents/delphi_facilitator_agent.py`; inventory rows above | Core `AgentAction`/provenance/audit evidence only; no bounded output-field mapping | owner decision | Legacy reference under OD-04/SA5 explicit deferral 25 Dec 2026; no new telemetry pipeline, raw source/participant rows, public projection, dashboard/report generation or external log export; privacy/consent limits preserved. |
 | Candidate tests | `tests/test_agent*.py`, `tests/test_agents_base.py`, `tests/test_ebf_agent*.py`, `tests/test_ai_summary_*.py`, `tests/test_agent_worker_*.py` | Rust/PocketIC agent tests, frontend agent tests, synthetic retirement drill | retain as reference | Retained reference; do not delete until the 30-check mapping records disposition. |
 
 ## Open owner decisions
 
-1. **OD-04 / SA5 / G4 provenance and reporting selection:** Confirm which
-   legacy provenance/observability/dashboard/report outputs (output
-   provenance/attribution inventories, CIDS export sidecar/digest, AI-summary
-   list/digest, EBF evidence-gap, Delphi aggregate summary, worker
-   observability, Directus/Metabase views) are selected for mapping to ICP
-   `AgentAction`/provenance/audit evidence or explicitly remain legacy
-   reference. If selected, name exact bounded evidence fields, digest
-   semantics, reporting-reader scope, privacy/consent limits, fixture and
-   rollback path. No external telemetry pipeline, production monitoring,
-   dashboard/report generation, raw source/participant rows or external log
-   export is implied.
+1. **OD-04 / SA5 / G4 provenance and reporting selection (answered 25 Dec 2026):**
+   SA5 explicit deferral recorded in
+   [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md):
+   legacy provenance/attribution inventories, provenance outputs, worker
+   observability, dashboards and reports remain legacy reference under OD-04;
+   core `AgentAction`/provenance/audit evidence remains bounded functional
+   evidence only. Any future selection requires a separate owner-approved PR
+   naming exact bounded evidence fields, digest semantics, reporting-reader
+   scope, privacy/consent limits, fixture and rollback path. No external
+   telemetry pipeline, production monitoring, dashboard/report generation, raw
+   source/participant rows or external log export is implied.
 2. **OD-08 / G2 provider/live-model/worker boundary:** Keep deterministic
    sandbox-only and defer live providers; no live model/provider adapter,
    endpoint, credential/secret, network call or external effect is approved.
@@ -209,11 +217,14 @@ populated-output parity proofs or production acceptance:
 
 - No supervised-agent reporting/observability/provenance/dashboard parity,
   field/view/source-digest mapping, populated-output parity or production
-  monitoring claim is approved. The source inventories are source-review maps,
-  not runtime logs, complete provenance snapshots or parity proofs.
+  monitoring claim is approved; SA5 explicit deferral recorded 25 Dec 2026
+  keeps legacy provenance/observability outputs reference-only. The source
+  inventories are source-review maps, not runtime logs, complete provenance
+  snapshots or parity proofs.
 - No consumer cutover/migration, legacy runtime/worker/schema/route/
   dashboard/script deletion or domain retirement is approved; **G2 is
-  partially-decided with SA3 mapping-only recorded; G1/G3/G4/G5 remain open**.
+  partially-decided and G4 is deferred-owner-decision with SA3/SA5 dispositions
+  recorded; G1/G3/G5 remain open**.
 - No external telemetry pipeline, production monitoring deployment, raw
   source/participant rows, participant/operator identity exposure, external
   log export, new dashboard/report, public projection or binary media/CSV/
