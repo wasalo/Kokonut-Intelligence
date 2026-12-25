@@ -10,8 +10,11 @@ Workflows + providers remains evidence-collection / owner decision pending;
 OD-12 recorded W1/W2 outbox and task-run status mappings (W1
 `delivered_at_ns` implemented) and the W5 mapping-only disposition
 (per-attempt history deferred), and OD-08 keeps deterministic sandbox-only
-with live providers deferred. W4 schedule/task-run fields and W6
-observability/reporting remain deferred/owner-gated. Legacy scheduler,
+with live providers deferred. W4 schedule definition/state fields are
+explicitly owner-deferred 25 Dec 2026 in
+[W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
+W3 completion metadata and W6 observability/reporting remain
+deferred/owner-gated. Legacy scheduler,
 outbox, notification and provider adapters/workers remain legacy reference
 under the rollback checkpoint until owner cutover.
 
@@ -77,7 +80,7 @@ worker model) after cutover.
 | Legacy role/scope | Source fact | ICP mapping | Notes / deferred parts |
 |---|---|---|---|
 | `scheduler:read` (global operator capability) | `operator_auth.py` global capability for `GET /operator/api/scheduler/tasks` | `ReadGovernance` (owner or member) for workflow schedule/outbox reads | Route is global (`scope_required: False`), not location-scoped |
-| `scheduler:enable`, `scheduler:disable` | `operator_auth.py` global capabilities for scheduler task enable/disable | No exact core enable/disable operation; schedule mutation authorization class is `ManageGovernance` (owner only) (`schedule_workflow_run`) | Legacy schedule definition/enable fields remain W4 deferred; no cron/dependency engine or toggle parity claimed |
+| `scheduler:enable`, `scheduler:disable` | `operator_auth.py` global capabilities for scheduler task enable/disable | No exact core enable/disable operation; schedule mutation authorization class is `ManageGovernance` (owner only) (`schedule_workflow_run`) | Legacy schedule definition/enable fields are explicitly owner-deferred 25 Dec 2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md); no cron/dependency engine or toggle parity claimed |
 | `clickhouse_outbox:read` | `operator_auth.py` global capability for dead-letter list | `ReadGovernance` (owner or member) (`list_workflow_outbox`) | ClickHouse projection itself remains optional/owner-decision scope |
 | `clickhouse_outbox:replay` | `operator_auth.py` global capability for dead-letter replay | `ManageGovernance` (owner only) (`replay_workflow_outbox_event`) | Legacy arbitrary payload/sink/target columns not mapped |
 | `clickhouse_outbox:resolve` | `operator_auth.py` global capability for dead-letter resolve | OD-12 W2 maps `resolved` → `Discarded` with reason; core `discard_workflow_outbox_event` requires `ManageGovernance` (owner only) | No new core status; prior operator audit remains legacy history until consumer cutover |
@@ -112,7 +115,9 @@ consumer cutover, automatic migration or legacy deletion.
   and operator-audit prior counters/payload hashes remain **deferred**; no
   append-only attempt record, worker registry, audit schema change or legacy
   row migration is added.
-- W4 schedule/task-run fields and W6 observability/reporting remain
+- W4 schedule definition/state fields are explicitly owner-deferred 25 Dec
+  2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
+  W3 completion metadata and W6 observability/reporting remain
   deferred/owner-gated; OD-08 keeps providers deterministic sandbox-only with
   live workers/providers deferred; G6 signed-in Orca pass stays open; the
   domain remains evidence-collection / owner decision pending.
@@ -126,7 +131,9 @@ mapping to existing ICP capabilities is recorded in the legacy table above:
 (owner or member), while scheduler enable/disable mutation authorization and
 `clickhouse_outbox:replay`/`resolve`/`discard` map to `ManageGovernance`
 (owner only). W2 maps `resolved` to `Discarded` with reason and no new status;
-scheduler enable/disable fields remain W4-deferred.
+scheduler enable/disable fields remain explicitly owner-deferred under W4
+(25 Dec 2026) in
+[W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md).
 
 ### Legacy worker/operator identities
 
@@ -174,9 +181,11 @@ owner backup/restore and rollback window remain cutover prerequisites.
    no per-location grant, worker identity model or role-template model is in
    scope; per-attempt history remains deferred. Consumer cutover/rollback for
    legacy routes/workers remains open (see #4).
-2. **W4/W6 deferred scope:** Confirm schedule/task-run fields (cron, priority,
-   dependency, overlap, run windows, logs) and observability metrics/dashboards
-   remain deferred or specify a scoped slice.
+2. **W4/W6 deferred scope (W4 answered 25 Dec 2026):** W4 legacy scheduler
+   definition/state fields are explicitly owner-deferred in
+   [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
+   W3 completion metadata, task-run logs/heartbeat and W6 observability
+   metrics/dashboards remain deferred/owner-gated or specify a scoped slice.
 3. **Provider cutover/live boundary:** Confirm legacy provider adapter
    disposition and cutover/rollback; live-provider work requires a separate
    owner-approved PR with the inputs in the live-provider proposal (no live
@@ -199,8 +208,9 @@ claimed.
 ## Non-claims
 
 - Documentation-only mapping; the owner-selected W5 mapping-only disposition
-  is recorded here, while no policy expansion, per-attempt history approval,
-  W4/W6 selection, OD-08 live-provider approval or consumer cutover is made or
+  is recorded here (and W4 explicit deferral in the linked disposition), while
+  no policy expansion, per-attempt history approval, W4 field implementation,
+  W6 selection, OD-08 live-provider approval or consumer cutover is made or
   implied.
 - No code, schema/migration, Candid/bindings, contract, role-template,
   location-scoped authorization, worker identity model, per-attempt history
