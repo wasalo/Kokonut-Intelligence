@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#442)
+## 1. Exact-commit evidence ledger (#249–#444)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -179,7 +179,8 @@ substituted for reviewed-head evidence.
 | #436 | Workflows + providers W5 worker/operator identity mapping (OD-12) | `af9c99cdf167666421632c2505abb39da8b2832f` | `a0ffc26696f1dd12c692645627ae59d854023b8a` | `51721508095` | `51721507995` | `51721507958` |
 | #438 | Workflows W4 schedule definition fields explicit deferral (OD-12) | `53b186639f4dcbf45f0c6e4639812301d4b16a4a` | `07cf9b437e9d91b8d89b10682bf40f910c731b6b` | `51729303002` | `51729302918` | `51729303032` |
 | #440 | Workflows W6 observability and reporting explicit deferral (OD-12) | `28be454ec475bab93ba5088557d4a184f48d804c` | `6444070a56f254e087453c92eb8089852f1021f9` | `51737448321` | `51737448292` | `51737448230` |
-| #442 | Supervised agents SA3 operator/worker identity mapping (Wave 5) | §f679ac62fd5559885778adf7a0d21c1ced88de22§ | §890df2d566f2a61fc405117510cbbd3b4cd35c44§ | §51815257539§ | §51815257547§ | §51815257543§ |
+| #442 | Supervised agents SA3 operator/worker identity mapping (Wave 5) | `f679ac62fd5559885778adf7a0d21c1ced88de22` | `890df2d566f2a61fc405117510cbbd3b4cd35c44` | `51815257539` | `51815257547` | `51815257543` |
+| #444 | Supervised agents SA5 provenance/reporting disposition (Wave 5) | `ac1348f6fd30cc3f5aef54b66d21bfb35cb60ee9` | `9e74233f7d701c5684f1c79255055cbfcbbe0d15` | `51820681703` | `51820681684` | `51820682218` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -390,6 +391,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #438 | OD-12 W4 explicit deferral (docs-only): legacy `scheduled_task` definition/state fields (`module_path`, `cron_expression`, `priority`, `timeout_seconds`, `max_retries`, `retry_delay_seconds`, `depends_on`, `is_enabled`, `last_run_at`, `last_duration_ms`, `consecutive_failures`, `command_args`, `allow_overlap`, `dependency_mode`, `run_window_at`, `retry_attempt`, `retry_at`) deferred; bounded due-at `WorkflowRun` schedules and fixed retry policy retained; no cron/dependency/overlap/window engine, arbitrary command args, enable/disable toggle, core field/method, schema/Candid or migration change; W3 completion metadata, W6 observability/reporting and consumer cutover remain deferred/owner-gated; no domain retired or legacy deleted |
 | #440 | OD-12 W6 explicit deferral (docs-only): legacy lease-age/retry/dead-letter/provider observability metrics, reports and dashboards (`dashboards/directus/workflow-health.json`, recorded `dashboards/metabase/*` joins, worker/OpenAPI inventories) remain legacy reference under OD-04; no telemetry pipeline, metric/dashboard mapping, monitoring deployment, retention/TTL change or reporting parity; G6 Orca gate open; future W6 selection requires separate owner-approved PR naming exact metrics/dashboards/boundary and OD-04 policy; no code/schema/Candid/Wasm change, no domain retired or legacy deleted |
 | #442 | Supervised agents SA3 mapping-only disposition (docs-only): legacy location-scoped `ai_summary:draft`/`ai_summary:review` routes map to existing controller-registered agent principal + owner-granted delegation and `ReadGovernance`/`ReviewGovernance` human review; signed worker source identities/readers, `worker_principal`/`worker_credential`/`worker_scope_grant` contexts, worker CLI receipt-gated writes and worker task attribution/request/result receipts map to no ICP identity/capability and remain legacy reference; no standalone worker identity model/credentials/role template/location grant; worker receipts/attempt history deferred; G2 partially-decided with consumer cutover open; G1/G3/G4/G5 open/deferred; no code/schema/Candid/Wasm change, no domain retired or legacy deleted |
+| #444 | Supervised agents SA5 explicit deferral under OD-04 (docs-only): legacy provenance/attribution inventories, provenance outputs (CIDS views/worker, AI-summary, EBF evidence-gap, Delphi aggregate), worker observability, Directus/Metabase dashboards and reports remain legacy reference; core AgentAction/bounded AgentProvenance/audit bounded functional evidence only; no telemetry pipeline, field/source-digest mapping, populated-output parity, dashboard/report migration, retention/TTL change, raw source/participant rows, external log export or binary/R2/object write; G4 deferred-owner-decision; G2 partially-decided, G1/G3/G5 open/deferred; no code/schema/Candid/Wasm change, no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
