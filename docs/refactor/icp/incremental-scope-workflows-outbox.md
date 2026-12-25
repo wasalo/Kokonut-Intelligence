@@ -7,10 +7,14 @@
 legacy worker/operator identities map to existing owner/member
 `ReadGovernance`/`ManageGovernance` capabilities with no standalone external
 worker identity, DB-login role, per-location grant or role-template model;
-per-attempt history remains deferred. W4 schedule/task-run fields and W6
-observability remain deferred/owner-gated. No field, worker identity model or
-provider mapping is implemented by this proposal; the Workflows + providers
-domain remains evidence-collection / owner decision pending.**
+per-attempt history remains deferred. **Owner selected W4 explicit deferral
+25 Dec 2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md):
+all legacy `scheduled_task` definition/state fields are deferred and bounded
+due-at `WorkflowRun` schedules plus fixed retry policy are retained; W3
+completion metadata and W6 observability/reporting remain
+deferred/owner-gated.** No field, worker identity model or provider mapping is
+implemented by this proposal; the Workflows + providers domain remains
+evidence-collection / owner decision pending.**
 
 Source basis: [workflows-providers.md](retirement/workflows-providers.md),
 `tests/fixtures/icp/workflows_outbox_crosswalk.json`,
@@ -67,21 +71,35 @@ Source basis: [workflows-providers.md](retirement/workflows-providers.md),
   template is added. Per-attempt history (`notification_outbox_attempt`,
   task-run worker logs/heartbeat, operator-audit prior counters/payload hashes)
   remains **deferred**; docs-only, no schema/Candid/code/migration.
-- **W3/W4/W6 and consumer cutover:** W3 workflow completion metadata, W4
-  schedule/task-run fields (cron/priority/dependency/overlap/windows/command
-  args/logs) and W6 observability/reporting remain deferred/owner-gated; live
-  providers remain OD-08 deterministic sandbox-only/live-deferred; legacy
-  route/worker consumer cutover and G6 signed-in Orca pass remain open owner
-  decisions. No domain retirement or legacy deletion.
+- **W4 schedule definition fields (explicit deferral):** owner selected
+  25 Dec 2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md).
+  All legacy `scheduled_task` definition/state fields (`module_path`,
+  `cron_expression`, `priority`, `timeout_seconds`, `max_retries`,
+  `retry_delay_seconds`, `depends_on`, `is_enabled`, `last_run_at`,
+  `last_duration_ms`, `consecutive_failures`, `command_args`,
+  `allow_overlap`, `dependency_mode`, `run_window_at`, `retry_attempt`,
+  `retry_at`) are explicitly deferred; bounded due-at `WorkflowRun` schedules
+  and fixed retry policy are retained; no cron parser, dependency/overlap/
+  window engine, command args, enable/disable toggle or core field is added.
+  Task-run completion/logs/heartbeat remain deferred under W3/W4. Docs-only,
+  no code/schema/Candid/migration.
+- **W3/W6 and consumer cutover:** W3 workflow completion metadata and W6
+  observability/reporting remain deferred/owner-gated; live providers remain
+  OD-08 deterministic sandbox-only/live-deferred; legacy route/worker consumer
+  cutover and G6 signed-in Orca pass remain open owner decisions. No domain
+  retirement or legacy deletion.
 
 ## Open owner questions
 
 1. **W1 lineage:** Should any bounded source lineage field
    (`source_record` or `source_table` + `source_id`) be added to `OutboxEvent`
    later, or remain deferred? Current target is `originating_workflow` only.
-2. **W3/W4 schedule, completion and history fields:** Confirm W3 completion
-   metadata, W4 schedule definition/task-run fields and per-run logs/heartbeat
-   remain deferred, or name the exact fields and invariants to select next.
+2. **W3/W6 remaining fields and reporting boundary:** Confirm W3 completion
+   metadata and per-run logs/heartbeat remain deferred, and whether any W6
+   observability metrics/dashboards are selected metadata-only or remain
+   legacy reference/deferred, or name the exact fields/invariants/metrics to
+   select next (W4 definition fields are explicitly owner-deferred 25 Dec
+   2026).
 3. **W5 consumer cutover:** Confirm cutover/rollback actions for legacy
    scheduler/outbox/notification workers, operator routes and DB logins; the
    24 Dec 2026 mapping-only disposition does not approve consumer cutover,

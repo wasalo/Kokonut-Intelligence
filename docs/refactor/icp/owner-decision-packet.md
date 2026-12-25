@@ -39,7 +39,7 @@ pending**. Blocking gap registers remain in each linked document.
 | 8 Forms of Capital | [forms-capital.md](retirement/forms-capital.md) | Canonical/legacy dictionary discrepancy (G6); legacy capital fields/reports/consumers; Orca pass | pending |
 | Governance + strategy | [governance-strategy.md](retirement/governance-strategy.md) | Broader legacy governance/Delphi/strategy surfaces and role scopes; reporting; Orca pass | pending |
 | Analytics + reporting | [analytics-reporting.md](retirement/analytics-reporting.md) | Legacy projection/report/retention/export artifact mapping; consumer cutover; Orca pass | pending |
-| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | W2 status mapping and W1 delivered_at_ns implemented for OD-12; W5 mapping-only (worker/operator identities map to owner/member capabilities; per-attempt history deferred) recorded 24 Dec 2026; scheduler/task-run fields (W4), completion metadata (W3) and observability (W6) remain deferred/owner-gated; live providers explicitly deferred (sandbox-only); Orca pass | pending |
+| Workflows + providers | [workflows-providers.md](retirement/workflows-providers.md) | W2 status mapping and W1 delivered_at_ns implemented for OD-12; W5 mapping-only recorded 24 Dec 2026; W4 schedule definition fields explicitly owner-deferred 25 Dec 2026; completion metadata (W3) and observability (W6) remain deferred/owner-gated; live providers explicitly deferred (sandbox-only); Orca pass | pending |
 | Supervised agents | [supervised-agents.md](retirement/supervised-agents.md) | Legacy agent/task/worker/safety scope mapping; provenance/reporting; Orca pass | pending |
 | Metrics | [metrics.md](retirement/metrics.md) | Full 141-key coverage: 141 implemented, 0 `not_ported`; classification A141/B0/C1 0/C2 0; flow, bio-factory, financial-resilience, model-validation, open-source capitalist scaling, economic and social enhancement, batch-one, batch-two, batch-three, batch-four, batch-five, batch-six, batch-seven, batch-eight, batch-nine, batch-ten, batch-eleven, batch-twelve, batch-thirteen, batch-fourteen, batch-fifteen, batch-sixteen, batch-seventeen, batch-eighteen, batch-nineteen, batch-twenty and batch-twenty-one families implemented; all 141 seeded keys implemented; remaining per-key metadata/scale/rounding unknowns; calculators/helpers; reporting; Orca pass | pending |
 
@@ -614,7 +614,9 @@ owner-only pending.
   W1 `delivered_at_ns` implemented; W5 mapping-only recorded 24 Dec 2026 in
   [workflows role capability mapping](workflows-providers-role-capability-mapping.md)
   (worker/operator identities map to owner/member capabilities; per-attempt
-  history deferred); W4/W6 remain deferred; live-provider proposal scoped in
+  history deferred); W4 schedule definition fields explicitly owner-deferred
+  25 Dec 2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
+  W3/W6 remain deferred; live-provider proposal scoped in
   [live-provider-proposal.md](live-provider-proposal.md).
 - **Affected domain:** Workflows + providers (and candidate worker-boundary checks).
 - **Observed crosswalk:** `tests/fixtures/icp/workflows_outbox_crosswalk.json`
@@ -641,15 +643,26 @@ owner-only pending.
   role-template model; `worker_id`/`lease_owner` map as data fields only to
   bounded `Lease.owner` with no authority semantics; per-attempt history,
   worker logs/heartbeat and operator-audit prior counters/payload hashes
-  remain deferred; W4/W6 remain deferred/owner-gated.
+  remain deferred; W3/W6 remain deferred/owner-gated.
+- **W4 owner disposition (25 Dec 2026):** explicit deferral recorded in
+  [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md):
+  legacy `scheduled_task` definition/state fields (`module_path`,
+  `cron_expression`, `priority`, `timeout_seconds`, `max_retries`,
+  `retry_delay_seconds`, `depends_on`, `is_enabled`, `last_run_at`,
+  `last_duration_ms`, `consecutive_failures`, `command_args`,
+  `allow_overlap`, `dependency_mode`, `run_window_at`, `retry_attempt`,
+  `retry_at`) are deferred; bounded due-at `WorkflowRun` schedules and fixed
+  retry policy retained; no cron/dependency/overlap/window engine, command
+  args, enable/disable toggle or core field added; docs-only.
 - **Needed input:** decide remaining field mapping/conversion, payload-to-digest
-  canonicalization, W3 completion fields, W4 schedule/run/window/dependency
-  scope, W6 observability/reporting and consumer cutover, or explicitly defer;
-  live sinks/providers remain under OD-08.
+  canonicalization, W3 completion fields, W6 observability/reporting and
+  consumer cutover, or explicitly defer; live sinks/providers remain under
+  OD-08.
 - **References:** [workflows-providers.md](retirement/workflows-providers.md)
   G1/G4, `tests/fixtures/icp/workflows_outbox_crosswalk.json`,
   `tests/test_icp_workflows_outbox_crosswalk.py`,
-  [workflows role capability mapping](workflows-providers-role-capability-mapping.md).
+  [workflows role capability mapping](workflows-providers-role-capability-mapping.md),
+  [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md).
 
 ### OD-13 — True-cost field, table and computation parity (G1/G3)
 
@@ -800,7 +813,7 @@ without an agent filling them:
 | OD-09 | Include both procurement/supplier comparison and solution lifecycle in ICP scope; procurement first slice implemented (`supplier_profile` + `supplier_quality_assessment`, create/get/list only), solution lifecycle first slice implemented (identity + append-only `discovered` events, create/get/list only); other tables/graphs/formulas deferred/reporting-only; no retirement/deletion | 17-18 Dec 2026 | [procurement/solution scope](procurement-solution-lifecycle-scope.md), [procurement supplier slice](procurement-supplier-slice.md), [procurement proposal](procurement-supplier-comparison-scope-proposal.md), [solution lifecycle slice](solution-lifecycle-slice.md), [solution lifecycle proposal](solution-lifecycle-scope-proposal.md) |
 | OD-10 | Production-readiness templates documentation-only; production canary/restore/rollback/reviewers/secrets/cycles/custody/acceptance remain separate owner gates | 17 Dec 2026 | [production-readiness-evidence.md](production-readiness-evidence.md) |
 | OD-11 | Keep narrow Forms boundary; defer legacy extras; credit ledger outside Forms scope | 16 Dec 2026 | [forms-capital.md](retirement/forms-capital.md), `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` |
-| OD-12 | W2 outbox status mapping (incl. `resolved`→`Discarded` with reason), task-run status mapping recorded, W1 `delivered_at_ns` implemented; W5 mapping-only recorded 24 Dec 2026 (worker/operator identities map to owner/member capabilities, no standalone worker identity/role-template/location grant; per-attempt history deferred); W4/W6 deferred | 16-24 Dec 2026 | [workflows outbox status mapping](workflows-outbox-status-mapping.md), [workflows role capability mapping](workflows-providers-role-capability-mapping.md) |
+| OD-12 | W2 outbox status mapping (incl. `resolved`→`Discarded` with reason), task-run status mapping recorded, W1 `delivered_at_ns` implemented; W5 mapping-only recorded 24 Dec 2026; W4 legacy scheduler definition/state fields explicitly owner-deferred 25 Dec 2026 (bounded due-at schedules retained; no cron/dependency/overlap/window engine, command args or enable/disable toggle); W3/W6 deferred | 16-25 Dec 2026 | [workflows outbox status mapping](workflows-outbox-status-mapping.md), [workflows role capability mapping](workflows-providers-role-capability-mapping.md), [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md) |
 | OD-13 | T2+T3 mapping recorded; T1 three-field subset and T4 CapitalFlow fields selected for separate storage-layout PRs; T5 living-wage, worker-safety, materiality and LCA bounded core records implemented; GRI indicator Option B reporting-only/deferred 23 Dec 2026; T6 docs-only mapping | 16-23 Dec 2026 | [true-cost status/amount mapping](true-cost-status-and-amount-mapping.md), [T5/T6 dispositions](true-cost-t5-t6-disposition.md), [T5 proposal](true-cost-t5-secondary-tables-proposal.md), [living-wage benchmark](living-wage-benchmark.md), [worker-safety observation](worker-safety-observation.md), [materiality assessment](materiality-assessment.md), [LCA assessment](lca-assessment.md), [GRI disposition](gri-indicator-disposition.md) |
 | OD-14 | R6 batch lifecycle implemented; R1 optional bounded `crop_name`/`variety`/`organic`/`expiry_date`/`notes` and R2 optional bounded `transfer_method`/`vehicle_id`/`notes` implemented; R3 bounded quality measurements, R4 bounded non-chain certificate metadata and R5 provenance mapping + location_name implemented 23 Dec 2026; R7 reporting/consumer scope deferred | 17-23 Dec 2026 | [traceability batch lifecycle](traceability-batch-lifecycle.md), [R1 batch fields](traceability-batch-fields.md), [R2 custody fields](traceability-custody-fields.md), [R3 quality fields](traceability-quality-fields.md), [R4 certificate fields](traceability-certificate-fields.md), [R5 provenance fields](traceability-provenance-fields.md), [R7 disposition](traceability-secondary-consumer-disposition.md) |
 
