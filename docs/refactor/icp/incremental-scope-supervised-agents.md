@@ -19,15 +19,21 @@ disposition 25 Dec 2026 in
 consumer inventory/rollback mapping recorded; all legacy consumers remain
 legacy reference/owner-gated under rollback checkpoint; no cutover/deletion;
 `/ops/agents` rendered tests retained as functional UI evidence only; G5
-signed-in Orca gate remains open under OD-02.** No legacy agent module/
-manifest/task-registry/worker-profile mapping, capability extension, real
-worker identity implementation, safety/source-reader/write-boundary
-disposition, new provenance/reporting output mapping, consumer cutover
-implementation or browser acceptance is approved by this document; no code,
-schema, Candid or deletion change is implemented here, and the Supervised
-agents domain remains evidence-collection / owner decision pending.** OD-08
-live-provider scope remains explicitly deferred and OD-04 keeps reports/
-exports/dashboards reference and mapping docs only.
+signed-in Orca gate remains open under OD-02.** **Owner selected SA1 explicit
+deferral of legacy domain agents/manifests/task registry/worker profiles 25
+Dec 2026 in
+[SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md):
+legacy artifacts remain legacy reference/deferred; core retains only the three
+closed capabilities; no new capability/action/manifest field/worker profile;
+G1 deferred-owner-decision.** No legacy agent module/manifest/task-registry/
+worker-profile mapping, capability extension, real worker identity
+implementation, safety/source-reader/write-boundary disposition, new
+provenance/reporting output mapping, consumer cutover implementation or
+browser acceptance is approved by this document; no code, schema, Candid or
+deletion change is implemented here, and the Supervised agents domain remains
+evidence-collection / owner decision pending.** OD-08 live-provider scope
+remains explicitly deferred and OD-04 keeps reports/exports/dashboards
+reference and mapping docs only.
 
 Source basis: [supervised agents retirement](retirement/supervised-agents.md),
 `services/agents/` (`base.py`, `manifest.py`, `safety.py`, `task_registry.py`,
@@ -164,7 +170,7 @@ dedicated supervised-agents crosswalk fixture is present under
 
 | Gap | Status | Current evidence / open part |
 |---|---|---|
-| G1 — legacy agent modules/manifests/task registry/worker profiles vs closed capabilities | open, blocking | Core registry/manifest/closed capabilities/tasks/actions exist, but legacy agent manifests, domain-specific agent modules, task registry/catalogue and worker profiles are not mapped to the three core capabilities or task/action records; legacy scope is much broader. |
+| G1 — legacy agent modules/manifests/task registry/worker profiles vs closed capabilities | deferred-owner-decision | Core registry/manifest/closed capabilities/tasks/actions exist; SA1 explicit deferral recorded 25 Dec 2026 in [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md): legacy agent manifests, domain-specific agent modules, task registry/catalogue and worker profiles remain legacy reference/deferred; core retains only three closed capabilities; no new capability/action/manifest field/worker profile; future mapping/new capability requires separate owner-approved PR. |
 | G2 — delegation/operator-scope/worker identity | partially-decided | Core delegation subset/expiry/revocation/non-widening is covered; SA3 mapping-only disposition recorded 25 Dec 2026 in [role capability mapping](supervised-agents-role-capability-mapping.md) — legacy ai_summary draft/review scopes and worker source identities/readers, worker CLI receipt-gated writes and worker task attribution/request/result receipts map to existing controller/owner-delegation/human-review capabilities; no standalone external worker identity model, worker credentials/principal record, role template or location grant; worker receipts/attempt history deferred; consumer cutover remains open. |
 | G3 — safety/source-reader/write-boundary policy | open, blocking | Core human review/closed action vocabulary/no-autonomous rules are covered; legacy safety triggers/worker/source-reader policy and agent write-boundary inventory need disposition against core rules. |
 | G4 — provenance/reporting/observability | deferred-owner-decision | Core action log/provenance fields/audit exist; SA5 explicit deferral recorded 25 Dec 2026 in [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md) — legacy output provenance/attribution inventories, provenance outputs, worker observability, dashboards and reports remain legacy reference under OD-04; future selection requires separate owner-approved PR naming exact fields/digests/privacy/consent/reporting-reader/retention/fixture/rollback; no telemetry pipeline or reporting parity. |
@@ -224,23 +230,34 @@ No legacy script is deleted by this proposal.
   under rollback checkpoint; no cutover/migration/deletion/domain retirement;
   `/ops/agents` rendered tests remain functional UI evidence only; G5 signed-in
   Orca gate remains open under OD-02 (no browser acceptance claim).
-- **Remaining slices:** SA1/G1 agent-domain modules/manifests/task
-  registry/worker profiles, SA2 fields/bounds/privacy and SA4/G3 safety/source-
+- **SA1 legacy agents, manifests and task disposition (explicit deferral):**
+  owner selected 25 Dec 2026 in
+  [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md).
+  Core keeps only the three closed capabilities (`GovernanceSnapshotRead`,
+  `GovernanceDraft`, `GovernanceDraftSubmit`) and closed actions; no legacy
+  domain agent module, manifest field (pricing/marketplace/CID/hash/name),
+  task registry/`TASK_CATALOGUE` entry or worker profile is mapped or added;
+  all remain legacy reference/deferred under rollback checkpoint; no new
+  capability/action/worker profile/live model; G1 deferred-owner-decision;
+  docs-only, no code/schema/Candid/migration.
+- **Remaining slices:** SA2 fields/bounds/privacy and SA4/G3 safety/source-
   reader/write-boundary policy remain open owner decisions; OD-08
-  sandbox-only/live-deferred; OD-04 minimal mapping-docs-only; G4
+  sandbox-only/live-deferred; OD-04 minimal mapping-docs-only; G1/G4
   deferred-owner-decision and G2 partially-decided; G5 Orca gate open. No
   domain retirement or legacy deletion.
 
-## Open owner questions (SA3, SA5 and SA6 answered 25 Dec 2026)
+## Open owner questions (SA1, SA3, SA5 and SA6 answered 25 Dec 2026)
 
-1. **SA1 scope and capabilities:** Which legacy agent modules, manifests,
-   `task_registry`/`TASK_CATALOGUE` entries and worker profiles remain in ICP
-   scope vs legacy reference/deferred? Should all mapped tasks use only the
-   three closed capabilities, or does the owner want to consider any new
-   closed capability (give exact name, risk, closed semantics, bounds and
-   required tests)? Which manifest fields (`inputs`/`outputs` schema refs,
-   resource limits, pricing/marketplace/CID metadata) map or are deferred?
-   Confirm which workers/credentials/providers stay out of ICP scope.
+1. **SA1 scope and capabilities (answered 25 Dec 2026):** SA1 explicit
+   deferral recorded in
+   [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md):
+   legacy domain agents/modules, manifests, `task_registry`/`TASK_CATALOGUE`
+   entries and worker profiles remain legacy reference/deferred; core retains
+   only the three closed capabilities (no new capability/action/manifest
+   field/worker profile); pricing/marketplace/CID/hash/name/description
+   metadata and worker profiles/credentials/providers remain legacy/
+   owner-gated; future mapping/new capability requires separate owner-approved
+   PR.
 2. **SA2 fields/bounds/privacy:** Which exact legacy task/action/provenance/
    source-reference/result-replay fields should be mapped or added to core
    `AgentTask`/`AgentProvenance`/`AgentAction`: source tables/views/scopes or
@@ -308,5 +325,7 @@ policy change, provenance/reporting/observability implementation (SA5
 explicit deferral recorded 25 Dec 2026), consumer cutover implementation or
 browser acceptance (SA6 mapping-only recorded 25 Dec 2026; G5 open), live
 provider/model/worker effect, domain retirement, legacy deletion, cutover or
-production acceptance is claimed or approved by this proposal. No code, schema
-or Candid change is implemented by it.
+production acceptance is claimed or approved by this proposal. SA1 explicit
+deferral recorded 25 Dec 2026 keeps legacy domain agents/manifests/task
+registry/worker profiles reference-only with no new capability. No code,
+schema or Candid change is implemented by it.
