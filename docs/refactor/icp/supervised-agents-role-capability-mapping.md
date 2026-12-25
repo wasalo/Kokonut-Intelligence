@@ -20,7 +20,11 @@ reference/deferred; three closed capabilities retained); G3 is deferred-owner-de
 in [SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md)
 (legacy safety policies/collections/triggers/source-reader/write-boundary
 remain legacy reference/deferred; core closed rules/human gates unchanged);
-SA2 fields remain open/deferred; SA6 consumer/browser mapping-only recorded 25 Dec 2026 in
+SA2 fields are deferred-owner-decision with explicit deferral recorded 25 Dec
+2026 in [SA2 task/provenance disposition](supervised-agents-sa2-task-provenance-disposition.md)
+(legacy task/ai-summary/provenance/source-reference/result-replay/risk fields
+remain legacy reference; core AgentTask/AgentProvenance/AgentAction
+unchanged); SA6 consumer/browser mapping-only recorded 25 Dec 2026 in
 [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
 (all consumers remain legacy reference/owner-gated under rollback checkpoint;
 no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
