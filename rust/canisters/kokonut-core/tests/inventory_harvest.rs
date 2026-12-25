@@ -5,10 +5,11 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
-    CoreError, Harvest, HarvestInput, HarvestPage, HarvestStatus, InventoryAdjustmentDirection,
-    InventoryEvent, InventoryEventPage, InventoryEventType, InventoryItem, InventoryItemInput,
-    InventoryItemPage, InventoryItemType, Membership, MembershipRole, Organization, Profile,
-    QuantityUnit,
+    CoreError, Harvest, HarvestContaminationRisk, HarvestHandlingRecord,
+    HarvestHandlingRecordInput, HarvestHandlingRecordPage, HarvestHandlingType, HarvestInput,
+    HarvestPage, HarvestStatus, InventoryAdjustmentDirection, InventoryEvent, InventoryEventPage,
+    InventoryEventType, InventoryItem, InventoryItemInput, InventoryItemPage, InventoryItemType,
+    Membership, MembershipRole, Organization, Profile, QuantityUnit,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -1642,4 +1643,399 @@ fn harvest_ih2_notes_evidence_hashes_validate_replay_isolation_and_upgrade() {
         .any(|entry| entry.harvest_key == "harvest-1"
             && entry.notes.as_deref() == Some("bounded harvest note")
             && entry.evidence_hashes.len() == 2));
+}
+
+#[test]
+fn harvest_ih3_handling_record_validate_replay_isolation_paging_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"har-ih3-owner");
+    let member = user(b"har-ih3-member");
+    let foreign = user(b"har-ih3-foreign");
+    let organization = create_org(&pic, canister, owner, "Kokonut Adelphi", "ih3-org");
+    let organization_id = organization.id.clone();
+    let _foreign_org = create_org(&pic, canister, foreign, "Foreign", "ih3-foreign-org");
+    let location = create_location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("ih3-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let harvest = harvest_input(&organization_id, &location.id, "harvest-1");
+    let created_harvest = update::<ApiResult<Harvest>>(
+        &pic,
+        canister,
+        owner,
+        "record_harvest",
+        encode_args((harvest, key("ih3-harvest"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created_harvest.harvest_key, "harvest-1");
+
+    let handling_input = |handling_key: &str| HarvestHandlingRecordInput {
+        organization_id: organization_id.clone(),
+        handling_key: handling_key.to_owned(),
+        location_id: location.id.clone(),
+        harvest_key: "harvest-1".to_owned(),
+        handling_date: "2026-12-10".into(),
+        handling_type: HarvestHandlingType::Packaging,
+        organic_segregated: Some(true),
+        equipment_cleaned: Some(true),
+        temperature_controlled: Some(false),
+        buyer_requirements_met: Some(true),
+        contamination_risk: Some(HarvestContaminationRisk::Low),
+        storage_conditions: Some("Dry store".into()),
+        transport_conditions: Some("Refrigerated".into()),
+        organic_lot_number: Some("LOT-1".into()),
+        notes: Some("bounded handling note".into()),
+        evidence_refs: vec!["handling-evidence".into()],
+    };
+    let input = handling_input("handling-1");
+    let created = update::<ApiResult<HarvestHandlingRecord>>(
+        &pic,
+        canister,
+        owner,
+        "create_harvest_handling_record",
+        encode_args((input.clone(), key("ih3-create"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.organization_id, organization_id);
+    assert_eq!(created.handling_key, "handling-1");
+    assert_eq!(created.location_id, location.id);
+    assert_eq!(created.harvest_key, "harvest-1");
+    assert_eq!(created.handling_date, "2026-12-10");
+    assert_eq!(created.handling_type, HarvestHandlingType::Packaging);
+    assert_eq!(created.organic_segregated, Some(true));
+    assert_eq!(created.equipment_cleaned, Some(true));
+    assert_eq!(created.temperature_controlled, Some(false));
+    assert_eq!(created.buyer_requirements_met, Some(true));
+    assert_eq!(
+        created.contamination_risk,
+        Some(HarvestContaminationRisk::Low)
+    );
+    assert_eq!(created.storage_conditions.as_deref(), Some("Dry store"));
+    assert_eq!(
+        created.transport_conditions.as_deref(),
+        Some("Refrigerated")
+    );
+    assert_eq!(created.organic_lot_number.as_deref(), Some("LOT-1"));
+    assert_eq!(created.notes.as_deref(), Some("bounded handling note"));
+    assert_eq!(created.evidence_refs, vec!["handling-evidence".to_owned()]);
+    assert_eq!(created.created_by, owner);
+    assert!(created.created_at_ns > 0);
+    let replay = update::<ApiResult<HarvestHandlingRecord>>(
+        &pic,
+        canister,
+        owner,
+        "create_harvest_handling_record",
+        encode_args((input.clone(), key("ih3-create"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(replay, created);
+    let mut changed = input.clone();
+    changed.notes = Some("changed handling note".into());
+    assert_eq!(
+        update::<ApiResult<HarvestHandlingRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_harvest_handling_record",
+            encode_args((changed, key("ih3-create"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<HarvestHandlingRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_harvest_handling_record",
+            encode_args((input.clone(), key("ih3-create-dup"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::AlreadyExists
+    );
+    for (caller, idem) in [
+        (member, "ih3-member-create"),
+        (foreign, "ih3-foreign-create"),
+    ] {
+        assert_eq!(
+            update::<ApiResult<HarvestHandlingRecord>>(
+                &pic,
+                canister,
+                caller,
+                "create_harvest_handling_record",
+                encode_args((handling_input("handling-denied"), key(idem),)).unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::NotFound
+        );
+    }
+    let bad_cases: Vec<(HarvestHandlingRecordInput, &str, &str)> = vec![
+        (
+            {
+                let mut value = handling_input("bad-date");
+                value.handling_date = "2026-1-1".into();
+                value
+            },
+            "bad-date",
+            "handling_date must be YYYY-MM-DD",
+        ),
+        (
+            {
+                let mut value = handling_input("bad-storage");
+                value.storage_conditions = Some("x".repeat(201));
+                value
+            },
+            "bad-storage",
+            "storage_conditions must contain 1–200 UTF-8 bytes",
+        ),
+        (
+            {
+                let mut value = handling_input("bad-transport");
+                value.transport_conditions = Some(" ".into());
+                value
+            },
+            "bad-transport",
+            "transport_conditions must contain 1–200 UTF-8 bytes",
+        ),
+        (
+            {
+                let mut value = handling_input("bad-lot");
+                value.organic_lot_number = Some("x".repeat(101));
+                value
+            },
+            "bad-lot",
+            "organic_lot_number must contain 1–100 UTF-8 bytes",
+        ),
+        (
+            {
+                let mut value = handling_input("bad-notes");
+                value.notes = Some("x".repeat(4097));
+                value
+            },
+            "bad-notes",
+            "notes must contain 1–4096 UTF-8 bytes",
+        ),
+        (
+            {
+                let mut value = handling_input("bad-refs");
+                value.evidence_refs = vec!["e".into(); 33];
+                value
+            },
+            "bad-refs",
+            "too many evidence refs",
+        ),
+        (
+            {
+                let mut value = handling_input("bad-ref");
+                value.evidence_refs = vec![" ".into()];
+                value
+            },
+            "bad-ref",
+            "evidence_ref must contain 1–120 UTF-8 bytes",
+        ),
+    ];
+    for (bad, suffix, message) in bad_cases {
+        assert_eq!(
+            update::<ApiResult<HarvestHandlingRecord>>(
+                &pic,
+                canister,
+                owner,
+                "create_harvest_handling_record",
+                encode_args((bad, key(&format!("ih3-{suffix}")))).unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(message.to_owned())
+        );
+    }
+    let mut bad_harvest = handling_input("handling-bad-harvest");
+    bad_harvest.harvest_key = "missing-harvest".into();
+    assert_eq!(
+        update::<ApiResult<HarvestHandlingRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_harvest_handling_record",
+            encode_args((bad_harvest, key("ih3-bad-harvest"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let mut bad_location = handling_input("handling-bad-location");
+    bad_location.location_id = "missing-location".into();
+    assert_eq!(
+        update::<ApiResult<HarvestHandlingRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_harvest_handling_record",
+            encode_args((bad_location, key("ih3-bad-location"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let optional = HarvestHandlingRecordInput {
+        organization_id: organization_id.clone(),
+        handling_key: "handling-2".to_owned(),
+        location_id: location.id.clone(),
+        harvest_key: "harvest-1".to_owned(),
+        handling_date: "2026-12-11".into(),
+        handling_type: HarvestHandlingType::Storage,
+        organic_segregated: None,
+        equipment_cleaned: None,
+        temperature_controlled: None,
+        buyer_requirements_met: None,
+        contamination_risk: None,
+        storage_conditions: None,
+        transport_conditions: None,
+        organic_lot_number: None,
+        notes: None,
+        evidence_refs: Vec::new(),
+    };
+    let created_optional = update::<ApiResult<HarvestHandlingRecord>>(
+        &pic,
+        canister,
+        owner,
+        "create_harvest_handling_record",
+        encode_args((optional, key("ih3-optional"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created_optional.organic_segregated, None);
+    assert_eq!(created_optional.equipment_cleaned, None);
+    assert_eq!(created_optional.temperature_controlled, None);
+    assert_eq!(created_optional.buyer_requirements_met, None);
+    assert_eq!(created_optional.contamination_risk, None);
+    assert_eq!(created_optional.storage_conditions, None);
+    assert_eq!(created_optional.transport_conditions, None);
+    assert_eq!(created_optional.organic_lot_number, None);
+    assert_eq!(created_optional.notes, None);
+    assert!(created_optional.evidence_refs.is_empty());
+
+    let page_one = query::<ApiResult<HarvestHandlingRecordPage>>(
+        &pic,
+        canister,
+        member,
+        "list_harvest_handling_records",
+        encode_args((organization_id.clone(), None::<String>, Some(1u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(page_one.entries.len(), 1);
+    assert_eq!(page_one.entries[0].handling_key, "handling-1");
+    assert_eq!(
+        page_one.next_after_handling_key.as_deref(),
+        Some("handling-1")
+    );
+    assert_eq!(page_one.scanned, 2);
+    let page_two = query::<ApiResult<HarvestHandlingRecordPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_harvest_handling_records",
+        encode_args((
+            organization_id.clone(),
+            Some("handling-1".to_owned()),
+            Some(1u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(page_two.entries.len(), 1);
+    assert_eq!(page_two.entries[0].handling_key, "handling-2");
+    assert_eq!(page_two.next_after_handling_key, None);
+    assert!(matches!(
+        query::<ApiResult<HarvestHandlingRecordPage>>(
+            &pic,
+            canister,
+            owner,
+            "list_harvest_handling_records",
+            encode_args((organization_id.clone(), None::<String>, Some(0u16))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    assert_eq!(
+        query::<ApiResult<HarvestHandlingRecord>>(
+            &pic,
+            canister,
+            member,
+            "get_harvest_handling_record",
+            encode_args((organization_id.clone(), "handling-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    assert_eq!(
+        query::<ApiResult<HarvestHandlingRecord>>(
+            &pic,
+            canister,
+            foreign,
+            "get_harvest_handling_record",
+            encode_args((organization_id.clone(), "handling-1".to_owned())).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        query::<ApiResult<HarvestHandlingRecordPage>>(
+            &pic,
+            canister,
+            foreign,
+            "list_harvest_handling_records",
+            encode_args((organization_id.clone(), None::<String>, None::<u16>)).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"har-ih3-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        query::<ApiResult<HarvestHandlingRecord>>(
+            &pic,
+            canister,
+            owner,
+            "get_harvest_handling_record",
+            encode_args((organization_id.clone(), "handling-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    assert_eq!(
+        update::<ApiResult<HarvestHandlingRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_harvest_handling_record",
+            encode_args((input, key("ih3-create"))).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    let after_upgrade = query::<ApiResult<HarvestHandlingRecordPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_harvest_handling_records",
+        encode_args((organization_id, None::<String>, Some(100u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(after_upgrade.entries.len(), 2);
+    assert_eq!(after_upgrade.entries[0].handling_key, "handling-1");
+    assert_eq!(after_upgrade.entries[1].handling_key, "handling-2");
 }

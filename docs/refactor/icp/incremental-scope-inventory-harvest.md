@@ -3,11 +3,10 @@
 **Status:** proposal for owner decision updated 23 Dec 2026. **Owner selected
 IH1 inventory item attributes (implemented 23 Dec 2026), IH2 harvest
 notes/evidence hashes (implemented 23 Dec 2026) and IH3 bounded
-HarvestHandlingRecord with contracts in
+HarvestHandlingRecord (implemented 23 Dec 2026) with contracts in
 [inventory fields](inventory-harvest-inventory-fields.md),
 [harvest fields](inventory-harvest-harvest-fields.md) and
-[harvest handling record](harvest-handling-record.md), with IH3 pending a
-separate focused implementation PR; recorded IH4 mapping-only disposition in
+[harvest handling record](harvest-handling-record.md); recorded IH4 mapping-only disposition in
 [role capability mapping](inventory-harvest-role-capability-mapping.md);
 deferred IH5 reporting/consumer scope under OD-04 and kept IH6 Orca browser
 gate open under OD-02. The Inventory + harvest domain remains evidence-collection
@@ -109,8 +108,8 @@ aliases only.
   refs, create/get/list, ManageRegistry/ReadRegistry, agent rejection,
   replay/conflict/audit/paging/tenant isolation; adjacent 055 certification
   workflow tables and metadata/source raw remain deferred. Contract in
-  [harvest handling record](harvest-handling-record.md); implementation
-  pending a separate focused PR.
+  [harvest handling record](harvest-handling-record.md); implemented 23 Dec
+  2026.
 - **IH4 roles/consumers:** owner confirmed mapping-only disposition in
   [role capability mapping](inventory-harvest-role-capability-mapping.md) —
   farmer authoring→ManageRegistry, reviewer→ReviewEvidence, system terminal
