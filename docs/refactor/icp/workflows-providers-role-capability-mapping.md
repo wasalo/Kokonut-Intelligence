@@ -13,8 +13,9 @@ OD-12 recorded W1/W2 outbox and task-run status mappings (W1
 with live providers deferred. W4 schedule definition/state fields are
 explicitly owner-deferred 25 Dec 2026 in
 [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
-W3 completion metadata and W6 observability/reporting remain
-deferred/owner-gated. Legacy scheduler,
+W6 observability/reporting is explicitly owner-deferred 25 Dec 2026 in
+[W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
+W3 completion metadata remains deferred/owner-gated. Legacy scheduler,
 outbox, notification and provider adapters/workers remain legacy reference
 under the rollback checkpoint until owner cutover.
 
@@ -117,10 +118,12 @@ consumer cutover, automatic migration or legacy deletion.
   row migration is added.
 - W4 schedule definition/state fields are explicitly owner-deferred 25 Dec
   2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
-  W3 completion metadata and W6 observability/reporting remain
-  deferred/owner-gated; OD-08 keeps providers deterministic sandbox-only with
-  live workers/providers deferred; G6 signed-in Orca pass stays open; the
-  domain remains evidence-collection / owner decision pending.
+  W6 observability/reporting is explicitly owner-deferred 25 Dec 2026 in
+  [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
+  W3 completion metadata remains deferred/owner-gated; OD-08 keeps providers
+  deterministic sandbox-only with live workers/providers deferred; G6
+  signed-in Orca pass stays open; the domain remains evidence-collection /
+  owner decision pending.
 
 ### Legacy operator route scopes
 
@@ -181,11 +184,14 @@ owner backup/restore and rollback window remain cutover prerequisites.
    no per-location grant, worker identity model or role-template model is in
    scope; per-attempt history remains deferred. Consumer cutover/rollback for
    legacy routes/workers remains open (see #4).
-2. **W4/W6 deferred scope (W4 answered 25 Dec 2026):** W4 legacy scheduler
-   definition/state fields are explicitly owner-deferred in
+2. **W4/W6 deferred scope (W4 and W6 answered 25 Dec 2026):** W4 legacy
+   scheduler definition/state fields are explicitly owner-deferred in
    [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
-   W3 completion metadata, task-run logs/heartbeat and W6 observability
-   metrics/dashboards remain deferred/owner-gated or specify a scoped slice.
+   W6 legacy observability metrics/dashboards are explicitly owner-deferred
+   in
+   [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
+   W3 completion metadata and task-run logs/heartbeat remain
+   deferred/owner-gated or specify a scoped slice.
 3. **Provider cutover/live boundary:** Confirm legacy provider adapter
    disposition and cutover/rollback; live-provider work requires a separate
    owner-approved PR with the inputs in the live-provider proposal (no live
@@ -210,8 +216,8 @@ claimed.
 - Documentation-only mapping; the owner-selected W5 mapping-only disposition
   is recorded here (and W4 explicit deferral in the linked disposition), while
   no policy expansion, per-attempt history approval, W4 field implementation,
-  W6 selection, OD-08 live-provider approval or consumer cutover is made or
-  implied.
+  W6 observability/reporting implementation, OD-08 live-provider approval or
+  consumer cutover is made or implied.
 - No code, schema/migration, Candid/bindings, contract, role-template,
   location-scoped authorization, worker identity model, per-attempt history
   record, provider adapter, secret, credential, network call, or legacy

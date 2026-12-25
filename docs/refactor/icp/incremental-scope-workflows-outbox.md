@@ -7,14 +7,19 @@
 legacy worker/operator identities map to existing owner/member
 `ReadGovernance`/`ManageGovernance` capabilities with no standalone external
 worker identity, DB-login role, per-location grant or role-template model;
-per-attempt history remains deferred. **Owner selected W4 explicit deferral
-25 Dec 2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md):
+per-attempt history remains deferred.**
+**Owner selected W4 explicit deferral 25 Dec 2026 in
+[W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md):
 all legacy `scheduled_task` definition/state fields are deferred and bounded
-due-at `WorkflowRun` schedules plus fixed retry policy are retained; W3
-completion metadata and W6 observability/reporting remain
-deferred/owner-gated.** No field, worker identity model or provider mapping is
-implemented by this proposal; the Workflows + providers domain remains
-evidence-collection / owner decision pending.**
+due-at `WorkflowRun` schedules plus fixed retry policy are retained.**
+**Owner selected W6 explicit deferral 25 Dec 2026 in
+[W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md):
+legacy observability metrics/reports/dashboards remain legacy reference under
+OD-04 with no telemetry pipeline, metric/dashboard mapping or reporting
+parity; W3 completion metadata remains deferred/owner-gated.** No field,
+worker identity model or provider mapping is implemented by this proposal; the
+Workflows + providers domain remains evidence-collection / owner decision
+pending.**
 
 Source basis: [workflows-providers.md](retirement/workflows-providers.md),
 `tests/fixtures/icp/workflows_outbox_crosswalk.json`,
@@ -83,31 +88,38 @@ Source basis: [workflows-providers.md](retirement/workflows-providers.md),
   window engine, command args, enable/disable toggle or core field is added.
   Task-run completion/logs/heartbeat remain deferred under W3/W4. Docs-only,
   no code/schema/Candid/migration.
-- **W3/W6 and consumer cutover:** W3 workflow completion metadata and W6
-  observability/reporting remain deferred/owner-gated; live providers remain
-  OD-08 deterministic sandbox-only/live-deferred; legacy route/worker consumer
-  cutover and G6 signed-in Orca pass remain open owner decisions. No domain
-  retirement or legacy deletion.
+- **W6 observability and reporting (explicit deferral):** owner selected
+  25 Dec 2026 in [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md).
+  Legacy lease-age/retry/dead-letter/provider observability metrics, reports
+  and dashboards (`dashboards/directus/workflow-health.json`, recorded
+  `dashboards/metabase/*` joins, worker/OpenAPI inventories) remain legacy
+  reference under OD-04; no telemetry pipeline, metric/dashboard mapping,
+  monitoring deployment, retention/TTL change or reporting parity is added.
+  Docs-only, no code/schema/Candid/migration.
+- **W3 and consumer cutover:** W3 workflow completion metadata remains
+  deferred/owner-gated; live providers remain OD-08 deterministic
+  sandbox-only/live-deferred; legacy route/worker consumer cutover and G6
+  signed-in Orca pass remain open owner decisions. No domain retirement or
+  legacy deletion.
 
 ## Open owner questions
 
 1. **W1 lineage:** Should any bounded source lineage field
    (`source_record` or `source_table` + `source_id`) be added to `OutboxEvent`
    later, or remain deferred? Current target is `originating_workflow` only.
-2. **W3/W6 remaining fields and reporting boundary:** Confirm W3 completion
-   metadata and per-run logs/heartbeat remain deferred, and whether any W6
-   observability metrics/dashboards are selected metadata-only or remain
-   legacy reference/deferred, or name the exact fields/invariants/metrics to
-   select next (W4 definition fields are explicitly owner-deferred 25 Dec
-   2026).
+2. **W3 completion metadata and history:** Confirm W3 completion metadata and
+   per-run logs/heartbeat remain deferred, or name the exact fields/invariants
+   to select next (W4 and W6 explicit deferrals recorded 25 Dec 2026).
 3. **W5 consumer cutover:** Confirm cutover/rollback actions for legacy
    scheduler/outbox/notification workers, operator routes and DB logins; the
    24 Dec 2026 mapping-only disposition does not approve consumer cutover,
    deletion or credential change.
-4. **W6 observability/reporting and provider boundary:** Confirm whether any
-   legacy metrics/dashboards are selected for metadata-only mapping under
-   OD-04, and keep live providers/workers deferred under OD-08 unless a
-   separate owner-approved live-provider PR supplies all required inputs.
+4. **W6 observability/reporting and provider boundary (W6 answered 25 Dec 2026):**
+   W6 legacy observability metrics/dashboards remain legacy reference/deferred
+   under OD-04 in [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
+   any future selection needs exact metrics/dashboards/boundary and OD-04
+   policy. Keep live providers/workers deferred under OD-08 unless a separate
+   owner-approved live-provider PR supplies all required inputs.
 5. **G6 browser acceptance:** Supply a signed-in Orca browser pass and
    workflow/provider UI capture, or explicitly accept keeping G6 open.
 
