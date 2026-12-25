@@ -73,9 +73,11 @@ history table or automatic migration is added.
 - No code, schema/migration, Candid/bindings, new core field/method, retry
   policy change, lease timestamp conversion, scheduler engine change or
   automatic import/migration of legacy rows is implemented or approved.
-- W3 workflow completion metadata, W6 observability/reporting, consumer
-  cutover/rollback, OD-08 live providers/workers and G6 signed-in Orca browser
-  gate remain deferred/owner-gated; Workflows + providers remains
+- W3 workflow completion metadata remains deferred/owner-gated; W6
+  observability/reporting is explicitly owner-deferred 25 Dec 2026 in
+  [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
+  consumer cutover/rollback, OD-08 live providers/workers and G6 signed-in
+  Orca browser gate remain deferred/owner-gated; Workflows + providers remains
   evidence-collection / owner decision pending.
 - No legacy scheduler/worker code, schema, route, role, credential or data is
   deleted or cut over, and no production acceptance is claimed.
