@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#456)
+## 1. Exact-commit evidence ledger (#249–#458)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -187,6 +187,7 @@ substituted for reviewed-head evidence.
 | #452 | Supervised agents SA2 task/provenance fields disposition (Wave 5) | `7cd4eafb6a607816b2ae4924cc9fbe3d3ae6fe1b` | `b91e170af5797c80b4c154fa631205280e6b107b` | `51863700941` | `51863700904` | `51863700896` |
 | #454 | Farm operations G5 reporting/consumer disposition (Wave 5) | `25293c3521531249ff66d26f0f54d48942dbf388` | `908b43b32c793f961e4267ab323cfa017df22a3f` | `51890521542` | `51890521525` | `51890521496` |
 | #456 | Governance + strategy G4 reporting/consumer disposition (Wave 5) | `87bf51c96f00e512682b9f59bbe66f47b1d93ebf` | `ad1f39e073bdd4a29fe6a0537fe65b026e0ffe89` | `51895019259` | `51895019322` | `51895019298` |
+| #458 | Analytics + reporting AR1/AR3/AR4 OD-04 disposition (Wave 5) | `f84c340986390770668c430b6b30481cdf05e452` | `76f3cb9cf1631c2478bdaa65b87436aa87361554` | `51901174319` | `51901174381` | `51901174335` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -404,6 +405,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #452 | Supervised agents SA2 explicit deferral (docs-only): legacy task/AI-summary/source-reference/source_scope/model_version/confidence/content hash-length-CID/worker-run-request-receipt/structured-result-raw-result-replay-payload/task risk-writes-high-risk-legacy lifecycle metadata remain legacy reference/deferred; core AgentTask/AgentProvenance/AgentAction keep existing bounded fields/digests/statuses/closed actions; no new field/type/bound/digest/source view/payload/JSON/raw row or schema/Candid/Wasm/code/migration change; G1/G3/G4 deferred-owner-decision, G2 partially-decided, G5 open; SA1–SA6 dispositions recorded; no domain retired or legacy deleted |
 | #454 | Farm operations G5 explicit deferral under OD-04 (docs-only): legacy farm summary report (`farm_summary`/94-type registry), CSV/spreadsheet exports/artifacts, analytics projections/consumers, Directus/Metabase dashboards and export workers remain legacy reference; no farm reporting/export/analytics parity, source-digest/dashboard mapping, telemetry pipeline, retention/TTL change, binary/CSV/R2 write or consumer cutover; G5 deferred-owner-decision; G6 Orca gate open under OD-02; G1 selected-subset, G2 closed, G3 mapped, G4 closed; no code/schema/Candid/Wasm change, no domain retired or legacy deleted |
 | #456 | Governance + strategy G4 explicit deferral under OD-04 (docs-only): legacy analytics/cockpit/reports/exports/public summaries/Directus and Metabase dashboards/analytics consumers remain legacy reference; no reporting/export/cockpit/projection/dashboard parity, source-digest mapping, telemetry pipeline, retention/TTL change, chain write, binary/CSV/R2 write or consumer cutover; G4 deferred-owner-decision; G5 Orca gate open under OD-02; G1/G2/G3 remain open owner-scope items; no code/schema/Candid/Wasm change, no domain retired or legacy deleted |
+| #458 | Analytics + reporting AR1/AR3/AR4 disposition under OD-04 (docs-only): AR1/G1 legacy analytics projections/views/reports/source-digest lineage and AR3/G3 legacy generators/workers/94 report types/format metadata/report snapshot export fields/artifact stores/spreadsheet/CSV/CID/R2/binary artifacts/export workers remain legacy reference; AR4/G4 all consumers legacy reference/owner-gated under rollback checkpoint, rendered /ops/analytics tests functional only, browser gate open under OD-02; no field/digest/reconciliation mapping, binary/R2/object write, URL fetch, spreadsheet bridge, generator worker, export-manifest parity or consumer cutover; G1/G3 deferred-owner-decision, G4 partially-decided, G2/AR2 and AR5 open; no code/schema/Candid/Wasm change, no domain retired or legacy deleted |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
