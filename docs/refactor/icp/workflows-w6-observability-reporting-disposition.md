@@ -61,5 +61,7 @@ deployment is implied or approved by this disposition.
   implemented; G6 signed-in Orca gate remains open (OD-02).
 - Workflows + providers remains evidence-collection / owner decision pending;
   W6 deferral leaves G5 deferred-owner-decision, G1 partially-decided (W3
-  completion metadata deferred/owner-gated), G2 deferred-owner-decision, G4
-  partially-decided with consumer cutover open and G6 open.
+  completion metadata explicitly owner-deferred 26 Dec 2026 in
+  [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md)),
+  G2 deferred-owner-decision, G4 partially-decided with consumer cutover open
+  and G6 open.
