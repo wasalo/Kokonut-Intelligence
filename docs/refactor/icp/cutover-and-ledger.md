@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#464)
+## 1. Exact-commit evidence ledger (#249–#466)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -191,6 +191,7 @@ substituted for reviewed-head evidence.
 | #460 | Workflows W3 workflow-run completion metadata disposition (OD-12) | `ca68a16a2003b300a75ade24a55d75ebfb40a2a4` | `f43f455c598cb6771815da6d46b0fbe5efb92c81` | `51983295268` | `51983295280` | `51983295265` |
 | #462 | Governance + strategy G1/G2/G3 mapping-only deferral disposition (separate owner authorization, not OD-04) | `23e7714ef9f84885ead2901f8384d60a043ce7fe` | `95e29da1ea670d642fb9e35929999cabeab45320` | `51994428975` | `51994428986` | `51994428991` |
 | #464 | Analytics + reporting AR2/AR5 mapping and candidate-check disposition | `50766e6c1d3b2fb9feb548bd9bab42f9b9bab57f` | `0e42b4ee849080940de26428fcb212febe9016c6` | `51999156227` | `51999156240` | `51999156247` |
+| #466 | Farm operations deferred extras G1 and G6 browser acceptance disposition | `c65bdf1361e064ff4874bebacc27982dad331fa1` | `a345fa93cddb0b3b6e73a9ec7e6d8d4bc5fdd723` | `52006153644` | `52006153632` | `52006153679` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -412,6 +413,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #460 | Workflows W3 explicit deferral (docs-only): legacy task_run completion/timing/error/log/heartbeat fields remain legacy reference/deferred; no completed_at_ns/duration_ms/error_summary/new WorkflowRun/OutboxEvent field, method, status, timestamp conversion, raw logs/heartbeat/per-attempt history or schema/Candid/Wasm change; existing W1/W2 status/delivered_at_ns mapping and bounded state unchanged; G1 partially-decided, G4 consumer cutover and G6 Orca gate open; crosswalk fixture W3 notes/owner decision updated; no domain retired or legacy deleted |
 | #462 | Governance + strategy G1/G2/G3 mapping-only deferral (docs-only, separate 26 Dec 2026 owner authorization, not OD-04): legacy governance tactical/session/action, extension-learning, role-proposal/definition-mutation, strategy/Delphi flows and Gateway/role/Delphi permissions/consumer cutover remain legacy reference/deferred; existing role/scope mapping recorded only; no new records/fields/flows/role templates/participant/facilitator/consent capabilities/location grants/OIDC rewrite/consumer cutover; G1/G2/G3 deferred-owner-decision; G4 separately deferred; G5 Orca gate open; no code/schema/Candid/Wasm change, legacy deletion or domain retirement |
 | #464 | Analytics + reporting AR2/G2 and AR5 docs-only mapping/deferral (docs-only): existing role/scope mapping recorded only; legacy Gateway reporting/export route scopes, reporting-reader roles/curated views, consent/privacy resolver and data-governance rules remain legacy reference/deferred; no new role template/location grant/OIDC rewrite/consent schema/resolver/redaction/retention rule; AR5 port-needed/partial candidate checks reference/deferred with no port or script/test deletion; G2 deferred-owner-decision, AR5 owner-deferred; G4 signed-in Orca browser gate open; no code/schema/Candid/Wasm change, legacy deletion or domain retirement |
+| #466 | Farm operations G1 remaining extras and G6 Orca gate disposition (docs-only): outputs/reported metrics, source_raw, updated_by, submitted_at and other unlisted farm fields explicitly owner-deferred under OD-06/OD-04 with implemented OD-06 selected subset unchanged; G6 owner acceptance keeping signed-in Orca gate open/deferred under OD-02; rendered FarmOperationsScreen tests/anonymous captures functional evidence only; no browser acceptance, UI/legacy route cutover or consumer migration; crosswalk fixture notes updated; no code/schema/Candid/Wasm change, legacy deletion or domain retirement |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
