@@ -6,6 +6,18 @@
 - Owner decision: pending
 - Last evidence head: pending
 
+**Owner update (26 Dec 2026, Phase 8 Wave 5 G4/OD-04):** owner selected
+**G4 explicit deferral under OD-04** in
+[governance/strategy reporting/consumer disposition](../governance-strategy-reporting-consumer-disposition.md):
+legacy governance/Delphi/strategy analytics, cockpit queries, reports/exports,
+public summaries, Directus/Metabase dashboards and analytics consumers remain
+legacy reference under OD-04 minimal batch posture; no reporting/export/
+cockpit/projection/dashboard parity, source-digest mapping, telemetry
+pipeline, retention/TTL change, chain write or consumer cutover is added; G4
+is deferred-owner-decision. G5 signed-in Orca gate remains open under OD-02;
+G1/G2/G3 remain open owner-scope items; Governance + strategy remains
+evidence-collection / owner decision pending.
+
 ## Scope and source lineage
 
 - Domain: Governance + strategy
@@ -68,8 +80,8 @@
 | Replay, idempotency, conflict | covered | Core governance and strategy receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | Core governance list methods and strategy canister list methods have bounded cursor/limit tests | — |
 | Audit and cross-tenant denial | covered | Core governance audit/decision paging and strategy audit controller-only reads; cross-tenant/outsider denial paired with positive controls; upgrade persistence tests | — |
-| Reporting/export | partial | Core immutable decisions, strategy audit, and bounded list reads; no cross-domain reporting export claim | G4: legacy governance/Delphi/strategy analytics, cockpit, reports, and export consumers are not mapped to ICP analytics/export-manifest parity evidence |
-| Upgrade, recovery, and budget | covered | Core and strategy upgrade persistence tests; strategy artifact 1018.2 KiB, core 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Reporting/export | partial | Core immutable decisions, strategy audit, and bounded list reads; no cross-domain reporting export claim | G4 explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](../governance-strategy-reporting-consumer-disposition.md) — legacy governance/Delphi/strategy analytics, cockpit, reports and export consumers remain legacy reference under OD-04; no analytics/export-manifest parity or consumer cutover; G4 deferred-owner-decision |
+| Upgrade, recovery, and budget | covered | Core and strategy upgrade persistence tests; strategy artifact 1018.2 KiB, core artifact budget owner-raised 5120 KiB; current manifest-equivalent 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | Strategy/Governance frontend tests cover rendered roles/lifecycle; anonymous route captures exist for strategy routes | G5: signed-in Orca browser pass and governance/strategy workflow capture remain open |
 
 ## Consumer inventory
@@ -118,7 +130,7 @@ prerequisites for cutover.
 | G1: Legacy governance tactical/session/action, extension learning, role proposal/review, definition mutation, and schema field semantics not fully mapped to core governance records | yes | open | Pending gap-fix PR and owner/domain scope review |
 | G2: Legacy strategy plans/investments/portfolio/risk/consultation and Delphi study items/invites/consent/participant/minority flows not fully mapped to strategy canister | yes | open | Pending gap-fix PRs; no invented governance/strategy semantics |
 | G3: Legacy Gateway/role/Delphi participant/facilitator/consent permissions need mapping and consumer cutover | yes | open | Pending consumer cutover mapping |
-| G4: Legacy governance/strategy analytics, cockpit, reporting, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending gap-fix PR and owner reporting scope; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-governance-strategy.md](../reporting-consumer-mapping-governance-strategy.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected governance/Delphi/strategy report/cockpit/export/projection/digest mapping remain pending |
+| G4: Legacy governance/strategy analytics, cockpit, reporting, and export consumers not mapped to ICP reporting/export parity | yes | deferred-owner-decision | G4 explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](../governance-strategy-reporting-consumer-disposition.md): legacy analytics/cockpit/reports/exports/public summaries/dashboards/consumers remain legacy reference; no reporting/export/cockpit/projection/dashboard parity, telemetry pipeline or consumer cutover; future selection requires separate owner-approved PR naming exact report/view/query/digest/privacy/retention/fixture/rollback. OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-governance-strategy.md](../reporting-consumer-mapping-governance-strategy.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; G4 is explicitly deferred (no governance/Delphi/strategy report/cockpit/export/dashboard selected); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected governance/Delphi/strategy report/cockpit/export/projection/digest mapping remain pending |
 | G5: Signed-in Orca browser pass and governance/strategy owner/member workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
@@ -129,19 +141,37 @@ prerequisites for cutover.
   `python3 scripts/check_icp_retirement_evidence.py`;
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build.
-- Artifact budget: 4096 KiB unchanged; strategy 1018.2 KiB, core 4085.0 KiB
-  (11.0 KiB headroom); refresh at merged domain head.
+- G4 reporting/consumer evidence (26 Dec 2026, docs-only): owner explicit
+  deferral in
+  [governance/strategy reporting/consumer disposition](../governance-strategy-reporting-consumer-disposition.md)
+  keeps legacy governance/Delphi/strategy analytics, cockpit, reports/exports,
+  public summaries, dashboards and consumers as legacy reference under OD-04;
+  no reporting/export/cockpit/projection/dashboard parity, source-digest/
+  dashboard mapping, telemetry pipeline, retention/TTL change or consumer
+  cutover.
+- Artifact budget: owner-raised 5120 KiB; strategy 1018.2 KiB; current
+  manifest-equivalent core artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB
+  headroom; 233 core methods) at the #440 docs-only head, unchanged by G4
+  disposition PR.
 - Browser/role evidence: rendered strategy/governance tests exist; signed-in
   Orca capture is open (G5).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for
   core/strategy and `npm run generate:icp-bindings` diff gate; no Candid method
-  changes in this evidence PR.
+  changes in G4 disposition PR.
 
 ## Owner decision
 
-Recorded batch dispositions (owner decision remains pending; gap statuses/blocking unchanged; G1–G3 remain open owner-scope items):
+Recorded owner scope input (26 Dec 2026, Phase 8 Wave 5 G4/OD-04): explicit
+reporting/export/analytics/cockpit/dashboard deferral recorded in
+[governance/strategy reporting/consumer disposition](../governance-strategy-reporting-consumer-disposition.md):
+legacy analytics/cockpit/reports/exports/public summaries/dashboards/consumers
+remain legacy reference under OD-04; no reporting/export/cockpit/projection/
+dashboard parity, telemetry pipeline, retention/TTL change or consumer
+cutover; G4 deferred-owner-decision.
+
+Recorded batch dispositions (owner decision remains pending; G4 deferred-owner-decision after reporting deferral; G1–G3 remain open owner-scope items; G5 remains open owner browser gate):
 - OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
 - OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md)).
-- OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-governance-strategy.md](../reporting-consumer-mapping-governance-strategy.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). Open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected governance/Delphi/strategy report/cockpit/export/projection/digest mapping remain pending.
+- OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-governance-strategy.md](../reporting-consumer-mapping-governance-strategy.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). G4 is explicitly deferred (no governance/Delphi/strategy report/cockpit/export/dashboard selected); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected governance/Delphi/strategy report/cockpit/export/projection/digest mapping remain pending.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>
