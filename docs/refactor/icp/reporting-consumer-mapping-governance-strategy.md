@@ -6,18 +6,25 @@ exports and dashboards remain legacy reference; ClickHouse TTL pruning stays
 disabled; export manifests remain metadata-only; no binary media, R2/object
 write, retention/legal-hold threshold, reporting parity, consumer cutover,
 legacy deletion or browser acceptance is approved or implemented. Governance +
-strategy remains evidence-collection / owner decision pending.
+strategy remains evidence-collection / owner decision pending. G4 is
+deferred-owner-decision with explicit reporting/export/analytics/cockpit/
+dashboard deferral recorded 26 Dec 2026 in
+[governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md);
+G5 remains open under OD-02; G1/G2/G3 remain open owner-scope items.
 
 ## Source basis
 
 - **Retirement evidence:** [governance + strategy retirement](retirement/governance-strategy.md)
-  records **G4** (blocking, open): legacy governance/Delphi/strategy
-  analytics, cockpit, reports and export consumers are not mapped to ICP
-  analytics/export-manifest parity evidence (pending gap-fix PR and owner
-  reporting scope); **G5** (blocking, open): signed-in Orca browser pass and
-  governance/strategy owner/member workflow capture remain open. G1/G2/G3 also
-  remain open and are not resolved here: field/lifecycle mapping, legacy
-  strategy/Delphi flows and role/consent/consumer mapping. The
+  records **G4** (blocking, `deferred-owner-decision`): G4 explicit deferral
+  recorded 26 Dec 2026 in
+  [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md)
+  — legacy governance/Delphi/strategy analytics, cockpit, reports/exports,
+  public summaries, dashboards and consumers remain legacy reference under
+  OD-04; no reporting/export/cockpit/projection/dashboard parity, source-
+  digest mapping or consumer cutover; **G5** (blocking, open): signed-in Orca
+  browser pass and governance/strategy owner/member workflow capture remain
+  open. G1/G2/G3 also remain open and are not resolved here: field/lifecycle
+  mapping, legacy strategy/Delphi flows and role/consent/consumer mapping. The
   [governance core scope proposal](incremental-scope-governance-core.md) GC6
   and [strategy + Delphi scope proposal](incremental-scope-strategy-delphi.md)
   SD6 record the reporting/browser boundary as owner-selected mapping only
@@ -89,9 +96,9 @@ strategy remains evidence-collection / owner decision pending.
 
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
-| Governance records and lifecycle | Core circles/roles/assignments/authority domains/tensions/proposals/objections/reviews/append-only decisions; lifecycle/authorization tests in `upgrade_persistence.rs`; `/governance/...` rendered tests | Legacy governance schemas (`008_governance.sql`, `041_kokonut_commons_governance.sql`, `242`–`249`, `437`–`445`, `687`–`700`), Gateway routes and `GovernanceScreen.tsx` / `governanceData.ts` | Current core record/lifecycle coverage only; G1/G3 field/role/consumer mapping open; not reporting parity. |
-| Strategy / Delphi advisory | `kokonut_strategy` 27 methods for studies, recommendations lifecycle, minority reports, objectives; creator/submitter separation, independent review, registered-agent denial, replay/paging/audit/upgrade/cross-tenant tests in `strategy_registry.rs`; no cross-domain reporting export claim; only immutable decisions, strategy audit and bounded list reads | `schemas/postgres/161_delphi.sql`, `208_strategy_map.sql`, `235_coordination_strategy.sql`, `256`–`283`, `449`–`452`, `548`, `630`–`642`; `services/gateway/delphi_*.py`; `services/delphi/*`; workflow specs; `StrategyWorkspace.tsx`, `strategyData.ts`, `DelphiRecommendationReviewPage.tsx`, `StrategyObjectivesPage.tsx` | Current canister advisory coverage only; G2/G3 flows/roles/consent privacy open; no reporting mapping. |
-| Analytics / cockpit / reports | Generic `kokonut_analytics` metadata-only primitives (`Projection`, `ReportSnapshot`, `ExportManifest`, reconciliation, public allowlist) only; no governance/strategy projection, digest or dashboard | `services/analytics/governance_cockpit.py`, `governance_links.py`, `governance_proposals.py`, `governance_roles.py`, `governance_tactical.py`, `governance_tensions.py`, `strategy_governance.py`, `cooperative_governance.py`; `services/export/reports/strategy.py`, `wellbeing.py`, `commons/kokonut.py`, `commons/liberation.py`; legacy schemas `249_governance_cockpit.sql`, `261_strategy_governance_reporting.sql`, `321_public_financial_governance.sql` | Legacy reference. G4 open; no field/view/source-digest mapping, report parity or populated-output claim. |
+| Governance records and lifecycle | Core circles/roles/assignments/authority domains/tensions/proposals/objections/reviews/append-only decisions; lifecycle/authorization tests in `upgrade_persistence.rs`; `/governance/...` rendered tests | Legacy governance schemas (`008_governance.sql`, `041_kokonut_commons_governance.sql`, `242`–`249`, `437`–`445`, `687`–`700`), Gateway routes and `GovernanceScreen.tsx` / `governanceData.ts` | Current core record/lifecycle coverage only; G1/G3 field/role/consumer mapping open; G4 deferred-owner-decision with G4 explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md); not reporting parity. |
+| Strategy / Delphi advisory | `kokonut_strategy` 27 methods for studies, recommendations lifecycle, minority reports, objectives; creator/submitter separation, independent review, registered-agent denial, replay/paging/audit/upgrade/cross-tenant tests in `strategy_registry.rs`; no cross-domain reporting export claim; only immutable decisions, strategy audit and bounded list reads | `schemas/postgres/161_delphi.sql`, `208_strategy_map.sql`, `235_coordination_strategy.sql`, `256`–`283`, `449`–`452`, `548`, `630`–`642`; `services/gateway/delphi_*.py`; `services/delphi/*`; workflow specs; `StrategyWorkspace.tsx`, `strategyData.ts`, `DelphiRecommendationReviewPage.tsx`, `StrategyObjectivesPage.tsx` | Current canister advisory coverage only; G2/G3 flows/roles/consent privacy open; G4 deferred-owner-decision with explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md); no reporting mapping. |
+| Analytics / cockpit / reports | Generic `kokonut_analytics` metadata-only primitives (`Projection`, `ReportSnapshot`, `ExportManifest`, reconciliation, public allowlist) only; no governance/strategy projection, digest or dashboard | `services/analytics/governance_cockpit.py`, `governance_links.py`, `governance_proposals.py`, `governance_roles.py`, `governance_tactical.py`, `governance_tensions.py`, `strategy_governance.py`, `cooperative_governance.py`; `services/export/reports/strategy.py`, `wellbeing.py`, `commons/kokonut.py`, `commons/liberation.py`; legacy schemas `249_governance_cockpit.sql`, `261_strategy_governance_reporting.sql`, `321_public_financial_governance.sql` | Legacy reference; G4 explicitly owner-deferred 26 Dec 2026 in [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md) (G4 deferred-owner-decision); no field/view/source-digest mapping, report parity or populated-output claim. |
 | Exports / artifacts | Metadata-only analytics export manifests only; no file generated | Generic `services/export/exporter.py`, `report_generator.py`, `reports/__init__.py`, `report_snapshot_export.py`, `report_snapshot_export_worker.py`, `artifact_storage.py`; [report snapshot export contract](../report-snapshot-export-contract.md) | Legacy reference; no CSV/binary/PDF/Zip/R2/object write, URL fetch or export-manifest parity. |
 | Dashboards / hooks | `/ops/analytics` generic primitives; rendered governance/strategy tests | `extensions/kokonut-hooks/src/*`, `dashboards/directus/governance-cockpit.json`, `dashboards/metabase/27_participatory_governance.json`, `33_governance_throughput.json`, `45_community_governance.json`, `97_dao_proposal_history.json` (plus recorded other governance/strategy SQL joins) | Legacy reference under OD-04; no dashboard cutover or populated-output parity. |
 | Chain/governance adapters | Read-first governance adapters; Baal/Moloch v3 on-chain state only and human-approved flow required; legacy Moloch v2 path separate | `services/governance/*` (including read-only Baal/Moloch paths) | Legacy adapters remain reference; no chain write or autonomous execution; OD-08 provider/network boundary applies. |
@@ -106,19 +113,22 @@ strategy remains evidence-collection / owner decision pending.
 | Gateway governance/Delphi/strategy routes | `services/gateway/operator_auth.py`, recorded `services/gateway/governance*.py`, `delphi_*.py`, `extension_learning_*.py` | Core governance + `kokonut_strategy` methods | migrate | Legacy routes/database checkpoint retained; G3 role/consent/consumer mapping open; no cutover. |
 | Legacy Delphi service and workflow specs | `services/delphi/*`, `services/workflow_specs/governance.py`, `objective.py`, `extension_enrollment.py` | `kokonut_strategy` lifecycle and durable workflows (generic) | migrate | Retained reference until G2/G3 parity gaps close; no workflow migration approved. |
 | Governance adapters | `services/governance/*` (read-only Baal/Moloch paths) | Read-only governance/chain observation records; human-approved flows only | owner decision | Retain adapters; never point legacy Moloch v2 path at Baal contracts; no chain write/OD-08 live effect. |
-| Analytics/reporting consumers | `services/analytics/governance_cockpit.py`, `governance_links.py`, `governance_proposals.py`, `governance_roles.py`, `governance_tactical.py`, `governance_tensions.py`, `strategy_governance.py`, `cooperative_governance.py`; `services/export/reports/strategy.py`, `wellbeing.py`, `commons/kokonut.py`, `commons/liberation.py` | `kokonut_analytics` projections/export manifests (unmapped) | migrate | Legacy reference under OD-04; preserve legacy reads until G4 closes; no reporting/export parity. |
-| Directus hooks/dashboards | `extensions/kokonut-hooks/src/*`, `dashboards/directus/*` (including `governance-cockpit.json`) | Core/strategy routes and projections (unmapped) | owner decision | Legacy reference; optional compatibility layer; no dashboard migration/parity. |
-| Metabase dashboards | `dashboards/metabase/27_participatory_governance.json`, `33_governance_throughput.json`, `45_community_governance.json`, `97_dao_proposal_history.json` and `dashboards/metabase/sql/` equivalents; other recorded governance/strategy SQL joins | `/ops/analytics` projections/export manifests (generic only) | owner decision | Legacy reference; no dashboard cutover or populated-output parity. |
+| Analytics/reporting consumers | `services/analytics/governance_cockpit.py`, `governance_links.py`, `governance_proposals.py`, `governance_roles.py`, `governance_tactical.py`, `governance_tensions.py`, `strategy_governance.py`, `cooperative_governance.py`; `services/export/reports/strategy.py`, `wellbeing.py`, `commons/kokonut.py`, `commons/liberation.py` | `kokonut_analytics` projections/export manifests (unmapped) | migrate | Legacy reference under OD-04; G4 deferred-owner-decision (explicit deferral recorded 26 Dec 2026); no reporting/export parity. |
+| Directus hooks/dashboards | `extensions/kokonut-hooks/src/*`, `dashboards/directus/*` (including `governance-cockpit.json`) | Core/strategy routes and projections (unmapped) | owner decision | Legacy reference; optional compatibility layer; no dashboard migration/parity; G4 deferred-owner-decision (explicit deferral recorded 26 Dec 2026). |
+| Metabase dashboards | `dashboards/metabase/27_participatory_governance.json`, `33_governance_throughput.json`, `45_community_governance.json`, `97_dao_proposal_history.json` and `dashboards/metabase/sql/` equivalents; other recorded governance/strategy SQL joins | `/ops/analytics` projections/export manifests (generic only) | owner decision | Legacy reference; no dashboard cutover or populated-output parity; G4 deferred-owner-decision (explicit deferral recorded 26 Dec 2026). |
 | Candidate tests | `tests/test_governance*.py`, `tests/test_delphi*.py`, `tests/test_strategy_governance.py`, `tests/test_objective_performance.py`, `tests/test_kokonut_commons_governance.py`, `tests/test_gateway_governance*.py`, `tests/test_gateway_delphi*.py` | Rust/PocketIC strategy/core tests, frontend strategy/governance tests, synthetic retirement drill | retain as reference | Retained reference; do not delete until the 30-check mapping records disposition. |
 
 ## Open owner decisions
 
-1. **OD-04 / GC6 / SD6 / G4 reporting selection:** Confirm whether any legacy
-   governance/Delphi/strategy analytics, cockpit, report/export key,
-   dashboard or public summary is selected for metadata-only mapping, or
-   explicitly remains legacy reference. If selected, name exact reports/views/
-   fields, source/payload digests, scope/lifecycle/publication filters,
-   public-summary/consent/privacy rules, fixture and rollback path.
+1. **OD-04 / GC6 / SD6 / G4 reporting selection (answered 26 Dec 2026):** G4
+   explicit deferral recorded in
+   [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md):
+   no legacy governance/Delphi/strategy analytics, cockpit, report/export
+   key, dashboard or public summary is selected; all remain legacy reference
+   under OD-04. Any future selection requires a separate owner-approved PR
+   naming exact reports/views/fields, source/payload digests, scope/lifecycle/
+   publication filters, public-summary/consent/privacy rules, fixture and
+   rollback path.
 2. **OD-04 / G3 consumer and role cutover:** Confirm mapping of legacy Gateway
    route scopes/role templates/Delphi participant/facilitator/consent roles to
    core/strategy capabilities and consumer-by-consumer reference/migrate/defer
@@ -148,10 +158,12 @@ strategy remains evidence-collection / owner decision pending.
 
 - No governance/Delphi/strategy reporting/export/cockpit parity, field/view/
   source-digest mapping, dashboard parity or populated-output parity is claimed
-  or approved.
+  or approved; G4 explicit deferral recorded 26 Dec 2026 keeps legacy outputs
+  reference-only.
 - No consumer cutover/migration, legacy screen/route/service/adapter/
-  dashboard/script deletion or domain retirement is approved; **G1–G5 remain
-  open**.
+  dashboard/script deletion or domain retirement is approved; **G4 is
+  deferred-owner-decision with explicit deferral recorded 26 Dec 2026;
+  G1/G2/G3/G5 remain open**.
 - No new governance/strategy reports, dashboards, public projections, public
   summaries or binary media/CSV/PDF/Zip/JSON artifact generation, URL fetch,
   R2/object write or CID change is approved.
