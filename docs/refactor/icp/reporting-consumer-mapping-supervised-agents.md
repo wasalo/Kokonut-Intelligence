@@ -27,7 +27,11 @@ G5 remains open/deferred; SA6 consumer/browser mapping-only recorded 25 Dec
 2026 in
 [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
 (consumer/rollback mapping recorded; all consumers legacy reference/owner-gated;
-no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
+no cutover/deletion; G5 signed-in Orca gate stays open under OD-02); owner
+acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026 in
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md)
+(rendered `/ops/agents` tests functional evidence only; no browser acceptance,
+UI cutover or consumer migration).
 
 ## Source basis
 
@@ -40,7 +44,10 @@ no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
   `AgentAction`/provenance/audit evidence remains bounded functional evidence
   only; **G5**
   (blocking, open): signed-in Orca browser pass and `/ops/agents`
-  owner/reviewer workflow capture remain open. **G1** is deferred-owner-
+  owner/reviewer workflow capture remain open/deferred under OD-02 by owner
+  acceptance recorded 26 Dec 2026 in
+  [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md).
+  **G1** is deferred-owner-
   decision with SA1 explicit deferral recorded 25 Dec 2026 in
   [SA1 domain agents disposition](supervised-agents-sa1-domain-agents-disposition.md)
   (legacy manifests/domain agents/task registry/worker profiles remain legacy
@@ -60,9 +67,12 @@ no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
   in [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md))
   and SA6/G5 consumer/browser mapping-only disposition recorded 25 Dec 2026
   in [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
-  (consumer/rollback mapping recorded; G5 remains open under OD-02).
+  (consumer/rollback mapping recorded; G5 remains open under OD-02); G5 owner
+  acceptance keeping open/deferred recorded 26 Dec 2026 in
+  [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md).
 - **Disposition and sync references:**
   [reporting/export/retention disposition](reporting-export-retention-disposition.md),
+  [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md),
   [owner decision packet](owner-decision-packet.md) (OD-01, OD-02, OD-04,
   OD-08, OD-12),
   [owner disposition gap sync](owner-disposition-gap-sync-batch-two.md),
@@ -184,11 +194,13 @@ SA6 consumer/browser mapping-only disposition recorded 25 Dec 2026 in
 [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md):
 consumer inventory and rollback checkpoints recorded; all legacy consumers
 remain legacy reference/owner-gated; no cutover, migration or deletion
-approved; G5 signed-in Orca gate remains open under OD-02.
+approved; G5 signed-in Orca gate remains open/deferred under OD-02 by owner
+acceptance 26 Dec 2026 in
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md).
 
 | Consumer | Legacy source files (exact) | Current ICP target / coverage | Recorded retirement action | OD-04 disposition and open owner input |
 |---|---|---|---|---|
-| Control Plane `/ops/agents` | `AgentScreen.tsx`, `agentData.ts` | Same ICP route using core agent registry/delegation/task methods | retain as reference | Retained reference; rendered tests only; signed-in Orca capture open (G5/OD-02). |
+| Control Plane `/ops/agents` | `AgentScreen.tsx`, `agentData.ts` | Same ICP route using core agent registry/delegation/task methods | retain as reference | Retained reference; rendered tests functional evidence only; signed-in Orca capture open (G5/OD-02); owner acceptance keeping G5 open/deferred recorded 26 Dec 2026 in [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md); no browser acceptance or UI cutover. |
 | Legacy agent runtime | `services/agents/base.py`, domain agents in `services/agents/`, `services/agents/manifest.py`, `services/agents/safety.py`, `services/agents/task_registry.py`, `services/agents/tasks.py` | Core supervised-agent registry, closed capabilities, tasks/actions, human review | owner decision | Retained reference until owner defines agent-domain retirement scope; no migration/deletion/parity. |
 | Agent workers | `services/agents/worker_cli.py`, `services/agents/worker_draft.py`, `services/agents/ai_summary.py`, domain agents; legacy LLM/draft pipelines | Deterministic local draft paths; no live model/provider authorized | owner decision | Retained reference; keep workers and credentials out of ICP scope until separate owner decision; OD-08 sandbox-only/deferred; no automatic dispatch or live call. |
 | Agent schemas | `schemas/postgres/350_agent_safety_triggers.sql`, `521`–`524`, `529`–`532`, `539`–`543`, `547`–`548`, `578`–`581`, `594`–`598`, `628`, `663` | Core agent records/audit and closed provenance | migrate | Preserve schema/data checkpoint until owner cutover; no schema migration or deletion approved; G1/G3 deferred-owner-decision (SA1/SA4), G2 SA3 mapping recorded, G4 SA5 deferred; consumer cutover open. |
@@ -240,11 +252,16 @@ approved; G5 signed-in Orca gate remains open under OD-02.
    legacy reference/deferred; core AgentTask/AgentProvenance/AgentAction
    unchanged; no new field/type/bounds/digest). No new capability, worker
    identity model, grant or agent-domain retirement is approved.
-4. **OD-02 browser / G5:** SA6 mapping-only recorded 25 Dec 2026 in
-   [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md):
-   rendered `/ops/agents` tests remain functional UI evidence only; explicit
-   batch deferral (19 Dec 2026) leaves signed-in Orca gate open (G5); no
-   browser acceptance claim.
+4. **OD-02 browser / G5 (owner acceptance recorded 26 Dec 2026):** SA6
+   mapping-only recorded 25 Dec 2026 in
+   [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md);
+   owner acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026
+   in
+   [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md):
+   rendered `/ops/agents` tests remain functional UI
+   evidence only; explicit batch deferral (19 Dec 2026) leaves signed-in Orca
+   gate open (G5); no browser acceptance, UI cutover or consumer migration
+   claim.
 5. **OD-04 privacy/retention:** Reporting-reader/consent/privacy mapping
    (including Delphi participant consent/minimum-panel privacy and CIDS
    sidecar exposure limits) and global analytics/ClickHouse retention/
@@ -274,7 +291,8 @@ approved; G5 signed-in Orca gate remains open under OD-02.
   recorded 25 Dec 2026 with all consumers legacy reference/owner-gated;
   **G1/G3/G4 are deferred-owner-decision and G2 is partially-decided with
   SA1/SA2/SA3/SA4/SA5/SA6 dispositions recorded; SA2 fields reference-only;
-  G5 remains open (OD-02)**.
+  G5 remains open/deferred under OD-02 by owner acceptance 26 Dec 2026;
+  rendered tests functional only; no browser acceptance or UI cutover**.
 - No external telemetry pipeline, production monitoring deployment, raw
   source/participant rows, participant/operator identity exposure, external
   log export, new dashboard/report, public projection or binary media/CSV/

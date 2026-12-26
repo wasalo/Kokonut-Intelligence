@@ -27,7 +27,11 @@ remain legacy reference; core AgentTask/AgentProvenance/AgentAction
 unchanged); SA6 consumer/browser mapping-only recorded 25 Dec 2026 in
 [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
 (all consumers remain legacy reference/owner-gated under rollback checkpoint;
-no cutover/deletion; G5 signed-in Orca gate stays open under OD-02).
+no cutover/deletion; G5 signed-in Orca gate stays open under OD-02); owner
+acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026 in
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md)
+(rendered `/ops/agents` tests functional evidence only; no browser acceptance
+or UI/consumer cutover).
 
 Source basis: [Supervised agents retirement](retirement/supervised-agents.md),
 [incremental scope proposal](incremental-scope-supervised-agents.md),
@@ -172,11 +176,12 @@ SA6 mapping-only disposition recorded 25 Dec 2026 in
 the consumer inventory and rollback checkpoints are recorded; all legacy
 consumers remain legacy reference/owner-gated under the rollback checkpoint;
 no cutover, migration or deletion is approved; G5 signed-in Orca capture
-remains open under OD-02.
+remains open/deferred under OD-02 by owner acceptance 26 Dec 2026 in
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md).
 
 | Consumer | Current dependency | ICP target | Cutover action | Rollback path |
 |---|---|---|---|---|
-| Control Plane `/ops/agents` (`AgentScreen.tsx`, `agentData.ts`) | `kokonut_core` agent registry/delegation/task methods | Same ICP route | retain as reference | Legacy candidate remains available for comparison |
+| Control Plane `/ops/agents` (`AgentScreen.tsx`, `agentData.ts`) | `kokonut_core` agent registry/delegation/task methods | Same ICP route | retain as reference | Legacy candidate remains available for comparison; rendered tests functional only; G5 open/deferred under OD-02 by owner acceptance 26 Dec 2026 ([G5 disposition](supervised-agents-g5-browser-acceptance-disposition.md)); no browser acceptance/UI cutover |
 | Legacy agent runtime (`services/agents/base.py`, domain agents, `manifest.py`, `safety.py`, `task_registry.py`, `tasks.py`) | Legacy Python agent framework/manifests and task registry | Core supervised-agent registry, closed capabilities, tasks/actions, human review | owner decision | Retain legacy agent services until owner defines agent-domain retirement scope |
 | Agent workers (`worker_cli.py`, `worker_draft.py`, `ai_summary.py`) | Legacy worker/LLM/draft pipelines | Deterministic local draft paths; no live model/provider authorized | owner decision | Keep workers and credentials out of ICP scope until separate owner decision |
 | Agent schemas (`350`, `521`–`598`, `628`, `663`) | Legacy agent safety, AI summary drafts, source references, worker identities, action log | Core agent records/audit and closed provenance | migrate | Preserve schema/data checkpoint until owner cutover |
@@ -191,7 +196,7 @@ review, cross-tenant isolation, paging, audit, upgrade persistence). It is not
 production rollback evidence; owner backup/restore and rollback window remain
 cutover prerequisites.
 
-## Open owner questions (historical; SA1 domain agents, SA3 identity/roles, SA4 safety and SA5 reporting and SA6 consumer/browser mapping answered 25 Dec 2026)
+## Open owner questions (historical; SA1 domain agents, SA3 identity/roles, SA4 safety, SA5 reporting, SA6 consumer/browser mapping and G5 owner acceptance keeping open answered 25–26 Dec 2026)
 
 1. **G1/G2 agent-domain and identity mapping (SA1 and SA3 answered 25 Dec
    2026):** SA3 mapping-only disposition recorded above — legacy operator/
@@ -228,13 +233,16 @@ cutover prerequisites.
    reference under OD-04 with no telemetry pipeline, field/source-digest
    mapping or reporting parity; core AgentAction/provenance/audit remains
    bounded functional evidence only.
-5. **G5 browser acceptance (SA6 recorded; G5 stays open):** SA6 mapping-only
-   recorded 25 Dec 2026 in
-   [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md):
-   rendered `/ops/agents` tests remain functional UI evidence only;
-   signed-in Orca browser pass and owner/reviewer workflow capture remain open
-   G5 under OD-02 explicit batch deferral (19 Dec 2026); no browser acceptance
-   claim.
+5. **G5 browser acceptance (answered 26 Dec 2026; G5 stays open/deferred):**
+   SA6 mapping-only recorded 25 Dec 2026 in
+   [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md);
+   owner acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026
+   in
+   [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md):
+   rendered `/ops/agents` tests remain functional UI
+   evidence only; signed-in Orca browser pass and owner/reviewer workflow
+   capture remain open G5 under OD-02 explicit batch deferral (19 Dec 2026);
+   no browser acceptance, UI cutover or consumer migration claim.
 
 ## Browser boundary
 
@@ -244,13 +252,17 @@ capture exists. SA6 mapping-only recorded 25 Dec 2026 in
 [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md)
 retains rendered tests as functional UI evidence only; the signed-in Orca
 browser pass and agent owner/reviewer workflow capture remain open (G5) under
-OD-02; no browser acceptance is claimed.
+OD-02. Owner acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec
+2026 in
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md);
+no browser acceptance, UI cutover or consumer migration is claimed.
 
 ## Non-claims
 
 - Documentation-only mapping; the owner-selected SA3 identity/roles and SA6
-  consumer/browser mapping-only dispositions are recorded here (and SA5 in the
-  linked disposition), while no policy expansion, new agent capability,
+  consumer/browser mapping-only and G5 owner acceptance keeping G5 open/deferred
+  dispositions are recorded here (and SA5 in the linked disposition), while no
+  policy expansion, new agent capability,
   incremental-scope expansion, worker implementation, live-provider approval
   or consumer cutover is made or implied.
 - No code, schema/migration, Candid/bindings, contract, agent capability,

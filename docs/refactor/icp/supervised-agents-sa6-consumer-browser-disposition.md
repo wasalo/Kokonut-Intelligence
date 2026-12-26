@@ -3,8 +3,12 @@
 **Status:** owner-selected SA6 mapping-only disposition recorded 25 Dec 2026;
 **docs-only disposition — no consumer cutover/migration, route/role/schema/
 worker/dashboard/script deletion or domain retirement is implemented or
-approved; G5 signed-in Orca browser gate remains open under OD-02.**
-Supervised agents remains evidence-collection / owner decision pending.
+approved; G5 signed-in Orca browser gate remains open under OD-02.** Owner
+acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026 in
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md);
+rendered `/ops/agents` tests remain functional UI evidence only and no browser
+acceptance or UI/consumer cutover is approved. Supervised agents remains
+evidence-collection / owner decision pending.
 
 Source basis: [supervised agents retirement](retirement/supervised-agents.md)
 G5, [incremental scope](incremental-scope-supervised-agents.md),
@@ -51,11 +55,14 @@ cutover is made.
 frontend tests (`agentData.test.ts` and `AgentScreen` tests); no signed-in
 Orca capture exists. SA6 records these rendered tests as functional UI
 evidence only. The signed-in Orca browser pass and owner/reviewer workflow
-capture remain **open G5** under OD-02 explicit batch deferral (19 Dec 2026);
-no browser acceptance, screenshot/interaction capture or UI cutover is
-claimed. Any future browser acceptance or consumer cutover requires a separate
-owner-approved PR or owner-run signed-in Orca pass with explicit scope and
-rollback window; no agent action substitutes for human acceptance.
+capture remain **open G5** under OD-02 explicit batch deferral (19 Dec 2026).
+Owner acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026 in
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md):
+no browser acceptance, screenshot/interaction capture, UI cutover or consumer
+migration is claimed or approved. Any future browser acceptance or consumer
+cutover requires a separate owner-approved PR or owner-run signed-in Orca pass
+with explicit scope and rollback window; no agent action substitutes for human
+acceptance.
 
 ## Rollback boundary
 

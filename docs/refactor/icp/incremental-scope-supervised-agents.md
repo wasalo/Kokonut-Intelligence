@@ -1,6 +1,6 @@
 # Incremental scope proposal — Supervised agents (G1–G5)
 
-**Status:** proposal for owner decision updated 25 Dec 2026. **Owner selected
+**Status:** proposal for owner decision updated 26 Dec 2026. **Owner selected
 SA3 mapping-only disposition 25 Dec 2026 in
 [role capability mapping](supervised-agents-role-capability-mapping.md):
 legacy ai_summary operator scopes, worker source identities/readers and worker
@@ -40,7 +40,13 @@ legacy task/AI-summary/source-reference/result-replay/risk fields remain
 legacy reference/deferred; core AgentTask/AgentProvenance/AgentAction keep
 existing bounded fields/digests/actions; no new field/type/bounds/digest or
 schema/Candid/Wasm change; SA2 fields deferred (no gap status change beyond
-existing G1/G3/G4 deferred).** No legacy agent module/manifest/task-registry/
+existing G1/G3/G4 deferred).** **Owner accepted keeping G5 open/deferred under
+OD-02 26 Dec 2026 in
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md):
+SA6 consumer/browser mapping and rollback checkpoint unchanged; rendered
+`/ops/agents` tests remain functional UI evidence only; no signed-in Orca
+capture, browser acceptance, UI/consumer cutover or legacy deletion; G5
+remains open/blocking under OD-02.** No legacy agent module/manifest/task-registry/
 worker-profile mapping, capability extension, real worker identity
 implementation, safety/source-reader/write-boundary policy port, new
 provenance/reporting output mapping, consumer cutover implementation or
@@ -51,6 +57,8 @@ remains explicitly deferred and OD-04 keeps reports/exports/dashboards
 reference and mapping docs only.
 
 Source basis: [supervised agents retirement](retirement/supervised-agents.md),
+[supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md),
+[SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md),
 `services/agents/` (`base.py`, `manifest.py`, `safety.py`, `task_registry.py`,
 `tasks.py`, `worker_cli.py`, `worker_draft.py`, `ai_summary.py`, domain agents),
 `schemas/postgres/350_agent_safety_triggers.sql`,
@@ -189,7 +197,7 @@ dedicated supervised-agents crosswalk fixture is present under
 | G2 — delegation/operator-scope/worker identity | partially-decided | Core delegation subset/expiry/revocation/non-widening is covered; SA3 mapping-only disposition recorded 25 Dec 2026 in [role capability mapping](supervised-agents-role-capability-mapping.md) — legacy ai_summary draft/review scopes and worker source identities/readers, worker CLI receipt-gated writes and worker task attribution/request/result receipts map to existing controller/owner-delegation/human-review capabilities; no standalone external worker identity model, worker credentials/principal record, role template or location grant; worker receipts/attempt history deferred; consumer cutover remains open. |
 | G3 — safety/source-reader/write-boundary policy | deferred-owner-decision | Core human review/closed action vocabulary/no-autonomous rules are covered; SA4 mapping/disposition recorded 25 Dec 2026 in [SA4 safety disposition](supervised-agents-sa4-safety-write-boundary-disposition.md): legacy HIGH_RISK_ACTIONS/GOVERNED_COLLECTIONS/draftable exceptions/EBF cap/assert_agent_safety triggers/source-reader policies/Directus roles/write-boundary inventory remain legacy reference/deferred; core closed rules/human gates unchanged; no new policy/threshold/trigger/role/test ported; future safety rule/test requires separate owner-approved safety review PR. |
 | G4 — provenance/reporting/observability | deferred-owner-decision | Core action log/provenance fields/audit exist; SA5 explicit deferral recorded 25 Dec 2026 in [SA5 provenance/reporting disposition](supervised-agents-sa5-provenance-reporting-disposition.md) — legacy output provenance/attribution inventories, provenance outputs, worker observability, dashboards and reports remain legacy reference under OD-04; future selection requires separate owner-approved PR naming exact fields/digests/privacy/consent/reporting-reader/retention/fixture/rollback; no telemetry pipeline or reporting parity. |
-| G5 — browser/user workflow | open, blocking | `/ops/agents` rendered data/role tests exist; SA6 mapping-only disposition recorded 25 Dec 2026 in [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md) (consumer/rollback mapping recorded; all consumers legacy reference/owner-gated; no cutover/deletion); signed-in Orca browser pass and owner/reviewer workflow capture remain open under OD-02; no browser acceptance. |
+| G5 — browser/user workflow | open, blocking | `/ops/agents` rendered data/role tests exist; SA6 mapping-only disposition recorded 25 Dec 2026 in [SA6 consumer/browser disposition](supervised-agents-sa6-consumer-browser-disposition.md) (consumer/rollback mapping recorded; all consumers legacy reference/owner-gated; no cutover/deletion); owner acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026 in [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md) (rendered `/ops/agents` tests functional evidence only; no browser acceptance, UI cutover or consumer migration); signed-in Orca browser pass and owner/reviewer workflow capture remain open. |
 
 Relevant candidate-check fact from the
 [candidate acceptance check mapping](retirement/candidate-acceptance-check-mapping.md):
@@ -277,13 +285,22 @@ No legacy script is deleted by this proposal.
   existing bounded fields, digests and closed actions; no new field/type/
   bounds/digest/source-view/payload/JSON/raw-row field or schema/Candid/Wasm
   change; docs-only, no code/migration.
-- **Remaining open items:** G5 signed-in Orca browser gate remains open under
-  OD-02 with SA6 consumer/browser mapping recorded; OD-08 sandbox-only/live-deferred;
-  OD-04 minimal mapping-docs-only; G1/G3/G4 deferred-owner-decision, G2
-  partially-decided; SA1–SA6 dispositions recorded; no domain retirement or
-  legacy deletion.
+- **G5 browser acceptance (owner acceptance keeping open/deferred under
+  OD-02):** owner accepted 26 Dec 2026 in
+  [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md):
+  G5 remains open/blocking under OD-02; SA6 consumer/browser mapping and
+  rollback checkpoint unchanged; rendered `/ops/agents` tests remain
+  functional evidence only; no signed-in Orca capture,
+  browser acceptance, screenshot/interaction assertion, UI/consumer cutover,
+  migration/deletion or domain retirement.
+- **Remaining open items:** G5 signed-in Orca browser gate remains open/deferred
+  under OD-02 by owner acceptance 26 Dec 2026 with SA6 consumer/browser mapping
+  recorded; G2 consumer cutover remains open/partially-decided; OD-08
+  sandbox-only/live-deferred; OD-04 minimal mapping-docs-only; G1/G3/G4
+  deferred-owner-decision; SA1–SA6 dispositions recorded; no domain retirement
+  or legacy deletion.
 
-## Open owner questions (SA1, SA2, SA3, SA4, SA5 and SA6 answered 25 Dec 2026)
+## Open owner questions (SA1, SA2, SA3, SA4, SA5, SA6 and G5 answered 25–26 Dec 2026)
 
 1. **SA1 scope and capabilities (answered 25 Dec 2026):** SA1 explicit
    deferral recorded in
@@ -331,6 +348,15 @@ No legacy script is deleted by this proposal.
    reviewer workflow capture remain open under OD-02 (no browser acceptance).
    Live model/provider/worker credentials remain deferred under OD-08 and SA3
    worker-identity deferrals.
+6. **G5 browser acceptance (answered 26 Dec 2026):** owner accepted keeping G5
+   open/deferred under OD-02 in
+   [supervised agents G5 browser acceptance disposition](supervised-agents-g5-browser-acceptance-disposition.md):
+   SA6 consumer/browser mapping and rollback checkpoint unchanged; rendered
+   `/ops/agents` tests remain functional UI evidence only;
+   no signed-in Orca pass, browser acceptance, screenshot/interaction
+   assertion, human passkey/biometric pass, UI/consumer cutover or legacy
+   deletion; future G5 closure/cutover requires separate owner-approved PR or
+   owner-run signed-in pass.
 
 ## Acceptance gates for any approved slice
 
@@ -366,7 +392,8 @@ legacy safety policies remain reference/deferred), new task/provenance/
 action field or payload (SA2 explicit deferral recorded 25 Dec 2026; legacy
 fields reference-only), provenance/reporting/observability implementation
 (SA5 explicit deferral recorded 25 Dec 2026), consumer cutover implementation
-or browser acceptance (SA6 mapping-only recorded 25 Dec 2026; G5 open), live
+or browser acceptance (SA6 mapping-only recorded 25 Dec 2026; G5 remains
+open/deferred under OD-02 by owner acceptance 26 Dec 2026), live
 provider/model/worker effect, domain retirement, legacy deletion, cutover or
 production acceptance is claimed or approved by this proposal. SA1 explicit
 deferral recorded 25 Dec 2026 keeps legacy domain agents/manifests/task
