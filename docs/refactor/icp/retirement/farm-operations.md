@@ -18,6 +18,18 @@ cutover is added; G5 is deferred-owner-decision. G6 signed-in Orca gate
 remains open under OD-02; G1–G4 statuses unchanged; Farm operations remains
 evidence-collection / owner decision pending.
 
+**Owner update (26 Dec 2026, Phase 8 Wave 5 G1 remaining extras/G6):** owner
+selected docs-only deferral in
+[farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md):
+remaining G1 legacy extras (outputs/reported metrics, `source_raw`,
+`updated_by`, `submitted_at` and other unlisted farm fields) are explicitly
+owner-deferred under OD-06/OD-04 with the implemented OD-06 selected subset
+unchanged; G6 signed-in Orca browser gate stays open/deferred under OD-02
+(rendered `FarmOperationsScreen.test.tsx` tests and anonymous captures remain
+functional evidence only; no browser acceptance or UI cutover); G2/G3/G4 and
+G5 dispositions unchanged; Farm operations remains evidence-collection / owner
+decision pending.
+
 ## Scope and source lineage
 
 - Domain: Farm operations
@@ -56,7 +68,7 @@ evidence-collection / owner decision pending.
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Field and record shape | partial | Core `FarmActivity` covers activity key/type/date/status, location, optional plot/crop cycle, description, evidence refs, source record/version, actors/timestamps, plus `details: FarmActivityDetails` implementing owner-selected `labor_hours_hundredths` (integer hundredths), `labor_cost_hundredths` (integer hundredths, no currency conversion), bounded `materials_used` text entries, `notes`, `duration_minutes`, `activity_end_date`, `farm_id`, `farm_task_id`, bounded `plot_ids` and `responsible_staff_ids`; tests cover validation/scope/replay/upgrade; crosswalk fixture | G1: selected OD-06 fields implemented; outputs/reported metrics, `source_raw`, `updated_by`, `submitted_at` and other unlisted fields remain deferred as legacy reference; use-gate kept Field Collector/import owner scope (G4); no arbitrary JSON or invented currency/scales |
+| Field and record shape | partial | Core `FarmActivity` covers activity key/type/date/status, location, optional plot/crop cycle, description, evidence refs, source record/version, actors/timestamps, plus `details: FarmActivityDetails` implementing owner-selected `labor_hours_hundredths` (integer hundredths), `labor_cost_hundredths` (integer hundredths, no currency conversion), bounded `materials_used` text entries, `notes`, `duration_minutes`, `activity_end_date`, `farm_id`, `farm_task_id`, bounded `plot_ids` and `responsible_staff_ids`; tests cover validation/scope/replay/upgrade; crosswalk fixture | G1: selected OD-06 fields implemented; remaining outputs/reported metrics, `source_raw`, `updated_by`, `submitted_at` and other unlisted fields explicitly owner-deferred 26 Dec 2026 in [farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md) under OD-06/OD-04 as legacy reference; use-gate kept Field Collector/import owner scope (G4); no arbitrary JSON or invented currency/scales |
 | Lifecycle transitions | covered | Core Draft/Submitted/Verified/Published/Rejected, rework, close exception; Draft-only `edit_farm_activity` for current core fields plus optional `FarmActivityDetails` snapshot (owner-selected new fields) with required reason, replay/conflict receipt, plot/farm scope checks and `draft_edited` audit action; tests cover transitions, draft edits, replays, upgrade persistence; legacy `383`/`384` guards; draft-edit/operator-event crosswalk | — (G2 closed for current core + selected fields; deferred legacy fields are not modeled) |
 | Permissions and human gates | partial | Core authoring uses ManageRegistry (owner) and independent review uses ReviewEvidence; registered agents rejected; tests cover owner/member/self-review/cross-tenant denial; role crosswalk records legacy per-action scopes | G3: owner decision OD-06 (16 Dec 2026) maps legacy role scopes/templates to existing ICP owner/member capabilities; mapping recorded in [farm-role-capability-mapping.md](../farm-role-capability-mapping.md); legacy Gateway routes/roles remain under rollback until owner cutover |
 | Evidence and consent | partial | Core carries bounded `evidence_refs` and source record/version only; tests cover evidence refs; use-gate crosswalk records legacy eligibility predicate | G4 closed by owner disposition 17 Dec 2026: use-gate/consent eligibility (`386_farm_activity_consent_use_gate.sql`, `farm_activity_source_eligible_for_use`) remains in Field Collector/import-layer owner scope; no core gate fields are added; consumer cutover/rollback prerequisites recorded in [farm-use-gate-proposal.md](../farm-use-gate-proposal.md) |
@@ -65,7 +77,7 @@ evidence-collection / owner decision pending.
 | Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial tests paired with positive owner/member reads | — |
 | Source lineage and reporting/export | partial | `source_record`/`source_version` fields; synthetic import fixture/drill | G5 explicit deferral recorded 25 Dec 2026 in [farm operations reporting/consumer disposition](../farm-operations-reporting-consumer-disposition.md) — legacy CSV export/summary report/analytics consumers remain legacy reference under OD-04; no analytics/export-manifest parity or consumer cutover; G5 deferred-owner-decision |
 | Upgrade, recovery, and budget | covered | `farm_operations.rs` upgrade persistence; `scripts/ci-icp-pocket-ic.sh` full suite; core artifact budget owner-raised 5120 KiB; current manifest-equivalent 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 methods); production restore/canary remain owner-gated | — |
-| Browser/user workflow | partial | Anonymous route captures exist for other routes; `FarmOperationsScreen.test.tsx` covers rendered roles/actions | G6: signed-in Orca browser pass and `/ops/farm-operations` capture remain open; legacy `/field/records` route migration not accepted |
+| Browser/user workflow | partial | Anonymous route captures exist for other routes; `FarmOperationsScreen.test.tsx` covers rendered roles/actions | G6: signed-in Orca browser pass and `/ops/farm-operations` capture remain open under OD-02 with owner acceptance keeping G6 open/deferred recorded 26 Dec 2026 in [farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md); rendered tests/anonymous captures functional only; legacy `/field/records` route migration not accepted |
 
 ## Consumer inventory
 
@@ -112,12 +124,12 @@ actual cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy field/relationship parity (`farm_id`, `farm_task_id`, multi-plot links, responsible staff, outputs/reported metrics, `source_raw`, consent/use-gate fields) not mapped to core `FarmActivity` | yes | selected-subset-implemented | Owner OD-06 selected and representation confirmed 16 Dec 2026 (integer hundredths, bounded text/ID refs, 32/120/4096 byte limits); fields implemented in `FarmActivityDetails` with farm/plot scope validation; use-gate kept Field Collector/import scope (G4); outputs/reported metrics/`source_raw`/`updated_by`/`submitted_at` and unlisted fields owner-deferred |
+| G1: Legacy field/relationship parity (`farm_id`, `farm_task_id`, multi-plot links, responsible staff, outputs/reported metrics, `source_raw`, consent/use-gate fields) not mapped to core `FarmActivity` | yes | selected-subset-implemented | Owner OD-06 selected and representation confirmed 16 Dec 2026 (integer hundredths, bounded text/ID refs, 32/120/4096 byte limits); fields implemented in `FarmActivityDetails` with farm/plot scope validation; use-gate kept Field Collector/import scope (G4); remaining outputs/reported metrics/`source_raw`/`updated_by`/`submitted_at` and unlisted fields explicitly owner-deferred 26 Dec 2026 in [farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md) under OD-06/OD-04; status remains selected-subset-implemented for the implemented owner-selected subset |
 | G2: Legacy draft edit events and Gateway draft PATCH route have no ICP edit-draft method/event evidence | no | closed | Implemented `edit_farm_activity` for owner-selected current core fields (Draft-only, required reason, replay/conflict receipt, plot scope check, `draft_edited` audit event, creator/submitter/reviewer separation preserved); kernel `edit_draft` + PocketIC tests; no additional selected fields added yet |
 | G3: Legacy per-operator action grants/role templates and Gateway route policy consumer cutover not mapped to ICP capabilities | yes | mapped-owner-decision-recorded | Owner OD-06 mapping recorded in [farm-role-capability-mapping.md](../farm-role-capability-mapping.md); no new per-action templates; Gateway routes/legacy roles remain until owner cutover |
 | G4: Legacy use-gate/consent eligibility is not represented in core `FarmActivity` | no | closed | Owner disposition recorded 17 Dec 2026: keep Field Collector/import-layer owner scope; no core `source_raw`/use-gate fields or predicate added; core retains bounded source/evidence refs only; consumer cutover/rollback prerequisites in [farm-use-gate-proposal.md](../farm-use-gate-proposal.md) |
 | G5: Reporting/export CSV, summary report, and analytics consumer parity not mapped to ICP export manifests | yes | deferred-owner-decision | G5 explicit deferral recorded 25 Dec 2026 in [farm operations reporting/consumer disposition](../farm-operations-reporting-consumer-disposition.md): legacy reports/exports/projections/dashboards/consumers remain legacy reference; no reporting/export/analytics parity, telemetry pipeline or consumer cutover; future selection requires separate owner-approved PR naming exact report key/source files/views/digests/projection/reconciliation/privacy/retention/fixture/rollback. OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-farm-operations.md](../reporting-consumer-mapping-farm-operations.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; G5 is explicitly deferred (no farm report/CSV/spreadsheet/projection/dashboard selected); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected farm report/CSV/spreadsheet/projection/digest mapping remain pending |
-| G6: Signed-in Orca browser pass and `/ops/farm-operations`/legacy `/field/records` cutover acceptance remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
+| G6: Signed-in Orca browser pass and `/ops/farm-operations`/legacy `/field/records` cutover acceptance remain open | yes | open | Owner acceptance keeping G6 open/deferred under OD-02 recorded 26 Dec 2026 in [farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md): rendered `FarmOperationsScreen.test.tsx` tests and anonymous captures functional evidence only; no browser acceptance, screenshot/interaction assertion, human passkey/biometric pass or UI/legacy route cutover; OD-02 explicit batch deferral 19 Dec 2026 and signed-in Orca gate open; future acceptance/cutover requires separate owner-approved PR or owner-run signed-in pass. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
 
@@ -140,16 +152,24 @@ actual cutover.
   reference under OD-04; no reporting/export/analytics parity, source-digest/
   dashboard mapping, telemetry pipeline, retention/TTL change or consumer
   cutover.
+- G1 remaining extras/G6 disposition evidence (26 Dec 2026, docs-only): owner
+  explicit deferral/acceptance in
+  [farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md)
+  keeps outputs/reported metrics, `source_raw`, `updated_by`, `submitted_at`
+  and other unlisted farm extras legacy reference/deferred and keeps G6 open
+  under OD-02; no new field/schema/Candid/Wasm change, browser acceptance, UI
+  cutover, legacy deletion or domain retirement.
 - Artifact budget: owner-raised 5120 KiB; current manifest-equivalent core
   artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 core methods)
-  at the #440 docs-only head, unchanged by G5 disposition PR.
+  at the #440 docs-only head, unchanged by G5 and G1 extras/G6 disposition PRs.
 - Browser/role evidence: rendered role/action tests in
   `FarmOperationsScreen.test.tsx`; anonymous route captures do not include the
   signed-in owner/member workflow. Orca signed-in gate remains open (G6).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
   (233 core methods) and `npm run generate:icp-bindings` diff gate;
   `edit_farm_activity` and regenerated TS bindings/client wrapper remain from
-  prior implementation; no Candid method changes in G5 disposition PR.
+  prior implementation; no Candid method changes in G5 or G1 extras/G6
+  disposition PRs.
 
 ## Owner decision
 
@@ -186,9 +206,19 @@ legacy reports/exports/projections/dashboards/consumers remain legacy
 reference under OD-04; no reporting/export/analytics parity, telemetry
 pipeline, retention/TTL change or consumer cutover; G5 deferred-owner-decision.
 
-Recorded batch dispositions (owner decision remains pending; G5 deferred-owner-decision after farm reporting deferral; G1 selected-subset, G2 closed, G3 mapped-owner-decision-recorded, G4 closed, G6 open):
+Recorded owner scope input (26 Dec 2026, Phase 8 Wave 5 G1 remaining extras/G6):
+docs-only deferral/acceptance recorded in
+[farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md):
+outputs/reported metrics, `source_raw`, `updated_by`, `submitted_at` and other
+unlisted legacy farm fields remain legacy reference/unmodeled/deferred under
+OD-06/OD-04 with the implemented OD-06 selected subset unchanged; G6
+signed-in Orca browser gate remains open/deferred under OD-02 with rendered
+tests/anonymous captures functional only and no browser acceptance or UI
+cutover; G2/G3/G4/G5 unchanged.
+
+Recorded batch dispositions (owner decision remains pending; G5 deferred-owner-decision after farm reporting deferral; G1 selected-subset-implemented with remaining extras explicitly deferred-owner-decision 26 Dec 2026; G2 closed; G3 mapped-owner-decision-recorded; G4 closed; G6 open under OD-02 by owner acceptance 26 Dec 2026):
 - OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
-- OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md)).
+- OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open; owner acceptance keeping G6 open/deferred recorded 26 Dec 2026 in [farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md). See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md).
 - OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-farm-operations.md](../reporting-consumer-mapping-farm-operations.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). G5 is explicitly deferred (no farm report/CSV/spreadsheet/projection/dashboard selected); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected farm report/CSV/spreadsheet/projection/digest mapping remain pending.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>
