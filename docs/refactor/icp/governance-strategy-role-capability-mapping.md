@@ -1,14 +1,19 @@
 # Governance + strategy role/scope → ICP capability mapping (docs-only)
 
-**Status:** documentation-only mapping prepared for owner review; no owner
-selection or owner decision is recorded here. This document maps documented
-legacy Governance + strategy roles/scopes to existing ICP capabilities; it does
-**not** add per-action role templates, location-scoped grants, participant/
-facilitator/consent capabilities, new governance/strategy records, or remove
-legacy roles/routes. Governance + strategy remains evidence-collection / owner
-decision pending; legacy governance screens, Gateway/Delphi/strategy routes,
-Delphi participant app, workflow/analytics/reporting consumers and dashboards
-remain legacy reference under the rollback checkpoint until owner cutover.
+**Status:** documentation-only mapping with owner disposition recorded 26 Dec
+2026 (G1/G2/G3 mapping-only deferral in
+[governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md)).
+This document maps documented legacy Governance + strategy roles/scopes to
+existing ICP capabilities; it does **not** add per-action role templates,
+location-scoped grants, participant/facilitator/consent capabilities, new
+governance/strategy records, or remove legacy roles/routes. Governance +
+strategy remains evidence-collection / owner decision pending; legacy
+governance screens, Gateway/Delphi/strategy routes, Delphi participant app,
+workflow/analytics/reporting consumers and dashboards remain legacy reference
+under the rollback checkpoint until owner cutover. G1/G2/G3 are
+deferred-owner-decision; G4 reporting/consumer is deferred-owner-decision
+(separate 26 Dec 2026 disposition); G5 signed-in Orca gate remains open under
+OD-02.
 
 Source basis: [Governance + strategy retirement](retirement/governance-strategy.md),
 [governance core proposal](incremental-scope-governance-core.md),
@@ -139,7 +144,14 @@ replay/conflict, independent review, paging, isolation, audit,
 revocation/regrant, and upgrade tests. It is not production rollback evidence;
 owner backup/restore and rollback window remain cutover prerequisites.
 
-## Open owner questions
+## Open owner questions (historical; G1/G2/G3 mapping-only answered 26 Dec 2026; G4 separately deferred; G5 open)
+
+Owner disposition recorded 26 Dec 2026 in
+[governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md):
+existing role mapping recorded only; legacy roles/routes/consumers remain
+legacy reference; no new role templates, participant/facilitator/consent
+capabilities, location grants, OIDC rewrite or consumer cutover; G1/G2/G3
+deferred-owner-decision; G4 deferred separately; G5 open.
 
 1. **GC5/SD6 roles and cutover:** Confirm how legacy Gateway governance/
    Delphi/strategy/extension-learning route scopes, `governance_role`

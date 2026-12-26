@@ -43,8 +43,10 @@ metadata-only ICP mapping in this slice. Core governance records/decisions and
 generic `kokonut_analytics` metadata-only primitives remain generic only; no
 governance/Delphi/strategy reporting/export/cockpit/projection/dashboard
 parity is claimed or approved. G4 is deferred-owner-decision; G5 signed-in
-Orca gate remains open under OD-02; G1/G2/G3 remain open owner-scope items and
-are not resolved by this reporting disposition. G3 role/consent/consumer
+Orca gate remains open under OD-02; G1/G2/G3 are covered by a separate
+owner-authorized mapping-only deferral recorded 26 Dec 2026 in
+[governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md)
+and are not resolved by this reporting disposition. G3 role/consent/consumer
 cutover and G2 Delphi consent/participant privacy remain separate owner inputs.
 
 | Surface | Legacy reference (kept for rollback/reference) | ICP state today | G4 disposition |
@@ -70,8 +72,9 @@ approved.
   or approved; G4 explicit deferral keeps legacy outputs reference-only.
 - No consumer cutover/migration, legacy screen/route/service/adapter/
   dashboard/script deletion or domain retirement is approved; G4 is
-  deferred-owner-decision, G5 remains open under OD-02, and G1/G2/G3 remain
-  open owner-scope items.
+  deferred-owner-decision, G5 remains open under OD-02, and G1/G2/G3 are
+  deferred-owner-decision under the separate 26 Dec 2026 mapping-only
+  disposition (not part of OD-04).
 - No new governance/strategy reports, dashboards, public projections/public
   summaries, binary media/CSV/PDF/Zip/JSON artifact generation, URL fetch,
   R2/object write or CID change is approved; no ClickHouse TTL pruning,

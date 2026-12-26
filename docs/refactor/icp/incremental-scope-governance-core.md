@@ -1,11 +1,18 @@
 # Incremental scope proposal — Governance core (G1, G3–G5)
 
-**Status:** proposal for owner decision. **No tactical/session/action record,
-extension-learning record, role-proposal/review, definition-mutation record,
-tension location field/action, capability/role mapping, consumer cutover or
-reporting mapping is approved by this document; no code, schema, Candid or
-deletion change is implemented here, and the Governance + strategy domain
-remains evidence-collection / owner decision pending.** Strategy plans and
+**Status:** proposal for owner decision updated 26 Dec 2026. **Owner selected
+G1/G2/G3 mapping-only deferral 26 Dec 2026 in
+[governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md):
+G1 governance tactical/session/extension-learning/role-proposal/definition
+mutation and G3 roles/consumer mapping remain legacy reference/deferred;
+existing role mapping recorded only; no new records/fields/flows/role
+templates/grants/OIDC rewrite or consumer cutover; G1/G3 deferred-owner-
+decision.** No tactical/session/action record, extension-learning record,
+role-proposal/review, definition-mutation record, tension location field/
+action, capability/role mapping implementation, consumer cutover or reporting
+mapping is approved by this document; no code, schema, Candid or deletion
+change is implemented here, and the Governance + strategy domain remains
+evidence-collection / owner decision pending.** Strategy plans and
 Delphi advisory gaps (retirement G2/deliberation parts) are covered separately
 by the companion [strategy + Delphi proposal](incremental-scope-strategy-delphi.md).
 

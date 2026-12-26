@@ -1,12 +1,19 @@
 # Incremental scope proposal — Strategy + Delphi (G2–G5, advisory portions)
 
-**Status:** proposal for owner decision. **No strategy-plan, choice,
-investment, allocation, portfolio, risk, consultation, communication, Delphi
-study item, invite, participant workspace, consent notice, stopping,
-minority-participant, capability/role, consumer or reporting mapping is
-approved by this document; no code, schema, Candid or deletion change is
-implemented here, and the Governance + strategy domain remains
-evidence-collection / owner decision pending.** Governance-core records
+**Status:** proposal for owner decision updated 26 Dec 2026. **Owner selected
+G1/G2/G3 mapping-only deferral 26 Dec 2026 in
+[governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md):
+G2 strategy plans/choices/investments/allocation/portfolio/risk/consultation/
+communication and Delphi study/item/invite/participant workspace/consent
+notice/stopping/minority-participant flows remain legacy reference/deferred;
+no new flow/field/consent rule or role template/grant/cutover; G2
+deferred-owner-decision.** No strategy-plan, choice, investment, allocation,
+portfolio, risk, consultation, communication, Delphi study item, invite,
+participant workspace, consent notice, stopping, minority-participant,
+capability/role implementation, consumer or reporting mapping is approved by
+this document; no code, schema, Candid or deletion change is implemented here,
+and the Governance + strategy domain remains evidence-collection / owner
+decision pending.** Governance-core records
 (circles, roles, assignments, authority domains, tensions, proposals,
 objections, reviews, decisions, tactical/extension-learning gaps) are covered
 by the companion [governance core proposal](incremental-scope-governance-core.md).
