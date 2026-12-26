@@ -43,11 +43,19 @@ boundary inventory remain legacy reference/deferred; core closed
 capabilities/actions, human ReviewGovernance review, registered-agent denial
 and no autonomous verify/publish/attest/approve/spend/elevate remain
 unchanged; no new safety policy/threshold/trigger/role/test ported; G3
-deferred-owner-decision. G2 is partially-decided with consumer cutover
-mapping recorded; G1/G3/G4 are deferred-owner-decision; G5 remains open under
-OD-02; OD-08 keeps sandbox-only/live-deferred and OD-04 keeps mapping docs
-only. Supervised agents remains evidence-collection / owner decision
-pending.
+deferred-owner-decision. **SA2 task/provenance fields explicit deferral
+recorded 25 Dec 2026** in
+[SA2 task/provenance disposition](../supervised-agents-sa2-task-provenance-disposition.md):
+legacy source tables/views/scopes, model_version/confidence, content
+hash/length/CID, worker-run/task attribution and request receipts, structured-
+result/raw result/replay payloads and task risk/writes/high-risk/legacy
+lifecycle metadata remain legacy reference/deferred; core
+AgentTask/AgentProvenance/AgentAction keep existing bounded fields/digests/
+closed actions; no new field/type/bounds/digest or schema/Candid/Wasm change.
+G2 is partially-decided with consumer cutover mapping recorded; G1/G3/G4 are
+deferred-owner-decision; G5 remains open under OD-02; OD-08 keeps
+sandbox-only/live-deferred and OD-04 keeps mapping docs only. Supervised agents
+remains evidence-collection / owner decision pending.
 
 ## Scope and source lineage
 
@@ -86,7 +94,7 @@ pending.
 |---|---|---|---|
 | Agent registry and manifest | partial | Core `AgentRegistration`/`AgentManifest`/closed capabilities/status; controller-only registration, self-grant denial, status transitions, replay/conflict, cross-tenant tests | G1: SA1 explicit deferral recorded 25 Dec 2026 in [SA1 domain agents disposition](../supervised-agents-sa1-domain-agents-disposition.md) — legacy agent manifests, domain modules, task registry and worker profiles remain legacy reference/deferred; core retains only the three closed capabilities; no new capability/action/manifest field/worker profile |
 | Delegation subset/expiry/revocation | covered | Core delegation validates subset of manifest capabilities, bounded expiry, revocation, non-widening/non-renewal, registered-agent denial, replay/conflict, paging, cross-tenant controls; tests cover | G2: SA3 mapping-only recorded 25 Dec 2026 in [role capability mapping](../supervised-agents-role-capability-mapping.md) — legacy ai_summary draft/review scopes, worker source identities/readers, worker CLI receipt-gated writes and worker task attribution/request/result receipts map to existing controller/owner-delegation/human-review capabilities; no standalone worker identity model, worker credentials/principal record, role template or location grant; worker receipts/attempt history deferred; consumer cutover remains open |
-| Task and action lifecycle | partial | Core agent task Draft/Submitted/Accepted/Rejected with human review, append-only actions, provenance/digests, replay/conflict, paging, audit and upgrade persistence; tests cover | G1: SA1 explicit deferral recorded 25 Dec 2026 in [SA1 domain agents disposition](../supervised-agents-sa1-domain-agents-disposition.md) (legacy task registry/catalogue/domain agents/manifests deferred); SA2: legacy task/ai-summary draft, worker-run/replay attribution, source-reference isolation and structured-result replay fields remain open/deferred |
+| Task and action lifecycle | partial | Core agent task Draft/Submitted/Accepted/Rejected with human review, append-only actions, provenance/digests, replay/conflict, paging, audit and upgrade persistence; tests cover | G1: SA1 explicit deferral recorded 25 Dec 2026 in [SA1 domain agents disposition](../supervised-agents-sa1-domain-agents-disposition.md) (legacy task registry/catalogue/domain agents/manifests deferred); SA2: explicit deferral recorded 25 Dec 2026 in [SA2 task/provenance disposition](../supervised-agents-sa2-task-provenance-disposition.md) — legacy task/ai-summary draft, worker-run/replay attribution, source-reference isolation and structured-result replay fields remain legacy reference/deferred; core AgentTask/AgentProvenance/AgentAction unchanged |
 | Human review and agent safety | covered | Core human accept/reject separation, closed action vocabulary, registered-agent rejection from domain delegation/actions, no autonomous verify/publish/attest/approve/spend/elevate; tests cover | G3: SA4 mapping/disposition recorded 25 Dec 2026 in [SA4 safety disposition](../supervised-agents-sa4-safety-write-boundary-disposition.md) — legacy safety policies/collections/triggers/source-reader/write-boundary inventory remain legacy reference/deferred; core closed capabilities/actions and human gates unchanged; no new policy/threshold/trigger/role/test ported |
 | Replay, idempotency, conflict | covered | Core agent receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | Agent/delegation/task/action cursor and limit tests | — |
@@ -194,6 +202,14 @@ cutover.
   Directus roles/write-boundary inventory as legacy reference; core closed
   capabilities/actions and human gates unchanged, no new policy/threshold/
   trigger/role/test ported.
+- SA2 task/provenance evidence (25 Dec 2026, docs-only): owner explicit
+  deferral in
+  [SA2 task/provenance disposition](../supervised-agents-sa2-task-provenance-disposition.md)
+  keeps legacy source tables/views/scopes, model_version/confidence, content
+  hash/length/CID, worker-run/request receipts, structured-result/raw result/
+  replay payloads and task risk/writes/high-risk/legacy lifecycle metadata as
+  legacy reference; core AgentTask/AgentProvenance/AgentAction unchanged, no
+  new field/type/bounds/digest or schema/Candid/Wasm change.
 - Artifact budget: owner-raised 5120 KiB; current manifest-equivalent core
   artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 core methods)
   at the #440 docs-only head, unchanged by SA1/SA4 docs-only PRs.
@@ -245,7 +261,15 @@ inventory remain legacy reference/deferred; core closed rules and human gates
 unchanged; no new policy/threshold/trigger/role/test ported; G3
 deferred-owner-decision.
 
-Recorded batch dispositions (owner decision remains pending; G1/G3/G4 deferred-owner-decision; G2 partially-decided after SA1/SA3/SA4/SA5/SA6 dispositions; G5 stays open owner-scope with consumer/browser mapping recorded via SA6):
+Recorded owner scope input (25 Dec 2026, Phase 8 Wave 5 SA2): explicit
+deferral recorded in
+[SA2 task/provenance disposition](../supervised-agents-sa2-task-provenance-disposition.md):
+legacy task/AI-summary/source-reference/result-replay/risk fields remain
+legacy reference/deferred; core AgentTask/AgentProvenance/AgentAction keep
+existing bounded fields/digests/closed actions; no new field/type/bounds/
+digest/schema/Candid/Wasm change.
+
+Recorded batch dispositions (owner decision remains pending; G1/G3/G4 deferred-owner-decision; G2 partially-decided after SA1/SA2/SA3/SA4/SA5/SA6 dispositions; G5 stays open owner-scope with consumer/browser mapping recorded via SA6):
 - OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
 - OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md)).
 - OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-supervised-agents.md](../reporting-consumer-mapping-supervised-agents.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). SA5 is explicitly deferred (no provenance/dashboard/report outputs selected); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected provenance/report/dashboard/projection/digest mapping remain pending.
