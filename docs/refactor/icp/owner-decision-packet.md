@@ -32,7 +32,7 @@ pending**. Blocking gap registers remain in each linked document.
 
 | Domain | Evidence document | Current blocker themes | Owner decision |
 |---|---|---|---|
-| Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields/draft-edit/role mapping implemented; Field Collector use-gate kept import owner scope (G4 closed); remaining deferred extras, reporting/consumer cutover; signed-in Orca pass | pending |
+| Farm operations | [farm-operations.md](retirement/farm-operations.md) | OD-06 selected fields/draft-edit/role mapping implemented; Field Collector use-gate kept import owner scope (G4 closed); G5 reporting/export/analytics explicit deferral recorded 25 Dec 2026 in [farm operations reporting/consumer disposition](farm-operations-reporting-consumer-disposition.md) (legacy reports/exports/projections/dashboards/consumers reference; no parity/cutover/retention change; G5 deferred-owner-decision); remaining deferred extras and consumer cutover; signed-in Orca pass | pending |
 | Inventory + harvest | [inventory-harvest.md](retirement/inventory-harvest.md) | Unit aliases OD-07 approved; IH1 inventory attributes, IH2 harvest notes/evidence hashes and IH3 HarvestHandlingRecord implemented 23 Dec 2026; IH4 role mapping recorded; IH5 reporting/consumer deferred; IH6 Orca pass open | pending |
 | Traceability | [traceability.md](retirement/traceability.md) | R6 batch lifecycle, R1 bounded batch fields, R2 bounded custody fields, R3 bounded quality measurements, R4 bounded non-chain certificate metadata and R5 provenance mapping/location_name implemented; R7 reporting/consumer scope deferred; Orca pass | pending |
 | True cost + controls | [true-cost.md](retirement/true-cost.md) | T5 living-wage, worker-safety, materiality and LCA bounded core records implemented; GRI indicator Option B reporting-only/deferred; legacy valuation/observation fields; Gateway/analytics/report consumers; Orca pass | pending |
@@ -448,7 +448,12 @@ owner-only pending.
   recorded as Option 1 — keep Field Collector/import-layer owner scope, no
   core gate fields/predicate, consumer cutover/rollback prerequisites in
   [farm-use-gate-proposal.md](farm-use-gate-proposal.md); other deferred
-  extras remain unmodeled.
+  extras remain unmodeled. **Owner update (25 Dec 2026, Phase 8 Wave 5
+  G5/OD-04):** G5 reporting/export/analytics explicit deferral recorded in
+  [farm operations reporting/consumer disposition](farm-operations-reporting-consumer-disposition.md);
+  legacy reports/exports/projections/dashboards/consumers remain legacy
+  reference; no reporting/export/analytics parity, consumer cutover or
+  retention/TTL change; G5 deferred-owner-decision; G6 Orca pass remains open.
 - **Affected domain:** Farm operations.
 - **Observed crosswalk:** `tests/fixtures/icp/farm_operations_crosswalk.json`
   accounts for every legacy `farm_activity` column and core `FarmActivity`
