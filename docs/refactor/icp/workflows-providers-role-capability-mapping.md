@@ -15,7 +15,7 @@ explicitly owner-deferred 25 Dec 2026 in
 [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
 W6 observability/reporting is explicitly owner-deferred 25 Dec 2026 in
 [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
-W3 completion metadata remains deferred/owner-gated. Legacy scheduler,
+W3 completion metadata is explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md). Legacy scheduler,
 outbox, notification and provider adapters/workers remain legacy reference
 under the rollback checkpoint until owner cutover.
 
@@ -120,7 +120,7 @@ consumer cutover, automatic migration or legacy deletion.
   2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
   W6 observability/reporting is explicitly owner-deferred 25 Dec 2026 in
   [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
-  W3 completion metadata remains deferred/owner-gated; OD-08 keeps providers
+  W3 completion metadata is explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md); OD-08 keeps providers
   deterministic sandbox-only with live workers/providers deferred; G6
   signed-in Orca pass stays open; the domain remains evidence-collection /
   owner decision pending.
@@ -190,8 +190,10 @@ owner backup/restore and rollback window remain cutover prerequisites.
    W6 legacy observability metrics/dashboards are explicitly owner-deferred
    in
    [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
-   W3 completion metadata and task-run logs/heartbeat remain
-   deferred/owner-gated or specify a scoped slice.
+   W3 completion metadata is explicitly owner-deferred 26 Dec 2026 in
+   [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md);
+   task-run logs/heartbeat remain deferred/owner-gated or specify a scoped
+   slice.
 3. **Provider cutover/live boundary:** Confirm legacy provider adapter
    disposition and cutover/rollback; live-provider work requires a separate
    owner-approved PR with the inputs in the live-provider proposal (no live

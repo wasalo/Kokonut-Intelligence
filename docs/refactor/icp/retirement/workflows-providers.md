@@ -24,8 +24,12 @@ command args or enable/disable toggle); W6 observability/reporting is
 explicitly owner-deferred 25 Dec 2026 in
 [W6 observability/reporting disposition](../workflows-w6-observability-reporting-disposition.md)
 (legacy metrics/dashboards reference; no telemetry pipeline/reporting parity);
-W3 completion metadata remains deferred/owner-gated; live providers remain
-OD-08 deterministic sandbox-only/deferred; G6 signed-in Orca gate stays open.
+W3 completion metadata is explicitly owner-deferred 26 Dec 2026 in
+[W3 completion metadata disposition](../workflows-w3-completion-metadata-disposition.md)
+(legacy task-run completion/timing/error/log/heartbeat fields reference; no
+new WorkflowRun/OutboxEvent field, raw logs/heartbeat or per-attempt history);
+live providers remain OD-08 deterministic sandbox-only/deferred; G6 signed-in
+Orca gate stays open.
 Workflows + providers remains evidence-collection / owner decision pending.
 
 ## Scope and source lineage
@@ -88,7 +92,7 @@ Workflows + providers remains evidence-collection / owner decision pending.
 
 | Property | Status | Evidence | Gap |
 |---|---|---|---|
-| Durable schedules/outbox and leases | covered | Core schedule/outbox methods, timer recovery/missed-work sweep, claim/lease/deliver/fail/poison/requires-human/reclaim/replay/discard tests, atomic approved-proposal outbox intent, paging/cross-tenant/upgrade tests in `upgrade_persistence.rs`; field/status crosswalk in `tests/fixtures/icp/workflows_outbox_crosswalk.json`; W1 `OutboxEvent.delivered_at_ns` set only on Delivered and preserved on exact replay; W2 legacy outbox status mapping recorded in [workflows outbox status mapping](../workflows-outbox-status-mapping.md) | G1: W5 mapping-only recorded 24 Dec 2026 with per-attempt history deferred; W4 legacy schedule definition/state fields explicitly owner-deferred 25 Dec 2026 in [W4 schedule fields disposition](../workflows-w4-schedule-fields-disposition.md); W6 observability/reporting explicitly owner-deferred 25 Dec 2026 in [W6 observability/reporting disposition](../workflows-w6-observability-reporting-disposition.md); sink/provider adapters remain owner-deferred; W2 maps legacy outbox statuses including `resolved → Discarded` with reason; task-run status mapping recorded 17 Dec 2026 |
+| Durable schedules/outbox and leases | covered | Core schedule/outbox methods, timer recovery/missed-work sweep, claim/lease/deliver/fail/poison/requires-human/reclaim/replay/discard tests, atomic approved-proposal outbox intent, paging/cross-tenant/upgrade tests in `upgrade_persistence.rs`; field/status crosswalk in `tests/fixtures/icp/workflows_outbox_crosswalk.json`; W1 `OutboxEvent.delivered_at_ns` set only on Delivered and preserved on exact replay; W2 legacy outbox status mapping recorded in [workflows outbox status mapping](../workflows-outbox-status-mapping.md) | G1: W5 mapping-only recorded 24 Dec 2026 with per-attempt history deferred; W4 legacy schedule definition/state fields explicitly owner-deferred 25 Dec 2026 in [W4 schedule fields disposition](../workflows-w4-schedule-fields-disposition.md); W6 observability/reporting explicitly owner-deferred 25 Dec 2026 in [W6 observability/reporting disposition](../workflows-w6-observability-reporting-disposition.md); W3 completion metadata explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](../workflows-w3-completion-metadata-disposition.md); sink/provider adapters remain owner-deferred; W2 maps legacy outbox statuses including `resolved → Discarded` with reason; W3 completion metadata explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](../workflows-w3-completion-metadata-disposition.md); task-run status mapping recorded 17 Dec 2026 |
 | Retry, dead-letter, replay, idempotency, conflict | covered | Core bounded retry/dead-letter/replay/discard/requires-human transitions and replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Typed provider adapters and human disposition | partial | `kokonut-workflow` provider/provider_sandbox typed allowlist/request/response/retry rules; separate `kokonut_provider` configs/requests/deterministic sandbox receipts/independent disposition/reconciliation/audit/paging/upgrade tests | G2: legacy provider adapters (`services/core/providers.py`, ingestion/notification/remote-sensing/export workers) are not mapped to provider canister records; owner disposition 17 Dec 2026 keeps deterministic sandbox as the only provider mode and explicitly defers live providers until a separate owner-approved PR supplies/approves all live inputs; legacy adapters remain reference with rollback checkpoint |
 | Provider/outbox client workflow | covered | Control Plane `/ops/providers` exposes provider configs, deterministic sandbox requests/receipts, independent human disposition, and core outbox read/claim/deliver/fail/poison/requires-human/reclaim/discard/replay/dispatch actions; typed client wrapper + `providerOutboxData.test.ts` and rendered `ProviderOutboxPage.test.tsx` cover role boundaries, self-review denial, and sandbox-only labels | — |
@@ -201,16 +205,24 @@ window remain prerequisites for cutover.
   monitoring deployment, retention/TTL change or reporting parity is added;
   future W6 selection requires a separate owner-approved PR naming exact
   metrics/dashboards/boundary and OD-04 policy.
-- Artifact budget: 4096 KiB unchanged; current core manifest-equivalent
-  artifact 4067.5 KiB (28.5 KiB headroom at this PR head after shared auth
-  guard and flow-metric merge).
+- W3 workflow-run completion metadata disposition (26 Dec 2026, docs-only):
+  owner explicit deferral in
+  [W3 completion metadata disposition](../workflows-w3-completion-metadata-disposition.md)
+  keeps legacy task-run completion/timing/error/log/heartbeat fields as legacy
+  reference/deferred; no completed_at_ns/duration_ms/error_summary field,
+  method, status, timestamp conversion, raw logs/heartbeat, per-attempt history
+  or schema/Candid/Wasm change.
+- Artifact budget: owner-raised 5120 KiB; current manifest-equivalent core
+  artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 core methods)
+  at #440 docs-only head, unchanged by W3 disposition PR.
 - Browser/role evidence: `/ops/providers` rendered boundaries/config/request/
   disposition/outbox/dispatch states in `ProviderOutboxPage.test.tsx` and typed
   client behavior in `providerOutboxData.test.ts`; signed-in Orca capture open
   (G6).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for
-  core/provider and `npm run generate:icp-bindings` diff gate; this PR adds the
-  `OutboxEvent.delivered_at_ns` Candid field and regenerated bindings.
+  core/provider and `npm run generate:icp-bindings` diff gate;
+  `OutboxEvent.delivered_at_ns` and regenerated bindings remain from prior W1
+  implementation; no Candid method changes in W3 disposition PR.
 
 ## Owner decision
 
@@ -234,7 +246,12 @@ Recorded owner scope input (16 Dec 2026):
   explicitly owner-deferred 25 Dec 2026 in
   [W6 observability/reporting disposition](../workflows-w6-observability-reporting-disposition.md)
   (legacy metrics/dashboards reference under OD-04; no telemetry pipeline or
-  reporting parity); live-provider disposition recorded 17 Dec 2026 — keep
+  reporting parity); W3 workflow-run completion metadata explicitly
+  owner-deferred 26 Dec 2026 in
+  [W3 completion metadata disposition](../workflows-w3-completion-metadata-disposition.md)
+  (legacy task-run completion/timing/error/log/heartbeat fields reference; no
+  new WorkflowRun/OutboxEvent field or schema/Candid change); live-provider
+  disposition recorded 17 Dec 2026 — keep
   deterministic sandbox-only and defer live providers per
   [live-provider-proposal.md](../live-provider-proposal.md); no live
   integration, credentials or network effects without a separate

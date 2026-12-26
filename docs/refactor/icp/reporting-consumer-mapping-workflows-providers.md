@@ -30,7 +30,7 @@ providers deterministic **sandbox-only / live-deferred**.
   [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md)
   and
   [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
-  W3 completion metadata remains deferred/owner-gated); G3 is closed. None is
+  W3 completion metadata explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md)); G3 is closed. None is
   changed here.
 - **Disposition and sync references:**
   [reporting/export/retention disposition](reporting-export-retention-disposition.md),
@@ -99,7 +99,7 @@ providers deterministic **sandbox-only / live-deferred**.
 
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
-| Durable workflow / outbox | Core schedule/outbox methods, leases, bounded retry/dead-letter/replay/discard/requires-human transitions, timer recovery, W1 `delivered_at_ns`, W2 status mapping (`resolved`→`Discarded` with reason; task-run mapping recorded); crosswalk fixture; `/ops/providers` core outbox actions | Scheduler schemas `073`, `117`, `164`, `337`, `371`, `747`–`749`; outbox schemas `335`, `374`, `375`, `434`, `646`, `746`; `services/scheduler/*`, `services/events/notification_outbox.py`, `services/ingestion/clickhouse_outbox*.py` | Current durable workflow coverage plus W5 mapping-only disposition recorded 24 Dec 2026 (worker/operator identities map to owner/member capabilities; per-attempt history deferred), W4 explicit owner deferral of legacy schedule fields recorded 25 Dec 2026 and W6 explicit deferral of legacy observability metrics/dashboards recorded 25 Dec 2026; G1 W3 completion metadata remains deferred/owner-gated; not reporting/observability parity. |
+| Durable workflow / outbox | Core schedule/outbox methods, leases, bounded retry/dead-letter/replay/discard/requires-human transitions, timer recovery, W1 `delivered_at_ns`, W2 status mapping (`resolved`→`Discarded` with reason; task-run mapping recorded); crosswalk fixture; `/ops/providers` core outbox actions | Scheduler schemas `073`, `117`, `164`, `337`, `371`, `747`–`749`; outbox schemas `335`, `374`, `375`, `434`, `646`, `746`; `services/scheduler/*`, `services/events/notification_outbox.py`, `services/ingestion/clickhouse_outbox*.py` | Current durable workflow coverage plus W5 mapping-only disposition recorded 24 Dec 2026 (worker/operator identities map to owner/member capabilities; per-attempt history deferred), W4 explicit owner deferral of legacy schedule fields recorded 25 Dec 2026 and W6 explicit deferral of legacy observability metrics/dashboards recorded 25 Dec 2026 and W3 completion metadata explicit owner deferral recorded 26 Dec 2026 in [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md); G1 W3/W4/W6 dispositions recorded; not reporting/observability parity. |
 | Provider canister / sandbox | `kokonut_provider` 12 methods configs, typed requests, deterministic `sandbox://` receipts, independent human disposition (`ReviewGovernance`, self-review denial), reconciliation, idempotency, audit, paging, upgrade tests; `/ops/providers` rendered boundaries; sandbox is only provider mode | `services/core/providers.py`, `services/ingestion/eas_provider.py`, `services/ingestion/rpc_provider.py`, provider/notification/export workers, legacy credential/HTTP/RPC adapters | Current sandbox-only coverage; G2 `deferred-owner-decision` under OD-08; no live adapter/credential/network/external effect; legacy adapters remain reference with rollback checkpoint. |
 | Reporting / observability / dashboards | Core audit/outbox states and provider reconciliation metadata; **no telemetry pipeline claim**; no metrics/dashboard mapping | `dashboards/directus/workflow-health.json`, recorded `dashboards/metabase/*` workflow/outbox/status joins; `docs/refactor/schedule-ownership-inventory.md`, `docs/refactor/worker-*-inventory.json`; `docs/gateway.md`, `docs/openapi.yaml` | Legacy reference. W6 explicitly owner-deferred 25 Dec 2026 in [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md); G5 deferred-owner-decision; no lease-age/retry/dead-letter/provider metric/dashboard mapping or monitoring/reporting parity. |
 | ClickHouse outbox / retention | Optional analytical projection; core workflow outbox owns orchestration; **no ClickHouse TTL pruning or retention change** | `services/ingestion/clickhouse_outbox*.py`, `services/gateway/clickhouse_outbox_operator.py`; schemas `335`, `374`, `434`, `646`, `746`; `scripts/check-clickhouse-retention-disposable.py` (reference) | Legacy optional worker/operator retained; owner decision pending; TTL pruning disabled; no retention/legal-hold threshold approved. |
@@ -111,7 +111,7 @@ providers deterministic **sandbox-only / live-deferred**.
 | Consumer | Legacy source files (exact) | Current ICP target / coverage | Recorded retirement action | OD-04 disposition and open owner input |
 |---|---|---|---|---|
 | Core durable workflow and provider canisters | `kokonut_core` workflow methods + `kokonut_provider` methods | Same ICP canisters | retain as reference | Retained reference; rendered tests only; no reporting parity claim. |
-| Legacy scheduler engine/worker | `services/scheduler/*`, `services/gateway/scheduler_operator.py`; scheduler schemas above | Core durable workflow schedules/outbox | migrate | Legacy scheduler/database checkpoint retained; W5 mapping-only recorded 24 Dec 2026; W4 and W6 explicitly owner-deferred 25 Dec 2026; W3 and G4 consumer cutover remain open; no cutover approved. |
+| Legacy scheduler engine/worker | `services/scheduler/*`, `services/gateway/scheduler_operator.py`; scheduler schemas above | Core durable workflow schedules/outbox | migrate | Legacy scheduler/database checkpoint retained; W5 mapping-only recorded 24 Dec 2026; W4 and W6 explicitly owner-deferred 25 Dec 2026; W3 explicitly owner-deferred 26 Dec 2026; G4 consumer cutover remains open; no cutover approved. |
 | Notification outbox | `services/events/notification_outbox.py`, notification worker; `375_notification_outbox.sql` | Core workflow outbox + deterministic adapter; future owner-approved provider | migrate | Legacy notification path retained; no worker migration or live delivery approved; OD-08 sandbox-only. |
 | ClickHouse outbox | `services/ingestion/clickhouse_outbox*.py`, `services/gateway/clickhouse_outbox_operator.py`; `335_clickhouse_outbox.sql`, `374_clickhouse_outbox_operator_audit.sql`, `434_financial_events_clickhouse_outbox.sql`, `646_isolated_clickhouse_outbox_worker.sql`, `746_clickhouse_outbox_operator_actions.sql` | Optional analytical projection; core workflow outbox for owned orchestration | owner decision | Retained optional worker/operator; ClickHouse retention/TTL owner-input pending and **TTL pruning disabled**; no reporting/export parity. |
 | Workflow specs | `services/workflow_specs/*` | Core durable workflow/outbox and state-machine tests | migrate | Retained specs as reference until dispositions mapped; no cutover approved. |
@@ -150,7 +150,7 @@ providers deterministic **sandbox-only / live-deferred**.
    in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md);
    W6 observability/reporting is explicitly owner-deferred 25 Dec 2026 in
    [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
-   W3 completion metadata and sink/provider adapters remain
+   W3 completion metadata is explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md) and sink/provider adapters remain
    deferred/owner-gated; consumer cutover/rollback remains an owner decision.
 4. **OD-04 retention/legal hold:** Global analytics/ClickHouse retention and
    legal-hold policy remain owner-input pending; TTL pruning stays disabled;
@@ -172,7 +172,7 @@ providers deterministic **sandbox-only / live-deferred**.
 - No consumer cutover/migration, legacy scheduler/outbox/provider/worker/
   route/dashboard/script deletion or domain retirement is approved; **G5/G2
   remain `deferred-owner-decision`, G6 remains open, G1/G4 are partially-decided
-  with consumer cutover and W3 completion metadata still open**.
+  with consumer cutover and sink/provider adapters still open**; W3 explicit deferral recorded 26 Dec 2026.
 - No live provider adapter, endpoint, credential/secret, network call, URL
   fetch, external effect, live provider route or payload export is approved
   (OD-08).

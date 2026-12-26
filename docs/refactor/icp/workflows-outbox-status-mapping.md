@@ -12,7 +12,12 @@ DB-login role model).** **Owner selected W4 explicit deferral 25 Dec 2026 in
 schedules retained).** **Owner selected W6 explicit deferral 25 Dec 2026 in
 [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md)
 (legacy observability metrics/reports/dashboards remain legacy reference under
-OD-04; no telemetry pipeline or reporting parity).** No scheduler/payload/worker
+OD-04; no telemetry pipeline or reporting parity).** **Owner selected W3
+explicit deferral 26 Dec 2026 in
+[W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md)
+(legacy task-run completion/timing/error/log/heartbeat fields remain legacy
+reference; no new WorkflowRun/OutboxEvent completion field or raw logs/
+heartbeat/per-attempt history).** No scheduler/payload/worker
 identity model/sink/provider or live-delivery change is implemented by this
 document; Workflows + providers remains evidence-collection / owner decision
 pending.**

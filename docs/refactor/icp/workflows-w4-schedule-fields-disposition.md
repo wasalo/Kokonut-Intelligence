@@ -62,7 +62,7 @@ semantics or TIMESTAMPTZ-to-nanoseconds conversion approved); lease
 Lease-expiry/timestamp conversions, task-run completion/timing/log/heartbeat
 fields (`completed_at`, `duration_ms`, `error_message`, `retry_count`,
 `stdout`, `stderr`, `heartbeat_at`, `attempt_count`) and per-attempt history
-remain deferred/owner-gated under W3/W4/W5; no raw logs, heartbeat, worker
+remain deferred/owner-gated under W3 (explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md))/W4/W5; no raw logs, heartbeat, worker
 history table or automatic migration is added.
 
 ## Out of scope / non-claims
@@ -73,7 +73,7 @@ history table or automatic migration is added.
 - No code, schema/migration, Candid/bindings, new core field/method, retry
   policy change, lease timestamp conversion, scheduler engine change or
   automatic import/migration of legacy rows is implemented or approved.
-- W3 workflow completion metadata remains deferred/owner-gated; W6
+- W3 workflow completion metadata is explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md); W6
   observability/reporting is explicitly owner-deferred 25 Dec 2026 in
   [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md);
   consumer cutover/rollback, OD-08 live providers/workers and G6 signed-in

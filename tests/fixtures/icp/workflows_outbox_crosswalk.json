@@ -202,22 +202,22 @@
         "completed_at": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "No ICP completed_at field on WorkflowRun; terminal_outcome/updated_at semantics require owner decision."
+          "note": "W3 explicitly owner-deferred 26 Dec 2026: no ICP completed_at field on WorkflowRun; legacy completion timestamp remains legacy reference; existing terminal_outcome/updated_at semantics unchanged."
         },
         "duration_ms": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "No ICP duration_ms field; owner decision required."
+          "note": "W3 explicitly owner-deferred 26 Dec 2026: no ICP duration_ms field; legacy duration remains legacy reference."
         },
         "error_message": {
           "icp": "terminal_outcome",
           "disposition": "mapped-requires-owner-decision",
-          "note": "Legacy raw error_message vs bounded ICP terminal_outcome; redaction/bounds/semantics require owner decision."
+          "note": "W3 explicitly owner-deferred 26 Dec 2026: legacy raw error_message remains legacy reference; existing bounded terminal_outcome/last_error only; no error_summary/raw logs field."
         },
         "retry_count": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "No separate ICP retry_count field; attempts is the only counter; mapping requires owner decision."
+          "note": "W3 explicitly owner-deferred 26 Dec 2026: no separate ICP retry_count field; existing attempts counter only; legacy counter remains reference."
         },
         "worker_id": {
           "icp": "lease.owner",
@@ -227,17 +227,17 @@
         "stdout": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "No ICP stdout/log output field; owner decision required."
+          "note": "W3/W5 explicitly owner-deferred/deferred 26 Dec 2026/24 Dec 2026: no ICP stdout/log output field; legacy logs remain legacy reference."
         },
         "stderr": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "No ICP stderr/log output field; owner decision required."
+          "note": "W3/W5 explicitly owner-deferred/deferred 26 Dec 2026/24 Dec 2026: no ICP stderr/log output field; legacy logs remain legacy reference."
         },
         "attempt_count": {
           "icp": "attempts",
           "disposition": "mapped-requires-owner-decision",
-          "note": "Legacy attempt_count vs core attempts counter; mapping/reset semantics require owner decision."
+          "note": "W3 explicitly owner-deferred 26 Dec 2026: existing core attempts counter retained; no new retry/attempt mapping, reset rule or per-attempt history."
         },
         "allow_overlap": {
           "icp": null,
@@ -252,7 +252,7 @@
         "heartbeat_at": {
           "icp": null,
           "disposition": "unmapped-owner-decision",
-          "note": "No ICP heartbeat field; lease expiry semantics require owner decision."
+          "note": "W3/W4/W5 deferred/owner-gated: no ICP heartbeat field; legacy heartbeat remains reference; lease expiry semantics unchanged."
         },
         "scheduled_for": {
           "icp": "due_at_ns",
@@ -728,6 +728,7 @@
     "OD-12 W1/W2 16 Dec 2026: record outbox status mapping including resolved -> Discarded with reason (no new status), add optional delivered_at_ns set only on Delivered transition and preserved on exact replay; task-run/scheduler/worker/observability fields deferred.",
     "OD-12 W5 mapping-only 24 Dec 2026: map legacy scheduler/outbox global operator scopes and worker/operator DB logins to existing caller-derived owner/member ReadGovernance/ManageGovernance capabilities; no standalone external worker identity, DB-login role, per-location grant or role-template model; worker_id/lease_owner are data fields mapping to bounded Lease.owner with no authority semantics; per-attempt history, worker logs/heartbeat and operator-audit prior counters/payload hashes deferred; W4/W6 remain deferred/owner-gated.",
     "OD-12 W4 explicit deferral 25 Dec 2026: defer legacy scheduled_task definition/state fields (module_path, cron_expression, priority, timeout_seconds, max_retries, retry_delay_seconds, depends_on, is_enabled, last_run_at, last_duration_ms, consecutive_failures, command_args, allow_overlap, dependency_mode, run_window_at, retry_attempt, retry_at); keep bounded due-at WorkflowRun schedules and fixed retry policy; no cron/dependency/overlap/window engine, arbitrary command args, enable/disable core toggle or schema/Candid change; W3 completion metadata remains deferred/owner-gated.",
-    "OD-12 W6 explicit deferral 25 Dec 2026: legacy lease-age/retry/dead-letter/provider observability metrics, reports and dashboards (dashboards/directus/workflow-health.json, recorded dashboards/metabase/* joins, worker/OpenAPI inventories) remain legacy reference under OD-04; no telemetry pipeline, metric/dashboard mapping, monitoring deployment, retention/TTL change or reporting parity; G6 remains open; future W6 selection requires separate owner-approved PR naming exact metrics/dashboards/boundary and OD-04 policy."
+    "OD-12 W6 explicit deferral 25 Dec 2026: legacy lease-age/retry/dead-letter/provider observability metrics, reports and dashboards (dashboards/directus/workflow-health.json, recorded dashboards/metabase/* joins, worker/OpenAPI inventories) remain legacy reference under OD-04; no telemetry pipeline, metric/dashboard mapping, monitoring deployment, retention/TTL change or reporting parity; G6 remains open; future W6 selection requires separate owner-approved PR naming exact metrics/dashboards/boundary and OD-04 policy.",
+    "OD-12 W3 explicit deferral 26 Dec 2026: legacy task_run completed_at/duration_ms/error_message/retry_count/stdout/stderr/attempt_count/heartbeat_at fields remain legacy reference; no completed_at_ns/duration_ms/error_summary/new WorkflowRun/OutboxEvent field, method, status, timestamp conversion, raw logs/heartbeat or per-attempt history; existing WorkflowRun/OutboxEvent bounded state and W1/W2 status mapping unchanged."
   ]
 }
