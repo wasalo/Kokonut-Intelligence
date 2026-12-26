@@ -1,19 +1,27 @@
 # Analytics + reporting role/scope → ICP capability mapping (docs-only)
 
-**Status:** documentation-only mapping prepared for owner review; no owner
-selection or owner decision is recorded here. This document maps documented
-legacy Analytics + reporting roles/scopes to existing ICP capabilities; it does
-**not** add per-action role templates, location-scoped grants, new capabilities,
-consent/privacy schema, reader roles, or remove legacy roles/routes. Analytics +
-reporting remains evidence-collection / owner decision pending; OD-04 recorded
-mapping docs only (legacy reports/exports/dashboards remain reference, no
-reporting parity migration, retention/TTL threshold, binary media, or R2/object
-write). Legacy routes, analytics services, reporting-reader login, workers,
-dashboards and artifacts keep their rollback checkpoint until owner cutover.
+**Status:** documentation-only mapping with owner disposition recorded 26 Dec
+2026 (AR2/G2 mapping-only deferral in
+[analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md)).
+This document maps documented legacy Analytics + reporting roles/scopes to
+existing ICP capabilities; it does **not** add per-action role templates,
+location-scoped grants, new capabilities, consent/privacy schema, reader roles,
+or remove legacy roles/routes. The existing role/scope mapping is recorded as
+closest capability intent only; legacy routes/scopes, reporting-reader login/
+curated views, consent/privacy resolver and data-governance rules remain legacy
+reference/deferred. Analytics + reporting remains evidence-collection / owner
+decision pending; OD-04 recorded mapping docs only (legacy reports/exports/
+dashboards remain reference, no reporting parity migration, retention/TTL
+threshold, binary media, or R2/object write). Legacy routes, analytics
+services, reporting-reader login, workers, dashboards and artifacts keep their
+rollback checkpoint until owner cutover. G2 is deferred-owner-decision; G1/G3
+are deferred-owner-decision; G4 is partially-decided with signed-in Orca browser
+gate open under OD-02; AR5 port-needed checks are owner-deferred.
 
 Source basis: [Analytics + reporting retirement](retirement/analytics-reporting.md),
 [incremental scope proposal](incremental-scope-analytics-reporting.md),
 [reporting/export/retention disposition](reporting-export-retention-disposition.md),
+[analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md),
 `services/gateway/operator_auth.py`,
 `services/gateway/operator_review.py`,
 `services/gateway/report_exports.py`,
@@ -98,14 +106,26 @@ paging, isolation, audit, revocation/regrant, and upgrade tests. It is not
 production rollback evidence; owner backup/restore and rollback window remain
 cutover prerequisites.
 
-## Open owner questions
+## Open owner questions (AR2/G2 mapping-only answered 26 Dec 2026; G4 browser and remaining OD-04 inputs open)
 
-1. **G2 roles/reader/consent:** Confirm exact mapping of legacy Gateway
-   reporting/export scopes and reporting-reader roles to `ReadGovernance`/
-   `ManageGovernance`/`ReviewGovernance`/public allowlist. Is a per-location
-   grant, reader role, or role-template model in scope, or explicitly
-   deferred? Define reporting-reader scope, redaction, consent/privacy rules,
-   and public/partner/private audience rules.
+Owner disposition recorded 26 Dec 2026 in
+[analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md):
+existing role/scope mapping recorded only; legacy Gateway reporting/export
+scopes, reporting-reader login/curated views, consent/privacy resolver and
+data-governance rules remain legacy reference/deferred; no per-location grant,
+reader role-template, new consent/privacy/redaction/audience rule; G2
+deferred-owner-decision; retention/legal-hold policy remains OD-04 owner input
+pending; AR5 checks owner-deferred.
+
+1. **G2 roles/reader/consent (answered 26 Dec 2026):** AR2/G2 mapping-only
+   deferral recorded in
+   [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md):
+   existing mapping to `ReadGovernance`/`ManageGovernance`/`ReviewGovernance`
+   and public allowlist recorded only; legacy reporting/export scopes,
+   reporting-reader roles/curated views and consent/privacy resolver/data-
+   governance rules remain legacy reference/deferred; no new per-location
+   grant, reader role-template, OIDC/grant rewrite, consent/privacy/redaction/
+   audience rule or consumer cutover.
 2. **Consumer cutover:** Confirm cutover/rollback actions for Gateway routes,
    analytics services, report generator/export workers, consent resolver,
    Directus/Metabase (G4).
@@ -129,8 +149,9 @@ browser acceptance is claimed.
 
 ## Non-claims
 
-- Documentation-only mapping; no owner selection, policy approval, or OD-04
-  scope expansion is made or implied here.
+- Documentation-only mapping plus AR2/G2 mapping-only deferral recorded 26 Dec
+  2026; no policy approval, new role/consent/privacy rule or OD-04 scope
+  expansion is made or implied here.
 - No code, schema/migration, Candid/bindings, contract, role-template,
   location-scoped authorization, consent resolver, reader role, report
   generator, worker identity, artifact endpoint, or legacy route/role change.

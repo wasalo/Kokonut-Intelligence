@@ -6,11 +6,13 @@ exports and dashboards remain legacy reference; ClickHouse TTL pruning stays
 disabled; export manifests remain metadata-only; no binary media, R2/object
 write, retention/legal-hold threshold, reporting parity, consumer cutover,
 legacy deletion or browser acceptance is approved or implemented. Analytics +
-reporting remains evidence-collection / owner decision pending; **G1/G3 are
+reporting remains evidence-collection / owner decision pending; **G1/G2/G3 are
 deferred-owner-decision and G4 is partially-decided (browser open) with
 AR1/AR3/AR4 disposition recorded 26 Dec 2026 in
-[analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md);
-G2 and AR2/AR5 remain open**.
+[analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md)
+and AR2/G2 and AR5 mapping/deferral recorded 26 Dec 2026 in
+[analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md);
+AR5 owner-deferred**.
 
 ## Source basis
 
@@ -21,9 +23,13 @@ G2 and AR2/AR5 remain open**.
     — legacy analytics projections/reports/views and source-digest lineage
     remain legacy reference; no field/view/source-digest/reconciliation
     mapping;
-  - **G2** (blocking, open): legacy Gateway/reporting/export route scopes,
-    reporting-reader roles and consent/privacy resolver rules are not mapped
-    to ICP capabilities/public allowlist; AR2 remains open owner input;
+  - **G2** (blocking, `deferred-owner-decision`): AR2 mapping-only deferral
+    recorded 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md)
+    — existing role/scope mapping recorded only; legacy Gateway/reporting/
+    export route scopes, reporting-reader roles/curated views and consent/
+    privacy resolver/data-governance rules remain legacy reference/deferred;
+    no new role template/location grant/OIDC rewrite/consent schema/resolver/
+    redaction rule;
   - **G3** (blocking, `deferred-owner-decision`): AR3 explicit deferral
     recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md)
     — legacy report generator/workers, spreadsheet/CSV/CID/R2/object
@@ -35,11 +41,12 @@ G2 and AR2/AR5 remain open**.
 - **Disposition and sync references:**
   [reporting/export/retention disposition](reporting-export-retention-disposition.md),
   [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md),
+  [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md),
   [owner decision packet](owner-decision-packet.md) (OD-01, OD-02, OD-04,
   OD-08, OD-09, OD-12),
   [owner disposition gap sync](owner-disposition-gap-sync-batch-two.md),
   [analytics + reporting scope proposal](incremental-scope-analytics-reporting.md)
-  (AR1–AR5, none selected),
+  (AR1–AR5 disposition recorded 26 Dec 2026),
   [analytics canister](analytics-canister.md),
   [reporting parity inventory](../reporting-parity-inventory.md),
   [report snapshot export contract](../report-snapshot-export-contract.md),
@@ -104,7 +111,7 @@ G2 and AR2/AR5 remain open**.
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
 | Analytics canister and records | Separate `kokonut_analytics` canister; core delegation via `IntegrationDomain::Analytics`; controller-only `configure_integration_canister(Analytics, principal)` and `analytics_configure_core_canister`; stable IDs **0–6** (core principal, projections, report snapshots, export manifests, idempotency receipts, append-only audit, audit sequence); 16 Candid methods; versioned CBOR records; `Projection` (`projection_key`, organization/location, kinds `FarmSummary`/`MetricSummary`/`ImpactSummary`/`GovernanceSummary`/`PartnerReport`/`PrivateReport`/`ExportManifest`, visibility `Private`/`Partner`/`Public`, `source_digest`, `payload_digest`, `public_summary`, `public_consent`, status `Draft`/`Verified`/`Published`/`Rejected`, creator/reviewer/reason/timestamps) | Legacy schemas `026_ground_analytics.sql`, `343_report_generation_runs.sql`, `377_kokonut_reporting_contract.sql`, `420_iri_public_projection_snapshot.sql`, `546_signed_cids_export_source.sql`, `683`–`685`; `services/analytics/*` | Current generic projection/snapshot/export/reconcile primitives only; G1 deferred-owner-decision with AR1 explicit deferral recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md); no legacy field/view/source-digest mapping, arbitrary SQL/source DB connection or automatic rebuild. |
-| Public allowlist and lifecycle | `PublicProjection` allowlist (`projection_key`, organization/location, `kind`, `source_digest`, `payload_digest`, `public_summary`, `published_at_ns`) returned only when `Published` + `Public` + explicit consent + non-empty summary; private/draft/no-consent/empty-summary/missing/cross-tenant return `null`; `ReadGovernance` private reads/reconciliation, `ManageGovernance` creation, `ReviewGovernance` verify/reject/publish; creator/reviewer separation; registered agents rejected; `analytics_registry.rs` tests replay/conflict/paging/audit/isolation/revocation/upgrade; analytics artifact **830.3 KiB < 4096 KiB** | Legacy consent/privacy resolver `services/analytics/consent_resolver.py` and `services/analytics/data_governance.py`; legacy public views `377` (`kokonut_reporting.v_farm_summary`, `v_verified_metric_values`, `v_attestation_summary`, `metric_publication_policy`), `420` (`iri_registry.public_projection`), `546` CIDS source views/reader roles | Current generic public-allowlist gates only; G2 route scope/consent/privacy/reporting-reader mapping remains owner-input pending; no consent schema/resolver or reporting-reader change. |
+| Public allowlist and lifecycle | `PublicProjection` allowlist (`projection_key`, organization/location, `kind`, `source_digest`, `payload_digest`, `public_summary`, `published_at_ns`) returned only when `Published` + `Public` + explicit consent + non-empty summary; private/draft/no-consent/empty-summary/missing/cross-tenant return `null`; `ReadGovernance` private reads/reconciliation, `ManageGovernance` creation, `ReviewGovernance` verify/reject/publish; creator/reviewer separation; registered agents rejected; `analytics_registry.rs` tests replay/conflict/paging/audit/isolation/revocation/upgrade; analytics artifact **830.3 KiB < 4096 KiB** | Legacy consent/privacy resolver `services/analytics/consent_resolver.py` and `services/analytics/data_governance.py`; legacy public views `377` (`kokonut_reporting.v_farm_summary`, `v_verified_metric_values`, `v_attestation_summary`, `metric_publication_policy`), `420` (`iri_registry.public_projection`), `546` CIDS source views/reader roles | Current generic public-allowlist gates only; AR2/G2 mapping-only deferral recorded 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md): existing role/scope mapping recorded only; legacy route scopes/reporting-reader roles/consent-privacy rules remain legacy reference/deferred; no new role template/location grant/OIDC rewrite/consent schema/resolver/reader/redaction rule. |
 | Snapshots, export manifests and reconciliation | `ReportSnapshot` (`snapshot_key`, `projection_key`, source/payload/report digests, timestamp); `ExportManifest` (`manifest_key`, `projection_key`, format `Json`/`Csv`/`Pdf`/`Zip`, `content_digest`, `record_count >= 1`, status `Pending`/`Ready`/`Failed`, creator/timestamp) must be `Ready` with content digest matching projection payload; **no binary file generated**; `ReconciliationReport` (`source_count`, `projection_count`, `missing`, `stale`) from supplied expected source-digest set, no hidden repair/arbitrary SQL; tests cover digest mismatch/empty/stale; `/ops/analytics` metadata-only JSON UI | `services/export/report_generator.py`, `services/export/reports/__init__.py` (94 report types/15 modules), `services/export/dataset_refresh.py`, `services/export/exporter.py`, `services/export/spreadsheet_bridge.py`, `services/export/artifact_storage.py`, `services/export/report_snapshot_export.py`, `services/export/report_snapshot_export_worker.py`; `343_report_generation_runs.sql`, `651_dashboard_dataset_query_registry.sql`, `668_runtime_reporting_registry_read_only.sql`, `683`–`685`; [report snapshot export contract](../report-snapshot-export-contract.md) (private JSON request lifecycle, bounded worker attempts/leases, local/S3-compatible private R2 adapter default-off, no auto-prune); `docs/refactor/report-generator-source-inventory.json`, `query-scope`, `helper-scope` JSONs | Current metadata-only digest/reconcile coverage only; G3/G1 deferred-owner-decision with AR3/AR1 explicit deferrals recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md). Legacy generator/workers/artifacts remain reference; no binary generation, R2/object writes, URL fetching, spreadsheet bridge, worker implementation or export-manifest parity. |
 | Native public reads and query port | Narrow public contract routes (`services/gateway/router.py`, `services/gateway/public_models.py`) and typed analytics query port (`services/analytics/queries.py`, `services/analytics/backend.py`, `services/core/adapters/postgres_analytics.py`) are recorded legacy surfaces; ICP public output is only `analytics_public_projection` | `public_metric_summary` and `public_location_directory` typed requests over `v_public_metric_summary`/`v_public_farm_summary` (location list capped 100; read-only transaction; bounded timeouts) per [reporting parity inventory](../reporting-parity-inventory.md); `377`, `420`, `546` | Legacy reference; not a catalog for all `services/analytics/*`, not generic report execution; no caller SQL/scope inference; no provider/live parity claim. |
 | Dashboards / hooks / BI | `/ops/analytics` renders role/consent/public-allowlist tests and metadata-only UI; anonymous route capture only | `extensions/kokonut-hooks/src/*`, `dashboards/directus/*`, `dashboards/metabase/*`, `docs/refactor/metabase/kokonut-reporting-cards.json`, `docs/refactor/metabase-reporting-contract.md`, `docs/refactor/metabase-source-inventory.md` (39 H2 demo cards/22 placements vs 3 first-party Kokonut cards; archived/startup checks not parity), `docs/refactor/directus-parity-inventory.md` | Legacy reference; G4 partially-decided with AR4 consumer mapping recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md). No dashboard cutover, historical Metabase parity, published-output parity or consumer retirement. |
@@ -116,7 +123,7 @@ G2 and AR2/AR5 remain open**.
 | Gap | Status | Current evidence / open part |
 |---|---|---|
 | G1 — projection/view/source-digest lineage | deferred-owner-decision | Core projection/snapshot/export records and reconciliation exist; AR1/G1 explicit deferral recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md): legacy analytics views/reports/fields/source-digest lineage remain legacy reference; no field/view/source-digest/reconciliation mapping. |
-| G2 — route scopes/consent/privacy | open, blocking | Core capability/public-allowlist gates exist; legacy Gateway reporting/export route scopes, reporting-reader roles, `consent_resolver.py`/`data_governance.py` rules and operator roles need mapping to ICP capabilities/public allowlist and consumer cutover. |
+| G2 — route scopes/consent/privacy | deferred-owner-decision | Core capability/public-allowlist gates exist; AR2/G2 mapping-only deferral recorded 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md): existing role/scope mapping recorded only; legacy Gateway reporting/export route scopes, reporting-reader roles/curated views, `consent_resolver.py`/`data_governance.py` rules and operator roles remain legacy reference/deferred; no new role template/location grant/OIDC rewrite/consent schema/resolver/redaction rule. |
 | G3 — report generator/workers/artifact boundary | deferred-owner-decision | Core snapshots/export manifests are metadata-only digest bindings; AR3/G3 explicit deferral recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md): legacy report generators/workers, 94 report types/format metadata, report snapshot export requests/attempts/leases/artifacts/errors, private artifact stores and spreadsheet/CSV/CID/R2/binary artifacts remain legacy reference; no binary/R2/object write, URL fetch, spreadsheet bridge or export-manifest parity. |
 | G4 — consumers and browser | partially-decided | AR4/G4 consumer mapping recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md): Control Plane `/ops/analytics`, legacy analytics/report/export services, Gateway routes/consent resolver/Directus/Metabase/candidate tests remain legacy reference/owner-gated under rollback checkpoint; no consumer cutover/migration/deletion; signed-in Orca browser pass remains open under OD-02. |
 
@@ -124,14 +131,14 @@ G2 and AR2/AR5 remain open**.
 
 | Candidate check | Disposition | Current coverage / open dependency |
 |---|---|---|
-| `scripts/check-analytics-event-aggregation-disposable.py` | `port-needed` | Projection/reconcile tests cover digests/reconciliation only; deterministic event aggregation per scope is not an ICP projection builder. Needs owner-confirmed event-grouping/scope semantics (G1/G2/G3; OD-04). |
-| `scripts/check-prm-portfolio-metric-scope-disposable.py` | `port-needed` | Location-scoped projection/reconcile and metric scope/version primitives exist; portfolio aggregation/reporting over authorized member scopes is absent; owner reporting/scope decision needed (G1/G2; OD-04). |
-| `scripts/check-revenue-stream-location-join-disposable.py` | `port-needed` | Location-scoped projections and true-cost ledger exist; explicit revenue-stream/farm-location join model absent; owner domain/reporting scope decision needed (G1/G3; OD-04). |
-| `scripts/check-clickhouse-retention-disposable.py` | `partially-mapped` | Field-evidence prune decisions cover field evidence only; global analytics/ClickHouse retention and legal-hold policy remains owner input; automatic TTL pruning disabled (OD-04). |
+| `scripts/check-analytics-event-aggregation-disposable.py` | `port-needed` | Projection/reconcile tests cover digests/reconciliation only; deterministic event aggregation per scope is not an ICP projection builder. AR5 owner-deferred 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md): no port; script retained; no event-grouping/scope semantics invented (G1/G2/G3; OD-04). |
+| `scripts/check-prm-portfolio-metric-scope-disposable.py` | `port-needed` | Location-scoped projection/reconcile and metric scope/version primitives exist; portfolio aggregation/reporting over authorized member scopes is absent; AR5 owner-deferred 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md): no portfolio aggregation/reporting port; script retained; no member-scope aggregation semantics invented (G1/G2; OD-04). |
+| `scripts/check-revenue-stream-location-join-disposable.py` | `port-needed` | Location-scoped projections and true-cost ledger exist; explicit revenue-stream/farm-location join model absent; AR5 owner-deferred 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md): no revenue-stream/location join port; script retained; no join semantics invented (G1/G3; OD-04). |
+| `scripts/check-clickhouse-retention-disposable.py` | `partially-mapped` | Field-evidence prune decisions cover field evidence only; AR5 keeps this row partially-mapped/deferred; global analytics/ClickHouse retention and legal-hold policy remains owner input; automatic TTL pruning disabled (OD-04). |
 | `scripts/check-report-generator-readonly-disposable.py` | `mapped-existing` | `analytics_registry.rs` covers snapshot/export/reconcile digest bindings and non-mutation; no report-generator worker exists in ICP. |
-| `scripts/check-public-ebf-scorecard-runtime-boundary-disposable.py` | `partially-mapped` | General public allowlist/consent/verified gates covered in analytics tests; EBF-specific scorecard schema/fields absent; owner reporting/domain scope decision needed (G1/G3; OD-04). |
-| `scripts/check-forecast-resource-location-scope-disposable.py` | `partially-mapped` | Location-scoped digests and deterministic provider records exist; forecast/resource provider adapter absent and owner-gated (OD-08). |
-| `scripts/check-isolated-worker-runtime-write-boundary-disposable.py` | `partially-mapped` | Bounded authorization/outbox failure/replay tests exist; no standalone external worker identity model exists and live workers remain owner-gated (OD-12). |
+| `scripts/check-public-ebf-scorecard-runtime-boundary-disposable.py` | `partially-mapped` | General public allowlist/consent/verified gates covered in analytics tests; EBF-specific scorecard schema/fields absent; AR5 owner-deferred 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md): no EBF schema/projection/allowlist port; script retained (G1/G3; OD-04). |
+| `scripts/check-forecast-resource-location-scope-disposable.py` | `partially-mapped` | Location-scoped digests and deterministic provider records exist; forecast/resource provider adapter absent and owner-gated (OD-08); AR5 keeps this row reference/deferred. |
+| `scripts/check-isolated-worker-runtime-write-boundary-disposable.py` | `partially-mapped` | Bounded authorization/outbox failure/replay tests exist; no standalone external worker identity model exists and live workers remain owner-gated (OD-12); AR5 keeps this row reference/deferred. |
 
 Deletion stays blocked for every non-mapped row; no legacy script is deleted or
 retired by this mapping.
@@ -147,15 +154,15 @@ pass remains open under OD-02.
 | Consumer | Legacy source files (exact) | Current ICP target / coverage | Recorded retirement action | OD-04 disposition and open owner input |
 |---|---|---|---|---|
 | Control Plane `/ops/analytics` | `AnalyticsPage.tsx`, `analyticsData.ts` | Same ICP route using `kokonut_analytics` actor + core-delegated auth | retain as reference | Retained reference; rendered tests + anonymous capture only; signed-in Orca capture open (G4/OD-02 deferral). |
-| Legacy analytics services | `services/analytics/*` (including domain projections/reports, `queries.py`, `backend.py`, `consent_resolver.py`, `data_governance.py`, `data_quality.py`, `governance_cockpit.py`, `cooperative_governance.py`, `value_stream.py`) | `kokonut_analytics` projections/snapshots with explicit source digests (generic) | migrate | Legacy reference under OD-04; preserve legacy services/DB checkpoint for rollback; no mapping/cutover/parity (G1 deferred, G2 open). |
+| Legacy analytics services | `services/analytics/*` (including domain projections/reports, `queries.py`, `backend.py`, `consent_resolver.py`, `data_governance.py`, `data_quality.py`, `governance_cockpit.py`, `cooperative_governance.py`, `value_stream.py`) | `kokonut_analytics` projections/snapshots with explicit source digests (generic) | migrate | Legacy reference under OD-04; preserve legacy services/DB checkpoint for rollback; no mapping/cutover/parity (G1/G2 deferred). |
 | Report generator / export services / workers | `services/export/report_generator.py`, `services/export/reports/__init__.py`, `services/export/reports/*`, `services/export/exporter.py`, `services/export/spreadsheet_bridge.py`, `services/export/dataset_refresh.py`, `services/export/artifact_storage.py`, `services/export/report_snapshot_export.py`, `services/export/report_snapshot_export_worker.py`; `343_report_generation_runs.sql`, `546_signed_cids_export_source.sql`, `651_dashboard_dataset_query_registry.sql`, `668_runtime_reporting_registry_read_only.sql`, `683`–`685`; `docs/refactor/report-generator-*-inventory.json`; `docs/refactor/report-snapshot-export-contract.md` | Analytics metadata-only `ReportSnapshot`/`ExportManifest` plus owner-approved object/import disposition (unmapped) | owner decision | G3 deferred-owner-decision (AR3 explicit deferral recorded 26 Dec 2026); legacy reference; no binary/CSV/PDF/Zip/JSON generation/delivery, spreadsheet bridge, CID behavior change, R2/object writes, URL fetch, live worker, generator worker implementation or export-manifest parity. |
-| Gateway reporting/export routes and scopes | `services/gateway/operator_auth.py` reporting/export scopes; `services/gateway/router.py`, `services/gateway/public_models.py`; `docs/openapi.yaml` | `kokonut_analytics` methods and `/ops/analytics` | migrate | Legacy routes/grants remain under rollback checkpoint; no route scope mapping/cutover approved (G2). |
-| Consent/privacy resolver and data governance | `services/analytics/consent_resolver.py`, `services/analytics/data_governance.py` | Core consent/public-summary/visibility gates and analytics public allowlist | migrate | Legacy reference; retain resolver until field-by-field parity and owner review; reporting-reader/consent/privacy mapping and retention/legal-hold out of scope/pending (G2). |
+| Gateway reporting/export routes and scopes | `services/gateway/operator_auth.py` reporting/export scopes; `services/gateway/router.py`, `services/gateway/public_models.py`; `docs/openapi.yaml` | `kokonut_analytics` methods and `/ops/analytics` | migrate | Legacy routes/grants remain under rollback checkpoint; AR2/G2 mapping-only deferral recorded 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md); no new role template/location grant/OIDC rewrite/route scope cutover; legacy routes/grants reference. |
+| Consent/privacy resolver and data governance | `services/analytics/consent_resolver.py`, `services/analytics/data_governance.py` | Core consent/public-summary/visibility gates and analytics public allowlist | migrate | Legacy reference; AR2/G2 mapping-only deferral keeps resolver/data-governance rules legacy reference/deferred with no new consent/privacy/reader/redaction rule; retention/legal-hold policy remains OD-04 owner input pending; no resolver/schema change. |
 | Directus hooks / dashboards | `extensions/kokonut-hooks/src/*`, `dashboards/directus/*`; `docs/refactor/directus-parity-inventory.md` | ICP control-plane and analytics projections (generic) | owner decision | Legacy reference; optional compatibility layer retained; no dashboard migration/parity. |
 | Metabase dashboards and curated cards | `dashboards/metabase/*`; `docs/refactor/metabase/kokonut-reporting-cards.json`, `docs/refactor/metabase-reporting-contract.md`, `docs/refactor/metabase-source-inventory.md` | `kokonut_analytics` projections/export manifests | owner decision | Legacy reference; retain dashboards until reporting parity; three-card curated public slice has bounded copied-fixture evidence only, not historical/domain dashboard parity (G4 partially-decided/browser open). |
-| Candidate tests | `tests/test_report_*.py`, `tests/test_reporting_*.py`, `tests/test_operator_report*.py`, `tests/test_export_*.py`, `tests/test_cids_export.py`, `tests/test_analytics_*.py`, `tests/test_postgres_analytics.py` | Rust/PocketIC `analytics_registry.rs`, frontend analytics tests, synthetic retirement drill | retain as reference | Retained reference; do not delete until the 30-check mapping records disposition. |
+| Candidate tests | `tests/test_report_*.py`, `tests/test_reporting_*.py`, `tests/test_operator_report*.py`, `tests/test_export_*.py`, `tests/test_cids_export.py`, `tests/test_analytics_*.py`, `tests/test_postgres_analytics.py` | Rust/PocketIC `analytics_registry.rs`, frontend analytics tests, synthetic retirement drill | retain as reference | Retained reference; AR5 owner-deferred 26 Dec 2026 keeps checks/scripts reference; do not delete (30-check mapping deletion blocked). |
 
-## Open owner decisions
+## Open owner decisions (AR1/AR2/AR3/AR4/AR5 answered 26 Dec 2026)
 
 1. **AR1 / G1 projection/view/source-digest lineage (answered 26 Dec 2026):**
    AR1/G1 explicit deferral recorded in
@@ -164,16 +171,17 @@ pass remains open under OD-02.
    reconciliation inputs remain legacy reference; no field/digest mapping,
    arbitrary SQL, source DB connection, automatic rebuild or private source
    inference.
-2. **AR2 / G2 route scopes, consent/privacy and reporting reader:** Confirm
-   mapping of legacy Gateway reporting/export route scopes, reporting-reader
-   roles and operator roles to `ReadGovernance`/`ManageGovernance`/
-   `ReviewGovernance` and public allowlist; map `consent_resolver.py` scope
-   types/events/fields and `data_governance.py` access audit/portability/
-   sharing/retention rules to ICP consent/public-summary/visibility gates;
-   define reporting-reader scope, redaction and audience rules for Private/
-   Partner/Public; confirm retention/TTL/legal-hold policy remains out of
-   scope/pending. No OIDC/grant rewrite, new consent schema, public release of
-   private data or access-audit deletion is implied.
+2. **AR2 / G2 route scopes, consent/privacy and reporting reader (answered
+   26 Dec 2026):** AR2/G2 mapping-only deferral recorded in
+   [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md):
+   existing role/scope mapping to `ReadGovernance`/`ManageGovernance`/
+   `ReviewGovernance` and public allowlist recorded only; legacy Gateway
+   reporting/export route scopes, reporting-reader roles/curated views,
+   `consent_resolver.py` scope types/events/fields and `data_governance.py`
+   access audit/portability/sharing/retention rules remain legacy reference/
+   deferred; no new role template/location grant/OIDC rewrite/consent schema/
+   resolver/reader/redaction/audience rule; retention/TTL/legal-hold policy
+   remains OD-04 owner input pending; G2 deferred-owner-decision.
 3. **AR3 / G3 generator/workers/artifact boundary (answered 26 Dec 2026):**
    AR3/G3 explicit deferral recorded in
    [analytics reporting OD-04 export/consumer disposition](analytics-reporting-od04-export-consumer-disposition.md):
@@ -189,15 +197,16 @@ pass remains open under OD-02.
    checkpoint; no consumer cutover/migration/deletion; rendered `/ops/analytics`
    tests functional only; signed-in Orca browser pass remains open under OD-02
    (G4 partially-decided).
-5. **AR5 port-needed checks:** Confirm port vs explicit deferral for
+5. **AR5 port-needed checks (answered 26 Dec 2026):** AR5 explicit deferral
+   recorded in
+   [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md):
    `scripts/check-analytics-event-aggregation-disposable.py`,
-   `scripts/check-prm-portfolio-metric-scope-disposable.py` and
-   `scripts/check-revenue-stream-location-join-disposable.py`; if ported,
-   exact event-grouping/scope, portfolio member-scope aggregation and
-   revenue-stream/location-join semantics/assertions. For partial checks,
-   confirm retention/legal hold remains owner input (TTL disabled), provider
-   adapter remains OD-08 deferred and standalone external worker identity
-   remains OD-12 deferred; keep mapped-existing coverage; no script deletion.
+   `scripts/check-prm-portfolio-metric-scope-disposable.py`,
+   `scripts/check-revenue-stream-location-join-disposable.py` and the EBF
+   partial check remain reference/deferred with no port; partial checks remain
+   with retention/legal-hold owner input pending (TTL disabled), OD-08
+   sandbox-only/live-deferred and OD-12 deferred; mapped-existing coverage
+   retained; no aggregation/join/EBF semantics invented and no script deletion.
 6. **OD-04 retention/legal hold:** Global analytics/ClickHouse retention and
    legal-hold policy remain owner-input pending; ClickHouse TTL pruning stays
    disabled; `scripts/check-clickhouse-retention-disposable.py` remains
@@ -209,14 +218,16 @@ pass remains open under OD-02.
 
 ## Explicit non-claims
 
-- No analytics/reporting field or source-digest mapping, consent/privacy/route
-  role mapping, report-generator/worker/artifact migration, dashboard parity or
-  populated-output parity is claimed or approved; AR1/G1 and AR3/G3 explicit
-  deferrals recorded 26 Dec 2026 keep legacy outputs reference-only.
+- No analytics/reporting field or source-digest mapping, new consent/privacy/
+  route role rule, report-generator/worker/artifact migration, dashboard parity
+  or populated-output parity is claimed or approved; AR1/G1 and AR3/G3 explicit
+  deferrals recorded 26 Dec 2026 keep legacy outputs reference-only; AR2/G2
+  mapping-only deferral and AR5 explicit deferral keep legacy routes/roles/
+  resolver rules and port-needed candidate checks reference/deferred.
 - No consumer cutover/migration, legacy script/service/route/dashboard
-  deletion or domain retirement is approved; **G1/G3 are deferred-owner-decision
-  and G4 is partially-decided with browser gate open; G2 remains open; AR2/AR5
-  remain open**; AR1/AR3/AR4 dispositions recorded.
+  deletion or domain retirement is approved; **G1/G2/G3 are deferred-owner-
+  decision and G4 is partially-decided with browser gate open; AR5 is
+  owner-deferred**; AR1/AR3/AR4/AR2/AR5 dispositions recorded 26 Dec 2026.
 - No binary media, CSV/PDF/Zip/JSON artifact generation or delivery, URL
   fetching, R2/object-store writes or live connectivity, spreadsheet bridge
   replacement, CID persistence behavior change, report-generator worker

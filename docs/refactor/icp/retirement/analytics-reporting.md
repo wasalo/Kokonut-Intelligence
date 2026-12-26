@@ -16,8 +16,21 @@ generation, R2/object write, URL fetch, spreadsheet bridge, generator worker or
 export-manifest parity; AR4/G4 consumer mapping records all legacy consumers as
 legacy reference/owner-gated under rollback checkpoint with no cutover and
 browser gate open under OD-02; G1/G3 deferred-owner-decision, G4
-partially-decided; G2 and AR2/AR5 remain open owner inputs; Analytics +
-reporting remains evidence-collection / owner decision pending.
+partially-decided; Analytics + reporting remains evidence-collection / owner
+decision pending.
+
+**Owner update (26 Dec 2026, Phase 8 Wave 5 AR2/AR5 / OD-04):** owner selected
+AR2/G2 and AR5 docs-only mapping/deferral in
+[analytics reporting AR2/AR5 disposition](../analytics-reporting-ar2-ar5-disposition.md):
+existing role/scope mapping recorded only; legacy Gateway reporting/export
+route scopes, reporting-reader roles/curated views, consent/privacy resolver
+and data-governance rules remain legacy reference/deferred; no new role
+template, location grant, OIDC rewrite, consent schema/resolver, redaction or
+retention threshold; AR5 port-needed/partial candidate checks remain
+reference/deferred with no port or script deletion; G2 deferred-owner-decision
+(AR5 owner-deferred); G1/G3 deferred-owner-decision, G4 partially-decided with
+browser gate open under OD-02; Analytics + reporting remains evidence-
+collection / owner decision pending.
 
 ## Scope and source lineage
 
@@ -61,7 +74,7 @@ reporting remains evidence-collection / owner decision pending.
 |---|---|---|---|
 | Projection/report record shape | partial | `Projection`, `ReportSnapshot`, `ExportManifest` cover projection key/org/location/kind/visibility/source+payload digest/public summary+consent/status/actors/timestamps; snapshot/report digests; export format/content digest/record count/status; `analytics_registry.rs` | G1: AR1 explicit deferral recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](../analytics-reporting-od04-export-consumer-disposition.md) — legacy analytics views/reports/fields/source-digest lineage remain legacy reference; no field/view/digest/reconciliation mapping; G1 deferred-owner-decision |
 | Projection lifecycle and public allowlist | covered | `analytics_create_projection`, verify/reject/publish, independent review, private/read gating, public allowlist query fails closed for draft/private/no-consent/empty-summary/missing/cross-tenant; tests cover | — |
-| Permissions and human gates | partial | Core uses `ReadGovernance`/`ManageGovernance`/`ReviewGovernance`, registered-agent denial, creator/reviewer separation, revocation/regrant replay checks; tests cover | G2: legacy Gateway reporting/export route scopes, reporting-reader roles, consent resolver/privacy rules, and operator roles need mapping to ICP capabilities/public allowlist and consumer cutover |
+| Permissions and human gates | partial | Core uses `ReadGovernance`/`ManageGovernance`/`ReviewGovernance`, registered-agent denial, creator/reviewer separation, revocation/regrant replay checks; tests cover | G2: AR2 mapping-only deferral recorded 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](../analytics-reporting-ar2-ar5-disposition.md) — existing role/scope mapping recorded only; legacy Gateway reporting/export route scopes, reporting-reader roles/curated views, consent/privacy resolver and data-governance rules remain legacy reference/deferred; no new role template, location grant, OIDC rewrite, consent schema/resolver or redaction rule; G2 deferred-owner-decision |
 | Reporting snapshots and exports | partial | Snapshots bind source/payload digests; export manifests are `Ready` with content digest matching projection payload; exact replay/conflict and size bounds tested | G3: AR3 explicit deferral recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](../analytics-reporting-od04-export-consumer-disposition.md) — legacy report generators/workers, 94 report types/format metadata, report snapshot export fields/attempts/leases/artifacts/errors, private artifact stores and spreadsheet/CSV/CID/R2/binary artifacts remain legacy reference; no binary/R2/object write, URL fetch, spreadsheet bridge or export-manifest parity; G3 deferred-owner-decision |
 | Replay, idempotency, conflict | covered | Analytics receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | Bounded list methods for projections/snapshots/exports/audit and per-location filters; tests cover cursor/limit behavior | — |
@@ -113,7 +126,7 @@ remain prerequisites for cutover.
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
 | G1: Legacy analytics projections/reports/views and source-digest lineage across `services/analytics/*` and reporting schemas not mapped to ICP projection/snapshot records | yes | deferred-owner-decision | AR1 explicit deferral recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](../analytics-reporting-od04-export-consumer-disposition.md): legacy analytics views/reports/fields/source-digest lineage remain legacy reference; no field/view/digest/reconciliation mapping; future selection requires separate owner-approved PR naming exact surfaces/digests/scope/fixture/rollback. no arbitrary SQL or private source inference; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-analytics-reporting.md](../reporting-consumer-mapping-analytics-reporting.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; AR1 mapping explicitly deferred; remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected projection/view/report/source-digest mapping remain pending; OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01) |
-| G2: Legacy Gateway/reporting/export route scopes, reporting-reader roles, and consent/privacy resolver rules not mapped to ICP capabilities/public allowlist | yes | open | Pending consumer/capability cutover mapping; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-analytics-reporting.md](../reporting-consumer-mapping-analytics-reporting.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; open owner inputs: reporting-reader/consent/privacy mapping (route scopes, reporting-reader roles, consent/privacy resolver rules), retention/legal-hold policy, and selected report/projection/digest mapping remain pending |
+| G2: Legacy Gateway/reporting/export route scopes, reporting-reader roles, and consent/privacy resolver rules not mapped to ICP capabilities/public allowlist | yes | deferred-owner-decision | AR2/G2 mapping-only deferral recorded 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](../analytics-reporting-ar2-ar5-disposition.md): existing role/scope mapping recorded (owner/member ReadGovernance, owner-only ManageGovernance, ReviewGovernance review, creator/reviewer separation, registered-agent denial, controller-only audit, fail-closed analytics_public_projection allowlist); legacy Gateway reporting/export scopes, reporting-reader DB login/SQL views, export worker login, legacy public summary routes, consent_resolver.py and data_governance.py rules remain legacy reference/deferred; no new per-location grant/role template, dedicated reporting-reader membership role, OIDC/grant rewrite, consent schema/resolver, redaction/audience rule, access-audit deletion or retention/legal-hold threshold; future selection requires separate owner-approved PR. OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-analytics-reporting.md](../reporting-consumer-mapping-analytics-reporting.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; remaining OD-04 owner inputs: global retention/legal-hold policy and any future selected mapping/reader/consent/privacy rule remain pending |
 | G3: Legacy report generator/workers, spreadsheet/CSV/CID/R2/object artifacts and binary exports not mapped to metadata-only ICP export manifests | yes | deferred-owner-decision | AR3 explicit deferral recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](../analytics-reporting-od04-export-consumer-disposition.md): legacy report generators/workers, 94 report types/format metadata, report snapshot export fields/attempts/leases/artifacts/errors, private artifact stores, spreadsheet/CSV/CID/R2/binary artifacts and export workers remain legacy reference; no binary/R2/object write, URL fetch, spreadsheet bridge or export-manifest parity; future selection requires separate owner-approved PR. OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-analytics-reporting.md](../reporting-consumer-mapping-analytics-reporting.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; AR3 explicitly deferred; remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and any future selected report/projection/digest/artifact boundary mapping remain pending |
 | G4: Legacy analytics/report consumer cutover and signed-in Orca browser pass remain open | yes | partially-decided | AR4 consumer mapping recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](../analytics-reporting-od04-export-consumer-disposition.md): all legacy consumers legacy reference/owner-gated under rollback checkpoint; no cutover/migration/deletion; rendered /ops/analytics tests functional only; signed-in Orca browser pass remains open owner gate; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-analytics-reporting.md](../reporting-consumer-mapping-analytics-reporting.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; remaining owner inputs: signed-in Orca browser pass (G4 browser gate), reporting-reader/consent/privacy mapping, retention/legal-hold policy and any future selected report/projection/digest mapping; OD-02 explicit batch deferral 19 Dec 2026; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
@@ -132,15 +145,23 @@ remain prerequisites for cutover.
   legacy reference/owner-gated; no field/source-digest mapping, binary/R2/object
   write, URL fetch, spreadsheet bridge, generator worker, consumer cutover or
   export-manifest parity.
+- AR2/AR5 disposition evidence (26 Dec 2026, docs-only): owner mapping-only
+  deferral/selection recorded in
+  [analytics reporting AR2/AR5 disposition](../analytics-reporting-ar2-ar5-disposition.md)
+  keeps legacy Gateway reporting/export route scopes, reporting-reader roles/
+  curated views, consent/privacy resolver and data-governance rules as legacy
+  reference and keeps AR5 port-needed/partial candidate checks reference/
+  deferred; no new role template/location grant/OIDC rewrite/consent schema/
+  resolver/redaction/retention threshold, script port or deletion.
 - Artifact budget: owner-raised 5120 KiB; analytics 830.3 KiB; current
   manifest-equivalent core artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB
   headroom; 233 core methods) at #440 docs-only head, unchanged by AR1/AR3/AR4
-  disposition PR.
+  and AR2/AR5 disposition PRs.
 - Browser/role evidence: rendered analytics tests exist; signed-in Orca
   capture is open (G4).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for
   core/analytics and `npm run generate:icp-bindings` diff gate; no Candid method
-  changes in AR1/AR3/AR4 disposition PR.
+  changes in AR1/AR3/AR4 or AR2/AR5 disposition PRs.
 
 ## Owner decision
 
@@ -150,17 +171,28 @@ explicit deferrals/mapping recorded in
 AR1/G1 legacy analytics views/reports/source-digest lineage and AR3/G3 legacy
 generators/workers/artifacts remain legacy reference; AR4/G4 all consumers
 legacy reference/owner-gated with no cutover and browser gate open; G1/G3
-deferred-owner-decision; G4 partially-decided; G2/AR2 and AR5 remain open.
+deferred-owner-decision; G4 partially-decided.
+
+Recorded owner scope input (26 Dec 2026, Phase 8 Wave 5 AR2/AR5): docs-only
+mapping/deferral recorded in
+[analytics reporting AR2/AR5 disposition](../analytics-reporting-ar2-ar5-disposition.md):
+existing role/scope mapping recorded only; legacy Gateway reporting/export
+route scopes, reporting-reader roles/curated views, consent/privacy resolver
+and data-governance rules remain legacy reference/deferred; no new role
+template, location grant, OIDC rewrite, consent schema/resolver, redaction/
+reader/audience rule, access-audit deletion or retention/legal-hold threshold;
+AR5 port-needed/partial candidate checks remain reference/deferred with no
+port or script deletion; G2 deferred-owner-decision; AR5 owner-deferred.
 
 Recorded owner scope input (17 Dec 2026): OD-04 mapping docs only in
 [reporting/export/retention disposition](../reporting-export-retention-disposition.md);
 legacy reports/exports/dashboards remain reference; no reporting parity
 migration, TTL/retention/legal-hold threshold, binary media or R2/object write.
 
-Recorded batch dispositions (owner decision remains pending; G1/G3 deferred-owner-decision and G4 partially-decided after AR1/AR3/AR4 disposition; G2 open; AR2/AR5 remain open owner inputs):
+Recorded batch dispositions (owner decision remains pending; G1/G2/G3 deferred-owner-decision and G4 partially-decided after AR1/AR3/AR4 and AR2/AR5 dispositions; AR5 owner-deferred):
 - OD-01: OD-01 synthetic-only batch disposition; real exports/checksums/mappings/dry-run/apply/reconciliation/rollback remain owner-gated/private ([owner-decision-packet.md](../owner-decision-packet.md) OD-01).
 - OD-02: OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02, [browser-acceptance-runbook.md](../browser-acceptance-runbook.md)).
-- OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-analytics-reporting.md](../reporting-consumer-mapping-analytics-reporting.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). AR1/AR3/AR4 are explicitly deferred/mapped (G1/G3 deferred-owner-decision; G4 partially-decided with browser gate open); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, any future selected projection/view/report/consumer/artifact/digest mapping, and AR2/AR5 selection remain pending.
-- Candidate-check disposition notes (rows unchanged in [candidate acceptance check mapping](candidate-acceptance-check-mapping.md)): `scripts/check-clickhouse-retention-disposable.py` remains `partially-mapped` with TTL pruning disabled and retention/legal-hold policy owner-input pending; `scripts/check-forecast-resource-location-scope-disposable.py` remains `partially-mapped` with OD-08 owner-gated dependency ([live-provider-proposal.md](../live-provider-proposal.md); sandbox-only/live-deferred, no live acceptance); `scripts/check-isolated-worker-runtime-write-boundary-disposable.py` remains `partially-mapped` with OD-12 owner-gated dependency.
+- OD-04: OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-analytics-reporting.md](../reporting-consumer-mapping-analytics-reporting.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-04). AR1/AR3/AR4 are explicitly deferred/mapped (G1/G3 deferred-owner-decision; G4 partially-decided with browser gate open); AR2/G2 and AR5 are separately mapped/deferred 26 Dec 2026 in [analytics reporting AR2/AR5 disposition](../analytics-reporting-ar2-ar5-disposition.md) (existing role/scope mapping recorded only; legacy route scopes/reader roles/consent-privacy rules reference; AR5 checks deferred; no new role template/consent rule/script deletion; G2 deferred-owner-decision, AR5 owner-deferred); remaining OD-04 open inputs: global retention/legal-hold policy and any future selected projection/view/report/consumer/artifact/digest/reader/consent rule remain pending.
+- Candidate-check disposition notes (rows unchanged in [candidate acceptance check mapping](candidate-acceptance-check-mapping.md)): `scripts/check-clickhouse-retention-disposable.py` remains `partially-mapped` with TTL pruning disabled and retention/legal-hold policy owner-input pending; `scripts/check-forecast-resource-location-scope-disposable.py` remains `partially-mapped` with OD-08 owner-gated dependency ([live-provider-proposal.md](../live-provider-proposal.md); sandbox-only/live-deferred, no live acceptance); `scripts/check-isolated-worker-runtime-write-boundary-disposable.py` remains `partially-mapped` with OD-12 owner-gated dependency; AR5 disposition 26 Dec 2026 records port-needed/partial analytics checks as owner-deferred with all scripts retained ([analytics reporting AR2/AR5 disposition](../analytics-reporting-ar2-ar5-disposition.md)).
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>
