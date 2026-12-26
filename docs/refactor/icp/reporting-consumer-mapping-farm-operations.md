@@ -7,16 +7,22 @@ pruning stays disabled; export manifests remain metadata-only; no binary
 media, R2/object write, retention/legal-hold threshold, reporting parity,
 consumer cutover, legacy deletion or browser acceptance is approved or
 implemented. Farm operations remains evidence-collection / owner decision
-pending.
+pending. G5 is deferred-owner-decision with explicit reporting/export/analytics
+consumer deferral recorded 25 Dec 2026 in
+[farm operations reporting/consumer disposition](farm-operations-reporting-consumer-disposition.md);
+G6 remains open under OD-02.
 
 ## Source basis
 
 - **Retirement evidence:** [farm operations retirement](retirement/farm-operations.md)
-  records **G5** (blocking, open): "Reporting/export CSV, summary report, and
-  analytics consumer parity not mapped to ICP export manifests", pending owner
-  reporting/export scope and consumer parity PR (OD-04); **G6** (blocking,
-  open): signed-in Orca browser pass and `/ops/farm-operations` / legacy
-  `/field/records` cutover acceptance remain open. G1 is
+  records **G5** (blocking, `deferred-owner-decision`): G5 explicit deferral
+  recorded 25 Dec 2026 in
+  [farm operations reporting/consumer disposition](farm-operations-reporting-consumer-disposition.md)
+  — legacy reports/exports/projections/dashboards/analytics consumers remain
+  legacy reference under OD-04; no reporting/export/analytics parity,
+  projection/source-digest mapping, dashboard cutover or retention/TTL change;
+  **G6** (blocking, open): signed-in Orca browser pass and `/ops/farm-operations`
+  / legacy `/field/records` cutover acceptance remain open. G1 is
   selected-subset-implemented (unlisted extras owner-deferred), G2 is closed,
   G3 is mapped-owner-decision-recorded and G4 is closed; none is changed by
   this document.
@@ -55,9 +61,9 @@ pending.
 
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
-| Farm activity record and lifecycle | `kokonut_core` stable ID **47** (`FARM_ACTIVITY`); `create_farm_activity`, `submit_farm_activity`, `verify_farm_activity`, `reject_farm_activity`, `request_farm_activity_rework`, `publish_farm_activity`, `close_farm_activity_exception`, `edit_farm_activity`, `get_farm_activity`, `list_farm_activity`; `rust/crates/kokonut-farm`; `/ops/farm-operations` and `/field/capture`; PocketIC `farm_operations.rs` | `schemas/postgres/003_operations.sql`, `359_activity_scope_and_outputs.sql`, `383_farm_activity_workflow_events.sql`, `384_farm_activity_lifecycle_guards.sql`, `385_farm_activity_draft_edit_events.sql`, `386_farm_activity_consent_use_gate.sql`, `404_gateway_farm_activity_operations.sql`, `728_farm_activity_operator_event_signed_location_rls.sql`, `734_runtime_farm_activity_workflow_event_append_only.sql`; Gateway routes in `services/gateway/farm_activity_routes.py` | Current core coverage is record lifecycle/authorization only; it is not reporting parity. G5 and G6 stay open. |
-| Reporting / analytics projections | Generic `kokonut_analytics` metadata-only primitives (`Projection`, `ReportSnapshot`, `ExportManifest`, reconciliation, public allowlist) per [analytics canister](analytics-canister.md); **no farm-specific projection, source-digest mapping, aggregation, or dashboard** | `services/export/reports/core.py` (`farm_summary`), `services/export/reports/__init__.py` (94-type registry), `services/export/report_generator.py`, `services/analytics/*`, `dashboards/metabase/01_farm_operations.json`, `dashboards/metabase/sql/01_farm_operations.sql`, `dashboards/directus/*` | Legacy reference. No farm report/view is mapped to ICP projection kinds, visibility, source/payload digests or `analytics_reconcile` inputs. |
-| Exports / spreadsheet / artifacts | Core analytics export manifests are `Ready` digest bindings only; no file is generated | `services/export/exporter.py`, `services/export/spreadsheet_bridge.py`, `services/export/report_snapshot_export.py`, `services/export/report_snapshot_export_worker.py`, `services/export/artifact_storage.py`; [report snapshot export contract](../report-snapshot-export-contract.md) (private JSON/artifact request lifecycle, optional R2 adapter, worker default-off) | Legacy reference. No CSV/spreadsheet bridge replacement, binary/PDF/Zip/JSON artifact generation, R2/object write, URL fetch or export-manifest parity claim. |
+| Farm activity record and lifecycle | `kokonut_core` stable ID **47** (`FARM_ACTIVITY`); `create_farm_activity`, `submit_farm_activity`, `verify_farm_activity`, `reject_farm_activity`, `request_farm_activity_rework`, `publish_farm_activity`, `close_farm_activity_exception`, `edit_farm_activity`, `get_farm_activity`, `list_farm_activity`; `rust/crates/kokonut-farm`; `/ops/farm-operations` and `/field/capture`; PocketIC `farm_operations.rs` | `schemas/postgres/003_operations.sql`, `359_activity_scope_and_outputs.sql`, `383_farm_activity_workflow_events.sql`, `384_farm_activity_lifecycle_guards.sql`, `385_farm_activity_draft_edit_events.sql`, `386_farm_activity_consent_use_gate.sql`, `404_gateway_farm_activity_operations.sql`, `728_farm_activity_operator_event_signed_location_rls.sql`, `734_runtime_farm_activity_workflow_event_append_only.sql`; Gateway routes in `services/gateway/farm_activity_routes.py` | Current core coverage is record lifecycle/authorization only; it is not reporting parity. G5 deferred-owner-decision with G5 explicit deferral recorded 25 Dec 2026; G6 open. |
+| Reporting / analytics projections | Generic `kokonut_analytics` metadata-only primitives (`Projection`, `ReportSnapshot`, `ExportManifest`, reconciliation, public allowlist) per [analytics canister](analytics-canister.md); **no farm-specific projection, source-digest mapping, aggregation, or dashboard** | `services/export/reports/core.py` (`farm_summary`), `services/export/reports/__init__.py` (94-type registry), `services/export/report_generator.py`, `services/analytics/*`, `dashboards/metabase/01_farm_operations.json`, `dashboards/metabase/sql/01_farm_operations.sql`, `dashboards/directus/*` | Legacy reference; G5 explicitly owner-deferred 25 Dec 2026 in [farm operations reporting/consumer disposition](farm-operations-reporting-consumer-disposition.md) (G5 deferred-owner-decision); no farm report/view is mapped to ICP projection kinds, visibility, source/payload digests or `analytics_reconcile` inputs. |
+| Exports / spreadsheet / artifacts | Core analytics export manifests are `Ready` digest bindings only; no file is generated | `services/export/exporter.py`, `services/export/spreadsheet_bridge.py`, `services/export/report_snapshot_export.py`, `services/export/report_snapshot_export_worker.py`, `services/export/artifact_storage.py`; [report snapshot export contract](../report-snapshot-export-contract.md) (private JSON/artifact request lifecycle, optional R2 adapter, worker default-off) | Legacy reference; G5 explicitly owner-deferred 25 Dec 2026 in [farm operations reporting/consumer disposition](farm-operations-reporting-consumer-disposition.md) (G5 deferred-owner-decision); no CSV/spreadsheet bridge replacement, binary/PDF/Zip/JSON artifact generation, R2/object write, URL fetch or export-manifest parity claim. |
 | Browser / consumer workflow | `/ops/farm-operations` rendered role/action tests (`FarmOperationsScreen.test.tsx`); `/field/capture` queue/receipts | Legacy Control Plane `/field/records` (`FarmActivityListPage.tsx`) and Gateway routes | `/ops/farm-operations` retained reference; `/field/records` remains legacy reference with no cutover. Signed-in Orca pass deferred (OD-02); gate stays open (G6). |
 | Source lineage and import | Core `source_record` / `source_version`; synthetic fixture/drill only | Legacy source exports/mappings remain owner-gated/private | Synthetic-only batch disposition (OD-01); no real-data parity, dry-run, apply, reconciliation or rollback claim. |
 
@@ -73,20 +79,23 @@ pending.
 | Directus hooks | `extensions/kokonut-hooks/src/*` | Core write methods, audit and validation | owner decision | Legacy reference; Directus remains optional compatibility layer; no migration/deletion. |
 | Directus dashboards | `dashboards/directus/*` | `/ops/farm-operations` and `kokonut_analytics` projections (unmapped) | owner decision | Legacy reference under OD-04; no dashboard migration, parity claim or deletion. |
 | Metabase dashboard | `dashboards/metabase/01_farm_operations.json`, `dashboards/metabase/sql/01_farm_operations.sql` | `/ops/analytics` projections/export manifests (generic primitives only) | owner decision | Legacy reference under OD-04; no dashboard cutover or populated-output parity claim. |
-| Export bridge | `services/export/spreadsheet_bridge.py`, `services/export/exporter.py` | ICP import dry-run/reconciliation and metadata-only analytics export manifests | migrate | Legacy reference; no CSV generation/delivery, spreadsheet-bridge replacement, R2/object write or URL fetch. G5 stays open. |
-| Analytics consumers / farm summary report | `services/analytics/*`; `services/export/reports/core.py` (`farm_summary`); `services/export/reports/__init__.py`; source inventory JSONs under `docs/refactor/` | `kokonut_analytics` generic projection/snapshot/reconcile records | migrate | Legacy reference; no field/view/source-digest mapping, no projection builder, no arbitrary SQL or live source connection. G5 stays open. |
+| Export bridge | `services/export/spreadsheet_bridge.py`, `services/export/exporter.py` | ICP import dry-run/reconciliation and metadata-only analytics export manifests | migrate | Legacy reference; no CSV generation/delivery, spreadsheet-bridge replacement, R2/object write or URL fetch. G5 deferred-owner-decision (explicit deferral). |
+| Analytics consumers / farm summary report | `services/analytics/*`; `services/export/reports/core.py` (`farm_summary`); `services/export/reports/__init__.py`; source inventory JSONs under `docs/refactor/` | `kokonut_analytics` generic projection/snapshot/reconcile records | migrate | Legacy reference; no field/view/source-digest mapping, no projection builder, no arbitrary SQL or live source connection. G5 deferred-owner-decision (explicit deferral). |
 | Workflow spec | `services/workflow_specs/farm_activity.py` | Core lifecycle methods and durable workflow/outbox (generic) | owner decision | Legacy reference; workflow parity not approved here. |
 | Candidate checks / scripts | `scripts/check-farm-activity-*-disposable.py`, `tests/test_farm_activity_*.py` | `farm_operations.rs`, synthetic retirement drill | retain as reference | Retained reference; do not delete until the 30-check mapping records disposition. |
 
 ## Open owner decisions
 
-1. **OD-04 / G5 reporting selection:** Confirm whether any farm operations
-   report type (`farm_summary` or another key in the 94-type registry), CSV or
-   spreadsheet export, analytics projection, dashboard or export manifest is
-   selected for mapping, or explicitly remains legacy reference. If selected,
-   name exact source files/views/reports, canonical source/payload digest
-   computation, projection kind/visibility/scope, lifecycle/publication
-   filters, reconciliation keys, reference fixture and rollback path.
+1. **OD-04 / G5 reporting selection (answered 25 Dec 2026):** G5 explicit
+   deferral recorded in
+   [farm operations reporting/consumer disposition](farm-operations-reporting-consumer-disposition.md):
+   no farm operations report type (`farm_summary` or other 94-type registry
+   key), CSV/spreadsheet export, analytics projection, dashboard or export
+   manifest is selected; all remain legacy reference under OD-04. Any future
+   selection requires a separate owner-approved PR naming exact source
+   files/views/reports, canonical source/payload digest, projection kind/
+   visibility/scope, lifecycle/publication filters, reconciliation identifiers,
+   privacy/consent/retention rules, fixture and rollback path.
 2. **OD-04 consumer cutover:** Confirm consumer-by-consumer
    reference/migrate/defer disposition and rollback path for legacy
    `/field/records`, Gateway routes, Directus/Metabase dashboards and analytics
@@ -113,9 +122,12 @@ pending.
 
 - No farm operations reporting parity, report/export field mapping,
   source-digest mapping, dashboard parity or populated-output parity is claimed
-  or approved.
+  or approved; G5 explicit deferral recorded 25 Dec 2026 keeps legacy
+  reporting/export/analytics outputs reference-only.
 - No consumer cutover, route migration, dashboard migration, legacy delete,
-  script delete or domain retirement is approved; **G5 and G6 remain open**.
+  script delete or domain retirement is approved; **G5 is
+  deferred-owner-decision with explicit deferral recorded 25 Dec 2026; G6
+  remains open**.
 - No binary media, CSV/PDF/Zip/JSON artifact generation, spreadsheet-bridge
   replacement, URL fetching, R2/object-store write, CID behavior change or
   export-manifest parity is approved or enabled.
