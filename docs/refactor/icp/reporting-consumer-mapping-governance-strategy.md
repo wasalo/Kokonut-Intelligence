@@ -10,7 +10,7 @@ strategy remains evidence-collection / owner decision pending. G4 is
 deferred-owner-decision with explicit reporting/export/analytics/cockpit/
 dashboard deferral recorded 26 Dec 2026 in
 [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md);
-G5 remains open under OD-02; G1/G2/G3 remain open owner-scope items.
+G1/G2/G3 are deferred-owner-decision with mapping-only deferral recorded 26 Dec 2026 in [governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md); G5 remains open under OD-02.
 
 ## Source basis
 
@@ -23,8 +23,13 @@ G5 remains open under OD-02; G1/G2/G3 remain open owner-scope items.
   OD-04; no reporting/export/cockpit/projection/dashboard parity, source-
   digest mapping or consumer cutover; **G5** (blocking, open): signed-in Orca
   browser pass and governance/strategy owner/member workflow capture remain
-  open. G1/G2/G3 also remain open and are not resolved here: field/lifecycle
-  mapping, legacy strategy/Delphi flows and role/consent/consumer mapping. The
+  open. G1/G2/G3 are deferred-owner-decision with mapping-only deferral
+  recorded 26 Dec 2026 in
+  [governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md)
+  (legacy governance tactical/extension-learning/role-proposal/definition-
+  mutation and strategy/Delphi flows/permissions remain legacy reference;
+  existing role mapping recorded only; no new role templates/grants/OIDC
+  rewrite/consumer cutover). The
   [governance core scope proposal](incremental-scope-governance-core.md) GC6
   and [strategy + Delphi scope proposal](incremental-scope-strategy-delphi.md)
   SD6 record the reporting/browser boundary as owner-selected mapping only
@@ -96,8 +101,8 @@ G5 remains open under OD-02; G1/G2/G3 remain open owner-scope items.
 
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
-| Governance records and lifecycle | Core circles/roles/assignments/authority domains/tensions/proposals/objections/reviews/append-only decisions; lifecycle/authorization tests in `upgrade_persistence.rs`; `/governance/...` rendered tests | Legacy governance schemas (`008_governance.sql`, `041_kokonut_commons_governance.sql`, `242`–`249`, `437`–`445`, `687`–`700`), Gateway routes and `GovernanceScreen.tsx` / `governanceData.ts` | Current core record/lifecycle coverage only; G1/G3 field/role/consumer mapping open; G4 deferred-owner-decision with G4 explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md); not reporting parity. |
-| Strategy / Delphi advisory | `kokonut_strategy` 27 methods for studies, recommendations lifecycle, minority reports, objectives; creator/submitter separation, independent review, registered-agent denial, replay/paging/audit/upgrade/cross-tenant tests in `strategy_registry.rs`; no cross-domain reporting export claim; only immutable decisions, strategy audit and bounded list reads | `schemas/postgres/161_delphi.sql`, `208_strategy_map.sql`, `235_coordination_strategy.sql`, `256`–`283`, `449`–`452`, `548`, `630`–`642`; `services/gateway/delphi_*.py`; `services/delphi/*`; workflow specs; `StrategyWorkspace.tsx`, `strategyData.ts`, `DelphiRecommendationReviewPage.tsx`, `StrategyObjectivesPage.tsx` | Current canister advisory coverage only; G2/G3 flows/roles/consent privacy open; G4 deferred-owner-decision with explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md); no reporting mapping. |
+| Governance records and lifecycle | Core circles/roles/assignments/authority domains/tensions/proposals/objections/reviews/append-only decisions; lifecycle/authorization tests in `upgrade_persistence.rs`; `/governance/...` rendered tests | Legacy governance schemas (`008_governance.sql`, `041_kokonut_commons_governance.sql`, `242`–`249`, `437`–`445`, `687`–`700`), Gateway routes and `GovernanceScreen.tsx` / `governanceData.ts` | Current core record/lifecycle coverage only; G1/G2/G3 deferred-owner-decision with G1/G2/G3 mapping-only deferral recorded 26 Dec 2026 in [governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md); G4 deferred-owner-decision with G4 explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md); not reporting parity. |
+| Strategy / Delphi advisory | `kokonut_strategy` 27 methods for studies, recommendations lifecycle, minority reports, objectives; creator/submitter separation, independent review, registered-agent denial, replay/paging/audit/upgrade/cross-tenant tests in `strategy_registry.rs`; no cross-domain reporting export claim; only immutable decisions, strategy audit and bounded list reads | `schemas/postgres/161_delphi.sql`, `208_strategy_map.sql`, `235_coordination_strategy.sql`, `256`–`283`, `449`–`452`, `548`, `630`–`642`; `services/gateway/delphi_*.py`; `services/delphi/*`; workflow specs; `StrategyWorkspace.tsx`, `strategyData.ts`, `DelphiRecommendationReviewPage.tsx`, `StrategyObjectivesPage.tsx` | Current canister advisory coverage only; G1/G2/G3 deferred-owner-decision with G1/G2/G3 mapping-only deferral recorded 26 Dec 2026 in [governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md); G4 deferred-owner-decision with explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md); no reporting mapping. |
 | Analytics / cockpit / reports | Generic `kokonut_analytics` metadata-only primitives (`Projection`, `ReportSnapshot`, `ExportManifest`, reconciliation, public allowlist) only; no governance/strategy projection, digest or dashboard | `services/analytics/governance_cockpit.py`, `governance_links.py`, `governance_proposals.py`, `governance_roles.py`, `governance_tactical.py`, `governance_tensions.py`, `strategy_governance.py`, `cooperative_governance.py`; `services/export/reports/strategy.py`, `wellbeing.py`, `commons/kokonut.py`, `commons/liberation.py`; legacy schemas `249_governance_cockpit.sql`, `261_strategy_governance_reporting.sql`, `321_public_financial_governance.sql` | Legacy reference; G4 explicitly owner-deferred 26 Dec 2026 in [governance/strategy reporting/consumer disposition](governance-strategy-reporting-consumer-disposition.md) (G4 deferred-owner-decision); no field/view/source-digest mapping, report parity or populated-output claim. |
 | Exports / artifacts | Metadata-only analytics export manifests only; no file generated | Generic `services/export/exporter.py`, `report_generator.py`, `reports/__init__.py`, `report_snapshot_export.py`, `report_snapshot_export_worker.py`, `artifact_storage.py`; [report snapshot export contract](../report-snapshot-export-contract.md) | Legacy reference; no CSV/binary/PDF/Zip/R2/object write, URL fetch or export-manifest parity. |
 | Dashboards / hooks | `/ops/analytics` generic primitives; rendered governance/strategy tests | `extensions/kokonut-hooks/src/*`, `dashboards/directus/governance-cockpit.json`, `dashboards/metabase/27_participatory_governance.json`, `33_governance_throughput.json`, `45_community_governance.json`, `97_dao_proposal_history.json` (plus recorded other governance/strategy SQL joins) | Legacy reference under OD-04; no dashboard cutover or populated-output parity. |
@@ -110,7 +115,7 @@ G5 remains open under OD-02; G1/G2/G3 remain open owner-scope items.
 |---|---|---|---|---|
 | Legacy Control Plane governance screen | `GovernanceScreen.tsx`, `governanceData.ts`; `services/gateway/operator_auth.py` and recorded `services/gateway/governance*.py` | Core governance methods and strategy routes | migrate | Legacy screen retained until owner cutover; no migration approved here. |
 | Strategy/Governance Control Plane routes | `StrategyWorkspace.tsx`, `strategyData.ts`, `DelphiRecommendationReviewPage.tsx`, `StrategyObjectivesPage.tsx` | `kokonut_strategy` canister + core agent | retain as reference | Retained reference; rendered tests only; signed-in Orca capture open (G5/OD-02). |
-| Gateway governance/Delphi/strategy routes | `services/gateway/operator_auth.py`, recorded `services/gateway/governance*.py`, `delphi_*.py`, `extension_learning_*.py` | Core governance + `kokonut_strategy` methods | migrate | Legacy routes/database checkpoint retained; G3 role/consent/consumer mapping open; no cutover. |
+| Gateway governance/Delphi/strategy routes | `services/gateway/operator_auth.py`, recorded `services/gateway/governance*.py`, `delphi_*.py`, `extension_learning_*.py` | Core governance + `kokonut_strategy` methods | migrate | Legacy routes/database checkpoint retained; G3 mapping-only deferral recorded 26 Dec 2026 in [governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md); no new role templates/grants/OIDC rewrite or consumer cutover; legacy routes/roles reference. |
 | Legacy Delphi service and workflow specs | `services/delphi/*`, `services/workflow_specs/governance.py`, `objective.py`, `extension_enrollment.py` | `kokonut_strategy` lifecycle and durable workflows (generic) | migrate | Retained reference until G2/G3 parity gaps close; no workflow migration approved. |
 | Governance adapters | `services/governance/*` (read-only Baal/Moloch paths) | Read-only governance/chain observation records; human-approved flows only | owner decision | Retain adapters; never point legacy Moloch v2 path at Baal contracts; no chain write/OD-08 live effect. |
 | Analytics/reporting consumers | `services/analytics/governance_cockpit.py`, `governance_links.py`, `governance_proposals.py`, `governance_roles.py`, `governance_tactical.py`, `governance_tensions.py`, `strategy_governance.py`, `cooperative_governance.py`; `services/export/reports/strategy.py`, `wellbeing.py`, `commons/kokonut.py`, `commons/liberation.py` | `kokonut_analytics` projections/export manifests (unmapped) | migrate | Legacy reference under OD-04; G4 deferred-owner-decision (explicit deferral recorded 26 Dec 2026); no reporting/export parity. |
@@ -129,11 +134,14 @@ G5 remains open under OD-02; G1/G2/G3 remain open owner-scope items.
    naming exact reports/views/fields, source/payload digests, scope/lifecycle/
    publication filters, public-summary/consent/privacy rules, fixture and
    rollback path.
-2. **OD-04 / G3 consumer and role cutover:** Confirm mapping of legacy Gateway
-   route scopes/role templates/Delphi participant/facilitator/consent roles to
-   core/strategy capabilities and consumer-by-consumer reference/migrate/defer
-   and rollback. No role template, OIDC grant rewrite, location-scoped grant
-   or consumer cutover is approved.
+2. **OD-04 / G3 consumer and role cutover (answered 26 Dec 2026):** G3
+   mapping-only deferral recorded in
+   [governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md):
+   existing role mapping to owner/member ReadGovernance/ManageGovernance/
+   ReviewGovernance and strategy creator/submitter/independent-review
+   separation recorded; no new role template, participant/facilitator/consent
+   capability, OIDC grant rewrite, location-scoped grant or consumer cutover;
+   legacy routes/roles reference.
 3. **OD-04 / G2 privacy:** Delphi consent notices, participant acceptance and
    evidence fields, reporting-reader/consent/privacy mapping and public/
    partner/private audience rules remain owner/domain input pending; no private
@@ -149,10 +157,13 @@ G5 remains open under OD-02; G1/G2/G3 remain open owner-scope items.
 7. **OD-08 providers/chain:** No live provider, chain call, credentials,
    network or external effect is approved; governance adapters stay read-first
    and human-approved.
-8. **Existing G1/G2/G3 gaps:** Tactical sessions/actions, extension learning,
-   role-assignment proposals/definition mutations, strategy plans/investments/
-   portfolio/risk/consultation and Delphi flows remain pending owner scope;
-   this mapping does not port or defer them beyond recorded dispositions.
+8. **Existing G1/G2/G3 gaps (answered 26 Dec 2026):** G1/G2/G3 mapping-only
+   deferral recorded in
+   [governance + strategy G1/G2/G3 mapping disposition](governance-strategy-g1-g2-g3-mapping-disposition.md):
+   legacy tactical sessions/actions, extension learning, role-assignment
+   proposals/definition mutations, strategy plans/investments/portfolio/risk/
+   consultation and Delphi flows remain legacy reference/deferred; no port or
+   new records/fields/flows/role templates/grants/consent rules.
 
 ## Explicit non-claims
 
@@ -161,9 +172,9 @@ G5 remains open under OD-02; G1/G2/G3 remain open owner-scope items.
   or approved; G4 explicit deferral recorded 26 Dec 2026 keeps legacy outputs
   reference-only.
 - No consumer cutover/migration, legacy screen/route/service/adapter/
-  dashboard/script deletion or domain retirement is approved; **G4 is
-  deferred-owner-decision with explicit deferral recorded 26 Dec 2026;
-  G1/G2/G3/G5 remain open**.
+  dashboard/script deletion or domain retirement is approved; **G1/G2/G3/G4
+  are deferred-owner-decision with mapping/reporting dispositions recorded
+  26 Dec 2026; G5 remains open**.
 - No new governance/strategy reports, dashboards, public projections, public
   summaries or binary media/CSV/PDF/Zip/JSON artifact generation, URL fetch,
   R2/object write or CID change is approved.
