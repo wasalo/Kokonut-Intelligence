@@ -193,6 +193,12 @@ pub struct LedgerEntry {
     pub affected_population: Option<String>,
     #[serde(default)]
     pub uncertainty_level: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
+    #[serde(default)]
+    pub updated_by: Option<String>,
     pub status: LedgerEntryStatus,
     pub created_by: String,
     pub submitted_by: Option<String>,
@@ -261,6 +267,9 @@ impl LedgerEntry {
             cost_subcategory: None,
             affected_population: None,
             uncertainty_level: None,
+            source_system: None,
+            source_id: None,
+            updated_by: None,
             status: LedgerEntryStatus::Draft,
             created_by,
             submitted_by: None,

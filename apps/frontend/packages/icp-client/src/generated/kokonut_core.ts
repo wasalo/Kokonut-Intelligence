@@ -3423,12 +3423,14 @@ export interface TrueCostEntry {
     status: LedgerEntryStatus;
     uncertainty_level?: string;
     evidence_refs: Array<string>;
+    updated_by?: Principal;
     entry_key: string;
     kind: LedgerEntryKind;
     cost_subcategory?: string;
     reviewed_by?: Principal;
     description?: string;
     updated_at_ns: bigint;
+    source_id?: string;
     created_by: Principal;
     source_version?: number;
     cost_category?: CostCategory;
@@ -3438,6 +3440,7 @@ export interface TrueCostEntry {
     organization_id: string;
     affected_population?: string;
     amount: bigint;
+    source_system?: string;
     period_end_ns: bigint;
     source_record?: string;
     submitted_by?: Principal;
@@ -3451,12 +3454,14 @@ export interface TrueCostEntryInput {
     kind: LedgerEntryKind;
     cost_subcategory?: string;
     description?: string;
+    source_id?: string;
     source_version?: number;
     cost_category?: CostCategory;
     period_start_ns: bigint;
     organization_id: string;
     affected_population?: string;
     amount: bigint;
+    source_system?: string;
     period_end_ns: bigint;
     source_record?: string;
     valuation_method: ValuationMethod;
@@ -8955,12 +8960,14 @@ function from_candid_record_n629(value: {
     status: _LedgerEntryStatus;
     uncertainty_level: [] | [string];
     evidence_refs: Array<string>;
+    updated_by: [] | [Principal];
     entry_key: string;
     kind: _LedgerEntryKind;
     cost_subcategory: [] | [string];
     reviewed_by: [] | [Principal];
     description: [] | [string];
     updated_at_ns: bigint;
+    source_id: [] | [string];
     created_by: Principal;
     source_version: [] | [number];
     cost_category: [] | [_CostCategory];
@@ -8970,6 +8977,7 @@ function from_candid_record_n629(value: {
     organization_id: string;
     affected_population: [] | [string];
     amount: bigint;
+    source_system: [] | [string];
     period_end_ns: bigint;
     source_record: [] | [string];
     submitted_by: [] | [Principal];
@@ -8979,12 +8987,14 @@ function from_candid_record_n629(value: {
     status: LedgerEntryStatus;
     uncertainty_level?: string;
     evidence_refs: Array<string>;
+    updated_by?: Principal;
     entry_key: string;
     kind: LedgerEntryKind;
     cost_subcategory?: string;
     reviewed_by?: Principal;
     description?: string;
     updated_at_ns: bigint;
+    source_id?: string;
     created_by: Principal;
     source_version?: number;
     cost_category?: CostCategory;
@@ -8994,6 +9004,7 @@ function from_candid_record_n629(value: {
     organization_id: string;
     affected_population?: string;
     amount: bigint;
+    source_system?: string;
     period_end_ns: bigint;
     source_record?: string;
     submitted_by?: Principal;
@@ -9004,12 +9015,14 @@ function from_candid_record_n629(value: {
         status: from_candid_LedgerEntryStatus_n630(value.status),
         uncertainty_level: record_opt_to_undefined(from_candid_opt_n14(value.uncertainty_level)),
         evidence_refs: value.evidence_refs,
+        updated_by: record_opt_to_undefined(from_candid_opt_n17(value.updated_by)),
         entry_key: value.entry_key,
         kind: from_candid_LedgerEntryKind_n631(value.kind),
         cost_subcategory: record_opt_to_undefined(from_candid_opt_n14(value.cost_subcategory)),
         reviewed_by: record_opt_to_undefined(from_candid_opt_n17(value.reviewed_by)),
         description: record_opt_to_undefined(from_candid_opt_n14(value.description)),
         updated_at_ns: value.updated_at_ns,
+        source_id: record_opt_to_undefined(from_candid_opt_n14(value.source_id)),
         created_by: value.created_by,
         source_version: record_opt_to_undefined(from_candid_opt_n36(value.source_version)),
         cost_category: record_opt_to_undefined(from_candid_opt_n632(value.cost_category)),
@@ -9019,6 +9032,7 @@ function from_candid_record_n629(value: {
         organization_id: value.organization_id,
         affected_population: record_opt_to_undefined(from_candid_opt_n14(value.affected_population)),
         amount: value.amount,
+        source_system: record_opt_to_undefined(from_candid_opt_n14(value.source_system)),
         period_end_ns: value.period_end_ns,
         source_record: record_opt_to_undefined(from_candid_opt_n14(value.source_record)),
         submitted_by: record_opt_to_undefined(from_candid_opt_n17(value.submitted_by)),
@@ -15110,12 +15124,14 @@ function to_candid_record_n688(value: {
     kind: LedgerEntryKind;
     cost_subcategory?: string;
     description?: string;
+    source_id?: string;
     source_version?: number;
     cost_category?: CostCategory;
     period_start_ns: bigint;
     organization_id: string;
     affected_population?: string;
     amount: bigint;
+    source_system?: string;
     period_end_ns: bigint;
     source_record?: string;
     valuation_method: ValuationMethod;
@@ -15127,12 +15143,14 @@ function to_candid_record_n688(value: {
     kind: _LedgerEntryKind;
     cost_subcategory: [] | [string];
     description: [] | [string];
+    source_id: [] | [string];
     source_version: [] | [number];
     cost_category: [] | [_CostCategory];
     period_start_ns: bigint;
     organization_id: string;
     affected_population: [] | [string];
     amount: bigint;
+    source_system: [] | [string];
     period_end_ns: bigint;
     source_record: [] | [string];
     valuation_method: _ValuationMethod;
@@ -15145,12 +15163,14 @@ function to_candid_record_n688(value: {
         kind: to_candid_LedgerEntryKind_n689(value.kind),
         cost_subcategory: value.cost_subcategory ? candid_some(value.cost_subcategory) : candid_none(),
         description: value.description ? candid_some(value.description) : candid_none(),
+        source_id: value.source_id ? candid_some(value.source_id) : candid_none(),
         source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
         cost_category: value.cost_category ? candid_some(to_candid_CostCategory_n690(value.cost_category)) : candid_none(),
         period_start_ns: value.period_start_ns,
         organization_id: value.organization_id,
         affected_population: value.affected_population ? candid_some(value.affected_population) : candid_none(),
         amount: value.amount,
+        source_system: value.source_system ? candid_some(value.source_system) : candid_none(),
         period_end_ns: value.period_end_ns,
         source_record: value.source_record ? candid_some(value.source_record) : candid_none(),
         valuation_method: to_candid_ValuationMethod_n691(value.valuation_method)

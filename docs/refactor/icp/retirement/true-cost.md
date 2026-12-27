@@ -11,8 +11,12 @@ Option A — bounded core `LcaAssessment` record, implemented 23 Dec 2026 per
 [lca-assessment.md](../lca-assessment.md), and GRI
 indicator Option B — reporting-only/deferred per
 [gri-indicator-disposition.md](../gri-indicator-disposition.md) (no core
-record or dynamic SQL). True cost + controls remains evidence-collection /
-owner decision pending.
+record or dynamic SQL). **Owner update (27 Dec 2026, Phase 9 T1b):** bounded
+optional `source_system`/`source_id` lineage fields and server-recorded
+`updated_by` implemented in core per
+[true-cost T1b metadata](../true-cost-t1b-metadata.md); metadata/source_raw,
+observation-date conversion and remaining G2/G3/G4 gaps remain tracked. True
+cost + controls remains evidence-collection / owner decision pending.
 
 ## Scope and source lineage
 
@@ -115,7 +119,7 @@ prerequisites for cutover.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Legacy hidden/natural/social cost, worker safety, living-wage, LCA, valuation method/uncertainty, metadata, and source-raw fields not all mapped to core true-cost records | yes | partially-decided | T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 CapitalFlow fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 living-wage bounded core record implemented 17 Dec 2026 in [living-wage-benchmark.md](../living-wage-benchmark.md), worker-safety implemented 19 Dec 2026, materiality implemented 20 Dec 2026; LCA assessment Option A implemented 23 Dec 2026 per [lca-assessment.md](../lca-assessment.md); GRI indicator Option B reporting-only/deferred 23 Dec 2026 per [gri-indicator-disposition.md](../gri-indicator-disposition.md); observation_date/updated_at/updated_by/metadata/source_raw/source lineage mapping deferred |
+| G1: Legacy hidden/natural/social cost, worker safety, living-wage, LCA, valuation method/uncertainty, metadata, and source-raw fields not all mapped to core true-cost records | yes | partially-decided | T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 CapitalFlow fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 living-wage bounded core record implemented 17 Dec 2026 in [living-wage-benchmark.md](../living-wage-benchmark.md), worker-safety implemented 19 Dec 2026, materiality implemented 20 Dec 2026; LCA assessment Option A implemented 23 Dec 2026 per [lca-assessment.md](../lca-assessment.md); GRI indicator Option B reporting-only/deferred 23 Dec 2026 per [gri-indicator-disposition.md](../gri-indicator-disposition.md); T1b optional `source_system`/`source_id` lineage (separate strings) and server-recorded `updated_by` implemented 27 Dec 2026 in [true-cost T1b metadata](../true-cost-t1b-metadata.md); `metadata`/`source_raw`, observation-date period conversion and remaining field/lifecycle mappings remain legacy reference/deferred |
 | G2: Legacy Gateway `true_cost_accounting` route scope, operator roles, and workflow consumers need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
 | G3: Legacy summary/analytics/export/report/dashboard parity not mapped to ICP analytics/export-manifest evidence | yes | open | Crosswalk records statement/view facts; formula/rounding/report fields/consumers require owner decision OD-13 and reporting scope; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-true-cost.md](../reporting-consumer-mapping-true-cost.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; OD-13 T6 docs-only mapping with legacy views/floats/rounding reference in [true-cost T5/T6 dispositions](../true-cost-t5-t6-disposition.md); open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, OD-13 T6 statement/report/consumer decisions, and selected true-cost view/report/dashboard/projection/digest mapping remain pending |
 | G4: Signed-in Orca browser pass and true-cost workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |

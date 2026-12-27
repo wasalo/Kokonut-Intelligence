@@ -14407,6 +14407,10 @@ pub struct TrueCostEntryInput {
     pub affected_population: Option<String>,
     #[serde(default)]
     pub uncertainty_level: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TrueCostEntry {
@@ -14429,6 +14433,12 @@ pub struct TrueCostEntry {
     pub affected_population: Option<String>,
     #[serde(default)]
     pub uncertainty_level: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
+    #[serde(default)]
+    pub updated_by: Option<Principal>,
     pub status: LedgerEntryStatus,
     pub created_by: Principal,
     pub submitted_by: Option<Principal>,
@@ -14562,6 +14572,9 @@ fn to_true_cost_kernel(entry: &TrueCostEntry) -> TrueCostLedgerEntryKernel {
         cost_subcategory: entry.cost_subcategory.clone(),
         affected_population: entry.affected_population.clone(),
         uncertainty_level: entry.uncertainty_level.clone(),
+        source_system: entry.source_system.clone(),
+        source_id: entry.source_id.clone(),
+        updated_by: entry.updated_by.map(|p| p.to_text()),
         status: match entry.status {
             LedgerEntryStatus::Draft => KernelLedgerStatus::Draft,
             LedgerEntryStatus::Verified => KernelLedgerStatus::Verified,
@@ -14597,6 +14610,12 @@ fn from_true_cost_kernel(
         cost_subcategory: kernel.cost_subcategory,
         affected_population: kernel.affected_population,
         uncertainty_level: kernel.uncertainty_level,
+        source_system: kernel.source_system,
+        source_id: kernel.source_id,
+        updated_by: match kernel.updated_by {
+            Some(v) => Some(principal_from_kernel(&v)?),
+            None => None,
+        },
         status: match kernel.status {
             KernelLedgerStatus::Draft => LedgerEntryStatus::Draft,
             KernelLedgerStatus::Verified => LedgerEntryStatus::Verified,
@@ -14679,6 +14698,9 @@ fn record_true_cost_entry(
         "uncertainty_level",
         &["low", "medium", "high"],
     )?;
+    let source_system =
+        checked_inventory_optional_text(input.source_system.clone(), "source_system", 100)?;
+    let source_id = checked_inventory_optional_text(input.source_id.clone(), "source_id", 255)?;
     let receipt_key = receipt_key("true_cost_entry", caller, &idempotency_key);
     if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
         let receipt: TrueCostEntryReceipt = decode(&bytes.0)?;
@@ -14715,7 +14737,10 @@ fn record_true_cost_entry(
     kernel.cost_subcategory = cost_subcategory;
     kernel.affected_population = affected_population;
     kernel.uncertainty_level = uncertainty_level;
-    let result = from_true_cost_kernel(&organization_id, kernel)?;
+    let mut result = from_true_cost_kernel(&organization_id, kernel)?;
+    result.source_system = source_system;
+    result.source_id = source_id;
+    result.updated_by = Some(caller);
     let receipt_bytes = encode_record(&TrueCostEntryReceipt {
         input,
         result: result.clone(),
@@ -14767,10 +14792,15 @@ fn true_cost_transition(
         return Ok(receipt.result);
     }
     let mut entry = load_true_cost_entry(organization_id, entry_key)?;
+    let source_system = entry.source_system.clone();
+    let source_id = entry.source_id.clone();
     let mut kernel = to_true_cost_kernel(&entry);
     let now = api::time();
     transition(&mut kernel, &caller.to_text(), now).map_err(true_cost_error)?;
-    let result = from_true_cost_kernel(organization_id, kernel)?;
+    let mut result = from_true_cost_kernel(organization_id, kernel)?;
+    result.source_system = source_system;
+    result.source_id = source_id;
+    result.updated_by = Some(caller);
     let receipt_bytes = encode_record(&TrueCostEntryTransitionReceipt {
         organization_id: organization_id.to_owned(),
         entry_key: entry_key.to_owned(),
