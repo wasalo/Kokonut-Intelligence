@@ -33,7 +33,12 @@ OPTIONAL_NUMERIC_FIELDS = (
     "record_completeness_pct_hundredths",
     "training_completion_pct_hundredths",
     "harvest_segregation_score_hundredths",
+    "quantity_hundredths",
+    "withdrawal_period_days",
+    "length_m_hundredths",
+    "area_m2_hundredths",
 )
+OPTIONAL_BOOLEAN_FIELDS = ("organic_certified",)
 
 
 def main(argv: list[str]) -> int:
@@ -49,7 +54,7 @@ def main(argv: list[str]) -> int:
             text = path.read_text(encoding="utf-8")
             had_final_newline = text.endswith(("\n", "\r"))
             normalized = "\n".join(line.rstrip() for line in text.splitlines())
-            for field in OPTIONAL_NUMERIC_FIELDS:
+            for field in (*OPTIONAL_NUMERIC_FIELDS, *OPTIONAL_BOOLEAN_FIELDS):
                 pattern = re.compile(
                     rf"(value\.{field}) \? candid_some\((value\.{field})\) : candid_none\(\)"
                 )

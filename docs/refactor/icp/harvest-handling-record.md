@@ -97,8 +97,10 @@ Owner selected **Option A — bounded core `HarvestHandlingRecord`**:
   timestamps; adjacent `055` organic certification workflow tables were
   deferred from IH3 and Phase 9 IH3b-1 now implements `OrganicCertificationRecord`/
   `OrganicTransitionPlan`/`OrganicComplianceChecklist`/`OrganicReadinessAssessment`
-  in [IH3b-1 organic records](inventory-harvest-ih3b1-organic-records.md); IH3b-2
-  remains pending boundary measurement; organic claim
+  in [IH3b-1 organic records](inventory-harvest-ih3b1-organic-records.md) and
+  IH3b-2 `ProhibitedSubstanceRecord`/`BufferZone`/`OrganicInputAudit` in
+  [IH3b-2 organic compliance](inventory-harvest-ih3b2-organic-compliance.md)
+  after the required boundary measurement; organic claim
   verification formulas, binary/photo media, URL fetching, public projection,
   reporting/export parity, legacy deletion and domain retirement.
 

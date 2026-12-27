@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
+    BufferZone, BufferZoneConditionStatus, BufferZoneInput, BufferZonePage, BufferZoneType,
     CoreError, Harvest, HarvestContaminationRisk, HarvestHandlingRecord,
     HarvestHandlingRecordInput, HarvestHandlingRecordPage, HarvestHandlingType, HarvestInput,
     HarvestPage, HarvestStatus, InventoryAdjustmentDirection, InventoryEvent, InventoryEventPage,
@@ -12,10 +13,13 @@ use kokonut_core::{
     Membership, MembershipRole, OrganicCertificationRecord, OrganicCertificationRecordInput,
     OrganicCertificationRecordPage, OrganicCertificationScope, OrganicCertificationStatus,
     OrganicCertificationType, OrganicChecklistResult, OrganicComplianceChecklist,
-    OrganicComplianceChecklistInput, OrganicComplianceChecklistPage, OrganicInspectionType,
-    OrganicReadinessAssessment, OrganicReadinessAssessmentInput, OrganicReadinessAssessmentPage,
-    OrganicTransitionPlan, OrganicTransitionPlanInput, OrganicTransitionPlanPage,
-    OrganicTransitionStatus, Organization, Profile, QuantityUnit,
+    OrganicComplianceChecklistInput, OrganicComplianceChecklistPage, OrganicInputAudit,
+    OrganicInputAuditInput, OrganicInputAuditPage, OrganicInputCategory, OrganicInputSource,
+    OrganicInspectionType, OrganicReadinessAssessment, OrganicReadinessAssessmentInput,
+    OrganicReadinessAssessmentPage, OrganicTransitionPlan, OrganicTransitionPlanInput,
+    OrganicTransitionPlanPage, OrganicTransitionStatus, Organization, Profile,
+    ProhibitedSubstanceCategory, ProhibitedSubstanceComplianceStatus, ProhibitedSubstanceRecord,
+    ProhibitedSubstanceRecordInput, ProhibitedSubstanceRecordPage, QuantityUnit,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -2811,5 +2815,563 @@ fn inventory_ih3b1_organic_records_validate_replay_isolation_paging_and_upgrade(
         )
         .unwrap(),
         readiness
+    );
+}
+
+#[test]
+fn inventory_ih3b2_organic_compliance_records_validate_replay_isolation_paging_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"ih3b2-owner");
+    let member = user(b"ih3b2-member");
+    let foreign = user(b"ih3b2-foreign");
+    let organization = create_org(&pic, canister, owner, "Kokonut Adelphi", "ih3b2-org");
+    let organization_id = organization.id.clone();
+    let foreign_org = create_org(&pic, canister, foreign, "Foreign", "ih3b2-foreign-org");
+    let location = create_location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("ih3b2-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let prohibited_input = ProhibitedSubstanceRecordInput {
+        organization_id: organization_id.clone(),
+        prohibited_substance_key: "prohibited-1".into(),
+        location_id: location.id.clone(),
+        plot_id: None,
+        substance_name: "Atrazine".into(),
+        substance_category: ProhibitedSubstanceCategory::SyntheticPesticide,
+        cas_number: Some("1912-24-9".into()),
+        date_used: "2026-04-01".into(),
+        quantity_hundredths: Some(1_250),
+        unit: Some(QuantityUnit::Kilogram),
+        withdrawal_period_days: Some(30),
+        withdrawal_end_date: Some("2026-05-01".into()),
+        compliance_status: ProhibitedSubstanceComplianceStatus::UnderReview,
+        notes: Some("bounded prohibited note".into()),
+        evidence_refs: vec!["prohibited-evidence".into()],
+    };
+    let prohibited = update::<ApiResult<ProhibitedSubstanceRecord>>(
+        &pic,
+        canister,
+        owner,
+        "create_prohibited_substance_record",
+        encode_args((prohibited_input.clone(), key("ih3b2-prohibited"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(prohibited.substance_name, "Atrazine");
+    assert_eq!(
+        prohibited.substance_category,
+        ProhibitedSubstanceCategory::SyntheticPesticide
+    );
+    assert_eq!(prohibited.quantity_hundredths, Some(1_250));
+    assert_eq!(prohibited.unit, Some(QuantityUnit::Kilogram));
+    assert_eq!(prohibited.withdrawal_period_days, Some(30));
+    assert_eq!(
+        prohibited.compliance_status,
+        ProhibitedSubstanceComplianceStatus::UnderReview
+    );
+    assert_eq!(
+        update::<ApiResult<ProhibitedSubstanceRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_prohibited_substance_record",
+            encode_args((prohibited_input.clone(), key("ih3b2-prohibited"))).unwrap(),
+        )
+        .unwrap(),
+        prohibited
+    );
+    let mut changed = prohibited_input.clone();
+    changed.compliance_status = ProhibitedSubstanceComplianceStatus::Cleared;
+    assert_eq!(
+        update::<ApiResult<ProhibitedSubstanceRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_prohibited_substance_record",
+            encode_args((changed, key("ih3b2-prohibited"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<ProhibitedSubstanceRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_prohibited_substance_record",
+            encode_args((prohibited_input.clone(), key("ih3b2-prohibited-dup"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::AlreadyExists
+    );
+    let mut prohibited_minimal = prohibited_input.clone();
+    prohibited_minimal.prohibited_substance_key = "prohibited-2".into();
+    prohibited_minimal.cas_number = None;
+    prohibited_minimal.quantity_hundredths = None;
+    prohibited_minimal.unit = None;
+    prohibited_minimal.withdrawal_period_days = None;
+    prohibited_minimal.withdrawal_end_date = None;
+    prohibited_minimal.notes = None;
+    prohibited_minimal.evidence_refs = Vec::new();
+    let prohibited_2 = update::<ApiResult<ProhibitedSubstanceRecord>>(
+        &pic,
+        canister,
+        owner,
+        "create_prohibited_substance_record",
+        encode_args((prohibited_minimal.clone(), key("ih3b2-prohibited-2"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(prohibited_2.quantity_hundredths, None);
+    assert_eq!(prohibited_2.withdrawal_period_days, None);
+    assert_eq!(prohibited_2.unit, None);
+    for (which, idem) in [
+        ("date", "ih3b2-prohibited-bad-date"),
+        ("name", "ih3b2-prohibited-bad-name"),
+        ("quantity", "ih3b2-prohibited-bad-quantity"),
+        ("plot", "ih3b2-prohibited-bad-plot"),
+    ] {
+        let mut bad = prohibited_input.clone();
+        bad.prohibited_substance_key = format!("bad-{idem}");
+        match which {
+            "date" => bad.date_used = "2026-4-1".into(),
+            "name" => bad.substance_name = "x".repeat(201),
+            "quantity" => bad.quantity_hundredths = Some(10_000_000_000),
+            _ => bad.plot_id = Some("missing-plot".into()),
+        }
+        assert!(update::<ApiResult<ProhibitedSubstanceRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_prohibited_substance_record",
+            encode_args((bad, key(idem))).unwrap(),
+        )
+        .is_err());
+    }
+    assert_eq!(
+        update::<ApiResult<ProhibitedSubstanceRecord>>(
+            &pic,
+            canister,
+            member,
+            "create_prohibited_substance_record",
+            encode_args((prohibited_input.clone(), key("ih3b2-prohibited-member"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    let buffer_input = BufferZoneInput {
+        organization_id: organization_id.clone(),
+        buffer_zone_key: "buffer-1".into(),
+        location_id: location.id.clone(),
+        plot_id: None,
+        buffer_name: "North hedge".into(),
+        buffer_type: BufferZoneType::Hedgerow,
+        width_m_hundredths: 150,
+        length_m_hundredths: Some(25_000),
+        area_m2_hundredths: Some(375_000),
+        condition_status: BufferZoneConditionStatus::NeedsRepair,
+        last_inspection_date: Some("2026-06-01".into()),
+        notes: Some("bounded buffer note".into()),
+        evidence_refs: vec!["buffer-evidence".into()],
+    };
+    let buffer = update::<ApiResult<BufferZone>>(
+        &pic,
+        canister,
+        owner,
+        "create_buffer_zone",
+        encode_args((buffer_input.clone(), key("ih3b2-buffer"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(buffer.width_m_hundredths, 150);
+    assert_eq!(buffer.length_m_hundredths, Some(25_000));
+    assert_eq!(buffer.area_m2_hundredths, Some(375_000));
+    assert_eq!(
+        buffer.condition_status,
+        BufferZoneConditionStatus::NeedsRepair
+    );
+    assert_eq!(
+        update::<ApiResult<BufferZone>>(
+            &pic,
+            canister,
+            owner,
+            "create_buffer_zone",
+            encode_args((buffer_input.clone(), key("ih3b2-buffer"))).unwrap(),
+        )
+        .unwrap(),
+        buffer
+    );
+    let mut changed = buffer_input.clone();
+    changed.width_m_hundredths = 151;
+    assert_eq!(
+        update::<ApiResult<BufferZone>>(
+            &pic,
+            canister,
+            owner,
+            "create_buffer_zone",
+            encode_args((changed, key("ih3b2-buffer"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<BufferZone>>(
+            &pic,
+            canister,
+            owner,
+            "create_buffer_zone",
+            encode_args((buffer_input.clone(), key("ih3b2-buffer-dup"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::AlreadyExists
+    );
+    for (which, idem) in [
+        ("width-zero", "ih3b2-buffer-width-zero"),
+        ("width-max", "ih3b2-buffer-width-max"),
+        ("length-max", "ih3b2-buffer-length-max"),
+        ("area-max", "ih3b2-buffer-area-max"),
+        ("date", "ih3b2-buffer-bad-date"),
+    ] {
+        let mut bad = buffer_input.clone();
+        bad.buffer_zone_key = format!("bad-{idem}");
+        match which {
+            "width-zero" => bad.width_m_hundredths = 0,
+            "width-max" => bad.width_m_hundredths = 1_000_000,
+            "length-max" => bad.length_m_hundredths = Some(100_000_000),
+            "area-max" => bad.area_m2_hundredths = Some(10_000_000_000),
+            _ => bad.last_inspection_date = Some("bad-date".into()),
+        }
+        assert!(update::<ApiResult<BufferZone>>(
+            &pic,
+            canister,
+            owner,
+            "create_buffer_zone",
+            encode_args((bad, key(idem))).unwrap(),
+        )
+        .is_err());
+    }
+    let mut buffer_minimal = buffer_input.clone();
+    buffer_minimal.buffer_zone_key = "buffer-2".into();
+    buffer_minimal.plot_id = None;
+    buffer_minimal.width_m_hundredths = 1;
+    buffer_minimal.length_m_hundredths = None;
+    buffer_minimal.area_m2_hundredths = None;
+    buffer_minimal.last_inspection_date = None;
+    buffer_minimal.notes = None;
+    buffer_minimal.evidence_refs = Vec::new();
+    let buffer_2 = update::<ApiResult<BufferZone>>(
+        &pic,
+        canister,
+        owner,
+        "create_buffer_zone",
+        encode_args((buffer_minimal, key("ih3b2-buffer-2"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(buffer_2.width_m_hundredths, 1);
+    assert_eq!(buffer_2.length_m_hundredths, None);
+
+    let audit_input = OrganicInputAuditInput {
+        organization_id: organization_id.clone(),
+        input_audit_key: "input-1".into(),
+        location_id: location.id.clone(),
+        plot_id: None,
+        crop_cycle_id: Some("cycle-1".into()),
+        application_date: "2026-05-01".into(),
+        input_category: OrganicInputCategory::Fertilizer,
+        input_name: "Compost".into(),
+        input_source: OrganicInputSource::OnFarm,
+        organic_certified: Some(true),
+        supplier_name: Some("Kokonut supplier".into()),
+        quantity_hundredths: 2_500,
+        unit: QuantityUnit::Kilogram,
+        notes: Some("bounded input note".into()),
+        evidence_refs: vec!["input-evidence".into()],
+    };
+    let audit = update::<ApiResult<OrganicInputAudit>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_input_audit",
+        encode_args((audit_input.clone(), key("ih3b2-audit"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(audit.organic_certified, Some(true));
+    assert_eq!(audit.quantity_hundredths, 2_500);
+    assert_eq!(audit.unit, QuantityUnit::Kilogram);
+    assert_eq!(
+        update::<ApiResult<OrganicInputAudit>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_input_audit",
+            encode_args((audit_input.clone(), key("ih3b2-audit"))).unwrap(),
+        )
+        .unwrap(),
+        audit
+    );
+    let mut changed = audit_input.clone();
+    changed.organic_certified = Some(false);
+    assert_eq!(
+        update::<ApiResult<OrganicInputAudit>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_input_audit",
+            encode_args((changed, key("ih3b2-audit"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<OrganicInputAudit>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_input_audit",
+            encode_args((audit_input.clone(), key("ih3b2-audit-dup"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::AlreadyExists
+    );
+    for (which, idem) in [
+        ("date", "ih3b2-audit-bad-date"),
+        ("name", "ih3b2-audit-bad-name"),
+        ("quantity", "ih3b2-audit-bad-quantity"),
+        ("plot", "ih3b2-audit-bad-plot"),
+    ] {
+        let mut bad = audit_input.clone();
+        bad.input_audit_key = format!("bad-{idem}");
+        match which {
+            "date" => bad.application_date = "bad".into(),
+            "name" => bad.input_name = "x".repeat(201),
+            "quantity" => bad.quantity_hundredths = 10_000_000_000,
+            _ => bad.plot_id = Some("missing-plot".into()),
+        }
+        assert!(update::<ApiResult<OrganicInputAudit>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_input_audit",
+            encode_args((bad, key(idem))).unwrap(),
+        )
+        .is_err());
+    }
+    let mut audit_2_input = audit_input.clone();
+    audit_2_input.input_audit_key = "input-2".into();
+    audit_2_input.organic_certified = None;
+    audit_2_input.supplier_name = None;
+    audit_2_input.quantity_hundredths = 0;
+    audit_2_input.unit = QuantityUnit::Unit;
+    audit_2_input.notes = None;
+    audit_2_input.evidence_refs = Vec::new();
+    let audit_2 = update::<ApiResult<OrganicInputAudit>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_input_audit",
+        encode_args((audit_2_input, key("ih3b2-audit-2"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(audit_2.organic_certified, None);
+    assert_eq!(audit_2.quantity_hundredths, 0);
+    assert_eq!(audit_2.unit, QuantityUnit::Unit);
+
+    // Positive reads, paging, denials and cross-tenant isolation.
+    let prohibited_page = query::<ApiResult<ProhibitedSubstanceRecordPage>>(
+        &pic,
+        canister,
+        member,
+        "list_prohibited_substance_records",
+        encode_args((organization_id.clone(), None::<String>, Some(1u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(prohibited_page.entries.len(), 1);
+    assert_eq!(
+        prohibited_page
+            .next_after_prohibited_substance_key
+            .as_deref(),
+        Some("prohibited-1")
+    );
+    let prohibited_page_2 = query::<ApiResult<ProhibitedSubstanceRecordPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_prohibited_substance_records",
+        encode_args((
+            organization_id.clone(),
+            Some("prohibited-1".to_owned()),
+            Some(1u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        prohibited_page_2.entries[0].prohibited_substance_key,
+        "prohibited-2"
+    );
+    let buffer_page = query::<ApiResult<BufferZonePage>>(
+        &pic,
+        canister,
+        owner,
+        "list_buffer_zones",
+        encode_args((organization_id.clone(), None::<String>, Some(1u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(buffer_page.entries.len(), 1);
+    assert_eq!(
+        buffer_page.next_after_buffer_zone_key.as_deref(),
+        Some("buffer-1")
+    );
+    let audit_page = query::<ApiResult<OrganicInputAuditPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_organic_input_audits",
+        encode_args((organization_id.clone(), None::<String>, Some(1u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(audit_page.entries.len(), 1);
+    assert_eq!(
+        audit_page.next_after_input_audit_key.as_deref(),
+        Some("input-1")
+    );
+    assert_eq!(
+        query::<ApiResult<ProhibitedSubstanceRecord>>(
+            &pic,
+            canister,
+            member,
+            "get_prohibited_substance_record",
+            encode_args((organization_id.clone(), "prohibited-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        prohibited
+    );
+    assert_eq!(
+        query::<ApiResult<BufferZone>>(
+            &pic,
+            canister,
+            member,
+            "get_buffer_zone",
+            encode_args((organization_id.clone(), "buffer-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        buffer
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicInputAudit>>(
+            &pic,
+            canister,
+            member,
+            "get_organic_input_audit",
+            encode_args((organization_id.clone(), "input-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        audit
+    );
+    assert!(query::<ApiResult<ProhibitedSubstanceRecord>>(
+        &pic,
+        canister,
+        foreign,
+        "get_prohibited_substance_record",
+        encode_args((organization_id.clone(), "prohibited-1".to_owned())).unwrap(),
+    )
+    .is_err());
+    assert!(query::<ApiResult<BufferZone>>(
+        &pic,
+        canister,
+        foreign,
+        "get_buffer_zone",
+        encode_args((organization_id.clone(), "buffer-1".to_owned())).unwrap(),
+    )
+    .is_err());
+    assert!(query::<ApiResult<OrganicInputAudit>>(
+        &pic,
+        canister,
+        foreign,
+        "get_organic_input_audit",
+        encode_args((organization_id.clone(), "input-1".to_owned())).unwrap(),
+    )
+    .is_err());
+    assert!(query::<ApiResult<BufferZonePage>>(
+        &pic,
+        canister,
+        owner,
+        "list_buffer_zones",
+        encode_args((foreign_org.id.clone(), None::<String>, None::<u16>)).unwrap(),
+    )
+    .is_err());
+
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"ih3b2-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        query::<ApiResult<ProhibitedSubstanceRecord>>(
+            &pic,
+            canister,
+            owner,
+            "get_prohibited_substance_record",
+            encode_args((organization_id.clone(), "prohibited-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        prohibited
+    );
+    assert_eq!(
+        query::<ApiResult<BufferZone>>(
+            &pic,
+            canister,
+            owner,
+            "get_buffer_zone",
+            encode_args((organization_id.clone(), "buffer-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        buffer
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicInputAudit>>(
+            &pic,
+            canister,
+            owner,
+            "get_organic_input_audit",
+            encode_args((organization_id.clone(), "input-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        audit
+    );
+    assert_eq!(
+        update::<ApiResult<BufferZone>>(
+            &pic,
+            canister,
+            owner,
+            "create_buffer_zone",
+            encode_args((buffer_input, key("ih3b2-buffer"))).unwrap(),
+        )
+        .unwrap(),
+        buffer
+    );
+    assert_eq!(
+        update::<ApiResult<OrganicInputAudit>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_input_audit",
+            encode_args((audit_input, key("ih3b2-audit"))).unwrap(),
+        )
+        .unwrap(),
+        audit
     );
 }
