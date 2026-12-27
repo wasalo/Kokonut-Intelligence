@@ -4,7 +4,9 @@
 [remaining-slice contracts](phase-9-slice-contracts.md); bounded IH3b-1 records
 implemented in core 27 Dec 2026. Inventory + harvest remains
 evidence-collection / owner decision pending; no production/live/browser/
-reporting/retirement claim, and IH3b-2 remains pending boundary measurement.
+reporting/retirement claim; IH3b-1 boundary measurement recorded in
+[IH3b-2 organic compliance](inventory-harvest-ih3b2-organic-compliance.md),
+where the remaining confirmed organic records are implemented.
 
 ## Owner-confirmed scope
 
@@ -75,9 +77,11 @@ reporting/retirement claim, and IH3b-2 remains pending boundary measurement.
   `inventory_harvest` PocketIC test, contract/metadata checks, crosswalk/
   retirement pytest, frontend typecheck/tests, tracked-secret scan and
   `git diff --check`. Manifest artifact size/hash and 5120 KiB budget are
-  measured by ICP foundation CI at the reviewed head; IH3b-2 (prohibited
-  substance, buffer zone, organic input audit) is withheld until the IH3b-1
-  boundary measurement is recorded.
+  measured by ICP foundation CI at the reviewed head (4949.0 KiB / 171.0 KiB
+  headroom measured at the reviewed IH3b-1 head); IH3b-2 prohibited substance/
+  buffer zone/input audit is implemented in
+  [IH3b-2 organic compliance](inventory-harvest-ih3b2-organic-compliance.md)
+  after that boundary measurement.
 
 ## Non-claims
 

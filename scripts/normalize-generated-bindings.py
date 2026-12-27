@@ -33,6 +33,10 @@ OPTIONAL_NUMERIC_FIELDS = (
     "record_completeness_pct_hundredths",
     "training_completion_pct_hundredths",
     "harvest_segregation_score_hundredths",
+    "quantity_hundredths",
+    "withdrawal_period_days",
+    "length_m_hundredths",
+    "area_m2_hundredths",
 )
 
 

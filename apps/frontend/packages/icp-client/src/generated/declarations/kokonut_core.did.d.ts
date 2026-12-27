@@ -544,6 +544,53 @@ export interface BudgetInput {
   'period_end_ns' : bigint,
   'reason' : string,
 }
+export interface BufferZone {
+  'location_id' : string,
+  'buffer_name' : string,
+  'buffer_type' : BufferZoneType,
+  'evidence_refs' : Array<string>,
+  'condition_status' : BufferZoneConditionStatus,
+  'area_m2_hundredths' : [] | [bigint],
+  'created_by' : Principal,
+  'buffer_zone_key' : string,
+  'length_m_hundredths' : [] | [bigint],
+  'created_at_ns' : bigint,
+  'plot_id' : [] | [string],
+  'notes' : [] | [string],
+  'last_inspection_date' : [] | [string],
+  'width_m_hundredths' : bigint,
+  'organization_id' : string,
+}
+export type BufferZoneConditionStatus = { 'NonCompliant' : null } |
+  { 'Adequate' : null } |
+  { 'NeedsRepair' : null };
+export interface BufferZoneInput {
+  'location_id' : string,
+  'buffer_name' : string,
+  'buffer_type' : BufferZoneType,
+  'evidence_refs' : Array<string>,
+  'condition_status' : BufferZoneConditionStatus,
+  'area_m2_hundredths' : [] | [bigint],
+  'buffer_zone_key' : string,
+  'length_m_hundredths' : [] | [bigint],
+  'plot_id' : [] | [string],
+  'notes' : [] | [string],
+  'last_inspection_date' : [] | [string],
+  'width_m_hundredths' : bigint,
+  'organization_id' : string,
+}
+export interface BufferZonePage {
+  'scanned' : number,
+  'entries' : Array<BufferZone>,
+  'next_after_buffer_zone_key' : [] | [string],
+}
+export type BufferZoneType = { 'Hedgerow' : null } |
+  { 'Road' : null } |
+  { 'VegetativeBarrier' : null } |
+  { 'WaterBarrier' : null } |
+  { 'UncultivatedStrip' : null } |
+  { 'Other' : null } |
+  { 'PhysicalFence' : null };
 export interface BuyerDiversificationScoreInput {
   'sum_squared_revenue_shares_scaled' : bigint,
 }
@@ -2284,10 +2331,62 @@ export interface OrganicComplianceChecklistPage {
   'scanned' : number,
   'entries' : Array<OrganicComplianceChecklist>,
 }
+export interface OrganicInputAudit {
+  'location_id' : string,
+  'quantity_hundredths' : bigint,
+  'evidence_refs' : Array<string>,
+  'organic_certified' : [] | [boolean],
+  'unit' : QuantityUnit,
+  'supplier_name' : [] | [string],
+  'crop_cycle_id' : [] | [string],
+  'input_audit_key' : string,
+  'created_by' : Principal,
+  'input_source' : OrganicInputSource,
+  'created_at_ns' : bigint,
+  'input_category' : OrganicInputCategory,
+  'plot_id' : [] | [string],
+  'notes' : [] | [string],
+  'organization_id' : string,
+  'input_name' : string,
+  'application_date' : string,
+}
+export interface OrganicInputAuditInput {
+  'location_id' : string,
+  'quantity_hundredths' : bigint,
+  'evidence_refs' : Array<string>,
+  'organic_certified' : [] | [boolean],
+  'unit' : QuantityUnit,
+  'supplier_name' : [] | [string],
+  'crop_cycle_id' : [] | [string],
+  'input_audit_key' : string,
+  'input_source' : OrganicInputSource,
+  'input_category' : OrganicInputCategory,
+  'plot_id' : [] | [string],
+  'notes' : [] | [string],
+  'organization_id' : string,
+  'input_name' : string,
+  'application_date' : string,
+}
+export interface OrganicInputAuditPage {
+  'scanned' : number,
+  'entries' : Array<OrganicInputAudit>,
+  'next_after_input_audit_key' : [] | [string],
+}
+export type OrganicInputCategory = { 'Pesticide' : null } |
+  { 'SoilAmendment' : null } |
+  { 'Herbicide' : null } |
+  { 'SeedTreatment' : null } |
+  { 'Fertilizer' : null } |
+  { 'Fungicide' : null } |
+  { 'Mulch' : null } |
+  { 'Other' : null };
 export interface OrganicInputCompliancePctInput {
   'organic_certified_input_count' : bigint,
   'total_input_count' : bigint,
 }
+export type OrganicInputSource = { 'OnFarm' : null } |
+  { 'Purchased' : null } |
+  { 'Traded' : null };
 export type OrganicInspectionType = { 'Renewal' : null } |
   { 'FollowUp' : null } |
   { 'Initial' : null } |
@@ -2468,6 +2567,58 @@ export interface PredationRatePerDayInput {
 export interface Profile {
   'created_at_ns' : bigint,
   'principal_id' : Principal,
+}
+export type ProhibitedSubstanceCategory = { 'IonizingRadiation' : null } |
+  { 'SyntheticFertilizer' : null } |
+  { 'GmoSeed' : null } |
+  { 'SewageSludge' : null } |
+  { 'ProhibitedAdditive' : null } |
+  { 'Other' : null } |
+  { 'SyntheticPesticide' : null };
+export type ProhibitedSubstanceComplianceStatus = { 'UnderReview' : null } |
+  { 'PendingRemediation' : null } |
+  { 'Cleared' : null } |
+  { 'Violation' : null };
+export interface ProhibitedSubstanceRecord {
+  'withdrawal_period_days' : [] | [number],
+  'location_id' : string,
+  'quantity_hundredths' : [] | [bigint],
+  'cas_number' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'compliance_status' : ProhibitedSubstanceComplianceStatus,
+  'prohibited_substance_key' : string,
+  'date_used' : string,
+  'unit' : [] | [QuantityUnit],
+  'created_by' : Principal,
+  'substance_name' : string,
+  'created_at_ns' : bigint,
+  'plot_id' : [] | [string],
+  'notes' : [] | [string],
+  'withdrawal_end_date' : [] | [string],
+  'organization_id' : string,
+  'substance_category' : ProhibitedSubstanceCategory,
+}
+export interface ProhibitedSubstanceRecordInput {
+  'withdrawal_period_days' : [] | [number],
+  'location_id' : string,
+  'quantity_hundredths' : [] | [bigint],
+  'cas_number' : [] | [string],
+  'evidence_refs' : Array<string>,
+  'compliance_status' : ProhibitedSubstanceComplianceStatus,
+  'prohibited_substance_key' : string,
+  'date_used' : string,
+  'unit' : [] | [QuantityUnit],
+  'substance_name' : string,
+  'plot_id' : [] | [string],
+  'notes' : [] | [string],
+  'withdrawal_end_date' : [] | [string],
+  'organization_id' : string,
+  'substance_category' : ProhibitedSubstanceCategory,
+}
+export interface ProhibitedSubstanceRecordPage {
+  'next_after_prohibited_substance_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<ProhibitedSubstanceRecord>,
 }
 export interface ProjectedRoiPctInput {
   'projected_annual_noi_cents' : bigint,
@@ -2788,6 +2939,10 @@ export type ResultBlob = { 'Ok' : Uint8Array } |
   { 'Err' : CoreError };
 export type ResultBudget = { 'Ok' : Budget } |
   { 'Err' : CoreError };
+export type ResultBufferZone = { 'Ok' : BufferZone } |
+  { 'Err' : CoreError };
+export type ResultBufferZonePage = { 'Ok' : BufferZonePage } |
+  { 'Err' : CoreError };
 export type ResultCapitalFlow = { 'Ok' : CapitalFlow } |
   { 'Err' : CoreError };
 export type ResultCircle = { 'Ok' : Circle } |
@@ -2916,6 +3071,10 @@ export type ResultOrganicComplianceChecklistPage = {
     'Ok' : OrganicComplianceChecklistPage
   } |
   { 'Err' : CoreError };
+export type ResultOrganicInputAudit = { 'Ok' : OrganicInputAudit } |
+  { 'Err' : CoreError };
+export type ResultOrganicInputAuditPage = { 'Ok' : OrganicInputAuditPage } |
+  { 'Err' : CoreError };
 export type ResultOrganicReadinessAssessment = {
     'Ok' : OrganicReadinessAssessment
   } |
@@ -2941,6 +3100,14 @@ export type ResultOutboxEventList = { 'Ok' : Array<OutboxEvent> } |
 export type ResultPrincipal = { 'Ok' : Principal } |
   { 'Err' : CoreError };
 export type ResultProfile = { 'Ok' : Profile } |
+  { 'Err' : CoreError };
+export type ResultProhibitedSubstanceRecord = {
+    'Ok' : ProhibitedSubstanceRecord
+  } |
+  { 'Err' : CoreError };
+export type ResultProhibitedSubstanceRecordPage = {
+    'Ok' : ProhibitedSubstanceRecordPage
+  } |
   { 'Err' : CoreError };
 export type ResultProposal = { 'Ok' : Proposal } |
   { 'Err' : CoreError };
@@ -3638,6 +3805,10 @@ export interface _SERVICE {
     ResultBioInputProvenance
   >,
   'create_bio_recipe' : ActorMethod<[BioRecipeInput, string], ResultBioRecipe>,
+  'create_buffer_zone' : ActorMethod<
+    [BufferZoneInput, string],
+    ResultBufferZone
+  >,
   'create_encrypted_observation' : ActorMethod<
     [EncryptedObservationInput, string],
     ResultObservation
@@ -3713,6 +3884,10 @@ export interface _SERVICE {
     [OrganicComplianceChecklistInput, string],
     ResultOrganicComplianceChecklist
   >,
+  'create_organic_input_audit' : ActorMethod<
+    [OrganicInputAuditInput, string],
+    ResultOrganicInputAudit
+  >,
   'create_organic_readiness_assessment' : ActorMethod<
     [OrganicReadinessAssessmentInput, string],
     ResultOrganicReadinessAssessment
@@ -3722,6 +3897,10 @@ export interface _SERVICE {
     ResultOrganicTransitionPlan
   >,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
+  'create_prohibited_substance_record' : ActorMethod<
+    [ProhibitedSubstanceRecordInput, string],
+    ResultProhibitedSubstanceRecord
+  >,
   'create_solution' : ActorMethod<[SolutionInput, string], ResultSolution>,
   'create_supplier_profile' : ActorMethod<
     [SupplierProfileInput, string],
@@ -3812,6 +3991,7 @@ export interface _SERVICE {
     ResultBioInputProvenance
   >,
   'get_bio_recipe' : ActorMethod<[string, string], ResultBioRecipe>,
+  'get_buffer_zone' : ActorMethod<[string, string], ResultBufferZone>,
   'get_farm_activity' : ActorMethod<[string, string], ResultFarmActivity>,
   'get_geo_polygon' : ActorMethod<[string, string], ResultGeoPolygon>,
   'get_geo_polygon_area' : ActorMethod<[string, string], ResultGeoArea>,
@@ -3875,6 +4055,10 @@ export interface _SERVICE {
     [string, string],
     ResultOrganicComplianceChecklist
   >,
+  'get_organic_input_audit' : ActorMethod<
+    [string, string],
+    ResultOrganicInputAudit
+  >,
   'get_organic_readiness_assessment' : ActorMethod<
     [string, string],
     ResultOrganicReadinessAssessment
@@ -3882,6 +4066,10 @@ export interface _SERVICE {
   'get_organic_transition_plan' : ActorMethod<
     [string, string],
     ResultOrganicTransitionPlan
+  >,
+  'get_prohibited_substance_record' : ActorMethod<
+    [string, string],
+    ResultProhibitedSubstanceRecord
   >,
   'get_public_metric_value' : ActorMethod<
     [string, string],
@@ -3958,6 +4146,10 @@ export interface _SERVICE {
   'list_bio_recipes' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultBioRecipePage
+  >,
+  'list_buffer_zones' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultBufferZonePage
   >,
   'list_farm_activity' : ActorMethod<
     [string, [] | [string], [] | [number]],
@@ -4068,6 +4260,10 @@ export interface _SERVICE {
     [string, [] | [string], [] | [number]],
     ResultOrganicComplianceChecklistPage
   >,
+  'list_organic_input_audits' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultOrganicInputAuditPage
+  >,
   'list_organic_readiness_assessments' : ActorMethod<
     [string, [] | [string], [] | [number]],
     ResultOrganicReadinessAssessmentPage
@@ -4083,6 +4279,10 @@ export interface _SERVICE {
   'list_organization_members' : ActorMethod<
     [string, [] | [Principal], [] | [number]],
     ResultMembershipPage
+  >,
+  'list_prohibited_substance_records' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultProhibitedSubstanceRecordPage
   >,
   'list_recovery_observations' : ActorMethod<
     [string, [] | [string], [] | [number]],

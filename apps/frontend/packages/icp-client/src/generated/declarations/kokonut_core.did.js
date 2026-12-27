@@ -1490,6 +1490,56 @@ export const idlFactory = ({ IDL }) => {
     'organization_id' : IDL.Text,
   });
   const ResultBioRecipe = IDL.Variant({ 'Ok' : BioRecipe, 'Err' : CoreError });
+  const BufferZoneType = IDL.Variant({
+    'Hedgerow' : IDL.Null,
+    'Road' : IDL.Null,
+    'VegetativeBarrier' : IDL.Null,
+    'WaterBarrier' : IDL.Null,
+    'UncultivatedStrip' : IDL.Null,
+    'Other' : IDL.Null,
+    'PhysicalFence' : IDL.Null,
+  });
+  const BufferZoneConditionStatus = IDL.Variant({
+    'NonCompliant' : IDL.Null,
+    'Adequate' : IDL.Null,
+    'NeedsRepair' : IDL.Null,
+  });
+  const BufferZoneInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'buffer_name' : IDL.Text,
+    'buffer_type' : BufferZoneType,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'condition_status' : BufferZoneConditionStatus,
+    'area_m2_hundredths' : IDL.Opt(IDL.Nat64),
+    'buffer_zone_key' : IDL.Text,
+    'length_m_hundredths' : IDL.Opt(IDL.Nat64),
+    'plot_id' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'last_inspection_date' : IDL.Opt(IDL.Text),
+    'width_m_hundredths' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+  });
+  const BufferZone = IDL.Record({
+    'location_id' : IDL.Text,
+    'buffer_name' : IDL.Text,
+    'buffer_type' : BufferZoneType,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'condition_status' : BufferZoneConditionStatus,
+    'area_m2_hundredths' : IDL.Opt(IDL.Nat64),
+    'created_by' : IDL.Principal,
+    'buffer_zone_key' : IDL.Text,
+    'length_m_hundredths' : IDL.Opt(IDL.Nat64),
+    'created_at_ns' : IDL.Nat64,
+    'plot_id' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'last_inspection_date' : IDL.Opt(IDL.Text),
+    'width_m_hundredths' : IDL.Nat64,
+    'organization_id' : IDL.Text,
+  });
+  const ResultBufferZone = IDL.Variant({
+    'Ok' : BufferZone,
+    'Err' : CoreError,
+  });
   const EncryptedObservationInput = IDL.Record({
     'location_id' : IDL.Text,
     'ciphertext' : IDL.Vec(IDL.Nat8),
@@ -2155,6 +2205,61 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : OrganicComplianceChecklist,
     'Err' : CoreError,
   });
+  const OrganicInputSource = IDL.Variant({
+    'OnFarm' : IDL.Null,
+    'Purchased' : IDL.Null,
+    'Traded' : IDL.Null,
+  });
+  const OrganicInputCategory = IDL.Variant({
+    'Pesticide' : IDL.Null,
+    'SoilAmendment' : IDL.Null,
+    'Herbicide' : IDL.Null,
+    'SeedTreatment' : IDL.Null,
+    'Fertilizer' : IDL.Null,
+    'Fungicide' : IDL.Null,
+    'Mulch' : IDL.Null,
+    'Other' : IDL.Null,
+  });
+  const OrganicInputAuditInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'quantity_hundredths' : IDL.Nat64,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'organic_certified' : IDL.Opt(IDL.Bool),
+    'unit' : QuantityUnit,
+    'supplier_name' : IDL.Opt(IDL.Text),
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'input_audit_key' : IDL.Text,
+    'input_source' : OrganicInputSource,
+    'input_category' : OrganicInputCategory,
+    'plot_id' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'input_name' : IDL.Text,
+    'application_date' : IDL.Text,
+  });
+  const OrganicInputAudit = IDL.Record({
+    'location_id' : IDL.Text,
+    'quantity_hundredths' : IDL.Nat64,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'organic_certified' : IDL.Opt(IDL.Bool),
+    'unit' : QuantityUnit,
+    'supplier_name' : IDL.Opt(IDL.Text),
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'input_audit_key' : IDL.Text,
+    'created_by' : IDL.Principal,
+    'input_source' : OrganicInputSource,
+    'created_at_ns' : IDL.Nat64,
+    'input_category' : OrganicInputCategory,
+    'plot_id' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'input_name' : IDL.Text,
+    'application_date' : IDL.Text,
+  });
+  const ResultOrganicInputAudit = IDL.Variant({
+    'Ok' : OrganicInputAudit,
+    'Err' : CoreError,
+  });
   const OrganicReadinessAssessmentInput = IDL.Record({
     'location_id' : IDL.Text,
     'assessment_date' : IDL.Text,
@@ -2266,6 +2371,61 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultOrganization = IDL.Variant({
     'Ok' : Organization,
+    'Err' : CoreError,
+  });
+  const ProhibitedSubstanceComplianceStatus = IDL.Variant({
+    'UnderReview' : IDL.Null,
+    'PendingRemediation' : IDL.Null,
+    'Cleared' : IDL.Null,
+    'Violation' : IDL.Null,
+  });
+  const ProhibitedSubstanceCategory = IDL.Variant({
+    'IonizingRadiation' : IDL.Null,
+    'SyntheticFertilizer' : IDL.Null,
+    'GmoSeed' : IDL.Null,
+    'SewageSludge' : IDL.Null,
+    'ProhibitedAdditive' : IDL.Null,
+    'Other' : IDL.Null,
+    'SyntheticPesticide' : IDL.Null,
+  });
+  const ProhibitedSubstanceRecordInput = IDL.Record({
+    'withdrawal_period_days' : IDL.Opt(IDL.Nat32),
+    'location_id' : IDL.Text,
+    'quantity_hundredths' : IDL.Opt(IDL.Nat64),
+    'cas_number' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'compliance_status' : ProhibitedSubstanceComplianceStatus,
+    'prohibited_substance_key' : IDL.Text,
+    'date_used' : IDL.Text,
+    'unit' : IDL.Opt(QuantityUnit),
+    'substance_name' : IDL.Text,
+    'plot_id' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'withdrawal_end_date' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'substance_category' : ProhibitedSubstanceCategory,
+  });
+  const ProhibitedSubstanceRecord = IDL.Record({
+    'withdrawal_period_days' : IDL.Opt(IDL.Nat32),
+    'location_id' : IDL.Text,
+    'quantity_hundredths' : IDL.Opt(IDL.Nat64),
+    'cas_number' : IDL.Opt(IDL.Text),
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'compliance_status' : ProhibitedSubstanceComplianceStatus,
+    'prohibited_substance_key' : IDL.Text,
+    'date_used' : IDL.Text,
+    'unit' : IDL.Opt(QuantityUnit),
+    'created_by' : IDL.Principal,
+    'substance_name' : IDL.Text,
+    'created_at_ns' : IDL.Nat64,
+    'plot_id' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'withdrawal_end_date' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'substance_category' : ProhibitedSubstanceCategory,
+  });
+  const ResultProhibitedSubstanceRecord = IDL.Variant({
+    'Ok' : ProhibitedSubstanceRecord,
     'Err' : CoreError,
   });
   const SolutionType = IDL.Variant({
@@ -2898,6 +3058,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : BioRecipePage,
     'Err' : CoreError,
   });
+  const BufferZonePage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(BufferZone),
+    'next_after_buffer_zone_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultBufferZonePage = IDL.Variant({
+    'Ok' : BufferZonePage,
+    'Err' : CoreError,
+  });
   const FarmActivityPage = IDL.Record({
     'scanned' : IDL.Nat32,
     'next_after_activity_key' : IDL.Opt(IDL.Text),
@@ -3392,6 +3561,15 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : OrganicComplianceChecklistPage,
     'Err' : CoreError,
   });
+  const OrganicInputAuditPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(OrganicInputAudit),
+    'next_after_input_audit_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultOrganicInputAuditPage = IDL.Variant({
+    'Ok' : OrganicInputAuditPage,
+    'Err' : CoreError,
+  });
   const OrganicReadinessAssessmentPage = IDL.Record({
     'scanned' : IDL.Nat32,
     'entries' : IDL.Vec(OrganicReadinessAssessment),
@@ -3417,6 +3595,15 @@ export const idlFactory = ({ IDL }) => {
   });
   const ResultMembershipPage = IDL.Variant({
     'Ok' : MembershipPage,
+    'Err' : CoreError,
+  });
+  const ProhibitedSubstanceRecordPage = IDL.Record({
+    'next_after_prohibited_substance_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(ProhibitedSubstanceRecord),
+  });
+  const ResultProhibitedSubstanceRecordPage = IDL.Variant({
+    'Ok' : ProhibitedSubstanceRecordPage,
     'Err' : CoreError,
   });
   const SolutionLifecycleEvent = IDL.Record({
@@ -3986,6 +4173,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultBioRecipe],
         [],
       ),
+    'create_buffer_zone' : IDL.Func(
+        [BufferZoneInput, IDL.Text],
+        [ResultBufferZone],
+        [],
+      ),
     'create_encrypted_observation' : IDL.Func(
         [EncryptedObservationInput, IDL.Text],
         [ResultObservation],
@@ -4083,6 +4275,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultOrganicComplianceChecklist],
         [],
       ),
+    'create_organic_input_audit' : IDL.Func(
+        [OrganicInputAuditInput, IDL.Text],
+        [ResultOrganicInputAudit],
+        [],
+      ),
     'create_organic_readiness_assessment' : IDL.Func(
         [OrganicReadinessAssessmentInput, IDL.Text],
         [ResultOrganicReadinessAssessment],
@@ -4096,6 +4293,11 @@ export const idlFactory = ({ IDL }) => {
     'create_organization' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultOrganization],
+        [],
+      ),
+    'create_prohibited_substance_record' : IDL.Func(
+        [ProhibitedSubstanceRecordInput, IDL.Text],
+        [ResultProhibitedSubstanceRecord],
         [],
       ),
     'create_solution' : IDL.Func(
@@ -4229,6 +4431,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultBioRecipe],
         ['query'],
       ),
+    'get_buffer_zone' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultBufferZone],
+        ['query'],
+      ),
     'get_farm_activity' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultFarmActivity],
@@ -4351,6 +4558,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultOrganicComplianceChecklist],
         ['query'],
       ),
+    'get_organic_input_audit' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultOrganicInputAudit],
+        ['query'],
+      ),
     'get_organic_readiness_assessment' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultOrganicReadinessAssessment],
@@ -4359,6 +4571,11 @@ export const idlFactory = ({ IDL }) => {
     'get_organic_transition_plan' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultOrganicTransitionPlan],
+        ['query'],
+      ),
+    'get_prohibited_substance_record' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultProhibitedSubstanceRecord],
         ['query'],
       ),
     'get_public_metric_value' : IDL.Func(
@@ -4461,6 +4678,11 @@ export const idlFactory = ({ IDL }) => {
     'list_bio_recipes' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultBioRecipePage],
+        ['query'],
+      ),
+    'list_buffer_zones' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultBufferZonePage],
         ['query'],
       ),
     'list_farm_activity' : IDL.Func(
@@ -4603,6 +4825,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultOrganicComplianceChecklistPage],
         ['query'],
       ),
+    'list_organic_input_audits' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultOrganicInputAuditPage],
+        ['query'],
+      ),
     'list_organic_readiness_assessments' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultOrganicReadinessAssessmentPage],
@@ -4622,6 +4849,11 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Text, IDL.Opt(IDL.Principal), IDL.Opt(IDL.Nat16)],
         [ResultMembershipPage],
         [],
+      ),
+    'list_prohibited_substance_records' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultProhibitedSubstanceRecordPage],
+        ['query'],
       ),
     'list_recovery_observations' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],

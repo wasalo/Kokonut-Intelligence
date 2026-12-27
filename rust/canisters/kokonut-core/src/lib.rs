@@ -289,6 +289,10 @@ mod memory_id {
     pub const ORGANIC_TRANSITION_PLANS: u8 = 80;
     pub const ORGANIC_COMPLIANCE_CHECKLISTS: u8 = 81;
     pub const ORGANIC_READINESS_ASSESSMENTS: u8 = 82;
+    // Phase 9 Inventory IH3b-2 prohibited substance, buffer zone and input audit records.
+    pub const PROHIBITED_SUBSTANCE_RECORDS: u8 = 83;
+    pub const BUFFER_ZONES: u8 = 84;
+    pub const ORGANIC_INPUT_AUDITS: u8 = 85;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -996,6 +1000,12 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::ORGANIC_COMPLIANCE_CHECKLISTS));
     static ORGANIC_READINESS_ASSESSMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::ORGANIC_READINESS_ASSESSMENTS));
+    static PROHIBITED_SUBSTANCE_RECORDS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::PROHIBITED_SUBSTANCE_RECORDS));
+    static BUFFER_ZONES: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::BUFFER_ZONES));
+    static ORGANIC_INPUT_AUDITS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::ORGANIC_INPUT_AUDITS));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -14439,6 +14449,678 @@ fn list_organic_readiness_assessments(
     Ok(OrganicReadinessAssessmentPage {
         entries,
         next_after_assessment_key,
+        scanned,
+    })
+}
+
+// Phase 9 Inventory IH3b-2 organic compliance records: prohibited substance,
+// buffer zone and input audit. Bounded structured records; no formulas,
+// thresholds, metadata/source_raw, geometry or public projections.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum ProhibitedSubstanceCategory {
+    SyntheticPesticide,
+    SyntheticFertilizer,
+    GmoSeed,
+    SewageSludge,
+    IonizingRadiation,
+    ProhibitedAdditive,
+    Other,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum ProhibitedSubstanceComplianceStatus {
+    Cleared,
+    Violation,
+    PendingRemediation,
+    UnderReview,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProhibitedSubstanceRecordInput {
+    pub organization_id: String,
+    pub prohibited_substance_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub substance_name: String,
+    pub substance_category: ProhibitedSubstanceCategory,
+    pub cas_number: Option<String>,
+    pub date_used: String,
+    pub quantity_hundredths: Option<u64>,
+    pub unit: Option<QuantityUnit>,
+    pub withdrawal_period_days: Option<u32>,
+    pub withdrawal_end_date: Option<String>,
+    pub compliance_status: ProhibitedSubstanceComplianceStatus,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProhibitedSubstanceRecord {
+    pub organization_id: String,
+    pub prohibited_substance_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub substance_name: String,
+    pub substance_category: ProhibitedSubstanceCategory,
+    pub cas_number: Option<String>,
+    pub date_used: String,
+    pub quantity_hundredths: Option<u64>,
+    pub unit: Option<QuantityUnit>,
+    pub withdrawal_period_days: Option<u32>,
+    pub withdrawal_end_date: Option<String>,
+    pub compliance_status: ProhibitedSubstanceComplianceStatus,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProhibitedSubstanceRecordPage {
+    pub entries: Vec<ProhibitedSubstanceRecord>,
+    pub next_after_prohibited_substance_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ProhibitedSubstanceRecordCreateReceipt {
+    input: ProhibitedSubstanceRecordInput,
+    result: ProhibitedSubstanceRecord,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum BufferZoneType {
+    PhysicalFence,
+    VegetativeBarrier,
+    UncultivatedStrip,
+    WaterBarrier,
+    Road,
+    Hedgerow,
+    Other,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum BufferZoneConditionStatus {
+    Adequate,
+    NeedsRepair,
+    NonCompliant,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BufferZoneInput {
+    pub organization_id: String,
+    pub buffer_zone_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub buffer_name: String,
+    pub buffer_type: BufferZoneType,
+    pub width_m_hundredths: u64,
+    pub length_m_hundredths: Option<u64>,
+    pub area_m2_hundredths: Option<u64>,
+    pub condition_status: BufferZoneConditionStatus,
+    pub last_inspection_date: Option<String>,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BufferZone {
+    pub organization_id: String,
+    pub buffer_zone_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub buffer_name: String,
+    pub buffer_type: BufferZoneType,
+    pub width_m_hundredths: u64,
+    pub length_m_hundredths: Option<u64>,
+    pub area_m2_hundredths: Option<u64>,
+    pub condition_status: BufferZoneConditionStatus,
+    pub last_inspection_date: Option<String>,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct BufferZonePage {
+    pub entries: Vec<BufferZone>,
+    pub next_after_buffer_zone_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct BufferZoneCreateReceipt {
+    input: BufferZoneInput,
+    result: BufferZone,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum OrganicInputCategory {
+    Fertilizer,
+    Pesticide,
+    Fungicide,
+    Herbicide,
+    SeedTreatment,
+    SoilAmendment,
+    Mulch,
+    Other,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum OrganicInputSource {
+    OnFarm,
+    Purchased,
+    Traded,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicInputAuditInput {
+    pub organization_id: String,
+    pub input_audit_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub application_date: String,
+    pub input_category: OrganicInputCategory,
+    pub input_name: String,
+    pub input_source: OrganicInputSource,
+    pub organic_certified: Option<bool>,
+    pub supplier_name: Option<String>,
+    pub quantity_hundredths: u64,
+    pub unit: QuantityUnit,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicInputAudit {
+    pub organization_id: String,
+    pub input_audit_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub application_date: String,
+    pub input_category: OrganicInputCategory,
+    pub input_name: String,
+    pub input_source: OrganicInputSource,
+    pub organic_certified: Option<bool>,
+    pub supplier_name: Option<String>,
+    pub quantity_hundredths: u64,
+    pub unit: QuantityUnit,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicInputAuditPage {
+    pub entries: Vec<OrganicInputAudit>,
+    pub next_after_input_audit_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct OrganicInputAuditCreateReceipt {
+    input: OrganicInputAuditInput,
+    result: OrganicInputAudit,
+}
+
+fn checked_organic_scaled_optional(
+    value: Option<u64>,
+    field: &str,
+    max: u64,
+) -> ApiResult<Option<u64>> {
+    checked_quality_bounded_u64(value, field, max)
+}
+fn checked_organic_scaled_required(value: u64, field: &str, min: u64, max: u64) -> ApiResult<u64> {
+    if value < min || value > max {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be between {min} and {max}"
+        )));
+    }
+    Ok(value)
+}
+
+fn prohibited_substance_storage_key(organization_id: &str, key: &str) -> String {
+    format!("prohibitedsubstance:{organization_id}:{key}")
+}
+fn buffer_zone_storage_key(organization_id: &str, key: &str) -> String {
+    format!("bufferzone:{organization_id}:{key}")
+}
+fn organic_input_audit_storage_key(organization_id: &str, key: &str) -> String {
+    format!("organicinputaudit:{organization_id}:{key}")
+}
+fn load_prohibited_substance_record(
+    organization_id: &str,
+    key: &str,
+) -> ApiResult<ProhibitedSubstanceRecord> {
+    let stored = record_map_get(
+        &PROHIBITED_SUBSTANCE_RECORDS,
+        &prohibited_substance_storage_key(organization_id, key),
+    )
+    .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn load_buffer_zone(organization_id: &str, key: &str) -> ApiResult<BufferZone> {
+    let stored = record_map_get(
+        &BUFFER_ZONES,
+        &buffer_zone_storage_key(organization_id, key),
+    )
+    .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn load_organic_input_audit(organization_id: &str, key: &str) -> ApiResult<OrganicInputAudit> {
+    let stored = record_map_get(
+        &ORGANIC_INPUT_AUDITS,
+        &organic_input_audit_storage_key(organization_id, key),
+    )
+    .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_prohibited_substance_record(
+    input: ProhibitedSubstanceRecordInput,
+    idempotency_key: String,
+) -> ApiResult<ProhibitedSubstanceRecord> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("prohibited_substance_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: ProhibitedSubstanceRecordCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let prohibited_substance_key =
+        checked_inventory_id(&input.prohibited_substance_key, "prohibited_substance_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let plot_id = checked_inventory_optional(input.plot_id.clone(), "plot_id")?;
+    let substance_name = checked_inventory_text(&input.substance_name, "substance_name", 200)?;
+    let cas_number = checked_inventory_optional_text(input.cas_number.clone(), "cas_number", 50)?;
+    let date_used = checked_organic_required_date(&input.date_used, "date_used")?;
+    let quantity_hundredths = checked_organic_scaled_optional(
+        input.quantity_hundredths,
+        "quantity_hundredths",
+        9_999_999_999,
+    )?;
+    let withdrawal_end_date = match input.withdrawal_end_date.clone() {
+        Some(value) => checked_organic_date(&value, "withdrawal_end_date", true)?,
+        None => None,
+    };
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
+    let key = prohibited_substance_storage_key(&organization_id, &prohibited_substance_key);
+    if record_map_contains(&PROHIBITED_SUBSTANCE_RECORDS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = ProhibitedSubstanceRecord {
+        organization_id: organization_id.clone(),
+        prohibited_substance_key,
+        location_id,
+        plot_id,
+        substance_name,
+        substance_category: input.substance_category,
+        cas_number,
+        date_used,
+        quantity_hundredths,
+        unit: input.unit,
+        withdrawal_period_days: input.withdrawal_period_days,
+        withdrawal_end_date,
+        compliance_status: input.compliance_status,
+        notes,
+        evidence_refs,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&ProhibitedSubstanceRecordCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &PROHIBITED_SUBSTANCE_RECORDS,
+        prohibited_substance_storage_key(&result.organization_id, &result.prohibited_substance_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "prohibited_substance_record_created",
+        AuditSubject::farm_activity(format!(
+            "{organization_id}/prohibited-substance/{}",
+            result.prohibited_substance_key
+        )),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_prohibited_substance_record(
+    organization_id: String,
+    prohibited_substance_key: String,
+) -> ApiResult<ProhibitedSubstanceRecord> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let prohibited_substance_key =
+        checked_inventory_id(&prohibited_substance_key, "prohibited_substance_key")?;
+    load_prohibited_substance_record(&organization_id, &prohibited_substance_key)
+}
+
+#[query]
+fn list_prohibited_substance_records(
+    organization_id: String,
+    after_prohibited_substance_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<ProhibitedSubstanceRecordPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("prohibitedsubstance:{organization_id}:");
+    let start = match after_prohibited_substance_key.as_deref() {
+        Some(after) => {
+            RangeBound::Excluded(prohibited_substance_storage_key(&organization_id, after))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = PROHIBITED_SUBSTANCE_RECORDS.with(|records| {
+        let records = records.borrow();
+        records
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<ProhibitedSubstanceRecord>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_prohibited_substance_key = if has_more {
+        entries
+            .last()
+            .map(|entry| entry.prohibited_substance_key.clone())
+    } else {
+        None
+    };
+    Ok(ProhibitedSubstanceRecordPage {
+        entries,
+        next_after_prohibited_substance_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_buffer_zone(input: BufferZoneInput, idempotency_key: String) -> ApiResult<BufferZone> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("buffer_zone_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: BufferZoneCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let buffer_zone_key = checked_inventory_id(&input.buffer_zone_key, "buffer_zone_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let plot_id = checked_inventory_optional(input.plot_id.clone(), "plot_id")?;
+    let buffer_name = checked_inventory_text(&input.buffer_name, "buffer_name", 200)?;
+    let width_m_hundredths = checked_organic_scaled_required(
+        input.width_m_hundredths,
+        "width_m_hundredths",
+        1,
+        999_999,
+    )?;
+    let length_m_hundredths = checked_organic_scaled_optional(
+        input.length_m_hundredths,
+        "length_m_hundredths",
+        99_999_999,
+    )?;
+    let area_m2_hundredths = checked_organic_scaled_optional(
+        input.area_m2_hundredths,
+        "area_m2_hundredths",
+        9_999_999_999,
+    )?;
+    let last_inspection_date = match input.last_inspection_date.clone() {
+        Some(value) => checked_organic_date(&value, "last_inspection_date", true)?,
+        None => None,
+    };
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
+    let key = buffer_zone_storage_key(&organization_id, &buffer_zone_key);
+    if record_map_contains(&BUFFER_ZONES, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = BufferZone {
+        organization_id: organization_id.clone(),
+        buffer_zone_key,
+        location_id,
+        plot_id,
+        buffer_name,
+        buffer_type: input.buffer_type,
+        width_m_hundredths,
+        length_m_hundredths,
+        area_m2_hundredths,
+        condition_status: input.condition_status,
+        last_inspection_date,
+        notes,
+        evidence_refs,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&BufferZoneCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &BUFFER_ZONES,
+        buffer_zone_storage_key(&result.organization_id, &result.buffer_zone_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "buffer_zone_created",
+        AuditSubject::farm_activity(format!(
+            "{organization_id}/buffer-zone/{}",
+            result.buffer_zone_key
+        )),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_buffer_zone(organization_id: String, buffer_zone_key: String) -> ApiResult<BufferZone> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let buffer_zone_key = checked_inventory_id(&buffer_zone_key, "buffer_zone_key")?;
+    load_buffer_zone(&organization_id, &buffer_zone_key)
+}
+
+#[query]
+fn list_buffer_zones(
+    organization_id: String,
+    after_buffer_zone_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<BufferZonePage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("bufferzone:{organization_id}:");
+    let start = match after_buffer_zone_key.as_deref() {
+        Some(after) => RangeBound::Excluded(buffer_zone_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = BUFFER_ZONES.with(|records| {
+        let records = records.borrow();
+        records
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<BufferZone>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_buffer_zone_key = if has_more {
+        entries.last().map(|entry| entry.buffer_zone_key.clone())
+    } else {
+        None
+    };
+    Ok(BufferZonePage {
+        entries,
+        next_after_buffer_zone_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_organic_input_audit(
+    input: OrganicInputAuditInput,
+    idempotency_key: String,
+) -> ApiResult<OrganicInputAudit> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("organic_input_audit_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: OrganicInputAuditCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let input_audit_key = checked_inventory_id(&input.input_audit_key, "input_audit_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let plot_id = checked_inventory_optional(input.plot_id.clone(), "plot_id")?;
+    let crop_cycle_id = checked_inventory_optional(input.crop_cycle_id.clone(), "crop_cycle_id")?;
+    let application_date =
+        checked_organic_required_date(&input.application_date, "application_date")?;
+    let input_name = checked_inventory_text(&input.input_name, "input_name", 200)?;
+    let supplier_name =
+        checked_inventory_optional_text(input.supplier_name.clone(), "supplier_name", 200)?;
+    let quantity_hundredths = checked_organic_scaled_required(
+        input.quantity_hundredths,
+        "quantity_hundredths",
+        0,
+        9_999_999_999,
+    )?;
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
+    let key = organic_input_audit_storage_key(&organization_id, &input_audit_key);
+    if record_map_contains(&ORGANIC_INPUT_AUDITS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = OrganicInputAudit {
+        organization_id: organization_id.clone(),
+        input_audit_key,
+        location_id,
+        plot_id,
+        crop_cycle_id,
+        application_date,
+        input_category: input.input_category,
+        input_name,
+        input_source: input.input_source,
+        organic_certified: input.organic_certified,
+        supplier_name,
+        quantity_hundredths,
+        unit: input.unit,
+        notes,
+        evidence_refs,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&OrganicInputAuditCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &ORGANIC_INPUT_AUDITS,
+        organic_input_audit_storage_key(&result.organization_id, &result.input_audit_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "organic_input_audit_created",
+        AuditSubject::farm_activity(format!(
+            "{organization_id}/organic-input-audit/{}",
+            result.input_audit_key
+        )),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_organic_input_audit(
+    organization_id: String,
+    input_audit_key: String,
+) -> ApiResult<OrganicInputAudit> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let input_audit_key = checked_inventory_id(&input_audit_key, "input_audit_key")?;
+    load_organic_input_audit(&organization_id, &input_audit_key)
+}
+
+#[query]
+fn list_organic_input_audits(
+    organization_id: String,
+    after_input_audit_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<OrganicInputAuditPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("organicinputaudit:{organization_id}:");
+    let start = match after_input_audit_key.as_deref() {
+        Some(after) => {
+            RangeBound::Excluded(organic_input_audit_storage_key(&organization_id, after))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = ORGANIC_INPUT_AUDITS.with(|records| {
+        let records = records.borrow();
+        records
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<OrganicInputAudit>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_input_audit_key = if has_more {
+        entries.last().map(|entry| entry.input_audit_key.clone())
+    } else {
+        None
+    };
+    Ok(OrganicInputAuditPage {
+        entries,
+        next_after_input_audit_key,
         scanned,
     })
 }
