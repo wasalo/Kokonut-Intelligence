@@ -146,6 +146,8 @@ fn entry_input(
         cost_subcategory: None,
         affected_population: None,
         uncertainty_level: None,
+        source_system: None,
+        source_id: None,
     }
 }
 #[test]
@@ -212,6 +214,8 @@ fn true_cost_ledger_verified_only_statement_allocation_budget_capital_flow_reser
     metadata_input.cost_subcategory = Some("water_pollution".into());
     metadata_input.affected_population = Some("downstream community".into());
     metadata_input.uncertainty_level = Some("medium".into());
+    metadata_input.source_system = Some("legacy-true-cost".into());
+    metadata_input.source_id = Some("legacy-true-cost-1".into());
     let metadata_entry = update::<ApiResult<TrueCostEntry>>(
         &pic,
         canister,
@@ -229,6 +233,15 @@ fn true_cost_ledger_verified_only_statement_allocation_budget_capital_flow_reser
         Some("downstream community")
     );
     assert_eq!(metadata_entry.uncertainty_level.as_deref(), Some("medium"));
+    assert_eq!(
+        metadata_entry.source_system.as_deref(),
+        Some("legacy-true-cost")
+    );
+    assert_eq!(
+        metadata_entry.source_id.as_deref(),
+        Some("legacy-true-cost-1")
+    );
+    assert_eq!(metadata_entry.updated_by, Some(owner));
     let verified_metadata = update::<ApiResult<TrueCostEntry>>(
         &pic,
         canister,

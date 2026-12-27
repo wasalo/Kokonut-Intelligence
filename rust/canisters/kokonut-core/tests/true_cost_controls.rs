@@ -135,6 +135,8 @@ fn entry(
         cost_subcategory: None,
         affected_population: None,
         uncertainty_level: None,
+        source_system: None,
+        source_id: None,
     }
 }
 #[test]

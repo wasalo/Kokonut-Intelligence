@@ -122,6 +122,8 @@ export function TrueCostPage() {
   const [periodStart, setPeriodStart] = useState("0");
   const [periodEnd, setPeriodEnd] = useState("0");
   const [sourceRecord, setSourceRecord] = useState("");
+  const [sourceSystem, setSourceSystem] = useState("");
+  const [sourceId, setSourceId] = useState("");
   const [sourceVersion, setSourceVersion] = useState("");
   const [entryEvidence, setEntryEvidence] = useState("");
   const [costCategory, setCostCategory] = useState("Pollution");
@@ -235,6 +237,8 @@ export function TrueCostPage() {
         throw new Error("Non-market entries require a cost category.");
       }
       const sourceRecordValue = optionalText(sourceRecord);
+      const sourceSystemValue = optionalText(sourceSystem);
+      const sourceIdValue = optionalText(sourceId);
       const versionValue = optionalVersion(sourceVersion);
       const descriptionValue = optionalText(description);
       const input: TrueCostEntryInput = {
@@ -254,6 +258,8 @@ export function TrueCostPage() {
         cost_subcategory: [],
         affected_population: [],
         uncertainty_level: [],
+        source_system: sourceSystemValue ? [sourceSystemValue] : [],
+        source_id: sourceIdValue ? [sourceIdValue] : [],
       };
       await recordTrueCostEntry(
         actor,
@@ -431,6 +437,14 @@ export function TrueCostPage() {
         <label>
           Source version (optional)
           <input value={sourceVersion} onChange={(event) => setSourceVersion(event.target.value)} />
+        </label>
+        <label>
+          Source system (optional)
+          <input value={sourceSystem} onChange={(event) => setSourceSystem(event.target.value)} />
+        </label>
+        <label>
+          Source id (optional)
+          <input value={sourceId} onChange={(event) => setSourceId(event.target.value)} />
         </label>
         <label>
           Evidence references (comma-separated)

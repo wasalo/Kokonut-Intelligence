@@ -317,6 +317,8 @@ fn phase6_budget_probe() {
         cost_subcategory: None,
         affected_population: None,
         uncertainty_level: None,
+        source_system: None,
+        source_id: None,
     };
     let entry = update::<ApiResult<TrueCostEntry>>(
         &pic,
