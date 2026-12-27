@@ -4,7 +4,9 @@
 (`Batch.status`, `transition_batch_status`, append-only `BatchStatus`
 traceability events); Traceability remains evidence-collection / owner
 decision pending. R1–R5 fields and R7 secondary/consumer/reporting scope remain
-deferred/pending.
+deferred/pending; Phase 9 R6b remaining custody/quality/certificate/provenance
+status lifecycles are implemented separately in
+[R6b status lifecycles](traceability-r6b-status-lifecycles.md).
 
 ## Owner-selected contract
 

@@ -598,6 +598,7 @@ export interface CapitalProviderUtilityScoreInput {
   'normalized_score_tenths' : bigint,
 }
 export interface Certificate {
+  'status' : CertificateStatus,
   'evidence_refs' : Array<string>,
   'issuing_body' : string,
   'scope_areas' : Array<string>,
@@ -608,6 +609,16 @@ export interface Certificate {
   'certificate_number' : [] | [string],
   'expiry_date' : [] | [string],
   'notes' : [] | [string],
+  'certificate_key' : string,
+}
+export type CertificateStatus = { 'Suspended' : null } |
+  { 'Verified' : null } |
+  { 'Revoked' : null } |
+  { 'Expired' : null } |
+  { 'Pending' : null };
+export interface CertificateStatusDetail {
+  'to' : CertificateStatus,
+  'from' : CertificateStatus,
   'certificate_key' : string,
 }
 export interface ChemicalUseReductionPctInput {
@@ -697,6 +708,7 @@ export interface CulturalPreservationActivityCountInput {
 }
 export interface Custody {
   'to' : Principal,
+  'status' : CustodyStatus,
   'evidence_refs' : Array<string>,
   'from_actor_name' : [] | [string],
   'from_actor_type' : [] | [string],
@@ -730,6 +742,16 @@ export interface CustodyDetailsInput {
   'to_actor_name' : [] | [string],
   'source_system' : [] | [string],
   'to_actor_type' : [] | [string],
+}
+export type CustodyStatus = { 'InTransit' : null } |
+  { 'Rejected' : null } |
+  { 'Received' : null } |
+  { 'Cancelled' : null } |
+  { 'Pending' : null };
+export interface CustodyStatusDetail {
+  'to' : CustodyStatus,
+  'from' : CustodyStatus,
+  'custody_key' : string,
 }
 export interface DecompositionRatePctPerDayInput {
   'measurement_count' : bigint,
@@ -2317,12 +2339,21 @@ export type ProposalType = { 'Technical' : null } |
   { 'Structure' : null } |
   { 'Resource' : null };
 export interface ProvenanceLink {
+  'status' : ProvenanceStatus,
   'evidence_refs' : Array<string>,
   'relationship' : string,
   'provenance_key' : string,
   'linked_batch_key' : string,
   'location_name' : [] | [string],
   'reason' : [] | [string],
+}
+export type ProvenanceStatus = { 'Disputed' : null } |
+  { 'Recorded' : null } |
+  { 'Verified' : null };
+export interface ProvenanceStatusDetail {
+  'to' : ProvenanceStatus,
+  'provenance_key' : string,
+  'from' : ProvenanceStatus,
 }
 export interface PseudonymousParticipationEnabledInput {
   'pseudonymous_participation_enabled' : bigint,
@@ -2361,6 +2392,7 @@ export interface PublicObservation {
   'public_summary' : string,
 }
 export interface Quality {
+  'status' : QualityStatus,
   'evidence_refs' : Array<string>,
   'appearance_score_scaled' : [] | [bigint],
   'quality_key' : string,
@@ -2395,6 +2427,15 @@ export interface QualityMeasurementsInput {
   'moisture_pct_scaled' : [] | [bigint],
   'score_scaled' : [] | [bigint],
   'defect_notes' : [] | [string],
+}
+export type QualityStatus = { 'Closed' : null } |
+  { 'Recorded' : null } |
+  { 'Reviewed' : null } |
+  { 'Escalated' : null };
+export interface QualityStatusDetail {
+  'to' : QualityStatus,
+  'quality_key' : string,
+  'from' : QualityStatus,
 }
 export type QuantityUnit = { 'Bag' : null } |
   { 'Liter' : null } |
@@ -3021,10 +3062,14 @@ export type TensionType = { 'Technical' : null } |
 export interface TokenRewardsPerEpochInput {
   'total_token_amount_scaled' : bigint,
 }
-export type TraceabilityDetail = { 'Quality' : Quality } |
+export type TraceabilityDetail = { 'CustodyStatus' : CustodyStatusDetail } |
+  { 'Quality' : Quality } |
   { 'Custody' : Custody } |
   { 'Shipment' : Shipment } |
+  { 'QualityStatus' : QualityStatusDetail } |
+  { 'ProvenanceStatus' : ProvenanceStatusDetail } |
   { 'BatchStatus' : BatchStatusDetail } |
+  { 'CertificateStatus' : CertificateStatusDetail } |
   { 'Provenance' : ProvenanceLink } |
   { 'Certificate' : Certificate };
 export interface TraceabilityEvent {
@@ -3042,10 +3087,14 @@ export interface TraceabilityEventPage {
   'scanned' : number,
   'entries' : Array<TraceabilityEvent>,
 }
-export type TraceabilityEventType = { 'Quality' : null } |
+export type TraceabilityEventType = { 'CustodyStatus' : null } |
+  { 'Quality' : null } |
   { 'Custody' : null } |
   { 'Shipment' : null } |
+  { 'QualityStatus' : null } |
+  { 'ProvenanceStatus' : null } |
   { 'BatchStatus' : null } |
+  { 'CertificateStatus' : null } |
   { 'Provenance' : null } |
   { 'Certificate' : null };
 export interface TrainingAccessHoursInput {
@@ -4078,6 +4127,22 @@ export interface _SERVICE {
   >,
   'transition_batch_status' : ActorMethod<
     [string, string, BatchStatus, string, Array<string>, string],
+    ResultTraceabilityEvent
+  >,
+  'transition_certificate_status' : ActorMethod<
+    [string, string, string, CertificateStatus, string, Array<string>, string],
+    ResultTraceabilityEvent
+  >,
+  'transition_custody_status' : ActorMethod<
+    [string, string, string, CustodyStatus, string, Array<string>, string],
+    ResultTraceabilityEvent
+  >,
+  'transition_provenance_status' : ActorMethod<
+    [string, string, string, ProvenanceStatus, string, Array<string>, string],
+    ResultTraceabilityEvent
+  >,
+  'transition_quality_status' : ActorMethod<
+    [string, string, string, QualityStatus, string, Array<string>, string],
     ResultTraceabilityEvent
   >,
   'triage_governance_tension' : ActorMethod<

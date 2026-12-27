@@ -111,14 +111,37 @@ export const idlFactory = ({ IDL }) => {
     'Err' : CoreError,
   });
   const TraceabilityEventType = IDL.Variant({
+    'CustodyStatus' : IDL.Null,
     'Quality' : IDL.Null,
     'Custody' : IDL.Null,
     'Shipment' : IDL.Null,
+    'QualityStatus' : IDL.Null,
+    'ProvenanceStatus' : IDL.Null,
     'BatchStatus' : IDL.Null,
+    'CertificateStatus' : IDL.Null,
     'Provenance' : IDL.Null,
     'Certificate' : IDL.Null,
   });
+  const CustodyStatus = IDL.Variant({
+    'InTransit' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Received' : IDL.Null,
+    'Cancelled' : IDL.Null,
+    'Pending' : IDL.Null,
+  });
+  const CustodyStatusDetail = IDL.Record({
+    'to' : CustodyStatus,
+    'from' : CustodyStatus,
+    'custody_key' : IDL.Text,
+  });
+  const QualityStatus = IDL.Variant({
+    'Closed' : IDL.Null,
+    'Recorded' : IDL.Null,
+    'Reviewed' : IDL.Null,
+    'Escalated' : IDL.Null,
+  });
   const Quality = IDL.Record({
+    'status' : QualityStatus,
     'evidence_refs' : IDL.Vec(IDL.Text),
     'appearance_score_scaled' : IDL.Opt(IDL.Int64),
     'quality_key' : IDL.Text,
@@ -151,6 +174,7 @@ export const idlFactory = ({ IDL }) => {
   const GeoPoint = IDL.Record({ 'x' : IDL.Int64, 'y' : IDL.Int64 });
   const Custody = IDL.Record({
     'to' : IDL.Principal,
+    'status' : CustodyStatus,
     'evidence_refs' : IDL.Vec(IDL.Text),
     'from_actor_name' : IDL.Opt(IDL.Text),
     'from_actor_type' : IDL.Opt(IDL.Text),
@@ -182,6 +206,21 @@ export const idlFactory = ({ IDL }) => {
     'quantity' : IDL.Nat64,
     'shipment_key' : IDL.Text,
   });
+  const QualityStatusDetail = IDL.Record({
+    'to' : QualityStatus,
+    'quality_key' : IDL.Text,
+    'from' : QualityStatus,
+  });
+  const ProvenanceStatus = IDL.Variant({
+    'Disputed' : IDL.Null,
+    'Recorded' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const ProvenanceStatusDetail = IDL.Record({
+    'to' : ProvenanceStatus,
+    'provenance_key' : IDL.Text,
+    'from' : ProvenanceStatus,
+  });
   const BatchStatus = IDL.Variant({
     'InTransit' : IDL.Null,
     'Active' : IDL.Null,
@@ -194,7 +233,20 @@ export const idlFactory = ({ IDL }) => {
     'to' : BatchStatus,
     'from' : BatchStatus,
   });
+  const CertificateStatus = IDL.Variant({
+    'Suspended' : IDL.Null,
+    'Verified' : IDL.Null,
+    'Revoked' : IDL.Null,
+    'Expired' : IDL.Null,
+    'Pending' : IDL.Null,
+  });
+  const CertificateStatusDetail = IDL.Record({
+    'to' : CertificateStatus,
+    'from' : CertificateStatus,
+    'certificate_key' : IDL.Text,
+  });
   const ProvenanceLink = IDL.Record({
+    'status' : ProvenanceStatus,
     'evidence_refs' : IDL.Vec(IDL.Text),
     'relationship' : IDL.Text,
     'provenance_key' : IDL.Text,
@@ -203,6 +255,7 @@ export const idlFactory = ({ IDL }) => {
     'reason' : IDL.Opt(IDL.Text),
   });
   const Certificate = IDL.Record({
+    'status' : CertificateStatus,
     'evidence_refs' : IDL.Vec(IDL.Text),
     'issuing_body' : IDL.Text,
     'scope_areas' : IDL.Vec(IDL.Text),
@@ -216,10 +269,14 @@ export const idlFactory = ({ IDL }) => {
     'certificate_key' : IDL.Text,
   });
   const TraceabilityDetail = IDL.Variant({
+    'CustodyStatus' : CustodyStatusDetail,
     'Quality' : Quality,
     'Custody' : Custody,
     'Shipment' : Shipment,
+    'QualityStatus' : QualityStatusDetail,
+    'ProvenanceStatus' : ProvenanceStatusDetail,
     'BatchStatus' : BatchStatusDetail,
+    'CertificateStatus' : CertificateStatusDetail,
     'Provenance' : ProvenanceLink,
     'Certificate' : Certificate,
   });
@@ -4681,6 +4738,58 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
           IDL.Text,
           BatchStatus,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
+        [],
+      ),
+    'transition_certificate_status' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          CertificateStatus,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
+        [],
+      ),
+    'transition_custody_status' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          CustodyStatus,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
+        [],
+      ),
+    'transition_provenance_status' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          ProvenanceStatus,
+          IDL.Text,
+          IDL.Vec(IDL.Text),
+          IDL.Text,
+        ],
+        [ResultTraceabilityEvent],
+        [],
+      ),
+    'transition_quality_status' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          QualityStatus,
           IDL.Text,
           IDL.Vec(IDL.Text),
           IDL.Text,

@@ -174,7 +174,7 @@
         ],
         "icp_status_field": true,
         "icp_status_vocabulary": "BatchStatus (Active, InTransit, Delivered, Consumed, Rejected, Expired)",
-        "note": "Owner OD-14 R6 linear owner lifecycle implemented for produce_batch only; other traceability record statuses remain deferred."
+        "note": "Owner OD-14 R6/R6b 27 Dec 2026 (Phase 9): append-only lifecycle status events implemented for batch, custody, quality, certificate and provenance; details carry serde-default creation status and owner-only transition methods enforce the confirmed transition tables."
       }
     },
     "chain_of_custody": {
@@ -271,9 +271,9 @@
           "note": "Owner OD-14 R2b 27 Dec 2026 (Phase 9): optional temperature_at_transfer_c_scaled Option<u64> 0..=99,999 exact 1e-2 °C consistent with quality temperature_c_scaled; owner-confirmed non-negative range excludes legacy negative values; no unit conversion."
         },
         "status": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Legacy chain_of_custody status lifecycle has no ICP Custody status; lifecycle gap G2 requires owner decision."
+          "icp": "status",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R6b 27 Dec 2026 (Phase 9): closed CustodyStatus default Pending stored on Custody with serde default for pre-existing records; transitions via owner-only transition_custody_status append CustodyStatus events carrying custody_key/from/to."
         },
         "rejection_reason": {
           "icp": "reason",
@@ -339,9 +339,16 @@
         }
       },
       "lifecycle": {
-        "legacy_statuses": null,
-        "icp_status_field": false,
-        "note": "Legacy custody status pending/in_transit/received/rejected/cancelled and updated_at lifecycle has no core Custody status/update field; core custody events are append-only."
+        "legacy_statuses": [
+          "pending",
+          "in_transit",
+          "received",
+          "rejected",
+          "cancelled"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "CustodyStatus (Pending, InTransit, Received, Rejected, Cancelled)",
+        "note": "Owner OD-14 R6b 27 Dec 2026 (Phase 9): default Pending; allowed Pending -> InTransit|Cancelled and InTransit -> Received|Rejected|Cancelled; Received/Rejected/Cancelled terminal; owner-only ManageRegistry transition_custody_status appends CustodyStatus events."
       }
     },
     "quality_inspection": {
@@ -453,9 +460,9 @@
           "note": "Legacy JSONB evidence_urls vs bounded ICP evidence_refs; URL/media handling and mapping require owner decision."
         },
         "status": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "Legacy quality_inspection status lifecycle (recorded/reviewed/escalated/closed) has no ICP Quality status; lifecycle gap G2 requires owner decision."
+          "icp": "status",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R6b 27 Dec 2026 (Phase 9): closed QualityStatus default Recorded stored on Quality with serde default for pre-existing records; transitions via owner-only transition_quality_status append QualityStatus events carrying quality_key/from/to."
         },
         "notes": {
           "icp": "notes",
@@ -480,9 +487,15 @@
       },
       "icp_only_fields": {},
       "lifecycle": {
-        "legacy_statuses": null,
-        "icp_status_field": false,
-        "note": "Legacy quality status recorded/reviewed/escalated/closed has no core Quality status; core quality events are append-only."
+        "legacy_statuses": [
+          "recorded",
+          "reviewed",
+          "escalated",
+          "closed"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "QualityStatus (Recorded, Reviewed, Escalated, Closed)",
+        "note": "Owner OD-14 R6b 27 Dec 2026 (Phase 9): default Recorded; allowed Recorded -> Reviewed|Escalated|Closed, Reviewed -> Escalated|Closed and Escalated -> Closed; Closed terminal; no new ReviewEvidence gate or reviewer separation added unless separately selected."
       }
     },
     "certification_verify": {
@@ -574,9 +587,9 @@
           "note": "Owner OD-14 R4 23 Dec 2026: document_url maps to existing bounded Certificate.evidence_refs; no URL/media field is added."
         },
         "status": {
-          "icp": null,
-          "disposition": "owner-decision",
-          "note": "Owner OD-14 R4 23 Dec 2026: deferred — no certificate verification actor/timestamp/status lifecycle, chain metadata/calls, metadata or timestamp field is added."
+          "icp": "status",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R6b 27 Dec 2026 (Phase 9): closed CertificateStatus default Pending stored on Certificate with serde default for pre-existing records; transitions via owner-only transition_certificate_status append CertificateStatus events carrying certificate_key/from/to; no automatic expiry transition."
         },
         "notes": {
           "icp": "notes",
@@ -607,9 +620,16 @@
         }
       },
       "lifecycle": {
-        "legacy_statuses": null,
-        "icp_status_field": false,
-        "note": "Legacy certification status pending/verified/expired/revoked/suspended has no core Certificate status/lifecycle field; core certificate event is append-only."
+        "legacy_statuses": [
+          "pending",
+          "verified",
+          "expired",
+          "revoked",
+          "suspended"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "CertificateStatus (Pending, Verified, Expired, Revoked, Suspended)",
+        "note": "Owner OD-14 R6b 27 Dec 2026 (Phase 9): default Pending; allowed Pending -> Verified|Expired|Revoked|Suspended, Verified -> Expired|Revoked|Suspended and Suspended -> Verified|Expired|Revoked; Expired/Revoked terminal; no automatic time-based expiration."
       }
     },
     "provenance_event": {
@@ -691,9 +711,9 @@
           "note": "Owner OD-14 R5 23 Dec 2026: immutable flag is not stored; core traceability events are append-only."
         },
         "status": {
-          "icp": null,
-          "disposition": "owner-decision",
-          "note": "Owner OD-14 R5 23 Dec 2026: deferred — no GPS, arbitrary data JSON, chain metadata/calls, status lifecycle, metadata or timestamp field is added."
+          "icp": "status",
+          "disposition": "mapped",
+          "note": "Owner OD-14 R6b 27 Dec 2026 (Phase 9): closed ProvenanceStatus default Recorded stored on ProvenanceLink with serde default for pre-existing records; transitions via owner-only transition_provenance_status append ProvenanceStatus events carrying provenance_key/from/to."
         },
         "metadata": {
           "icp": null,
@@ -708,9 +728,14 @@
       },
       "icp_only_fields": {},
       "lifecycle": {
-        "legacy_statuses": null,
-        "icp_status_field": false,
-        "note": "Legacy provenance status recorded/verified/disputed has no core ProvenanceLink status; core provenance events are append-only."
+        "legacy_statuses": [
+          "recorded",
+          "verified",
+          "disputed"
+        ],
+        "icp_status_field": true,
+        "icp_status_vocabulary": "ProvenanceStatus (Recorded, Verified, Disputed)",
+        "note": "Owner OD-14 R6b 27 Dec 2026 (Phase 9): default Recorded; allowed Recorded -> Verified|Disputed, Verified -> Disputed and Disputed -> Verified; no terminal state; owner-only ManageRegistry transition_provenance_status appends ProvenanceStatus events."
       }
     }
   },
@@ -802,7 +827,11 @@
       "Certificate",
       "Shipment",
       "Provenance",
-      "BatchStatus"
+      "BatchStatus",
+      "CustodyStatus",
+      "QualityStatus",
+      "CertificateStatus",
+      "ProvenanceStatus"
     ],
     "legacy_batch_statuses": [
       "active",
@@ -842,11 +871,36 @@
       "reviewed",
       "escalated",
       "closed"
+    ],
+    "core_custody_statuses": [
+      "Pending",
+      "InTransit",
+      "Received",
+      "Rejected",
+      "Cancelled"
+    ],
+    "core_quality_statuses": [
+      "Recorded",
+      "Reviewed",
+      "Escalated",
+      "Closed"
+    ],
+    "core_certificate_statuses": [
+      "Pending",
+      "Verified",
+      "Expired",
+      "Revoked",
+      "Suspended"
+    ],
+    "core_provenance_statuses": [
+      "Recorded",
+      "Verified",
+      "Disputed"
     ]
   },
   "boundary_notes": [
     "Core traceability detail records (Batch/Custody/Quality/Certificate/Shipment/ProvenanceLink) carry stable keys, bounded strings/evidence refs, closed QuantityUnit and typed event details; legacy tables carry UUIDs, actor names/types, GPS/temperature/chain/document fields, free-form statuses, notes/metadata/source_raw and JSONB evidence_urls.",
-    "Core traceability events are append-only; batch status uses append-only BatchStatus events with owner lifecycle, while custody/quality/certificate/provenance have no review/status lifecycle.",
+    "Core traceability events are append-only; batch, custody, quality, certificate and provenance status transitions append typed status events with record key and from/to under owner-only ManageRegistry, while detail records carry serde-default creation status for pre-existing compatibility.",
     "Core has no table/record for legacy certification_type, quality_grade or food_safety_record; no new reference/food-safety model is invented here.",
     "Core has no public traceability projection; legacy views v_batch_provenance, v_certification_status and v_cold_chain_log are reporting/export/analytics scope (G4).",
     "Chain metadata (chain_verified/onchain_tx_hash/onchain_schema_uid/onchain_tx_hash) is not stored in core traceability records; no chain call or transaction hash is invented.",
@@ -864,6 +918,7 @@
     "OD-14 R4 decision 23 Dec 2026: implemented bounded non-chain Certificate metadata (optional scope max 100 bytes, scope_areas max 32 refs 1–120 bytes, notes max 4096 bytes); document_url maps to existing evidence_refs; location_id derived from batch; chain fields, verification actor/timestamp, status lifecycle, metadata, reference certification_type and report/certificate generation consumers remain deferred/reporting-only.",
     "OD-14 R5 decision 23 Dec 2026: implemented mapping plus optional ProvenanceLink.location_name max 250 bytes (event_type→relationship, description→reason, evidence_urls→evidence_refs, actor/event_time envelope, immutable not stored because append-only); data JSON, GPS, actor_name/type, chain fields and status lifecycle remain deferred/reporting-only.",
     "OD-14 R1b decision 27 Dec 2026 (Phase 9): implemented optional Batch origin_point GeoPoint, origin_farm_name max 250 bytes, separate source_system max 100/source_id max 255 strings and server-recorded updated_by Principal; metadata and updated_at remain deferred.",
-    "OD-14 R2b decision 27 Dec 2026 (Phase 9): implemented optional Custody/CustodyDetailsInput received_at_ns, temperature_at_transfer_c_scaled 0..=99,999, gps_point GeoPoint, from/to actor name/type fields (250/100 bytes), sequence_num and separate source_system max 100/source_id max 255; rejection_reason maps to reason; status lifecycle and metadata remain deferred."
+    "OD-14 R2b decision 27 Dec 2026 (Phase 9): implemented optional Custody/CustodyDetailsInput received_at_ns, temperature_at_transfer_c_scaled 0..=99,999, gps_point GeoPoint, from/to actor name/type fields (250/100 bytes), sequence_num and separate source_system max 100/source_id max 255; rejection_reason maps to reason; status lifecycle and metadata remain deferred.",
+    "OD-14 R6b decision 27 Dec 2026 (Phase 9): confirmed closed status enums and owner-only transition methods for custody (Pending/Pending->InTransit|Cancelled; InTransit->Received|Rejected|Cancelled; Received/Rejected/Cancelled terminal), quality (Recorded/Recorded->Reviewed|Escalated|Closed; Reviewed->Escalated|Closed; Escalated->Closed; Closed terminal; no new review gate), certificate (Pending/Pending->Verified|Expired|Revoked|Suspended; Verified->Expired|Revoked|Suspended; Suspended->Verified|Expired|Revoked; Expired/Revoked terminal; no automatic expiry) and provenance (Recorded/Recorded->Verified|Disputed; Verified->Disputed; Disputed->Verified; no terminal state) with reason/evidence/idempotency and append-only typed status events."
   ]
 }

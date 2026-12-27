@@ -282,6 +282,8 @@ mod memory_id {
     pub const LCA_ASSESSMENTS: u8 = 76;
     // Phase 8 Wave 3 IH3 harvest handling records. Appended, never renumbered.
     pub const HARVEST_HANDLING_RECORDS: u8 = 77;
+    // Phase 9 Traceability R6b record lifecycle status state. Appended, never renumbered.
+    pub const TRACEABILITY_RECORD_STATUSES: u8 = 78;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -979,6 +981,8 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::LCA_ASSESSMENTS));
     static HARVEST_HANDLING_RECORDS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::HARVEST_HANDLING_RECORDS));
+    static TRACEABILITY_RECORD_STATUSES: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::TRACEABILITY_RECORD_STATUSES));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -13440,6 +13444,159 @@ pub struct BatchStatusDetail {
     pub to: BatchStatus,
 }
 
+#[derive(CandidType, Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum CustodyStatus {
+    #[default]
+    Pending,
+    InTransit,
+    Received,
+    Rejected,
+    Cancelled,
+}
+impl CustodyStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::InTransit => "in_transit",
+            Self::Received => "received",
+            Self::Rejected => "rejected",
+            Self::Cancelled => "cancelled",
+        }
+    }
+    pub fn can_transition_to(self, to: Self) -> bool {
+        matches!(
+            (self, to),
+            (Self::Pending, Self::InTransit | Self::Cancelled)
+                | (
+                    Self::InTransit,
+                    Self::Received | Self::Rejected | Self::Cancelled
+                )
+        )
+    }
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CustodyStatusDetail {
+    pub custody_key: String,
+    pub from: CustodyStatus,
+    pub to: CustodyStatus,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum QualityStatus {
+    #[default]
+    Recorded,
+    Reviewed,
+    Escalated,
+    Closed,
+}
+impl QualityStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Recorded => "recorded",
+            Self::Reviewed => "reviewed",
+            Self::Escalated => "escalated",
+            Self::Closed => "closed",
+        }
+    }
+    pub fn can_transition_to(self, to: Self) -> bool {
+        matches!(
+            (self, to),
+            (
+                Self::Recorded,
+                Self::Reviewed | Self::Escalated | Self::Closed
+            ) | (Self::Reviewed, Self::Escalated | Self::Closed)
+                | (Self::Escalated, Self::Closed)
+        )
+    }
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct QualityStatusDetail {
+    pub quality_key: String,
+    pub from: QualityStatus,
+    pub to: QualityStatus,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum CertificateStatus {
+    #[default]
+    Pending,
+    Verified,
+    Expired,
+    Revoked,
+    Suspended,
+}
+impl CertificateStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Verified => "verified",
+            Self::Expired => "expired",
+            Self::Revoked => "revoked",
+            Self::Suspended => "suspended",
+        }
+    }
+    pub fn can_transition_to(self, to: Self) -> bool {
+        matches!(
+            (self, to),
+            (
+                Self::Pending,
+                Self::Verified | Self::Expired | Self::Revoked | Self::Suspended
+            ) | (
+                Self::Verified,
+                Self::Expired | Self::Revoked | Self::Suspended
+            ) | (
+                Self::Suspended,
+                Self::Verified | Self::Expired | Self::Revoked
+            )
+        )
+    }
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CertificateStatusDetail {
+    pub certificate_key: String,
+    pub from: CertificateStatus,
+    pub to: CertificateStatus,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum ProvenanceStatus {
+    #[default]
+    Recorded,
+    Verified,
+    Disputed,
+}
+impl ProvenanceStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Recorded => "recorded",
+            Self::Verified => "verified",
+            Self::Disputed => "disputed",
+        }
+    }
+    pub fn can_transition_to(self, to: Self) -> bool {
+        matches!(
+            (self, to),
+            (Self::Recorded, Self::Verified | Self::Disputed)
+                | (Self::Verified, Self::Disputed)
+                | (Self::Disputed, Self::Verified)
+        )
+    }
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProvenanceStatusDetail {
+    pub provenance_key: String,
+    pub from: ProvenanceStatus,
+    pub to: ProvenanceStatus,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+enum TraceabilityLifecycleStatus {
+    Custody(CustodyStatus),
+    Quality(QualityStatus),
+    Certificate(CertificateStatus),
+    Provenance(ProvenanceStatus),
+}
+
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Batch {
     pub organization_id: String,
@@ -13555,6 +13712,8 @@ pub struct Custody {
     pub source_system: Option<String>,
     #[serde(default)]
     pub source_id: Option<String>,
+    #[serde(default)]
+    pub status: CustodyStatus,
 }
 #[derive(CandidType, Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct CustodyDetailsInput {
@@ -13613,6 +13772,8 @@ pub struct Quality {
     pub corrective_action: Option<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    #[serde(default)]
+    pub status: QualityStatus,
 }
 #[derive(CandidType, Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct QualityMeasurementsInput {
@@ -13647,6 +13808,8 @@ pub struct Certificate {
     pub scope_areas: Vec<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    #[serde(default)]
+    pub status: CertificateStatus,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Shipment {
@@ -13667,6 +13830,8 @@ pub struct ProvenanceLink {
     pub evidence_refs: Vec<String>,
     #[serde(default)]
     pub location_name: Option<String>,
+    #[serde(default)]
+    pub status: ProvenanceStatus,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum TraceabilityDetail {
@@ -13676,6 +13841,10 @@ pub enum TraceabilityDetail {
     Shipment(Shipment),
     Provenance(ProvenanceLink),
     BatchStatus(BatchStatusDetail),
+    CustodyStatus(CustodyStatusDetail),
+    QualityStatus(QualityStatusDetail),
+    CertificateStatus(CertificateStatusDetail),
+    ProvenanceStatus(ProvenanceStatusDetail),
 }
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum TraceabilityEventType {
@@ -13685,6 +13854,10 @@ pub enum TraceabilityEventType {
     Shipment,
     Provenance,
     BatchStatus,
+    CustodyStatus,
+    QualityStatus,
+    CertificateStatus,
+    ProvenanceStatus,
 }
 impl TraceabilityEventType {
     pub fn as_str(self) -> &'static str {
@@ -13695,6 +13868,10 @@ impl TraceabilityEventType {
             Self::Shipment => "shipment",
             Self::Provenance => "provenance",
             Self::BatchStatus => "batch_status",
+            Self::CustodyStatus => "custody_status",
+            Self::QualityStatus => "quality_status",
+            Self::CertificateStatus => "certificate_status",
+            Self::ProvenanceStatus => "provenance_status",
         }
     }
 }
@@ -13797,6 +13974,198 @@ fn traceability_replay(
         return Ok(Some(receipt.result));
     }
     Ok(None)
+}
+
+fn traceability_record_status_storage_key(
+    organization_id: &str,
+    batch_key: &str,
+    kind: TraceabilityEventType,
+    record_key: &str,
+) -> String {
+    format!(
+        "traceabilitystatus:{organization_id}:{batch_key}:{}:{record_key}",
+        kind.as_str()
+    )
+}
+
+fn save_traceability_record_status(
+    organization_id: &str,
+    batch_key: &str,
+    kind: TraceabilityEventType,
+    record_key: &str,
+    status: TraceabilityLifecycleStatus,
+) -> ApiResult<()> {
+    let key = traceability_record_status_storage_key(organization_id, batch_key, kind, record_key);
+    let bytes = encode_record(&status)?;
+    record_map_put(&TRACEABILITY_RECORD_STATUSES, key, bytes);
+    Ok(())
+}
+
+fn find_traceability_record_event(
+    organization_id: &str,
+    batch_key: &str,
+    kind: TraceabilityEventType,
+    record_key: &str,
+) -> ApiResult<Option<TraceabilityEvent>> {
+    if matches!(
+        kind,
+        TraceabilityEventType::Custody | TraceabilityEventType::Quality
+    ) {
+        let prefix = format!("{batch_key}:");
+        let Some(idempotency_key) = record_key.strip_prefix(&prefix) else {
+            return Ok(None);
+        };
+        let event_key = match kind {
+            TraceabilityEventType::Custody => {
+                format!("{batch_key}:custody:transfer:{idempotency_key}")
+            }
+            TraceabilityEventType::Quality => {
+                format!("{batch_key}:quality:inspection:{idempotency_key}")
+            }
+            _ => unreachable!(),
+        };
+        let Some(bytes) = record_map_get(
+            &TRACEABILITY_EVENTS,
+            &traceability_event_storage_key(organization_id, &event_key),
+        ) else {
+            return Ok(None);
+        };
+        let event = decode::<TraceabilityEvent>(&bytes.0)?;
+        return if event.batch_key == batch_key {
+            Ok(Some(event))
+        } else {
+            Ok(None)
+        };
+    }
+    if matches!(
+        kind,
+        TraceabilityEventType::Certificate | TraceabilityEventType::Provenance
+    ) {
+        let prefix = format!("traceabilityevent:{organization_id}:{batch_key}:");
+        return TRACEABILITY_EVENTS.with(|events| -> ApiResult<Option<TraceabilityEvent>> {
+            let events = events.borrow();
+            for entry in events
+                .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+                .take_while(|entry| entry.key().starts_with(&prefix))
+            {
+                let event: TraceabilityEvent = decode(&entry.value().0)?;
+                let matches = event.batch_key == batch_key
+                    && match (kind, &event.detail) {
+                        (
+                            TraceabilityEventType::Certificate,
+                            TraceabilityDetail::Certificate(detail),
+                        ) => detail.certificate_key == record_key,
+                        (
+                            TraceabilityEventType::Provenance,
+                            TraceabilityDetail::Provenance(detail),
+                        ) => detail.provenance_key == record_key,
+                        _ => false,
+                    };
+                if matches {
+                    return Ok(Some(event));
+                }
+            }
+            Ok(None)
+        });
+    }
+    Ok(None)
+}
+
+fn traceability_status_from_event(
+    kind: TraceabilityEventType,
+    record_key: &str,
+    event: &TraceabilityEvent,
+) -> ApiResult<TraceabilityLifecycleStatus> {
+    match (kind, &event.detail) {
+        (TraceabilityEventType::Custody, TraceabilityDetail::Custody(detail))
+            if detail.custody_key == record_key =>
+        {
+            Ok(TraceabilityLifecycleStatus::Custody(detail.status))
+        }
+        (TraceabilityEventType::Quality, TraceabilityDetail::Quality(detail))
+            if detail.quality_key == record_key =>
+        {
+            Ok(TraceabilityLifecycleStatus::Quality(detail.status))
+        }
+        (TraceabilityEventType::Certificate, TraceabilityDetail::Certificate(detail))
+            if detail.certificate_key == record_key =>
+        {
+            Ok(TraceabilityLifecycleStatus::Certificate(detail.status))
+        }
+        (TraceabilityEventType::Provenance, TraceabilityDetail::Provenance(detail))
+            if detail.provenance_key == record_key =>
+        {
+            Ok(TraceabilityLifecycleStatus::Provenance(detail.status))
+        }
+        _ => Err(CoreError::NotFound),
+    }
+}
+
+fn load_or_initialize_traceability_record_status(
+    organization_id: &str,
+    batch_key: &str,
+    kind: TraceabilityEventType,
+    record_key: &str,
+) -> ApiResult<TraceabilityLifecycleStatus> {
+    let key = traceability_record_status_storage_key(organization_id, batch_key, kind, record_key);
+    if let Some(bytes) = record_map_get(&TRACEABILITY_RECORD_STATUSES, &key) {
+        return decode(&bytes.0);
+    }
+    let event = find_traceability_record_event(organization_id, batch_key, kind, record_key)?
+        .ok_or(CoreError::NotFound)?;
+    let status = traceability_status_from_event(kind, record_key, &event)?;
+    save_traceability_record_status(organization_id, batch_key, kind, record_key, status.clone())?;
+    Ok(status)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn complete_traceability_status_transition(
+    operation: &str,
+    caller: Principal,
+    idempotency_key: &str,
+    request_json: String,
+    organization_id: &str,
+    batch_key: &str,
+    record_kind: TraceabilityEventType,
+    event_kind: TraceabilityEventType,
+    record_key: &str,
+    reason: String,
+    evidence_refs: Vec<String>,
+    detail: TraceabilityDetail,
+    status: TraceabilityLifecycleStatus,
+) -> ApiResult<TraceabilityEvent> {
+    let now = api::time();
+    let event = TraceabilityEvent {
+        event_key: format!(
+            "{batch_key}:{}:status:{idempotency_key}",
+            event_kind.as_str()
+        ),
+        batch_key: batch_key.to_owned(),
+        kind: event_kind,
+        actor: caller,
+        reason: Some(reason),
+        evidence_refs,
+        occurred_at_ns: now,
+        detail,
+    };
+    append_traceability_event(organization_id, event.clone())?;
+    let receipt = TraceabilityEventReceipt {
+        request_json,
+        result: event.clone(),
+    };
+    let receipt_bytes = encode_record(&receipt)?;
+    insert_idempotency_receipt(
+        receipt_key(operation, caller, idempotency_key),
+        receipt_bytes,
+    );
+    save_traceability_record_status(organization_id, batch_key, record_kind, record_key, status)?;
+    record_audit(
+        caller,
+        &format!("traceability_{}", event_kind.as_str()),
+        traceability_subject(organization_id, batch_key),
+        now,
+    )?;
+    Ok(event)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -14085,6 +14454,270 @@ fn transition_batch_status(
 
 #[allow(clippy::too_many_arguments)]
 #[update]
+fn transition_custody_status(
+    organization_id: String,
+    batch_key: String,
+    custody_key: String,
+    to: CustodyStatus,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let custody_key = checked_inventory_id(&custody_key, "custody_key")?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"custody_key":custody_key,"to":to.as_str(),"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_custody_status",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let current = match load_or_initialize_traceability_record_status(
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Custody,
+        &custody_key,
+    )? {
+        TraceabilityLifecycleStatus::Custody(status) => status,
+        _ => return Err(CoreError::NotFound),
+    };
+    if !current.can_transition_to(to) {
+        return Err(CoreError::InvalidInput(format!(
+            "custody status transition from {} to {} is not allowed",
+            current.as_str(),
+            to.as_str()
+        )));
+    }
+    let detail = TraceabilityDetail::CustodyStatus(CustodyStatusDetail {
+        custody_key: custody_key.clone(),
+        from: current,
+        to,
+    });
+    complete_traceability_status_transition(
+        "traceability_custody_status",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Custody,
+        TraceabilityEventType::CustodyStatus,
+        &custody_key,
+        checked_reason,
+        evidence_refs,
+        detail,
+        TraceabilityLifecycleStatus::Custody(to),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn transition_quality_status(
+    organization_id: String,
+    batch_key: String,
+    quality_key: String,
+    to: QualityStatus,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let quality_key = checked_inventory_id(&quality_key, "quality_key")?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"quality_key":quality_key,"to":to.as_str(),"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_quality_status",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let current = match load_or_initialize_traceability_record_status(
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Quality,
+        &quality_key,
+    )? {
+        TraceabilityLifecycleStatus::Quality(status) => status,
+        _ => return Err(CoreError::NotFound),
+    };
+    if !current.can_transition_to(to) {
+        return Err(CoreError::InvalidInput(format!(
+            "quality status transition from {} to {} is not allowed",
+            current.as_str(),
+            to.as_str()
+        )));
+    }
+    let detail = TraceabilityDetail::QualityStatus(QualityStatusDetail {
+        quality_key: quality_key.clone(),
+        from: current,
+        to,
+    });
+    complete_traceability_status_transition(
+        "traceability_quality_status",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Quality,
+        TraceabilityEventType::QualityStatus,
+        &quality_key,
+        checked_reason,
+        evidence_refs,
+        detail,
+        TraceabilityLifecycleStatus::Quality(to),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn transition_certificate_status(
+    organization_id: String,
+    batch_key: String,
+    certificate_key: String,
+    to: CertificateStatus,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let certificate_key = checked_inventory_id(&certificate_key, "certificate_key")?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"certificate_key":certificate_key,"to":to.as_str(),"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_certificate_status",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let current = match load_or_initialize_traceability_record_status(
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Certificate,
+        &certificate_key,
+    )? {
+        TraceabilityLifecycleStatus::Certificate(status) => status,
+        _ => return Err(CoreError::NotFound),
+    };
+    if !current.can_transition_to(to) {
+        return Err(CoreError::InvalidInput(format!(
+            "certificate status transition from {} to {} is not allowed",
+            current.as_str(),
+            to.as_str()
+        )));
+    }
+    let detail = TraceabilityDetail::CertificateStatus(CertificateStatusDetail {
+        certificate_key: certificate_key.clone(),
+        from: current,
+        to,
+    });
+    complete_traceability_status_transition(
+        "traceability_certificate_status",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Certificate,
+        TraceabilityEventType::CertificateStatus,
+        &certificate_key,
+        checked_reason,
+        evidence_refs,
+        detail,
+        TraceabilityLifecycleStatus::Certificate(to),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn transition_provenance_status(
+    organization_id: String,
+    batch_key: String,
+    provenance_key: String,
+    to: ProvenanceStatus,
+    reason: String,
+    evidence_refs: Vec<String>,
+    idempotency_key: String,
+) -> ApiResult<TraceabilityEvent> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    farm_manage_access(&organization_id, caller)?;
+    let batch_key = checked_inventory_id(&batch_key, "batch_key")?;
+    let provenance_key = checked_inventory_id(&provenance_key, "provenance_key")?;
+    let checked_reason = checked_inventory_text(&reason, "reason", kokonut_farm::MAX_TEXT_BYTES)?;
+    let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
+    let request_json = inventory_request_json(
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"provenance_key":provenance_key,"to":to.as_str(),"reason":reason,"evidence_refs":evidence_refs}),
+    )?;
+    if let Some(replay) = traceability_replay(
+        "traceability_provenance_status",
+        caller,
+        &idempotency_key,
+        &request_json,
+    )? {
+        return Ok(replay);
+    }
+    let current = match load_or_initialize_traceability_record_status(
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Provenance,
+        &provenance_key,
+    )? {
+        TraceabilityLifecycleStatus::Provenance(status) => status,
+        _ => return Err(CoreError::NotFound),
+    };
+    if !current.can_transition_to(to) {
+        return Err(CoreError::InvalidInput(format!(
+            "provenance status transition from {} to {} is not allowed",
+            current.as_str(),
+            to.as_str()
+        )));
+    }
+    let detail = TraceabilityDetail::ProvenanceStatus(ProvenanceStatusDetail {
+        provenance_key: provenance_key.clone(),
+        from: current,
+        to,
+    });
+    complete_traceability_status_transition(
+        "traceability_provenance_status",
+        caller,
+        &idempotency_key,
+        request_json,
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Provenance,
+        TraceabilityEventType::ProvenanceStatus,
+        &provenance_key,
+        checked_reason,
+        evidence_refs,
+        detail,
+        TraceabilityLifecycleStatus::Provenance(to),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
 fn transfer_custody(
     organization_id: String,
     batch_key: String,
@@ -14149,8 +14782,9 @@ fn transfer_custody(
     if to == Principal::anonymous() {
         return Err(CoreError::InvalidInput("to cannot be anonymous".to_owned()));
     }
+    let custody_key = format!("{batch_key}:{idempotency_key}");
     let detail = Custody {
-        custody_key: format!("{batch_key}:{idempotency_key}"),
+        custody_key: custody_key.clone(),
         from: caller,
         to,
         from_location: Some(batch.location_id.clone()),
@@ -14172,8 +14806,9 @@ fn transfer_custody(
         sequence_num,
         source_system,
         source_id,
+        status: CustodyStatus::Pending,
     };
-    commit_traceability_event(
+    let event = commit_traceability_event(
         "traceability_custody",
         caller,
         &idempotency_key,
@@ -14185,7 +14820,15 @@ fn transfer_custody(
         evidence_refs,
         TraceabilityDetail::Custody(detail),
         "transfer",
-    )
+    )?;
+    save_traceability_record_status(
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Custody,
+        &custody_key,
+        TraceabilityLifecycleStatus::Custody(CustodyStatus::Pending),
+    )?;
+    Ok(event)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -14270,7 +14913,7 @@ fn record_quality(
     let _ = load_batch(&organization_id, &batch_key)?;
     let quality_key = format!("{batch_key}:{idempotency_key}");
     let detail = Quality {
-        quality_key,
+        quality_key: quality_key.clone(),
         inspection_point,
         passed,
         grade,
@@ -14289,8 +14932,9 @@ fn record_quality(
         defect_notes,
         corrective_action,
         notes,
+        status: QualityStatus::Recorded,
     };
-    commit_traceability_event(
+    let event = commit_traceability_event(
         "traceability_quality",
         caller,
         &idempotency_key,
@@ -14302,7 +14946,15 @@ fn record_quality(
         evidence_refs,
         TraceabilityDetail::Quality(detail),
         "inspection",
-    )
+    )?;
+    save_traceability_record_status(
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Quality,
+        &quality_key,
+        TraceabilityLifecycleStatus::Quality(QualityStatus::Recorded),
+    )?;
+    Ok(event)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -14352,7 +15004,7 @@ fn record_certificate(
     }
     let _ = load_batch(&organization_id, &batch_key)?;
     let detail = Certificate {
-        certificate_key,
+        certificate_key: certificate_key.clone(),
         name,
         issuing_body,
         certificate_number,
@@ -14363,8 +15015,9 @@ fn record_certificate(
         scope,
         scope_areas,
         notes,
+        status: CertificateStatus::Pending,
     };
-    commit_traceability_event(
+    let event = commit_traceability_event(
         "traceability_certificate",
         caller,
         &idempotency_key,
@@ -14376,7 +15029,15 @@ fn record_certificate(
         evidence_refs,
         TraceabilityDetail::Certificate(detail),
         "certificate",
-    )
+    )?;
+    save_traceability_record_status(
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Certificate,
+        &certificate_key,
+        TraceabilityLifecycleStatus::Certificate(CertificateStatus::Pending),
+    )?;
+    Ok(event)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -14483,14 +15144,15 @@ fn add_provenance_link(
     let _ = load_batch(&organization_id, &batch_key)?;
     let _ = load_batch(&organization_id, &linked_batch_key)?;
     let detail = ProvenanceLink {
-        provenance_key,
+        provenance_key: provenance_key.clone(),
         linked_batch_key,
         relationship,
         reason: checked_reason.clone(),
         evidence_refs: evidence_refs.clone(),
         location_name,
+        status: ProvenanceStatus::Recorded,
     };
-    commit_traceability_event(
+    let event = commit_traceability_event(
         "traceability_provenance",
         caller,
         &idempotency_key,
@@ -14502,7 +15164,15 @@ fn add_provenance_link(
         evidence_refs,
         TraceabilityDetail::Provenance(detail),
         "provenance",
-    )
+    )?;
+    save_traceability_record_status(
+        &organization_id,
+        &batch_key,
+        TraceabilityEventType::Provenance,
+        &provenance_key,
+        TraceabilityLifecycleStatus::Provenance(ProvenanceStatus::Recorded),
+    )?;
+    Ok(event)
 }
 
 #[query]
@@ -19219,5 +19889,120 @@ mod tests {
             }
         }
         assert_eq!(BatchStatus::default(), Active);
+    }
+
+    #[test]
+    fn r6b_status_transition_matrices_are_closed_and_terminal() {
+        let custody_allowed = [
+            (CustodyStatus::Pending, CustodyStatus::InTransit),
+            (CustodyStatus::Pending, CustodyStatus::Cancelled),
+            (CustodyStatus::InTransit, CustodyStatus::Received),
+            (CustodyStatus::InTransit, CustodyStatus::Rejected),
+            (CustodyStatus::InTransit, CustodyStatus::Cancelled),
+        ];
+        for from in [
+            CustodyStatus::Pending,
+            CustodyStatus::InTransit,
+            CustodyStatus::Received,
+            CustodyStatus::Rejected,
+            CustodyStatus::Cancelled,
+        ] {
+            for to in [
+                CustodyStatus::Pending,
+                CustodyStatus::InTransit,
+                CustodyStatus::Received,
+                CustodyStatus::Rejected,
+                CustodyStatus::Cancelled,
+            ] {
+                assert_eq!(
+                    from.can_transition_to(to),
+                    custody_allowed.contains(&(from, to))
+                );
+            }
+        }
+        assert_eq!(CustodyStatus::default(), CustodyStatus::Pending);
+        let quality_allowed = [
+            (QualityStatus::Recorded, QualityStatus::Reviewed),
+            (QualityStatus::Recorded, QualityStatus::Escalated),
+            (QualityStatus::Recorded, QualityStatus::Closed),
+            (QualityStatus::Reviewed, QualityStatus::Escalated),
+            (QualityStatus::Reviewed, QualityStatus::Closed),
+            (QualityStatus::Escalated, QualityStatus::Closed),
+        ];
+        for from in [
+            QualityStatus::Recorded,
+            QualityStatus::Reviewed,
+            QualityStatus::Escalated,
+            QualityStatus::Closed,
+        ] {
+            for to in [
+                QualityStatus::Recorded,
+                QualityStatus::Reviewed,
+                QualityStatus::Escalated,
+                QualityStatus::Closed,
+            ] {
+                assert_eq!(
+                    from.can_transition_to(to),
+                    quality_allowed.contains(&(from, to))
+                );
+            }
+        }
+        assert_eq!(QualityStatus::default(), QualityStatus::Recorded);
+        let certificate_allowed = [
+            (CertificateStatus::Pending, CertificateStatus::Verified),
+            (CertificateStatus::Pending, CertificateStatus::Expired),
+            (CertificateStatus::Pending, CertificateStatus::Revoked),
+            (CertificateStatus::Pending, CertificateStatus::Suspended),
+            (CertificateStatus::Verified, CertificateStatus::Expired),
+            (CertificateStatus::Verified, CertificateStatus::Revoked),
+            (CertificateStatus::Verified, CertificateStatus::Suspended),
+            (CertificateStatus::Suspended, CertificateStatus::Verified),
+            (CertificateStatus::Suspended, CertificateStatus::Expired),
+            (CertificateStatus::Suspended, CertificateStatus::Revoked),
+        ];
+        for from in [
+            CertificateStatus::Pending,
+            CertificateStatus::Verified,
+            CertificateStatus::Expired,
+            CertificateStatus::Revoked,
+            CertificateStatus::Suspended,
+        ] {
+            for to in [
+                CertificateStatus::Pending,
+                CertificateStatus::Verified,
+                CertificateStatus::Expired,
+                CertificateStatus::Revoked,
+                CertificateStatus::Suspended,
+            ] {
+                assert_eq!(
+                    from.can_transition_to(to),
+                    certificate_allowed.contains(&(from, to))
+                );
+            }
+        }
+        assert_eq!(CertificateStatus::default(), CertificateStatus::Pending);
+        let provenance_allowed = [
+            (ProvenanceStatus::Recorded, ProvenanceStatus::Verified),
+            (ProvenanceStatus::Recorded, ProvenanceStatus::Disputed),
+            (ProvenanceStatus::Verified, ProvenanceStatus::Disputed),
+            (ProvenanceStatus::Disputed, ProvenanceStatus::Verified),
+        ];
+        for from in [
+            ProvenanceStatus::Recorded,
+            ProvenanceStatus::Verified,
+            ProvenanceStatus::Disputed,
+        ] {
+            for to in [
+                ProvenanceStatus::Recorded,
+                ProvenanceStatus::Verified,
+                ProvenanceStatus::Disputed,
+            ] {
+                assert_eq!(
+                    from.can_transition_to(to),
+                    provenance_allowed.contains(&(from, to))
+                );
+            }
+        }
+        assert_eq!(ProvenanceStatus::default(), ProvenanceStatus::Recorded);
     }
 }

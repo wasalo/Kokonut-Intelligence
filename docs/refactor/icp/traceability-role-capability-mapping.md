@@ -5,8 +5,9 @@ selection or owner decision is recorded here. This document maps documented
 legacy Traceability roles/scopes to existing ICP capabilities; it does **not**
 add per-action role templates, location-scoped grants, new capabilities, or
 remove legacy roles/routes. Traceability remains evidence-collection / owner
-decision pending; OD-14 R1/R2/R6 field/lifecycle slices are recorded, while
-role/consumer cutover G3 and remaining gaps remain open. Legacy Gateway routes,
+decision pending; OD-14 R1/R2/R6 field/lifecycle slices (including Phase 9
+R1b/R2b/R6b) are recorded, while role/consumer cutover G3 and remaining gaps
+remain open. Legacy Gateway routes,
 workflow, certificate/export and analytics consumers remain legacy reference
 under the rollback checkpoint until owner cutover.
 
@@ -48,11 +49,12 @@ Source basis: [Traceability retirement](retirement/traceability.md),
 | `get_batch`, `list_batches`, `list_traceability_events` | `ReadRegistry` | owner or member |
 | `create_batch`, `transfer_custody`, `record_shipment`, `add_provenance_link` | `ManageRegistry` | owner only |
 | `transition_batch_status` (R6 exact linear transitions, mandatory reason/evidence) | `ManageRegistry` | owner only; no independent-reviewer gate added for batch status transitions |
+| `transition_custody_status`, `transition_quality_status`, `transition_certificate_status`, `transition_provenance_status` (R6b owner-confirmed exact transition tables, mandatory reason/evidence, append-only status events) | `ManageRegistry` | owner only; no new review/approval gate or reviewer separation added |
 | `record_quality`, `record_certificate` | `ReviewEvidence` | owner or member |
 
-`transition_batch_status` is the owner-selected R6 lifecycle contract
-(`Active -> InTransit | Consumed | Rejected | Expired`, etc.) with
-`ManageRegistry` only; it is not mapped to `ReviewEvidence`. `record_quality`
+`transition_batch_status` and the four Phase 9 R6b transition methods are
+owner-selected lifecycle contracts with `ManageRegistry` only; they are not
+mapped to `ReviewEvidence`. `record_quality`
 and `record_certificate` use `ReviewEvidence`; this document claims no
 creator/submitter self-review separation beyond existing source guards/tests.
 
@@ -67,7 +69,7 @@ cutover.
 |---|---|---|---|
 | Gateway `traceability.read` (location-scoped batch list/detail) | `operator_auth.py` and `traceability_routes.py` expose read-only `GET` routes | `ReadRegistry` (owner or member) for core batch/event reads | No Gateway traceability write route is present in `operator_auth.py`; legacy write/review paths are workflow/direct-DB consumers, not OIDC route scopes |
 | workflow role `farmer` (`tb_draft_entry`, `tb_submit`) | `services/workflow_specs/traceability_batch.py` creates/submits batches | Batch authoring/status transitions → `ManageRegistry` (owner only); reads → `ReadRegistry` (owner/member) | Batch lifecycle in core is owner-managed; no separate submitter capability |
-| workflow role `reviewer` (`tb_verify`, rejection steps, `human_approval=True`) | `traceability_batch.py` verifies/rejects/publishes batches | No batch verify/reject/publish review capability maps from ICP; batch status changes use `ManageRegistry` (owner only); `ReviewEvidence` applies only to `record_quality`/`record_certificate` | Legacy custody/quality/certificate/provenance status lifecycles and review/verification transitions remain deferred under OD-14 G2 |
+| workflow role `reviewer` (`tb_verify`, rejection steps, `human_approval=True`) | `traceability_batch.py` verifies/rejects/publishes batches | No batch verify/reject/publish review capability maps from ICP; batch and R6b status transitions use `ManageRegistry` (owner only); `ReviewEvidence` applies to `record_quality`/`record_certificate` authoring | Legacy review/verification workflow gates/separation and consumer transitions remain deferred under OD-14 G2; R6/R6b status transitions are owner-only without new reviewer gate |
 | workflow role `system` (terminal `published` step) | `traceability_batch.py` labels published terminal step `system` | No ICP system actor capability; no autonomous publish role; core has no public batch projection | Registered agents rejected; human owner lifecycle transition only; publication/consumer projection is not claimed |
 
 Legacy consumer scopes (analytics, certificate generation, Directus/Metabase,
