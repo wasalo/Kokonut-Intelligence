@@ -11781,6 +11781,16 @@ pub struct HarvestInput {
     pub notes: Option<String>,
     #[serde(default)]
     pub evidence_hashes: Vec<String>,
+    #[serde(default)]
+    pub loss_estimated_value_hundredths: Option<u64>,
+    #[serde(default)]
+    pub loss_unit: Option<QuantityUnit>,
+    #[serde(default)]
+    pub schema_version: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -11811,6 +11821,16 @@ pub struct Harvest {
     pub notes: Option<String>,
     #[serde(default)]
     pub evidence_hashes: Vec<String>,
+    #[serde(default)]
+    pub loss_estimated_value_hundredths: Option<u64>,
+    #[serde(default)]
+    pub loss_unit: Option<QuantityUnit>,
+    #[serde(default)]
+    pub schema_version: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -12769,6 +12789,11 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
     let destination = checked_inventory_optional(input.destination.clone(), "destination")?;
     let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
     let evidence_hashes = checked_harvest_evidence_hashes(input.evidence_hashes.clone())?;
+    let schema_version =
+        checked_inventory_optional_text(input.schema_version.clone(), "schema_version", 50)?;
+    let source_system =
+        checked_inventory_optional_text(input.source_system.clone(), "source_system", 100)?;
+    let source_id = checked_inventory_optional_text(input.source_id.clone(), "source_id", 255)?;
     farm_manage_access(&organization_id, caller)?;
     check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
 
@@ -12824,6 +12849,11 @@ fn record_harvest(input: HarvestInput, idempotency_key: String) -> ApiResult<Har
         updated_at_ns: created_at_ns,
         notes,
         evidence_hashes,
+        loss_estimated_value_hundredths: input.loss_estimated_value_hundredths,
+        loss_unit: input.loss_unit,
+        schema_version,
+        source_system,
+        source_id,
     };
     let receipt_bytes = encode_record(&HarvestCreateReceipt {
         input,

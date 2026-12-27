@@ -2,7 +2,9 @@
 
 **Status:** owner-selected bounded IH2 contract recorded and implemented 23 Dec
 2026; **the bounded harvest `notes`/`evidence_hashes` fields, Candid/meta/TS
-bindings and PocketIC tests are implemented, while Inventory + harvest remains
+bindings and PocketIC tests are implemented; Phase 9 IH2b loss-value/loss-unit
+and separate schema/source metadata was owner-confirmed 27 Dec 2026 and
+implemented in core (see below), while Inventory + harvest remains
 evidence-collection / owner decision pending for remaining gaps; IH3 is
 recorded in [harvest handling record](harvest-handling-record.md).**
 This document records the confirmed owner contract and implementation
@@ -75,17 +77,45 @@ Owner selected **Option A — notes plus bounded evidence hashes**:
   core service methods, all three inventory/harvest PocketIC tests passed, 169
   upgrade tests passed (3 ignored)).
 
+## IH2b implementation evidence (27 Dec 2026)
+
+Owner confirmed Phase 9 proposed defaults on 27 Dec 2026:
+- Added optional fields on `HarvestInput`/`Harvest`:
+  `loss_estimated_value_hundredths: Option<u64>` (exact legacy `NUMERIC(15,2)`
+  scale, non-negative, no currency assumption/conversion/rounding/formula),
+  `loss_unit: Option<QuantityUnit>` (closed OD-07 unit aliases, no conversion,
+  absent `None`), separate `schema_version: Option<String>` max 50 bytes,
+  `source_system: Option<String>` max 100 bytes and `source_id: Option<String>`
+  max 255 bytes (trimmed non-empty, absent `None`; not encoded into numeric
+  `source_version`/generic `source_record`).
+- `verified_by` maps to existing `reviewed_by`; server timestamps cover
+  verified/updated times; `source_raw` remains legacy reference/deferred.
+- Fields are created atomically with the harvest in `record_harvest`,
+  participate in receipt replay/conflict and are serde-default-compatible for
+  existing stored harvests/receipts. No new service method was added (**233
+  core methods** unchanged); Candid/meta and generated TypeScript bindings are
+  synced.
+- PocketIC coverage extends
+  `rust/canisters/kokonut-core/tests/inventory_harvest.rs::harvest_ih2_notes_evidence_hashes_validate_replay_isolation_and_upgrade`
+  with value/absence/bound validation and upgrade persistence.
+- Local verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut_core
+  --test inventory_harvest` (5 passed), contract/retirement fixture checks,
+  frontend typecheck + FarmOperationsScreen Vitest (8 passed), tracked-secret
+  scan and `git diff --check`; manifest artifact size/hash and 5120 KiB budget
+  are measured by ICP foundation CI at the reviewed head.
+
 ## Deferred / out of scope
 
-- `loss_estimated_value`, separate `loss_unit` when different from harvest
-  unit, `schema_version`, `source_raw`, `verified_at`/`updated_by`,
-  arbitrary metadata/media/URL fetching, loss-value/currency formulas,
-  reporting/export parity, public projection and legacy deletion.
+- `source_raw`, arbitrary metadata/media/URL fetching, loss-value/currency
+  formula/conversion, reporting/export parity, public projection and legacy
+  deletion.
 
 ## Non-claims
 
 - This implementation record does not add schema migration, formulas, import,
   public reporting, retention policy, legacy deletion or domain retirement, and
   does not claim production or live integration.
-- No loss-value/currency policy, media handling or lifecycle behavior is
-  inferred beyond the recorded owner decision.
+- No loss-value/currency formula/conversion, media handling or lifecycle
+  behavior is inferred beyond the recorded owner decisions; IH2b records exact
+  optional metadata only.

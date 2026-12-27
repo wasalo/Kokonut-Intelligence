@@ -223,6 +223,11 @@ fn phase6_budget_probe() {
                 source_version: Some(1),
                 notes: None,
                 evidence_hashes: Vec::new(),
+                loss_estimated_value_hundredths: None,
+                loss_unit: None,
+                schema_version: None,
+                source_system: None,
+                source_id: None,
             },
             key("harvest"),
         ))
