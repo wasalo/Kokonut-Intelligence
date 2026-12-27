@@ -303,14 +303,14 @@
           "note": "Legacy unique event_key vs core event_id; identity mapping requires owner decision."
         },
         "source_table": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No core field for source table; candidate originating_workflow/source lineage mapping requires owner decision."
+          "icp": "source_table",
+          "disposition": "mapped",
+          "note": "Owner OD-12 W1b 27 Dec 2026 (Phase 9): optional bounded OutboxEvent.source_table max 120 UTF-8 bytes; legacy VARCHAR(100) matches semantic source table and is trimmed non-empty; import table-name mapping remains an import concern."
         },
         "source_id": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No core field for source row id; candidate originating_workflow/source lineage mapping requires owner decision."
+          "icp": "source_id",
+          "disposition": "partially-mapped",
+          "note": "Owner OD-12 W1b 27 Dec 2026 (Phase 9): optional bounded OutboxEvent.source_id max 120 UTF-8 bytes; legacy VARCHAR(255) is not fully bounded by core and remains subject to import mapping; preserved on exact replay."
         },
         "target_table": {
           "icp": null,
@@ -402,7 +402,7 @@
         "originating_workflow": {
           "icp": null,
           "disposition": "icp-only-owner-decision",
-          "note": "Legacy has source_table/source_id only; workflow lineage mapping requires owner decision."
+          "note": "Legacy source_table/source_id now map to separate W1b core fields; core originating_workflow remains separate workflow lineage."
         },
         "retry_policy": {
           "icp": null,
@@ -444,9 +444,9 @@
           "note": "Legacy UUID id vs stable ICP event_id string; identity mapping requires owner decision."
         },
         "source_event_id": {
-          "icp": null,
-          "disposition": "unmapped-owner-decision",
-          "note": "No core field for source platform event id; source lineage mapping requires owner decision."
+          "icp": "source_id",
+          "disposition": "mapped-requires-owner-decision",
+          "note": "Owner OD-12 W1b 27 Dec 2026 (Phase 9): core OutboxEvent.source_id max 120 bytes can carry the legacy source_event_id string after UUID-to-string import mapping; not collapsed into event_id; mapping requires owner decision."
         },
         "event_type": {
           "icp": null,
@@ -548,7 +548,7 @@
         "originating_workflow": {
           "icp": null,
           "disposition": "icp-only-owner-decision",
-          "note": "Legacy source_event_id/event_type only; workflow lineage mapping requires owner decision."
+          "note": "Legacy has source_event_id only; core originating_workflow remains separate from optional W1b source_table/source_id lineage."
         },
         "retry_policy": {
           "icp": null,
@@ -564,6 +564,11 @@
           "icp": null,
           "disposition": "icp-only-owner-decision",
           "note": "Legacy dead_letter status only; core poisoned isolation flag mapping requires owner decision."
+        },
+        "source_table": {
+          "icp": null,
+          "disposition": "icp-only-owner-decision",
+          "note": "Legacy notification_outbox has no source_table column; optional core source_table may be set by producers (for example governance_proposal) and remains producer/import mapping scope."
         }
       },
       "lifecycle": {
@@ -729,6 +734,7 @@
     "OD-12 W5 mapping-only 24 Dec 2026: map legacy scheduler/outbox global operator scopes and worker/operator DB logins to existing caller-derived owner/member ReadGovernance/ManageGovernance capabilities; no standalone external worker identity, DB-login role, per-location grant or role-template model; worker_id/lease_owner are data fields mapping to bounded Lease.owner with no authority semantics; per-attempt history, worker logs/heartbeat and operator-audit prior counters/payload hashes deferred; W4/W6 remain deferred/owner-gated.",
     "OD-12 W4 explicit deferral 25 Dec 2026: defer legacy scheduled_task definition/state fields (module_path, cron_expression, priority, timeout_seconds, max_retries, retry_delay_seconds, depends_on, is_enabled, last_run_at, last_duration_ms, consecutive_failures, command_args, allow_overlap, dependency_mode, run_window_at, retry_attempt, retry_at); keep bounded due-at WorkflowRun schedules and fixed retry policy; no cron/dependency/overlap/window engine, arbitrary command args, enable/disable core toggle or schema/Candid change; W3 completion metadata remains deferred/owner-gated.",
     "OD-12 W6 explicit deferral 25 Dec 2026: legacy lease-age/retry/dead-letter/provider observability metrics, reports and dashboards (dashboards/directus/workflow-health.json, recorded dashboards/metabase/* joins, worker/OpenAPI inventories) remain legacy reference under OD-04; no telemetry pipeline, metric/dashboard mapping, monitoring deployment, retention/TTL change or reporting parity; G6 remains open; future W6 selection requires separate owner-approved PR naming exact metrics/dashboards/boundary and OD-04 policy.",
-    "OD-12 W3 explicit deferral 26 Dec 2026: legacy task_run completed_at/duration_ms/error_message/retry_count/stdout/stderr/attempt_count/heartbeat_at fields remain legacy reference; no completed_at_ns/duration_ms/error_summary/new WorkflowRun/OutboxEvent field, method, status, timestamp conversion, raw logs/heartbeat or per-attempt history; existing WorkflowRun/OutboxEvent bounded state and W1/W2 status mapping unchanged."
+    "OD-12 W3 explicit deferral 26 Dec 2026: legacy task_run completed_at/duration_ms/error_message/retry_count/stdout/stderr/attempt_count/heartbeat_at fields remain legacy reference; no completed_at_ns/duration_ms/error_summary/new WorkflowRun/OutboxEvent field, method, status, timestamp conversion, raw logs/heartbeat or per-attempt history; existing WorkflowRun/OutboxEvent bounded state and W1/W2 status mapping unchanged.",
+    "OD-12 W1b decision 27 Dec 2026 (Phase 9): optional bounded OutboxEvent.source_table/source_id max 120 bytes each, preserved on replay and canonicalized for conflict; schedule/governance producers set source_table/source_id; clickhouse_outbox source_table/source_id map to these fields (source_id legacy 255-byte width partially mapped); notification_outbox source_event_id maps to source_id with source_table ICP-only."
   ]
 }
