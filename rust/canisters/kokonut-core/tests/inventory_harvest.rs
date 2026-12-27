@@ -162,6 +162,11 @@ fn harvest_input(organization_id: &str, location_id: &str, harvest_key: &str) ->
         source_version: Some(1),
         notes: None,
         evidence_hashes: Vec::new(),
+        loss_estimated_value_hundredths: None,
+        loss_unit: None,
+        schema_version: None,
+        source_system: None,
+        source_id: None,
     }
 }
 fn inventory(
@@ -1507,6 +1512,11 @@ fn harvest_ih2_notes_evidence_hashes_validate_replay_isolation_and_upgrade() {
     let mut input = harvest_input(&organization_id, &location.id, "harvest-1");
     input.notes = Some("bounded harvest note".into());
     input.evidence_hashes = vec!["a".repeat(64), "hash-2".into()];
+    input.loss_estimated_value_hundredths = Some(4_500);
+    input.loss_unit = Some(QuantityUnit::Kilogram);
+    input.schema_version = Some("common-data-schema-v1".into());
+    input.source_system = Some("legacy-harvest".into());
+    input.source_id = Some("legacy-harvest-1".into());
     let created = update::<ApiResult<Harvest>>(
         &pic,
         canister,
@@ -1522,6 +1532,14 @@ fn harvest_ih2_notes_evidence_hashes_validate_replay_isolation_and_upgrade() {
         vec!["a".repeat(64), "hash-2".into()]
     );
     assert_eq!(created.status, HarvestStatus::Draft);
+    assert_eq!(created.loss_estimated_value_hundredths, Some(4_500));
+    assert_eq!(created.loss_unit, Some(QuantityUnit::Kilogram));
+    assert_eq!(
+        created.schema_version.as_deref(),
+        Some("common-data-schema-v1")
+    );
+    assert_eq!(created.source_system.as_deref(), Some("legacy-harvest"));
+    assert_eq!(created.source_id.as_deref(), Some("legacy-harvest-1"));
     let replay = update::<ApiResult<Harvest>>(
         &pic,
         canister,
@@ -1604,6 +1622,24 @@ fn harvest_ih2_notes_evidence_hashes_validate_replay_isolation_and_upgrade() {
                 as fn(&mut HarvestInput),
             "evidence_hash must contain 1–120 UTF-8 bytes",
         ),
+        (
+            "schema_version",
+            (|input: &mut HarvestInput| input.schema_version = Some("x".repeat(51)))
+                as fn(&mut HarvestInput),
+            "schema_version must contain 1–50 UTF-8 bytes",
+        ),
+        (
+            "source_system",
+            (|input: &mut HarvestInput| input.source_system = Some("x".repeat(101)))
+                as fn(&mut HarvestInput),
+            "source_system must contain 1–100 UTF-8 bytes",
+        ),
+        (
+            "source_id",
+            (|input: &mut HarvestInput| input.source_id = Some("x".repeat(256)))
+                as fn(&mut HarvestInput),
+            "source_id must contain 1–255 UTF-8 bytes",
+        ),
     ] {
         let mut bad = harvest_input(&organization_id, &location.id, "harvest-bad");
         mutate(&mut bad);
@@ -1630,6 +1666,11 @@ fn harvest_ih2_notes_evidence_hashes_validate_replay_isolation_and_upgrade() {
     .unwrap();
     assert_eq!(created_optional.notes, None);
     assert!(created_optional.evidence_hashes.is_empty());
+    assert_eq!(created_optional.loss_estimated_value_hundredths, None);
+    assert_eq!(created_optional.loss_unit, None);
+    assert_eq!(created_optional.schema_version, None);
+    assert_eq!(created_optional.source_system, None);
+    assert_eq!(created_optional.source_id, None);
     assert_eq!(
         query::<ApiResult<Harvest>>(
             &pic,

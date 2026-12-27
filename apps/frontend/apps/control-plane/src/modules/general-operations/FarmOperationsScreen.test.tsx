@@ -117,6 +117,11 @@ const harvestFixture: Harvest = {
   updated_at_ns: 2n,
   notes: [],
   evidence_hashes: [],
+  loss_estimated_value_hundredths: [],
+  loss_unit: [],
+  schema_version: [],
+  source_system: [],
+  source_id: [],
 };
 const batchFixture: Batch = {
   organization_id: "org-1",
