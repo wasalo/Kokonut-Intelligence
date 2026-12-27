@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#482)
+## 1. Exact-commit evidence ledger (#249–#484)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -202,6 +202,7 @@ substituted for reviewed-head evidence.
 | #479 | Harvest IH2b loss and lineage metadata | `fd2a6d183d78bf878f6a81ee6a37acf7d4d05011` | `8af87620cad91c214986457401503ade2b46c2c5` | `52058031253` | `52058031249` | `52058031250` |
 | #480 | True cost T1b lineage and actor metadata | `02d73650a2e6ff0cec8f83c477e9198eb2508e7b` | `39d0993205f3491cc67253e839cc82b9e1525e3c` | `52058711818` | `52058711823` | `52058713370` |
 | #482 | Workflows W1b outbox source lineage | `6551778aa2b1146a8b095ba45588e9fa258ff87c` | `f748d77ed57dc975f0ddfa785793a0ebbaa4cb43` | `52067412045` | `52067411946` | `52067411949` |
+| #484 | Traceability R1b/R2b fields and W1b crosswalk alignment | `41668cb40009b7497616111760c66badef7b8341` | `df52a16c286e6d5a81b697aed869cf693b6d5b22` | `52138931153` | `52138931133` | `52138931145` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -434,6 +435,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #479 | Harvest IH2b implementation: optional loss_estimated_value_hundredths/loss_unit and separate schema_version/source_system/source_id strings; validation/replay/serde/Candid+TS bindings/PocketIC tests; 233 methods unchanged; source_raw etc deferred |
 | #480 | True cost T1b implementation: optional source_system/source_id strings and server-recorded updated_by preserved across transitions; pure-kernel fields/crosswalk, Candid+TS bindings, TrueCostPage inputs, PocketIC/kernel/crosswalk tests; 233 methods unchanged; metadata/source_raw/observation-date conversion deferred |
 | #482 | Workflows W1b outbox source lineage: optional bounded source_table/source_id (1–120 bytes) on OutboxEvent; schedule/governance events record lineage; preserved on replay; Candid/meta/TS bindings, unit/PocketIC tests, frontend fixtures, evidence doc; 233 methods unchanged; W3/W4/W5/W6 and live/reporting/browser gates remain deferred |
+| #484 | Traceability R1b/R2b fields: optional Batch origin_point/origin_farm_name/separate source_system/source_id/server updated_by; optional CustodyDetailsInput appended after idempotency_key with received_at_ns/temperature/gps_point/actor fields/sequence/source lineage and rejection_reason→reason; Candid/meta/TS bindings, normalized optional zero fields, crosswalk/retirement docs, PocketIC tests; also aligns workflows_outbox_crosswalk with merged W1b source_table/source_id fields; 233 methods unchanged; R6b status lifecycles/metadata/reporting/browser gates deferred |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
