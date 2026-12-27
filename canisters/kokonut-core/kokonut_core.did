@@ -204,6 +204,12 @@ type InventoryItemInput = record {
   supplier : opt text;
   storage_location : opt text;
   notes : opt text;
+  unit_cost_ten_thousandths : opt nat64;
+  total_cost_hundredths : opt nat64;
+  currency : opt text;
+  schema_version : opt text;
+  source_system : opt text;
+  source_id : opt text;
 };
 type InventoryItem = record {
   organization_id : text;
@@ -223,6 +229,12 @@ type InventoryItem = record {
   supplier : opt text;
   storage_location : opt text;
   notes : opt text;
+  unit_cost_ten_thousandths : opt nat64;
+  total_cost_hundredths : opt nat64;
+  currency : opt text;
+  schema_version : opt text;
+  source_system : opt text;
+  source_id : opt text;
 };
 type ResultInventoryItem = variant { Ok : InventoryItem; Err : CoreError };
 type InventoryItemPage = record { entries : vec InventoryItem; next_after_item_key : opt text; scanned : nat32 };

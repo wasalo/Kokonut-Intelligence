@@ -4,13 +4,22 @@
 `icp-bindgen` currently emits trailing spaces in some generated files. The
 repository's diff gate rejects them, while CI regenerates and compares the
 files byte-for-byte. Normalize line endings/trailing whitespace after every
-generation so both paths agree.
+generation so both paths agree. Also preserve explicitly supplied zero values
+for optional numeric fields whose generated JS conversion currently uses a
+truthiness check instead of checking for undefined.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
+
+OPTIONAL_NUMERIC_FIELDS = (
+    "unit_cost_ten_thousandths",
+    "total_cost_hundredths",
+    "loss_estimated_value_hundredths",
+)
 
 
 def main(argv: list[str]) -> int:
@@ -26,6 +35,14 @@ def main(argv: list[str]) -> int:
             text = path.read_text(encoding="utf-8")
             had_final_newline = text.endswith(("\n", "\r"))
             normalized = "\n".join(line.rstrip() for line in text.splitlines())
+            for field in OPTIONAL_NUMERIC_FIELDS:
+                pattern = re.compile(
+                    rf"(value\.{field}) \? candid_some\((value\.{field})\) : candid_none\(\)"
+                )
+                normalized = pattern.sub(
+                    rf"\1 !== undefined ? candid_some(\2) : candid_none()",
+                    normalized,
+                )
             if had_final_newline:
                 normalized += "\n"
             if text != normalized:

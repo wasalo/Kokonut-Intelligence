@@ -11617,6 +11617,18 @@ pub struct InventoryItemInput {
     pub storage_location: Option<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    #[serde(default)]
+    pub unit_cost_ten_thousandths: Option<u64>,
+    #[serde(default)]
+    pub total_cost_hundredths: Option<u64>,
+    #[serde(default)]
+    pub currency: Option<String>,
+    #[serde(default)]
+    pub schema_version: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -11642,6 +11654,18 @@ pub struct InventoryItem {
     pub storage_location: Option<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    #[serde(default)]
+    pub unit_cost_ten_thousandths: Option<u64>,
+    #[serde(default)]
+    pub total_cost_hundredths: Option<u64>,
+    #[serde(default)]
+    pub currency: Option<String>,
+    #[serde(default)]
+    pub schema_version: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -12164,6 +12188,12 @@ fn create_inventory_item(
     let storage_location =
         checked_inventory_optional_text(input.storage_location.clone(), "storage_location", 255)?;
     let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let currency = checked_inventory_optional_text(input.currency.clone(), "currency", 10)?;
+    let schema_version =
+        checked_inventory_optional_text(input.schema_version.clone(), "schema_version", 50)?;
+    let source_system =
+        checked_inventory_optional_text(input.source_system.clone(), "source_system", 100)?;
+    let source_id = checked_inventory_optional_text(input.source_id.clone(), "source_id", 255)?;
     farm_manage_access(&organization_id, caller)?;
     check_farm_location(&organization_id, &location_id, None)?;
 
@@ -12202,6 +12232,12 @@ fn create_inventory_item(
         supplier,
         storage_location,
         notes,
+        unit_cost_ten_thousandths: input.unit_cost_ten_thousandths,
+        total_cost_hundredths: input.total_cost_hundredths,
+        currency,
+        schema_version,
+        source_system,
+        source_id,
     };
     let event = inventory_event(
         &item_key,

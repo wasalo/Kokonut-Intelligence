@@ -180,6 +180,12 @@ fn phase6_budget_probe() {
                 supplier: None,
                 storage_location: None,
                 notes: None,
+                unit_cost_ten_thousandths: None,
+                total_cost_hundredths: None,
+                currency: None,
+                schema_version: None,
+                source_system: None,
+                source_id: None,
             },
             key("inventory"),
         ))
