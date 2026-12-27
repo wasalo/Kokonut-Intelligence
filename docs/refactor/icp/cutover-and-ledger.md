@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#487)
+## 1. Exact-commit evidence ledger (#249–#491)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -205,6 +205,8 @@ substituted for reviewed-head evidence.
 | #484 | Traceability R1b/R2b fields and W1b crosswalk alignment | `41668cb40009b7497616111760c66badef7b8341` | `df52a16c286e6d5a81b697aed869cf693b6d5b22` | `52138931153` | `52138931133` | `52138931145` |
 | #485 | Traceability R6b remaining status lifecycles | `c368cdfcff0cbad6e60206b4c5fa36b527628e27` | `3fdb51beb256cf907298d8edda8a15a1209eb6cc` | `52147678300` | `52147678326` | `52147678509` |
 | #487 | Inventory IH3b-1 organic certification/transition/checklist/readiness records | `b7c1cc0337a4ddd7e64e2fef50d05fe5ed287955` | `3f2026e6441439ae53494622c1ed9bba6648bc6c` | `52156086299` | `52156086277` | `52156086236` |
+| #489 | Inventory IH3b-2 organic compliance records | `0c002e0b62b21bacddad68ad0963cd1f4bec1bc8` | `509af27dfcbf359c7b90871a0ebff3604483fdc2` | `52163622555` | `52163622583` | `52163622577` |
+| #491 | True cost statement summary reporting scope packet | `8766f7345bd15cd673220963ecb0309af934c077` | `a93fc596b74fdc896ebcce8cd478ff40271bdde2` | `52167552547` | `52167552507` | `52167552545` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -440,6 +442,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #484 | Traceability R1b/R2b fields: optional Batch origin_point/origin_farm_name/separate source_system/source_id/server updated_by; optional CustodyDetailsInput appended after idempotency_key with received_at_ns/temperature/gps_point/actor fields/sequence/source lineage and rejection_reason→reason; Candid/meta/TS bindings, normalized optional zero fields, crosswalk/retirement docs, PocketIC tests; also aligns workflows_outbox_crosswalk with merged W1b source_table/source_id fields; 233 methods unchanged; R6b status lifecycles/metadata/reporting/browser gates deferred |
 | #485 | Traceability R6b status lifecycles: closed serde-default CustodyStatus/QualityStatus/CertificateStatus/ProvenanceStatus with owner-only transition methods, confirmed transition tables/terminal states, mandatory reason/evidence, append-only typed status events with record key+from/to, internal lifecycle state map ID 78 with exact batch-key fallback guard, Candid/meta/TS bindings, crosswalk/retirement/role docs, PocketIC/unit matrix tests; 4 new methods (233→237 core methods); no new review gate/automatic expiry/metadata/reporting/browser/retirement claims |
 | #487 | Inventory IH3b-1 organic records: bounded `OrganicCertificationRecord`/`OrganicTransitionPlan`/`OrganicComplianceChecklist`/`OrganicReadinessAssessment` maps (IDs 79–82), create/get/list methods (12 new; 237→249 core methods), closed enums/bounded refs/dates/optional exact hundredth scores with Gregorian date validation, owner-only authoring, owner/member read and paging, audit/replay/cross-tenant/upgrade coverage, Candid/meta/TS bindings, docs; no metadata/source_raw/formulas/thresholds/public/reporting/browser/retirement claims; IH3b-2 boundary measured (4949.0 KiB core / 171.0 KiB headroom) |
+| #489 | Inventory IH3b-2 organic compliance records: bounded `ProhibitedSubstanceRecord`/`BufferZone`/`OrganicInputAudit` maps (IDs 83–85), create/get/list methods (9 new; 249→258 core methods), confirmed closed enums/scaled quantities/Option<bool> unset preservation, owner-only authoring/owner-member reads/paging/audit/replay/cross-tenant/upgrade tests, Candid/meta/TS bindings with normalized optional boolean/numbers, docs; IH3b-1 boundary 4949.0 KiB→IH3b-2 reviewed-head CI manifest 5103.9 KiB (16.1 KiB headroom); no metadata/formulas/thresholds/geometry/media/URL/reporting/browser/retirement claims |
+| #491 | True cost statement summary reporting scope packet (docs-only proposal, owner confirmation checkboxes unchecked): exact verified/published/location/period-overlap scope with disclosed 512-entry bound, single-snapshot payload/source-digest consistency, canonical JSON byte serialization, SHA-256 scope-digest projection key (87-byte ASCII), metadata-only payload/ReportSnapshot/ExportManifest boundary, reader capability/public-allowlist gates, tests/rollback; no code/Candid/runtime/retention/binary/R2/live-export/reporting-parity/cutover/retirement claims |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
