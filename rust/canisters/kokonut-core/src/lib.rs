@@ -14095,9 +14095,9 @@ fn transfer_custody(
     transfer_method: Option<String>,
     vehicle_id: Option<String>,
     notes: Option<String>,
-    details: Option<CustodyDetailsInput>,
     evidence_refs: Vec<String>,
     idempotency_key: String,
+    details: Option<CustodyDetailsInput>,
 ) -> ApiResult<TraceabilityEvent> {
     let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_manage_access(&organization_id, caller)?;

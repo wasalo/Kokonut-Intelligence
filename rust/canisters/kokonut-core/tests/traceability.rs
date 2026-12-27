@@ -504,6 +504,8 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         Some("refrigerated truck".to_owned()),
         Some("TRK-9".to_owned()),
         Some("custody notes".to_owned()),
+        vec!["custody-evidence".to_owned()],
+        custody_idem.clone(),
         Some(CustodyDetailsInput {
             received_at_ns: Some(1_700_000_000_000_000_000),
             temperature_at_transfer_c_scaled: Some(425),
@@ -516,8 +518,6 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
             source_system: Some("legacy-custody".into()),
             source_id: Some("custody-legacy-1".into()),
         }),
-        vec!["custody-evidence".to_owned()],
-        custody_idem.clone(),
     );
     let custody = update::<ApiResult<TraceabilityEvent>>(
         &pic,
@@ -569,9 +569,9 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
             None::<String>,
             None::<String>,
             None::<String>,
-            None::<CustodyDetailsInput>,
             Vec::<String>::new(),
-            key("custody-too-much")
+            key("custody-too-much"),
+            None::<CustodyDetailsInput>
         ))
         .unwrap()
     )
@@ -592,9 +592,9 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
                 Some("x".repeat(101)),
                 None::<String>,
                 None::<String>,
-                None::<CustodyDetailsInput>,
                 Vec::<String>::new(),
-                key("custody-bad-method")
+                key("custody-bad-method"),
+                None::<CustodyDetailsInput>
             ))
             .unwrap()
         )
@@ -617,9 +617,9 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
                 None::<String>,
                 Some("v".repeat(101)),
                 None::<String>,
-                None::<CustodyDetailsInput>,
                 Vec::<String>::new(),
-                key("custody-bad-vehicle")
+                key("custody-bad-vehicle"),
+                None::<CustodyDetailsInput>
             ))
             .unwrap()
         )
@@ -642,9 +642,9 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
                 None::<String>,
                 None::<String>,
                 Some(" ".to_owned()),
-                None::<CustodyDetailsInput>,
                 Vec::<String>::new(),
-                key("custody-bad-notes")
+                key("custody-bad-notes"),
+                None::<CustodyDetailsInput>
             ))
             .unwrap()
         )
@@ -1912,9 +1912,9 @@ fn traceability_r1b_r2b_fields_validate_replay_isolation_and_upgrade() {
         Some("refrigerated truck".to_owned()),
         Some("TRK-9".to_owned()),
         Some("custody notes".to_owned()),
-        Some(details.clone()),
         vec!["custody-evidence".to_owned()],
         custody_idem.clone(),
+        Some(details.clone()),
     );
     let custody = update::<ApiResult<TraceabilityEvent>>(
         &pic,
@@ -1952,34 +1952,38 @@ fn traceability_r1b_r2b_fields_validate_replay_isolation_and_upgrade() {
     );
     let mut custody_variants = Vec::new();
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().received_at_ns = Some(1);
+    variant.11.as_mut().unwrap().received_at_ns = Some(1);
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().temperature_at_transfer_c_scaled = Some(426);
+    variant
+        .11
+        .as_mut()
+        .unwrap()
+        .temperature_at_transfer_c_scaled = Some(426);
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().gps_point = Some(GeoPoint::from_scaled(1, 2));
+    variant.11.as_mut().unwrap().gps_point = Some(GeoPoint::from_scaled(1, 2));
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().from_actor_name = Some("Other Actor".into());
+    variant.11.as_mut().unwrap().from_actor_name = Some("Other Actor".into());
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().from_actor_type = Some("other".into());
+    variant.11.as_mut().unwrap().from_actor_type = Some("other".into());
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().to_actor_name = Some("Other Actor".into());
+    variant.11.as_mut().unwrap().to_actor_name = Some("Other Actor".into());
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().to_actor_type = Some("other".into());
+    variant.11.as_mut().unwrap().to_actor_type = Some("other".into());
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().sequence_num = Some(4);
+    variant.11.as_mut().unwrap().sequence_num = Some(4);
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().source_system = Some("other-system".into());
+    variant.11.as_mut().unwrap().source_system = Some("other-system".into());
     custody_variants.push(variant);
     let mut variant = custody_args.clone();
-    variant.9.as_mut().unwrap().source_id = Some("custody-legacy-2".into());
+    variant.11.as_mut().unwrap().source_id = Some("custody-legacy-2".into());
     custody_variants.push(variant);
     for variant in custody_variants {
         assert_eq!(
@@ -2010,9 +2014,9 @@ fn traceability_r1b_r2b_fields_validate_replay_isolation_and_upgrade() {
                 None::<String>,
                 None::<String>,
                 None::<String>,
-                details,
                 Vec::<String>::new(),
                 key(idem),
+                details,
             ))
             .unwrap(),
         )

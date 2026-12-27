@@ -55,8 +55,9 @@ owner decision pending; no production/live/browser/reporting/retirement claim.
   all new fields in its idempotency request digest. New record fields are
   `#[serde(default)]` for existing stored batches/events/receipts.
 - No new service method was added (**233 core methods** unchanged); `transfer_custody`
-  takes one new optional `CustodyDetailsInput` argument to stay within Candid
-  tuple limits. Candid (`kokonut_core.did`), compact metadata
+  takes one new optional `CustodyDetailsInput` argument appended after
+  `idempotency_key` to preserve existing argument positions and stay within
+  Candid tuple limits. Candid (`kokonut_core.did`), compact metadata
   (`kokonut_core.meta.did`) and generated TypeScript bindings are synced;
   `scripts/normalize-generated-bindings.py` preserves explicitly supplied
   zero values for `received_at_ns`, `temperature_at_transfer_c_scaled` and

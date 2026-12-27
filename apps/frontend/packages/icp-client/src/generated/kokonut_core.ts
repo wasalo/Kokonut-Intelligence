@@ -4538,7 +4538,7 @@ export interface kokonut_coreInterface {
     submit_observation(arg0: string, arg1: string, arg2: string): Promise<ResultObservation>;
     supersede_governance_proposal(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultProposal>;
     supersede_living_wage_benchmark(arg0: string, arg1: string, arg2: string, arg3: Array<string>, arg4: string): Promise<ResultLivingWageBenchmark>;
-    transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: string | null, arg7: string | null, arg8: string | null, arg9: CustodyDetailsInput | null, arg10: Array<string>, arg11: string): Promise<ResultTraceabilityEvent>;
+    transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: string | null, arg7: string | null, arg8: string | null, arg9: Array<string>, arg10: string, arg11: CustodyDetailsInput | null): Promise<ResultTraceabilityEvent>;
     transition_batch_status(arg0: string, arg1: string, arg2: BatchStatus, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultTraceabilityEvent>;
     triage_governance_tension(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultTension>;
     update_lca_assessment_status(arg0: string, arg1: string, arg2: LcaAssessmentStatus, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultLcaAssessment>;
@@ -5435,8 +5435,8 @@ export class Kokonut_core implements kokonut_coreInterface {
         const result = await this.actor.supersede_living_wage_benchmark(arg0, arg1, arg2, arg3, arg4);
         return from_candid_ResultLivingWageBenchmark_n246(result);
     }
-    async transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: string | null, arg7: string | null, arg8: string | null, arg9: CustodyDetailsInput | null, arg10: Array<string>, arg11: string): Promise<ResultTraceabilityEvent> {
-        const result = await this.actor.transfer_custody(arg0, arg1, arg2, arg3, arg4, arg5, to_candid_opt_n25(arg6), to_candid_opt_n25(arg7), to_candid_opt_n25(arg8), to_candid_opt_n706(arg9), arg10, arg11);
+    async transfer_custody(arg0: string, arg1: string, arg2: Principal, arg3: string, arg4: bigint, arg5: string, arg6: string | null, arg7: string | null, arg8: string | null, arg9: Array<string>, arg10: string, arg11: CustodyDetailsInput | null): Promise<ResultTraceabilityEvent> {
+        const result = await this.actor.transfer_custody(arg0, arg1, arg2, arg3, arg4, arg5, to_candid_opt_n25(arg6), to_candid_opt_n25(arg7), to_candid_opt_n25(arg8), arg9, arg10, to_candid_opt_n706(arg11));
         return from_candid_ResultTraceabilityEvent_n26(result);
     }
     async transition_batch_status(arg0: string, arg1: string, arg2: BatchStatus, arg3: string, arg4: Array<string>, arg5: string): Promise<ResultTraceabilityEvent> {

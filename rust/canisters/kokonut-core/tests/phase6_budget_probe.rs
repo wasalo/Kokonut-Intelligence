@@ -291,9 +291,9 @@ fn phase6_budget_probe() {
             None::<String>,
             None::<String>,
             None::<String>,
-            None::<kokonut_core::CustodyDetailsInput>,
             vec!["evidence-1".to_owned()],
             key("custody"),
+            None::<kokonut_core::CustodyDetailsInput>,
         ))
         .unwrap(),
     )

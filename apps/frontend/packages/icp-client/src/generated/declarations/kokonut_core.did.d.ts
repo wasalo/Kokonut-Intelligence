@@ -4070,9 +4070,9 @@ export interface _SERVICE {
       [] | [string],
       [] | [string],
       [] | [string],
-      [] | [CustodyDetailsInput],
       Array<string>,
       string,
+      [] | [CustodyDetailsInput],
     ],
     ResultTraceabilityEvent
   >,
