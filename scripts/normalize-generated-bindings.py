@@ -19,6 +19,9 @@ OPTIONAL_NUMERIC_FIELDS = (
     "unit_cost_ten_thousandths",
     "total_cost_hundredths",
     "loss_estimated_value_hundredths",
+    "received_at_ns",
+    "temperature_at_transfer_c_scaled",
+    "sequence_num",
 )
 
 

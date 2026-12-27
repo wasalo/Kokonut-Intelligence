@@ -13463,11 +13463,21 @@ pub struct Batch {
     #[serde(default)]
     pub notes: Option<String>,
     #[serde(default)]
+    pub origin_point: Option<GeoPoint>,
+    #[serde(default)]
+    pub origin_farm_name: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
+    #[serde(default)]
     pub status: BatchStatus,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
     pub created_by: Principal,
     pub created_at_ns: u64,
+    #[serde(default)]
+    pub updated_by: Option<Principal>,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct BatchInput {
@@ -13491,6 +13501,14 @@ pub struct BatchInput {
     pub expiry_date: Option<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    #[serde(default)]
+    pub origin_point: Option<GeoPoint>,
+    #[serde(default)]
+    pub origin_farm_name: Option<String>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
     pub source_record: Option<String>,
     pub source_version: Option<u32>,
 }
@@ -13517,6 +13535,49 @@ pub struct Custody {
     pub vehicle_id: Option<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    #[serde(default)]
+    pub received_at_ns: Option<u64>,
+    #[serde(default)]
+    pub temperature_at_transfer_c_scaled: Option<u64>,
+    #[serde(default)]
+    pub gps_point: Option<GeoPoint>,
+    #[serde(default)]
+    pub from_actor_name: Option<String>,
+    #[serde(default)]
+    pub from_actor_type: Option<String>,
+    #[serde(default)]
+    pub to_actor_name: Option<String>,
+    #[serde(default)]
+    pub to_actor_type: Option<String>,
+    #[serde(default)]
+    pub sequence_num: Option<u64>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
+}
+#[derive(CandidType, Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CustodyDetailsInput {
+    #[serde(default)]
+    pub received_at_ns: Option<u64>,
+    #[serde(default)]
+    pub temperature_at_transfer_c_scaled: Option<u64>,
+    #[serde(default)]
+    pub gps_point: Option<GeoPoint>,
+    #[serde(default)]
+    pub from_actor_name: Option<String>,
+    #[serde(default)]
+    pub from_actor_type: Option<String>,
+    #[serde(default)]
+    pub to_actor_name: Option<String>,
+    #[serde(default)]
+    pub to_actor_type: Option<String>,
+    #[serde(default)]
+    pub sequence_num: Option<u64>,
+    #[serde(default)]
+    pub source_system: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
 }
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Quality {
@@ -13833,6 +13894,11 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
         "notes",
         kokonut_farm::MAX_TEXT_BYTES,
     )?;
+    let origin_farm_name =
+        checked_inventory_optional_text(input.origin_farm_name.clone(), "origin_farm_name", 250)?;
+    let source_system =
+        checked_inventory_optional_text(input.source_system.clone(), "source_system", 100)?;
+    let source_id = checked_inventory_optional_text(input.source_id.clone(), "source_id", 255)?;
     checked_amount(input.quantity, "quantity")?;
     farm_manage_access(&organization_id, caller)?;
     check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
@@ -13857,11 +13923,16 @@ fn create_batch(input: BatchInput, idempotency_key: String) -> ApiResult<Batch> 
         organic: input.organic,
         expiry_date,
         notes,
+        origin_point: input.origin_point,
+        origin_farm_name,
+        source_system,
+        source_id,
         status: BatchStatus::Active,
         source_record,
         source_version,
         created_by: caller,
         created_at_ns,
+        updated_by: Some(caller),
     };
     let receipt_bytes = encode_record(&BatchCreateReceipt {
         input,
@@ -13966,6 +14037,7 @@ fn transition_batch_status(
     }
     let now = api::time();
     batch.status = to;
+    batch.updated_by = Some(caller);
     let event = TraceabilityEvent {
         event_key: format!("{batch_key}:batch_status:status:{idempotency_key}"),
         batch_key: batch_key.clone(),
@@ -14025,6 +14097,7 @@ fn transfer_custody(
     notes: Option<String>,
     evidence_refs: Vec<String>,
     idempotency_key: String,
+    details: Option<CustodyDetailsInput>,
 ) -> ApiResult<TraceabilityEvent> {
     let caller = authenticated_human_update_caller(&idempotency_key)?;
     farm_manage_access(&organization_id, caller)?;
@@ -14034,10 +14107,30 @@ fn transfer_custody(
     let transfer_method = checked_inventory_optional_text(transfer_method, "transfer_method", 100)?;
     let vehicle_id = checked_inventory_optional_text(vehicle_id, "vehicle_id", 100)?;
     let notes = checked_inventory_optional_text(notes, "notes", kokonut_farm::MAX_TEXT_BYTES)?;
+    let details = details.unwrap_or_default();
+    let received_at_ns = details.received_at_ns;
+    let temperature_at_transfer_c_scaled = checked_quality_bounded_u64(
+        details.temperature_at_transfer_c_scaled,
+        "temperature_at_transfer_c_scaled",
+        99_999,
+    )?;
+    let gps_point = details.gps_point;
+    let from_actor_name =
+        checked_inventory_optional_text(details.from_actor_name, "from_actor_name", 250)?;
+    let from_actor_type =
+        checked_inventory_optional_text(details.from_actor_type, "from_actor_type", 100)?;
+    let to_actor_name =
+        checked_inventory_optional_text(details.to_actor_name, "to_actor_name", 250)?;
+    let to_actor_type =
+        checked_inventory_optional_text(details.to_actor_type, "to_actor_type", 100)?;
+    let sequence_num = details.sequence_num;
+    let source_system =
+        checked_inventory_optional_text(details.source_system, "source_system", 100)?;
+    let source_id = checked_inventory_optional_text(details.source_id, "source_id", 255)?;
     let evidence_refs = checked_inventory_evidence(evidence_refs.clone())?;
     checked_amount(quantity, "quantity")?;
     let request_json = inventory_request_json(
-        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"to":to.to_text(),"to_location":to_location,"quantity":quantity,"reason":reason,"transfer_method":transfer_method,"vehicle_id":vehicle_id,"notes":notes,"evidence_refs":evidence_refs}),
+        &serde_json::json!({"organization_id":organization_id,"batch_key":batch_key,"to":to.to_text(),"to_location":to_location,"quantity":quantity,"reason":reason,"transfer_method":transfer_method,"vehicle_id":vehicle_id,"notes":notes,"received_at_ns":received_at_ns,"temperature_at_transfer_c_scaled":temperature_at_transfer_c_scaled,"gps_point":gps_point,"from_actor_name":from_actor_name,"from_actor_type":from_actor_type,"to_actor_name":to_actor_name,"to_actor_type":to_actor_type,"sequence_num":sequence_num,"source_system":source_system,"source_id":source_id,"evidence_refs":evidence_refs}),
     )?;
     if let Some(replay) = traceability_replay(
         "traceability_custody",
@@ -14069,6 +14162,16 @@ fn transfer_custody(
         transfer_method,
         vehicle_id,
         notes,
+        received_at_ns,
+        temperature_at_transfer_c_scaled,
+        gps_point,
+        from_actor_name,
+        from_actor_type,
+        to_actor_name,
+        to_actor_type,
+        sequence_num,
+        source_system,
+        source_id,
     };
     commit_traceability_event(
         "traceability_custody",

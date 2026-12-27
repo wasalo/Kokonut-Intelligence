@@ -148,16 +148,27 @@ export const idlFactory = ({ IDL }) => {
     'Bunch' : IDL.Null,
     'Tonne' : IDL.Null,
   });
+  const GeoPoint = IDL.Record({ 'x' : IDL.Int64, 'y' : IDL.Int64 });
   const Custody = IDL.Record({
     'to' : IDL.Principal,
     'evidence_refs' : IDL.Vec(IDL.Text),
+    'from_actor_name' : IDL.Opt(IDL.Text),
+    'from_actor_type' : IDL.Opt(IDL.Text),
+    'sequence_num' : IDL.Opt(IDL.Nat64),
     'vehicle_id' : IDL.Opt(IDL.Text),
     'from' : IDL.Principal,
     'unit' : QuantityUnit,
     'custody_key' : IDL.Text,
+    'gps_point' : IDL.Opt(GeoPoint),
+    'source_id' : IDL.Opt(IDL.Text),
+    'received_at_ns' : IDL.Opt(IDL.Nat64),
     'transfer_method' : IDL.Opt(IDL.Text),
+    'temperature_at_transfer_c_scaled' : IDL.Opt(IDL.Nat64),
     'notes' : IDL.Opt(IDL.Text),
     'quantity' : IDL.Nat64,
+    'to_actor_name' : IDL.Opt(IDL.Text),
+    'source_system' : IDL.Opt(IDL.Text),
+    'to_actor_type' : IDL.Opt(IDL.Text),
     'to_location' : IDL.Text,
     'reason' : IDL.Text,
     'from_location' : IDL.Opt(IDL.Text),
@@ -1254,18 +1265,22 @@ export const idlFactory = ({ IDL }) => {
   });
   const BatchInput = IDL.Record({
     'location_id' : IDL.Text,
+    'origin_farm_name' : IDL.Opt(IDL.Text),
     'organic' : IDL.Opt(IDL.Bool),
     'name' : IDL.Text,
     'unit' : QuantityUnit,
     'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'source_id' : IDL.Opt(IDL.Text),
     'source_version' : IDL.Opt(IDL.Nat32),
     'expiry_date' : IDL.Opt(IDL.Text),
     'plot_id' : IDL.Opt(IDL.Text),
     'notes' : IDL.Opt(IDL.Text),
     'quantity' : IDL.Nat64,
+    'origin_point' : IDL.Opt(GeoPoint),
     'organization_id' : IDL.Text,
     'crop_name' : IDL.Opt(IDL.Text),
     'variety' : IDL.Opt(IDL.Text),
+    'source_system' : IDL.Opt(IDL.Text),
     'source_record' : IDL.Opt(IDL.Text),
     'harvest_key' : IDL.Opt(IDL.Text),
     'batch_key' : IDL.Text,
@@ -1274,10 +1289,13 @@ export const idlFactory = ({ IDL }) => {
   const Batch = IDL.Record({
     'location_id' : IDL.Text,
     'status' : BatchStatus,
+    'updated_by' : IDL.Opt(IDL.Principal),
+    'origin_farm_name' : IDL.Opt(IDL.Text),
     'organic' : IDL.Opt(IDL.Bool),
     'name' : IDL.Text,
     'unit' : QuantityUnit,
     'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'source_id' : IDL.Opt(IDL.Text),
     'created_by' : IDL.Principal,
     'source_version' : IDL.Opt(IDL.Nat32),
     'created_at_ns' : IDL.Nat64,
@@ -1285,9 +1303,11 @@ export const idlFactory = ({ IDL }) => {
     'plot_id' : IDL.Opt(IDL.Text),
     'notes' : IDL.Opt(IDL.Text),
     'quantity' : IDL.Nat64,
+    'origin_point' : IDL.Opt(GeoPoint),
     'organization_id' : IDL.Text,
     'crop_name' : IDL.Opt(IDL.Text),
     'variety' : IDL.Opt(IDL.Text),
+    'source_system' : IDL.Opt(IDL.Text),
     'source_record' : IDL.Opt(IDL.Text),
     'harvest_key' : IDL.Opt(IDL.Text),
     'batch_key' : IDL.Text,
@@ -1468,7 +1488,6 @@ export const idlFactory = ({ IDL }) => {
     'source_record' : IDL.Opt(IDL.Text),
     'activity_date' : IDL.Text,
   });
-  const GeoPoint = IDL.Record({ 'x' : IDL.Int64, 'y' : IDL.Int64 });
   const GeoPolygon = IDL.Record({
     'holes' : IDL.Vec(IDL.Vec(GeoPoint)),
     'outer' : IDL.Vec(GeoPoint),
@@ -3486,6 +3505,18 @@ export const idlFactory = ({ IDL }) => {
     'first_supported_version' : IDL.Nat16,
     'migration_target_version' : IDL.Nat16,
   });
+  const CustodyDetailsInput = IDL.Record({
+    'from_actor_name' : IDL.Opt(IDL.Text),
+    'from_actor_type' : IDL.Opt(IDL.Text),
+    'sequence_num' : IDL.Opt(IDL.Nat64),
+    'gps_point' : IDL.Opt(GeoPoint),
+    'source_id' : IDL.Opt(IDL.Text),
+    'received_at_ns' : IDL.Opt(IDL.Nat64),
+    'temperature_at_transfer_c_scaled' : IDL.Opt(IDL.Nat64),
+    'to_actor_name' : IDL.Opt(IDL.Text),
+    'source_system' : IDL.Opt(IDL.Text),
+    'to_actor_type' : IDL.Opt(IDL.Text),
+  });
 
   return IDL.Service({
     'accept_agent_task' : IDL.Func(
@@ -4640,6 +4671,7 @@ export const idlFactory = ({ IDL }) => {
           IDL.Opt(IDL.Text),
           IDL.Vec(IDL.Text),
           IDL.Text,
+          IDL.Opt(CustodyDetailsInput),
         ],
         [ResultTraceabilityEvent],
         [],

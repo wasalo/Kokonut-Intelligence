@@ -5,9 +5,12 @@ R3 bounded quality measurements in [traceability-quality-fields.md](traceability
 R4 bounded non-chain certificate metadata in [traceability-certificate-fields.md](traceability-certificate-fields.md),
 R5 provenance mapping + location_name in [traceability-provenance-fields.md](traceability-provenance-fields.md),
 and deferred R7 reporting/consumer scope in [traceability-secondary-consumer-disposition.md](traceability-secondary-consumer-disposition.md);
-R3, R4 and R5 are implemented 23 Dec 2026; R7 reporting/consumer scope is
-deferred, and the Traceability domain remains evidence-collection / owner
-decision pending.**
+R3, R4 and R5 are implemented 23 Dec 2026; Phase 9 R1b/R2b remaining batch and
+custody fields recorded owner-confirmed 27 Dec 2026 and implemented in
+[traceability R1b/R2b fields](traceability-r1b-r2b-fields.md). R6b remaining
+status lifecycles remain owner-confirmed queue work, R7 reporting/consumer
+scope is deferred pending bounded scope packet, and Traceability remains
+evidence-collection / owner decision pending.**
 
 Source basis: [traceability.md](retirement/traceability.md),
 `tests/fixtures/icp/traceability_crosswalk.json`,
@@ -47,7 +50,9 @@ Source basis: [traceability.md](retirement/traceability.md),
 
 ## Selected implementation slices (owner selection 23 Dec 2026)
 
-R1/R2 are implemented; R3, R4 and R5 are implemented 23 Dec 2026 in
+R1/R2 are implemented, with R1b/R2b remaining batch/custody fields implemented
+27 Dec 2026 in [traceability R1b/R2b fields](traceability-r1b-r2b-fields.md);
+R3, R4 and R5 are implemented 23 Dec 2026 in
 [traceability-quality-fields.md](traceability-quality-fields.md),
 [traceability-certificate-fields.md](traceability-certificate-fields.md) and
 [traceability-provenance-fields.md](traceability-provenance-fields.md); R6 batch lifecycle is implemented and
@@ -60,7 +65,10 @@ Owner decisions 23 Dec 2026:
 2. R4 bounded non-chain certificate metadata selected (Option A) and implemented 23 Dec 2026.
 3. R5 provenance mapping + optional location_name selected (Option A) and implemented 23 Dec 2026.
 4. R7 reporting/consumer scope deferred; R6 batch lifecycle remains implemented.
-Remaining R3–R5 implementation follows separate focused PR(s).
+5. Phase 9 R1b/R2b fields owner-confirmed 27 Dec 2026 and implemented as a
+   separate focused slice; R6b custody/quality/certificate/provenance status
+   lifecycles follow separate focused PRs from the owner-confirmed transition
+   tables in [phase-9 slice contracts](phase-9-slice-contracts.md).
 
 ## Acceptance gates for any approved slice
 

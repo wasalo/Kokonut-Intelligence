@@ -22,6 +22,9 @@ claim.
 - `OutboxEvent::with_source_lineage` validates bounds; `insert_workflow_outbox_event`
   applies lineage to schedule/governance events; Candid/meta and generated TS
   bindings synced; no new service method (233 core methods unchanged).
+- Crosswalk fixture `tests/fixtures/icp/workflows_outbox_crosswalk.json` maps
+  `clickhouse_outbox` `source_table`/`source_id` and `notification_outbox`
+  `source_event_id` to the W1b outbox lineage fields.
 - Unit coverage in `rust/crates/kokonut-workflow/src/lib.rs` (bounds/replay) and
   PocketIC assertion in
   `rust/canisters/kokonut-core/tests/upgrade_persistence.rs::workflow_schedule_timer_fires_once_and_replay_does_not_duplicate_event_intent`.

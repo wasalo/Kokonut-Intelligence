@@ -263,6 +263,10 @@ fn phase6_budget_probe() {
                 organic: None,
                 expiry_date: None,
                 notes: None,
+                origin_point: None,
+                origin_farm_name: None,
+                source_system: None,
+                source_id: None,
                 source_record: Some("source".into()),
                 source_version: Some(1),
             },
@@ -289,6 +293,7 @@ fn phase6_budget_probe() {
             None::<String>,
             vec!["evidence-1".to_owned()],
             key("custody"),
+            None::<kokonut_core::CustodyDetailsInput>,
         ))
         .unwrap(),
     )
