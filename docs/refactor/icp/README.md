@@ -489,8 +489,9 @@ Nothing claimed as production.
 passes **233 core service methods**; all **141** seeded metric keys are
 implemented; core manifest-equivalent artifact is **4615.9 KiB / 5120 KiB**
 (**504.1 KiB headroom**, measured at the #440 docs-only head and unchanged by
-subsequent docs-only PRs); the latest evidence ledger is through **#470** at
-`64063dd3`. The earlier Phase 7 baseline (**396 PocketIC tests, 237 frontend
+subsequent docs-only PRs); the latest evidence ledger is maintained in
+[cutover-and-ledger.md](cutover-and-ledger.md); the Phase 9 baseline was ledger
+#470 at `64063dd3`. The earlier Phase 7 baseline (**396 PocketIC tests, 237 frontend
 tests, 185 core methods**) is historical; current per-suite totals and exact-
 head run IDs are recorded in the latest domain evidence and
 [cutover-and-ledger.md](cutover-and-ledger.md). Rows below preserve historical
