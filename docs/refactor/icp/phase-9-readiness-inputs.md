@@ -8,11 +8,13 @@ controller-custody approval, production deployment/canary/restore/acceptance,
 mainnet/live chain write, live provider, real-source import, browser
 acceptance or domain retirement is claimed or authorized.
 
-**Baseline:** `develop` at `64063dd3c1ff9bb75725cf653f0b708c14f1ce45` (ledger
-through #470); **233 core methods**; core manifest-equivalent artifact
-**4615.9 KiB / 5120 KiB** (504.1 KiB headroom; unchanged by docs-only PRs since
-#440). Current source remains the authority for implementation details and
-tests.
+**Current baseline (updated 27 Dec 2026):** `develop` at
+`a0f06beddccc77006e96eb8587d5af52d0ce8f81` (ledger through #491, updated through
+#492); **258 core methods**; latest reviewed-head core manifest-equivalent
+artifact **5226431 bytes / 5103.9 KiB** (**16.1 KiB headroom** under 5120 KiB,
+measured at #489; docs-only #490–#492 do not change the core artifact).
+Current source remains the authority for implementation details and tests; all
+owner fields below remain `PENDING — owner input`.
 
 ## 1. Independent cryptographic and security review
 
