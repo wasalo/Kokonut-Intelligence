@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#472)
+## 1. Exact-commit evidence ledger (#249–#475)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -195,6 +195,8 @@ substituted for reviewed-head evidence.
 | #468 | Supervised agents G5 browser acceptance disposition | `0b0009a72dd3aac814f3080f131fd31864aa9638` | `6762d3c498648e9042a04d7d7d4ddef76d2309c6` | `52015600560` | `52015600556` | `52015600567` |
 | #470 | Owner-only gates deferral posture (OD-01/OD-02/OD-04/OD-08/OD-10) | `c59a932eb94ae3e2c873e1e3eee6776c741e3a77` | `a3d43ed0036cb5ffdec12c1c4fd50d1317322361` | `52022310819` | `52022310810` | `52022310806` |
 | #472 | Phase 9 pilot acceptance/release readiness plan and baseline reconciliation | `4c0c007e03e810a5f4e4a76df7a2a975e7a4a93a` | `1d6e85f61cdfd0828df4c72ca1e9c055e6317115` | `52047702956` | `52047703023` | `52047703109` |
+| #474 | Phase 9 remaining-slice contracts (owner confirmation packet) | `8cc3cf46d3ed8288734985d718625250a1e14e00` | `da214bebd35de160b5cf5578069eb49cacce6382` | `52052189478` | `52052189469` | `52052189580` |
+| #475 | Phase 9 readiness input manifest | `688407856c3d58e8f9c0827b085501ed2c5bafe0` | `95cec3cf14b2e9f99c69b7dafa87a899ede48fc9` | `52050023093` | `52050023196` | `52050023081` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -420,6 +422,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #468 | Supervised agents G5 browser acceptance disposition (docs-only): owner acceptance keeping G5 open/deferred under OD-02; SA6 consumer/browser mapping and rollback checkpoint unchanged; rendered /ops/agents tests (agentData.test.ts/AgentScreen tests) functional UI evidence only; no anonymous or signed-in Orca capture, browser acceptance, screenshot/interaction assertion, human passkey/biometric pass, UI/consumer cutover or legacy deletion; G1/G3/G4 deferred-owner-decision, G2 partially-decided with consumer cutover open; no code/schema/Candid/Wasm change or domain retirement |
 | #470 | Owner-only gates deferral posture (docs-only): OD-01 synthetic-only/real exports owner-gated private; OD-02 signed-in Orca gate open/deferred with rendered/PocketIC evidence functional only; OD-04 mapping-only/minimal retention with TTL pruning disabled and no threshold; OD-08 deterministic sandbox-only/live-deferred; OD-10 production-readiness templates documentation-only with canary/restore/rollback/reviewers/secrets/cycles/custody/acceptance owner-only and DEPLOY_CONFIRM=yes owner-only; owner packet OD sections/references/decision log updated and cutoff advanced to 26 Dec 2026; no real data/browser/threshold/live/production claims, code/schema/Candid/Wasm change, legacy deletion or domain retirement |
 | #472 | Phase 9 pilot acceptance/release readiness plan and baseline reconciliation (docs-only): owner approved Phase 9 scope 26 Dec 2026; remaining Inventory IH1b/IH2b/IH3b, Traceability R1b/R2b/R6b, True cost T1b and Workflows W1b contract queue; bounded reporting implementation authorized for remaining Forms/Metrics/Inventory/Traceability/True cost/Workflows gaps via scope packets while retention/TTL/legal-hold/binary/R2/live-export/production gates remain owner-gated; OD-02 browser deferred; crypto/operational readiness and chain/import preparation inputs started; domain-by-domain retirement decisions; README baseline reconciled to 233 methods/4615.9 KiB/ledger #470; no code/schema/Candid/Wasm change or retirement/production claim |
+| #474 | Phase 9 remaining-slice contracts (docs-only): proposed owner-confirmation packet for Inventory IH1b/IH2b/IH3b, Traceability R1b/R2b/R6b, True cost T1b, Workflows W1b and reporting scope; exact proposed fields/scales/bounds, separate string schema/source lineage fields, received_at_ns instant, four custody actor fields, proposed status transition tables and owner checkboxes; no code/schema/Candid/Wasm change or implementation approval until owner confirms |
+| #475 | Phase 9 readiness input manifest (docs-only): refreshed independent cryptographic review scope; PENDING owner inputs for production key/cycles/recovery/controller custody/offline passphrase; operational readiness inputs; real-source import manifest and EAS/Celo testnet preparation inputs; no independent review completion, production/live/real-data/browser/legacy retirement claim |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
