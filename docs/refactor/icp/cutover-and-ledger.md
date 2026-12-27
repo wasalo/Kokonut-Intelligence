@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#485)
+## 1. Exact-commit evidence ledger (#249–#487)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -204,6 +204,7 @@ substituted for reviewed-head evidence.
 | #482 | Workflows W1b outbox source lineage | `6551778aa2b1146a8b095ba45588e9fa258ff87c` | `f748d77ed57dc975f0ddfa785793a0ebbaa4cb43` | `52067412045` | `52067411946` | `52067411949` |
 | #484 | Traceability R1b/R2b fields and W1b crosswalk alignment | `41668cb40009b7497616111760c66badef7b8341` | `df52a16c286e6d5a81b697aed869cf693b6d5b22` | `52138931153` | `52138931133` | `52138931145` |
 | #485 | Traceability R6b remaining status lifecycles | `c368cdfcff0cbad6e60206b4c5fa36b527628e27` | `3fdb51beb256cf907298d8edda8a15a1209eb6cc` | `52147678300` | `52147678326` | `52147678509` |
+| #487 | Inventory IH3b-1 organic certification/transition/checklist/readiness records | `b7c1cc0337a4ddd7e64e2fef50d05fe5ed287955` | `3f2026e6441439ae53494622c1ed9bba6648bc6c` | `52156086299` | `52156086277` | `52156086236` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -438,6 +439,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #482 | Workflows W1b outbox source lineage: optional bounded source_table/source_id (1–120 bytes) on OutboxEvent; schedule/governance events record lineage; preserved on replay; Candid/meta/TS bindings, unit/PocketIC tests, frontend fixtures, evidence doc; 233 methods unchanged; W3/W4/W5/W6 and live/reporting/browser gates remain deferred |
 | #484 | Traceability R1b/R2b fields: optional Batch origin_point/origin_farm_name/separate source_system/source_id/server updated_by; optional CustodyDetailsInput appended after idempotency_key with received_at_ns/temperature/gps_point/actor fields/sequence/source lineage and rejection_reason→reason; Candid/meta/TS bindings, normalized optional zero fields, crosswalk/retirement docs, PocketIC tests; also aligns workflows_outbox_crosswalk with merged W1b source_table/source_id fields; 233 methods unchanged; R6b status lifecycles/metadata/reporting/browser gates deferred |
 | #485 | Traceability R6b status lifecycles: closed serde-default CustodyStatus/QualityStatus/CertificateStatus/ProvenanceStatus with owner-only transition methods, confirmed transition tables/terminal states, mandatory reason/evidence, append-only typed status events with record key+from/to, internal lifecycle state map ID 78 with exact batch-key fallback guard, Candid/meta/TS bindings, crosswalk/retirement/role docs, PocketIC/unit matrix tests; 4 new methods (233→237 core methods); no new review gate/automatic expiry/metadata/reporting/browser/retirement claims |
+| #487 | Inventory IH3b-1 organic records: bounded `OrganicCertificationRecord`/`OrganicTransitionPlan`/`OrganicComplianceChecklist`/`OrganicReadinessAssessment` maps (IDs 79–82), create/get/list methods (12 new; 237→249 core methods), closed enums/bounded refs/dates/optional exact hundredth scores with Gregorian date validation, owner-only authoring/read/paging/audit/replay/cross-tenant/upgrade coverage, Candid/meta/TS bindings, docs; no metadata/source_raw/formulas/thresholds/public/reporting/browser/retirement claims; IH3b-2 boundary measured (4949.0 KiB core / 171.0 KiB headroom) |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
