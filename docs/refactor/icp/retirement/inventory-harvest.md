@@ -26,8 +26,8 @@ implemented per [IH3b-1 organic records](../inventory-harvest-ih3b1-organic-reco
 after the recorded IH3b-1 boundary measurement (4949.0 KiB / 171.0 KiB
 headroom), `ProhibitedSubstanceRecord`, `BufferZone` and `OrganicInputAudit`
 implemented per [IH3b-2 organic compliance](../inventory-harvest-ih3b2-organic-compliance.md)
-(local manifest-equivalent 5105.4 KiB / 14.6 KiB headroom; CI measure at
-reviewed head); metadata/source_raw, unconfirmed fields, geometry/formulas/
+(local manifest-equivalent 5105.4 KiB / 14.6 KiB headroom; reviewed-head
+CI manifest 5103.9 KiB / 16.1 KiB headroom); metadata/source_raw, unconfirmed fields, geometry/formulas/
 thresholds and reporting remain deferred. Inventory + harvest remains
 evidence-collection / owner decision pending.
 
@@ -91,7 +91,7 @@ evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | Inventory items, inventory events, and harvest cursor/limit tests cover bounded paging and unique traversal | — |
 | Audit and cross-tenant denial | covered | Core audit/event history and cross-tenant/outsider denial paired with positive owner/member reads in `inventory_harvest.rs` | — |
 | Source lineage and reporting/export | partial | Core source record/version fields; synthetic import fixture/drill; `loss_rate_pct` is one implemented metric | G6: IH5 reporting/export/dashboard/analytics consumer parity deferred 23 Dec 2026 under OD-04 mapping-docs-only; legacy consumers remain reference-only; no reporting parity/cutover claimed |
-| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence including IH1 item attributes, IH2 harvest fields, IH3 handling records and IH3b-1/IH3b-2 organic records; IH3b-1 CI manifest 4949.0 KiB (171.0 KiB headroom) and IH3b-2 local manifest 5105.4 KiB (14.6 KiB headroom) before reviewed-head CI measurement; production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence including IH1 item attributes, IH2 harvest fields, IH3 handling records and IH3b-1/IH3b-2 organic records; IH3b-1 CI manifest 4949.0 KiB (171.0 KiB headroom) and IH3b-2 local 5105.4 KiB (14.6 KiB headroom) and IH3b-2 reviewed-head CI manifest 5103.9 KiB (16.1 KiB headroom); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/farm-operations` renders inventory, inventory event history, and harvest; `FarmOperationsScreen.test.tsx` covers rendered states | G7: signed-in Orca browser pass and harvest/inventory workflow capture remain open |
 
 ## Consumer inventory

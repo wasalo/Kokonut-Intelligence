@@ -13,8 +13,9 @@ live/browser/reporting/retirement claim.
   (171.0 KiB headroom under the owner-set 5120 KiB budget).
 - IH3b-2 boundary check after trimming fields to the owner-confirmed list:
   local manifest-equivalent artifact **5,227,967 bytes / 5105.4 KiB**
-  (14.6 KiB headroom under 5120 KiB). The reviewed-head CI manifest build
-  records the final artifact size/hash; no budget change is requested.
+  (14.6 KiB headroom under 5120 KiB); reviewed-head ICP foundation CI
+  manifest build **5,226,431 bytes / 5103.9 KiB** (16.1 KiB headroom under
+  5120 KiB, run 52160819177). No budget change is requested.
 - Because headroom is tight, fields from `055_organic_certification.sql` that
   were not in the confirmed IH3b-2 field list remain deferred/reference.
 

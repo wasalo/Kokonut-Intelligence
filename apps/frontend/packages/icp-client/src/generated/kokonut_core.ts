@@ -17139,7 +17139,7 @@ function to_candid_record_n328(value: {
         location_id: value.location_id,
         quantity_hundredths: value.quantity_hundredths,
         evidence_refs: value.evidence_refs,
-        organic_certified: value.organic_certified ? candid_some(value.organic_certified) : candid_none(),
+        organic_certified: value.organic_certified !== undefined ? candid_some(value.organic_certified) : candid_none(),
         unit: to_candid_QuantityUnit_n126(value.unit),
         supplier_name: value.supplier_name ? candid_some(value.supplier_name) : candid_none(),
         crop_cycle_id: value.crop_cycle_id ? candid_some(value.crop_cycle_id) : candid_none(),
