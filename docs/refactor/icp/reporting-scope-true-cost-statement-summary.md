@@ -1,12 +1,28 @@
 # Reporting scope packet — True cost statement summary (Phase 9)
 
-**Status:** proposed bounded reporting scope packet for owner confirmation (not
-owner-confirmed yet; no code, Candid, bindings, fixtures or runtime behavior
-is changed by this document). Under the Phase 9 reporting authorization (26 Dec
-2026), **metadata-only** reporting implementation is authorized after an exact
-scope packet per domain/concern is confirmed. Retention/TTL/legal-hold
-thresholds, binary media, R2/object writes, URL fetching, live exports,
-production monitoring, reporting parity and cutover remain owner-gated.
+**Status:** owner-confirmed bounded reporting scope packet (27 Dec 2026) and
+implementation evidence in
+[True cost statement summary reporting](true-cost-statement-summary-reporting.md).
+This document selects no legacy view/report/formula mapping. Under the Phase 9
+reporting authorization (26 Dec 2026), **metadata-only** reporting
+implementation is authorized after an exact scope packet per domain/concern is
+confirmed. Retention/TTL/legal-hold thresholds, binary media, R2/object writes,
+URL fetching, live exports, production monitoring, reporting parity and cutover
+remain owner-gated.
+
+**Owner confirmation (27 Dec 2026):** the four checkboxes in section 4 were
+confirmed as proposed with these explicit selections:
+
+- projection kind: new `ProjectionKind::TrueCostStatementSummary` appended to
+  the analytics enum;
+- key format: `truecost-statement-v1:<scope_digest>` (the literal key is **86
+  bytes**: 22-byte ASCII prefix + 64 lowercase hex, correcting this packet's
+  earlier 87-byte annotation; within the analytics 1–120-byte ID limit);
+- visibility scope for the first slice: **`Private` only**; `Partner`/`Public`
+  summary visibility and metadata gates are deferred to a separately confirmed
+  slice;
+- all other scope, canonical digest, snapshot/export, capability and rollback
+  rules below confirmed as proposed.
 
 ## 1. Proposed source and scope semantics
 
@@ -56,8 +72,9 @@ production monitoring, reporting parity and cutover remain owner-gated.
   `{"schema":"true_cost_statement_scope.v1","organization_id":"...","location_id":"...","period_start_ns":null,"period_end_ns":null}`
   (fixed field order, JSON string escaping rule below, period bounds as JSON
   numbers or `null`), then use key
-  `truecost-statement-v1:<scope_digest>` (23-byte ASCII prefix + 64 hex = 87
-  bytes, deterministic and collision-resistant across any input lengths).
+  `truecost-statement-v1:<scope_digest>` (22-byte ASCII prefix + 64 hex = 86
+  bytes, deterministic and collision-resistant across any input lengths; the
+  earlier 23-byte/87-byte annotation is corrected by owner confirmation).
   Duplicate key remains `AlreadyExists`; replay/conflict uses existing
   analytics idempotency rules.
 - Initial visibility proposal: `Private` by default for owner/member reporting;
@@ -167,18 +184,20 @@ production monitoring, reporting parity and cutover remain owner-gated.
   records/history under the current retention posture; no automatic TTL,
   legal-hold or artifact deletion is introduced.
 
-## 4. Owner confirmation requested
+## 4. Owner confirmation requested (confirmed 27 Dec 2026)
 
-- [ ] Confirm the proposed scope fields, location-required rule, bounded
+- [x] Confirm the proposed scope fields, location-required rule, bounded
   512-entry source disclosure, seven signed cents fields and no legacy
   formula/rounding/margin port.
-- [ ] Confirm projection kind choice (`TrueCostStatementSummary` vs reuse
+- [x] Confirm projection kind choice (`TrueCostStatementSummary` vs reuse
   existing kind), key format and visibility scope for this first slice
-  (`Private` only vs all existing visibility values).
-- [ ] Confirm canonical payload/source digest rules, `ReportSnapshot`
+  (`Private` only vs all existing visibility values). Owner selected new
+  `TrueCostStatementSummary` kind with the scope-digest key and **`Private`
+  only** for this first slice.
+- [x] Confirm canonical payload/source digest rules, `ReportSnapshot`
   `report_digest = payload_digest`, and `ExportManifest` `Json`/`record_count=1`
   metadata-only boundary.
-- [ ] Confirm reader/capability mapping, public allowlist gates, rollback/
+- [x] Confirm reader/capability mapping, public allowlist gates, rollback/
   legacy-reference boundary and no binary/R2/live export/retention change.
 
 ## 5. Non-claims

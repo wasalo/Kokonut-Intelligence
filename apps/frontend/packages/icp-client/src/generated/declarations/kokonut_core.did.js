@@ -336,6 +336,46 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : InventoryItem,
     'Err' : CoreError,
   });
+  const UsdCents = IDL.Tuple(IDL.Int64);
+  const TrueCostStatement = IDL.Record({
+    'true_profit' : UsdCents,
+    'market_revenue' : UsdCents,
+    'market_cost' : UsdCents,
+    'natural_capital' : UsdCents,
+    'market_profit' : UsdCents,
+    'social_capital' : UsdCents,
+    'hidden_costs' : UsdCents,
+  });
+  const LedgerEntryStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Published' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
+  const LedgerEntryKind = IDL.Variant({
+    'HiddenCost' : IDL.Null,
+    'SocialCapital' : IDL.Null,
+    'NaturalCapital' : IDL.Null,
+    'MarketRevenue' : IDL.Null,
+    'MarketCost' : IDL.Null,
+  });
+  const TrueCostStatementSummaryEntry = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : LedgerEntryStatus,
+    'entry_key' : IDL.Text,
+    'amount_cents' : IDL.Int64,
+    'kind' : LedgerEntryKind,
+    'period_start_ns' : IDL.Nat64,
+    'period_end_ns' : IDL.Nat64,
+  });
+  const TrueCostStatementSummarySnapshot = IDL.Record({
+    'statement' : TrueCostStatement,
+    'entries' : IDL.Vec(TrueCostStatementSummaryEntry),
+  });
+  const ResultTrueCostStatementSummarySnapshot = IDL.Variant({
+    'Ok' : TrueCostStatementSummarySnapshot,
+    'Err' : CoreError,
+  });
   const ProposalStatus = IDL.Variant({
     'Superseded' : IDL.Null,
     'Approved' : IDL.Null,
@@ -385,7 +425,6 @@ export const idlFactory = ({ IDL }) => {
     'Rejected' : IDL.Null,
     'Proposed' : IDL.Null,
   });
-  const UsdCents = IDL.Tuple(IDL.Int64);
   const Reserve = IDL.Record({
     'status' : ReserveStatus,
     'approved_by' : IDL.Opt(IDL.Text),
@@ -2929,15 +2968,6 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : PublicObservation,
     'Err' : CoreError,
   });
-  const TrueCostStatement = IDL.Record({
-    'true_profit' : UsdCents,
-    'market_revenue' : UsdCents,
-    'market_cost' : UsdCents,
-    'natural_capital' : UsdCents,
-    'market_profit' : UsdCents,
-    'social_capital' : UsdCents,
-    'hidden_costs' : UsdCents,
-  });
   const ResultTrueCostStatement = IDL.Variant({
     'Ok' : TrueCostStatement,
     'Err' : CoreError,
@@ -3661,19 +3691,6 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : TraceabilityEventPage,
     'Err' : CoreError,
   });
-  const LedgerEntryStatus = IDL.Variant({
-    'Draft' : IDL.Null,
-    'Rejected' : IDL.Null,
-    'Published' : IDL.Null,
-    'Verified' : IDL.Null,
-  });
-  const LedgerEntryKind = IDL.Variant({
-    'HiddenCost' : IDL.Null,
-    'SocialCapital' : IDL.Null,
-    'NaturalCapital' : IDL.Null,
-    'MarketRevenue' : IDL.Null,
-    'MarketCost' : IDL.Null,
-  });
   const CostCategory = IDL.Variant({
     'Pollution' : IDL.Null,
     'Health' : IDL.Null,
@@ -4060,6 +4077,17 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
         ],
         [ResultInventoryItem],
+        [],
+      ),
+    'analytics_true_cost_statement_summary' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Opt(IDL.Nat64),
+          IDL.Opt(IDL.Nat64),
+          IDL.Principal,
+        ],
+        [ResultTrueCostStatementSummarySnapshot],
         [],
       ),
     'approve_governance_proposal' : IDL.Func(

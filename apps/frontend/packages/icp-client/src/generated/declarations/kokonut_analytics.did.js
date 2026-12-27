@@ -55,6 +55,7 @@ export const idlFactory = ({ IDL }) => {
     'Err' : AnalyticsCanisterError,
   });
   const ProjectionKind = IDL.Variant({
+    'TrueCostStatementSummary' : IDL.Null,
     'PrivateReport' : IDL.Null,
     'PartnerReport' : IDL.Null,
     'GovernanceSummary' : IDL.Null,
@@ -123,6 +124,12 @@ export const idlFactory = ({ IDL }) => {
   const ResultSnapshot = IDL.Variant({
     'Ok' : ReportSnapshot,
     'Err' : AnalyticsCanisterError,
+  });
+  const TrueCostStatementSummaryInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'period_start_ns' : IDL.Opt(IDL.Nat64),
+    'organization_id' : IDL.Text,
+    'period_end_ns' : IDL.Opt(IDL.Nat64),
   });
   const AnalyticsAuditEntry = IDL.Record({
     'action' : IDL.Text,
@@ -220,6 +227,11 @@ export const idlFactory = ({ IDL }) => {
     'analytics_create_snapshot' : IDL.Func(
         [SnapshotInput, IDL.Text],
         [ResultSnapshot],
+        [],
+      ),
+    'analytics_create_true_cost_statement_summary' : IDL.Func(
+        [TrueCostStatementSummaryInput, IDL.Text],
+        [ResultProjection],
         [],
       ),
     'analytics_get_projection' : IDL.Func(

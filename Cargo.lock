@@ -1684,7 +1684,9 @@ name = "kokonut-analytics"
 version = "0.1.0"
 dependencies = [
  "candid",
+ "kokonut-true-cost",
  "serde",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -1859,6 +1861,7 @@ dependencies = [
  "kokonut-identity",
  "kokonut-policy",
  "kokonut-storage",
+ "kokonut_core",
  "pocket-ic",
  "serde",
 ]

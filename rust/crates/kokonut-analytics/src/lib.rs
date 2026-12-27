@@ -8,6 +8,8 @@
 //! Rebuild + reconciliation + idempotency. No agent verify/publish/attest.
 
 use candid::CandidType;
+use kokonut_true_cost::{LedgerEntryStatus, TrueCostStatement};
+pub use kokonut_true_cost::{TrueCostStatementSummaryEntry, TrueCostStatementSummarySnapshot};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
@@ -42,7 +44,219 @@ pub enum ProjectionKind {
     PartnerReport,
     PrivateReport,
     ExportManifest,
+    /// Phase 9 True cost statement summary (appended; never reorder).
+    TrueCostStatementSummary,
 }
+pub const TRUE_COST_STATEMENT_SCOPE_SCHEMA: &str = "true_cost_statement_scope.v1";
+pub const TRUE_COST_STATEMENT_PROJECTION_KEY_PREFIX: &str = "truecost-statement-v1:";
+
+fn push_canonical_json_string(out: &mut String, value: &str) {
+    out.push('"');
+    for character in value.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\u{0000}'..='\u{001f}' => {
+                use std::fmt::Write;
+                let _ = write!(out, "\\u{:04x}", character as u32);
+            }
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+}
+
+fn push_canonical_period(out: &mut String, value: Option<u64>) {
+    match value {
+        Some(value) => out.push_str(&value.to_string()),
+        None => out.push_str("null"),
+    }
+}
+
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        use std::fmt::Write;
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
+}
+
+pub fn true_cost_statement_scope_json(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, TRUE_COST_STATEMENT_SCOPE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"period_start_ns\":");
+    push_canonical_period(&mut out, period_start_ns);
+    out.push_str(",\"period_end_ns\":");
+    push_canonical_period(&mut out, period_end_ns);
+    out.push('}');
+    out
+}
+
+pub fn true_cost_statement_projection_key(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+) -> String {
+    let scope = true_cost_statement_scope_json(
+        organization_id,
+        location_id,
+        period_start_ns,
+        period_end_ns,
+    );
+    format!(
+        "{TRUE_COST_STATEMENT_PROJECTION_KEY_PREFIX}{}",
+        sha256_hex(scope.as_bytes())
+    )
+}
+
+pub const TRUE_COST_STATEMENT_SOURCE_ENTRY_LIMIT: usize = 512;
+pub const TRUE_COST_STATEMENT_SUMMARY_SCHEMA: &str = "true_cost_statement_summary.v1";
+pub const TRUE_COST_STATEMENT_SOURCE_SCHEMA: &str = "true_cost_statement_source.v1";
+pub const TRUE_COST_STATEMENT_SOURCE_METHOD: &str = "get_true_cost_statement";
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TrueCostStatementSummaryDigests {
+    pub payload_digest: String,
+    pub source_digest: String,
+}
+
+pub fn true_cost_statement_summary_payload_json(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    statement: &TrueCostStatement,
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, TRUE_COST_STATEMENT_SUMMARY_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"period_start_ns\":");
+    push_canonical_period(&mut out, period_start_ns);
+    out.push_str(",\"period_end_ns\":");
+    push_canonical_period(&mut out, period_end_ns);
+    out.push_str(",\"market_cost_cents\":\"");
+    out.push_str(&statement.market_cost.0.to_string());
+    out.push_str("\",\"market_revenue_cents\":\"");
+    out.push_str(&statement.market_revenue.0.to_string());
+    out.push_str("\",\"market_profit_cents\":\"");
+    out.push_str(&statement.market_profit.0.to_string());
+    out.push_str("\",\"hidden_costs_cents\":\"");
+    out.push_str(&statement.hidden_costs.0.to_string());
+    out.push_str("\",\"natural_capital_cents\":\"");
+    out.push_str(&statement.natural_capital.0.to_string());
+    out.push_str("\",\"social_capital_cents\":\"");
+    out.push_str(&statement.social_capital.0.to_string());
+    out.push_str("\",\"true_profit_cents\":\"");
+    out.push_str(&statement.true_profit.0.to_string());
+    out.push_str("\",\"source_entry_limit\":");
+    out.push_str(&TRUE_COST_STATEMENT_SOURCE_ENTRY_LIMIT.to_string());
+    out.push('}');
+    out
+}
+
+pub fn true_cost_statement_source_json(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    entries: &[TrueCostStatementSummaryEntry],
+) -> String {
+    let mut included = entries
+        .iter()
+        .filter(|entry| {
+            matches!(
+                entry.status,
+                LedgerEntryStatus::Verified | LedgerEntryStatus::Published
+            )
+        })
+        .collect::<Vec<_>>();
+    included.sort_by(|left, right| left.entry_key.as_bytes().cmp(right.entry_key.as_bytes()));
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, TRUE_COST_STATEMENT_SOURCE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"period_start_ns\":");
+    push_canonical_period(&mut out, period_start_ns);
+    out.push_str(",\"period_end_ns\":");
+    push_canonical_period(&mut out, period_end_ns);
+    out.push_str(",\"source_method\":");
+    push_canonical_json_string(&mut out, TRUE_COST_STATEMENT_SOURCE_METHOD);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&TRUE_COST_STATEMENT_SOURCE_ENTRY_LIMIT.to_string());
+    out.push_str(",\"entries\":[");
+    for (index, entry) in included.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        let status = match entry.status {
+            LedgerEntryStatus::Published => "published",
+            _ => "verified",
+        };
+        out.push_str("{\"entry_key\":");
+        push_canonical_json_string(&mut out, &entry.entry_key);
+        out.push_str(",\"kind\":");
+        push_canonical_json_string(&mut out, entry.kind.as_str());
+        out.push_str(",\"amount_cents\":\"");
+        out.push_str(&entry.amount_cents.to_string());
+        out.push_str("\",\"location_id\":");
+        push_canonical_json_string(&mut out, &entry.location_id);
+        out.push_str(",\"period_start_ns\":");
+        out.push_str(&entry.period_start_ns.to_string());
+        out.push_str(",\"period_end_ns\":");
+        out.push_str(&entry.period_end_ns.to_string());
+        out.push_str(",\"status\":");
+        push_canonical_json_string(&mut out, status);
+        out.push('}');
+    }
+    out.push_str("]}");
+    out
+}
+
+pub fn true_cost_statement_summary_digests(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    snapshot: &TrueCostStatementSummarySnapshot,
+) -> TrueCostStatementSummaryDigests {
+    let payload = true_cost_statement_summary_payload_json(
+        organization_id,
+        location_id,
+        period_start_ns,
+        period_end_ns,
+        &snapshot.statement,
+    );
+    let source = true_cost_statement_source_json(
+        organization_id,
+        location_id,
+        period_start_ns,
+        period_end_ns,
+        &snapshot.entries,
+    );
+    TrueCostStatementSummaryDigests {
+        payload_digest: sha256_hex(payload.as_bytes()),
+        source_digest: sha256_hex(source.as_bytes()),
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
 pub struct Projection {
     pub projection_key: String,
@@ -597,5 +811,169 @@ mod tests {
             NOW,
         );
         assert!(bad.is_err());
+    }
+
+    #[test]
+    fn true_cost_statement_scope_key_and_kind_vectors() {
+        let scope = true_cost_statement_scope_json("org-1", "location-1", Some(100), Some(200));
+        assert_eq!(
+            scope,
+            "{\"schema\":\"true_cost_statement_scope.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"period_start_ns\":100,\"period_end_ns\":200}"
+        );
+        let key = true_cost_statement_projection_key("org-1", "location-1", Some(100), Some(200));
+        assert_eq!(
+            key,
+            "truecost-statement-v1:d5ce449582242746693ec285951e1ec74452b5cdf1258077f5051b50892d60c8"
+        );
+        assert_eq!(key.len(), 86);
+        assert_eq!(
+            true_cost_statement_projection_key("org-1", "location-1", None, None),
+            "truecost-statement-v1:627fba9cd3bb923d14e2cb0e9ed81e3351abf40a7cff78344cc13ffbe3fb2a6a"
+        );
+        let mut projection = projection(ProjectionVisibility::Private, false, None);
+        projection.kind = ProjectionKind::TrueCostStatementSummary;
+        assert!(projection.public_projection().is_none());
+    }
+
+    #[test]
+    fn true_cost_statement_scope_json_escapes_strings() {
+        let scope = true_cost_statement_scope_json("org\"\\\n\u{e9}", "location\\\t", None, None);
+        assert_eq!(
+            scope,
+            "{\"schema\":\"true_cost_statement_scope.v1\",\"organization_id\":\"org\\\"\\\\\\u000a\u{e9}\",\"location_id\":\"location\\\\\\u0009\",\"period_start_ns\":null,\"period_end_ns\":null}"
+        );
+    }
+
+    #[test]
+    fn true_cost_statement_summary_canonical_payload_source_and_digest_vectors() {
+        use kokonut_true_cost::{LedgerEntryKind, UsdCents};
+        let snapshot = TrueCostStatementSummarySnapshot {
+            statement: TrueCostStatement {
+                market_cost: UsdCents(1_000),
+                market_revenue: UsdCents(1_500),
+                market_profit: UsdCents(500),
+                hidden_costs: UsdCents(450),
+                natural_capital: UsdCents(0),
+                social_capital: UsdCents(0),
+                true_profit: UsdCents(50),
+            },
+            entries: vec![
+                TrueCostStatementSummaryEntry {
+                    entry_key: "cost".into(),
+                    kind: LedgerEntryKind::MarketCost,
+                    amount_cents: 1_000,
+                    location_id: "location-1".into(),
+                    period_start_ns: 1,
+                    period_end_ns: 2,
+                    status: LedgerEntryStatus::Verified,
+                },
+                TrueCostStatementSummaryEntry {
+                    entry_key: "hidden".into(),
+                    kind: LedgerEntryKind::HiddenCost,
+                    amount_cents: 450,
+                    location_id: "location-1".into(),
+                    period_start_ns: 1,
+                    period_end_ns: 2,
+                    status: LedgerEntryStatus::Verified,
+                },
+                TrueCostStatementSummaryEntry {
+                    entry_key: "revenue".into(),
+                    kind: LedgerEntryKind::MarketRevenue,
+                    amount_cents: 1_500,
+                    location_id: "location-1".into(),
+                    period_start_ns: 1,
+                    period_end_ns: 2,
+                    status: LedgerEntryStatus::Published,
+                },
+                TrueCostStatementSummaryEntry {
+                    entry_key: "draft".into(),
+                    kind: LedgerEntryKind::HiddenCost,
+                    amount_cents: 999,
+                    location_id: "location-1".into(),
+                    period_start_ns: 1,
+                    period_end_ns: 2,
+                    status: LedgerEntryStatus::Draft,
+                },
+                TrueCostStatementSummaryEntry {
+                    entry_key: "rejected".into(),
+                    kind: LedgerEntryKind::SocialCapital,
+                    amount_cents: 777,
+                    location_id: "location-1".into(),
+                    period_start_ns: 1,
+                    period_end_ns: 2,
+                    status: LedgerEntryStatus::Rejected,
+                },
+            ],
+        };
+        let payload = true_cost_statement_summary_payload_json(
+            "org-1",
+            "location-1",
+            Some(100),
+            Some(200),
+            &snapshot.statement,
+        );
+        assert_eq!(
+            payload,
+            "{\"schema\":\"true_cost_statement_summary.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"period_start_ns\":100,\"period_end_ns\":200,\"market_cost_cents\":\"1000\",\"market_revenue_cents\":\"1500\",\"market_profit_cents\":\"500\",\"hidden_costs_cents\":\"450\",\"natural_capital_cents\":\"0\",\"social_capital_cents\":\"0\",\"true_profit_cents\":\"50\",\"source_entry_limit\":512}"
+        );
+        let source = true_cost_statement_source_json(
+            "org-1",
+            "location-1",
+            Some(100),
+            Some(200),
+            &snapshot.entries,
+        );
+        assert_eq!(
+            source,
+            "{\"schema\":\"true_cost_statement_source.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"period_start_ns\":100,\"period_end_ns\":200,\"source_method\":\"get_true_cost_statement\",\"source_entry_limit\":512,\"entries\":[{\"entry_key\":\"cost\",\"kind\":\"market_cost\",\"amount_cents\":\"1000\",\"location_id\":\"location-1\",\"period_start_ns\":1,\"period_end_ns\":2,\"status\":\"verified\"},{\"entry_key\":\"hidden\",\"kind\":\"hidden_cost\",\"amount_cents\":\"450\",\"location_id\":\"location-1\",\"period_start_ns\":1,\"period_end_ns\":2,\"status\":\"verified\"},{\"entry_key\":\"revenue\",\"kind\":\"market_revenue\",\"amount_cents\":\"1500\",\"location_id\":\"location-1\",\"period_start_ns\":1,\"period_end_ns\":2,\"status\":\"published\"}]}"
+        );
+        let digests = true_cost_statement_summary_digests(
+            "org-1",
+            "location-1",
+            Some(100),
+            Some(200),
+            &snapshot,
+        );
+        assert_eq!(
+            digests.payload_digest,
+            "8ecce3a0da5291ea8943579e5a1e281e6b0a06b935cc363515e9bddd052f0257"
+        );
+        assert_eq!(
+            digests.source_digest,
+            "79f03d85d13be457677b787718d50ebbe81a2cf1ed62ad5f0af5b40a44c9c962"
+        );
+    }
+
+    #[test]
+    fn true_cost_statement_summary_json_escaping_and_absent_periods() {
+        use kokonut_true_cost::UsdCents;
+        let snapshot = TrueCostStatementSummarySnapshot {
+            statement: TrueCostStatement {
+                market_cost: UsdCents(0),
+                market_revenue: UsdCents(0),
+                market_profit: UsdCents(0),
+                hidden_costs: UsdCents(0),
+                natural_capital: UsdCents(0),
+                social_capital: UsdCents(0),
+                true_profit: UsdCents(0),
+            },
+            entries: vec![],
+        };
+        let payload = true_cost_statement_summary_payload_json(
+            "org\"\\\n\u{e9}",
+            "location\\\t",
+            None,
+            None,
+            &snapshot.statement,
+        );
+        assert_eq!(
+            payload,
+            "{\"schema\":\"true_cost_statement_summary.v1\",\"organization_id\":\"org\\\"\\\\\\u000a\u{e9}\",\"location_id\":\"location\\\\\\u0009\",\"period_start_ns\":null,\"period_end_ns\":null,\"market_cost_cents\":\"0\",\"market_revenue_cents\":\"0\",\"market_profit_cents\":\"0\",\"hidden_costs_cents\":\"0\",\"natural_capital_cents\":\"0\",\"social_capital_cents\":\"0\",\"true_profit_cents\":\"0\",\"source_entry_limit\":512}"
+        );
+        let source = true_cost_statement_source_json("org", "loc", None, None, &snapshot.entries);
+        assert_eq!(
+            source,
+            "{\"schema\":\"true_cost_statement_source.v1\",\"organization_id\":\"org\",\"location_id\":\"loc\",\"period_start_ns\":null,\"period_end_ns\":null,\"source_method\":\"get_true_cost_statement\",\"source_entry_limit\":512,\"entries\":[]}"
+        );
     }
 }

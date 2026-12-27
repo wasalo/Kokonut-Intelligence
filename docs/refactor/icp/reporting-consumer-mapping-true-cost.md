@@ -8,6 +8,16 @@ write, retention/legal-hold threshold, reporting parity, consumer cutover,
 legacy deletion or browser acceptance is approved or implemented. True cost +
 controls remains evidence-collection / owner decision pending.
 
+**Owner update (27 Dec 2026, Phase 9):** the owner confirmed a bounded
+**Private-only**, metadata-only True cost statement summary reporting scope
+(seven signed integer cents from one 512-entry bounded core snapshot, canonical
+payload/source digests, deterministic 86-byte scope key, no legacy formula/
+margin/ratio/float/rounding port, no Partner/Public summary yet). The slice is
+implemented in
+[True cost statement summary reporting](true-cost-statement-summary-reporting.md);
+legacy views/Gateway/analytics/export/dashboard consumers remain reference and
+G2/G3/G4 remain open.
+
 ## Source basis
 
 - **Retirement evidence:** [true cost retirement](retirement/true-cost.md)
@@ -74,7 +84,7 @@ controls remains evidence-collection / owner decision pending.
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
 | True-cost ledger / controls / living wage | Core ledger entries, allocations, budgets, capital flows, reserves, reconciliation, independent review; T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`), T4 `CapitalFlow` fields, T5 bounded `LivingWageBenchmark`; `true_cost_accounting.rs`, `true_cost_controls.rs`, `living_wage.rs`; `/ops/true-cost`; no credit/payment/treasury execution | `schemas/postgres/062_true_cost_accounting.sql`; `services/gateway/true_cost.py`, `services/gateway/true_cost_routes.py`; crosswalk `tests/fixtures/icp/true_cost_crosswalk.json` | Current core record/control coverage only; not reporting parity. G1 partially-decided; G2/G3/G4 remain open. |
-| Statement / analytics / views | Core `get_true_cost_statement` uses checked integer cents and verified-or-published behavior; `true-cost-t5-t6-disposition.md` records T6 docs-only mapping; no float/rounding formula port, public view or reporting parity | Views `v_public_hidden_costs`, `v_public_natural_capital_valuation`, `v_public_social_impact_valuation`, `v_true_cost_statement`; `services/analytics/true_cost_accounting.py`; recorded legacy formula facts: `market_profit = market_revenue - market_costs`; `true_profit = market_profit - hidden_costs + natural_capital + social_capital`; Python/Oracle floats and `round(..., 2)`; margins/ratios `round(..., 1)` with zero/positive guards in [true cost T5/T6 dispositions](true-cost-t5-t6-disposition.md) | Legacy reference. G3 open; no statement/view/analytics/report field mapping, float/rounding port or output parity claim. |
+| Statement / analytics / views | Core `get_true_cost_statement` uses checked integer cents and verified-or-published behavior; Phase 9 adds owner-confirmed bounded **Private-only** metadata-only `ProjectionKind::TrueCostStatementSummary` via `analytics_true_cost_statement_summary` + `analytics_create_true_cost_statement_summary` with canonical payload/source digests and `ReportSnapshot`/`ExportManifest` metadata rules ([evidence](true-cost-statement-summary-reporting.md)); `true-cost-t5-t6-disposition.md` records T6 docs-only mapping; no float/rounding formula port, public view, Partner/Public summary or reporting parity | Views `v_public_hidden_costs`, `v_public_natural_capital_valuation`, `v_public_social_impact_valuation`, `v_true_cost_statement`; `services/analytics/true_cost_accounting.py`; recorded legacy formula facts: `market_profit = market_revenue - market_costs`; `true_profit = market_profit - hidden_costs + natural_capital + social_capital`; Python/Oracle floats and `round(..., 2)`; margins/ratios `round(..., 1)` with zero/positive guards in [true cost T5/T6 dispositions](true-cost-t5-t6-disposition.md) | Legacy reference. G3 open; no statement/view/analytics/report field mapping, float/rounding port, public/partner visibility or output parity claim. |
 | Exports / artifacts | Metadata-only `kokonut_analytics` export manifests only; no file generated | `services/export/exporter.py`, `services/export/report_generator.py`, `services/export/reports/__init__.py`, `services/export/report_snapshot_export.py`, `services/export/report_snapshot_export_worker.py`, `services/export/artifact_storage.py`; [report snapshot export contract](../report-snapshot-export-contract.md) | Legacy reference; no CSV/binary/PDF/Zip/R2/object write, URL fetch or export-manifest parity. |
 | Dashboards / hooks | `/ops/true-cost` rendered states/controls; generic `kokonut_analytics` projections only | `extensions/kokonut-hooks/src/*`, `dashboards/directus/*`; cost/NOI Metabase dashboards named above; `docs/refactor/directus-parity-inventory.md`, `docs/refactor/metabase-source-inventory.md` | Legacy reference under OD-04; no dashboard cutover or populated-output parity. |
 | Browser | `/ops/true-cost` rendered tests (`TrueCostPage.tsx`, `TrueCostControls.tsx`) only | Legacy candidate screens/routes reference | Signed-in Orca pass deferred (OD-02); gate stays open (G4). |
@@ -95,14 +105,18 @@ controls remains evidence-collection / owner decision pending.
 
 ## Open owner decisions
 
-1. **OD-13 T6 / OD-04 / G3 reporting mapping:** Confirm disposition of legacy
-   views (`v_public_hidden_costs`, `v_public_natural_capital_valuation`,
-   `v_public_social_impact_valuation`, `v_true_cost_statement`), Gateway
-   summary, `services/analytics/true_cost_accounting.py`, exports/reports and
-   dashboards: select a bounded metadata-only mapping slice or retain all as
-   legacy reference. If selected, name exact views/reports/fields, statement
-   fields/margins/denominators, status filters, float/rounding treatment (no
-   silent port), source/payload digest rules, fixture and rollback path.
+1. **OD-13 T6 / OD-04 / G3 reporting mapping:** The bounded metadata-only
+   Private-only True cost statement summary slice was selected, confirmed and
+   implemented 27 Dec 2026 ([scope](reporting-scope-true-cost-statement-summary.md),
+   [evidence](true-cost-statement-summary-reporting.md)). Confirm disposition of
+   the remaining legacy views (`v_public_hidden_costs`,
+   `v_public_natural_capital_valuation`, `v_public_social_impact_valuation`,
+   `v_true_cost_statement`), Gateway summary,
+   `services/analytics/true_cost_accounting.py`, exports/reports and dashboards:
+   retain all as legacy reference or select further bounded slices. Any further
+   slice must name exact views/reports/fields, statement fields/margins/
+   denominators, status filters, float/rounding treatment (no silent port),
+   source/payload digest rules, fixture and rollback path.
 2. **OD-13 T6 / OD-04 non-ports:** No float/rounding formula port, public
    projection, view, dashboard, export or reporting parity is approved;
    legacy `5.0` fallback, first-active-row selection and wage-score formulas

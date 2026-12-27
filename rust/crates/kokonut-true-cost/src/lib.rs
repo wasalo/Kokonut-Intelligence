@@ -471,6 +471,23 @@ impl TrueCostStatement {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub struct TrueCostStatementSummaryEntry {
+    pub entry_key: String,
+    pub kind: LedgerEntryKind,
+    pub amount_cents: i64,
+    pub location_id: String,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub status: LedgerEntryStatus,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
+pub struct TrueCostStatementSummarySnapshot {
+    pub statement: TrueCostStatement,
+    pub entries: Vec<TrueCostStatementSummaryEntry>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, candid::CandidType)]
 pub struct CostAllocation {
     pub allocation_key: String,
     pub source_entry_key: String,

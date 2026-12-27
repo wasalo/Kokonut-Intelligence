@@ -16,6 +16,7 @@ type ProjectionKind = variant {
   PartnerReport;
   PrivateReport;
   ExportManifest;
+  TrueCostStatementSummary;
 };
 type Projection = record {
   projection_key : text;
@@ -80,6 +81,12 @@ type ProjectionInput = record {
   payload_digest : text;
   public_summary : opt text;
   public_consent : bool;
+};
+type TrueCostStatementSummaryInput = record {
+  organization_id : text;
+  location_id : text;
+  period_start_ns : opt nat64;
+  period_end_ns : opt nat64;
 };
 type ProjectionTransitionInput = record {
   organization_id : text;
@@ -152,6 +159,7 @@ service : {
   analytics_core_canister : () -> (ResultPrincipal) query;
   analytics_storage_state : () -> (StorageState) query;
   analytics_create_projection : (ProjectionInput, text) -> (ResultProjection);
+  analytics_create_true_cost_statement_summary : (TrueCostStatementSummaryInput, text) -> (ResultProjection);
   analytics_list_projections : (text, text, opt text, opt nat16) -> (ResultProjectionList);
   analytics_get_projection : (text, text, text) -> (ResultProjection);
   analytics_verify_projection : (ProjectionTransitionInput, text) -> (ResultProjection);
