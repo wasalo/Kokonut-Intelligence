@@ -31,6 +31,14 @@ production monitoring, reporting parity and cutover remain owner-gated.
   full-ledger completeness, legacy view parity, or a new paging/aggregation
   engine; changing the source scan limit or aggregation semantics requires a
   separate owner decision.
+- Single-snapshot consistency: the implementation must compute the payload and
+  `source_digest` from the **same single bounded filtered entry snapshot** in
+  one read/call (one filtered entry vector used both to build the seven-field
+  statement and to serialize the source descriptor). It must not combine
+  `get_true_cost_statement` with separate paginated `list_true_cost_entries`
+  reads; if ledger state changes, a new projection/snapshot is required and
+  retries recompute both digests from the same read. No mixed-state digest is
+  permitted.
 - No raw descriptions, evidence refs, `source_system`/`source_id` or actor
   fields are exposed in the payload; the source digest covers only the fixed
   entry metadata listed below.
@@ -42,11 +50,16 @@ production monitoring, reporting parity and cutover remain owner-gated.
 - Suggested new closed `ProjectionKind::TrueCostStatementSummary` appended to
   the analytics enum (owner may instead select reuse of an existing kind such
   as `PrivateReport`); no legacy view/report name is claimed as mapped.
-- `projection_key` proposal:
-  `truecost-statement:{location_id}:{period_start_ns|all}:{period_end_ns|all}`
-  (ASCII, trimmed, max 120 bytes; location id as supplied; bounds decimal u64
-  or literal `all`). Duplicate key remains `AlreadyExists`; replay/conflict
-  uses existing analytics idempotency rules.
+- `projection_key` proposal (fits analytics 1–120-byte ID limit for any valid
+  UTF-8 organization/location ID): derive the scope digest as lowercase 64-hex
+  SHA-256 of canonical UTF-8 JSON
+  `{"schema":"true_cost_statement_scope.v1","organization_id":"...","location_id":"...","period_start_ns":null,"period_end_ns":null}`
+  (fixed field order, JSON string escaping rule below, period bounds as JSON
+  numbers or `null`), then use key
+  `truecost-statement-v1:<scope_digest>` (23-byte ASCII prefix + 64 hex = 87
+  bytes, deterministic and collision-resistant across any input lengths).
+  Duplicate key remains `AlreadyExists`; replay/conflict uses existing
+  analytics idempotency rules.
 - Initial visibility proposal: `Private` by default for owner/member reporting;
   `Partner`/`Public` remain permitted only under the existing analytics
   metadata gates (public requires `Published` + `Public` + explicit
@@ -79,16 +92,46 @@ production monitoring, reporting parity and cutover remain owner-gated.
   values (no float/JSON number precision ambiguity); absent period bounds are
   JSON `null`; exact field order is fixed above with no insignificant
   whitespace.
+- Canonical JSON byte rule for all digest inputs (payload, source descriptor,
+  scope descriptor): UTF-8 without BOM, no insignificant whitespace or trailing
+  newline, object member order fixed exactly as shown, JSON strings use minimal
+  escapes (`"` -> `\"`, `\` -> `\\`, control U+0000–U+001F -> lowercase
+  `\u00xx`; other Unicode is raw UTF-8; `/` is not escaped), booleans/null/
+  unsigned integers use their canonical JSON tokens, and signed cents are
+  quoted decimal strings without leading `+` or leading zeros (zero is `"0"`).
 - `payload_digest`: lowercase 64-hex SHA-256 of the canonical payload UTF-8
   bytes.
-- `source_digest`: lowercase 64-hex SHA-256 of a canonical source descriptor
-  listing the included verified/published entry metadata sorted by
-  `entry_key`: `entry_key`, `kind`, `amount` (signed cents string),
-  `location_id`, `period_start_ns`, `period_end_ns`, and `status` (`verified`/
-  `published`), plus the report scope (`schema =
-  "true_cost_statement_source.v1"`, `organization_id`, `location_id`, period
-  bounds, `source_method = "get_true_cost_statement"`, `source_entry_limit =
-  512`). No descriptions/evidence/lineage/actor fields are included.
+- `source_digest`: lowercase 64-hex SHA-256 of this exact canonical source
+  descriptor JSON object (fixed member order; entries sorted ascending by
+  `entry_key` UTF-8 byte lexicographic order; no descriptions/evidence/lineage/
+  actor fields):
+
+```json
+{
+  "schema": "true_cost_statement_source.v1",
+  "organization_id": "<string>",
+  "location_id": "<string>",
+  "period_start_ns": null,
+  "period_end_ns": null,
+  "source_method": "get_true_cost_statement",
+  "source_entry_limit": 512,
+  "entries": [
+    {
+      "entry_key": "<string>",
+      "kind": "market_cost|market_revenue|hidden_cost|natural_capital|social_capital",
+      "amount_cents": "<signed decimal i64 string>",
+      "location_id": "<string>",
+      "period_start_ns": 0,
+      "period_end_ns": 0,
+      "status": "verified|published"
+    }
+  ]
+}
+```
+  Each entry uses lowercase `kind` names (`market_cost`, `market_revenue`,
+  `hidden_cost`, `natural_capital`, `social_capital`) and `status`
+  (`verified`, `published`); `entries` is `[]` when no entries are included;
+  entry object member order is fixed as shown.
 - `ReportSnapshot`: existing metadata-only `ReportSnapshot` bound to the
   projection/digests; proposed `report_digest = payload_digest`.
 - `ExportManifest`: existing metadata-only `ExportManifest` with proposed
