@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#491)
+## 1. Exact-commit evidence ledger (#249–#493)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -207,6 +207,7 @@ substituted for reviewed-head evidence.
 | #487 | Inventory IH3b-1 organic certification/transition/checklist/readiness records | `b7c1cc0337a4ddd7e64e2fef50d05fe5ed287955` | `3f2026e6441439ae53494622c1ed9bba6648bc6c` | `52156086299` | `52156086277` | `52156086236` |
 | #489 | Inventory IH3b-2 organic compliance records | `0c002e0b62b21bacddad68ad0963cd1f4bec1bc8` | `509af27dfcbf359c7b90871a0ebff3604483fdc2` | `52163622555` | `52163622583` | `52163622577` |
 | #491 | True cost statement summary reporting scope packet | `8766f7345bd15cd673220963ecb0309af934c077` | `a93fc596b74fdc896ebcce8cd478ff40271bdde2` | `52167552547` | `52167552507` | `52167552545` |
+| #493 | Phase 9 Adelphi acceptance matrix and readiness baseline preparation | `faf32842e664140443be79aa954ef73b5f845e65` | `e962a6d092c692dd1542efd37bc74e834a2ebad9` | `52181031487` | `52181031441` | `52181031448` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -444,6 +445,7 @@ Remaining owner inputs and decisions are consolidated in the
 | #487 | Inventory IH3b-1 organic records: bounded `OrganicCertificationRecord`/`OrganicTransitionPlan`/`OrganicComplianceChecklist`/`OrganicReadinessAssessment` maps (IDs 79–82), create/get/list methods (12 new; 237→249 core methods), closed enums/bounded refs/dates/optional exact hundredth scores with Gregorian date validation, owner-only authoring, owner/member read and paging, audit/replay/cross-tenant/upgrade coverage, Candid/meta/TS bindings, docs; no metadata/source_raw/formulas/thresholds/public/reporting/browser/retirement claims; IH3b-2 boundary measured (4949.0 KiB core / 171.0 KiB headroom) |
 | #489 | Inventory IH3b-2 organic compliance records: bounded `ProhibitedSubstanceRecord`/`BufferZone`/`OrganicInputAudit` maps (IDs 83–85), create/get/list methods (9 new; 249→258 core methods), confirmed closed enums/scaled quantities/Option<bool> unset preservation, owner-only authoring/owner-member reads/paging/audit/replay/cross-tenant/upgrade tests, Candid/meta/TS bindings with normalized optional boolean/numbers, docs; IH3b-1 boundary 4949.0 KiB→IH3b-2 reviewed-head CI manifest 5103.9 KiB (16.1 KiB headroom); no metadata/formulas/thresholds/geometry/media/URL/reporting/browser/retirement claims |
 | #491 | True cost statement summary reporting scope packet (docs-only proposal, owner confirmation checkboxes unchecked): exact verified/published/location/period-overlap scope with disclosed 512-entry bound, single-snapshot payload/source-digest consistency, canonical JSON byte serialization, SHA-256 scope-digest projection key (87-byte ASCII), metadata-only payload/ReportSnapshot/ExportManifest boundary, reader capability/public-allowlist gates, tests/rollback; no code/Candid/runtime/retention/binary/R2/live-export/reporting-parity/cutover/retirement claims |
+| #493 | Phase 9 Adelphi acceptance matrix preparation (docs-only): PRD §21.4 criteria mapped to existing test/documentation evidence and explicit OD-01/OD-02/OD-04/OD-08/OD-10 owner gates; per-domain closure decision matrix for all ten domains (all evidence-collection/pending, no decision/retirement); baseline 258 core methods and 5103.9 KiB core manifest at #489 head; readiness-input manifest baseline refreshed to a0f06bed while all owner fields remain PENDING |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
