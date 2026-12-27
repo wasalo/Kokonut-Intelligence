@@ -266,6 +266,10 @@ pub struct OutboxEvent {
     pub updated_at_ns: u64,
     #[serde(default)]
     pub delivered_at_ns: Option<u64>,
+    #[serde(default)]
+    pub source_table: Option<String>,
+    #[serde(default)]
+    pub source_id: Option<String>,
 }
 
 impl OutboxEvent {
@@ -315,7 +319,26 @@ impl OutboxEvent {
             created_at_ns,
             updated_at_ns: created_at_ns,
             delivered_at_ns: None,
+            source_table: None,
+            source_id: None,
         })
+    }
+
+    /// Attach optional bounded source lineage without changing payload or
+    /// delivery semantics. Both fields are optional, trimmed non-empty and
+    /// at most `MAX_ID_BYTES` UTF-8 bytes.
+    pub fn with_source_lineage(
+        mut self,
+        source_table: Option<String>,
+        source_id: Option<String>,
+    ) -> Result<Self, WorkflowError> {
+        self.source_table = source_table
+            .map(|value| checked_non_empty_bounded(&value, "source_table", MAX_ID_BYTES))
+            .transpose()?;
+        self.source_id = source_id
+            .map(|value| checked_non_empty_bounded(&value, "source_id", MAX_ID_BYTES))
+            .transpose()?;
+        Ok(self)
     }
 
     /// Tenant-scoped event ID + idempotency key de-duplication handle.
@@ -1120,5 +1143,33 @@ mod tests {
         assert_eq!(failed.delivered_at_ns, None);
         failed.replay(NOW + 8).unwrap();
         assert_eq!(failed.delivered_at_ns, None);
+    }
+
+    #[test]
+    fn source_lineage_is_optional_bounded_and_preserved_on_replay() {
+        let event = mk_event(1, NOW);
+        assert_eq!(event.source_table, None);
+        assert_eq!(event.source_id, None);
+        let mut event = event
+            .with_source_lineage(
+                Some("workflow_schedule".to_owned()),
+                Some("run-1".to_owned()),
+            )
+            .unwrap();
+        assert_eq!(event.source_table.as_deref(), Some("workflow_schedule"));
+        assert_eq!(event.source_id.as_deref(), Some("run-1"));
+        event.claim("w", "t", NOW, 100).unwrap();
+        event.mark_failed("w", "t", "boom", NOW + 7).unwrap();
+        event.replay(NOW + 8).unwrap();
+        assert_eq!(event.source_table.as_deref(), Some("workflow_schedule"));
+        assert_eq!(event.source_id.as_deref(), Some("run-1"));
+        let base = mk_event(1, NOW);
+        assert!(base
+            .clone()
+            .with_source_lineage(Some(" ".to_owned()), None)
+            .is_err());
+        assert!(base
+            .with_source_lineage(None, Some("x".repeat(121)))
+            .is_err());
     }
 }

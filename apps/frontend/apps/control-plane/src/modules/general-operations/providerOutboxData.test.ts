@@ -137,6 +137,8 @@ function outboxEvent(index: number): OutboxEvent {
     created_at_ns: 1n,
     updated_at_ns: 2n,
   delivered_at_ns: [],
+  source_table: [],
+  source_id: [],
   };
 }
 

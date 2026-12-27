@@ -4350,11 +4350,14 @@ fn workflow_retry_policy() -> kokonut_workflow::RetryPolicy {
         .expect("static retry policy is valid")
 }
 
+#[allow(clippy::too_many_arguments)]
 fn insert_workflow_outbox_event(
     organization_id: &str,
     event_id: &str,
     payload_digest: &str,
     originating_workflow: Option<String>,
+    source_table: Option<&str>,
+    source_id: Option<&str>,
     due_at_ns: u64,
     created_at_ns: u64,
 ) -> ApiResult<bool> {
@@ -4372,6 +4375,11 @@ fn insert_workflow_outbox_event(
         workflow_retry_policy(),
         due_at_ns,
         created_at_ns,
+    )
+    .map_err(workflow_error_to_core)?
+    .with_source_lineage(
+        source_table.map(str::to_owned),
+        source_id.map(str::to_owned),
     )
     .map_err(workflow_error_to_core)?;
     let bytes = encode_record(&event)?;
@@ -4581,6 +4589,8 @@ pub fn process_due_workflow_schedules() -> u32 {
                 .terminal_outcome
                 .clone()
                 .or(Some(stored.run.definition_id.clone())),
+            Some("workflow_schedule"),
+            Some(stored.run.run_id.as_str()),
             now,
             now,
         )
@@ -4670,6 +4680,8 @@ pub fn append_governance_workflow_event(
         &event_id,
         &payload_digest,
         Some(format!("governance_proposal:{proposal_key}")),
+        Some("governance_proposal"),
+        Some(proposal_key),
         occurred_at_ns,
         occurred_at_ns,
     )

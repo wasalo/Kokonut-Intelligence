@@ -2105,6 +2105,7 @@ export interface OutboxEvent {
     terminal_reason?: string;
     attempts: number;
     updated_at_ns: bigint;
+    source_id?: string;
     lease?: Lease;
     created_at_ns: bigint;
     schema_version: number;
@@ -2112,6 +2113,7 @@ export interface OutboxEvent {
     delivered_at_ns?: bigint;
     retry_policy: RetryPolicy;
     event_id: string;
+    source_table?: string;
     payload_digest: string;
     idempotency_key: string;
 }
@@ -9274,6 +9276,7 @@ function from_candid_record_n74(value: {
     terminal_reason: [] | [string];
     attempts: number;
     updated_at_ns: bigint;
+    source_id: [] | [string];
     lease: [] | [_Lease];
     created_at_ns: bigint;
     schema_version: number;
@@ -9281,6 +9284,7 @@ function from_candid_record_n74(value: {
     delivered_at_ns: [] | [bigint];
     retry_policy: _RetryPolicy;
     event_id: string;
+    source_table: [] | [string];
     payload_digest: string;
     idempotency_key: string;
 }): {
@@ -9292,6 +9296,7 @@ function from_candid_record_n74(value: {
     terminal_reason?: string;
     attempts: number;
     updated_at_ns: bigint;
+    source_id?: string;
     lease?: Lease;
     created_at_ns: bigint;
     schema_version: number;
@@ -9299,6 +9304,7 @@ function from_candid_record_n74(value: {
     delivered_at_ns?: bigint;
     retry_policy: RetryPolicy;
     event_id: string;
+    source_table?: string;
     payload_digest: string;
     idempotency_key: string;
 } {
@@ -9311,6 +9317,7 @@ function from_candid_record_n74(value: {
         terminal_reason: record_opt_to_undefined(from_candid_opt_n14(value.terminal_reason)),
         attempts: value.attempts,
         updated_at_ns: value.updated_at_ns,
+        source_id: record_opt_to_undefined(from_candid_opt_n14(value.source_id)),
         lease: record_opt_to_undefined(from_candid_opt_n76(value.lease)),
         created_at_ns: value.created_at_ns,
         schema_version: value.schema_version,
@@ -9318,6 +9325,7 @@ function from_candid_record_n74(value: {
         delivered_at_ns: record_opt_to_undefined(from_candid_opt_n15(value.delivered_at_ns)),
         retry_policy: value.retry_policy,
         event_id: value.event_id,
+        source_table: record_opt_to_undefined(from_candid_opt_n14(value.source_table)),
         payload_digest: value.payload_digest,
         idempotency_key: value.idempotency_key
     };
