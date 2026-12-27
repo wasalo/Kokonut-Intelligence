@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#475)
+## 1. Exact-commit evidence ledger (#249–#480)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -197,6 +197,10 @@ substituted for reviewed-head evidence.
 | #472 | Phase 9 pilot acceptance/release readiness plan and baseline reconciliation | `4c0c007e03e810a5f4e4a76df7a2a975e7a4a93a` | `1d6e85f61cdfd0828df4c72ca1e9c055e6317115` | `52047702956` | `52047703023` | `52047703109` |
 | #474 | Phase 9 remaining-slice contracts (owner confirmation packet) | `8cc3cf46d3ed8288734985d718625250a1e14e00` | `da214bebd35de160b5cf5578069eb49cacce6382` | `52052189478` | `52052189469` | `52052189580` |
 | #475 | Phase 9 readiness input manifest | `688407856c3d58e8f9c0827b085501ed2c5bafe0` | `95cec3cf14b2e9f99c69b7dafa87a899ede48fc9` | `52050023093` | `52050023196` | `52050023081` |
+| #477 | Phase 9 slice contract owner confirmation | `fac6fb84495df23782e962e4717b09957e1246fe` | `0c4e931439a46d29b0a1c8ddf50922e1c0d78408` | `52054365771` | `52054365674` | `52054365736` |
+| #478 | Inventory IH1b cost and lineage metadata | `66f4ec383127ad149dce27b0d5ec45810d60d2f0` | `2725e3fbfa5d68d78209989b66c8906d05736b45` | `52056398044` | `52056398084` | `52056398102` |
+| #479 | Harvest IH2b loss and lineage metadata | `fd2a6d183d78bf878f6a81ee6a37acf7d4d05011` | `8af87620cad91c214986457401503ade2b46c2c5` | `52058031253` | `52058031249` | `52058031250` |
+| #480 | True cost T1b lineage and actor metadata | `02d73650a2e6ff0cec8f83c477e9198eb2508e7b` | `39d0993205f3491cc67253e839cc82b9e1525e3c` | `52058711818` | `52058711823` | `52058713370` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -424,6 +428,10 @@ Remaining owner inputs and decisions are consolidated in the
 | #472 | Phase 9 pilot acceptance/release readiness plan and baseline reconciliation (docs-only): owner approved Phase 9 scope 26 Dec 2026; remaining Inventory IH1b/IH2b/IH3b, Traceability R1b/R2b/R6b, True cost T1b and Workflows W1b contract queue; bounded reporting implementation authorized for remaining Forms/Metrics/Inventory/Traceability/True cost/Workflows gaps via scope packets while retention/TTL/legal-hold/binary/R2/live-export/production gates remain owner-gated; OD-02 browser deferred; crypto/operational readiness and chain/import preparation inputs started; domain-by-domain retirement decisions; README baseline reconciled to 233 methods/4615.9 KiB/ledger #470; no code/schema/Candid/Wasm change or retirement/production claim |
 | #474 | Phase 9 remaining-slice contracts (docs-only): proposed owner-confirmation packet for Inventory IH1b/IH2b/IH3b, Traceability R1b/R2b/R6b, True cost T1b, Workflows W1b and reporting scope; exact proposed fields/scales/bounds, separate string schema/source lineage fields, received_at_ns instant, four custody actor fields, proposed status transition tables and owner checkboxes; no code/schema/Candid/Wasm change or implementation approval until owner confirms |
 | #475 | Phase 9 readiness input manifest (docs-only): refreshed independent cryptographic review scope; PENDING owner inputs for production key/cycles/recovery/controller custody/offline passphrase; operational readiness inputs; real-source import manifest and EAS/Celo testnet preparation inputs; no independent review completion, production/live/real-data/browser/legacy retirement claim |
+| #477 | Phase 9 slice contract owner confirmation (docs-only): owner confirmed all proposed defaults 27 Dec 2026 for IH1b/IH2b/IH3b, R1b/R2b/R6b, T1b, W1b and reporting scope; no code/schema/Candid/Wasm change |
+| #478 | Inventory IH1b implementation: optional item cost metadata (unit_cost_ten_thousandths/total_cost_hundredths/currency), separate schema_version/source_system/source_id strings; validation/replay/serde/Candid+TS bindings/normalized optional zero encoding/PocketIC tests; 233 methods unchanged; workflow status/source_raw/per-event cost history deferred |
+| #479 | Harvest IH2b implementation: optional loss_estimated_value_hundredths/loss_unit and separate schema_version/source_system/source_id strings; validation/replay/serde/Candid+TS bindings/PocketIC tests; 233 methods unchanged; source_raw etc deferred |
+| #480 | True cost T1b implementation: optional source_system/source_id strings and server-recorded updated_by preserved across transitions; pure-kernel fields/crosswalk, Candid+TS bindings, TrueCostPage inputs, PocketIC/kernel/crosswalk tests; 233 methods unchanged; metadata/source_raw/observation-date conversion deferred |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
