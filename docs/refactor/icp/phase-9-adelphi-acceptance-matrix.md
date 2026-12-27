@@ -1,0 +1,112 @@
+# Phase 9 Adelphi pilot acceptance matrix and domain decision packet (preparation)
+
+**Status:** owner-authorized preparation record for the
+[Phase 9 plan](phase-9-pilot-acceptance-plan.md); **not an acceptance claim,
+not a domain retirement decision and not an owner decision record.** All ten
+domains remain **evidence-collection / owner decision pending** until the owner
+records each domain decision separately. No production deployment/acceptance,
+signed-in Orca browser acceptance, mainnet/live chain write, live provider,
+real-source import, controller transfer, legacy deletion or domain retirement
+is claimed.
+
+## Current implementation baseline (documentation reference)
+
+- `develop` at `a0f06beddccc77006e96eb8587d5af52d0ce8f81` (ledger through #491,
+  updated through #492; see [exact-commit ledger](cutover-and-ledger.md)).
+- Core contract: **258 core service methods**; latest reviewed-head core
+  manifest-equivalent artifact at #489 is **5,226,431 bytes / 5103.9 KiB**
+  (**16.1 KiB headroom** under the owner-set 5120 KiB repository budget);
+  #490–#492 are docs-only and do not change the core artifact.
+- All 141 seeded metric keys are implemented (`141 A / 0 B / 0 C1 / 0 C2`,
+  0 `not_ported`); latest implementation slices include Traceability
+  R1b/R2b/R6b, Inventory IH3b-1/IH3b-2, True cost T1b and Workflows W1b. The
+  True cost statement summary reporting scope packet is proposed with
+  **unchecked owner confirmation checkboxes**; reporting implementation has not
+  started and no legacy report/dashboard parity is claimed.
+- Readiness owner inputs remain **PENDING** in
+  [phase-9 readiness inputs](phase-9-readiness-inputs.md): production key/
+  cycles/recovery/controller custody/offline passphrase policy, operational
+  alert/threshold/backup-restore/canary inputs, real-source import manifest
+  data and EAS/Celo testnet scope inputs.
+
+## 1. PRD §21.4 pilot acceptance criteria — evidence and open gates
+
+The table below maps each criterion from
+[the ICP-native PRD](../icp-native-architecture-and-implementation-prd.md)
+§21.4 to existing evidence and its current acceptance status. "Test evidence
+present" means repository tests/documentation exist for the capability; it is
+**not** a signed-in pilot acceptance or production claim.
+
+| # | PRD §21.4 criterion | Existing evidence (repository) | Current status / gate |
+|---|---|---|---|
+| 1 | User authenticates through Internet Identity on selected canonical origin | `apps/frontend` auth client/tests; local-replica Internet Identity sign-in/session restore recorded in Phase 9 baseline; `browser-acceptance.md` / `browser-acceptance-runbook.md` | **Partial / OD-02 owner gate:** signed-in Orca browser pass deferred; custom/mainnet origin identity and human passkey assertion not performed |
+| 2 | Unauthenticated caller cannot invoke protected application mutations | Rust/PocketIC auth tests across `kokonut_core` and domain canisters (`*error::AnonymousCaller`/anonymous tests); deny-by-default Gateway/core checks | Test evidence present; pilot acceptance owner pending |
+| 3 | Second principal without required scope is denied | PocketIC owner/member/foreign denial tests in core/domain suites (`inventory_harvest.rs`, `traceability.rs`, true-cost/controls/workflow/forms tests); registered-agent rejection tests | Test evidence present; pilot acceptance owner pending |
+| 4 | User cannot access different organization/location private records | Cross-tenant denial paired with positive controls across core domain suites and analytics/forms/import tests | Test evidence present; pilot acceptance owner pending |
+| 5 | Adelphi and its farm relationships are represented correctly | Synthetic Adelphi fixtures under `tests/fixtures/icp-retirement/adelphi/`; farm/location registry tests; canonical `kokonut-adelphi` referenced in domain evidence | **Partial / OD-01 owner gate:** real source export/mapping/checksum and populated-data review remain owner-gated/private |
+| 6 | Location point and farm boundary remain distinct | `rust/crates/kokonut-geo` point/polygon tests; core geospatial/registry tests; `GeoPoint`/`GeoPolygon` fields in slices (e.g. Traceability R1b/R2b) | Test evidence present; pilot acceptance owner pending |
+| 7 | Field observation accepted once despite retry/replay | Core observation/encrypted-observation replay/conflict PocketIC tests; field sync/idempotency tests | Test evidence present; pilot acceptance owner pending |
+| 8 | Metric output matches approved reference fixture within stated precision | `rust/crates/kokonut-metric` differential fixtures/tests; metric manifest 141 implemented keys; shared fixture suites | Test evidence present; pilot acceptance owner pending |
+| 9 | Calculation recorded as unverified before human review | Metric/observation Draft/Submitted status lifecycle tests; governed review/publish tests | Test evidence present; pilot acceptance owner pending |
+| 10 | Different authorized reviewer can verify | Independent review/verification tests across observations, harvest, farm activity, true-cost, traceability/forms etc. with creator/reviewer separation | Test evidence present; pilot acceptance owner pending |
+| 11 | Unauthorized or same-person prohibited review is denied | Self-review denial and unauthorized/member/cross-tenant denial tests in review suites | Test evidence present; pilot acceptance owner pending |
+| 12 | Publication follows approved workflow and is attributed to publisher | Workflow publication lifecycle tests; actor/publisher attribution and audit tests | Test evidence present; pilot acceptance owner pending |
+| 13 | Evidence digest verification succeeds and tampering is detected | Observation payload/evidence digest tamper-detection unit/PocketIC tests; export/analytics digest binding tests | Test evidence present; pilot acceptance owner pending |
+| 14 | All state survives a canister upgrade | PocketIC upgrade persistence suites across core/analytics/forms/ops/strategy/field/import/provider and slice-specific tests | Test evidence present; pilot acceptance owner pending |
+| 15 | Pending workflow is restored after upgrade | Workflow schedule/outbox upgrade persistence tests (including W1b replay lineage) | Test evidence present; pilot acceptance owner pending |
+| 16 | EAS submission records chain ID, contract, schema, transaction and confirmation state | Core Phase 4 attestation chain config/signed-transaction/submission records and tests; ops read-only chain observation records/tests | **Partial / owner gates:** no live EAS submission, signer, RPC or testnet configuration; chain/import owner inputs PENDING |
+| 17 | Chain failure does not falsely mark claim as attested | Core attestation/submission state separation and failure/retry/confirmation tests; no live chain write | **Partial / owner gate:** live failure/reorg/canary evidence not produced; EAS/Celo testnet scope PENDING |
+| 18 | Public page displays only approved public fields | Analytics `analytics_public_projection` allowlist tests (Published + Public + explicit consent + non-empty summary); private/partner/non-consent denial tests; public projection docs | **Partial / owner gate:** rendered tests/anonymous captures only; signed-in Orca public-page acceptance deferred (OD-02) |
+| 19 | Public proof independently checked against relevant chain and/or certified ICP response | Core/analytics digest and chain-read tests/documentation; no populated public proof or live chain anchor | **Open / owner gate:** independent public proof and live chain/testnet confirmation evidence not produced |
+| 20 | Unit, PocketIC, frontend and security tests pass on exact commit | Reviewed-head CI/Security/ICP runs recorded in [exact-commit ledger](cutover-and-ledger.md) for merged slices; local contract/clippy/frontend/secret checks in slice evidence docs | **Evidence per merged head; final pilot-acceptance head run and owner acceptance pending** |
+
+## 2. Per-domain closure decision matrix (owner decisions pending)
+
+All ten domain evidence documents record `Status: evidence-collection` and
+`Owner decision: pending`. No domain is retired and no legacy asset is deleted.
+The owner may record any of `proceed / repeat-evidence / defer / stop`
+separately per domain after reviewing the linked evidence and open owner gates.
+
+| Domain | Evidence document | Current state | Principal open owner gates / evidence needed | Owner decision |
+|---|---|---|---|---|
+| Farm operations | [retirement/farm-operations.md](retirement/farm-operations.md) | evidence-collection | G1/G3/G5/G6 dispositions recorded; reporting parity/consumer cutover and OD-02 browser remain owner-gated/open | pending |
+| Inventory + harvest | [retirement/inventory-harvest.md](retirement/inventory-harvest.md) | evidence-collection | IH1b/IH2b/IH3b-1/IH3b-2 implemented; remaining metadata/source_raw/unconfirmed legacy fields, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
+| Traceability | [retirement/traceability.md](retirement/traceability.md) | evidence-collection | R1b/R2b/R6b implemented; metadata/review-workflow gate details, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
+| True cost + controls | [retirement/true-cost.md](retirement/true-cost.md) | evidence-collection | T1b implemented; True cost statement summary scope packet awaits owner confirmation; reporting/export/dashboard parity (OD-04), G2 cutover and OD-02 browser open | pending |
+| 8 Forms of Capital | [retirement/forms-capital.md](retirement/forms-capital.md) | evidence-collection | OD-11 formulas/thresholds/composite report and legacy consumers remain reference/deferred; OD-04 reporting scope and OD-02 browser open | pending |
+| Governance + strategy | [retirement/governance-strategy.md](retirement/governance-strategy.md) | evidence-collection | G1–G4 mapping-only/deferral recorded; remaining role/consumer cutover, reporting parity and OD-02 browser open | pending |
+| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded reporting scope packets/owner confirmations, retention/TTL/legal-hold and OD-02 browser open | pending |
+| Workflows + providers | [retirement/workflows-providers.md](retirement/workflows-providers.md) | evidence-collection | W1b implemented; W3/W4/W6 and live providers OD-08 deferred; reporting/observability parity, consumer cutover and OD-02 browser open | pending |
+| Supervised agents | [retirement/supervised-agents.md](retirement/supervised-agents.md) | evidence-collection | SA1–SA6 dispositions recorded; G5 browser/OD-02 open; live provider/consumer gates owner-gated | pending |
+| Metrics | [retirement/metrics.md](retirement/metrics.md) | evidence-collection | All 141 keys implemented; G4 reporting/export and G5 browser gates open; domain retirement decision owner-only | pending |
+
+## 3. Owner-only inputs required before pilot acceptance
+
+1. **Readiness inputs:** supply/approve all PENDING entries in
+   [phase-9 readiness inputs](phase-9-readiness-inputs.md) (production key/
+   cycles/recovery/controller custody/offline passphrase policy, operational
+   alerting/thresholds/backup-restore/canary/rollback/incident inputs,
+   real-source import manifest/approval, EAS/Celo testnet network/RPC/signer/
+   contracts/schema/resolver/finality/budget/monitoring/security inputs).
+2. **Reporting scope confirmations:** confirm or revise the True cost statement
+   summary scope packet checkboxes
+   ([reporting scope packet](reporting-scope-true-cost-statement-summary.md))
+   and provide separate scope confirmations for remaining Forms/Metrics/
+   Inventory/Traceability/True cost/Workflows reporting slices before any
+   implementation.
+3. **Independent reviews and gates:** name independent cryptographic/security
+   reviewers with exact head/files and record findings; keep OD-01 real data,
+   OD-02 signed-in Orca acceptance, OD-04 retention/parity/cutover, OD-08 live
+   providers, OD-10 production/recovery/acceptance and domain retirement as
+   separate owner decisions.
+4. **Per-domain decision:** record `proceed / repeat-evidence / defer / stop`
+   individually for each of the ten domains; no blanket recommendation or
+   agent-recorded retirement is implied here.
+
+## 4. Non-claims
+
+This preparation matrix makes no claim that the Adelphi pilot is accepted,
+production-ready, browser-verified, chain-attested, imported, provider-live or
+retired. It records current test/documentation evidence and explicit open
+owner gates only. No code, schema, Candid, bindings, fixtures, legacy deletion
+or owner decision is changed by this document.
