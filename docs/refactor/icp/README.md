@@ -437,13 +437,24 @@ assets, adversaries, trust boundaries, key lifecycle, control matrix, and
 independent cryptographic review brief. **Not production key policy or
 permission to ingest private data.**
 
+## Phase 9 plan
+
+The owner-approved [Phase 9 pilot acceptance and release readiness plan](phase-9-pilot-acceptance-plan.md)
+(26 Dec 2026) shifts to Adelphi pilot acceptance and release readiness while
+closing the remaining Phase 8 gaps through bounded, owner-confirmed slices.
+It authorizes reporting implementation scopes for remaining domain gaps,
+keeps OD-02 browser acceptance deferred, and sequences crypto/operational
+readiness plus chain/import preparation inputs. It does not retire any domain,
+delete legacy assets, or authorize production, mainnet/live chain, live
+providers or real-source import.
+
 ## Phase 8 plan
 
 The owner-approved [Phase 8 domain closure and retirement readiness plan](phase-8-domain-closure-plan.md)
 sequences the post-metrics phase: Metrics evidence closure, owner-selected
 domain gap slices beginning with True cost LCA/GRI, and owner-gated
 retirement/production decisions. It does not retire any domain or authorize
-production.
+production. Remaining Phase 8 slices are continued in the Phase 9 plan.
 
 ## Phase 7 plan
 
@@ -474,12 +485,16 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline:** `scripts/ci-icp-pocket-ic.sh` reports **396
-passed, 0 failed, 5 ignored** across the workspace; the frontend reports
-**237 tests**, typecheck, lint, and production build. Contract checks cover
-**185 core, 34 ops, 23 forms, 27 strategy, 16 analytics, 24 field, 16 import,
-and 12 provider methods**. Rows below preserve historical slice evidence and
-are not current totals.
+**Current baseline (26 Dec 2026):** `python3 scripts/check_icp_contract.py`
+passes **233 core service methods**; all **141** seeded metric keys are
+implemented; core manifest-equivalent artifact is **4615.9 KiB / 5120 KiB**
+(**504.1 KiB headroom**, measured at the #440 docs-only head and unchanged by
+subsequent docs-only PRs); the latest evidence ledger is through **#470** at
+`64063dd3`. The earlier Phase 7 baseline (**396 PocketIC tests, 237 frontend
+tests, 185 core methods**) is historical; current per-suite totals and exact-
+head run IDs are recorded in the latest domain evidence and
+[cutover-and-ledger.md](cutover-and-ledger.md). Rows below preserve historical
+slice evidence and are not current totals.
 
 | Layer | Status |
 |---|---|
