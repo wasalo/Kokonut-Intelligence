@@ -1201,17 +1201,23 @@ export interface InventoryItem {
     evidence_refs: Array<string>;
     supplier?: string;
     storage_location?: string;
+    unit_cost_ten_thousandths?: bigint;
     name: string;
     unit: QuantityUnit;
     reserved: bigint;
     updated_at_ns: bigint;
+    source_id?: string;
     created_by: Principal;
     item_type?: InventoryItemType;
     source_version?: number;
     created_at_ns: bigint;
+    schema_version?: string;
+    currency?: string;
     notes?: string;
+    total_cost_hundredths?: bigint;
     item_key: string;
     organization_id: string;
+    source_system?: string;
     source_record?: string;
     on_hand: bigint;
 }
@@ -1221,13 +1227,19 @@ export interface InventoryItemInput {
     initial_on_hand: bigint;
     supplier?: string;
     storage_location?: string;
+    unit_cost_ten_thousandths?: bigint;
     name: string;
     unit: QuantityUnit;
+    source_id?: string;
     item_type?: InventoryItemType;
     source_version?: number;
+    schema_version?: string;
+    currency?: string;
     notes?: string;
+    total_cost_hundredths?: bigint;
     item_key: string;
     organization_id: string;
+    source_system?: string;
     source_record?: string;
 }
 export interface InventoryItemPage {
@@ -8478,17 +8490,23 @@ function from_candid_record_n53(value: {
     evidence_refs: Array<string>;
     supplier: [] | [string];
     storage_location: [] | [string];
+    unit_cost_ten_thousandths: [] | [bigint];
     name: string;
     unit: _QuantityUnit;
     reserved: bigint;
     updated_at_ns: bigint;
+    source_id: [] | [string];
     created_by: Principal;
     item_type: [] | [_InventoryItemType];
     source_version: [] | [number];
     created_at_ns: bigint;
+    schema_version: [] | [string];
+    currency: [] | [string];
     notes: [] | [string];
+    total_cost_hundredths: [] | [bigint];
     item_key: string;
     organization_id: string;
+    source_system: [] | [string];
     source_record: [] | [string];
     on_hand: bigint;
 }): {
@@ -8496,17 +8514,23 @@ function from_candid_record_n53(value: {
     evidence_refs: Array<string>;
     supplier?: string;
     storage_location?: string;
+    unit_cost_ten_thousandths?: bigint;
     name: string;
     unit: QuantityUnit;
     reserved: bigint;
     updated_at_ns: bigint;
+    source_id?: string;
     created_by: Principal;
     item_type?: InventoryItemType;
     source_version?: number;
     created_at_ns: bigint;
+    schema_version?: string;
+    currency?: string;
     notes?: string;
+    total_cost_hundredths?: bigint;
     item_key: string;
     organization_id: string;
+    source_system?: string;
     source_record?: string;
     on_hand: bigint;
 } {
@@ -8515,17 +8539,23 @@ function from_candid_record_n53(value: {
         evidence_refs: value.evidence_refs,
         supplier: record_opt_to_undefined(from_candid_opt_n14(value.supplier)),
         storage_location: record_opt_to_undefined(from_candid_opt_n14(value.storage_location)),
+        unit_cost_ten_thousandths: record_opt_to_undefined(from_candid_opt_n15(value.unit_cost_ten_thousandths)),
         name: value.name,
         unit: from_candid_QuantityUnit_n39(value.unit),
         reserved: value.reserved,
         updated_at_ns: value.updated_at_ns,
+        source_id: record_opt_to_undefined(from_candid_opt_n14(value.source_id)),
         created_by: value.created_by,
         item_type: record_opt_to_undefined(from_candid_opt_n54(value.item_type)),
         source_version: record_opt_to_undefined(from_candid_opt_n36(value.source_version)),
         created_at_ns: value.created_at_ns,
+        schema_version: record_opt_to_undefined(from_candid_opt_n14(value.schema_version)),
+        currency: record_opt_to_undefined(from_candid_opt_n14(value.currency)),
         notes: record_opt_to_undefined(from_candid_opt_n14(value.notes)),
+        total_cost_hundredths: record_opt_to_undefined(from_candid_opt_n15(value.total_cost_hundredths)),
         item_key: value.item_key,
         organization_id: value.organization_id,
+        source_system: record_opt_to_undefined(from_candid_opt_n14(value.source_system)),
         source_record: record_opt_to_undefined(from_candid_opt_n14(value.source_record)),
         on_hand: value.on_hand
     };
@@ -14523,13 +14553,19 @@ function to_candid_record_n232(value: {
     initial_on_hand: bigint;
     supplier?: string;
     storage_location?: string;
+    unit_cost_ten_thousandths?: bigint;
     name: string;
     unit: QuantityUnit;
+    source_id?: string;
     item_type?: InventoryItemType;
     source_version?: number;
+    schema_version?: string;
+    currency?: string;
     notes?: string;
+    total_cost_hundredths?: bigint;
     item_key: string;
     organization_id: string;
+    source_system?: string;
     source_record?: string;
 }): {
     location_id: string;
@@ -14537,13 +14573,19 @@ function to_candid_record_n232(value: {
     initial_on_hand: bigint;
     supplier: [] | [string];
     storage_location: [] | [string];
+    unit_cost_ten_thousandths: [] | [bigint];
     name: string;
     unit: _QuantityUnit;
+    source_id: [] | [string];
     item_type: [] | [_InventoryItemType];
     source_version: [] | [number];
+    schema_version: [] | [string];
+    currency: [] | [string];
     notes: [] | [string];
+    total_cost_hundredths: [] | [bigint];
     item_key: string;
     organization_id: string;
+    source_system: [] | [string];
     source_record: [] | [string];
 } {
     return {
@@ -14552,13 +14594,19 @@ function to_candid_record_n232(value: {
         initial_on_hand: value.initial_on_hand,
         supplier: value.supplier ? candid_some(value.supplier) : candid_none(),
         storage_location: value.storage_location ? candid_some(value.storage_location) : candid_none(),
+        unit_cost_ten_thousandths: value.unit_cost_ten_thousandths !== undefined ? candid_some(value.unit_cost_ten_thousandths) : candid_none(),
         name: value.name,
         unit: to_candid_QuantityUnit_n113(value.unit),
+        source_id: value.source_id ? candid_some(value.source_id) : candid_none(),
         item_type: value.item_type ? candid_some(to_candid_InventoryItemType_n233(value.item_type)) : candid_none(),
         source_version: value.source_version ? candid_some(value.source_version) : candid_none(),
+        schema_version: value.schema_version ? candid_some(value.schema_version) : candid_none(),
+        currency: value.currency ? candid_some(value.currency) : candid_none(),
         notes: value.notes ? candid_some(value.notes) : candid_none(),
+        total_cost_hundredths: value.total_cost_hundredths !== undefined ? candid_some(value.total_cost_hundredths) : candid_none(),
         item_key: value.item_key,
         organization_id: value.organization_id,
+        source_system: value.source_system ? candid_some(value.source_system) : candid_none(),
         source_record: value.source_record ? candid_some(value.source_record) : candid_none()
     };
 }

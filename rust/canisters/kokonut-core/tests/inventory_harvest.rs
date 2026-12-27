@@ -135,6 +135,12 @@ fn inventory_input(organization_id: &str, location_id: &str, item_key: &str) -> 
         supplier: None,
         storage_location: None,
         notes: None,
+        unit_cost_ten_thousandths: None,
+        total_cost_hundredths: None,
+        currency: None,
+        schema_version: None,
+        source_system: None,
+        source_id: None,
     }
 }
 fn harvest_input(organization_id: &str, location_id: &str, harvest_key: &str) -> HarvestInput {
@@ -1224,6 +1230,12 @@ fn inventory_ih1_business_attributes_validate_replay_isolation_and_upgrade() {
     input.supplier = Some("Kokonut Seeds Ltd".into());
     input.storage_location = Some("Dry store A".into());
     input.notes = Some("bounded inventory note".into());
+    input.unit_cost_ten_thousandths = Some(1_250);
+    input.total_cost_hundredths = Some(2_500);
+    input.currency = Some("USD".into());
+    input.schema_version = Some("common-data-schema-v1".into());
+    input.source_system = Some("legacy-inventory".into());
+    input.source_id = Some("legacy-inventory-1".into());
     let created = update::<ApiResult<InventoryItem>>(
         &pic,
         canister,
@@ -1237,6 +1249,15 @@ fn inventory_ih1_business_attributes_validate_replay_isolation_and_upgrade() {
     assert_eq!(created.supplier.as_deref(), Some("Kokonut Seeds Ltd"));
     assert_eq!(created.storage_location.as_deref(), Some("Dry store A"));
     assert_eq!(created.notes.as_deref(), Some("bounded inventory note"));
+    assert_eq!(created.unit_cost_ten_thousandths, Some(1_250));
+    assert_eq!(created.total_cost_hundredths, Some(2_500));
+    assert_eq!(created.currency.as_deref(), Some("USD"));
+    assert_eq!(
+        created.schema_version.as_deref(),
+        Some("common-data-schema-v1")
+    );
+    assert_eq!(created.source_system.as_deref(), Some("legacy-inventory"));
+    assert_eq!(created.source_id.as_deref(), Some("legacy-inventory-1"));
     assert_eq!(created.on_hand, 100);
     let replay = update::<ApiResult<InventoryItem>>(
         &pic,
@@ -1323,6 +1344,30 @@ fn inventory_ih1_business_attributes_validate_replay_isolation_and_upgrade() {
             "notes must contain 1–4096 UTF-8 bytes",
         ),
         (
+            "currency",
+            (|input: &mut InventoryItemInput| input.currency = Some("x".repeat(11)))
+                as fn(&mut InventoryItemInput),
+            "currency must contain 1–10 UTF-8 bytes",
+        ),
+        (
+            "schema_version",
+            (|input: &mut InventoryItemInput| input.schema_version = Some("x".repeat(51)))
+                as fn(&mut InventoryItemInput),
+            "schema_version must contain 1–50 UTF-8 bytes",
+        ),
+        (
+            "source_system",
+            (|input: &mut InventoryItemInput| input.source_system = Some("x".repeat(101)))
+                as fn(&mut InventoryItemInput),
+            "source_system must contain 1–100 UTF-8 bytes",
+        ),
+        (
+            "source_id",
+            (|input: &mut InventoryItemInput| input.source_id = Some("x".repeat(256)))
+                as fn(&mut InventoryItemInput),
+            "source_id must contain 1–255 UTF-8 bytes",
+        ),
+        (
             "blank_supplier",
             (|input: &mut InventoryItemInput| {
                 input.supplier = Some(" ".into());
@@ -1357,6 +1402,12 @@ fn inventory_ih1_business_attributes_validate_replay_isolation_and_upgrade() {
     assert_eq!(created_optional.supplier, None);
     assert_eq!(created_optional.storage_location, None);
     assert_eq!(created_optional.notes, None);
+    assert_eq!(created_optional.unit_cost_ten_thousandths, None);
+    assert_eq!(created_optional.total_cost_hundredths, None);
+    assert_eq!(created_optional.currency, None);
+    assert_eq!(created_optional.schema_version, None);
+    assert_eq!(created_optional.source_system, None);
+    assert_eq!(created_optional.source_id, None);
     assert_eq!(
         query::<ApiResult<InventoryItem>>(
             &pic,

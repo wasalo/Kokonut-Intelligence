@@ -244,17 +244,23 @@ export const idlFactory = ({ IDL }) => {
     'evidence_refs' : IDL.Vec(IDL.Text),
     'supplier' : IDL.Opt(IDL.Text),
     'storage_location' : IDL.Opt(IDL.Text),
+    'unit_cost_ten_thousandths' : IDL.Opt(IDL.Nat64),
     'name' : IDL.Text,
     'unit' : QuantityUnit,
     'reserved' : IDL.Nat64,
     'updated_at_ns' : IDL.Nat64,
+    'source_id' : IDL.Opt(IDL.Text),
     'created_by' : IDL.Principal,
     'item_type' : IDL.Opt(InventoryItemType),
     'source_version' : IDL.Opt(IDL.Nat32),
     'created_at_ns' : IDL.Nat64,
+    'schema_version' : IDL.Opt(IDL.Text),
+    'currency' : IDL.Opt(IDL.Text),
     'notes' : IDL.Opt(IDL.Text),
+    'total_cost_hundredths' : IDL.Opt(IDL.Nat64),
     'item_key' : IDL.Text,
     'organization_id' : IDL.Text,
+    'source_system' : IDL.Opt(IDL.Text),
     'source_record' : IDL.Opt(IDL.Text),
     'on_hand' : IDL.Nat64,
   });
@@ -1731,13 +1737,19 @@ export const idlFactory = ({ IDL }) => {
     'initial_on_hand' : IDL.Nat64,
     'supplier' : IDL.Opt(IDL.Text),
     'storage_location' : IDL.Opt(IDL.Text),
+    'unit_cost_ten_thousandths' : IDL.Opt(IDL.Nat64),
     'name' : IDL.Text,
     'unit' : QuantityUnit,
+    'source_id' : IDL.Opt(IDL.Text),
     'item_type' : IDL.Opt(InventoryItemType),
     'source_version' : IDL.Opt(IDL.Nat32),
+    'schema_version' : IDL.Opt(IDL.Text),
+    'currency' : IDL.Opt(IDL.Text),
     'notes' : IDL.Opt(IDL.Text),
+    'total_cost_hundredths' : IDL.Opt(IDL.Nat64),
     'item_key' : IDL.Text,
     'organization_id' : IDL.Text,
+    'source_system' : IDL.Opt(IDL.Text),
     'source_record' : IDL.Opt(IDL.Text),
   });
   const LcaLifecycleStage = IDL.Variant({
@@ -3457,7 +3469,7 @@ export const idlFactory = ({ IDL }) => {
     'first_supported_version' : IDL.Nat16,
     'migration_target_version' : IDL.Nat16,
   });
-  
+
   return IDL.Service({
     'accept_agent_task' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Text],

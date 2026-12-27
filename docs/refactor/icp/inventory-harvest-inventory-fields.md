@@ -2,8 +2,10 @@
 
 **Status:** owner-selected bounded IH1 contract recorded and implemented 23 Dec
 2026; **the bounded item attributes, Candid/meta/TS bindings and PocketIC tests
-are implemented, while Inventory + harvest remains evidence-collection /
-owner decision pending for remaining gaps; IH2 and IH3 are recorded in
+are implemented; Phase 9 IH1b bounded cost/schema/source metadata was
+owner-confirmed 27 Dec 2026 and implemented in core (see below), while
+Inventory + harvest remains evidence-collection / owner decision pending for
+remaining gaps; IH2 and IH3 are recorded in
 [harvest fields](inventory-harvest-harvest-fields.md) and
 [harvest handling record](harvest-handling-record.md).** This document records
 the confirmed owner contract and implementation evidence.
@@ -87,18 +89,47 @@ Owner selected **Option A — bounded item attributes only**:
   core service methods, both inventory/harvest PocketIC tests passed, 169
   upgrade tests passed (3 ignored)).
 
+## IH1b implementation evidence (27 Dec 2026)
+
+Owner confirmed the Phase 9 proposed defaults on 27 Dec 2026:
+- Added optional fields on `InventoryItemInput`/`InventoryItem`:
+  `unit_cost_ten_thousandths: Option<u64>` (exact legacy `NUMERIC(15,4)` scale,
+  non-negative, no conversion/rounding/formula), `total_cost_hundredths:
+  Option<u64>` (exact legacy `NUMERIC(15,2)` scale), `currency: Option<String>`
+  max 10 UTF-8 bytes, `schema_version: Option<String>` max 50 bytes,
+  `source_system: Option<String>` max 100 bytes and `source_id: Option<String>`
+  max 255 bytes. String fields are trimmed, non-empty and absent `None` (no
+  default currency/schema/source invented); separate from numeric
+  `source_version` and generic `source_record`.
+- Fields are created atomically with the item in `create_inventory_item`,
+  participate in receipt replay/conflict and are serde-default-compatible for
+  existing stored items/receipts. No new service method was added (**233 core
+  methods** unchanged); Candid/meta and generated TypeScript bindings are
+  synced.
+- PocketIC coverage extends
+  `rust/canisters/kokonut-core/tests/inventory_harvest.rs::inventory_ih1_business_attributes_validate_replay_isolation_and_upgrade`
+  with value/absence/bound validation and upgrade persistence.
+- Local verification: `cargo fmt --all --check`, `cargo clippy --locked -p
+  kokonut_core --tests -- -D warnings`, `cargo test --locked -p kokonut_core
+  --test inventory_harvest` (5 passed), contract/retirement fixture checks,
+  tracked-secret scan and `git diff --check`; manifest artifact size/hash and
+  5120 KiB budget are measured by the ICP foundation CI at the reviewed head
+  (no value invented here).
+
 ## Deferred / out of scope
 
-- `unit_cost`, `total_cost`, `currency` and any costing formula/currency
-  conversion or float money.
-- Generic workflow `status` lifecycle, `schema_version`, `source_raw` JSON,
-  `created_by`/`updated_by`, historical `event_date` override, raw metadata,
-  public views, projections, reporting/export parity and legacy deletion.
+- Costing formula, currency conversion/rounding or float money; per-event cost
+  history remains legacy reference because cost metadata is item-level only.
+- Generic workflow `status` lifecycle, `source_raw` JSON,
+  `created_by`/`updated_by` overrides, historical `event_date` override, raw
+  metadata, public views, projections, reporting/export parity and legacy
+  deletion.
 
 ## Non-claims
 
 - This implementation record does not add schema migration, formulas, import,
   public reporting, retention policy, legacy deletion or domain retirement, and
   does not claim production or live integration.
-- No cost/currency scale, conversion, lifecycle or reporting behavior is
-  inferred beyond the recorded owner decision.
+- No currency conversion/formula, lifecycle or reporting behavior is inferred
+  beyond the recorded owner decisions; IH1b records exact item-level metadata
+  scales only.
