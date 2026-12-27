@@ -22,6 +22,17 @@ OPTIONAL_NUMERIC_FIELDS = (
     "received_at_ns",
     "temperature_at_transfer_c_scaled",
     "sequence_num",
+    "readiness_score_hundredths",
+    "overall_score_hundredths",
+    "transition_progress_pct_hundredths",
+    "soil_health_score_hundredths",
+    "input_compliance_pct_hundredths",
+    "pest_management_score_hundredths",
+    "biodiversity_score_hundredths",
+    "buffer_zone_score_hundredths",
+    "record_completeness_pct_hundredths",
+    "training_completion_pct_hundredths",
+    "harvest_segregation_score_hundredths",
 )
 
 

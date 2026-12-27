@@ -284,6 +284,11 @@ mod memory_id {
     pub const HARVEST_HANDLING_RECORDS: u8 = 77;
     // Phase 9 Traceability R6b record lifecycle status state. Appended, never renumbered.
     pub const TRACEABILITY_RECORD_STATUSES: u8 = 78;
+    // Phase 9 Inventory IH3b-1 organic certification/transition/checklist/readiness records.
+    pub const ORGANIC_CERTIFICATION_RECORDS: u8 = 79;
+    pub const ORGANIC_TRANSITION_PLANS: u8 = 80;
+    pub const ORGANIC_COMPLIANCE_CHECKLISTS: u8 = 81;
+    pub const ORGANIC_READINESS_ASSESSMENTS: u8 = 82;
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -983,6 +988,14 @@ thread_local! {
         RefCell::new(new_record_map(memory_id::HARVEST_HANDLING_RECORDS));
     static TRACEABILITY_RECORD_STATUSES: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
         RefCell::new(new_record_map(memory_id::TRACEABILITY_RECORD_STATUSES));
+    static ORGANIC_CERTIFICATION_RECORDS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::ORGANIC_CERTIFICATION_RECORDS));
+    static ORGANIC_TRANSITION_PLANS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::ORGANIC_TRANSITION_PLANS));
+    static ORGANIC_COMPLIANCE_CHECKLISTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::ORGANIC_COMPLIANCE_CHECKLISTS));
+    static ORGANIC_READINESS_ASSESSMENTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> =
+        RefCell::new(new_record_map(memory_id::ORGANIC_READINESS_ASSESSMENTS));
 }
 
 type StableRecordMap = RefCell<StableBTreeMap<String, StableBytes, Memory>>;
@@ -13397,6 +13410,1039 @@ fn list_harvest_handling_records(
     })
 }
 
+// Phase 9 Inventory IH3b-1 organic certification, transition, checklist and
+// readiness records. Bounded structured records; no score/formula/threshold,
+// metadata/source_raw or public projection invented.
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum OrganicCertificationType {
+    Initial,
+    Renewal,
+    Extension,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum OrganicCertificationStatus {
+    Planned,
+    Preparing,
+    Submitted,
+    Inspected,
+    Certified,
+    Suspended,
+    Revoked,
+    Expired,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum OrganicCertificationScope {
+    Full,
+    Partial,
+    Transitioning,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicCertificationRecordInput {
+    pub organization_id: String,
+    pub certification_key: String,
+    pub location_id: String,
+    pub standard: String,
+    pub certification_type: OrganicCertificationType,
+    pub certification_body: Option<String>,
+    pub application_date: Option<String>,
+    pub inspection_date: Option<String>,
+    pub certification_date: Option<String>,
+    pub expiration_date: Option<String>,
+    pub certificate_number: Option<String>,
+    pub status: OrganicCertificationStatus,
+    pub scope: Option<OrganicCertificationScope>,
+    pub scope_areas: Vec<String>,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicCertificationRecord {
+    pub organization_id: String,
+    pub certification_key: String,
+    pub location_id: String,
+    pub standard: String,
+    pub certification_type: OrganicCertificationType,
+    pub certification_body: Option<String>,
+    pub application_date: Option<String>,
+    pub inspection_date: Option<String>,
+    pub certification_date: Option<String>,
+    pub expiration_date: Option<String>,
+    pub certificate_number: Option<String>,
+    pub status: OrganicCertificationStatus,
+    pub scope: Option<OrganicCertificationScope>,
+    pub scope_areas: Vec<String>,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicCertificationRecordPage {
+    pub entries: Vec<OrganicCertificationRecord>,
+    pub next_after_certification_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct OrganicCertificationRecordCreateReceipt {
+    input: OrganicCertificationRecordInput,
+    result: OrganicCertificationRecord,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum OrganicTransitionStatus {
+    Planned,
+    Active,
+    Paused,
+    Completed,
+    Failed,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicTransitionPlanInput {
+    pub organization_id: String,
+    pub plan_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub standard: String,
+    pub transition_start_date: String,
+    pub expected_certification_date: Option<String>,
+    pub current_year: u32,
+    pub total_years_required: u32,
+    pub status: OrganicTransitionStatus,
+    pub prohibited_substance_free_date: Option<String>,
+    pub buffer_zone_established_date: Option<String>,
+    pub record_keeping_ready_date: Option<String>,
+    pub training_completed_date: Option<String>,
+    pub organic_management_plan_date: Option<String>,
+    pub readiness_score_hundredths: Option<u64>,
+    pub barriers: Vec<String>,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicTransitionPlan {
+    pub organization_id: String,
+    pub plan_key: String,
+    pub location_id: String,
+    pub plot_id: Option<String>,
+    pub standard: String,
+    pub transition_start_date: String,
+    pub expected_certification_date: Option<String>,
+    pub current_year: u32,
+    pub total_years_required: u32,
+    pub status: OrganicTransitionStatus,
+    pub prohibited_substance_free_date: Option<String>,
+    pub buffer_zone_established_date: Option<String>,
+    pub record_keeping_ready_date: Option<String>,
+    pub training_completed_date: Option<String>,
+    pub organic_management_plan_date: Option<String>,
+    pub readiness_score_hundredths: Option<u64>,
+    pub barriers: Vec<String>,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicTransitionPlanPage {
+    pub entries: Vec<OrganicTransitionPlan>,
+    pub next_after_plan_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct OrganicTransitionPlanCreateReceipt {
+    input: OrganicTransitionPlanInput,
+    result: OrganicTransitionPlan,
+}
+
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum OrganicInspectionType {
+    Initial,
+    Renewal,
+    FollowUp,
+    Unannounced,
+}
+#[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum OrganicChecklistResult {
+    Pass,
+    Conditional,
+    Fail,
+    Pending,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicComplianceChecklistInput {
+    pub organization_id: String,
+    pub checklist_key: String,
+    pub location_id: String,
+    pub certification_record_key: Option<String>,
+    pub inspection_date: String,
+    pub inspector_name: Option<String>,
+    pub inspector_organization: Option<String>,
+    pub inspection_type: OrganicInspectionType,
+    pub checklist_items: Vec<String>,
+    pub findings: Option<String>,
+    pub non_conformances: Vec<String>,
+    pub corrective_actions_required: Vec<String>,
+    pub follow_up_date: Option<String>,
+    pub overall_result: OrganicChecklistResult,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicComplianceChecklist {
+    pub organization_id: String,
+    pub checklist_key: String,
+    pub location_id: String,
+    pub certification_record_key: Option<String>,
+    pub inspection_date: String,
+    pub inspector_name: Option<String>,
+    pub inspector_organization: Option<String>,
+    pub inspection_type: OrganicInspectionType,
+    pub checklist_items: Vec<String>,
+    pub findings: Option<String>,
+    pub non_conformances: Vec<String>,
+    pub corrective_actions_required: Vec<String>,
+    pub follow_up_date: Option<String>,
+    pub overall_result: OrganicChecklistResult,
+    pub notes: Option<String>,
+    pub evidence_refs: Vec<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicComplianceChecklistPage {
+    pub entries: Vec<OrganicComplianceChecklist>,
+    pub next_after_checklist_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct OrganicComplianceChecklistCreateReceipt {
+    input: OrganicComplianceChecklistInput,
+    result: OrganicComplianceChecklist,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicReadinessAssessmentInput {
+    pub organization_id: String,
+    pub assessment_key: String,
+    pub location_id: String,
+    pub assessment_date: String,
+    pub standard: String,
+    pub overall_score_hundredths: Option<u64>,
+    pub transition_progress_pct_hundredths: Option<u64>,
+    pub soil_health_score_hundredths: Option<u64>,
+    pub input_compliance_pct_hundredths: Option<u64>,
+    pub pest_management_score_hundredths: Option<u64>,
+    pub biodiversity_score_hundredths: Option<u64>,
+    pub buffer_zone_score_hundredths: Option<u64>,
+    pub record_completeness_pct_hundredths: Option<u64>,
+    pub training_completion_pct_hundredths: Option<u64>,
+    pub harvest_segregation_score_hundredths: Option<u64>,
+    pub barriers: Vec<String>,
+    pub recommendations: Vec<String>,
+    pub assessor: Option<String>,
+    pub notes: Option<String>,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicReadinessAssessment {
+    pub organization_id: String,
+    pub assessment_key: String,
+    pub location_id: String,
+    pub assessment_date: String,
+    pub standard: String,
+    pub overall_score_hundredths: Option<u64>,
+    pub transition_progress_pct_hundredths: Option<u64>,
+    pub soil_health_score_hundredths: Option<u64>,
+    pub input_compliance_pct_hundredths: Option<u64>,
+    pub pest_management_score_hundredths: Option<u64>,
+    pub biodiversity_score_hundredths: Option<u64>,
+    pub buffer_zone_score_hundredths: Option<u64>,
+    pub record_completeness_pct_hundredths: Option<u64>,
+    pub training_completion_pct_hundredths: Option<u64>,
+    pub harvest_segregation_score_hundredths: Option<u64>,
+    pub barriers: Vec<String>,
+    pub recommendations: Vec<String>,
+    pub assessor: Option<String>,
+    pub notes: Option<String>,
+    pub created_by: Principal,
+    pub created_at_ns: u64,
+}
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OrganicReadinessAssessmentPage {
+    pub entries: Vec<OrganicReadinessAssessment>,
+    pub next_after_assessment_key: Option<String>,
+    pub scanned: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct OrganicReadinessAssessmentCreateReceipt {
+    input: OrganicReadinessAssessmentInput,
+    result: OrganicReadinessAssessment,
+}
+
+fn valid_organic_calendar_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    if !bytes
+        .iter()
+        .enumerate()
+        .all(|(index, byte)| index == 4 || index == 7 || byte.is_ascii_digit())
+    {
+        return false;
+    }
+    let Ok(year) = value[0..4].parse::<u32>() else {
+        return false;
+    };
+    let Ok(month) = value[5..7].parse::<u32>() else {
+        return false;
+    };
+    let Ok(day) = value[8..10].parse::<u32>() else {
+        return false;
+    };
+    if year == 0 || !(1..=12).contains(&month) || day == 0 {
+        return false;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    day <= max_day
+}
+fn checked_organic_date(value: &str, field: &str, required: bool) -> ApiResult<Option<String>> {
+    let Some(value) = checked_certificate_date(value, field, required)? else {
+        return Ok(None);
+    };
+    if !valid_organic_calendar_date(&value) {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be a valid YYYY-MM-DD date"
+        )));
+    }
+    Ok(Some(value))
+}
+fn checked_organic_required_date(value: &str, field: &str) -> ApiResult<String> {
+    checked_organic_date(value, field, true)?
+        .ok_or_else(|| CoreError::InvalidInput(format!("{field} must not be empty")))
+}
+fn checked_organic_score(value: Option<u64>, field: &str) -> ApiResult<Option<u64>> {
+    checked_quality_bounded_u64(value, field, 10_000)
+}
+fn checked_organic_year(value: u32, field: &str, min: u32, max: u32) -> ApiResult<u32> {
+    if !(min..=max).contains(&value) {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be between {min} and {max}"
+        )));
+    }
+    Ok(value)
+}
+
+fn organic_certification_storage_key(organization_id: &str, key: &str) -> String {
+    format!("organiccertification:{organization_id}:{key}")
+}
+fn organic_transition_storage_key(organization_id: &str, key: &str) -> String {
+    format!("organictransitionplan:{organization_id}:{key}")
+}
+fn organic_checklist_storage_key(organization_id: &str, key: &str) -> String {
+    format!("organiccompliancechecklist:{organization_id}:{key}")
+}
+fn organic_readiness_storage_key(organization_id: &str, key: &str) -> String {
+    format!("organicreadinessassessment:{organization_id}:{key}")
+}
+fn load_organic_certification_record(
+    organization_id: &str,
+    key: &str,
+) -> ApiResult<OrganicCertificationRecord> {
+    let stored = record_map_get(
+        &ORGANIC_CERTIFICATION_RECORDS,
+        &organic_certification_storage_key(organization_id, key),
+    )
+    .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn load_organic_transition_plan(
+    organization_id: &str,
+    key: &str,
+) -> ApiResult<OrganicTransitionPlan> {
+    let stored = record_map_get(
+        &ORGANIC_TRANSITION_PLANS,
+        &organic_transition_storage_key(organization_id, key),
+    )
+    .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn load_organic_compliance_checklist(
+    organization_id: &str,
+    key: &str,
+) -> ApiResult<OrganicComplianceChecklist> {
+    let stored = record_map_get(
+        &ORGANIC_COMPLIANCE_CHECKLISTS,
+        &organic_checklist_storage_key(organization_id, key),
+    )
+    .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+fn load_organic_readiness_assessment(
+    organization_id: &str,
+    key: &str,
+) -> ApiResult<OrganicReadinessAssessment> {
+    let stored = record_map_get(
+        &ORGANIC_READINESS_ASSESSMENTS,
+        &organic_readiness_storage_key(organization_id, key),
+    )
+    .ok_or(CoreError::NotFound)?;
+    decode(&stored.0)
+}
+
+#[update]
+fn create_organic_certification_record(
+    input: OrganicCertificationRecordInput,
+    idempotency_key: String,
+) -> ApiResult<OrganicCertificationRecord> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("organic_certification_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: OrganicCertificationRecordCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let certification_key = checked_inventory_id(&input.certification_key, "certification_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let standard = checked_inventory_text(&input.standard, "standard", 100)?;
+    let certification_body = checked_inventory_optional_text(
+        input.certification_body.clone(),
+        "certification_body",
+        200,
+    )?;
+    let application_date = match input.application_date.clone() {
+        Some(value) => checked_organic_date(&value, "application_date", true)?,
+        None => None,
+    };
+    let inspection_date = match input.inspection_date.clone() {
+        Some(value) => checked_organic_date(&value, "inspection_date", true)?,
+        None => None,
+    };
+    let certification_date = match input.certification_date.clone() {
+        Some(value) => checked_organic_date(&value, "certification_date", true)?,
+        None => None,
+    };
+    let expiration_date = match input.expiration_date.clone() {
+        Some(value) => checked_organic_date(&value, "expiration_date", true)?,
+        None => None,
+    };
+    let certificate_number = checked_inventory_optional_text(
+        input.certificate_number.clone(),
+        "certificate_number",
+        100,
+    )?;
+    let scope_areas = checked_inventory_evidence(input.scope_areas.clone())?;
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    let key = organic_certification_storage_key(&organization_id, &certification_key);
+    if record_map_contains(&ORGANIC_CERTIFICATION_RECORDS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = OrganicCertificationRecord {
+        organization_id: organization_id.clone(),
+        certification_key,
+        location_id,
+        standard,
+        certification_type: input.certification_type,
+        certification_body,
+        application_date,
+        inspection_date,
+        certification_date,
+        expiration_date,
+        certificate_number,
+        status: input.status,
+        scope: input.scope,
+        scope_areas,
+        notes,
+        evidence_refs,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&OrganicCertificationRecordCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &ORGANIC_CERTIFICATION_RECORDS,
+        organic_certification_storage_key(&result.organization_id, &result.certification_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "organic_certification_record_created",
+        AuditSubject::farm_activity(format!(
+            "{organization_id}/organic-certification/{}",
+            result.certification_key
+        )),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_organic_certification_record(
+    organization_id: String,
+    certification_key: String,
+) -> ApiResult<OrganicCertificationRecord> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let certification_key = checked_inventory_id(&certification_key, "certification_key")?;
+    load_organic_certification_record(&organization_id, &certification_key)
+}
+
+#[query]
+fn list_organic_certification_records(
+    organization_id: String,
+    after_certification_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<OrganicCertificationRecordPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("organiccertification:{organization_id}:");
+    let start = match after_certification_key.as_deref() {
+        Some(after) => {
+            RangeBound::Excluded(organic_certification_storage_key(&organization_id, after))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = ORGANIC_CERTIFICATION_RECORDS.with(|records| {
+        let records = records.borrow();
+        records
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<OrganicCertificationRecord>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_certification_key = if has_more {
+        entries.last().map(|entry| entry.certification_key.clone())
+    } else {
+        None
+    };
+    Ok(OrganicCertificationRecordPage {
+        entries,
+        next_after_certification_key,
+        scanned,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+#[update]
+fn create_organic_transition_plan(
+    input: OrganicTransitionPlanInput,
+    idempotency_key: String,
+) -> ApiResult<OrganicTransitionPlan> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("organic_transition_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: OrganicTransitionPlanCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let plan_key = checked_inventory_id(&input.plan_key, "plan_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let plot_id = checked_inventory_optional(input.plot_id.clone(), "plot_id")?;
+    let standard = checked_inventory_text(&input.standard, "standard", 100)?;
+    let transition_start_date =
+        checked_organic_required_date(&input.transition_start_date, "transition_start_date")?;
+    let expected_certification_date = match input.expected_certification_date.clone() {
+        Some(value) => checked_organic_date(&value, "expected_certification_date", true)?,
+        None => None,
+    };
+    let current_year = checked_organic_year(input.current_year, "current_year", 1, 5)?;
+    let total_years_required =
+        checked_organic_year(input.total_years_required, "total_years_required", 2, 5)?;
+    let milestone = |value: Option<String>, field: &str| -> ApiResult<Option<String>> {
+        match value {
+            Some(value) => checked_organic_date(&value, field, true),
+            None => Ok(None),
+        }
+    };
+    let prohibited_substance_free_date = milestone(
+        input.prohibited_substance_free_date.clone(),
+        "prohibited_substance_free_date",
+    )?;
+    let buffer_zone_established_date = milestone(
+        input.buffer_zone_established_date.clone(),
+        "buffer_zone_established_date",
+    )?;
+    let record_keeping_ready_date = milestone(
+        input.record_keeping_ready_date.clone(),
+        "record_keeping_ready_date",
+    )?;
+    let training_completed_date = milestone(
+        input.training_completed_date.clone(),
+        "training_completed_date",
+    )?;
+    let organic_management_plan_date = milestone(
+        input.organic_management_plan_date.clone(),
+        "organic_management_plan_date",
+    )?;
+    let readiness_score_hundredths = checked_organic_score(
+        input.readiness_score_hundredths,
+        "readiness_score_hundredths",
+    )?;
+    let barriers = checked_inventory_evidence(input.barriers.clone())?;
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, plot_id.as_deref())?;
+    let key = organic_transition_storage_key(&organization_id, &plan_key);
+    if record_map_contains(&ORGANIC_TRANSITION_PLANS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = OrganicTransitionPlan {
+        organization_id: organization_id.clone(),
+        plan_key,
+        location_id,
+        plot_id,
+        standard,
+        transition_start_date,
+        expected_certification_date,
+        current_year,
+        total_years_required,
+        status: input.status,
+        prohibited_substance_free_date,
+        buffer_zone_established_date,
+        record_keeping_ready_date,
+        training_completed_date,
+        organic_management_plan_date,
+        readiness_score_hundredths,
+        barriers,
+        notes,
+        evidence_refs,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&OrganicTransitionPlanCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &ORGANIC_TRANSITION_PLANS,
+        organic_transition_storage_key(&result.organization_id, &result.plan_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "organic_transition_plan_created",
+        AuditSubject::farm_activity(format!(
+            "{organization_id}/organic-transition/{}",
+            result.plan_key
+        )),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_organic_transition_plan(
+    organization_id: String,
+    plan_key: String,
+) -> ApiResult<OrganicTransitionPlan> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let plan_key = checked_inventory_id(&plan_key, "plan_key")?;
+    load_organic_transition_plan(&organization_id, &plan_key)
+}
+
+#[query]
+fn list_organic_transition_plans(
+    organization_id: String,
+    after_plan_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<OrganicTransitionPlanPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("organictransitionplan:{organization_id}:");
+    let start = match after_plan_key.as_deref() {
+        Some(after) => {
+            RangeBound::Excluded(organic_transition_storage_key(&organization_id, after))
+        }
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = ORGANIC_TRANSITION_PLANS.with(|records| {
+        let records = records.borrow();
+        records
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<OrganicTransitionPlan>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_plan_key = if has_more {
+        entries.last().map(|entry| entry.plan_key.clone())
+    } else {
+        None
+    };
+    Ok(OrganicTransitionPlanPage {
+        entries,
+        next_after_plan_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_organic_compliance_checklist(
+    input: OrganicComplianceChecklistInput,
+    idempotency_key: String,
+) -> ApiResult<OrganicComplianceChecklist> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("organic_checklist_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: OrganicComplianceChecklistCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let checklist_key = checked_inventory_id(&input.checklist_key, "checklist_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let certification_record_key = checked_inventory_optional(
+        input.certification_record_key.clone(),
+        "certification_record_key",
+    )?;
+    let inspection_date = checked_organic_required_date(&input.inspection_date, "inspection_date")?;
+    let inspector_name =
+        checked_inventory_optional_text(input.inspector_name.clone(), "inspector_name", 200)?;
+    let inspector_organization = checked_inventory_optional_text(
+        input.inspector_organization.clone(),
+        "inspector_organization",
+        200,
+    )?;
+    let checklist_items = checked_inventory_evidence(input.checklist_items.clone())?;
+    let findings = checked_inventory_optional_text(input.findings.clone(), "findings", 4096)?;
+    let non_conformances = checked_inventory_evidence(input.non_conformances.clone())?;
+    let corrective_actions_required =
+        checked_inventory_evidence(input.corrective_actions_required.clone())?;
+    let follow_up_date = match input.follow_up_date.clone() {
+        Some(value) => checked_organic_date(&value, "follow_up_date", true)?,
+        None => None,
+    };
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    let evidence_refs = checked_inventory_evidence(input.evidence_refs.clone())?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    if let Some(reference) = &certification_record_key {
+        let _ = load_organic_certification_record(&organization_id, reference)?;
+    }
+    let key = organic_checklist_storage_key(&organization_id, &checklist_key);
+    if record_map_contains(&ORGANIC_COMPLIANCE_CHECKLISTS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = OrganicComplianceChecklist {
+        organization_id: organization_id.clone(),
+        checklist_key,
+        location_id,
+        certification_record_key,
+        inspection_date,
+        inspector_name,
+        inspector_organization,
+        inspection_type: input.inspection_type,
+        checklist_items,
+        findings,
+        non_conformances,
+        corrective_actions_required,
+        follow_up_date,
+        overall_result: input.overall_result,
+        notes,
+        evidence_refs,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&OrganicComplianceChecklistCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &ORGANIC_COMPLIANCE_CHECKLISTS,
+        organic_checklist_storage_key(&result.organization_id, &result.checklist_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "organic_compliance_checklist_created",
+        AuditSubject::farm_activity(format!(
+            "{organization_id}/organic-compliance/{}",
+            result.checklist_key
+        )),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_organic_compliance_checklist(
+    organization_id: String,
+    checklist_key: String,
+) -> ApiResult<OrganicComplianceChecklist> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let checklist_key = checked_inventory_id(&checklist_key, "checklist_key")?;
+    load_organic_compliance_checklist(&organization_id, &checklist_key)
+}
+
+#[query]
+fn list_organic_compliance_checklists(
+    organization_id: String,
+    after_checklist_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<OrganicComplianceChecklistPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("organiccompliancechecklist:{organization_id}:");
+    let start = match after_checklist_key.as_deref() {
+        Some(after) => RangeBound::Excluded(organic_checklist_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = ORGANIC_COMPLIANCE_CHECKLISTS.with(|records| {
+        let records = records.borrow();
+        records
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<OrganicComplianceChecklist>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_checklist_key = if has_more {
+        entries.last().map(|entry| entry.checklist_key.clone())
+    } else {
+        None
+    };
+    Ok(OrganicComplianceChecklistPage {
+        entries,
+        next_after_checklist_key,
+        scanned,
+    })
+}
+
+#[update]
+fn create_organic_readiness_assessment(
+    input: OrganicReadinessAssessmentInput,
+    idempotency_key: String,
+) -> ApiResult<OrganicReadinessAssessment> {
+    let caller = authenticated_human_update_caller(&idempotency_key)?;
+    let receipt_key = receipt_key("organic_readiness_create", caller, &idempotency_key);
+    if let Some(bytes) = idempotency_receipt_bytes(&receipt_key) {
+        let receipt: OrganicReadinessAssessmentCreateReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(CoreError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let organization_id = checked_inventory_id(&input.organization_id, "organization_id")?;
+    let assessment_key = checked_inventory_id(&input.assessment_key, "assessment_key")?;
+    let location_id = checked_inventory_id(&input.location_id, "location_id")?;
+    let assessment_date = checked_organic_required_date(&input.assessment_date, "assessment_date")?;
+    let standard = checked_inventory_text(&input.standard, "standard", 100)?;
+    let overall_score_hundredths =
+        checked_organic_score(input.overall_score_hundredths, "overall_score_hundredths")?;
+    let transition_progress_pct_hundredths = checked_organic_score(
+        input.transition_progress_pct_hundredths,
+        "transition_progress_pct_hundredths",
+    )?;
+    let soil_health_score_hundredths = checked_organic_score(
+        input.soil_health_score_hundredths,
+        "soil_health_score_hundredths",
+    )?;
+    let input_compliance_pct_hundredths = checked_organic_score(
+        input.input_compliance_pct_hundredths,
+        "input_compliance_pct_hundredths",
+    )?;
+    let pest_management_score_hundredths = checked_organic_score(
+        input.pest_management_score_hundredths,
+        "pest_management_score_hundredths",
+    )?;
+    let biodiversity_score_hundredths = checked_organic_score(
+        input.biodiversity_score_hundredths,
+        "biodiversity_score_hundredths",
+    )?;
+    let buffer_zone_score_hundredths = checked_organic_score(
+        input.buffer_zone_score_hundredths,
+        "buffer_zone_score_hundredths",
+    )?;
+    let record_completeness_pct_hundredths = checked_organic_score(
+        input.record_completeness_pct_hundredths,
+        "record_completeness_pct_hundredths",
+    )?;
+    let training_completion_pct_hundredths = checked_organic_score(
+        input.training_completion_pct_hundredths,
+        "training_completion_pct_hundredths",
+    )?;
+    let harvest_segregation_score_hundredths = checked_organic_score(
+        input.harvest_segregation_score_hundredths,
+        "harvest_segregation_score_hundredths",
+    )?;
+    let barriers = checked_inventory_evidence(input.barriers.clone())?;
+    let recommendations = checked_inventory_evidence(input.recommendations.clone())?;
+    let assessor = checked_inventory_optional_text(input.assessor.clone(), "assessor", 200)?;
+    let notes = checked_inventory_optional_text(input.notes.clone(), "notes", 4096)?;
+    farm_manage_access(&organization_id, caller)?;
+    check_farm_location(&organization_id, &location_id, None)?;
+    let key = organic_readiness_storage_key(&organization_id, &assessment_key);
+    if record_map_contains(&ORGANIC_READINESS_ASSESSMENTS, &key) {
+        return Err(CoreError::AlreadyExists);
+    }
+    let created_at_ns = api::time();
+    let result = OrganicReadinessAssessment {
+        organization_id: organization_id.clone(),
+        assessment_key,
+        location_id,
+        assessment_date,
+        standard,
+        overall_score_hundredths,
+        transition_progress_pct_hundredths,
+        soil_health_score_hundredths,
+        input_compliance_pct_hundredths,
+        pest_management_score_hundredths,
+        biodiversity_score_hundredths,
+        buffer_zone_score_hundredths,
+        record_completeness_pct_hundredths,
+        training_completion_pct_hundredths,
+        harvest_segregation_score_hundredths,
+        barriers,
+        recommendations,
+        assessor,
+        notes,
+        created_by: caller,
+        created_at_ns,
+    };
+    let receipt_bytes = encode_record(&OrganicReadinessAssessmentCreateReceipt {
+        input: input.clone(),
+        result: result.clone(),
+    })?;
+    let record_bytes = encode_record(&result)?;
+    record_map_put(
+        &ORGANIC_READINESS_ASSESSMENTS,
+        organic_readiness_storage_key(&result.organization_id, &result.assessment_key),
+        record_bytes,
+    );
+    insert_idempotency_receipt(receipt_key, receipt_bytes);
+    record_audit(
+        caller,
+        "organic_readiness_assessment_created",
+        AuditSubject::farm_activity(format!(
+            "{organization_id}/organic-readiness/{}",
+            result.assessment_key
+        )),
+        created_at_ns,
+    )?;
+    Ok(result)
+}
+
+#[query]
+fn get_organic_readiness_assessment(
+    organization_id: String,
+    assessment_key: String,
+) -> ApiResult<OrganicReadinessAssessment> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let assessment_key = checked_inventory_id(&assessment_key, "assessment_key")?;
+    load_organic_readiness_assessment(&organization_id, &assessment_key)
+}
+
+#[query]
+fn list_organic_readiness_assessments(
+    organization_id: String,
+    after_assessment_key: Option<String>,
+    limit: Option<u16>,
+) -> ApiResult<OrganicReadinessAssessmentPage> {
+    let caller = authenticated_caller()?;
+    reject_registered_agent(caller)?;
+    farm_read_access(&organization_id, caller)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let limit = resolve_page_limit(limit)?;
+    let prefix = format!("organicreadinessassessment:{organization_id}:");
+    let start = match after_assessment_key.as_deref() {
+        Some(after) => RangeBound::Excluded(organic_readiness_storage_key(&organization_id, after)),
+        None => RangeBound::Included(prefix.clone()),
+    };
+    let batch: Vec<StableBytes> = ORGANIC_READINESS_ASSESSMENTS.with(|records| {
+        let records = records.borrow();
+        records
+            .range((start, RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(limit + 1)
+            .map(|entry| entry.value().clone())
+            .collect()
+    });
+    let scanned = batch.len() as u32;
+    let has_more = batch.len() > limit;
+    let entries = batch
+        .into_iter()
+        .take(limit)
+        .map(|bytes| decode::<OrganicReadinessAssessment>(&bytes.0))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let next_after_assessment_key = if has_more {
+        entries.last().map(|entry| entry.assessment_key.clone())
+    } else {
+        None
+    };
+    Ok(OrganicReadinessAssessmentPage {
+        entries,
+        next_after_assessment_key,
+        scanned,
+    })
+}
+
 // Phase 6 PR4 traceability: Batch, Custody, Quality, Certificate, Shipment,
 // provenance links. Append-only; bounded; organization-scoped; replay;
 // independent verification where applicable; no external attestation.
@@ -20004,5 +21050,17 @@ mod tests {
             }
         }
         assert_eq!(ProvenanceStatus::default(), ProvenanceStatus::Recorded);
+    }
+
+    #[test]
+    fn organic_calendar_date_validation_checks_real_dates() {
+        assert!(valid_organic_calendar_date("2028-02-29"));
+        assert!(valid_organic_calendar_date("2026-12-31"));
+        assert!(!valid_organic_calendar_date("2027-02-29"));
+        assert!(!valid_organic_calendar_date("2027-99-99"));
+        assert!(!valid_organic_calendar_date("2027-00-10"));
+        assert!(!valid_organic_calendar_date("2027-04-31"));
+        assert!(!valid_organic_calendar_date("2027-1-01"));
+        assert!(!valid_organic_calendar_date("0000-01-01"));
     }
 }
