@@ -2,6 +2,8 @@
 
 **Status:** owner selected W2 + W1 (`delivered_at_ns`) as first slice (16 Dec
 2026); see [workflows outbox status mapping](workflows-outbox-status-mapping.md).
+Owner-confirmed Phase 9 W1b outbox source lineage fields (`source_table`/`source_id`)
+were implemented 27 Dec 2026 in [W1b source lineage](workflows-w1b-source-lineage.md).
 **Owner selected W5 mapping-only disposition 24 Dec 2026 in
 [workflows role capability mapping](workflows-providers-role-capability-mapping.md):
 legacy worker/operator identities map to existing owner/member

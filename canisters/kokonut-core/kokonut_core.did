@@ -2037,6 +2037,8 @@ type OutboxEvent = record {
   created_at_ns : nat64;
   updated_at_ns : nat64;
   delivered_at_ns : opt nat64;
+  source_table : opt text;
+  source_id : opt text;
 };
 type WorkflowRun = record {
   run_id : text;

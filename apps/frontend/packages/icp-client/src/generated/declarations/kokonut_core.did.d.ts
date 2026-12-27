@@ -2157,6 +2157,7 @@ export interface OutboxEvent {
   'terminal_reason' : [] | [string],
   'attempts' : number,
   'updated_at_ns' : bigint,
+  'source_id' : [] | [string],
   'lease' : [] | [Lease],
   'created_at_ns' : bigint,
   'schema_version' : number,
@@ -2164,6 +2165,7 @@ export interface OutboxEvent {
   'delivered_at_ns' : [] | [bigint],
   'retry_policy' : RetryPolicy,
   'event_id' : string,
+  'source_table' : [] | [string],
   'payload_digest' : string,
   'idempotency_key' : string,
 }

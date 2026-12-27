@@ -12091,6 +12091,8 @@ fn workflow_schedule_timer_fires_once_and_replay_does_not_duplicate_event_intent
     assert_eq!(event.status, OutboxStatus::Pending);
     assert_eq!(event.attempts, 0);
     assert!(!event.poisoned);
+    assert_eq!(event.source_table.as_deref(), Some("workflow_schedule"));
+    assert_eq!(event.source_id.as_deref(), Some("run-0001"));
 
     // Further ticks + replays + upgrade don't duplicate.
     pic_advance(&pic, 1_000_000_000);

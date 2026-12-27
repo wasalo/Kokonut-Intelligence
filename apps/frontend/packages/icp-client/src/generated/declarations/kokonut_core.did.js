@@ -354,6 +354,7 @@ export const idlFactory = ({ IDL }) => {
     'terminal_reason' : IDL.Opt(IDL.Text),
     'attempts' : IDL.Nat32,
     'updated_at_ns' : IDL.Nat64,
+    'source_id' : IDL.Opt(IDL.Text),
     'lease' : IDL.Opt(Lease),
     'created_at_ns' : IDL.Nat64,
     'schema_version' : IDL.Nat16,
@@ -361,6 +362,7 @@ export const idlFactory = ({ IDL }) => {
     'delivered_at_ns' : IDL.Opt(IDL.Nat64),
     'retry_policy' : RetryPolicy,
     'event_id' : IDL.Text,
+    'source_table' : IDL.Opt(IDL.Text),
     'payload_digest' : IDL.Text,
     'idempotency_key' : IDL.Text,
   });
