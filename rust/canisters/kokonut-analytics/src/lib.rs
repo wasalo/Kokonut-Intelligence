@@ -632,6 +632,13 @@ async fn analytics_create_true_cost_statement_summary(
         caller,
     )
     .await?;
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: TrueCostStatementSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
     let digests = kokonut_analytics::true_cost_statement_summary_digests(
         &input.organization_id,
         &input.location_id,
