@@ -13678,8 +13678,50 @@ struct OrganicReadinessAssessmentCreateReceipt {
     result: OrganicReadinessAssessment,
 }
 
+fn valid_organic_calendar_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    if !bytes
+        .iter()
+        .enumerate()
+        .all(|(index, byte)| index == 4 || index == 7 || byte.is_ascii_digit())
+    {
+        return false;
+    }
+    let Ok(year) = value[0..4].parse::<u32>() else {
+        return false;
+    };
+    let Ok(month) = value[5..7].parse::<u32>() else {
+        return false;
+    };
+    let Ok(day) = value[8..10].parse::<u32>() else {
+        return false;
+    };
+    if year == 0 || !(1..=12).contains(&month) || day == 0 {
+        return false;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    day <= max_day
+}
 fn checked_organic_date(value: &str, field: &str, required: bool) -> ApiResult<Option<String>> {
-    checked_certificate_date(value, field, required)
+    let Some(value) = checked_certificate_date(value, field, required)? else {
+        return Ok(None);
+    };
+    if !valid_organic_calendar_date(&value) {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be a valid YYYY-MM-DD date"
+        )));
+    }
+    Ok(Some(value))
 }
 fn checked_organic_required_date(value: &str, field: &str) -> ApiResult<String> {
     checked_organic_date(value, field, true)?
@@ -21008,5 +21050,17 @@ mod tests {
             }
         }
         assert_eq!(ProvenanceStatus::default(), ProvenanceStatus::Recorded);
+    }
+
+    #[test]
+    fn organic_calendar_date_validation_checks_real_dates() {
+        assert!(valid_organic_calendar_date("2028-02-29"));
+        assert!(valid_organic_calendar_date("2026-12-31"));
+        assert!(!valid_organic_calendar_date("2027-02-29"));
+        assert!(!valid_organic_calendar_date("2027-99-99"));
+        assert!(!valid_organic_calendar_date("2027-00-10"));
+        assert!(!valid_organic_calendar_date("2027-04-31"));
+        assert!(!valid_organic_calendar_date("2027-1-01"));
+        assert!(!valid_organic_calendar_date("0000-01-01"));
     }
 }

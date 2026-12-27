@@ -2260,12 +2260,17 @@ fn inventory_ih3b1_organic_records_validate_replay_isolation_paging_and_upgrade(
     assert!(certification_2.scope_areas.is_empty());
     for (mut bad, idem) in [
         (certification_input.clone(), "ih3b1-cert-bad-date"),
+        (
+            certification_input.clone(),
+            "ih3b1-cert-invalid-calendar-date",
+        ),
         (certification_input.clone(), "ih3b1-cert-bad-standard"),
         (certification_input.clone(), "ih3b1-cert-bad-scope-ref"),
         (certification_input.clone(), "ih3b1-cert-bad-scope-ref-long"),
     ] {
         match idem {
             "ih3b1-cert-bad-date" => bad.expiration_date = Some("2027-3-1".into()),
+            "ih3b1-cert-invalid-calendar-date" => bad.expiration_date = Some("2027-99-99".into()),
             "ih3b1-cert-bad-standard" => bad.standard = "x".repeat(101),
             "ih3b1-cert-bad-scope-ref" => bad.scope_areas = vec!["a".into(); 33],
             _ => bad.scope_areas = vec!["a".repeat(121)],
