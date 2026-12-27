@@ -89,10 +89,7 @@ def test_primary_tables_account_for_every_legacy_column_and_core_field() -> None
         assert sorted(set(targets)) == sorted(core_fields), (
             f"{table} core fields differ: {sorted(set(targets))} vs {sorted(core_fields)}"
         )
-        if table == "produce_batch":
-            assert spec["lifecycle"]["icp_status_field"] is True
-        else:
-            assert spec["lifecycle"]["icp_status_field"] is False
+        assert spec["lifecycle"]["icp_status_field"] is True
         assert spec["lifecycle"]["note"]
 
 
@@ -117,6 +114,10 @@ def test_status_vocabularies_match_source() -> None:
     fixture = _load_fixture()
     vocab = fixture["status_vocabularies"]
     assert vocab["core_traceability_event_types"] == _rust_enum_variants("TraceabilityEventType")
+    assert vocab["core_custody_statuses"] == _rust_enum_variants("CustodyStatus")
+    assert vocab["core_quality_statuses"] == _rust_enum_variants("QualityStatus")
+    assert vocab["core_certificate_statuses"] == _rust_enum_variants("CertificateStatus")
+    assert vocab["core_provenance_statuses"] == _rust_enum_variants("ProvenanceStatus")
     schema_text = SCHEMA.read_text(encoding="utf-8")
     for key in (
         "legacy_batch_statuses",
@@ -133,7 +134,7 @@ def test_status_vocabularies_match_source() -> None:
 def test_boundary_notes_and_owner_decisions_are_explicit() -> None:
     fixture = _load_fixture()
     assert len(fixture["boundary_notes"]) >= 5
-    assert any("append-only" in note and "no review/status" in note for note in fixture["boundary_notes"])
+    assert any("append-only" in note and "status events" in note for note in fixture["boundary_notes"])
     assert any("no public traceability projection" in note for note in fixture["boundary_notes"])
     assert any("Chain metadata" in note for note in fixture["boundary_notes"])
     decisions = fixture["owner_decisions"]

@@ -2,10 +2,10 @@
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
-    Batch, BatchInput, BatchPage, BatchStatus, BatchStatusDetail, CoreError, CustodyDetailsInput,
-    GeoPoint, Membership, MembershipRole, Organization, Profile, QualityMeasurementsInput,
-    QuantityUnit, TraceabilityDetail, TraceabilityEvent, TraceabilityEventPage,
-    TraceabilityEventType,
+    Batch, BatchInput, BatchPage, BatchStatus, BatchStatusDetail, CertificateStatus, CoreError,
+    CustodyDetailsInput, CustodyStatus, GeoPoint, Membership, MembershipRole, Organization,
+    Profile, ProvenanceStatus, QualityMeasurementsInput, QualityStatus, QuantityUnit,
+    TraceabilityDetail, TraceabilityEvent, TraceabilityEventPage, TraceabilityEventType,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -2227,4 +2227,767 @@ fn traceability_r1b_r2b_fields_validate_replay_isolation_and_upgrade() {
                     && detail.source_id.as_deref() == Some("custody-legacy-1")
         )
     }));
+}
+
+#[test]
+fn traceability_r6b_status_lifecycles_validate_transitions_replay_isolation_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"trace-r6b-owner");
+    let member = user(b"trace-r6b-member");
+    let foreign = user(b"trace-r6b-foreign");
+    let organization = org(&pic, canister, owner, "Kokonut Adelphi", "r6b-org");
+    let organization_id = organization.id.clone();
+    let foreign_org = org(&pic, canister, foreign, "Foreign", "r6b-foreign-org");
+    let location = location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("r6b-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    for (batch_key, idem) in [("batch-1", "r6b-batch-1"), ("batch-2", "r6b-batch-2")] {
+        update::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "create_batch",
+            encode_args((
+                batch_input(&organization_id, &location.id, batch_key),
+                key(idem),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+    }
+
+    let custody_create_idem = key("r6b-custody-create");
+    let custody = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transfer_custody",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            member,
+            "storage".to_owned(),
+            10u64,
+            "custody".to_owned(),
+            None::<String>,
+            None::<String>,
+            None::<String>,
+            vec!["custody-evidence".to_owned()],
+            custody_create_idem.clone(),
+            None::<CustodyDetailsInput>,
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let custody_key = match &custody.detail {
+        TraceabilityDetail::Custody(detail) => {
+            assert_eq!(detail.status, CustodyStatus::Pending);
+            detail.custody_key.clone()
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    };
+    let quality_create_idem = key("r6b-quality-create");
+    let quality = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "record_quality",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            "harvest".to_owned(),
+            true,
+            Some("A".to_owned()),
+            Some("checked".to_owned()),
+            None::<QualityMeasurementsInput>,
+            vec!["quality-evidence".to_owned()],
+            quality_create_idem.clone(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let quality_key = match &quality.detail {
+        TraceabilityDetail::Quality(detail) => {
+            assert_eq!(detail.status, QualityStatus::Recorded);
+            detail.quality_key.clone()
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    };
+    let certificate_create_idem = key("r6b-certificate-create");
+    let certificate = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "record_certificate",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            "certificate-r6b".to_owned(),
+            "Organic".to_owned(),
+            "Kokonut".to_owned(),
+            Some("CERT-R6B".to_owned()),
+            "2026-12-01".to_owned(),
+            Some("2027-12-01".to_owned()),
+            None::<String>,
+            Vec::<String>::new(),
+            None::<String>,
+            vec!["certificate-evidence".to_owned()],
+            certificate_create_idem.clone(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let certificate_key = match &certificate.detail {
+        TraceabilityDetail::Certificate(detail) => {
+            assert_eq!(detail.status, CertificateStatus::Pending);
+            detail.certificate_key.clone()
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    };
+    let provenance_create_idem = key("r6b-provenance-create");
+    let provenance = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "add_provenance_link",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            "provenance-r6b".to_owned(),
+            "batch-2".to_owned(),
+            "derived_from".to_owned(),
+            Some("linked".to_owned()),
+            None::<String>,
+            vec!["provenance-evidence".to_owned()],
+            provenance_create_idem.clone(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let provenance_key = match &provenance.detail {
+        TraceabilityDetail::Provenance(detail) => {
+            assert_eq!(detail.status, ProvenanceStatus::Recorded);
+            detail.provenance_key.clone()
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    };
+
+    // Custody: Pending -> InTransit -> Received; Received is terminal.
+    let custody_t1_idem = key("r6b-custody-t1");
+    let custody_t1_args = (
+        organization_id.clone(),
+        "batch-1".to_owned(),
+        custody_key.clone(),
+        CustodyStatus::InTransit,
+        "dispatch".to_owned(),
+        vec!["custody-status-evidence".to_owned()],
+        custody_t1_idem.clone(),
+    );
+    let custody_t1 = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_custody_status",
+        encode_args(custody_t1_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(custody_t1.kind, TraceabilityEventType::CustodyStatus);
+    assert_eq!(custody_t1.actor, owner);
+    assert_eq!(custody_t1.reason.as_deref(), Some("dispatch"));
+    assert_eq!(custody_t1.evidence_refs, vec!["custody-status-evidence"]);
+    match &custody_t1.detail {
+        TraceabilityDetail::CustodyStatus(detail) => {
+            assert_eq!(detail.custody_key, custody_key);
+            assert_eq!(detail.from, CustodyStatus::Pending);
+            assert_eq!(detail.to, CustodyStatus::InTransit);
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_custody_status",
+            encode_args(custody_t1_args.clone()).unwrap(),
+        )
+        .unwrap(),
+        custody_t1
+    );
+    let mut changed = custody_t1_args.clone();
+    changed.3 = CustodyStatus::Cancelled;
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_custody_status",
+            encode_args(changed).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    let mut changed = custody_t1_args.clone();
+    changed.4 = "changed".to_owned();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_custody_status",
+            encode_args(changed).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_custody_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                custody_key.clone(),
+                CustodyStatus::Received,
+                "received".to_owned(),
+                vec!["custody-received-evidence".to_owned()],
+                key("r6b-custody-t2"),
+            ))
+            .unwrap(),
+        )
+        .unwrap()
+        .kind,
+        TraceabilityEventType::CustodyStatus
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_custody_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                custody_key.clone(),
+                CustodyStatus::InTransit,
+                "reopen".to_owned(),
+                Vec::<String>::new(),
+                key("r6b-custody-terminal"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "custody status transition from received to in_transit is not allowed".to_owned()
+        )
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            member,
+            "transition_custody_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                custody_key.clone(),
+                CustodyStatus::Cancelled,
+                "member".to_owned(),
+                Vec::<String>::new(),
+                key("r6b-custody-member"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_custody_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                "missing-custody".to_owned(),
+                CustodyStatus::InTransit,
+                "missing".to_owned(),
+                Vec::<String>::new(),
+                key("r6b-custody-missing"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert!(matches!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_custody_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                custody_key.clone(),
+                CustodyStatus::Cancelled,
+                " ".to_owned(),
+                Vec::<String>::new(),
+                key("r6b-custody-blank-reason"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+
+    // Quality: Recorded -> Reviewed -> Escalated -> Closed; Closed is terminal.
+    let quality_t1 = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_quality_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            quality_key.clone(),
+            QualityStatus::Reviewed,
+            "review".to_owned(),
+            vec!["quality-status-evidence".to_owned()],
+            key("r6b-quality-t1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(quality_t1.kind, TraceabilityEventType::QualityStatus);
+    match &quality_t1.detail {
+        TraceabilityDetail::QualityStatus(detail) => {
+            assert_eq!(detail.quality_key, quality_key);
+            assert_eq!(detail.from, QualityStatus::Recorded);
+            assert_eq!(detail.to, QualityStatus::Reviewed);
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_quality_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            quality_key.clone(),
+            QualityStatus::Escalated,
+            "escalate".to_owned(),
+            Vec::<String>::new(),
+            key("r6b-quality-t2"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_quality_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            quality_key.clone(),
+            QualityStatus::Closed,
+            "close".to_owned(),
+            Vec::<String>::new(),
+            key("r6b-quality-t3"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_quality_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                quality_key.clone(),
+                QualityStatus::Reviewed,
+                "reopen".to_owned(),
+                Vec::<String>::new(),
+                key("r6b-quality-terminal"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "quality status transition from closed to reviewed is not allowed".to_owned()
+        )
+    );
+
+    // Certificate: Pending -> Verified -> Suspended -> Verified -> Expired; Expired is terminal.
+    let certificate_t1 = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_certificate_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            certificate_key.clone(),
+            CertificateStatus::Verified,
+            "verify".to_owned(),
+            vec!["certificate-status-evidence".to_owned()],
+            key("r6b-certificate-t1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        certificate_t1.kind,
+        TraceabilityEventType::CertificateStatus
+    );
+    match &certificate_t1.detail {
+        TraceabilityDetail::CertificateStatus(detail) => {
+            assert_eq!(detail.certificate_key, certificate_key);
+            assert_eq!(detail.from, CertificateStatus::Pending);
+            assert_eq!(detail.to, CertificateStatus::Verified);
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    for (to, reason, idem) in [
+        (
+            CertificateStatus::Suspended,
+            "suspend",
+            "r6b-certificate-t2",
+        ),
+        (
+            CertificateStatus::Verified,
+            "reinstate",
+            "r6b-certificate-t3",
+        ),
+        (CertificateStatus::Expired, "expire", "r6b-certificate-t4"),
+    ] {
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_certificate_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                certificate_key.clone(),
+                to,
+                reason.to_owned(),
+                Vec::<String>::new(),
+                key(idem),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_certificate_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                certificate_key.clone(),
+                CertificateStatus::Revoked,
+                "revoke-expired".to_owned(),
+                Vec::<String>::new(),
+                key("r6b-certificate-terminal"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(
+            "certificate status transition from expired to revoked is not allowed".to_owned()
+        )
+    );
+
+    // Provenance: Recorded -> Verified -> Disputed -> (after upgrade) Verified.
+    let provenance_t1 = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_provenance_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            provenance_key.clone(),
+            ProvenanceStatus::Verified,
+            "verify".to_owned(),
+            vec!["provenance-status-evidence".to_owned()],
+            key("r6b-provenance-t1"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(provenance_t1.kind, TraceabilityEventType::ProvenanceStatus);
+    match &provenance_t1.detail {
+        TraceabilityDetail::ProvenanceStatus(detail) => {
+            assert_eq!(detail.provenance_key, provenance_key);
+            assert_eq!(detail.from, ProvenanceStatus::Recorded);
+            assert_eq!(detail.to, ProvenanceStatus::Verified);
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    let provenance_t2_args = (
+        organization_id.clone(),
+        "batch-1".to_owned(),
+        provenance_key.clone(),
+        ProvenanceStatus::Disputed,
+        "dispute".to_owned(),
+        vec!["provenance-dispute-evidence".to_owned()],
+        key("r6b-provenance-t2"),
+    );
+    let provenance_t2 = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_provenance_status",
+        encode_args(provenance_t2_args.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_provenance_status",
+            encode_args(provenance_t2_args.clone()).unwrap(),
+        )
+        .unwrap(),
+        provenance_t2
+    );
+    let mut changed = provenance_t2_args.clone();
+    changed.3 = ProvenanceStatus::Verified;
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_provenance_status",
+            encode_args(changed).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            foreign,
+            "transition_provenance_status",
+            encode_args((
+                foreign_org.id.clone(),
+                "batch-1".to_owned(),
+                provenance_key.clone(),
+                ProvenanceStatus::Verified,
+                "foreign".to_owned(),
+                Vec::<String>::new(),
+                key("r6b-provenance-foreign"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    // Upgrade persists append-only events, detail status fields and lifecycle state.
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"trace-r6b-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_provenance_status",
+            encode_args(provenance_t2_args).unwrap(),
+        )
+        .unwrap(),
+        provenance_t2
+    );
+    let provenance_t3 = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_provenance_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-1".to_owned(),
+            provenance_key.clone(),
+            ProvenanceStatus::Verified,
+            "reverify".to_owned(),
+            Vec::<String>::new(),
+            key("r6b-provenance-t3"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    match &provenance_t3.detail {
+        TraceabilityDetail::ProvenanceStatus(detail) => {
+            assert_eq!(detail.from, ProvenanceStatus::Disputed);
+            assert_eq!(detail.to, ProvenanceStatus::Verified);
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    // Original create replays still match after status transitions and upgrade.
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transfer_custody",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                member,
+                "storage".to_owned(),
+                10u64,
+                "custody".to_owned(),
+                None::<String>,
+                None::<String>,
+                None::<String>,
+                vec!["custody-evidence".to_owned()],
+                custody_create_idem,
+                None::<CustodyDetailsInput>,
+            ))
+            .unwrap(),
+        )
+        .unwrap(),
+        custody
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "record_quality",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                "harvest".to_owned(),
+                true,
+                Some("A".to_owned()),
+                Some("checked".to_owned()),
+                None::<QualityMeasurementsInput>,
+                vec!["quality-evidence".to_owned()],
+                quality_create_idem,
+            ))
+            .unwrap(),
+        )
+        .unwrap(),
+        quality
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "record_certificate",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                "certificate-r6b".to_owned(),
+                "Organic".to_owned(),
+                "Kokonut".to_owned(),
+                Some("CERT-R6B".to_owned()),
+                "2026-12-01".to_owned(),
+                Some("2027-12-01".to_owned()),
+                None::<String>,
+                Vec::<String>::new(),
+                None::<String>,
+                vec!["certificate-evidence".to_owned()],
+                certificate_create_idem,
+            ))
+            .unwrap(),
+        )
+        .unwrap(),
+        certificate
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "add_provenance_link",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                "provenance-r6b".to_owned(),
+                "batch-2".to_owned(),
+                "derived_from".to_owned(),
+                Some("linked".to_owned()),
+                None::<String>,
+                vec!["provenance-evidence".to_owned()],
+                provenance_create_idem,
+            ))
+            .unwrap(),
+        )
+        .unwrap(),
+        provenance
+    );
+    let mut events = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let page = query::<ApiResult<TraceabilityEventPage>>(
+            &pic,
+            canister,
+            owner,
+            "list_traceability_events",
+            encode_args((
+                organization_id.clone(),
+                Some("batch-1".to_owned()),
+                after.clone(),
+                Some(5u16),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let next = page.next_after_event_key.clone();
+        events.extend(page.entries);
+        match next {
+            Some(next) => after = Some(next),
+            None => break,
+        }
+    }
+    let status_events = events
+        .iter()
+        .filter(|event| {
+            matches!(
+                event.kind,
+                TraceabilityEventType::CustodyStatus
+                    | TraceabilityEventType::QualityStatus
+                    | TraceabilityEventType::CertificateStatus
+                    | TraceabilityEventType::ProvenanceStatus
+            )
+        })
+        .count();
+    assert_eq!(status_events, 12);
 }

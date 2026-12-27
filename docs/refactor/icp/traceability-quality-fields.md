@@ -99,10 +99,12 @@ Owner selected **Option A — bounded quality measurements**:
 
 ## Deferred / out of scope
 
-- Legacy status lifecycle `recorded`/`reviewed`/`escalated`/`closed`,
-  metadata, source tags, reference `quality_grade` table, score formulas,
-  thresholds, reporting/export parity, public projection, binary media and
-  legacy deletion.
+- Legacy status lifecycle and review gate details: Phase 9 R6b implements the
+  closed `QualityStatus` lifecycle in
+  [R6b status lifecycles](traceability-r6b-status-lifecycles.md) without new
+  review evidence/separation gates; metadata, source tags, reference
+  `quality_grade` table, score formulas, thresholds, reporting/export parity,
+  public projection, binary media and legacy deletion remain deferred.
 - No new storage map or Candid method; only bounded fields added to existing
   `Quality`/`record_quality` and bindings.
 

@@ -31,13 +31,15 @@ remains evidence-collection / owner decision pending.
   traceability batches and **52** traceability events; methods `create_batch`,
   `get_batch`, `list_batches`, `transfer_custody`, `record_quality`,
   `record_certificate`, `record_shipment`, `add_provenance_link`,
-  `list_traceability_events`, plus `transition_batch_status` for the R6
-  lifecycle; `rust/crates/kokonut-farm`;
+  `list_traceability_events`, plus `transition_batch_status` and Phase 9 R6b
+  `transition_custody_status`/`transition_quality_status`/
+  `transition_certificate_status`/`transition_provenance_status`; `rust/crates/kokonut-farm`;
   `rust/canisters/kokonut-core/tests/traceability.rs`; Control Plane
   `/ops/farm-operations` traceability panels (`FarmOperationsScreen.tsx`,
   `farmOperationsData.ts`); `tests/fixtures/icp/traceability_crosswalk.json`
   and `tests/test_icp_traceability_crosswalk.py`;
   [traceability batch lifecycle](traceability-batch-lifecycle.md),
+  [traceability R6b status lifecycles](traceability-r6b-status-lifecycles.md),
   [traceability batch fields](traceability-batch-fields.md),
   [traceability custody fields](traceability-custody-fields.md); synthetic
   fixture `tests/fixtures/icp-retirement/adelphi/traceability.json`.
@@ -66,7 +68,7 @@ remains evidence-collection / owner decision pending.
 
 | Surface | Current ICP coverage | Legacy reference (exact sources) | Status under OD-04 |
 |---|---|---|---|
-| Batch / custody / quality / certificate / shipment / provenance records | Core records and append-only events; R6 closed `BatchStatus` linear lifecycle; R1/R1b bounded batch fields (including origin point/farm, source lineage, updated_by); R2/R2b bounded custody fields (including received instant, temperature, GPS, actor fields, sequence, source lineage); `traceability.rs`; protected tenant-scoped reads with **no public projection** | `schemas/postgres/143_traceability.sql`; `services/gateway/traceability_routes.py`, `traceability.py`, `traceability_models.py`; crosswalk `tests/fixtures/icp/traceability_crosswalk.json` | Current core record coverage only; reporting/export parity not mapped. G1/G2 partially-decided and G3/G4/G5 remain open. |
+| Batch / custody / quality / certificate / shipment / provenance records | Core records and append-only events; R6 closed `BatchStatus` linear lifecycle and R6b closed owner-only custody/quality/certificate/provenance status lifecycles; R1/R1b bounded batch fields (including origin point/farm, source lineage, updated_by); R2/R2b bounded custody fields (including received instant, temperature, GPS, actor fields, sequence, source lineage); `traceability.rs`; protected tenant-scoped reads with **no public projection** | `schemas/postgres/143_traceability.sql`; `services/gateway/traceability_routes.py`, `traceability.py`, `traceability_models.py`; crosswalk `tests/fixtures/icp/traceability_crosswalk.json` | Current core record coverage only; reporting/export parity not mapped. G1/G2 partially-decided and G3/G4/G5 remain open. |
 | Analytics traceability | Generic `kokonut_analytics` metadata-only primitives (`Projection`, `ReportSnapshot`, `ExportManifest`, reconciliation, public allowlist) only; no traceability projection, digest or dashboard | `services/analytics/traceability.py`, `services/analytics/cli_traceability.py`; crosswalk-recorded legacy views `v_batch_provenance`, `v_certification_status`, `v_cold_chain_log` | Legacy reference. G4 open; no field/view/source-digest mapping, CLI/report parity or populated-output claim. |
 | Certificates / reference & food-safety tables | Core `record_certificate` stores bounded certificate/provenance references; no certificate generation, template, food-safety or quality-grade reference records | `services/certificates/generator.py`, `services/certificates/cli.py`, `services/certificates/templates/`; `certification_type`, `quality_grade`, `food_safety_record` in `schemas/postgres/143_traceability.sql`; crosswalk | Legacy reference; owner decision OD-14/OD-04 required for certificate generation, reference tables and attestation/reporting scope. |
 | Exports / artifacts | Metadata-only analytics export manifests only; no file generation | `services/export/exporter.py`, `services/export/report_generator.py`, `services/export/reports/__init__.py`, `services/export/report_snapshot_export.py`, `services/export/report_snapshot_export_worker.py`, `services/export/artifact_storage.py`; [report snapshot export contract](../report-snapshot-export-contract.md) | Legacy reference; no CSV/binary/PDF/Zip/R2/object write, URL fetch or export-manifest parity claim. |

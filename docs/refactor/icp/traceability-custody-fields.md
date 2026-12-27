@@ -30,9 +30,9 @@ Legacy `chain_of_custody` fields selected for the focused R2 slice:
 
 ## Deferred / out of scope
 
-- `transfer_date` timestamp conversion, custody status
-  (`pending`/`in_transit`/`received`/`rejected`/`cancelled`, R6b pending),
-  metadata and custody `updated_at` remain deferred/reference.
+- `transfer_date` timestamp conversion, metadata and custody `updated_at`
+  remain deferred/reference; custody status lifecycle is implemented separately
+  in [R6b status lifecycles](traceability-r6b-status-lifecycles.md).
   `received_date` (as `received_at_ns`), `temperature_at_transfer_c` (scaled),
   `gps_latitude`/`gps_longitude` (as `gps_point`), actor names/types,
   `sequence_num`, `rejection_reason` (existing `reason`) and

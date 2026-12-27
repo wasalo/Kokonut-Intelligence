@@ -85,10 +85,11 @@ registered-agent rejection remain.
 ## Deferred / out of scope
 
 - Legacy `data` JSON, GPS latitude/longitude, `actor_name`/`actor_type`,
-  `chain_verified`/`onchain_tx_hash`, `status`
-  `recorded`/`verified`/`disputed`, metadata, arbitrary note blobs,
+  `chain_verified`/`onchain_tx_hash`, metadata, arbitrary note blobs,
   chain calls/metadata, reporting/export parity, public projection, binary
-  media and legacy deletion.
+  media and legacy deletion remain deferred; Phase 9 R6b implements the closed
+  `ProvenanceStatus` lifecycle (`recorded`/`verified`/`disputed`) in
+  [R6b status lifecycles](traceability-r6b-status-lifecycles.md).
 
 ## Non-claims
 

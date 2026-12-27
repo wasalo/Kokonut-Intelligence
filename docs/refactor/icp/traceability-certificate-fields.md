@@ -89,10 +89,12 @@ Owner selected **Option A — bounded non-chain metadata**:
 
 - `chain_verified`, `onchain_tx_hash`, `onchain_schema_uid` and any chain
   call/receipt/anchor; no chain metadata is stored or invented.
-- `verified`, `verified_by`, `verified_at`, status lifecycle
-  `pending`/`verified`/`expired`/`revoked`/`suspended`, metadata,
-  `certification_type` reference table, certificate generation documents,
-  media storage, reporting/export parity, public projection and legacy deletion.
+- `verified_by`/`verified_at` actor/timestamp mapping, automatic expiry,
+  metadata, `certification_type` reference table, certificate generation
+  documents, media storage, reporting/export parity, public projection and
+  legacy deletion remain deferred; Phase 9 R6b implements the closed
+  `CertificateStatus` transition table without automatic expiry in
+  [R6b status lifecycles](traceability-r6b-status-lifecycles.md).
 
 ## Non-claims
 
