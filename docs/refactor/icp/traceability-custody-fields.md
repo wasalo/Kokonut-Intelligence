@@ -2,8 +2,11 @@
 
 **Status:** owner-selected R2 bounded text subset recorded and implemented
 17 Dec 2026 (`Custody` optional `transfer_method`, `vehicle_id`, `notes`);
-Traceability remains evidence-collection / owner decision pending.
-R3, R4 and R5 are implemented 23 Dec 2026 in [R3 quality fields](traceability-quality-fields.md),
+R2b remaining received instant, temperature, GPS, actor name/type, sequence,
+source lineage and rejection-reason disposition recorded and implemented 27
+Dec 2026 in [R1b/R2b fields](traceability-r1b-r2b-fields.md); Traceability
+remains evidence-collection / owner decision pending. R3, R4 and R5 are
+implemented 23 Dec 2026 in [R3 quality fields](traceability-quality-fields.md),
 [R4 certificate fields](traceability-certificate-fields.md) and
 [R5 provenance fields](traceability-provenance-fields.md); R7 reporting/consumer
 scope is deferred in [R7 disposition](traceability-secondary-consumer-disposition.md).
@@ -27,10 +30,14 @@ Legacy `chain_of_custody` fields selected for the focused R2 slice:
 
 ## Deferred / out of scope
 
-- `sequence_num`, actor names/types, `received_date`, `transfer_date`
-  timestamp conversions, GPS latitude/longitude, temperature scale, status
-  (`pending`/`in_transit`/`received`/`rejected`/`cancelled`), rejection reason
-  mapping, source system/id lineage and metadata.
+- `transfer_date` timestamp conversion, custody status
+  (`pending`/`in_transit`/`received`/`rejected`/`cancelled`, R6b pending),
+  metadata and custody `updated_at` remain deferred/reference.
+  `received_date` (as `received_at_ns`), `temperature_at_transfer_c` (scaled),
+  `gps_latitude`/`gps_longitude` (as `gps_point`), actor names/types,
+  `sequence_num`, `rejection_reason` (existing `reason`) and
+  `source_system`/`source_id` are implemented in
+  [R1b/R2b fields](traceability-r1b-r2b-fields.md).
 - R3 quality, R4 certificate/chain, R5 provenance, R7 secondary
   reference/food-safety tables/views/consumers, reporting/export parity,
   public projection, binary media, chain calls and legacy deletion.

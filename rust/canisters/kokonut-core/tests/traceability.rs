@@ -2,9 +2,10 @@
 use candid::{decode_one, encode_args, CandidType, Principal};
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
-    Batch, BatchInput, BatchPage, BatchStatus, BatchStatusDetail, CoreError, Membership,
-    MembershipRole, Organization, Profile, QualityMeasurementsInput, QuantityUnit,
-    TraceabilityDetail, TraceabilityEvent, TraceabilityEventPage, TraceabilityEventType,
+    Batch, BatchInput, BatchPage, BatchStatus, BatchStatusDetail, CoreError, CustodyDetailsInput,
+    GeoPoint, Membership, MembershipRole, Organization, Profile, QualityMeasurementsInput,
+    QuantityUnit, TraceabilityDetail, TraceabilityEvent, TraceabilityEventPage,
+    TraceabilityEventType,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -131,6 +132,10 @@ fn batch_input(organization_id: &str, location_id: &str, batch_key: &str) -> Bat
         organic: Some(true),
         expiry_date: Some("2027-01-01".into()),
         notes: Some("bounded batch note".into()),
+        origin_point: None,
+        origin_farm_name: None,
+        source_system: None,
+        source_id: None,
         source_record: Some("legacy-produce-batch".into()),
         source_version: Some(1),
     }
@@ -499,6 +504,18 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
         Some("refrigerated truck".to_owned()),
         Some("TRK-9".to_owned()),
         Some("custody notes".to_owned()),
+        Some(CustodyDetailsInput {
+            received_at_ns: Some(1_700_000_000_000_000_000),
+            temperature_at_transfer_c_scaled: Some(425),
+            gps_point: Some(GeoPoint::from_scaled(1_234_567, -7_654_321)),
+            from_actor_name: Some("Owner Actor".into()),
+            from_actor_type: Some("farmer".into()),
+            to_actor_name: Some("Member Actor".into()),
+            to_actor_type: Some("handler".into()),
+            sequence_num: Some(3),
+            source_system: Some("legacy-custody".into()),
+            source_id: Some("custody-legacy-1".into()),
+        }),
         vec!["custody-evidence".to_owned()],
         custody_idem.clone(),
     );
@@ -512,7 +529,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
     .unwrap();
     assert_eq!(custody.kind, TraceabilityEventType::Custody);
     assert!(
-        matches!(&custody.detail,TraceabilityDetail::Custody(detail) if detail.from==owner && detail.to==member && detail.quantity==30 && detail.to_location=="storage" && detail.transfer_method.as_deref()==Some("refrigerated truck") && detail.vehicle_id.as_deref()==Some("TRK-9") && detail.notes.as_deref()==Some("custody notes"))
+        matches!(&custody.detail,TraceabilityDetail::Custody(detail) if detail.from==owner && detail.to==member && detail.quantity==30 && detail.to_location=="storage" && detail.transfer_method.as_deref()==Some("refrigerated truck") && detail.vehicle_id.as_deref()==Some("TRK-9") && detail.notes.as_deref()==Some("custody notes") && detail.received_at_ns==Some(1_700_000_000_000_000_000) && detail.temperature_at_transfer_c_scaled==Some(425) && detail.gps_point==Some(GeoPoint::from_scaled(1_234_567, -7_654_321)) && detail.from_actor_name.as_deref()==Some("Owner Actor") && detail.from_actor_type.as_deref()==Some("farmer") && detail.to_actor_name.as_deref()==Some("Member Actor") && detail.to_actor_type.as_deref()==Some("handler") && detail.sequence_num==Some(3) && detail.source_system.as_deref()==Some("legacy-custody") && detail.source_id.as_deref()==Some("custody-legacy-1"))
     );
     assert_eq!(custody.reason.as_deref(), Some("custody transfer"));
     let custody_replay = update::<ApiResult<TraceabilityEvent>>(
@@ -552,6 +569,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
             None::<String>,
             None::<String>,
             None::<String>,
+            None::<CustodyDetailsInput>,
             Vec::<String>::new(),
             key("custody-too-much")
         ))
@@ -574,6 +592,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
                 Some("x".repeat(101)),
                 None::<String>,
                 None::<String>,
+                None::<CustodyDetailsInput>,
                 Vec::<String>::new(),
                 key("custody-bad-method")
             ))
@@ -598,6 +617,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
                 None::<String>,
                 Some("v".repeat(101)),
                 None::<String>,
+                None::<CustodyDetailsInput>,
                 Vec::<String>::new(),
                 key("custody-bad-vehicle")
             ))
@@ -622,6 +642,7 @@ fn traceability_batch_custody_quality_certificate_shipment_provenance_replay_app
                 None::<String>,
                 None::<String>,
                 Some(" ".to_owned()),
+                None::<CustodyDetailsInput>,
                 Vec::<String>::new(),
                 key("custody-bad-notes")
             ))
@@ -1670,6 +1691,536 @@ fn traceability_r5_provenance_location_name_validate_replay_isolation_and_upgrad
                 if detail.location_name.as_deref() == Some("Kokonut Adelphi Farm")
                     && detail.relationship == "derived_from"
                     && detail.reason.as_deref() == Some("linked provenance description")
+        )
+    }));
+}
+
+#[test]
+fn traceability_r1b_r2b_fields_validate_replay_isolation_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"trace-r1b-r2b-owner");
+    let member = user(b"trace-r1b-r2b-member");
+    let foreign = user(b"trace-r1b-r2b-foreign");
+    let organization = org(&pic, canister, owner, "Kokonut Adelphi", "r1b-r2b-org");
+    let organization_id = organization.id.clone();
+    let foreign_org = org(&pic, canister, foreign, "Foreign", "r1b-r2b-foreign-org");
+    let location = location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("r1b-r2b-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let point = GeoPoint::from_scaled(1_234_567, -7_654_321);
+    let mut input = batch_input(&organization_id, &location.id, "batch-r1b");
+    input.origin_point = Some(point);
+    input.origin_farm_name = Some("Kokonut Adelphi".into());
+    input.source_system = Some("legacy-produce".into());
+    input.source_id = Some("batch-legacy-1".into());
+    let create_idem = key("r1b-batch-create");
+    let created = update::<ApiResult<Batch>>(
+        &pic,
+        canister,
+        owner,
+        "create_batch",
+        encode_args((input.clone(), create_idem.clone())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(created.origin_point, Some(point));
+    assert_eq!(created.origin_farm_name.as_deref(), Some("Kokonut Adelphi"));
+    assert_eq!(created.source_system.as_deref(), Some("legacy-produce"));
+    assert_eq!(created.source_id.as_deref(), Some("batch-legacy-1"));
+    assert_eq!(
+        created.source_record.as_deref(),
+        Some("legacy-produce-batch")
+    );
+    assert_eq!(created.source_version, Some(1));
+    assert_eq!(created.updated_by, Some(owner));
+    assert_eq!(
+        update::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "create_batch",
+            encode_args((input.clone(), create_idem.clone())).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    let mut variants = Vec::new();
+    let mut variant = input.clone();
+    variant.origin_point = Some(GeoPoint::from_scaled(1, 2));
+    variants.push(variant);
+    let mut variant = input.clone();
+    variant.origin_farm_name = Some("Other Farm".into());
+    variants.push(variant);
+    let mut variant = input.clone();
+    variant.source_system = Some("other-system".into());
+    variants.push(variant);
+    let mut variant = input.clone();
+    variant.source_id = Some("batch-legacy-2".into());
+    variants.push(variant);
+    for variant in variants {
+        assert_eq!(
+            update::<ApiResult<Batch>>(
+                &pic,
+                canister,
+                owner,
+                "create_batch",
+                encode_args((variant, create_idem.clone())).unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::IdempotencyConflict
+        );
+    }
+    for (batch_key, origin_farm_name, source_system, source_id, idem) in [
+        (
+            "bad-origin-farm-blank",
+            Some(" ".to_owned()),
+            None,
+            None,
+            "bad-origin-farm-blank",
+        ),
+        (
+            "bad-origin-farm-long",
+            Some("x".repeat(251)),
+            None,
+            None,
+            "bad-origin-farm-long",
+        ),
+        (
+            "bad-source-system-blank",
+            None,
+            Some(" ".to_owned()),
+            None,
+            "bad-source-system-blank",
+        ),
+        (
+            "bad-source-system-long",
+            None,
+            Some("x".repeat(101)),
+            None,
+            "bad-source-system-long",
+        ),
+        (
+            "bad-source-id-blank",
+            None,
+            None,
+            Some(" ".to_owned()),
+            "bad-source-id-blank",
+        ),
+        (
+            "bad-source-id-long",
+            None,
+            None,
+            Some("x".repeat(256)),
+            "bad-source-id-long",
+        ),
+    ] {
+        let mut bad = batch_input(&organization_id, &location.id, batch_key);
+        bad.origin_farm_name = origin_farm_name;
+        bad.source_system = source_system;
+        bad.source_id = source_id;
+        assert!(matches!(
+            update::<ApiResult<Batch>>(
+                &pic,
+                canister,
+                owner,
+                "create_batch",
+                encode_args((bad, key(idem))).unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(_)
+        ));
+    }
+    let mut minimal = batch_input(&organization_id, &location.id, "batch-r1b-minimal");
+    minimal.origin_point = None;
+    minimal.origin_farm_name = None;
+    minimal.source_system = None;
+    minimal.source_id = None;
+    let minimal_batch = update::<ApiResult<Batch>>(
+        &pic,
+        canister,
+        owner,
+        "create_batch",
+        encode_args((minimal, key("r1b-minimal"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(minimal_batch.origin_point, None);
+    assert_eq!(minimal_batch.origin_farm_name, None);
+    assert_eq!(minimal_batch.source_system, None);
+    assert_eq!(minimal_batch.source_id, None);
+    assert_eq!(minimal_batch.updated_by, Some(owner));
+    update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transition_batch_status",
+        encode_args((
+            organization_id.clone(),
+            "batch-r1b-minimal".to_owned(),
+            BatchStatus::InTransit,
+            "dispatch".to_owned(),
+            vec!["status-evidence".to_owned()],
+            key("r1b-minimal-status"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let transitioned = query::<ApiResult<Batch>>(
+        &pic,
+        canister,
+        owner,
+        "get_batch",
+        encode_args((organization_id.clone(), "batch-r1b-minimal".to_owned())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(transitioned.status, BatchStatus::InTransit);
+    assert_eq!(transitioned.updated_by, Some(owner));
+
+    let details = CustodyDetailsInput {
+        received_at_ns: Some(1_700_000_000_000_000_000),
+        temperature_at_transfer_c_scaled: Some(425),
+        gps_point: Some(point),
+        from_actor_name: Some("Owner Actor".into()),
+        from_actor_type: Some("farmer".into()),
+        to_actor_name: Some("Member Actor".into()),
+        to_actor_type: Some("handler".into()),
+        sequence_num: Some(3),
+        source_system: Some("legacy-custody".into()),
+        source_id: Some("custody-legacy-1".into()),
+    };
+    let custody_idem = key("r2b-custody");
+    let custody_args = (
+        organization_id.clone(),
+        "batch-r1b".to_owned(),
+        member,
+        "storage".to_owned(),
+        30u64,
+        "custody transfer".to_owned(),
+        Some("refrigerated truck".to_owned()),
+        Some("TRK-9".to_owned()),
+        Some("custody notes".to_owned()),
+        Some(details.clone()),
+        vec!["custody-evidence".to_owned()],
+        custody_idem.clone(),
+    );
+    let custody = update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "transfer_custody",
+        encode_args(custody_args.clone()).unwrap(),
+    )
+    .unwrap();
+    match &custody.detail {
+        TraceabilityDetail::Custody(detail) => {
+            assert_eq!(detail.received_at_ns, Some(1_700_000_000_000_000_000));
+            assert_eq!(detail.temperature_at_transfer_c_scaled, Some(425));
+            assert_eq!(detail.gps_point, Some(point));
+            assert_eq!(detail.from_actor_name.as_deref(), Some("Owner Actor"));
+            assert_eq!(detail.from_actor_type.as_deref(), Some("farmer"));
+            assert_eq!(detail.to_actor_name.as_deref(), Some("Member Actor"));
+            assert_eq!(detail.to_actor_type.as_deref(), Some("handler"));
+            assert_eq!(detail.sequence_num, Some(3));
+            assert_eq!(detail.source_system.as_deref(), Some("legacy-custody"));
+            assert_eq!(detail.source_id.as_deref(), Some("custody-legacy-1"));
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transfer_custody",
+            encode_args(custody_args.clone()).unwrap(),
+        )
+        .unwrap(),
+        custody
+    );
+    let mut custody_variants = Vec::new();
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().received_at_ns = Some(1);
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().temperature_at_transfer_c_scaled = Some(426);
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().gps_point = Some(GeoPoint::from_scaled(1, 2));
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().from_actor_name = Some("Other Actor".into());
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().from_actor_type = Some("other".into());
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().to_actor_name = Some("Other Actor".into());
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().to_actor_type = Some("other".into());
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().sequence_num = Some(4);
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().source_system = Some("other-system".into());
+    custody_variants.push(variant);
+    let mut variant = custody_args.clone();
+    variant.9.as_mut().unwrap().source_id = Some("custody-legacy-2".into());
+    custody_variants.push(variant);
+    for variant in custody_variants {
+        assert_eq!(
+            update::<ApiResult<TraceabilityEvent>>(
+                &pic,
+                canister,
+                owner,
+                "transfer_custody",
+                encode_args(variant).unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::IdempotencyConflict
+        );
+    }
+    let custody_with_details = |details: Option<CustodyDetailsInput>, idem: &str| {
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transfer_custody",
+            encode_args((
+                organization_id.clone(),
+                "batch-r1b".to_owned(),
+                member,
+                "storage".to_owned(),
+                1u64,
+                "custody bounds".to_owned(),
+                None::<String>,
+                None::<String>,
+                None::<String>,
+                details,
+                Vec::<String>::new(),
+                key(idem),
+            ))
+            .unwrap(),
+        )
+    };
+    let invalid_details = [
+        (
+            CustodyDetailsInput {
+                temperature_at_transfer_c_scaled: Some(100_000),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-temperature",
+        ),
+        (
+            CustodyDetailsInput {
+                from_actor_name: Some(" ".into()),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-from-name-blank",
+        ),
+        (
+            CustodyDetailsInput {
+                from_actor_name: Some("x".repeat(251)),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-from-name-long",
+        ),
+        (
+            CustodyDetailsInput {
+                from_actor_type: Some("x".repeat(101)),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-from-type-long",
+        ),
+        (
+            CustodyDetailsInput {
+                to_actor_name: Some("x".repeat(251)),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-to-name-long",
+        ),
+        (
+            CustodyDetailsInput {
+                to_actor_type: Some("x".repeat(101)),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-to-type-long",
+        ),
+        (
+            CustodyDetailsInput {
+                source_system: Some(" ".into()),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-source-system-blank",
+        ),
+        (
+            CustodyDetailsInput {
+                source_system: Some("x".repeat(101)),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-source-system-long",
+        ),
+        (
+            CustodyDetailsInput {
+                source_id: Some("x".repeat(256)),
+                ..CustodyDetailsInput::default()
+            },
+            "bad-source-id-long",
+        ),
+    ];
+    for (details, idem) in invalid_details {
+        assert!(matches!(
+            custody_with_details(Some(details), idem).unwrap_err(),
+            CoreError::InvalidInput(_)
+        ));
+    }
+    let zero_details = CustodyDetailsInput {
+        received_at_ns: Some(0),
+        temperature_at_transfer_c_scaled: Some(0),
+        gps_point: Some(GeoPoint::from_scaled(0, 0)),
+        from_actor_name: Some("Zero Actor".into()),
+        from_actor_type: Some("farmer".into()),
+        to_actor_name: Some("Zero Receiver".into()),
+        to_actor_type: Some("handler".into()),
+        sequence_num: Some(0),
+        source_system: Some("legacy-custody".into()),
+        source_id: Some("custody-zero".into()),
+    };
+    let zero_event = custody_with_details(Some(zero_details), "zero-details").unwrap();
+    match &zero_event.detail {
+        TraceabilityDetail::Custody(detail) => {
+            assert_eq!(detail.received_at_ns, Some(0));
+            assert_eq!(detail.temperature_at_transfer_c_scaled, Some(0));
+            assert_eq!(detail.gps_point, Some(GeoPoint::from_scaled(0, 0)));
+            assert_eq!(detail.sequence_num, Some(0));
+        }
+        other => panic!("unexpected detail: {other:?}"),
+    }
+    assert_eq!(
+        custody_with_details(
+            Some(CustodyDetailsInput {
+                received_at_ns: Some(0),
+                temperature_at_transfer_c_scaled: Some(0),
+                gps_point: Some(GeoPoint::from_scaled(0, 0)),
+                from_actor_name: Some("Zero Actor".into()),
+                from_actor_type: Some("farmer".into()),
+                to_actor_name: Some("Zero Receiver".into()),
+                to_actor_type: Some("handler".into()),
+                sequence_num: Some(0),
+                source_system: Some("legacy-custody".into()),
+                source_id: Some("custody-zero".into()),
+            }),
+            "zero-details",
+        )
+        .unwrap(),
+        zero_event
+    );
+    assert_eq!(
+        update::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            foreign,
+            "create_batch",
+            encode_args((
+                {
+                    let mut foreign_input =
+                        batch_input(&foreign_org.id, "missing-location", "foreign-batch");
+                    foreign_input.origin_point = Some(point);
+                    foreign_input.origin_farm_name = Some("Foreign Farm".into());
+                    foreign_input.source_system = Some("foreign".into());
+                    foreign_input.source_id = Some("foreign-1".into());
+                    foreign_input
+                },
+                key("r1b-foreign"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"trace-r1b-r2b-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        query::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "get_batch",
+            encode_args((organization_id.clone(), "batch-r1b".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    assert_eq!(
+        update::<ApiResult<Batch>>(
+            &pic,
+            canister,
+            owner,
+            "create_batch",
+            encode_args((input, create_idem)).unwrap(),
+        )
+        .unwrap(),
+        created
+    );
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transfer_custody",
+            encode_args(custody_args).unwrap(),
+        )
+        .unwrap(),
+        custody
+    );
+    let events = query::<ApiResult<TraceabilityEventPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_traceability_events",
+        encode_args((
+            organization_id,
+            Some("batch-r1b".to_owned()),
+            None::<String>,
+            Some(100u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap()
+    .entries;
+    assert!(events.iter().any(|event| {
+        matches!(
+            &event.detail,
+            TraceabilityDetail::Custody(detail)
+                if detail.received_at_ns == Some(1_700_000_000_000_000_000)
+                    && detail.temperature_at_transfer_c_scaled == Some(425)
+                    && detail.gps_point == Some(point)
+                    && detail.from_actor_name.as_deref() == Some("Owner Actor")
+                    && detail.from_actor_type.as_deref() == Some("farmer")
+                    && detail.to_actor_name.as_deref() == Some("Member Actor")
+                    && detail.to_actor_type.as_deref() == Some("handler")
+                    && detail.sequence_num == Some(3)
+                    && detail.source_system.as_deref() == Some("legacy-custody")
+                    && detail.source_id.as_deref() == Some("custody-legacy-1")
         )
     }));
 }
