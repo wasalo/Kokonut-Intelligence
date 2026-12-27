@@ -9,7 +9,13 @@ use kokonut_core::{
     HarvestHandlingRecordInput, HarvestHandlingRecordPage, HarvestHandlingType, HarvestInput,
     HarvestPage, HarvestStatus, InventoryAdjustmentDirection, InventoryEvent, InventoryEventPage,
     InventoryEventType, InventoryItem, InventoryItemInput, InventoryItemPage, InventoryItemType,
-    Membership, MembershipRole, Organization, Profile, QuantityUnit,
+    Membership, MembershipRole, OrganicCertificationRecord, OrganicCertificationRecordInput,
+    OrganicCertificationRecordPage, OrganicCertificationScope, OrganicCertificationStatus,
+    OrganicCertificationType, OrganicChecklistResult, OrganicComplianceChecklist,
+    OrganicComplianceChecklistInput, OrganicComplianceChecklistPage, OrganicInspectionType,
+    OrganicReadinessAssessment, OrganicReadinessAssessmentInput, OrganicReadinessAssessmentPage,
+    OrganicTransitionPlan, OrganicTransitionPlanInput, OrganicTransitionPlanPage,
+    OrganicTransitionStatus, Organization, Profile, QuantityUnit,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -2130,4 +2136,675 @@ fn harvest_ih3_handling_record_validate_replay_isolation_paging_and_upgrade() {
     assert_eq!(after_upgrade.entries.len(), 2);
     assert_eq!(after_upgrade.entries[0].handling_key, "handling-1");
     assert_eq!(after_upgrade.entries[1].handling_key, "handling-2");
+}
+
+#[test]
+fn inventory_ih3b1_organic_records_validate_replay_isolation_paging_and_upgrade() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"ih3b1-owner");
+    let member = user(b"ih3b1-member");
+    let foreign = user(b"ih3b1-foreign");
+    let organization = create_org(&pic, canister, owner, "Kokonut Adelphi", "ih3b1-org");
+    let organization_id = organization.id.clone();
+    let foreign_org = create_org(&pic, canister, foreign, "Foreign", "ih3b1-foreign-org");
+    let location = create_location(&pic, canister, owner, &organization_id);
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            member,
+            MembershipRole::Member,
+            key("ih3b1-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let certification_input = OrganicCertificationRecordInput {
+        organization_id: organization_id.clone(),
+        certification_key: "cert-1".into(),
+        location_id: location.id.clone(),
+        standard: "IFOAM".into(),
+        certification_type: OrganicCertificationType::Initial,
+        certification_body: Some("Kokonut Certifier".into()),
+        application_date: Some("2026-01-01".into()),
+        inspection_date: Some("2026-02-01".into()),
+        certification_date: Some("2026-03-01".into()),
+        expiration_date: Some("2027-03-01".into()),
+        certificate_number: Some("CERT-1".into()),
+        status: OrganicCertificationStatus::Certified,
+        scope: Some(OrganicCertificationScope::Full),
+        scope_areas: vec!["field-1".into()],
+        notes: Some("bounded certification note".into()),
+        evidence_refs: vec!["cert-evidence".into()],
+    };
+    let certification = update::<ApiResult<OrganicCertificationRecord>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_certification_record",
+        encode_args((certification_input.clone(), key("ih3b1-cert"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(certification.standard, "IFOAM");
+    assert_eq!(
+        certification.certification_type,
+        OrganicCertificationType::Initial
+    );
+    assert_eq!(certification.status, OrganicCertificationStatus::Certified);
+    assert_eq!(certification.scope, Some(OrganicCertificationScope::Full));
+    assert_eq!(certification.scope_areas, vec!["field-1"]);
+    assert_eq!(certification.created_by, owner);
+    assert_eq!(
+        update::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_certification_record",
+            encode_args((certification_input.clone(), key("ih3b1-cert"))).unwrap(),
+        )
+        .unwrap(),
+        certification
+    );
+    let mut changed = certification_input.clone();
+    changed.status = OrganicCertificationStatus::Suspended;
+    assert_eq!(
+        update::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_certification_record",
+            encode_args((changed, key("ih3b1-cert"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    assert_eq!(
+        update::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_certification_record",
+            encode_args((certification_input.clone(), key("ih3b1-cert-dup"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::AlreadyExists
+    );
+    let mut certification_minimal = certification_input.clone();
+    certification_minimal.certification_key = "cert-2".into();
+    certification_minimal.certification_body = None;
+    certification_minimal.application_date = None;
+    certification_minimal.inspection_date = None;
+    certification_minimal.certification_date = None;
+    certification_minimal.expiration_date = None;
+    certification_minimal.certificate_number = None;
+    certification_minimal.scope = None;
+    certification_minimal.scope_areas = Vec::new();
+    certification_minimal.notes = None;
+    certification_minimal.evidence_refs = Vec::new();
+    let certification_2 = update::<ApiResult<OrganicCertificationRecord>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_certification_record",
+        encode_args((certification_minimal.clone(), key("ih3b1-cert-2"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(certification_2.scope, None);
+    assert_eq!(certification_2.notes, None);
+    assert!(certification_2.scope_areas.is_empty());
+    for (mut bad, idem) in [
+        (certification_input.clone(), "ih3b1-cert-bad-date"),
+        (certification_input.clone(), "ih3b1-cert-bad-standard"),
+        (certification_input.clone(), "ih3b1-cert-bad-scope-ref"),
+        (certification_input.clone(), "ih3b1-cert-bad-scope-ref-long"),
+    ] {
+        match idem {
+            "ih3b1-cert-bad-date" => bad.expiration_date = Some("2027-3-1".into()),
+            "ih3b1-cert-bad-standard" => bad.standard = "x".repeat(101),
+            "ih3b1-cert-bad-scope-ref" => bad.scope_areas = vec!["a".into(); 33],
+            _ => bad.scope_areas = vec!["a".repeat(121)],
+        }
+        bad.certification_key = format!("bad-{idem}");
+        assert!(matches!(
+            update::<ApiResult<OrganicCertificationRecord>>(
+                &pic,
+                canister,
+                owner,
+                "create_organic_certification_record",
+                encode_args((bad, key(idem))).unwrap(),
+            )
+            .unwrap_err(),
+            CoreError::InvalidInput(_)
+        ));
+    }
+    assert_eq!(
+        update::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            member,
+            "create_organic_certification_record",
+            encode_args((certification_input.clone(), key("ih3b1-cert-member"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        update::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_certification_record",
+            encode_args((
+                {
+                    let mut bad = certification_input.clone();
+                    bad.certification_key = "cert-missing-location".into();
+                    bad.location_id = "missing".into();
+                    bad
+                },
+                key("ih3b1-cert-location"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
+    let transition_input = OrganicTransitionPlanInput {
+        organization_id: organization_id.clone(),
+        plan_key: "plan-1".into(),
+        location_id: location.id.clone(),
+        plot_id: None,
+        standard: "IFOAM".into(),
+        transition_start_date: "2026-01-01".into(),
+        expected_certification_date: Some("2029-01-01".into()),
+        current_year: 2,
+        total_years_required: 3,
+        status: OrganicTransitionStatus::Active,
+        prohibited_substance_free_date: Some("2026-02-01".into()),
+        buffer_zone_established_date: Some("2026-03-01".into()),
+        record_keeping_ready_date: Some("2026-04-01".into()),
+        training_completed_date: Some("2026-05-01".into()),
+        organic_management_plan_date: Some("2026-06-01".into()),
+        readiness_score_hundredths: Some(4_250),
+        barriers: vec!["barrier-1".into()],
+        notes: Some("bounded transition note".into()),
+        evidence_refs: vec!["transition-evidence".into()],
+    };
+    let plan = update::<ApiResult<OrganicTransitionPlan>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_transition_plan",
+        encode_args((transition_input.clone(), key("ih3b1-plan"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(plan.current_year, 2);
+    assert_eq!(plan.total_years_required, 3);
+    assert_eq!(plan.status, OrganicTransitionStatus::Active);
+    assert_eq!(plan.readiness_score_hundredths, Some(4_250));
+    assert_eq!(plan.barriers, vec!["barrier-1"]);
+    assert_eq!(
+        update::<ApiResult<OrganicTransitionPlan>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_transition_plan",
+            encode_args((transition_input.clone(), key("ih3b1-plan"))).unwrap(),
+        )
+        .unwrap(),
+        plan
+    );
+    let mut plan_changed = transition_input.clone();
+    plan_changed.readiness_score_hundredths = Some(4_251);
+    assert_eq!(
+        update::<ApiResult<OrganicTransitionPlan>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_transition_plan",
+            encode_args((plan_changed, key("ih3b1-plan"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::IdempotencyConflict
+    );
+    for (field, idem) in [
+        ("current_year", "ih3b1-plan-bad-year"),
+        ("total_years", "ih3b1-plan-bad-total"),
+        ("score", "ih3b1-plan-bad-score"),
+        ("plot", "ih3b1-plan-bad-plot"),
+    ] {
+        let mut bad = transition_input.clone();
+        bad.plan_key = format!("bad-{idem}");
+        match field {
+            "current_year" => bad.current_year = 6,
+            "total_years" => bad.total_years_required = 1,
+            "score" => bad.readiness_score_hundredths = Some(10_001),
+            _ => bad.plot_id = Some("missing-plot".into()),
+        }
+        let result = update::<ApiResult<OrganicTransitionPlan>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_transition_plan",
+            encode_args((bad, key(idem))).unwrap(),
+        );
+        assert!(result.is_err(), "{idem} should fail");
+    }
+    let mut plan_optional = transition_input.clone();
+    plan_optional.plan_key = "plan-2".into();
+    plan_optional.expected_certification_date = None;
+    plan_optional.prohibited_substance_free_date = None;
+    plan_optional.buffer_zone_established_date = None;
+    plan_optional.record_keeping_ready_date = None;
+    plan_optional.training_completed_date = None;
+    plan_optional.organic_management_plan_date = None;
+    plan_optional.readiness_score_hundredths = Some(0);
+    plan_optional.barriers = Vec::new();
+    plan_optional.notes = None;
+    plan_optional.evidence_refs = Vec::new();
+    let plan_2 = update::<ApiResult<OrganicTransitionPlan>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_transition_plan",
+        encode_args((plan_optional, key("ih3b1-plan-2"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(plan_2.readiness_score_hundredths, Some(0));
+    assert_eq!(plan_2.expected_certification_date, None);
+    assert!(plan_2.barriers.is_empty());
+
+    let checklist_input = OrganicComplianceChecklistInput {
+        organization_id: organization_id.clone(),
+        checklist_key: "checklist-1".into(),
+        location_id: location.id.clone(),
+        certification_record_key: Some("cert-1".into()),
+        inspection_date: "2026-06-01".into(),
+        inspector_name: Some("Inspector Ada".into()),
+        inspector_organization: Some("Organic Org".into()),
+        inspection_type: OrganicInspectionType::Initial,
+        checklist_items: vec!["item-1".into()],
+        findings: Some("bounded findings".into()),
+        non_conformances: vec!["nc-1".into()],
+        corrective_actions_required: vec!["ca-1".into()],
+        follow_up_date: Some("2026-07-01".into()),
+        overall_result: OrganicChecklistResult::Conditional,
+        notes: Some("bounded checklist note".into()),
+        evidence_refs: vec!["checklist-evidence".into()],
+    };
+    let checklist = update::<ApiResult<OrganicComplianceChecklist>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_compliance_checklist",
+        encode_args((checklist_input.clone(), key("ih3b1-checklist"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        checklist.certification_record_key.as_deref(),
+        Some("cert-1")
+    );
+    assert_eq!(
+        checklist.overall_result,
+        OrganicChecklistResult::Conditional
+    );
+    assert_eq!(checklist.non_conformances, vec!["nc-1"]);
+    assert_eq!(
+        update::<ApiResult<OrganicComplianceChecklist>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_compliance_checklist",
+            encode_args((checklist_input.clone(), key("ih3b1-checklist"))).unwrap(),
+        )
+        .unwrap(),
+        checklist
+    );
+    let mut checklist_bad = checklist_input.clone();
+    checklist_bad.checklist_key = "checklist-bad-ref".into();
+    checklist_bad.certification_record_key = Some("missing-cert".into());
+    assert_eq!(
+        update::<ApiResult<OrganicComplianceChecklist>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_compliance_checklist",
+            encode_args((checklist_bad, key("ih3b1-checklist-bad-ref"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let mut checklist_2_input = checklist_input.clone();
+    checklist_2_input.checklist_key = "checklist-2".into();
+    checklist_2_input.certification_record_key = None;
+    checklist_2_input.inspector_name = None;
+    checklist_2_input.inspector_organization = None;
+    checklist_2_input.checklist_items = Vec::new();
+    checklist_2_input.findings = None;
+    checklist_2_input.non_conformances = Vec::new();
+    checklist_2_input.corrective_actions_required = Vec::new();
+    checklist_2_input.follow_up_date = None;
+    checklist_2_input.notes = None;
+    checklist_2_input.evidence_refs = Vec::new();
+    let checklist_2 = update::<ApiResult<OrganicComplianceChecklist>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_compliance_checklist",
+        encode_args((checklist_2_input, key("ih3b1-checklist-2"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(checklist_2.certification_record_key, None);
+    assert_eq!(checklist_2.inspector_name, None);
+    assert!(checklist_2.checklist_items.is_empty());
+
+    let readiness_input = OrganicReadinessAssessmentInput {
+        organization_id: organization_id.clone(),
+        assessment_key: "assessment-1".into(),
+        location_id: location.id.clone(),
+        assessment_date: "2026-06-01".into(),
+        standard: "IFOAM".into(),
+        overall_score_hundredths: Some(7_500),
+        transition_progress_pct_hundredths: Some(4_000),
+        soil_health_score_hundredths: Some(8_000),
+        input_compliance_pct_hundredths: Some(9_000),
+        pest_management_score_hundredths: Some(7_000),
+        biodiversity_score_hundredths: Some(6_000),
+        buffer_zone_score_hundredths: Some(10_000),
+        record_completeness_pct_hundredths: Some(0),
+        training_completion_pct_hundredths: Some(5_000),
+        harvest_segregation_score_hundredths: Some(8_500),
+        barriers: vec!["barrier-1".into()],
+        recommendations: vec!["rec-1".into()],
+        assessor: Some("Assessor Ada".into()),
+        notes: Some("bounded readiness note".into()),
+    };
+    let readiness = update::<ApiResult<OrganicReadinessAssessment>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_readiness_assessment",
+        encode_args((readiness_input.clone(), key("ih3b1-readiness"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(readiness.overall_score_hundredths, Some(7_500));
+    assert_eq!(readiness.record_completeness_pct_hundredths, Some(0));
+    assert_eq!(readiness.buffer_zone_score_hundredths, Some(10_000));
+    assert_eq!(readiness.recommendations, vec!["rec-1"]);
+    assert_eq!(
+        update::<ApiResult<OrganicReadinessAssessment>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_readiness_assessment",
+            encode_args((readiness_input.clone(), key("ih3b1-readiness"))).unwrap(),
+        )
+        .unwrap(),
+        readiness
+    );
+    let mut readiness_bad = readiness_input.clone();
+    readiness_bad.assessment_key = "assessment-bad".into();
+    readiness_bad.overall_score_hundredths = Some(10_001);
+    assert!(matches!(
+        update::<ApiResult<OrganicReadinessAssessment>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_readiness_assessment",
+            encode_args((readiness_bad, key("ih3b1-readiness-bad"))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+    let mut readiness_2_input = readiness_input.clone();
+    readiness_2_input.assessment_key = "assessment-2".into();
+    readiness_2_input.overall_score_hundredths = None;
+    readiness_2_input.transition_progress_pct_hundredths = None;
+    readiness_2_input.soil_health_score_hundredths = None;
+    readiness_2_input.input_compliance_pct_hundredths = None;
+    readiness_2_input.pest_management_score_hundredths = None;
+    readiness_2_input.biodiversity_score_hundredths = None;
+    readiness_2_input.buffer_zone_score_hundredths = None;
+    readiness_2_input.record_completeness_pct_hundredths = None;
+    readiness_2_input.training_completion_pct_hundredths = None;
+    readiness_2_input.harvest_segregation_score_hundredths = None;
+    readiness_2_input.barriers = Vec::new();
+    readiness_2_input.recommendations = Vec::new();
+    readiness_2_input.assessor = None;
+    readiness_2_input.notes = None;
+    let readiness_2 = update::<ApiResult<OrganicReadinessAssessment>>(
+        &pic,
+        canister,
+        owner,
+        "create_organic_readiness_assessment",
+        encode_args((readiness_2_input, key("ih3b1-readiness-2"))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(readiness_2.overall_score_hundredths, None);
+    assert_eq!(readiness_2.assessor, None);
+    assert!(readiness_2.recommendations.is_empty());
+
+    // Positive reads/paging and cross-tenant/denial.
+    let cert_page = query::<ApiResult<OrganicCertificationRecordPage>>(
+        &pic,
+        canister,
+        member,
+        "list_organic_certification_records",
+        encode_args((organization_id.clone(), None::<String>, Some(1u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(cert_page.entries.len(), 1);
+    assert_eq!(
+        cert_page.next_after_certification_key.as_deref(),
+        Some("cert-1")
+    );
+    assert_eq!(cert_page.scanned, 2);
+    let cert_page_2 = query::<ApiResult<OrganicCertificationRecordPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_organic_certification_records",
+        encode_args((
+            organization_id.clone(),
+            Some("cert-1".to_owned()),
+            Some(1u16),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(cert_page_2.entries[0].certification_key, "cert-2");
+    assert_eq!(cert_page_2.next_after_certification_key, None);
+    let plan_page = query::<ApiResult<OrganicTransitionPlanPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_organic_transition_plans",
+        encode_args((organization_id.clone(), None::<String>, Some(1u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(plan_page.entries.len(), 1);
+    assert_eq!(plan_page.next_after_plan_key.as_deref(), Some("plan-1"));
+    let checklist_page = query::<ApiResult<OrganicComplianceChecklistPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_organic_compliance_checklists",
+        encode_args((organization_id.clone(), None::<String>, Some(1u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(checklist_page.entries.len(), 1);
+    assert_eq!(
+        checklist_page.next_after_checklist_key.as_deref(),
+        Some("checklist-1")
+    );
+    let readiness_page = query::<ApiResult<OrganicReadinessAssessmentPage>>(
+        &pic,
+        canister,
+        owner,
+        "list_organic_readiness_assessments",
+        encode_args((organization_id.clone(), None::<String>, Some(1u16))).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(readiness_page.entries.len(), 1);
+    assert_eq!(
+        readiness_page.next_after_assessment_key.as_deref(),
+        Some("assessment-1")
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            member,
+            "get_organic_certification_record",
+            encode_args((organization_id.clone(), "cert-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        certification
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicTransitionPlan>>(
+            &pic,
+            canister,
+            member,
+            "get_organic_transition_plan",
+            encode_args((organization_id.clone(), "plan-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        plan
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicComplianceChecklist>>(
+            &pic,
+            canister,
+            member,
+            "get_organic_compliance_checklist",
+            encode_args((organization_id.clone(), "checklist-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        checklist
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicReadinessAssessment>>(
+            &pic,
+            canister,
+            member,
+            "get_organic_readiness_assessment",
+            encode_args((organization_id.clone(), "assessment-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        readiness
+    );
+    for (method, key_value) in [
+        ("get_organic_certification_record", "cert-1"),
+        ("get_organic_transition_plan", "plan-1"),
+        ("get_organic_compliance_checklist", "checklist-1"),
+        ("get_organic_readiness_assessment", "assessment-1"),
+    ] {
+        assert!(query::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            foreign,
+            method,
+            encode_args((foreign_org.id.clone(), key_value.to_owned())).unwrap(),
+        )
+        .is_err());
+        assert!(query::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            foreign,
+            method,
+            encode_args((organization_id.clone(), key_value.to_owned())).unwrap(),
+        )
+        .is_err());
+    }
+    assert!(matches!(
+        query::<ApiResult<OrganicCertificationRecordPage>>(
+            &pic,
+            canister,
+            owner,
+            "list_organic_certification_records",
+            encode_args((organization_id.clone(), None::<String>, Some(0u16))).unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::InvalidInput(_)
+    ));
+
+    let current_controller = pic.get_controllers(canister)[0];
+    let controller = user(b"ih3b1-controller");
+    pic.set_controllers(canister, Some(current_controller), vec![controller])
+        .unwrap();
+    pic.upgrade_canister(canister, wasm(), encode_args(()).unwrap(), Some(controller))
+        .unwrap();
+    assert_eq!(
+        query::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            owner,
+            "get_organic_certification_record",
+            encode_args((organization_id.clone(), "cert-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        certification
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicTransitionPlan>>(
+            &pic,
+            canister,
+            owner,
+            "get_organic_transition_plan",
+            encode_args((organization_id.clone(), "plan-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        plan
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicComplianceChecklist>>(
+            &pic,
+            canister,
+            owner,
+            "get_organic_compliance_checklist",
+            encode_args((organization_id.clone(), "checklist-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        checklist
+    );
+    assert_eq!(
+        query::<ApiResult<OrganicReadinessAssessment>>(
+            &pic,
+            canister,
+            owner,
+            "get_organic_readiness_assessment",
+            encode_args((organization_id.clone(), "assessment-1".to_owned())).unwrap(),
+        )
+        .unwrap(),
+        readiness
+    );
+    assert_eq!(
+        update::<ApiResult<OrganicCertificationRecord>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_certification_record",
+            encode_args((certification_input, key("ih3b1-cert"))).unwrap(),
+        )
+        .unwrap(),
+        certification
+    );
+    assert_eq!(
+        update::<ApiResult<OrganicReadinessAssessment>>(
+            &pic,
+            canister,
+            owner,
+            "create_organic_readiness_assessment",
+            encode_args((readiness_input, key("ih3b1-readiness"))).unwrap(),
+        )
+        .unwrap(),
+        readiness
+    );
 }

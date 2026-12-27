@@ -2180,11 +2180,222 @@ export interface OperatorTimeReclaimedHoursInput {
   'baseline_hours_scaled' : bigint,
   'observed_hours_scaled' : bigint,
 }
+export interface OrganicCertificationRecord {
+  'location_id' : string,
+  'status' : OrganicCertificationStatus,
+  'evidence_refs' : Array<string>,
+  'inspection_date' : [] | [string],
+  'scope_areas' : Array<string>,
+  'certification_body' : [] | [string],
+  'certification_date' : [] | [string],
+  'certification_type' : OrganicCertificationType,
+  'created_by' : Principal,
+  'scope' : [] | [OrganicCertificationScope],
+  'created_at_ns' : bigint,
+  'certificate_number' : [] | [string],
+  'notes' : [] | [string],
+  'certification_key' : string,
+  'organization_id' : string,
+  'expiration_date' : [] | [string],
+  'standard' : string,
+  'application_date' : [] | [string],
+}
+export interface OrganicCertificationRecordInput {
+  'location_id' : string,
+  'status' : OrganicCertificationStatus,
+  'evidence_refs' : Array<string>,
+  'inspection_date' : [] | [string],
+  'scope_areas' : Array<string>,
+  'certification_body' : [] | [string],
+  'certification_date' : [] | [string],
+  'certification_type' : OrganicCertificationType,
+  'scope' : [] | [OrganicCertificationScope],
+  'certificate_number' : [] | [string],
+  'notes' : [] | [string],
+  'certification_key' : string,
+  'organization_id' : string,
+  'expiration_date' : [] | [string],
+  'standard' : string,
+  'application_date' : [] | [string],
+}
+export interface OrganicCertificationRecordPage {
+  'scanned' : number,
+  'next_after_certification_key' : [] | [string],
+  'entries' : Array<OrganicCertificationRecord>,
+}
+export type OrganicCertificationScope = { 'Full' : null } |
+  { 'Partial' : null } |
+  { 'Transitioning' : null };
+export type OrganicCertificationStatus = { 'Planned' : null } |
+  { 'Certified' : null } |
+  { 'Suspended' : null } |
+  { 'Inspected' : null } |
+  { 'Preparing' : null } |
+  { 'Submitted' : null } |
+  { 'Revoked' : null } |
+  { 'Expired' : null };
+export type OrganicCertificationType = { 'Renewal' : null } |
+  { 'Extension' : null } |
+  { 'Initial' : null };
+export type OrganicChecklistResult = { 'Fail' : null } |
+  { 'Pass' : null } |
+  { 'Conditional' : null } |
+  { 'Pending' : null };
+export interface OrganicComplianceChecklist {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'inspection_date' : string,
+  'inspection_type' : OrganicInspectionType,
+  'checklist_key' : string,
+  'follow_up_date' : [] | [string],
+  'overall_result' : OrganicChecklistResult,
+  'created_by' : Principal,
+  'checklist_items' : Array<string>,
+  'created_at_ns' : bigint,
+  'notes' : [] | [string],
+  'inspector_organization' : [] | [string],
+  'findings' : [] | [string],
+  'inspector_name' : [] | [string],
+  'organization_id' : string,
+  'non_conformances' : Array<string>,
+  'certification_record_key' : [] | [string],
+  'corrective_actions_required' : Array<string>,
+}
+export interface OrganicComplianceChecklistInput {
+  'location_id' : string,
+  'evidence_refs' : Array<string>,
+  'inspection_date' : string,
+  'inspection_type' : OrganicInspectionType,
+  'checklist_key' : string,
+  'follow_up_date' : [] | [string],
+  'overall_result' : OrganicChecklistResult,
+  'checklist_items' : Array<string>,
+  'notes' : [] | [string],
+  'inspector_organization' : [] | [string],
+  'findings' : [] | [string],
+  'inspector_name' : [] | [string],
+  'organization_id' : string,
+  'non_conformances' : Array<string>,
+  'certification_record_key' : [] | [string],
+  'corrective_actions_required' : Array<string>,
+}
+export interface OrganicComplianceChecklistPage {
+  'next_after_checklist_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<OrganicComplianceChecklist>,
+}
 export interface OrganicInputCompliancePctInput {
   'organic_certified_input_count' : bigint,
   'total_input_count' : bigint,
 }
+export type OrganicInspectionType = { 'Renewal' : null } |
+  { 'FollowUp' : null } |
+  { 'Initial' : null } |
+  { 'Unannounced' : null };
+export interface OrganicReadinessAssessment {
+  'location_id' : string,
+  'assessment_date' : string,
+  'barriers' : Array<string>,
+  'recommendations' : Array<string>,
+  'transition_progress_pct_hundredths' : [] | [bigint],
+  'biodiversity_score_hundredths' : [] | [bigint],
+  'input_compliance_pct_hundredths' : [] | [bigint],
+  'assessment_key' : string,
+  'created_by' : Principal,
+  'record_completeness_pct_hundredths' : [] | [bigint],
+  'buffer_zone_score_hundredths' : [] | [bigint],
+  'created_at_ns' : bigint,
+  'harvest_segregation_score_hundredths' : [] | [bigint],
+  'notes' : [] | [string],
+  'organization_id' : string,
+  'pest_management_score_hundredths' : [] | [bigint],
+  'assessor' : [] | [string],
+  'overall_score_hundredths' : [] | [bigint],
+  'standard' : string,
+  'soil_health_score_hundredths' : [] | [bigint],
+  'training_completion_pct_hundredths' : [] | [bigint],
+}
+export interface OrganicReadinessAssessmentInput {
+  'location_id' : string,
+  'assessment_date' : string,
+  'barriers' : Array<string>,
+  'recommendations' : Array<string>,
+  'transition_progress_pct_hundredths' : [] | [bigint],
+  'biodiversity_score_hundredths' : [] | [bigint],
+  'input_compliance_pct_hundredths' : [] | [bigint],
+  'assessment_key' : string,
+  'record_completeness_pct_hundredths' : [] | [bigint],
+  'buffer_zone_score_hundredths' : [] | [bigint],
+  'harvest_segregation_score_hundredths' : [] | [bigint],
+  'notes' : [] | [string],
+  'organization_id' : string,
+  'pest_management_score_hundredths' : [] | [bigint],
+  'assessor' : [] | [string],
+  'overall_score_hundredths' : [] | [bigint],
+  'standard' : string,
+  'soil_health_score_hundredths' : [] | [bigint],
+  'training_completion_pct_hundredths' : [] | [bigint],
+}
+export interface OrganicReadinessAssessmentPage {
+  'scanned' : number,
+  'entries' : Array<OrganicReadinessAssessment>,
+  'next_after_assessment_key' : [] | [string],
+}
 export interface OrganicReadinessScoreInput { 'overall_score_scaled' : bigint }
+export interface OrganicTransitionPlan {
+  'location_id' : string,
+  'prohibited_substance_free_date' : [] | [string],
+  'status' : OrganicTransitionStatus,
+  'total_years_required' : number,
+  'evidence_refs' : Array<string>,
+  'barriers' : Array<string>,
+  'training_completed_date' : [] | [string],
+  'created_by' : Principal,
+  'record_keeping_ready_date' : [] | [string],
+  'created_at_ns' : bigint,
+  'plot_id' : [] | [string],
+  'transition_start_date' : string,
+  'notes' : [] | [string],
+  'buffer_zone_established_date' : [] | [string],
+  'organic_management_plan_date' : [] | [string],
+  'current_year' : number,
+  'organization_id' : string,
+  'expected_certification_date' : [] | [string],
+  'standard' : string,
+  'plan_key' : string,
+  'readiness_score_hundredths' : [] | [bigint],
+}
+export interface OrganicTransitionPlanInput {
+  'location_id' : string,
+  'prohibited_substance_free_date' : [] | [string],
+  'status' : OrganicTransitionStatus,
+  'total_years_required' : number,
+  'evidence_refs' : Array<string>,
+  'barriers' : Array<string>,
+  'training_completed_date' : [] | [string],
+  'record_keeping_ready_date' : [] | [string],
+  'plot_id' : [] | [string],
+  'transition_start_date' : string,
+  'notes' : [] | [string],
+  'buffer_zone_established_date' : [] | [string],
+  'organic_management_plan_date' : [] | [string],
+  'current_year' : number,
+  'organization_id' : string,
+  'expected_certification_date' : [] | [string],
+  'standard' : string,
+  'plan_key' : string,
+  'readiness_score_hundredths' : [] | [bigint],
+}
+export interface OrganicTransitionPlanPage {
+  'next_after_plan_key' : [] | [string],
+  'scanned' : number,
+  'entries' : Array<OrganicTransitionPlan>,
+}
+export type OrganicTransitionStatus = { 'Failed' : null } |
+  { 'Paused' : null } |
+  { 'Active' : null } |
+  { 'Planned' : null } |
+  { 'Completed' : null };
 export interface Organization {
   'id' : string,
   'owner' : Principal,
@@ -2688,6 +2899,36 @@ export type ResultObservation = { 'Ok' : Observation } |
 export type ResultObservationPage = { 'Ok' : ObservationPage } |
   { 'Err' : CoreError };
 export type ResultObservationRework = { 'Ok' : ObservationRework } |
+  { 'Err' : CoreError };
+export type ResultOrganicCertificationRecord = {
+    'Ok' : OrganicCertificationRecord
+  } |
+  { 'Err' : CoreError };
+export type ResultOrganicCertificationRecordPage = {
+    'Ok' : OrganicCertificationRecordPage
+  } |
+  { 'Err' : CoreError };
+export type ResultOrganicComplianceChecklist = {
+    'Ok' : OrganicComplianceChecklist
+  } |
+  { 'Err' : CoreError };
+export type ResultOrganicComplianceChecklistPage = {
+    'Ok' : OrganicComplianceChecklistPage
+  } |
+  { 'Err' : CoreError };
+export type ResultOrganicReadinessAssessment = {
+    'Ok' : OrganicReadinessAssessment
+  } |
+  { 'Err' : CoreError };
+export type ResultOrganicReadinessAssessmentPage = {
+    'Ok' : OrganicReadinessAssessmentPage
+  } |
+  { 'Err' : CoreError };
+export type ResultOrganicTransitionPlan = { 'Ok' : OrganicTransitionPlan } |
+  { 'Err' : CoreError };
+export type ResultOrganicTransitionPlanPage = {
+    'Ok' : OrganicTransitionPlanPage
+  } |
   { 'Err' : CoreError };
 export type ResultOrganization = { 'Ok' : Organization } |
   { 'Err' : CoreError };
@@ -3464,6 +3705,22 @@ export interface _SERVICE {
     [ObservationInput, string],
     ResultObservation
   >,
+  'create_organic_certification_record' : ActorMethod<
+    [OrganicCertificationRecordInput, string],
+    ResultOrganicCertificationRecord
+  >,
+  'create_organic_compliance_checklist' : ActorMethod<
+    [OrganicComplianceChecklistInput, string],
+    ResultOrganicComplianceChecklist
+  >,
+  'create_organic_readiness_assessment' : ActorMethod<
+    [OrganicReadinessAssessmentInput, string],
+    ResultOrganicReadinessAssessment
+  >,
+  'create_organic_transition_plan' : ActorMethod<
+    [OrganicTransitionPlanInput, string],
+    ResultOrganicTransitionPlan
+  >,
   'create_organization' : ActorMethod<[string, string], ResultOrganization>,
   'create_solution' : ActorMethod<[SolutionInput, string], ResultSolution>,
   'create_supplier_profile' : ActorMethod<
@@ -3610,6 +3867,22 @@ export interface _SERVICE {
   'get_my_organization' : ActorMethod<[string], ResultOrganization>,
   'get_my_profile' : ActorMethod<[], ResultProfile>,
   'get_observation_payload_public_key' : ActorMethod<[], ResultBlob>,
+  'get_organic_certification_record' : ActorMethod<
+    [string, string],
+    ResultOrganicCertificationRecord
+  >,
+  'get_organic_compliance_checklist' : ActorMethod<
+    [string, string],
+    ResultOrganicComplianceChecklist
+  >,
+  'get_organic_readiness_assessment' : ActorMethod<
+    [string, string],
+    ResultOrganicReadinessAssessment
+  >,
+  'get_organic_transition_plan' : ActorMethod<
+    [string, string],
+    ResultOrganicTransitionPlan
+  >,
   'get_public_metric_value' : ActorMethod<
     [string, string],
     ResultPublicMetricValue
@@ -3786,6 +4059,22 @@ export interface _SERVICE {
   'list_my_organizations' : ActorMethod<
     [[] | [string], [] | [number]],
     ResultOrganizationPage
+  >,
+  'list_organic_certification_records' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultOrganicCertificationRecordPage
+  >,
+  'list_organic_compliance_checklists' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultOrganicComplianceChecklistPage
+  >,
+  'list_organic_readiness_assessments' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultOrganicReadinessAssessmentPage
+  >,
+  'list_organic_transition_plans' : ActorMethod<
+    [string, [] | [string], [] | [number]],
+    ResultOrganicTransitionPlanPage
   >,
   'list_organization_audit' : ActorMethod<
     [string, [] | [bigint], [] | [number]],

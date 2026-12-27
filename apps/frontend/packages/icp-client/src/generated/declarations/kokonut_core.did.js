@@ -2039,6 +2039,225 @@ export const idlFactory = ({ IDL }) => {
     'organization_id' : IDL.Text,
     'public_summary' : IDL.Opt(IDL.Text),
   });
+  const OrganicCertificationStatus = IDL.Variant({
+    'Planned' : IDL.Null,
+    'Certified' : IDL.Null,
+    'Suspended' : IDL.Null,
+    'Inspected' : IDL.Null,
+    'Preparing' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Revoked' : IDL.Null,
+    'Expired' : IDL.Null,
+  });
+  const OrganicCertificationType = IDL.Variant({
+    'Renewal' : IDL.Null,
+    'Extension' : IDL.Null,
+    'Initial' : IDL.Null,
+  });
+  const OrganicCertificationScope = IDL.Variant({
+    'Full' : IDL.Null,
+    'Partial' : IDL.Null,
+    'Transitioning' : IDL.Null,
+  });
+  const OrganicCertificationRecordInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : OrganicCertificationStatus,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'inspection_date' : IDL.Opt(IDL.Text),
+    'scope_areas' : IDL.Vec(IDL.Text),
+    'certification_body' : IDL.Opt(IDL.Text),
+    'certification_date' : IDL.Opt(IDL.Text),
+    'certification_type' : OrganicCertificationType,
+    'scope' : IDL.Opt(OrganicCertificationScope),
+    'certificate_number' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'certification_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'expiration_date' : IDL.Opt(IDL.Text),
+    'standard' : IDL.Text,
+    'application_date' : IDL.Opt(IDL.Text),
+  });
+  const OrganicCertificationRecord = IDL.Record({
+    'location_id' : IDL.Text,
+    'status' : OrganicCertificationStatus,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'inspection_date' : IDL.Opt(IDL.Text),
+    'scope_areas' : IDL.Vec(IDL.Text),
+    'certification_body' : IDL.Opt(IDL.Text),
+    'certification_date' : IDL.Opt(IDL.Text),
+    'certification_type' : OrganicCertificationType,
+    'created_by' : IDL.Principal,
+    'scope' : IDL.Opt(OrganicCertificationScope),
+    'created_at_ns' : IDL.Nat64,
+    'certificate_number' : IDL.Opt(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'certification_key' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'expiration_date' : IDL.Opt(IDL.Text),
+    'standard' : IDL.Text,
+    'application_date' : IDL.Opt(IDL.Text),
+  });
+  const ResultOrganicCertificationRecord = IDL.Variant({
+    'Ok' : OrganicCertificationRecord,
+    'Err' : CoreError,
+  });
+  const OrganicInspectionType = IDL.Variant({
+    'Renewal' : IDL.Null,
+    'FollowUp' : IDL.Null,
+    'Initial' : IDL.Null,
+    'Unannounced' : IDL.Null,
+  });
+  const OrganicChecklistResult = IDL.Variant({
+    'Fail' : IDL.Null,
+    'Pass' : IDL.Null,
+    'Conditional' : IDL.Null,
+    'Pending' : IDL.Null,
+  });
+  const OrganicComplianceChecklistInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'inspection_date' : IDL.Text,
+    'inspection_type' : OrganicInspectionType,
+    'checklist_key' : IDL.Text,
+    'follow_up_date' : IDL.Opt(IDL.Text),
+    'overall_result' : OrganicChecklistResult,
+    'checklist_items' : IDL.Vec(IDL.Text),
+    'notes' : IDL.Opt(IDL.Text),
+    'inspector_organization' : IDL.Opt(IDL.Text),
+    'findings' : IDL.Opt(IDL.Text),
+    'inspector_name' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'non_conformances' : IDL.Vec(IDL.Text),
+    'certification_record_key' : IDL.Opt(IDL.Text),
+    'corrective_actions_required' : IDL.Vec(IDL.Text),
+  });
+  const OrganicComplianceChecklist = IDL.Record({
+    'location_id' : IDL.Text,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'inspection_date' : IDL.Text,
+    'inspection_type' : OrganicInspectionType,
+    'checklist_key' : IDL.Text,
+    'follow_up_date' : IDL.Opt(IDL.Text),
+    'overall_result' : OrganicChecklistResult,
+    'created_by' : IDL.Principal,
+    'checklist_items' : IDL.Vec(IDL.Text),
+    'created_at_ns' : IDL.Nat64,
+    'notes' : IDL.Opt(IDL.Text),
+    'inspector_organization' : IDL.Opt(IDL.Text),
+    'findings' : IDL.Opt(IDL.Text),
+    'inspector_name' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'non_conformances' : IDL.Vec(IDL.Text),
+    'certification_record_key' : IDL.Opt(IDL.Text),
+    'corrective_actions_required' : IDL.Vec(IDL.Text),
+  });
+  const ResultOrganicComplianceChecklist = IDL.Variant({
+    'Ok' : OrganicComplianceChecklist,
+    'Err' : CoreError,
+  });
+  const OrganicReadinessAssessmentInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'assessment_date' : IDL.Text,
+    'barriers' : IDL.Vec(IDL.Text),
+    'recommendations' : IDL.Vec(IDL.Text),
+    'transition_progress_pct_hundredths' : IDL.Opt(IDL.Nat64),
+    'biodiversity_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'input_compliance_pct_hundredths' : IDL.Opt(IDL.Nat64),
+    'assessment_key' : IDL.Text,
+    'record_completeness_pct_hundredths' : IDL.Opt(IDL.Nat64),
+    'buffer_zone_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'harvest_segregation_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'notes' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'pest_management_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'assessor' : IDL.Opt(IDL.Text),
+    'overall_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'standard' : IDL.Text,
+    'soil_health_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'training_completion_pct_hundredths' : IDL.Opt(IDL.Nat64),
+  });
+  const OrganicReadinessAssessment = IDL.Record({
+    'location_id' : IDL.Text,
+    'assessment_date' : IDL.Text,
+    'barriers' : IDL.Vec(IDL.Text),
+    'recommendations' : IDL.Vec(IDL.Text),
+    'transition_progress_pct_hundredths' : IDL.Opt(IDL.Nat64),
+    'biodiversity_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'input_compliance_pct_hundredths' : IDL.Opt(IDL.Nat64),
+    'assessment_key' : IDL.Text,
+    'created_by' : IDL.Principal,
+    'record_completeness_pct_hundredths' : IDL.Opt(IDL.Nat64),
+    'buffer_zone_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'created_at_ns' : IDL.Nat64,
+    'harvest_segregation_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'notes' : IDL.Opt(IDL.Text),
+    'organization_id' : IDL.Text,
+    'pest_management_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'assessor' : IDL.Opt(IDL.Text),
+    'overall_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'standard' : IDL.Text,
+    'soil_health_score_hundredths' : IDL.Opt(IDL.Nat64),
+    'training_completion_pct_hundredths' : IDL.Opt(IDL.Nat64),
+  });
+  const ResultOrganicReadinessAssessment = IDL.Variant({
+    'Ok' : OrganicReadinessAssessment,
+    'Err' : CoreError,
+  });
+  const OrganicTransitionStatus = IDL.Variant({
+    'Failed' : IDL.Null,
+    'Paused' : IDL.Null,
+    'Active' : IDL.Null,
+    'Planned' : IDL.Null,
+    'Completed' : IDL.Null,
+  });
+  const OrganicTransitionPlanInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'prohibited_substance_free_date' : IDL.Opt(IDL.Text),
+    'status' : OrganicTransitionStatus,
+    'total_years_required' : IDL.Nat32,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'barriers' : IDL.Vec(IDL.Text),
+    'training_completed_date' : IDL.Opt(IDL.Text),
+    'record_keeping_ready_date' : IDL.Opt(IDL.Text),
+    'plot_id' : IDL.Opt(IDL.Text),
+    'transition_start_date' : IDL.Text,
+    'notes' : IDL.Opt(IDL.Text),
+    'buffer_zone_established_date' : IDL.Opt(IDL.Text),
+    'organic_management_plan_date' : IDL.Opt(IDL.Text),
+    'current_year' : IDL.Nat32,
+    'organization_id' : IDL.Text,
+    'expected_certification_date' : IDL.Opt(IDL.Text),
+    'standard' : IDL.Text,
+    'plan_key' : IDL.Text,
+    'readiness_score_hundredths' : IDL.Opt(IDL.Nat64),
+  });
+  const OrganicTransitionPlan = IDL.Record({
+    'location_id' : IDL.Text,
+    'prohibited_substance_free_date' : IDL.Opt(IDL.Text),
+    'status' : OrganicTransitionStatus,
+    'total_years_required' : IDL.Nat32,
+    'evidence_refs' : IDL.Vec(IDL.Text),
+    'barriers' : IDL.Vec(IDL.Text),
+    'training_completed_date' : IDL.Opt(IDL.Text),
+    'created_by' : IDL.Principal,
+    'record_keeping_ready_date' : IDL.Opt(IDL.Text),
+    'created_at_ns' : IDL.Nat64,
+    'plot_id' : IDL.Opt(IDL.Text),
+    'transition_start_date' : IDL.Text,
+    'notes' : IDL.Opt(IDL.Text),
+    'buffer_zone_established_date' : IDL.Opt(IDL.Text),
+    'organic_management_plan_date' : IDL.Opt(IDL.Text),
+    'current_year' : IDL.Nat32,
+    'organization_id' : IDL.Text,
+    'expected_certification_date' : IDL.Opt(IDL.Text),
+    'standard' : IDL.Text,
+    'plan_key' : IDL.Text,
+    'readiness_score_hundredths' : IDL.Opt(IDL.Nat64),
+  });
+  const ResultOrganicTransitionPlan = IDL.Variant({
+    'Ok' : OrganicTransitionPlan,
+    'Err' : CoreError,
+  });
   const Organization = IDL.Record({
     'id' : IDL.Text,
     'owner' : IDL.Principal,
@@ -3155,6 +3374,42 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : OrganizationPage,
     'Err' : CoreError,
   });
+  const OrganicCertificationRecordPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'next_after_certification_key' : IDL.Opt(IDL.Text),
+    'entries' : IDL.Vec(OrganicCertificationRecord),
+  });
+  const ResultOrganicCertificationRecordPage = IDL.Variant({
+    'Ok' : OrganicCertificationRecordPage,
+    'Err' : CoreError,
+  });
+  const OrganicComplianceChecklistPage = IDL.Record({
+    'next_after_checklist_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(OrganicComplianceChecklist),
+  });
+  const ResultOrganicComplianceChecklistPage = IDL.Variant({
+    'Ok' : OrganicComplianceChecklistPage,
+    'Err' : CoreError,
+  });
+  const OrganicReadinessAssessmentPage = IDL.Record({
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(OrganicReadinessAssessment),
+    'next_after_assessment_key' : IDL.Opt(IDL.Text),
+  });
+  const ResultOrganicReadinessAssessmentPage = IDL.Variant({
+    'Ok' : OrganicReadinessAssessmentPage,
+    'Err' : CoreError,
+  });
+  const OrganicTransitionPlanPage = IDL.Record({
+    'next_after_plan_key' : IDL.Opt(IDL.Text),
+    'scanned' : IDL.Nat32,
+    'entries' : IDL.Vec(OrganicTransitionPlan),
+  });
+  const ResultOrganicTransitionPlanPage = IDL.Variant({
+    'Ok' : OrganicTransitionPlanPage,
+    'Err' : CoreError,
+  });
   const MembershipPage = IDL.Record({
     'next_after_principal' : IDL.Opt(IDL.Principal),
     'scanned' : IDL.Nat32,
@@ -3818,6 +4073,26 @@ export const idlFactory = ({ IDL }) => {
         [ResultObservation],
         [],
       ),
+    'create_organic_certification_record' : IDL.Func(
+        [OrganicCertificationRecordInput, IDL.Text],
+        [ResultOrganicCertificationRecord],
+        [],
+      ),
+    'create_organic_compliance_checklist' : IDL.Func(
+        [OrganicComplianceChecklistInput, IDL.Text],
+        [ResultOrganicComplianceChecklist],
+        [],
+      ),
+    'create_organic_readiness_assessment' : IDL.Func(
+        [OrganicReadinessAssessmentInput, IDL.Text],
+        [ResultOrganicReadinessAssessment],
+        [],
+      ),
+    'create_organic_transition_plan' : IDL.Func(
+        [OrganicTransitionPlanInput, IDL.Text],
+        [ResultOrganicTransitionPlan],
+        [],
+      ),
     'create_organization' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultOrganization],
@@ -4066,6 +4341,26 @@ export const idlFactory = ({ IDL }) => {
     'get_my_organization' : IDL.Func([IDL.Text], [ResultOrganization], []),
     'get_my_profile' : IDL.Func([], [ResultProfile], []),
     'get_observation_payload_public_key' : IDL.Func([], [ResultBlob], []),
+    'get_organic_certification_record' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultOrganicCertificationRecord],
+        ['query'],
+      ),
+    'get_organic_compliance_checklist' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultOrganicComplianceChecklist],
+        ['query'],
+      ),
+    'get_organic_readiness_assessment' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultOrganicReadinessAssessment],
+        ['query'],
+      ),
+    'get_organic_transition_plan' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [ResultOrganicTransitionPlan],
+        ['query'],
+      ),
     'get_public_metric_value' : IDL.Func(
         [IDL.Text, IDL.Text],
         [ResultPublicMetricValue],
@@ -4297,6 +4592,26 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
         [ResultOrganizationPage],
         [],
+      ),
+    'list_organic_certification_records' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultOrganicCertificationRecordPage],
+        ['query'],
+      ),
+    'list_organic_compliance_checklists' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultOrganicComplianceChecklistPage],
+        ['query'],
+      ),
+    'list_organic_readiness_assessments' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultOrganicReadinessAssessmentPage],
+        ['query'],
+      ),
+    'list_organic_transition_plans' : IDL.Func(
+        [IDL.Text, IDL.Opt(IDL.Text), IDL.Opt(IDL.Nat16)],
+        [ResultOrganicTransitionPlanPage],
+        ['query'],
       ),
     'list_organization_audit' : IDL.Func(
         [IDL.Text, IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat16)],

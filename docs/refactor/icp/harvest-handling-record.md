@@ -94,8 +94,11 @@ Owner selected **Option A — bounded core `HarvestHandlingRecord`**:
 ## Deferred / out of scope
 
 - `metadata`, `source_system`, `source_id`, `source_raw`, legacy actors/
-  timestamps; adjacent `055` organic certification workflow tables remain
-  outside this slice and deferred to separate owner decision; organic claim
+  timestamps; adjacent `055` organic certification workflow tables were
+  deferred from IH3 and Phase 9 IH3b-1 now implements `OrganicCertificationRecord`/
+  `OrganicTransitionPlan`/`OrganicComplianceChecklist`/`OrganicReadinessAssessment`
+  in [IH3b-1 organic records](inventory-harvest-ih3b1-organic-records.md); IH3b-2
+  remains pending boundary measurement; organic claim
   verification formulas, binary/photo media, URL fetching, public projection,
   reporting/export parity, legacy deletion and domain retirement.
 
