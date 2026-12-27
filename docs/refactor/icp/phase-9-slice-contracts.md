@@ -1,10 +1,12 @@
 # Phase 9 remaining-slice contract packet (owner confirmation required)
 
-**Status:** proposed contracts prepared 26 Dec 2026 under the approved
-[Phase 9 plan](phase-9-pilot-acceptance-plan.md). **No code, schema, Candid,
-bindings, Wasm or fixture behavior is changed by this document.** Exact field
-representations, bounds, status transitions and reporting scope must be
-owner-confirmed in the checkboxes below before implementation PRs begin.
+**Status:** owner-confirmed contracts recorded 27 Dec 2026 under the approved
+[Phase 9 plan](phase-9-pilot-acceptance-plan.md). The owner confirmed all
+proposed defaults in the checkboxes below ("confirm all proposed defaults").
+**No code, schema, Candid, bindings, Wasm or fixture behavior is changed by
+this document.** Focused implementation PRs follow separately with tests,
+Candid/bindings sync and budget evidence; no production/live/browser/legacy
+retirement claim.
 
 Source basis: [Inventory + harvest scope](incremental-scope-inventory-harvest.md),
 [Traceability scope](incremental-scope-traceability.md),
@@ -80,10 +82,10 @@ Common IH3b constraints:
   committing IH3b-2**; 504.1 KiB core headroom may not fit all seven tables.
 
 **Owner confirmation requested:**
-- [ ] Confirm IH1b item-level cost metadata fields/scales/currency bound and
+- [x] Confirm IH1b item-level cost metadata fields/scales/currency bound and
       workflow-status default (reference/deferred) or select workflow slice.
-- [ ] Confirm IH2b loss-value scale/name and optional `loss_unit`.
-- [ ] Confirm IH3b two-stage record list, field bounds/closed enums and
+- [x] Confirm IH2b loss-value scale/name and optional `loss_unit`.
+- [x] Confirm IH3b two-stage record list, field bounds/closed enums and
       deferral of metadata/source_raw and unconfirmed score formulas; confirm
       owner-supplied readiness formula if IH3b-1 includes a score.
 
@@ -171,12 +173,12 @@ strings; each lifecycle may be a separate focused PR after its owner-confirmed
 transition table. Preserve append-only event history and no public projection.
 
 **Owner confirmation requested:**
-- [ ] R1b: choose `GeoPoint` vs explicit microdegree fields; confirm
+- [x] R1b: choose `GeoPoint` vs explicit microdegree fields; confirm
       `origin_farm_name` 250 bytes, `updated_by` inclusion, metadata deferral.
-- [ ] R2b: confirm `received_at_ns` instant preservation, temperature
+- [x] R2b: confirm `received_at_ns` instant preservation, temperature
       representation/sign range, GPS `GeoPoint`, four actor-detail bounds,
       sequence and separate source_system/source_id fields.
-- [ ] R6b: confirm or revise each status transition table/authorization and
+- [x] R6b: confirm or revise each status transition table/authorization and
       which lifecycle PRs are included now.
 
 ## 3. True cost — T1b remaining ledger metadata
@@ -202,7 +204,7 @@ deferred. Remaining T1b items:
   implementation PR; no new per-location grant or OIDC rewrite.
 
 **Owner confirmation requested:**
-- [ ] Confirm `updated_by` server attribution, separate bounded
+- [x] Confirm `updated_by` server attribution, separate bounded
       `source_system`/`source_id` fields, raw metadata deferral and
       observation-date-to-period rule (or defer rule).
 
@@ -221,7 +223,7 @@ stay explicitly deferred (no reopening here). G4 role/consumer mapping-only
 disposition can be recorded with the same owner packet.
 
 **Owner confirmation requested:**
-- [ ] Confirm separate `source_table`/`source_id` fields and 120-byte bounds
+- [x] Confirm separate `source_table`/`source_id` fields and 120-byte bounds
       (or choose one `source_record` string); confirm replay/conflict behavior.
 
 ## 5. Reporting implementation scope (authorized 26 Dec 2026)
@@ -252,7 +254,7 @@ Forms capital summary → Workflows outbox/provider operational summary. Owner
 must confirm exact keys/fields/audience per domain before implementation.
 
 **Owner confirmation requested:**
-- [ ] Confirm the reporting scope pattern and first domain slice; confirm that
+- [x] Confirm the reporting scope pattern and first domain slice; confirm that
       retention/TTL/legal-hold, binary/R2/object writes, live exports and
       production/reporting cutover remain owner-gated.
 
