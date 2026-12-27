@@ -14030,7 +14030,12 @@ fn find_traceability_record_event(
         ) else {
             return Ok(None);
         };
-        return Ok(Some(decode::<TraceabilityEvent>(&bytes.0)?));
+        let event = decode::<TraceabilityEvent>(&bytes.0)?;
+        return if event.batch_key == batch_key {
+            Ok(Some(event))
+        } else {
+            Ok(None)
+        };
     }
     if matches!(
         kind,
@@ -14044,16 +14049,18 @@ fn find_traceability_record_event(
                 .take_while(|entry| entry.key().starts_with(&prefix))
             {
                 let event: TraceabilityEvent = decode(&entry.value().0)?;
-                let matches = match (kind, &event.detail) {
-                    (
-                        TraceabilityEventType::Certificate,
-                        TraceabilityDetail::Certificate(detail),
-                    ) => detail.certificate_key == record_key,
-                    (TraceabilityEventType::Provenance, TraceabilityDetail::Provenance(detail)) => {
-                        detail.provenance_key == record_key
-                    }
-                    _ => false,
-                };
+                let matches = event.batch_key == batch_key
+                    && match (kind, &event.detail) {
+                        (
+                            TraceabilityEventType::Certificate,
+                            TraceabilityDetail::Certificate(detail),
+                        ) => detail.certificate_key == record_key,
+                        (
+                            TraceabilityEventType::Provenance,
+                            TraceabilityDetail::Provenance(detail),
+                        ) => detail.provenance_key == record_key,
+                        _ => false,
+                    };
                 if matches {
                     return Ok(Some(event));
                 }

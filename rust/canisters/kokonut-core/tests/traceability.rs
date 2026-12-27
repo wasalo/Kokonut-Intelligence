@@ -2815,6 +2815,64 @@ fn traceability_r6b_status_lifecycles_validate_transitions_replay_isolation_and_
         CoreError::NotFound
     );
 
+    // A colon-extended batch key must not make pre-upgrade scan match another
+    // batch's record with the same key.
+    update::<ApiResult<Batch>>(
+        &pic,
+        canister,
+        owner,
+        "create_batch",
+        encode_args((
+            batch_input(&organization_id, &location.id, "batch-1:colon"),
+            key("r6b-batch-colon"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TraceabilityEvent>>(
+        &pic,
+        canister,
+        owner,
+        "record_certificate",
+        encode_args((
+            organization_id.clone(),
+            "batch-1:colon".to_owned(),
+            "cert-prefix".to_owned(),
+            "Organic".to_owned(),
+            "Kokonut".to_owned(),
+            Some("CERT-PREFIX".to_owned()),
+            "2026-12-01".to_owned(),
+            None::<String>,
+            None::<String>,
+            Vec::<String>::new(),
+            None::<String>,
+            Vec::<String>::new(),
+            key("r6b-cert-prefix"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        update::<ApiResult<TraceabilityEvent>>(
+            &pic,
+            canister,
+            owner,
+            "transition_certificate_status",
+            encode_args((
+                organization_id.clone(),
+                "batch-1".to_owned(),
+                "cert-prefix".to_owned(),
+                CertificateStatus::Verified,
+                "wrong-batch".to_owned(),
+                Vec::<String>::new(),
+                key("r6b-cert-prefix-wrong-batch"),
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+
     // Upgrade persists append-only events, detail status fields and lifecycle state.
     let current_controller = pic.get_controllers(canister)[0];
     let controller = user(b"trace-r6b-controller");

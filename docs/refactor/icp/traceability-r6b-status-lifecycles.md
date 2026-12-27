@@ -52,8 +52,9 @@ Methods (all owner-only `ManageRegistry`, registered agents rejected):
   covers create-time defaults, allowed chains, terminal/invalid transitions,
   reason/evidence bounds, replay and conflict for request/`reason`/`to`,
   owner-only member denial, absent-record NotFound, cross-tenant denial,
-  creation replay after transitions, original event status decoding, status
-  event paging after upgrade and lifecycle state persistence across upgrade.
+  colon-extended batch-key fallback scan denial, creation replay after
+  transitions, original event status decoding, status event paging after
+  upgrade and lifecycle state persistence across upgrade.
   Unit test `r6b_status_transition_matrices_are_closed_and_terminal` covers all
   enum transition matrices and defaults.
 - Local verification: `cargo fmt --all --check`, `cargo clippy --locked -p
