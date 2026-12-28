@@ -44,16 +44,20 @@ packets but makes no claim that this Traceability scope is confirmed.
   quality/shipment/provenance filters are included in the first slice.
 - Batch entries: scan the organization batch prefix (`traceabilitybatch:
   {organization_id}:`) in stable `batch_key` order up to the first **512** raw
-  batch records before location, date and status filtering. For every scanned
-  record whose `location_id` equals the requested location, validate
-  `harvest_date` strictly before applying date bounds; if any location-matched
-  batch candidate has a malformed/non-Gregorian `harvest_date`, the source
-  method returns `InvalidInput` (fail closed, no projection/digest created)
-  rather than silently including or excluding it. All existing closed
-  `BatchStatus` values (`active`, `in_transit`, `delivered`, `consumed`,
-  `rejected`, `expired`) are included with their exact spelling; status does
-  not imply human verification or publication. Batches at other locations are
-  skipped without date validation.
+  batch records before location, date and status filtering. Existing
+  `create_batch`/`checked_certificate_date` accepts any ten-byte string, so
+  stored `harvest_date` and optional `expiry_date` values must not be assumed
+  to be calendar dates. For every scanned record whose `location_id` equals
+  the requested location, validate `harvest_date` and optional `expiry_date`
+  strictly as real Gregorian `YYYY-MM-DD` dates (year > 0, valid month/day
+  including leap years, exact 10-byte ISO shape) before applying date bounds;
+  if any location-matched batch candidate has a malformed/non-Gregorian
+  `harvest_date` or `expiry_date`, the source method returns `InvalidInput`
+  (fail closed, no projection/digest created) rather than silently including
+  or excluding it. All existing closed `BatchStatus` values (`active`,
+  `in_transit`, `delivered`, `consumed`, `rejected`, `expired`) are included
+  with their exact spelling; status does not imply human verification or
+  publication. Batches at other locations are skipped without date validation.
 - Certificate entries: scan the organization traceability-event prefix
   (`traceabilityevent:{organization_id}:`) in stable `event_key` order up to
   the first **512** raw event records before kind/batch/location/date
@@ -61,12 +65,18 @@ packets but makes no claim that this Traceability scope is confirmed.
   are candidates. For each candidate, load its referenced batch
   (`batch_key`) in the same organization: a missing or undecodable batch fails
   closed with `InvalidInput`; a batch at another location is skipped; a batch
-  at the requested location has its `harvest_date` strictly validated before
-  optional date bounds are applied (malformed date fails closed with
-  `InvalidInput`). All existing closed `CertificateStatus` values (`pending`,
-  `verified`, `expired`, `revoked`, `suspended`) are included using the
-  current lifecycle status. Certificate transitions themselves are not listed
-  in this summary.
+  at the requested location has its `harvest_date` and optional `expiry_date`
+  strictly validated before optional date bounds are applied (malformed batch
+  date fails closed with `InvalidInput`). For every certificate candidate
+  attached to a location-matched valid batch, `issued_date` and optional
+  `expiry_date` are also strictly validated as real Gregorian `YYYY-MM-DD`
+  dates before the optional batch `harvest_date` bounds are applied; malformed
+  certificate dates fail closed with `InvalidInput` (no projection/digest
+  created). Certificates attached to batches at other locations are skipped
+  without validating their dates. All existing closed `CertificateStatus`
+  values (`pending`, `verified`, `expired`, `revoked`, `suspended`) are
+  included using the current lifecycle status. Certificate transitions
+  themselves are not listed in this summary.
 - Bounded source disclosure: the report records `source_entry_limit: 512`,
   which applies **independently to each source family** (at most 512 raw batch
   records and at most 512 raw event records scanned in one call). It does not
@@ -267,7 +277,8 @@ budget; CI manifest evidence is recorded in the
   unit/fixture coverage for canonical scope/payload/source vectors,
   `BatchStatus`/`CertificateStatus` spelling, location and strict Gregorian
   date bounds including leap-year/invalid dates, malformed stored batch
-  date fail-closed, missing certificate batch fail-closed, current certificate
+  `harvest_date`/`expiry_date` and certificate `issued_date`/`expiry_date`
+  fail-closed, missing certificate batch fail-closed, current certificate
   lifecycle status after transitions, per-family 512-record scan bounds,
   visibility/consent gates, reader capability mapping, replay/conflict/
   duplicate/paging/audit/cross-tenant denial, generic summary-kind creation
@@ -294,6 +305,8 @@ budget; CI manifest evidence is recorded in the
 - [ ] Confirm scope semantics: existing core `Batch` records and existing
   `TraceabilityEvent` certificate details only, required location, optional
   inclusive `harvest_date` bounds with strict Gregorian bound validation and
+  strict Gregorian validation of every emitted stored date (`harvest_date`,
+  optional batch `expiry_date`, certificate `issued_date`/`expiry_date`) plus
   malformed stored candidate/missing certificate batch fail-closed
   `InvalidInput`, disclosed 512-record scan per source family via proposed
   `analytics_traceability_summary`, all closed batch/certificate statuses with
