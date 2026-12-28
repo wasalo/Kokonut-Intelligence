@@ -706,12 +706,20 @@ async fn forms_analytics_capital_summary(
             .take(512)
         {
             let record = decode::<CapitalValuationRecord>(&entry.value().0)?;
+            let expected_key = valuation_storage_key(
+                &record.organization_id,
+                &record.valuation.location_id,
+                &record.valuation.valuation_key,
+            );
+            if expected_key != *entry.key() {
+                return Err(FormsError::InvalidInput(
+                    "stored valuation record key does not match its stored scope".to_owned(),
+                ));
+            }
             if record.organization_id != organization_id
                 || record.valuation.location_id != location_id
             {
-                return Err(FormsError::InvalidInput(
-                    "stored valuation scope does not match the requested summary".to_owned(),
-                ));
+                continue;
             }
             let status = match record.valuation.status {
                 CapitalRecordStatus::Verified => "verified",
@@ -745,13 +753,21 @@ async fn forms_analytics_capital_summary(
             .take(512)
         {
             let record = decode::<CapitalCapacityRecord>(&entry.value().0)?;
+            let expected_key = assessment_storage_key(
+                &record.organization_id,
+                &record.assessment.location_id,
+                &record.assessment.assessment_key,
+            );
+            if expected_key != *entry.key() {
+                return Err(FormsError::InvalidInput(
+                    "stored capacity assessment record key does not match its stored scope"
+                        .to_owned(),
+                ));
+            }
             if record.organization_id != organization_id
                 || record.assessment.location_id != location_id
             {
-                return Err(FormsError::InvalidInput(
-                    "stored capacity assessment scope does not match the requested summary"
-                        .to_owned(),
-                ));
+                continue;
             }
             rows.push(forms_summary_json_line(serde_json::json!({
                 "kind": "capacity_assessment",
@@ -778,13 +794,21 @@ async fn forms_analytics_capital_summary(
             .take(512)
         {
             let record = decode::<CapitalDiversionRecord>(&entry.value().0)?;
+            let expected_key = diversion_storage_key(
+                &record.organization_id,
+                &record.observation.location_id,
+                &record.observation.observation_key,
+            );
+            if expected_key != *entry.key() {
+                return Err(FormsError::InvalidInput(
+                    "stored diversion observation record key does not match its stored scope"
+                        .to_owned(),
+                ));
+            }
             if record.organization_id != organization_id
                 || record.observation.location_id != location_id
             {
-                return Err(FormsError::InvalidInput(
-                    "stored diversion observation scope does not match the requested summary"
-                        .to_owned(),
-                ));
+                continue;
             }
             rows.push(forms_summary_json_line(serde_json::json!({
                 "kind": "diversion_observation",
@@ -811,10 +835,18 @@ async fn forms_analytics_capital_summary(
             .take(512)
         {
             let record = decode::<CapitalCaptureRiskRecord>(&entry.value().0)?;
-            if record.organization_id != organization_id || record.risk.location_id != location_id {
+            let expected_key = capture_risk_storage_key(
+                &record.organization_id,
+                &record.risk.location_id,
+                &record.risk.risk_key,
+            );
+            if expected_key != *entry.key() {
                 return Err(FormsError::InvalidInput(
-                    "stored capture risk scope does not match the requested summary".to_owned(),
+                    "stored capture risk record key does not match its stored scope".to_owned(),
                 ));
+            }
+            if record.organization_id != organization_id || record.risk.location_id != location_id {
+                continue;
             }
             rows.push(forms_summary_json_line(serde_json::json!({
                 "kind": "capture_risk",

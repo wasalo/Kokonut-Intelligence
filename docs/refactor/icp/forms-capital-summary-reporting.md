@@ -32,8 +32,10 @@ parity, consumer cutover, legacy deletion or domain retirement is claimed.
   `forms_authorize` requiring `ReadRegistry` (registered agents denied), then
   scans each location prefix up to **512 raw records per family**
   (`valuation`, `assessment`, `diversion`, `capture-risk`), propagating decode
-  errors and failing closed `InvalidInput` on any stored organization/location
-  mismatch. Valuations include only `Verified`/`Published` statuses
+  errors; because existing colon-delimited keys are ambiguous when identifiers
+  contain `:`, each record's map key is recomputed from its stored identifiers
+  and must equal the entry key (fail closed `InvalidInput`), while valid
+  other-scope records sharing an ambiguous prefix are skipped. Valuations include only `Verified`/`Published` statuses
   (`Draft`/`Rejected` excluded); all existing capacity-assessment,
   diversion-observation and capture-risk records at the location are included.
   Each row is a JSON line carrying only fixed metadata (no description, notes,

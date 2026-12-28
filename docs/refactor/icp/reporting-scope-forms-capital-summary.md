@@ -82,10 +82,15 @@ owner-approved budget.
   families**; it does not claim full-ledger completeness, legacy report parity
   or a new storage/index layout. Changing the scan limit, ordering or filter
   semantics requires a separate owner decision.
-- Stored-record integrity: decode errors propagate/fail closed; if any scanned
-  record's stored `organization_id` or nested `location_id` differs from the
-  requested scope, the source method returns `InvalidInput` (fail closed, no
-  projection/digest created). Valuations with other statuses are skipped.
+- Stored-record integrity: decode errors propagate/fail closed. Because the
+  existing colon-delimited map keys are ambiguous when identifiers contain `:`,
+  each scanned record's map key is recomputed from its stored identifiers and
+  must equal the entry key (otherwise the source method returns `InvalidInput`,
+  fail closed, no projection/digest created). Valid records whose stored scope
+  differs from the requested scope (e.g. another valid scope sharing an
+  ambiguous prefix) are skipped rather than failing the authorized request;
+  corrupted key/scope records still fail closed. Valuations with other statuses
+  are skipped.
   No implicit creation, repair or migration of Forms records is performed.
 - Single-snapshot consistency: one Forms source call builds all four entry
   lists and both digests from one bounded read; analytics must not combine
