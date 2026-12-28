@@ -344,6 +344,43 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(IDL.Text),
     'Err' : CoreError,
   });
+  const TraceabilityCertificateSummaryEntry = IDL.Record({
+    'event_key' : IDL.Text,
+    'status' : IDL.Text,
+    'issuing_body' : IDL.Text,
+    'scope_areas' : IDL.Vec(IDL.Text),
+    'name' : IDL.Text,
+    'scope' : IDL.Opt(IDL.Text),
+    'issued_date' : IDL.Text,
+    'certificate_number' : IDL.Opt(IDL.Text),
+    'expiry_date' : IDL.Opt(IDL.Text),
+    'certificate_key' : IDL.Text,
+    'batch_key' : IDL.Text,
+  });
+  const TraceabilityBatchSummaryEntry = IDL.Record({
+    'status' : IDL.Text,
+    'origin_farm_name' : IDL.Opt(IDL.Text),
+    'organic' : IDL.Opt(IDL.Bool),
+    'name' : IDL.Text,
+    'unit' : IDL.Text,
+    'crop_cycle_id' : IDL.Opt(IDL.Text),
+    'expiry_date' : IDL.Opt(IDL.Text),
+    'plot_id' : IDL.Opt(IDL.Text),
+    'quantity' : IDL.Nat64,
+    'crop_name' : IDL.Opt(IDL.Text),
+    'variety' : IDL.Opt(IDL.Text),
+    'harvest_key' : IDL.Opt(IDL.Text),
+    'batch_key' : IDL.Text,
+    'harvest_date' : IDL.Text,
+  });
+  const TraceabilityBatchCertificateSummarySnapshot = IDL.Record({
+    'certificates' : IDL.Vec(TraceabilityCertificateSummaryEntry),
+    'batches' : IDL.Vec(TraceabilityBatchSummaryEntry),
+  });
+  const ResultTraceabilityBatchCertificateSummarySnapshot = IDL.Variant({
+    'Ok' : TraceabilityBatchCertificateSummarySnapshot,
+    'Err' : CoreError,
+  });
   const UsdCents = IDL.Tuple(IDL.Int64);
   const TrueCostStatement = IDL.Record({
     'true_profit' : UsdCents,
@@ -4107,6 +4144,17 @@ export const idlFactory = ({ IDL }) => {
           IDL.Principal,
         ],
         [ResultMetricSummaryEntryList],
+        [],
+      ),
+    'analytics_traceability_summary' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Principal,
+        ],
+        [ResultTraceabilityBatchCertificateSummarySnapshot],
         [],
       ),
     'analytics_true_cost_statement_summary' : IDL.Func(

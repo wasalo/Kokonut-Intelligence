@@ -17,11 +17,13 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_analytics::{
-    checked_harvest_date, harvest_loss_summary_projection_key,
+    checked_harvest_date, checked_traceability_date, harvest_loss_summary_projection_key,
     metric_values_summary_projection_key, parse_harvest_loss_summary_line,
-    parse_metric_values_summary_line, true_cost_statement_projection_key, ExportFormat,
-    ExportManifest, ExportStatus, Projection, ProjectionKind, ProjectionVisibility,
-    PublicProjection, ReconciliationReport, ReportSnapshot, TrueCostStatementSummarySnapshot,
+    parse_metric_values_summary_line, traceability_summary_projection_key,
+    true_cost_statement_projection_key, ExportFormat, ExportManifest, ExportStatus, Projection,
+    ProjectionKind, ProjectionVisibility, PublicProjection, ReconciliationReport, ReportSnapshot,
+    TraceabilitySummaryBatchEntry, TraceabilitySummaryCertificateEntry,
+    TrueCostStatementSummarySnapshot,
 };
 use kokonut_identity::MembershipRole;
 use kokonut_policy::{role_grants, Capability};
@@ -159,6 +161,53 @@ pub struct HarvestLossSummaryInput {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TraceabilitySummaryInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub harvest_date_from: Option<String>,
+    pub harvest_date_to: Option<String>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Deserialize)]
+struct CoreTraceabilityBatchSummaryEntry {
+    batch_key: String,
+    name: String,
+    plot_id: Option<String>,
+    crop_cycle_id: Option<String>,
+    harvest_key: Option<String>,
+    quantity: u64,
+    unit: String,
+    harvest_date: String,
+    crop_name: Option<String>,
+    variety: Option<String>,
+    organic: Option<bool>,
+    expiry_date: Option<String>,
+    origin_farm_name: Option<String>,
+    status: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Deserialize)]
+struct CoreTraceabilityCertificateSummaryEntry {
+    event_key: String,
+    batch_key: String,
+    certificate_key: String,
+    name: String,
+    issuing_body: String,
+    certificate_number: Option<String>,
+    issued_date: String,
+    expiry_date: Option<String>,
+    scope: Option<String>,
+    scope_areas: Vec<String>,
+    status: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Deserialize)]
+struct CoreTraceabilityBatchCertificateSummarySnapshot {
+    batches: Vec<CoreTraceabilityBatchSummaryEntry>,
+    certificates: Vec<CoreTraceabilityCertificateSummaryEntry>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ProjectionSourceDigest {
     pub projection_key: String,
     pub source_digest: String,
@@ -243,6 +292,12 @@ struct MetricValuesSummaryReceipt {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct HarvestLossSummaryReceipt {
     input: HarvestLossSummaryInput,
+    result: Projection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct TraceabilitySummaryReceipt {
+    input: TraceabilitySummaryInput,
     result: Projection,
 }
 
@@ -478,6 +533,37 @@ async fn metric_values_summary_lines(
     }
 }
 
+async fn traceability_summary_snapshot(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<String>,
+    harvest_date_to: Option<String>,
+    principal: Principal,
+) -> ApiResult<CoreTraceabilityBatchCertificateSummarySnapshot> {
+    let core = CORE_CANISTER.with(|cell| *cell.borrow().get());
+    if core == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    let response = ic_cdk::call::Call::unbounded_wait(core, "analytics_traceability_summary")
+        .with_args(&(
+            organization_id.to_owned(),
+            location_id.to_owned(),
+            harvest_date_from,
+            harvest_date_to,
+            principal,
+        ))
+        .await
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<CoreTraceabilityBatchCertificateSummarySnapshot, CoreError> = response
+        .candid()
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    match result {
+        Ok(snapshot) => Ok(snapshot),
+        Err(CoreError::InvalidInput(message)) => Err(AnalyticsCanisterError::InvalidInput(message)),
+        Err(_) => Err(AnalyticsCanisterError::NotFound),
+    }
+}
+
 async fn harvest_loss_summary_lines(
     organization_id: &str,
     location_id: &str,
@@ -614,6 +700,7 @@ async fn analytics_create_projection(
         ProjectionKind::TrueCostStatementSummary
             | ProjectionKind::VerifiedMetricValuesSummary
             | ProjectionKind::HarvestLossSummary
+            | ProjectionKind::TraceabilityBatchCertificateSummary
     ) {
         return Err(AnalyticsCanisterError::InvalidInput(
             "summary projections must use their dedicated creation method".to_owned(),
@@ -1042,6 +1129,172 @@ async fn analytics_create_harvest_loss_summary(
 }
 
 #[update]
+async fn analytics_create_traceability_summary(
+    input: TraceabilitySummaryInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let harvest_date_from = input
+        .harvest_date_from
+        .as_deref()
+        .map(checked_traceability_date)
+        .transpose()
+        .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let harvest_date_to = input
+        .harvest_date_to
+        .as_deref()
+        .map(checked_traceability_date)
+        .transpose()
+        .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    if let (Some(from), Some(to)) = (&harvest_date_from, &harvest_date_to) {
+        if from > to {
+            return Err(AnalyticsCanisterError::InvalidInput(
+                "harvest_date_from must not exceed harvest_date_to".to_owned(),
+            ));
+        }
+    }
+    let input = TraceabilitySummaryInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+        harvest_date_from,
+        harvest_date_to,
+    };
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    let receipt_key = receipt_key(
+        "analytics_create_traceability_summary",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: TraceabilitySummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let summary_projection_key = traceability_summary_projection_key(
+        &input.organization_id,
+        &input.location_id,
+        input.harvest_date_from.as_deref(),
+        input.harvest_date_to.as_deref(),
+    );
+    let key = projection_key(&input.organization_id, &summary_projection_key);
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let snapshot = traceability_summary_snapshot(
+        &input.organization_id,
+        &input.location_id,
+        input.harvest_date_from.clone(),
+        input.harvest_date_to.clone(),
+        caller,
+    )
+    .await?;
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: TraceabilitySummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let batches = snapshot
+        .batches
+        .into_iter()
+        .map(|entry| TraceabilitySummaryBatchEntry {
+            batch_key: entry.batch_key,
+            name: entry.name,
+            plot_id: entry.plot_id,
+            crop_cycle_id: entry.crop_cycle_id,
+            harvest_key: entry.harvest_key,
+            quantity: entry.quantity,
+            unit: entry.unit,
+            harvest_date: entry.harvest_date,
+            crop_name: entry.crop_name,
+            variety: entry.variety,
+            organic: entry.organic,
+            expiry_date: entry.expiry_date,
+            origin_farm_name: entry.origin_farm_name,
+            status: entry.status,
+        })
+        .collect::<Vec<_>>();
+    let certificates = snapshot
+        .certificates
+        .into_iter()
+        .map(|entry| TraceabilitySummaryCertificateEntry {
+            event_key: entry.event_key,
+            batch_key: entry.batch_key,
+            certificate_key: entry.certificate_key,
+            name: entry.name,
+            issuing_body: entry.issuing_body,
+            certificate_number: entry.certificate_number,
+            issued_date: entry.issued_date,
+            expiry_date: entry.expiry_date,
+            scope: entry.scope,
+            scope_areas: entry.scope_areas,
+            status: entry.status,
+        })
+        .collect::<Vec<_>>();
+    let digests = kokonut_analytics::traceability_summary_digests(
+        &input.organization_id,
+        &input.location_id,
+        input.harvest_date_from.as_deref(),
+        input.harvest_date_to.as_deref(),
+        &batches,
+        &certificates,
+    );
+    let payload_digest = checked_digest(&digests.payload_digest, "payload_digest")?;
+    let source_digest = checked_digest(&digests.source_digest, "source_digest")?;
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let projection = Projection::new(
+        summary_projection_key,
+        input.organization_id.clone(),
+        Some(input.location_id.clone()),
+        ProjectionKind::TraceabilityBatchCertificateSummary,
+        ProjectionVisibility::Private,
+        source_digest,
+        payload_digest,
+        None,
+        false,
+        caller.to_text(),
+        api::time(),
+    )
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = TraceabilitySummaryReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_traceability_summary_created",
+        &format!(
+            "projection:{}:{}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[update]
 async fn analytics_list_projections(
     organization_id: String,
     location_id: String,
@@ -1260,6 +1513,7 @@ async fn analytics_create_snapshot(
         ProjectionKind::TrueCostStatementSummary
             | ProjectionKind::VerifiedMetricValuesSummary
             | ProjectionKind::HarvestLossSummary
+            | ProjectionKind::TraceabilityBatchCertificateSummary
     ) && input.report_digest != projection.payload_digest
     {
         return Err(AnalyticsCanisterError::InvalidInput(
@@ -1391,6 +1645,7 @@ async fn analytics_create_export_manifest(
         ProjectionKind::TrueCostStatementSummary
             | ProjectionKind::VerifiedMetricValuesSummary
             | ProjectionKind::HarvestLossSummary
+            | ProjectionKind::TraceabilityBatchCertificateSummary
     ) && (input.format != ExportFormat::Json || input.record_count != 1)
     {
         return Err(AnalyticsCanisterError::InvalidInput(

@@ -19,6 +19,7 @@ type ProjectionKind = variant {
   TrueCostStatementSummary;
   VerifiedMetricValuesSummary;
   HarvestLossSummary;
+  TraceabilityBatchCertificateSummary;
 };
 type Projection = record {
   projection_key : text;
@@ -102,6 +103,12 @@ type HarvestLossSummaryInput = record {
   harvest_date_from : opt text;
   harvest_date_to : opt text;
 };
+type TraceabilitySummaryInput = record {
+  organization_id : text;
+  location_id : text;
+  harvest_date_from : opt text;
+  harvest_date_to : opt text;
+};
 type ProjectionTransitionInput = record {
   organization_id : text;
   projection_key : text;
@@ -176,6 +183,7 @@ service : {
   analytics_create_true_cost_statement_summary : (TrueCostStatementSummaryInput, text) -> (ResultProjection);
   analytics_create_metric_values_summary : (MetricValuesSummaryInput, text) -> (ResultProjection);
   analytics_create_harvest_loss_summary : (HarvestLossSummaryInput, text) -> (ResultProjection);
+  analytics_create_traceability_summary : (TraceabilitySummaryInput, text) -> (ResultProjection);
   analytics_list_projections : (text, text, opt text, opt nat16) -> (ResultProjectionList);
   analytics_get_projection : (text, text, text) -> (ResultProjection);
   analytics_verify_projection : (ProjectionTransitionInput, text) -> (ResultProjection);

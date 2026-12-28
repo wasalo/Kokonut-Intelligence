@@ -40,6 +40,15 @@ inference, provider, chain write, production, or autonomous agent.**
   destination/notes/evidence/source/actor fields). It appends
   `ProjectionKind::HarvestLossSummary` and is Private-only. See
   [Harvest loss summary reporting](harvest-loss-summary-reporting.md).
+- Phase 9 Traceability batch/certificate summary reporting calls core
+  `analytics_traceability_summary` under the same shared helper (per-family
+  first-512 organization batch/event scans, strict Gregorian validation of
+  bounds and emitted stored dates, location/date filters, fail-closed malformed
+  candidates/missing certificate batches, typed Candid snapshot rows, current
+  certificate lifecycle status; no notes/GPS/source/actor/evidence fields). It
+  appends `ProjectionKind::TraceabilityBatchCertificateSummary` and is
+  Private-only. See
+  [Traceability batch/certificate summary reporting](traceability-summary-reporting.md).
 - `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
   protects projection/snapshot/export creation; `ReviewGovernance` protects
   verify/reject/publish. The kernel enforces creator/reviewer separation and
@@ -70,8 +79,9 @@ append-only; no production state migration is claimed.
 - `analytics_create_projection(input, idempotency_key)`: owner-only create;
   exact replay returns the original; changed input conflicts; duplicate id is
   `AlreadyExists`. Phase 9 summary kinds (`TrueCostStatementSummary`,
-  `VerifiedMetricValuesSummary`, `HarvestLossSummary`) are rejected here and
-  must use their dedicated methods below.
+  `VerifiedMetricValuesSummary`, `HarvestLossSummary`,
+  `TraceabilityBatchCertificateSummary`) are rejected here and must use their
+  dedicated methods below.
 - `analytics_create_true_cost_statement_summary(input, idempotency_key)`:
   owner-only create of a **Private** `TrueCostStatementSummary` projection with
   deterministic 86-byte key `truecost-statement-v1:<scope_sha256>`, canonical
@@ -93,6 +103,14 @@ append-only; no production state migration is claimed.
   inclusive dates, malformed stored candidates fail closed), exact replay,
   post-await receipt recheck, changed-input conflict and duplicate-key
   `AlreadyExists`.
+- `analytics_create_traceability_summary(input, idempotency_key)`: owner-only
+  create of a **Private** `TraceabilityBatchCertificateSummary` projection with
+  deterministic 88-byte key `traceability-summary-v1:<scope_sha256>`, strict
+  Gregorian bounds and stored-date validation, canonical payload/source digests
+  from one bounded core batch/certificate snapshot (per-family 512 scan,
+  required location, optional inclusive `harvest_date` bounds, malformed
+  candidates/missing certificate batches fail closed), exact replay, post-await
+  receipt recheck, changed-input conflict and duplicate-key `AlreadyExists`.
 - `analytics_list_projections(organization_id, location_id, after, limit)` and
   `analytics_get_projection(...)`: bounded member/owner reads through core
   delegation.
@@ -106,8 +124,8 @@ append-only; no production state migration is claimed.
 - `analytics_create_snapshot` / `analytics_list_snapshots`: report snapshots
   bound to the projection's source/payload digests. Phase 9 summary kinds
   (`TrueCostStatementSummary`, `VerifiedMetricValuesSummary`,
-  `HarvestLossSummary`) additionally require
-  `report_digest == payload_digest`.
+  `HarvestLossSummary`, `TraceabilityBatchCertificateSummary`) additionally
+  require `report_digest == payload_digest`.
 - `analytics_create_export_manifest` / `analytics_list_export_manifests`:
   manifests are `Ready` and their content digest must match the projection
   payload digest. No binary file is generated. Phase 9 summary kinds
@@ -138,17 +156,18 @@ append-only; no production state migration is claimed.
 ## Evidence
 
 - Manifest artifact (Phase 9 local manifest-equivalent measurement):
-  `kokonut_analytics` **870,653 bytes / 850.2 KiB** (far under the current
-  8192 KiB per-canister budget); core companion artifact **5,245,758 bytes /
-  5122.8 KiB** (3069.2 KiB headroom under the owner-approved 8192 KiB budget,
-  261 methods). Earlier Phase 7 values (830.3 KiB manifest / 896.6 KiB raw /
+  `kokonut_analytics` **933,613 bytes / 911.7 KiB** (far under the current
+  8192 KiB per-canister budget); core companion artifact **5,278,242 bytes /
+  5154.5 KiB** (3037.5 KiB headroom under the owner-approved 8192 KiB budget,
+  262 methods). Earlier Phase 7 values (830.3 KiB manifest / 896.6 KiB raw /
   824.9 KiB shrink-only) were historical.
-- Contract check: **19 service methods** match the Candid source and manifest
-  artifact (Phase 9 adds the three summary creation methods, appending
+- Contract check: **20 service methods** match the Candid source and manifest
+  artifact (Phase 9 adds the four summary creation methods, appending
   `ProjectionKind::TrueCostStatementSummary`,
-  `ProjectionKind::VerifiedMetricValuesSummary` and
-  `ProjectionKind::HarvestLossSummary`; the three core source methods bring the
-  core contract to **261 methods**).
+  `ProjectionKind::VerifiedMetricValuesSummary`,
+  `ProjectionKind::HarvestLossSummary` and
+  `ProjectionKind::TraceabilityBatchCertificateSummary`; the four core source
+  methods bring the core contract to **262 methods**).
 - PocketIC installs core + analytics, configures both trust directions,
   creates organization/location/member, and proves:
   - owner create, member/outsider denial, exact replay, private list/read;
@@ -176,6 +195,13 @@ append-only; no production state migration is claimed.
     Private-only/public-null, owner-only creation, replay/conflict/duplicate,
     generic-kind rejection, snapshot/export metadata gates, paging, audit and
     upgrade persistence (`metric_values_summary.rs`).
+  - Phase 9 Traceability batch/certificate summary reporting: core
+    integration/requester denial, batch/certificate location and date filtering,
+    strict bound and stored-date validation, malformed stored candidate
+    fail-closed, current certificate lifecycle status, canonical digests,
+    Private-only/public-null, owner-only creation, replay/conflict/duplicate,
+    generic-kind rejection, snapshot/export metadata gates, paging, audit and
+    upgrade persistence (`traceability_summary.rs`).
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the analytics artifact.
 

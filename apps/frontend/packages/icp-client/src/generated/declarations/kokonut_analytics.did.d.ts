@@ -97,6 +97,7 @@ export type ProjectionKind = { 'TrueCostStatementSummary' : null } |
   { 'PrivateReport' : null } |
   { 'VerifiedMetricValuesSummary' : null } |
   { 'PartnerReport' : null } |
+  { 'TraceabilityBatchCertificateSummary' : null } |
   { 'GovernanceSummary' : null } |
   { 'HarvestLossSummary' : null } |
   { 'ExportManifest' : null } |
@@ -185,6 +186,12 @@ export interface StorageState {
   'current_record_version' : number,
   'first_supported_version' : number,
 }
+export interface TraceabilitySummaryInput {
+  'location_id' : string,
+  'organization_id' : string,
+  'harvest_date_to' : [] | [string],
+  'harvest_date_from' : [] | [string],
+}
 export interface TrueCostStatementSummaryInput {
   'location_id' : string,
   'period_start_ns' : [] | [bigint],
@@ -216,6 +223,10 @@ export interface _SERVICE {
   'analytics_create_snapshot' : ActorMethod<
     [SnapshotInput, string],
     ResultSnapshot
+  >,
+  'analytics_create_traceability_summary' : ActorMethod<
+    [TraceabilitySummaryInput, string],
+    ResultProjection
   >,
   'analytics_create_true_cost_statement_summary' : ActorMethod<
     [TrueCostStatementSummaryInput, string],
