@@ -34,17 +34,19 @@ acceptance or domain retirement is claimed or authorized.
   no RPC/signer/network/contracts/finality/writes and mainnet remains a
   separate gate ([owner decision forms](phase-9-owner-decision-forms.md)).
 
-**Current baseline (updated 28 Dec 2026):** `develop` after #504
-`6811e18261aa0ab892ce313139100f8c88042d45` (see
-[exact-commit ledger](cutover-and-ledger.md)); **261 core methods** and **19
-analytics methods**; latest reviewed-head core manifest-equivalent artifact at
-#504 reviewed head `829bef12` (ICP foundation run `52241689128`) is
-**5,244,554 bytes / 5121.6 KiB** (**3070.4 KiB headroom** under the
-owner-approved 8192 KiB budget, raised from 5120 KiB on 28 December 2026 per
-[wasm-opt-packaging.md](wasm-opt-packaging.md)); analytics manifest artifact
-is **869,792 bytes / 849.4 KiB**. Current source remains the authority for
-implementation details and tests; all unfilled owner fields below remain
-`PENDING — owner input`.
+**Current baseline (updated 28 Dec 2026):** `develop` after #511
+`271a6630ccd30e13e458cc52df3d6f24dfd9abee` (see
+[exact-commit ledger](cutover-and-ledger.md)); **264 core methods**, **26 Forms
+methods**, **15 provider methods** and **27 analytics methods**; latest
+reviewed-head core manifest-equivalent artifact at #511 reviewed head
+`60a337f6` (ICP foundation run `52389114577`) is **5,270,612 bytes / 5147.1
+KiB** (**3044.9 KiB headroom** under the owner-approved 8192 KiB budget,
+raised from 5120 KiB on 28 December 2026 per
+[wasm-opt-packaging.md](wasm-opt-packaging.md)); Forms manifest artifact is
+**906,437 bytes / 885.2 KiB**, provider **779,982 bytes / 761.7 KiB**, and
+analytics **1,122,370 bytes / 1096.1 KiB**. Current source remains the
+authority for implementation details and tests; all unfilled owner fields
+below remain `PENDING — owner input`.
 
 ## 1. Independent cryptographic and security review
 
