@@ -46,10 +46,13 @@ owner decision pending.
   implementation stopped and the owner explicitly approved raising the core
   Wasm budget to **8192 KiB** on 28 December 2026 per
   [wasm-opt-packaging.md](wasm-opt-packaging.md) and `AGENTS.md`. Under the new
-  owner-approved budget the local artifact has **3069.2 KiB headroom**; exact
-  reviewed-head CI manifest evidence is recorded in the
-  [exact-commit ledger](cutover-and-ledger.md). Packaging/runtime behavior is
-  unchanged.
+  owner-approved budget the local artifact has **3069.2 KiB headroom** and the
+  analytics artifact is **870,653 bytes / 850.2 KiB**; reviewed-head CI
+  manifest run `52234615071` measured **5,244,554 bytes / 5121.6 KiB**
+  (3069.4 KiB headroom; analytics **869,792 bytes / 849.4 KiB**). The exact
+  merge commit and CI/Security/ICP run IDs are recorded through the separate
+  docs-only [exact-commit ledger](cutover-and-ledger.md) refresh required after
+  merge. Packaging/runtime behavior is unchanged.
 - **Analytics projection:** new append-only
   `ProjectionKind::HarvestLossSummary`; new owner-only
   `analytics_create_harvest_loss_summary(input, idempotency_key)` (**18 → 19

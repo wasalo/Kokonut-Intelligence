@@ -211,8 +211,10 @@ on 28 December 2026 (recorded in
 artifact has **3069.2 KiB headroom** under the new budget. Only the numeric
 contract-check gate and active budget documentation changed; packaging recipe,
 `ic-wasm shrink`, metadata compaction, Candid contract and runtime behavior are
-unchanged. Reviewed-head CI manifest evidence is recorded in the
-[exact-commit ledger](cutover-and-ledger.md).
+unchanged. Reviewed-head CI manifest run `52234615071` measured 5,244,554
+bytes / 5121.6 KiB; exact merge commit and run IDs are recorded in the
+follow-up docs-only [exact-commit ledger](cutover-and-ledger.md) refresh after
+merge.
 
 ## 4. Proposed tests and rollback/consumer boundary
 
