@@ -49,6 +49,7 @@ mod memory_id {
     pub const CAPTURE_RISKS: u8 = 7;
     pub const EXPORT_MANIFESTS: u8 = 8;
     pub const DOMAIN_EXPORT_MANIFESTS: u8 = 9;
+    pub const ANALYTICS_CANISTER: u8 = 10;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -399,6 +400,9 @@ thread_local! {
     static DOMAIN_EXPORT_MANIFESTS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::DOMAIN_EXPORT_MANIFESTS))))
     );
+    static ANALYTICS_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::ANALYTICS_CANISTER)), Principal::anonymous()))
+    );
 }
 
 fn encode_record<T: Serialize>(payload: &T) -> ApiResult<Vec<u8>> {
@@ -632,6 +636,228 @@ fn forms_configure_core_canister(core: Principal) -> ApiResult<Principal> {
 fn forms_core_canister() -> ApiResult<Principal> {
     let _ = forms_controller()?;
     Ok(CORE_CANISTER.with(|cell| *cell.borrow().get()))
+}
+
+#[update]
+fn forms_configure_analytics_canister(analytics: Principal) -> ApiResult<Principal> {
+    let caller = forms_controller()?;
+    if analytics == Principal::anonymous() {
+        return Err(FormsError::InvalidInput(
+            "analytics canister must not be anonymous".to_owned(),
+        ));
+    }
+    ANALYTICS_CANISTER.with(|cell| cell.borrow_mut().set(analytics));
+    record_audit(
+        caller,
+        "forms_analytics_canister_configured",
+        &format!("analytics:{analytics}"),
+        api::time(),
+    )?;
+    Ok(analytics)
+}
+
+#[query]
+fn forms_analytics_canister() -> ApiResult<Principal> {
+    let _ = forms_controller()?;
+    Ok(ANALYTICS_CANISTER.with(|cell| *cell.borrow().get()))
+}
+
+fn forms_summary_json_line(value: serde_json::Value) -> ApiResult<String> {
+    serde_json::to_string(&value)
+        .map_err(|_| FormsError::InvalidInput("summary row encoding failed".to_owned()))
+}
+
+/// Analytics reporting source: one bounded metadata-only snapshot of the four
+/// Forms record families at one location (first 512 raw records per family),
+/// returning JSON metadata rows for the configured Analytics integration
+/// canister on behalf of the authenticated report requester. Valuations include
+/// only Verified/Published statuses; no formulas, aggregation, descriptions,
+/// evidence or actor fields are exposed.
+#[update]
+async fn forms_analytics_capital_summary(
+    organization_id: String,
+    location_id: String,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let caller = api::msg_caller();
+    let analytics = ANALYTICS_CANISTER.with(|cell| *cell.borrow().get());
+    if analytics == Principal::anonymous() || caller != analytics {
+        return Err(FormsError::NotFound);
+    }
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    authorize(
+        &organization_id,
+        &location_id,
+        principal,
+        Capability::ReadRegistry,
+    )
+    .await?;
+    let mut rows = Vec::new();
+    let valuation_prefix = format!("{VALUATION_PREFIX}{organization_id}:{location_id}:");
+    VALUATIONS.with(|valuations| -> ApiResult<()> {
+        let valuations = valuations.borrow();
+        for entry in valuations
+            .range((
+                RangeBound::Included(valuation_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&valuation_prefix))
+            .take(512)
+        {
+            let record = decode::<CapitalValuationRecord>(&entry.value().0)?;
+            let expected_key = valuation_storage_key(
+                &record.organization_id,
+                &record.valuation.location_id,
+                &record.valuation.valuation_key,
+            );
+            if expected_key != *entry.key() {
+                return Err(FormsError::InvalidInput(
+                    "stored valuation record key does not match its stored scope".to_owned(),
+                ));
+            }
+            if record.organization_id != organization_id
+                || record.valuation.location_id != location_id
+            {
+                continue;
+            }
+            let status = match record.valuation.status {
+                CapitalRecordStatus::Verified => "verified",
+                CapitalRecordStatus::Published => "published",
+                _ => continue,
+            };
+            rows.push(forms_summary_json_line(serde_json::json!({
+                "kind": "valuation",
+                "valuation_key": record.valuation.valuation_key,
+                "form": record.valuation.form.key(),
+                "period_start_ns": record.valuation.period_start_ns,
+                "period_end_ns": record.valuation.period_end_ns,
+                "quantity_scaled": record.valuation.quantity_scaled,
+                "unit": record.valuation.unit,
+                "total_value_cents": record.valuation.total_value.0,
+                "valuation_method": record.valuation.valuation_method.as_str(),
+                "status": status,
+            }))?);
+        }
+        Ok(())
+    })?;
+    let assessment_prefix = format!("assessment:{organization_id}:{location_id}:");
+    CAPACITY_ASSESSMENTS.with(|assessments| -> ApiResult<()> {
+        let assessments = assessments.borrow();
+        for entry in assessments
+            .range((
+                RangeBound::Included(assessment_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&assessment_prefix))
+            .take(512)
+        {
+            let record = decode::<CapitalCapacityRecord>(&entry.value().0)?;
+            let expected_key = assessment_storage_key(
+                &record.organization_id,
+                &record.assessment.location_id,
+                &record.assessment.assessment_key,
+            );
+            if expected_key != *entry.key() {
+                return Err(FormsError::InvalidInput(
+                    "stored capacity assessment record key does not match its stored scope"
+                        .to_owned(),
+                ));
+            }
+            if record.organization_id != organization_id
+                || record.assessment.location_id != location_id
+            {
+                continue;
+            }
+            rows.push(forms_summary_json_line(serde_json::json!({
+                "kind": "capacity_assessment",
+                "assessment_key": record.assessment.assessment_key,
+                "form": record.assessment.form.key(),
+                "period_start_ns": record.assessment.period_start_ns,
+                "period_end_ns": record.assessment.period_end_ns,
+                "stock_scaled": record.assessment.stock_scaled,
+                "output_capacity_scaled": record.assessment.output_capacity_scaled,
+                "mobilization_pct_scaled": record.assessment.mobilization_pct_scaled,
+            }))?);
+        }
+        Ok(())
+    })?;
+    let diversion_prefix = format!("diversion:{organization_id}:{location_id}:");
+    DIVERSION_OBSERVATIONS.with(|observations| -> ApiResult<()> {
+        let observations = observations.borrow();
+        for entry in observations
+            .range((
+                RangeBound::Included(diversion_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&diversion_prefix))
+            .take(512)
+        {
+            let record = decode::<CapitalDiversionRecord>(&entry.value().0)?;
+            let expected_key = diversion_storage_key(
+                &record.organization_id,
+                &record.observation.location_id,
+                &record.observation.observation_key,
+            );
+            if expected_key != *entry.key() {
+                return Err(FormsError::InvalidInput(
+                    "stored diversion observation record key does not match its stored scope"
+                        .to_owned(),
+                ));
+            }
+            if record.organization_id != organization_id
+                || record.observation.location_id != location_id
+            {
+                continue;
+            }
+            rows.push(forms_summary_json_line(serde_json::json!({
+                "kind": "diversion_observation",
+                "observation_key": record.observation.observation_key,
+                "form": record.observation.form.key(),
+                "period_start_ns": record.observation.period_start_ns,
+                "period_end_ns": record.observation.period_end_ns,
+                "consumption_cents": record.observation.consumption.0,
+                "reinvestment_cents": record.observation.reinvestment.0,
+                "diversion_index_scaled": record.observation.diversion_index_scaled,
+            }))?);
+        }
+        Ok(())
+    })?;
+    let risk_prefix = format!("capture-risk:{organization_id}:{location_id}:");
+    CAPTURE_RISKS.with(|risks| -> ApiResult<()> {
+        let risks = risks.borrow();
+        for entry in risks
+            .range((
+                RangeBound::Included(risk_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&risk_prefix))
+            .take(512)
+        {
+            let record = decode::<CapitalCaptureRiskRecord>(&entry.value().0)?;
+            let expected_key = capture_risk_storage_key(
+                &record.organization_id,
+                &record.risk.location_id,
+                &record.risk.risk_key,
+            );
+            if expected_key != *entry.key() {
+                return Err(FormsError::InvalidInput(
+                    "stored capture risk record key does not match its stored scope".to_owned(),
+                ));
+            }
+            if record.organization_id != organization_id || record.risk.location_id != location_id {
+                continue;
+            }
+            rows.push(forms_summary_json_line(serde_json::json!({
+                "kind": "capture_risk",
+                "risk_key": record.risk.risk_key,
+                "form": record.risk.form.key(),
+                "level": record.risk.level,
+            }))?);
+        }
+        Ok(())
+    })?;
+    Ok(rows)
 }
 
 #[query]

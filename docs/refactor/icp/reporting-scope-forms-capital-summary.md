@@ -1,14 +1,27 @@
 # Reporting scope packet — Forms capital summary (Phase 9)
 
-**Status:** proposed bounded reporting scope packet for owner confirmation (not
-owner-confirmed yet; no code, Candid, bindings, fixtures or runtime behavior is
-changed by this document). Under the Phase 9 reporting authorization (26 Dec
-2026), **metadata-only** reporting implementation is authorized only after an
-exact scope packet per domain/concern is confirmed. Retention/TTL/legal-hold
-thresholds, binary media, R2/object writes, URL fetching, live exports,
-production monitoring, reporting parity and cutover remain owner-gated. This
-packet follows the owner-confirmed True cost, Metrics and Harvest summary
-packets but makes no claim that this Forms scope is confirmed.
+**Status:** owner-confirmed bounded reporting scope packet (28 Dec 2026) and
+implementation evidence in
+[Forms capital summary reporting](forms-capital-summary-reporting.md). Under
+the Phase 9 reporting authorization (26 Dec 2026), **metadata-only** reporting
+implementation is authorized after an exact scope packet per domain/concern is
+confirmed. Retention/TTL/legal-hold thresholds, binary media, R2/object writes,
+URL fetching, live exports, production monitoring, reporting parity and cutover
+remain owner-gated.
+
+**Owner confirmation (28 Dec 2026):** all five checkboxes in section 5 were
+confirmed as proposed: existing `kokonut_forms` valuation records
+(`Verified`/`Published` only) plus all existing capacity-assessment,
+diversion-observation and capture-risk records at required location; per-family
+512-record snapshot via new `forms_analytics_capital_summary`; no legacy
+formula/threshold/composite-report/aggregation/unit-conversion/rounding/credit
+port; new Private-only `ProjectionKind::FormsCapitalSummary`, 81-byte
+`forms-capital-v1:<scope_digest>` key, canonical payload/source digests,
+`ReportSnapshot` `report_digest = payload_digest`, `Json`/`record_count=1`
+metadata-only export; Forms stable ID 10 + 3 methods, analytics stable ID 7 + 3
+methods, core `forms_authorize` registered-agent denial; capability/
+public-allowlist/rollback/OD-11 boundaries; implementation within the 8192 KiB
+owner-approved budget.
 
 ## 1. Proposed source and scope semantics
 
@@ -69,10 +82,15 @@ packets but makes no claim that this Forms scope is confirmed.
   families**; it does not claim full-ledger completeness, legacy report parity
   or a new storage/index layout. Changing the scan limit, ordering or filter
   semantics requires a separate owner decision.
-- Stored-record integrity: decode errors propagate/fail closed; if any scanned
-  record's stored `organization_id` or nested `location_id` differs from the
-  requested scope, the source method returns `InvalidInput` (fail closed, no
-  projection/digest created). Valuations with other statuses are skipped.
+- Stored-record integrity: decode errors propagate/fail closed. Because the
+  existing colon-delimited map keys are ambiguous when identifiers contain `:`,
+  each scanned record's map key is recomputed from its stored identifiers and
+  must equal the entry key (otherwise the source method returns `InvalidInput`,
+  fail closed, no projection/digest created). Valid records whose stored scope
+  differs from the requested scope (e.g. another valid scope sharing an
+  ambiguous prefix) are skipped rather than failing the authorized request;
+  corrupted key/scope records still fail closed. Valuations with other statuses
+  are skipped.
   No implicit creation, repair or migration of Forms records is performed.
 - Single-snapshot consistency: one Forms source call builds all four entry
   lists and both digests from one bounded read; analytics must not combine
@@ -257,7 +275,7 @@ packets but makes no claim that this Forms scope is confirmed.
   Private-only so no public summary is enabled. No legacy view, dashboard,
   CSV/PDF/Zip/binary artifact, live export or external share is added.
 
-## 3. Canister contract, source-read and Wasm budget boundary (owner decision required)
+## 3. Canister contract, source-read and Wasm budget boundary (owner-confirmed)
 
 At #504 reviewed head `829bef12` (ICP foundation manifest run `52241689128`)
 the core manifest-equivalent artifact is **5,244,554 bytes / 5121.6 KiB**
@@ -271,11 +289,13 @@ principal configuration/getter and source snapshot), analytics **19 → 22**
 methods (Forms principal configuration/getter and creation method), and core
 stays **261** methods with only the `forms_authorize` registered-agent-denial
 check. This packet does not authorize a budget increase or require new Forms
-storage/index layout. Implementation must measure the reviewed-head core,
-Forms and analytics artifacts and stop/return for a separate owner decision if
-any compiled manifest-equivalent would exceed the owner-approved **8192 KiB**
-budget (or any stricter applicable canister budget); CI manifest evidence is
-recorded in the [exact-commit ledger](cutover-and-ledger.md).
+storage/index layout. The owner confirmed implementation within the current
+**8192 KiB** owner-approved budget with a stop-and-return rule if any compiled
+manifest-equivalent would exceed budget. Combined Traceability + Forms local
+manifest measurement was core **5,278,376 bytes / 5154.7 KiB** (262 methods,
+3037.3 KiB headroom), Forms **907,083 bytes / 885.8 KiB** (26 methods) and
+analytics **1,023,869 bytes / 999.9 KiB** (23 methods); final reviewed-head CI
+manifest evidence is recorded in the [exact-commit ledger](cutover-and-ledger.md).
 
 ## 4. Proposed tests and rollback/consumer boundary
 
@@ -305,22 +325,22 @@ recorded in the [exact-commit ledger](cutover-and-ledger.md).
   legal-hold or artifact deletion is introduced. G4/OD-04 remain open except
   for this bounded metadata-only projection; no domain retirement is approved.
 
-## 5. Owner confirmation requested
+## 5. Owner confirmation requested (confirmed 28 Dec 2026)
 
-- [ ] Confirm scope semantics: existing `kokonut_forms` valuation records
+- [x] Confirm scope semantics: existing `kokonut_forms` valuation records
   (`Verified`/`Published` only) plus all existing capacity-assessment,
   diversion-observation and capture-risk records at the required location,
   per-family 512-record bounded snapshot via proposed
   `forms_analytics_capital_summary`, no period/form/status filters, no legacy
   formula/threshold/composite-report/aggregation/unit-conversion/rounding/credit
   port, and exact fixed fields/exclusions/order rules.
-- [ ] Confirm projection kind choice (new `FormsCapitalSummary`), 81-byte key
+- [x] Confirm projection kind choice (new `FormsCapitalSummary`), 81-byte key
   format `forms-capital-v1:<scope_digest>`, and **`Private` only** for this
   first slice.
-- [ ] Confirm canonical payload/source digest rules, `ReportSnapshot`
+- [x] Confirm canonical payload/source digest rules, `ReportSnapshot`
   `report_digest = payload_digest`, and `ExportManifest` `Json`/`record_count=1`
   metadata-only boundary.
-- [ ] Confirm the cross-canister trust/reader additions and capability mapping:
+- [x] Confirm the cross-canister trust/reader additions and capability mapping:
   Forms stable ID 10 + `forms_configure_analytics_canister`/
   `forms_analytics_canister`, analytics stable ID 7 +
   `analytics_configure_forms_canister`/`analytics_forms_canister`, core
@@ -328,7 +348,7 @@ recorded in the [exact-commit ledger](cutover-and-ledger.md).
   creation, private ReadGovernance reads, public allowlist gates unchanged,
   rollback/legacy-reference boundary and no binary/R2/live export/retention
   change.
-- [ ] Confirm the canister contract/source-read/Wasm budget option in section
+- [x] Confirm the canister contract/source-read/Wasm budget option in section
   3: implement within the current 8192 KiB owner-approved budget (Forms 23 →
   26, analytics 19 → 22, core 261 methods), stop/return for a separate owner
   decision if measured over budget, and disclose the per-family 512-record

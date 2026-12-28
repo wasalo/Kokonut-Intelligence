@@ -40,6 +40,16 @@ or production claim.
 - Core and Forms controllers are operational roles, not valuation reviewers.
   Lifecycle verification/publication will require independent human review in
   a later increment.
+- Phase 9 Forms capital summary reporting adds an append-only analytics trust
+  boundary: Forms stable ID **10** stores the configured Analytics canister
+  principal (`forms_configure_analytics_canister` controller-only; getter
+  `forms_analytics_canister`); only that caller can invoke
+  `forms_analytics_capital_summary(organization_id, location_id, principal)`,
+  which re-checks the requester through core `forms_authorize` requiring
+  `ReadRegistry` (core now rejects registered agents) and returns bounded
+  per-family JSON metadata rows (first 512 raw records per family; valuations
+  Verified/Published only; no descriptions/evidence/source/actor fields). See
+  [Forms capital summary reporting](forms-capital-summary-reporting.md).
 
 ## Stable state
 
@@ -55,6 +65,7 @@ or production claim.
 | 7 | capture-risk records |
 | 8 | valuation export manifests + exact JSON payloads |
 | 9 | all-record domain export manifests + exact JSON payloads |
+| 10 | configured Analytics canister principal |
 
 All records use `kokonut-storage` versioned CBOR envelopes. No production
 state migration is claimed.
@@ -63,6 +74,12 @@ state migration is claimed.
 
 - `forms_configure_core_canister(principal)` / `forms_core_canister()`:
   controller-only core trust configuration.
+- `forms_configure_analytics_canister(principal)` /
+  `forms_analytics_canister()`: controller-only analytics trust configuration
+  with Forms audit `forms_analytics_canister_configured`.
+- `forms_analytics_capital_summary(organization_id, location_id, principal)`:
+  Analytics-canister-only bounded metadata snapshot of the four forms record
+  families at one location (JSON metadata rows; no formulas/aggregation).
 - `forms_list_capital_forms()`: public canonical eight Forms of Capital in
   source order, with key, display name, and sort order.
 - `forms_create_valuation(input, idempotency_key)`: owner-only create, exact
@@ -110,8 +127,12 @@ state migration is claimed.
 
 ## Evidence
 
-- Manifest artifacts: `kokonut_forms` **1029.3 KiB**, `kokonut_ops` **688.4 KiB**,
-  `kokonut_core` **4062.4 KiB**; all below **4096 KiB**, budgets unchanged.
+- Manifest artifacts (Phase 9 combined Traceability + Forms local
+  manifest-equivalent measurements): `kokonut_forms` **907,083 bytes / 885.8
+  KiB** (26 methods), `kokonut_core` **5,278,376 bytes / 5154.7 KiB**, analytics
+  **1,023,869 bytes / 999.9 KiB** (23 methods); all below the current **8192
+  KiB** owner-approved budget. Earlier Phase 7 values (1029.3 KiB Forms /
+  4062.4 KiB core) were historical.
 - PocketIC installs core + Forms on one application subnet, configures both
   trust directions, creates organization/location/member in core, and proves:
   - canonical eight forms in order;
@@ -125,6 +146,13 @@ state migration is claimed.
     manifest paging, upgrade persistence, and `forms_domain_export_manifest_created`
     audit;
   - successor controller reads the Forms audit.
+  - Phase 9 Forms capital summary: controller-only analytics trust
+    configuration, registered-agent/outsider/caller denial, verified/published
+    valuation inclusion vs draft/rejected exclusion, all four families,
+    canonical digests, Private-only/public-null, replay/conflict/duplicate,
+    generic-kind rejection, metadata-only snapshot/export gates and Forms/
+    analytics upgrade persistence (analytics canister
+    `forms_capital_summary.rs`).
 - `scripts/ci-icp-pocket-ic.sh` builds all three canisters, checks each
   contract and Candid endpoint, and runs the workspace tests.
 

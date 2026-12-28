@@ -21,6 +21,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Principal,
     'Err' : FormsError,
   });
+  const ResultFormsCapitalSummaryLines = IDL.Variant({
+    'Ok' : IDL.Vec(IDL.Text),
+    'Err' : FormsError,
+  });
   const CapitalForm = IDL.Variant({
     'Cultural' : IDL.Null,
     'Social' : IDL.Null,
@@ -311,6 +315,17 @@ export const idlFactory = ({ IDL }) => {
   });
 
   return IDL.Service({
+    'forms_analytics_canister' : IDL.Func([], [ResultPrincipal], ['query']),
+    'forms_analytics_capital_summary' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Principal],
+        [ResultFormsCapitalSummaryLines],
+        [],
+      ),
+    'forms_configure_analytics_canister' : IDL.Func(
+        [IDL.Principal],
+        [ResultPrincipal],
+        [],
+      ),
     'forms_configure_core_canister' : IDL.Func(
         [IDL.Principal],
         [ResultPrincipal],

@@ -263,10 +263,14 @@ type ResultCapitalValuationList = variant {
   Err : FormsError;
 };
 type ResultFormsAuditPage = variant { Ok : FormsAuditPage; Err : FormsError };
+type ResultFormsCapitalSummaryLines = variant { Ok : vec text; Err : FormsError };
 
 service : {
   forms_configure_core_canister : (principal) -> (ResultPrincipal);
   forms_core_canister : () -> (ResultPrincipal) query;
+  forms_configure_analytics_canister : (principal) -> (ResultPrincipal);
+  forms_analytics_canister : () -> (ResultPrincipal) query;
+  forms_analytics_capital_summary : (text, text, principal) -> (ResultFormsCapitalSummaryLines);
   forms_list_capital_forms : () -> (vec CapitalFormDefinition) query;
   forms_create_valuation : (CapitalValuationInput, text) -> (ResultCapitalValuationRecord);
   forms_get_valuation : (text, text, text) -> (ResultCapitalValuationRecord);

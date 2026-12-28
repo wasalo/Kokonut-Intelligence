@@ -1862,8 +1862,10 @@ dependencies = [
  "kokonut-policy",
  "kokonut-storage",
  "kokonut_core",
+ "kokonut_forms_canister",
  "pocket-ic",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
