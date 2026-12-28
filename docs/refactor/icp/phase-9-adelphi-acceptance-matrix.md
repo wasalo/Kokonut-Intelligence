@@ -11,22 +11,26 @@ is claimed.
 
 ## Current implementation baseline (documentation reference)
 
-- `develop` after #495 at
-  `e0a3805a1d7d83d42cd9584c103e8c6be9809078` (see
+- `develop` after #499 at
+  `f796acb7a18eb5666e79c324777f743e94d4e565` (see
   [exact-commit ledger](cutover-and-ledger.md)).
-- Core contract: **259 core service methods**; latest reviewed-head core
-  manifest-equivalent artifact at #495 reviewed head `c911c4b8` (ICP
-  foundation run `52189248766`) is **5,235,170 bytes / 5112.5 KiB** (**7.5 KiB
+- Core contract: **260 core service methods**; latest reviewed-head core
+  manifest-equivalent artifact at #499 reviewed head `7ccdfe34` (ICP
+  foundation run `52215070648`) is **5,239,663 bytes / 5116.9 KiB** (**3.1 KiB
   headroom** under the owner-set 5120 KiB repository budget). Analytics adds
-  `analytics_create_true_cost_statement_summary` (**17 methods**).
+  `analytics_create_true_cost_statement_summary` and
+  `analytics_create_metric_values_summary` (**18 methods**).
 - All 141 seeded metric keys are implemented (`141 A / 0 B / 0 C1 / 0 C2`,
   0 `not_ported`); latest implementation slices include Traceability
-  R1b/R2b/R6b, Inventory IH3b-1/IH3b-2, True cost T1b, Workflows W1b and the
+  R1b/R2b/R6b, Inventory IH3b-1/IH3b-2, True cost T1b, Workflows W1b, the
   owner-confirmed Private-only metadata-only True cost statement summary
   reporting slice ([scope](reporting-scope-true-cost-statement-summary.md),
-  [evidence](true-cost-statement-summary-reporting.md)); remaining reporting
-  slices need separate scope confirmations and no legacy report/dashboard
-  parity is claimed.
+  [evidence](true-cost-statement-summary-reporting.md)) and the owner-confirmed
+  Private-only metadata-only Metrics verified-values summary reporting slice
+  ([scope](reporting-scope-metrics-summary.md),
+  [evidence](metric-values-summary-reporting.md)); remaining reporting slices
+  need separate scope confirmations and no legacy report/dashboard parity is
+  claimed.
 - Readiness owner directions were recorded 27 Dec 2026 (engagement deferred
   with review package prepared, production gates closed, standard observation
   offline sync, owner decision forms prepared, synthetic/disposable-only
@@ -83,10 +87,10 @@ separately per domain after reviewing the linked evidence and open owner gates.
 | True cost + controls | [retirement/true-cost.md](retirement/true-cost.md) | evidence-collection | T1b and owner-confirmed Private-only metadata-only True cost statement summary reporting implemented; remaining reporting/export/dashboard parity (OD-04), Partner/Public summary visibility, G2 cutover and OD-02 browser open | pending |
 | 8 Forms of Capital | [retirement/forms-capital.md](retirement/forms-capital.md) | evidence-collection | OD-11 formulas/thresholds/composite report and legacy consumers remain reference/deferred; OD-04 reporting scope and OD-02 browser open | pending |
 | Governance + strategy | [retirement/governance-strategy.md](retirement/governance-strategy.md) | evidence-collection | G1–G4 mapping-only/deferral recorded; remaining role/consumer cutover, reporting parity and OD-02 browser open | pending |
-| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded True cost statement summary reporting scope confirmed/implemented (Private-only metadata-only), remaining reporting scope packets/owner confirmations, retention/TTL/legal-hold and OD-02 browser open | pending |
+| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded True cost statement summary and Metrics verified-values summary reporting slices confirmed/implemented (Private-only metadata-only), remaining reporting scope packets/owner confirmations, retention/TTL/legal-hold and OD-02 browser open | pending |
 | Workflows + providers | [retirement/workflows-providers.md](retirement/workflows-providers.md) | evidence-collection | W1b implemented; W3/W4/W6 and live providers OD-08 deferred; reporting/observability parity, consumer cutover and OD-02 browser open | pending |
 | Supervised agents | [retirement/supervised-agents.md](retirement/supervised-agents.md) | evidence-collection | SA1–SA6 dispositions recorded; G5 browser/OD-02 open; live provider/consumer gates owner-gated | pending |
-| Metrics | [retirement/metrics.md](retirement/metrics.md) | evidence-collection | All 141 keys implemented; G4 reporting/export and G5 browser gates open; domain retirement decision owner-only | pending |
+| Metrics | [retirement/metrics.md](retirement/metrics.md) | evidence-collection | All 141 keys implemented; Phase 9 owner-confirmed Private-only metadata-only Metrics verified-values summary slice implemented; remaining G4 reporting/export and G5 browser gates open; domain retirement decision owner-only | pending |
 
 ## 3. Owner-only inputs required before pilot acceptance
 
