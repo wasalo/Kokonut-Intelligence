@@ -3191,6 +3191,8 @@ export type ResultWorkflowAdapterDispatch = { 'Ok' : WorkflowAdapterDispatch } |
   { 'Err' : CoreError };
 export type ResultWorkflowOutboxPage = { 'Ok' : WorkflowOutboxPage } |
   { 'Err' : CoreError };
+export type ResultWorkflowOutboxSummaryLines = { 'Ok' : Array<string> } |
+  { 'Err' : CoreError };
 export type ResultWorkflowRun = { 'Ok' : WorkflowRun } |
   { 'Err' : CoreError };
 export type ResultWorkflowSchedulePage = { 'Ok' : WorkflowSchedulePage } |
@@ -3810,6 +3812,10 @@ export interface _SERVICE {
     [string, string, [] | [bigint], [] | [bigint], Principal],
     ResultTrueCostStatementSummarySnapshot
   >,
+  'analytics_workflow_outbox_summary' : ActorMethod<
+    [string, Principal],
+    ResultWorkflowOutboxSummaryLines
+  >,
   'approve_governance_proposal' : ActorMethod<
     [string, string, string, Array<string>, string],
     ResultProposal
@@ -4179,6 +4185,10 @@ export interface _SERVICE {
   >,
   'integration_authorize' : ActorMethod<
     [IntegrationDomain, string, string, Principal],
+    ResultMembershipRole
+  >,
+  'integration_authorize_organization' : ActorMethod<
+    [IntegrationDomain, string, Principal],
     ResultMembershipRole
   >,
   'list_agent_actions' : ActorMethod<

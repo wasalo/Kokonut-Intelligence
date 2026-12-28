@@ -421,6 +421,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : TrueCostStatementSummarySnapshot,
     'Err' : CoreError,
   });
+  const ResultWorkflowOutboxSummaryLines = IDL.Variant({
+    'Ok' : IDL.Vec(IDL.Text),
+    'Err' : CoreError,
+  });
   const ProposalStatus = IDL.Variant({
     'Superseded' : IDL.Null,
     'Approved' : IDL.Null,
@@ -4168,6 +4172,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultTrueCostStatementSummarySnapshot],
         [],
       ),
+    'analytics_workflow_outbox_summary' : IDL.Func(
+        [IDL.Text, IDL.Principal],
+        [ResultWorkflowOutboxSummaryLines],
+        [],
+      ),
     'approve_governance_proposal' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text, IDL.Vec(IDL.Text), IDL.Text],
         [ResultProposal],
@@ -4733,6 +4742,11 @@ export const idlFactory = ({ IDL }) => {
       ),
     'integration_authorize' : IDL.Func(
         [IntegrationDomain, IDL.Text, IDL.Text, IDL.Principal],
+        [ResultMembershipRole],
+        [],
+      ),
+    'integration_authorize_organization' : IDL.Func(
+        [IntegrationDomain, IDL.Text, IDL.Principal],
         [ResultMembershipRole],
         [],
       ),

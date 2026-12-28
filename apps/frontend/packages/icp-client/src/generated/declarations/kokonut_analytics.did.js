@@ -69,9 +69,11 @@ export const idlFactory = ({ IDL }) => {
     'PrivateReport' : IDL.Null,
     'VerifiedMetricValuesSummary' : IDL.Null,
     'PartnerReport' : IDL.Null,
+    'ProviderOperationsSummary' : IDL.Null,
     'TraceabilityBatchCertificateSummary' : IDL.Null,
     'GovernanceSummary' : IDL.Null,
     'HarvestLossSummary' : IDL.Null,
+    'WorkflowOutboxSummary' : IDL.Null,
     'ExportManifest' : IDL.Null,
     'FarmSummary' : IDL.Null,
     'MetricSummary' : IDL.Null,
@@ -127,6 +129,10 @@ export const idlFactory = ({ IDL }) => {
     'visibility' : ProjectionVisibility,
     'payload_digest' : IDL.Text,
   });
+  const ProviderOperationsSummaryInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'organization_id' : IDL.Text,
+  });
   const SnapshotInput = IDL.Record({
     'snapshot_key' : IDL.Text,
     'projection_key' : IDL.Text,
@@ -156,6 +162,9 @@ export const idlFactory = ({ IDL }) => {
     'period_start_ns' : IDL.Opt(IDL.Nat64),
     'organization_id' : IDL.Text,
     'period_end_ns' : IDL.Opt(IDL.Nat64),
+  });
+  const WorkflowOutboxSummaryInput = IDL.Record({
+    'organization_id' : IDL.Text,
   });
   const AnalyticsAuditEntry = IDL.Record({
     'action' : IDL.Text,
@@ -244,6 +253,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultPrincipal],
         [],
       ),
+    'analytics_configure_provider_canister' : IDL.Func(
+        [IDL.Principal],
+        [ResultPrincipal],
+        [],
+      ),
     'analytics_core_canister' : IDL.Func([], [ResultPrincipal], ['query']),
     'analytics_create_export_manifest' : IDL.Func(
         [ExportManifestInput, IDL.Text],
@@ -270,6 +284,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultProjection],
         [],
       ),
+    'analytics_create_provider_operations_summary' : IDL.Func(
+        [ProviderOperationsSummaryInput, IDL.Text],
+        [ResultProjection],
+        [],
+      ),
     'analytics_create_snapshot' : IDL.Func(
         [SnapshotInput, IDL.Text],
         [ResultSnapshot],
@@ -282,6 +301,11 @@ export const idlFactory = ({ IDL }) => {
       ),
     'analytics_create_true_cost_statement_summary' : IDL.Func(
         [TrueCostStatementSummaryInput, IDL.Text],
+        [ResultProjection],
+        [],
+      ),
+    'analytics_create_workflow_outbox_summary' : IDL.Func(
+        [WorkflowOutboxSummaryInput, IDL.Text],
         [ResultProjection],
         [],
       ),
@@ -311,6 +335,7 @@ export const idlFactory = ({ IDL }) => {
         [ResultSnapshotList],
         [],
       ),
+    'analytics_provider_canister' : IDL.Func([], [ResultPrincipal], ['query']),
     'analytics_public_projection' : IDL.Func(
         [IDL.Text, IDL.Text],
         [IDL.Opt(PublicProjection)],

@@ -16,7 +16,16 @@ external effect, or production claim.**
   variant was appended to core `IntegrationDomain`; core's existing workflow
   outbox is unchanged.
 - `kokonut_provider` stores the core principal in stable ID **0** and is
-  configured with `provider_configure_core_canister`.
+  configured with `provider_configure_core_canister`. Phase 9 Provider
+  operations summary reporting appends stable ID **6** for the configured
+  Analytics canister principal (`provider_configure_analytics_canister`
+  controller-only; getter `provider_analytics_canister`; audit
+  `provider_analytics_canister_configured`); only that caller can invoke
+  `provider_analytics_operations_summary`, which re-checks requester
+  `ReadGovernance` through core integration authorization and returns bounded
+  location-scoped JSON metadata rows (first 512 raw configs/requests per family;
+  no references/descriptions/payload/reasons/actors). See
+  [Workflow outbox and provider operations summary reporting](workflows-provider-summary-reporting.md).
 - Every protected read/write calls core as an inter-canister **update** and
   treats the role as point-in-time. Registered agents are rejected by core
   delegation.
@@ -56,6 +65,7 @@ response remain stored with the receipt and disposition record.
 | 3 | idempotency receipts |
 | 4 | append-only audit events |
 | 5 | audit sequence counter |
+| 6 | configured Analytics canister principal (Phase 9 Provider operations summary) |
 
 All records use `kokonut-storage` versioned CBOR envelopes. IDs are append-only;
 no production state migration is claimed. The stable record bound is checked
@@ -65,6 +75,12 @@ before insertion.
 
 - `provider_configure_core_canister(principal)` /
   `provider_core_canister()`: controller-only core trust configuration.
+- `provider_configure_analytics_canister(principal)` /
+  `provider_analytics_canister()`: controller-only Analytics trust
+  configuration with audit `provider_analytics_canister_configured`.
+- `provider_analytics_operations_summary(organization_id, location_id,
+  principal)`: Analytics-canister-only bounded sandbox config/request metadata
+  snapshot (JSON metadata rows; no formulas/aggregation/network).
 - `provider_register_config(input, idempotency_key)` /
   `provider_update_config(input, idempotency_key)`: owner-only provider
   configuration (`ProviderConfig::checked`); exact replay returns the original,
@@ -109,15 +125,15 @@ before insertion.
 
 ## Evidence
 
-- Manifest artifact: `kokonut_provider` **856.0 KiB < 4096 KiB**; raw
-  **923.4 KiB**, shrink-only **850.8 KiB**. SHA-256:
-  `fef6f67ae57a152cba759245d74726dfbf87fc2536a73a3d78214d335ad7d790`.
-- Contract check: **12 service methods** match the Candid source and manifest
+- Manifest artifact (Phase 9 combined local manifest-equivalent measurement):
+  `kokonut_provider` **778,853 bytes / 760.6 KiB** (15 methods, under the
+  current 8192 KiB budget); core companion **5,287,592 bytes / 5163.7 KiB**
+  (264 methods: 3028.3 KiB headroom under the owner-approved 8192 KiB budget);
+  Forms **907,083 bytes / 885.8 KiB** (26 methods); analytics **1,121,049 bytes
+  / 1094.8 KiB** (27 methods). Earlier Phase 7 values (provider 856.0 KiB /
+  core 4085.0 KiB under 4096 KiB) were historical.
+- Contract check: **15 service methods** match the Candid source and manifest
   artifact.
-- Core integration domain change: `kokonut_core` manifest **4085.0 KiB**,
-  **11.0 KiB** headroom at this change (within the unchanged 4096 KiB budget).
-  SHA-256:
-  `bb44ef5548bd3b1064365e96a072ce0770a6957ed5f417d56612cd4ecfe53b33`.
 - PocketIC installs core + provider, configures both trust directions, creates
   organization/location/member/outsider/second-tenant organization, and proves:
   - controller-only core trust configuration and controller-only audit read;
@@ -133,6 +149,12 @@ before insertion.
     denial, repeat-disposition denial, replay/conflict, outsider denial;
   - audit actions/paging, upgrade persistence of configs, requests, receipts,
     and dispositions, revoked-member denial, and re-authorized replay.
+  - Phase 9 Provider operations summary: controller-only analytics trust
+    configuration/audit, source caller/outsider denial, sandbox config/request
+    metadata summary including independent human disposition, canonical
+    digests, Private-only/public-null, replay/conflict/duplicate, generic-kind
+    rejection, snapshot/export metadata gates and provider/analytics upgrade
+    persistence (analytics canister `workflows_provider_summary.rs`).
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the provider artifact.
 

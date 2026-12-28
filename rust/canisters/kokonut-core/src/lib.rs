@@ -13576,6 +13576,89 @@ fn analytics_traceability_summary(
     })
 }
 
+/// Analytics reporting source: one bounded organization-scoped snapshot of
+/// durable workflow schedule metadata and outbox event metadata (first 512 raw
+/// records per family), serialized as fixed JSON lines for the configured
+/// Analytics integration canister on behalf of the authenticated requester.
+#[update]
+fn analytics_workflow_outbox_summary(
+    organization_id: String,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    integration_canister_caller(IntegrationDomain::Analytics)?;
+    reject_registered_agent(principal)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let role = authorized_organization_role(&organization_id, principal)?;
+    if !role_grants(role, Capability::ReadGovernance) {
+        return Err(CoreError::NotFound);
+    }
+    let mut rows = Vec::new();
+    let schedule_prefix = format!("workflowschedule:{organization_id}:");
+    WORKFLOW_SCHEDULES.with(|schedules| -> ApiResult<()> {
+        let schedules = schedules.borrow();
+        for entry in schedules
+            .range((
+                RangeBound::Included(schedule_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&schedule_prefix))
+            .take(512)
+        {
+            let stored = decode::<StoredWorkflowSchedule>(&entry.value().0)?;
+            let run = stored.run;
+            let row = serde_json::json!({
+                "kind": "schedule",
+                "run_id": run.run_id,
+                "definition_id": run.definition_id,
+                "due_at_ns": run.due_at_ns,
+                "attempts": run.attempts,
+                "status": run.status.as_str(),
+                "lease_expires_at_ns": run.lease.as_ref().map(|lease| lease.expires_at_ns),
+                "created_at_ns": run.created_at_ns,
+                "updated_at_ns": run.updated_at_ns,
+            });
+            rows.push(serde_json::to_string(&row).map_err(|_| CoreError::StorageError)?);
+        }
+        Ok(())
+    })?;
+    let outbox_prefix = format!("workflowoutbox:{organization_id}:");
+    WORKFLOW_OUTBOX.with(|outbox| -> ApiResult<()> {
+        let outbox = outbox.borrow();
+        for entry in outbox
+            .range((
+                RangeBound::Included(outbox_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&outbox_prefix))
+            .take(512)
+        {
+            let event = decode::<kokonut_workflow::OutboxEvent>(&entry.value().0)?;
+            let row = serde_json::json!({
+                "kind": "outbox",
+                "event_id": event.event_id,
+                "idempotency_key": event.idempotency_key,
+                "schema_version": event.schema_version,
+                "payload_digest": event.payload_digest,
+                "originating_workflow": event.originating_workflow,
+                "status": event.status.as_str(),
+                "attempts": event.attempts,
+                "max_attempts": event.retry_policy.max_attempts(),
+                "due_at_ns": event.due_at_ns,
+                "poisoned": event.poisoned,
+                "lease_expires_at_ns": event.lease.as_ref().map(|lease| lease.expires_at_ns),
+                "created_at_ns": event.created_at_ns,
+                "updated_at_ns": event.updated_at_ns,
+                "delivered_at_ns": event.delivered_at_ns,
+                "source_table": event.source_table,
+                "source_id": event.source_id,
+            });
+            rows.push(serde_json::to_string(&row).map_err(|_| CoreError::StorageError)?);
+        }
+        Ok(())
+    })?;
+    Ok(rows)
+}
+
 // Phase 8 Wave 3 IH3 harvest handling records: bounded owner-managed record
 // linked to an existing harvest. Adjacent organic certification workflow
 // tables and raw source metadata remain deferred.
@@ -21668,6 +21751,36 @@ fn integration_authorize(
     let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
     let location_id = checked_inventory_id(&location_id, "location_id")?;
     authorized_membership_role(&organization_id, &location_id, principal)
+}
+
+/// Point-in-time organization authorization for a configured integration
+/// canister that does not require a location (organization-scoped records).
+#[update]
+fn integration_authorize_organization(
+    domain: IntegrationDomain,
+    organization_id: String,
+    principal: Principal,
+) -> ApiResult<MembershipRole> {
+    integration_canister_caller(domain)?;
+    reject_registered_agent(principal)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    authorized_organization_role(&organization_id, principal)
+}
+
+fn authorized_organization_role(
+    organization_id: &str,
+    principal: Principal,
+) -> ApiResult<MembershipRole> {
+    let organization = load_organization(organization_id)?;
+    if organization.owner == principal {
+        return Ok(MembershipRole::Owner);
+    }
+    let membership = load_membership(organization_id, principal)?.ok_or(CoreError::NotFound)?;
+    if membership.organization_id == organization_id && membership.principal == principal {
+        Ok(membership.role)
+    } else {
+        Err(CoreError::NotFound)
+    }
 }
 
 fn authorized_membership_role(

@@ -1,14 +1,26 @@
 # Reporting scope packet — Workflows outbox and provider operational summaries (Phase 9)
 
-**Status:** proposed bounded reporting scope packet for owner confirmation (not
-owner-confirmed yet; no code, Candid, bindings, fixtures or runtime behavior is
-changed by this document). Under the Phase 9 reporting authorization (26 Dec
-2026), **metadata-only** reporting implementation is authorized only after an
-exact scope packet per domain/concern is confirmed. Retention/TTL/legal-hold
-thresholds, binary media, R2/object writes, URL fetching, live exports,
-production monitoring, reporting parity and cutover remain owner-gated. This
-packet follows the owner-confirmed True cost, Metrics and Harvest summary
-packets but makes no claim that this Workflows + providers scope is confirmed.
+**Status:** owner-confirmed bounded reporting scope packet (28 Dec 2026) and
+implementation evidence in
+[Workflow outbox and provider operations summary reporting](workflows-provider-summary-reporting.md).
+Under the Phase 9 reporting authorization (26 Dec 2026), **metadata-only**
+reporting implementation is authorized after an exact scope packet per
+domain/concern is confirmed. Retention/TTL/legal-hold thresholds, binary media,
+R2/object writes, URL fetching, live exports, production monitoring, reporting
+parity and cutover remain owner-gated.
+
+**Owner confirmation (28 Dec 2026):** all five checkboxes in section 5 were
+confirmed as proposed for both independent single-source projections
+(`WorkflowOutboxSummary` organization-scoped, 84-byte
+`workflows-outbox-v1:<scope_digest>` key; `ProviderOperationsSummary`
+location-scoped sandbox configs/requests, 87-byte
+`provider-operations-v1:<scope_digest>` key), both Private-only, with canonical
+payload/source digests, metadata-only `Json`/`record_count=1` export boundary,
+core `integration_authorize_organization` +
+`analytics_workflow_outbox_summary`, provider stable ID 6 + 3 methods,
+analytics stable ID 8 + 3 methods, existing capability/public-allowlist/W6/
+OD-08/OD-12/rollback boundaries, and implementation within the 8192 KiB
+owner-approved budget.
 
 **Two independent single-source projections:** this packet proposes two
 separate metadata-only report slices in the Workflows + providers domain so
@@ -434,7 +446,7 @@ may be implemented in separate focused PRs after confirmation.
   Private-only so no public summary is enabled. No legacy dashboard, metric,
   CSV/PDF/Zip/binary artifact, live export or external share is added.
 
-## 3. Canister contract, source-read and Wasm budget boundary (owner decision required)
+## 3. Canister contract, source-read and Wasm budget boundary (owner-confirmed)
 
 At #504 reviewed head `829bef12` (ICP foundation manifest run `52241689128`)
 the core manifest-equivalent artifact is **5,244,554 bytes / 5121.6 KiB**
@@ -453,11 +465,15 @@ methods (`provider_configure_analytics_canister`,
 Other reporting slices may add methods before this is implemented; exact
 reviewed-head counts and manifests are recorded in the
 [exact-commit ledger](cutover-and-ledger.md). This packet does not authorize a
-budget increase, live provider, telemetry pipeline or new storage/index
-layout. Implementation must measure the reviewed-head core, analytics and
-provider artifacts and stop/return for a separate owner decision if any
-compiled manifest-equivalent would exceed the owner-approved **8192 KiB**
-budget (or any stricter applicable canister budget).
+budget increase, live provider, telemetry pipeline or new storage/index layout.
+The owner confirmed implementation within the current **8192 KiB**
+owner-approved budget with a stop-and-return rule if any compiled
+manifest-equivalent would exceed budget. Combined Traceability + Forms + Workflows/provider
+local measurement: core **5,287,592 bytes / 5163.7 KiB** (264 methods, 3028.3
+KiB headroom), provider **778,853 bytes / 760.6 KiB** (15 methods), Forms
+**907,083 bytes / 885.8 KiB** (26 methods), analytics **1,121,049 bytes /
+1094.8 KiB** (27 methods); final reviewed-head CI manifest evidence is recorded
+in the [exact-commit ledger](cutover-and-ledger.md).
 
 ## 4. Proposed tests and rollback/consumer boundary
 
@@ -490,9 +506,9 @@ budget (or any stricter applicable canister budget).
   except for this bounded metadata-only projection; no domain retirement is
   approved.
 
-## 5. Owner confirmation requested
+## 5. Owner confirmation requested (confirmed 28 Dec 2026)
 
-- [ ] Confirm scope semantics for **both** independent single-source
+- [x] Confirm scope semantics for **both** independent single-source
   projections: core organization-scoped `WorkflowRun`/`OutboxEvent` summary
   (no location filter, exact schedules/outbox fields, closed status spellings,
   lease expiry only, no terminal reason/error/owner/token/retry backoff,
@@ -502,14 +518,14 @@ budget (or any stricter applicable canister budget).
   actors, no live provider/network/credentials/external effect), each with
   per-family 512-record bounded scan via proposed companion methods and no
   legacy telemetry metric/dashboard mapping.
-- [ ] Confirm projection kind choices (`WorkflowOutboxSummary` 84-byte
+- [x] Confirm projection kind choices (`WorkflowOutboxSummary` 84-byte
   `workflows-outbox-v1:<scope_digest>` key and `ProviderOperationsSummary`
   87-byte `provider-operations-v1:<scope_digest>` key), and **`Private` only**
   for both first slices.
-- [ ] Confirm canonical payload/source digest rules, `ReportSnapshot`
+- [x] Confirm canonical payload/source digest rules, `ReportSnapshot`
   `report_digest = payload_digest`, and `ExportManifest` `Json`/`record_count=1`
   metadata-only boundary for both summaries.
-- [ ] Confirm the API/trust/auth additions and capability mapping: core
+- [x] Confirm the API/trust/auth additions and capability mapping: core
   `integration_authorize_organization` and
   `analytics_workflow_outbox_summary`, provider stable ID 6 +
   `provider_configure_analytics_canister`/`provider_analytics_canister`/
@@ -519,7 +535,7 @@ budget (or any stricter applicable canister budget).
   `ReadGovernance` reads, public allowlist gates unchanged, W6/OD-08/OD-12
   deferrals and rollback/legacy-reference boundary, and no binary/R2/live
   export/retention change.
-- [ ] Confirm the canister contract/source-read/Wasm budget option in section
+- [x] Confirm the canister contract/source-read/Wasm budget option in section
   3: implement within the current 8192 KiB owner-approved budget (core 261 →
   263, analytics 19 → 23, provider 12 → 15 methods), stop/return for a separate
   owner decision if measured over budget, and disclose the per-family

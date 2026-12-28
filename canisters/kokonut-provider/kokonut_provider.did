@@ -168,11 +168,18 @@ type ResultProviderAuditPage = variant {
   Ok : ProviderAuditPage;
   Err : ProviderCanisterError;
 };
+type ResultProviderOperationsSummaryLines = variant {
+  Ok : vec text;
+  Err : ProviderCanisterError;
+};
 
 service : {
   provider_configure_core_canister : (principal) -> (ResultPrincipal);
   provider_core_canister : () -> (ResultPrincipal) query;
+  provider_configure_analytics_canister : (principal) -> (ResultPrincipal);
+  provider_analytics_canister : () -> (ResultPrincipal) query;
   provider_storage_state : () -> (StorageState) query;
+  provider_analytics_operations_summary : (text, text, principal) -> (ResultProviderOperationsSummaryLines);
   provider_register_config : (ProviderConfigInput, text) -> (ResultProviderConfig);
   provider_update_config : (ProviderConfigInput, text) -> (ResultProviderConfig);
   provider_get_config : (text, text, text) -> (ResultProviderConfig);

@@ -2026,6 +2026,7 @@ type ResultPrincipal=variant{Ok:principal;Err:CoreError};
 type IntegrationDomain=variant{Strategy;Analytics;Field;Import;Provider};
 type ResultIntegrationCanister=variant{Ok:principal;Err:CoreError};
 type ResultMembershipRole=variant{Ok:MembershipRole;Err:CoreError};
+type ResultWorkflowOutboxSummaryLines=variant{Ok:vec text;Err:CoreError};
 service:{
 whoami:()->(principal)query;
 create_my_profile:()->(ResultProfile);
@@ -2134,6 +2135,7 @@ get_harvest:(text,text)->(ResultHarvest)query;
 list_harvest:(text,opt text,opt nat16)->(ResultHarvestPage)query;
 analytics_harvest_loss_summary:(text,text,opt text,opt text,principal)->(ResultHarvestLossSummaryLines);
 analytics_traceability_summary:(text,text,opt text,opt text,principal)->(ResultTraceabilityBatchCertificateSummarySnapshot);
+analytics_workflow_outbox_summary:(text,principal)->(ResultWorkflowOutboxSummaryLines);
 create_harvest_handling_record:(HarvestHandlingRecordInput,text)->(ResultHarvestHandlingRecord);
 get_harvest_handling_record:(text,text)->(ResultHarvestHandlingRecord)query;
 list_harvest_handling_records:(text,opt text,opt nat16)->(ResultHarvestHandlingRecordPage)query;
@@ -2289,4 +2291,5 @@ configure_forms_canister:(principal)->(ResultPrincipal);
 forms_authorize:(text,text,principal)->(ResultMembershipRole);
 configure_integration_canister:(IntegrationDomain,principal)->(ResultIntegrationCanister);
 integration_authorize:(IntegrationDomain,text,text,principal)->(ResultMembershipRole);
+integration_authorize_organization:(IntegrationDomain,text,principal)->(ResultMembershipRole);
 }

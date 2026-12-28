@@ -21,6 +21,8 @@ type ProjectionKind = variant {
   HarvestLossSummary;
   TraceabilityBatchCertificateSummary;
   FormsCapitalSummary;
+  WorkflowOutboxSummary;
+  ProviderOperationsSummary;
 };
 type Projection = record {
   projection_key : text;
@@ -114,6 +116,13 @@ type FormsCapitalSummaryInput = record {
   organization_id : text;
   location_id : text;
 };
+type WorkflowOutboxSummaryInput = record {
+  organization_id : text;
+};
+type ProviderOperationsSummaryInput = record {
+  organization_id : text;
+  location_id : text;
+};
 type ProjectionTransitionInput = record {
   organization_id : text;
   projection_key : text;
@@ -185,6 +194,8 @@ service : {
   analytics_core_canister : () -> (ResultPrincipal) query;
   analytics_configure_forms_canister : (principal) -> (ResultPrincipal);
   analytics_forms_canister : () -> (ResultPrincipal) query;
+  analytics_configure_provider_canister : (principal) -> (ResultPrincipal);
+  analytics_provider_canister : () -> (ResultPrincipal) query;
   analytics_storage_state : () -> (StorageState) query;
   analytics_create_projection : (ProjectionInput, text) -> (ResultProjection);
   analytics_create_true_cost_statement_summary : (TrueCostStatementSummaryInput, text) -> (ResultProjection);
@@ -192,6 +203,8 @@ service : {
   analytics_create_harvest_loss_summary : (HarvestLossSummaryInput, text) -> (ResultProjection);
   analytics_create_traceability_summary : (TraceabilitySummaryInput, text) -> (ResultProjection);
   analytics_create_forms_capital_summary : (FormsCapitalSummaryInput, text) -> (ResultProjection);
+  analytics_create_workflow_outbox_summary : (WorkflowOutboxSummaryInput, text) -> (ResultProjection);
+  analytics_create_provider_operations_summary : (ProviderOperationsSummaryInput, text) -> (ResultProjection);
   analytics_list_projections : (text, text, opt text, opt nat16) -> (ResultProjectionList);
   analytics_get_projection : (text, text, text) -> (ResultProjection);
   analytics_verify_projection : (ProjectionTransitionInput, text) -> (ResultProjection);

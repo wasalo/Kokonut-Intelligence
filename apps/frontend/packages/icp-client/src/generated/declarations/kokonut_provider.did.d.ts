@@ -156,6 +156,8 @@ export type ResultProviderConfig = { 'Ok' : ProviderConfigRecord } |
   { 'Err' : ProviderCanisterError };
 export type ResultProviderConfigList = { 'Ok' : Array<ProviderConfigRecord> } |
   { 'Err' : ProviderCanisterError };
+export type ResultProviderOperationsSummaryLines = { 'Ok' : Array<string> } |
+  { 'Err' : ProviderCanisterError };
 export type ResultProviderRequest = { 'Ok' : ProviderRequestRecord } |
   { 'Err' : ProviderCanisterError };
 export type ResultProviderRequestList = {
@@ -172,6 +174,15 @@ export interface StorageState {
   'first_supported_version' : number,
 }
 export interface _SERVICE {
+  'provider_analytics_canister' : ActorMethod<[], ResultPrincipal>,
+  'provider_analytics_operations_summary' : ActorMethod<
+    [string, string, Principal],
+    ResultProviderOperationsSummaryLines
+  >,
+  'provider_configure_analytics_canister' : ActorMethod<
+    [Principal],
+    ResultPrincipal
+  >,
   'provider_configure_core_canister' : ActorMethod<
     [Principal],
     ResultPrincipal

@@ -153,6 +153,10 @@ export interface ProjectionTransitionInput {
     organization_id: string;
     reason: string;
 }
+export interface ProviderOperationsSummaryInput {
+    location_id: string;
+    organization_id: string;
+}
 export interface PublicProjection {
     location_id?: string;
     kind: ProjectionKind;
@@ -276,6 +280,9 @@ export interface TrueCostStatementSummaryInput {
     organization_id: string;
     period_end_ns?: bigint;
 }
+export interface WorkflowOutboxSummaryInput {
+    organization_id: string;
+}
 export enum ExportFormat {
     Csv = "Csv",
     Pdf = "Pdf",
@@ -292,9 +299,11 @@ export enum ProjectionKind {
     PrivateReport = "PrivateReport",
     VerifiedMetricValuesSummary = "VerifiedMetricValuesSummary",
     PartnerReport = "PartnerReport",
+    ProviderOperationsSummary = "ProviderOperationsSummary",
     TraceabilityBatchCertificateSummary = "TraceabilityBatchCertificateSummary",
     GovernanceSummary = "GovernanceSummary",
     HarvestLossSummary = "HarvestLossSummary",
+    WorkflowOutboxSummary = "WorkflowOutboxSummary",
     ExportManifest = "ExportManifest",
     FarmSummary = "FarmSummary",
     MetricSummary = "MetricSummary",
@@ -315,21 +324,25 @@ export enum ProjectionVisibility {
 export interface kokonut_analyticsInterface {
     analytics_configure_core_canister(arg0: Principal): Promise<ResultPrincipal>;
     analytics_configure_forms_canister(arg0: Principal): Promise<ResultPrincipal>;
+    analytics_configure_provider_canister(arg0: Principal): Promise<ResultPrincipal>;
     analytics_core_canister(): Promise<ResultPrincipal>;
     analytics_create_export_manifest(arg0: ExportManifestInput, arg1: string): Promise<ResultExport>;
     analytics_create_forms_capital_summary(arg0: FormsCapitalSummaryInput, arg1: string): Promise<ResultProjection>;
     analytics_create_harvest_loss_summary(arg0: HarvestLossSummaryInput, arg1: string): Promise<ResultProjection>;
     analytics_create_metric_values_summary(arg0: MetricValuesSummaryInput, arg1: string): Promise<ResultProjection>;
     analytics_create_projection(arg0: ProjectionInput, arg1: string): Promise<ResultProjection>;
+    analytics_create_provider_operations_summary(arg0: ProviderOperationsSummaryInput, arg1: string): Promise<ResultProjection>;
     analytics_create_snapshot(arg0: SnapshotInput, arg1: string): Promise<ResultSnapshot>;
     analytics_create_traceability_summary(arg0: TraceabilitySummaryInput, arg1: string): Promise<ResultProjection>;
     analytics_create_true_cost_statement_summary(arg0: TrueCostStatementSummaryInput, arg1: string): Promise<ResultProjection>;
+    analytics_create_workflow_outbox_summary(arg0: WorkflowOutboxSummaryInput, arg1: string): Promise<ResultProjection>;
     analytics_forms_canister(): Promise<ResultPrincipal>;
     analytics_get_projection(arg0: string, arg1: string, arg2: string): Promise<ResultProjection>;
     analytics_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultAnalyticsAuditPage>;
     analytics_list_export_manifests(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultExportList>;
     analytics_list_projections(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultProjectionList>;
     analytics_list_snapshots(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultSnapshotList>;
+    analytics_provider_canister(): Promise<ResultPrincipal>;
     analytics_public_projection(arg0: string, arg1: string): Promise<PublicProjection | null>;
     analytics_publish_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection>;
     analytics_reconcile(arg0: ReconcileInput): Promise<ResultReconciliation>;
@@ -346,6 +359,10 @@ export class Kokonut_analytics implements kokonut_analyticsInterface {
     }
     async analytics_configure_forms_canister(arg0: Principal): Promise<ResultPrincipal> {
         const result = await this.actor.analytics_configure_forms_canister(arg0);
+        return from_candid_ResultPrincipal_n1(result);
+    }
+    async analytics_configure_provider_canister(arg0: Principal): Promise<ResultPrincipal> {
+        const result = await this.actor.analytics_configure_provider_canister(arg0);
         return from_candid_ResultPrincipal_n1(result);
     }
     async analytics_core_canister(): Promise<ResultPrincipal> {
@@ -372,6 +389,10 @@ export class Kokonut_analytics implements kokonut_analyticsInterface {
         const result = await this.actor.analytics_create_projection(to_candid_ProjectionInput_n26(arg0), arg1);
         return from_candid_ResultProjection_n14(result);
     }
+    async analytics_create_provider_operations_summary(arg0: ProviderOperationsSummaryInput, arg1: string): Promise<ResultProjection> {
+        const result = await this.actor.analytics_create_provider_operations_summary(arg0, arg1);
+        return from_candid_ResultProjection_n14(result);
+    }
     async analytics_create_snapshot(arg0: SnapshotInput, arg1: string): Promise<ResultSnapshot> {
         const result = await this.actor.analytics_create_snapshot(arg0, arg1);
         return from_candid_ResultSnapshot_n30(result);
@@ -382,6 +403,10 @@ export class Kokonut_analytics implements kokonut_analyticsInterface {
     }
     async analytics_create_true_cost_statement_summary(arg0: TrueCostStatementSummaryInput, arg1: string): Promise<ResultProjection> {
         const result = await this.actor.analytics_create_true_cost_statement_summary(to_candid_TrueCostStatementSummaryInput_n33(arg0), arg1);
+        return from_candid_ResultProjection_n14(result);
+    }
+    async analytics_create_workflow_outbox_summary(arg0: WorkflowOutboxSummaryInput, arg1: string): Promise<ResultProjection> {
+        const result = await this.actor.analytics_create_workflow_outbox_summary(arg0, arg1);
         return from_candid_ResultProjection_n14(result);
     }
     async analytics_forms_canister(): Promise<ResultPrincipal> {
@@ -407,6 +432,10 @@ export class Kokonut_analytics implements kokonut_analyticsInterface {
     async analytics_list_snapshots(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultSnapshotList> {
         const result = await this.actor.analytics_list_snapshots(arg0, arg1, to_candid_opt_n41(arg2), to_candid_opt_n35(arg3));
         return from_candid_ResultSnapshotList_n48(result);
+    }
+    async analytics_provider_canister(): Promise<ResultPrincipal> {
+        const result = await this.actor.analytics_provider_canister();
+        return from_candid_ResultPrincipal_n1(result);
     }
     async analytics_public_projection(arg0: string, arg1: string): Promise<PublicProjection | null> {
         const result = await this.actor.analytics_public_projection(arg0, arg1);
@@ -449,7 +478,7 @@ function from_candid_ExportStatus_n12(value: _ExportStatus): ExportStatus {
     return "Failed" in value ? ExportStatus.Failed : "Ready" in value ? ExportStatus.Ready : "Pending" in value ? ExportStatus.Pending : value;
 }
 function from_candid_ProjectionKind_n20(value: _ProjectionKind): ProjectionKind {
-    return "TrueCostStatementSummary" in value ? ProjectionKind.TrueCostStatementSummary : "PrivateReport" in value ? ProjectionKind.PrivateReport : "VerifiedMetricValuesSummary" in value ? ProjectionKind.VerifiedMetricValuesSummary : "PartnerReport" in value ? ProjectionKind.PartnerReport : "TraceabilityBatchCertificateSummary" in value ? ProjectionKind.TraceabilityBatchCertificateSummary : "GovernanceSummary" in value ? ProjectionKind.GovernanceSummary : "HarvestLossSummary" in value ? ProjectionKind.HarvestLossSummary : "ExportManifest" in value ? ProjectionKind.ExportManifest : "FarmSummary" in value ? ProjectionKind.FarmSummary : "MetricSummary" in value ? ProjectionKind.MetricSummary : "FormsCapitalSummary" in value ? ProjectionKind.FormsCapitalSummary : "ImpactSummary" in value ? ProjectionKind.ImpactSummary : value;
+    return "TrueCostStatementSummary" in value ? ProjectionKind.TrueCostStatementSummary : "PrivateReport" in value ? ProjectionKind.PrivateReport : "VerifiedMetricValuesSummary" in value ? ProjectionKind.VerifiedMetricValuesSummary : "PartnerReport" in value ? ProjectionKind.PartnerReport : "ProviderOperationsSummary" in value ? ProjectionKind.ProviderOperationsSummary : "TraceabilityBatchCertificateSummary" in value ? ProjectionKind.TraceabilityBatchCertificateSummary : "GovernanceSummary" in value ? ProjectionKind.GovernanceSummary : "HarvestLossSummary" in value ? ProjectionKind.HarvestLossSummary : "WorkflowOutboxSummary" in value ? ProjectionKind.WorkflowOutboxSummary : "ExportManifest" in value ? ProjectionKind.ExportManifest : "FarmSummary" in value ? ProjectionKind.FarmSummary : "MetricSummary" in value ? ProjectionKind.MetricSummary : "FormsCapitalSummary" in value ? ProjectionKind.FormsCapitalSummary : "ImpactSummary" in value ? ProjectionKind.ImpactSummary : value;
 }
 function from_candid_ProjectionStatus_n19(value: _ProjectionStatus): ProjectionStatus {
     return "Draft" in value ? ProjectionStatus.Draft : "Rejected" in value ? ProjectionStatus.Rejected : "Published" in value ? ProjectionStatus.Published : "Verified" in value ? ProjectionStatus.Verified : value;
@@ -909,12 +938,16 @@ function to_candid_ProjectionKind_n28(value: ProjectionKind): _ProjectionKind {
         VerifiedMetricValuesSummary: null
     } : value == ProjectionKind.PartnerReport ? {
         PartnerReport: null
+    } : value == ProjectionKind.ProviderOperationsSummary ? {
+        ProviderOperationsSummary: null
     } : value == ProjectionKind.TraceabilityBatchCertificateSummary ? {
         TraceabilityBatchCertificateSummary: null
     } : value == ProjectionKind.GovernanceSummary ? {
         GovernanceSummary: null
     } : value == ProjectionKind.HarvestLossSummary ? {
         HarvestLossSummary: null
+    } : value == ProjectionKind.WorkflowOutboxSummary ? {
+        WorkflowOutboxSummary: null
     } : value == ProjectionKind.ExportManifest ? {
         ExportManifest: null
     } : value == ProjectionKind.FarmSummary ? {

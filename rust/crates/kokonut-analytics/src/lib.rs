@@ -54,6 +54,10 @@ pub enum ProjectionKind {
     TraceabilityBatchCertificateSummary,
     /// Phase 9 Forms capital summary (appended; never reorder).
     FormsCapitalSummary,
+    /// Phase 9 Workflow outbox summary (appended; never reorder).
+    WorkflowOutboxSummary,
+    /// Phase 9 Provider operations summary (appended; never reorder).
+    ProviderOperationsSummary,
 }
 pub const TRUE_COST_STATEMENT_SCOPE_SCHEMA: &str = "true_cost_statement_scope.v1";
 pub const TRUE_COST_STATEMENT_PROJECTION_KEY_PREFIX: &str = "truecost-statement-v1:";
@@ -1343,6 +1347,411 @@ pub fn forms_capital_summary_digests(
     }
 }
 
+pub const WORKFLOW_OUTBOX_SUMMARY_SCOPE_SCHEMA: &str = "workflows_outbox_scope.v1";
+pub const WORKFLOW_OUTBOX_SUMMARY_PROJECTION_KEY_PREFIX: &str = "workflows-outbox-v1:";
+pub const WORKFLOW_OUTBOX_SUMMARY_SCHEMA: &str = "workflows_outbox.v1";
+pub const WORKFLOW_OUTBOX_SUMMARY_SOURCE_SCHEMA: &str = "workflows_outbox_source.v1";
+pub const WORKFLOW_OUTBOX_SUMMARY_SOURCE_METHOD: &str = "analytics_workflow_outbox_summary";
+pub const WORKFLOW_OUTBOX_SUMMARY_SOURCE_ENTRY_LIMIT: usize = 512;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkflowOutboxScheduleEntry {
+    pub run_id: String,
+    pub definition_id: String,
+    pub due_at_ns: u64,
+    pub attempts: u32,
+    pub status: String,
+    pub lease_expires_at_ns: Option<u64>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkflowOutboxEventEntry {
+    pub event_id: String,
+    pub idempotency_key: String,
+    pub schema_version: u16,
+    pub payload_digest: String,
+    pub originating_workflow: Option<String>,
+    pub status: String,
+    pub attempts: u32,
+    pub max_attempts: u32,
+    pub due_at_ns: u64,
+    pub poisoned: bool,
+    pub lease_expires_at_ns: Option<u64>,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+    pub delivered_at_ns: Option<u64>,
+    pub source_table: Option<String>,
+    pub source_id: Option<String>,
+}
+
+fn push_canonical_bool(out: &mut String, value: bool) {
+    out.push_str(if value { "true" } else { "false" });
+}
+
+pub fn workflow_outbox_summary_scope_json(organization_id: &str) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, WORKFLOW_OUTBOX_SUMMARY_SCOPE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push('}');
+    out
+}
+
+pub fn workflow_outbox_summary_projection_key(organization_id: &str) -> String {
+    let scope = workflow_outbox_summary_scope_json(organization_id);
+    format!(
+        "{WORKFLOW_OUTBOX_SUMMARY_PROJECTION_KEY_PREFIX}{}",
+        sha256_hex(scope.as_bytes())
+    )
+}
+
+fn push_workflow_schedule_entry(out: &mut String, entry: &WorkflowOutboxScheduleEntry) {
+    out.push_str("{\"run_id\":");
+    push_canonical_json_string(out, &entry.run_id);
+    out.push_str(",\"definition_id\":");
+    push_canonical_json_string(out, &entry.definition_id);
+    out.push_str(",\"due_at_ns\":");
+    out.push_str(&entry.due_at_ns.to_string());
+    out.push_str(",\"attempts\":");
+    out.push_str(&entry.attempts.to_string());
+    out.push_str(",\"status\":");
+    push_canonical_json_string(out, &entry.status);
+    out.push_str(",\"lease_expires_at_ns\":");
+    push_canonical_period(out, entry.lease_expires_at_ns);
+    out.push_str(",\"created_at_ns\":");
+    out.push_str(&entry.created_at_ns.to_string());
+    out.push_str(",\"updated_at_ns\":");
+    out.push_str(&entry.updated_at_ns.to_string());
+    out.push('}');
+}
+
+fn push_workflow_outbox_entry(out: &mut String, entry: &WorkflowOutboxEventEntry) {
+    out.push_str("{\"event_id\":");
+    push_canonical_json_string(out, &entry.event_id);
+    out.push_str(",\"idempotency_key\":");
+    push_canonical_json_string(out, &entry.idempotency_key);
+    out.push_str(",\"schema_version\":");
+    out.push_str(&entry.schema_version.to_string());
+    out.push_str(",\"payload_digest\":");
+    push_canonical_json_string(out, &entry.payload_digest);
+    out.push_str(",\"originating_workflow\":");
+    push_canonical_optional_string(out, entry.originating_workflow.as_deref());
+    out.push_str(",\"status\":");
+    push_canonical_json_string(out, &entry.status);
+    out.push_str(",\"attempts\":");
+    out.push_str(&entry.attempts.to_string());
+    out.push_str(",\"max_attempts\":");
+    out.push_str(&entry.max_attempts.to_string());
+    out.push_str(",\"due_at_ns\":");
+    out.push_str(&entry.due_at_ns.to_string());
+    out.push_str(",\"poisoned\":");
+    push_canonical_bool(out, entry.poisoned);
+    out.push_str(",\"lease_expires_at_ns\":");
+    push_canonical_period(out, entry.lease_expires_at_ns);
+    out.push_str(",\"created_at_ns\":");
+    out.push_str(&entry.created_at_ns.to_string());
+    out.push_str(",\"updated_at_ns\":");
+    out.push_str(&entry.updated_at_ns.to_string());
+    out.push_str(",\"delivered_at_ns\":");
+    push_canonical_period(out, entry.delivered_at_ns);
+    out.push_str(",\"source_table\":");
+    push_canonical_optional_string(out, entry.source_table.as_deref());
+    out.push_str(",\"source_id\":");
+    push_canonical_optional_string(out, entry.source_id.as_deref());
+    out.push('}');
+}
+
+fn push_workflow_outbox_summary_arrays(
+    out: &mut String,
+    schedules: &[WorkflowOutboxScheduleEntry],
+    outbox: &[WorkflowOutboxEventEntry],
+) {
+    let mut sorted_schedules = schedules.iter().collect::<Vec<_>>();
+    sorted_schedules.sort_by(|left, right| left.run_id.as_bytes().cmp(right.run_id.as_bytes()));
+    out.push_str("\"schedules\":[");
+    for (index, entry) in sorted_schedules.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_workflow_schedule_entry(out, entry);
+    }
+    out.push_str("],\"outbox\":[");
+    let mut sorted_outbox = outbox.iter().collect::<Vec<_>>();
+    sorted_outbox.sort_by(|left, right| left.event_id.as_bytes().cmp(right.event_id.as_bytes()));
+    for (index, entry) in sorted_outbox.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_workflow_outbox_entry(out, entry);
+    }
+    out.push(']');
+}
+
+pub fn workflow_outbox_summary_payload_json(
+    organization_id: &str,
+    schedules: &[WorkflowOutboxScheduleEntry],
+    outbox: &[WorkflowOutboxEventEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, WORKFLOW_OUTBOX_SUMMARY_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&WORKFLOW_OUTBOX_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push(',');
+    push_workflow_outbox_summary_arrays(&mut out, schedules, outbox);
+    out.push('}');
+    out
+}
+
+pub fn workflow_outbox_summary_source_json(
+    organization_id: &str,
+    schedules: &[WorkflowOutboxScheduleEntry],
+    outbox: &[WorkflowOutboxEventEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, WORKFLOW_OUTBOX_SUMMARY_SOURCE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"source_method\":");
+    push_canonical_json_string(&mut out, WORKFLOW_OUTBOX_SUMMARY_SOURCE_METHOD);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&WORKFLOW_OUTBOX_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push(',');
+    push_workflow_outbox_summary_arrays(&mut out, schedules, outbox);
+    out.push('}');
+    out
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkflowOutboxSummaryDigests {
+    pub payload_digest: String,
+    pub source_digest: String,
+}
+
+pub fn workflow_outbox_summary_digests(
+    organization_id: &str,
+    schedules: &[WorkflowOutboxScheduleEntry],
+    outbox: &[WorkflowOutboxEventEntry],
+) -> WorkflowOutboxSummaryDigests {
+    let payload = workflow_outbox_summary_payload_json(organization_id, schedules, outbox);
+    let source = workflow_outbox_summary_source_json(organization_id, schedules, outbox);
+    WorkflowOutboxSummaryDigests {
+        payload_digest: sha256_hex(payload.as_bytes()),
+        source_digest: sha256_hex(source.as_bytes()),
+    }
+}
+
+pub const PROVIDER_OPERATIONS_SUMMARY_SCOPE_SCHEMA: &str = "provider_operations_scope.v1";
+pub const PROVIDER_OPERATIONS_SUMMARY_PROJECTION_KEY_PREFIX: &str = "provider-operations-v1:";
+pub const PROVIDER_OPERATIONS_SUMMARY_SCHEMA: &str = "provider_operations.v1";
+pub const PROVIDER_OPERATIONS_SUMMARY_SOURCE_SCHEMA: &str = "provider_operations_source.v1";
+pub const PROVIDER_OPERATIONS_SUMMARY_SOURCE_METHOD: &str = "provider_analytics_operations_summary";
+pub const PROVIDER_OPERATIONS_SUMMARY_SOURCE_ENTRY_LIMIT: usize = 512;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProviderOperationsConfigEntry {
+    pub provider_id: String,
+    pub kind: String,
+    pub enabled: bool,
+    pub max_payload_bytes: u32,
+    pub timeout_seconds: u32,
+    pub created_at_ns: u64,
+    pub updated_at_ns: u64,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProviderOperationsRequestEntry {
+    pub provider_id: String,
+    pub request_idempotency_key: String,
+    pub operation: String,
+    pub payload_digest: String,
+    pub payload_bytes: u32,
+    pub state: String,
+    pub reconciliation_result: String,
+    pub human_disposition: String,
+    pub retry_decision: String,
+    pub human_review_disposition: Option<String>,
+    pub reviewed_at_ns: Option<u64>,
+    pub recorded_at_ns: u64,
+    pub observed_at_ns: u64,
+}
+
+pub fn provider_operations_summary_scope_json(organization_id: &str, location_id: &str) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, PROVIDER_OPERATIONS_SUMMARY_SCOPE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push('}');
+    out
+}
+
+pub fn provider_operations_summary_projection_key(
+    organization_id: &str,
+    location_id: &str,
+) -> String {
+    let scope = provider_operations_summary_scope_json(organization_id, location_id);
+    format!(
+        "{PROVIDER_OPERATIONS_SUMMARY_PROJECTION_KEY_PREFIX}{}",
+        sha256_hex(scope.as_bytes())
+    )
+}
+
+fn push_provider_config_entry(out: &mut String, entry: &ProviderOperationsConfigEntry) {
+    out.push_str("{\"provider_id\":");
+    push_canonical_json_string(out, &entry.provider_id);
+    out.push_str(",\"kind\":");
+    push_canonical_json_string(out, &entry.kind);
+    out.push_str(",\"enabled\":");
+    push_canonical_bool(out, entry.enabled);
+    out.push_str(",\"max_payload_bytes\":");
+    out.push_str(&entry.max_payload_bytes.to_string());
+    out.push_str(",\"timeout_seconds\":");
+    out.push_str(&entry.timeout_seconds.to_string());
+    out.push_str(",\"created_at_ns\":");
+    out.push_str(&entry.created_at_ns.to_string());
+    out.push_str(",\"updated_at_ns\":");
+    out.push_str(&entry.updated_at_ns.to_string());
+    out.push('}');
+}
+
+fn push_provider_request_entry(out: &mut String, entry: &ProviderOperationsRequestEntry) {
+    out.push_str("{\"provider_id\":");
+    push_canonical_json_string(out, &entry.provider_id);
+    out.push_str(",\"request_idempotency_key\":");
+    push_canonical_json_string(out, &entry.request_idempotency_key);
+    out.push_str(",\"operation\":");
+    push_canonical_json_string(out, &entry.operation);
+    out.push_str(",\"payload_digest\":");
+    push_canonical_json_string(out, &entry.payload_digest);
+    out.push_str(",\"payload_bytes\":");
+    out.push_str(&entry.payload_bytes.to_string());
+    out.push_str(",\"state\":");
+    push_canonical_json_string(out, &entry.state);
+    out.push_str(",\"reconciliation_result\":");
+    push_canonical_json_string(out, &entry.reconciliation_result);
+    out.push_str(",\"human_disposition\":");
+    push_canonical_json_string(out, &entry.human_disposition);
+    out.push_str(",\"retry_decision\":");
+    push_canonical_json_string(out, &entry.retry_decision);
+    out.push_str(",\"human_review_disposition\":");
+    push_canonical_optional_string(out, entry.human_review_disposition.as_deref());
+    out.push_str(",\"reviewed_at_ns\":");
+    push_canonical_period(out, entry.reviewed_at_ns);
+    out.push_str(",\"recorded_at_ns\":");
+    out.push_str(&entry.recorded_at_ns.to_string());
+    out.push_str(",\"observed_at_ns\":");
+    out.push_str(&entry.observed_at_ns.to_string());
+    out.push('}');
+}
+
+fn push_provider_operations_summary_arrays(
+    out: &mut String,
+    configs: &[ProviderOperationsConfigEntry],
+    requests: &[ProviderOperationsRequestEntry],
+) {
+    let mut sorted_configs = configs.iter().collect::<Vec<_>>();
+    sorted_configs.sort_by(|left, right| {
+        left.provider_id
+            .as_bytes()
+            .cmp(right.provider_id.as_bytes())
+    });
+    out.push_str("\"configs\":[");
+    for (index, entry) in sorted_configs.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_provider_config_entry(out, entry);
+    }
+    out.push_str("],\"requests\":[");
+    let mut sorted_requests = requests.iter().collect::<Vec<_>>();
+    sorted_requests.sort_by(|left, right| {
+        left.provider_id
+            .as_bytes()
+            .cmp(right.provider_id.as_bytes())
+            .then_with(|| {
+                left.request_idempotency_key
+                    .as_bytes()
+                    .cmp(right.request_idempotency_key.as_bytes())
+            })
+    });
+    for (index, entry) in sorted_requests.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_provider_request_entry(out, entry);
+    }
+    out.push(']');
+}
+
+pub fn provider_operations_summary_payload_json(
+    organization_id: &str,
+    location_id: &str,
+    configs: &[ProviderOperationsConfigEntry],
+    requests: &[ProviderOperationsRequestEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, PROVIDER_OPERATIONS_SUMMARY_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&PROVIDER_OPERATIONS_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push(',');
+    push_provider_operations_summary_arrays(&mut out, configs, requests);
+    out.push('}');
+    out
+}
+
+pub fn provider_operations_summary_source_json(
+    organization_id: &str,
+    location_id: &str,
+    configs: &[ProviderOperationsConfigEntry],
+    requests: &[ProviderOperationsRequestEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, PROVIDER_OPERATIONS_SUMMARY_SOURCE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"source_method\":");
+    push_canonical_json_string(&mut out, PROVIDER_OPERATIONS_SUMMARY_SOURCE_METHOD);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&PROVIDER_OPERATIONS_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push(',');
+    push_provider_operations_summary_arrays(&mut out, configs, requests);
+    out.push('}');
+    out
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProviderOperationsSummaryDigests {
+    pub payload_digest: String,
+    pub source_digest: String,
+}
+
+pub fn provider_operations_summary_digests(
+    organization_id: &str,
+    location_id: &str,
+    configs: &[ProviderOperationsConfigEntry],
+    requests: &[ProviderOperationsRequestEntry],
+) -> ProviderOperationsSummaryDigests {
+    let payload =
+        provider_operations_summary_payload_json(organization_id, location_id, configs, requests);
+    let source =
+        provider_operations_summary_source_json(organization_id, location_id, configs, requests);
+    ProviderOperationsSummaryDigests {
+        payload_digest: sha256_hex(payload.as_bytes()),
+        source_digest: sha256_hex(source.as_bytes()),
+    }
+}
+
 pub fn parse_metric_values_summary_line(
     line: &str,
 ) -> Result<MetricValuesSummaryEntry, AnalyticsError> {
@@ -2582,6 +2991,200 @@ mod tests {
         );
         let mut projection = projection(ProjectionVisibility::Private, false, None);
         projection.kind = ProjectionKind::FormsCapitalSummary;
+        assert!(projection.public_projection().is_none());
+    }
+    #[test]
+    fn workflow_outbox_summary_scope_key_payload_source_and_digest_vectors() {
+        let scope = workflow_outbox_summary_scope_json("org-1");
+        assert_eq!(
+            scope,
+            "{\"schema\":\"workflows_outbox_scope.v1\",\"organization_id\":\"org-1\"}"
+        );
+        let key = workflow_outbox_summary_projection_key("org-1");
+        assert_eq!(
+            key,
+            "workflows-outbox-v1:4d6d9abeda43eed97f3870a9efa65bd1d4987315eb24a507c9fa95f389ffedff"
+        );
+        assert_eq!(key.len(), 84);
+        let schedules = vec![
+            WorkflowOutboxScheduleEntry {
+                run_id: "run-2".into(),
+                definition_id: "definition-2".into(),
+                due_at_ns: 200,
+                attempts: 1,
+                status: "leased".into(),
+                lease_expires_at_ns: Some(250),
+                created_at_ns: 20,
+                updated_at_ns: 30,
+            },
+            WorkflowOutboxScheduleEntry {
+                run_id: "run-1".into(),
+                definition_id: "definition-1".into(),
+                due_at_ns: 100,
+                attempts: 0,
+                status: "pending".into(),
+                lease_expires_at_ns: None,
+                created_at_ns: 10,
+                updated_at_ns: 10,
+            },
+        ];
+        let outbox = vec![
+            WorkflowOutboxEventEntry {
+                event_id: "e-2".into(),
+                idempotency_key: "idem-2".into(),
+                schema_version: 1,
+                payload_digest: "b".repeat(64),
+                originating_workflow: Some("workflow-1".into()),
+                status: "delivered".into(),
+                attempts: 2,
+                max_attempts: 3,
+                due_at_ns: 200,
+                poisoned: false,
+                lease_expires_at_ns: None,
+                created_at_ns: 20,
+                updated_at_ns: 40,
+                delivered_at_ns: Some(40),
+                source_table: Some("workflow_schedule".into()),
+                source_id: Some("run-1".into()),
+            },
+            WorkflowOutboxEventEntry {
+                event_id: "e-1".into(),
+                idempotency_key: "idem-1".into(),
+                schema_version: 1,
+                payload_digest: "a".repeat(64),
+                originating_workflow: None,
+                status: "pending".into(),
+                attempts: 0,
+                max_attempts: 3,
+                due_at_ns: 100,
+                poisoned: false,
+                lease_expires_at_ns: None,
+                created_at_ns: 10,
+                updated_at_ns: 10,
+                delivered_at_ns: None,
+                source_table: None,
+                source_id: None,
+            },
+        ];
+        let payload = workflow_outbox_summary_payload_json("org-1", &schedules, &outbox);
+        assert_eq!(
+            payload,
+            format!(
+                "{{\"schema\":\"workflows_outbox.v1\",\"organization_id\":\"org-1\",\"source_entry_limit\":512,\"schedules\":[{{\"run_id\":\"run-1\",\"definition_id\":\"definition-1\",\"due_at_ns\":100,\"attempts\":0,\"status\":\"pending\",\"lease_expires_at_ns\":null,\"created_at_ns\":10,\"updated_at_ns\":10}},{{\"run_id\":\"run-2\",\"definition_id\":\"definition-2\",\"due_at_ns\":200,\"attempts\":1,\"status\":\"leased\",\"lease_expires_at_ns\":250,\"created_at_ns\":20,\"updated_at_ns\":30}}],\"outbox\":[{{\"event_id\":\"e-1\",\"idempotency_key\":\"idem-1\",\"schema_version\":1,\"payload_digest\":\"{}\",\"originating_workflow\":null,\"status\":\"pending\",\"attempts\":0,\"max_attempts\":3,\"due_at_ns\":100,\"poisoned\":false,\"lease_expires_at_ns\":null,\"created_at_ns\":10,\"updated_at_ns\":10,\"delivered_at_ns\":null,\"source_table\":null,\"source_id\":null}},{{\"event_id\":\"e-2\",\"idempotency_key\":\"idem-2\",\"schema_version\":1,\"payload_digest\":\"{}\",\"originating_workflow\":\"workflow-1\",\"status\":\"delivered\",\"attempts\":2,\"max_attempts\":3,\"due_at_ns\":200,\"poisoned\":false,\"lease_expires_at_ns\":null,\"created_at_ns\":20,\"updated_at_ns\":40,\"delivered_at_ns\":40,\"source_table\":\"workflow_schedule\",\"source_id\":\"run-1\"}}]}}",
+                "a".repeat(64),
+                "b".repeat(64)
+            )
+        );
+        let source = workflow_outbox_summary_source_json("org-1", &schedules, &outbox);
+        assert!(source.starts_with(
+            "{\"schema\":\"workflows_outbox_source.v1\",\"organization_id\":\"org-1\",\"source_method\":\"analytics_workflow_outbox_summary\",\"source_entry_limit\":512,\"schedules\":["
+        ));
+        let digests = workflow_outbox_summary_digests("org-1", &schedules, &outbox);
+        assert_eq!(
+            digests.payload_digest,
+            "3389fd9c9b481827bc99542e9d8dac46c6e7990dc7500ea7b6c03b5e5d886b53"
+        );
+        assert_eq!(
+            digests.source_digest,
+            "b16b44c6b08ed6fd28523dad2b42c86f81cd765bbda9436e25b82450389cf137"
+        );
+        let mut projection = projection(ProjectionVisibility::Private, false, None);
+        projection.kind = ProjectionKind::WorkflowOutboxSummary;
+        assert!(projection.public_projection().is_none());
+    }
+
+    #[test]
+    fn provider_operations_summary_scope_key_payload_source_and_digest_vectors() {
+        let scope = provider_operations_summary_scope_json("org-1", "location-1");
+        assert_eq!(
+            scope,
+            "{\"schema\":\"provider_operations_scope.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\"}"
+        );
+        let key = provider_operations_summary_projection_key("org-1", "location-1");
+        assert_eq!(
+            key,
+            "provider-operations-v1:47bf4197cc400eedf4ef8c01c554be6e768dec4465b0de8d8413575c097ffeb3"
+        );
+        assert_eq!(key.len(), 87);
+        let configs = vec![
+            ProviderOperationsConfigEntry {
+                provider_id: "provider-2".into(),
+                kind: "chain_read".into(),
+                enabled: false,
+                max_payload_bytes: 1024,
+                timeout_seconds: 5,
+                created_at_ns: 20,
+                updated_at_ns: 30,
+            },
+            ProviderOperationsConfigEntry {
+                provider_id: "provider-1".into(),
+                kind: "webhook_alert".into(),
+                enabled: true,
+                max_payload_bytes: 4096,
+                timeout_seconds: 30,
+                created_at_ns: 10,
+                updated_at_ns: 10,
+            },
+        ];
+        let requests = vec![
+            ProviderOperationsRequestEntry {
+                provider_id: "provider-2".into(),
+                request_idempotency_key: "idem-2".into(),
+                operation: "query".into(),
+                payload_digest: "d".repeat(64),
+                payload_bytes: 256,
+                state: "requires_human".into(),
+                reconciliation_result: "unknown".into(),
+                human_disposition: "required".into(),
+                retry_decision: "human".into(),
+                human_review_disposition: Some("approved_replay".into()),
+                reviewed_at_ns: Some(220),
+                recorded_at_ns: 200,
+                observed_at_ns: 201,
+            },
+            ProviderOperationsRequestEntry {
+                provider_id: "provider-1".into(),
+                request_idempotency_key: "idem-1".into(),
+                operation: "deliver".into(),
+                payload_digest: "c".repeat(64),
+                payload_bytes: 512,
+                state: "confirmed".into(),
+                reconciliation_result: "not_required".into(),
+                human_disposition: "not_required".into(),
+                retry_decision: "no_retry".into(),
+                human_review_disposition: None,
+                reviewed_at_ns: None,
+                recorded_at_ns: 100,
+                observed_at_ns: 101,
+            },
+        ];
+        let payload =
+            provider_operations_summary_payload_json("org-1", "location-1", &configs, &requests);
+        assert_eq!(
+            payload,
+            format!(
+                "{{\"schema\":\"provider_operations.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"source_entry_limit\":512,\"configs\":[{{\"provider_id\":\"provider-1\",\"kind\":\"webhook_alert\",\"enabled\":true,\"max_payload_bytes\":4096,\"timeout_seconds\":30,\"created_at_ns\":10,\"updated_at_ns\":10}},{{\"provider_id\":\"provider-2\",\"kind\":\"chain_read\",\"enabled\":false,\"max_payload_bytes\":1024,\"timeout_seconds\":5,\"created_at_ns\":20,\"updated_at_ns\":30}}],\"requests\":[{{\"provider_id\":\"provider-1\",\"request_idempotency_key\":\"idem-1\",\"operation\":\"deliver\",\"payload_digest\":\"{}\",\"payload_bytes\":512,\"state\":\"confirmed\",\"reconciliation_result\":\"not_required\",\"human_disposition\":\"not_required\",\"retry_decision\":\"no_retry\",\"human_review_disposition\":null,\"reviewed_at_ns\":null,\"recorded_at_ns\":100,\"observed_at_ns\":101}},{{\"provider_id\":\"provider-2\",\"request_idempotency_key\":\"idem-2\",\"operation\":\"query\",\"payload_digest\":\"{}\",\"payload_bytes\":256,\"state\":\"requires_human\",\"reconciliation_result\":\"unknown\",\"human_disposition\":\"required\",\"retry_decision\":\"human\",\"human_review_disposition\":\"approved_replay\",\"reviewed_at_ns\":220,\"recorded_at_ns\":200,\"observed_at_ns\":201}}]}}",
+                "c".repeat(64),
+                "d".repeat(64)
+            )
+        );
+        let source =
+            provider_operations_summary_source_json("org-1", "location-1", &configs, &requests);
+        assert!(source.starts_with(
+            "{\"schema\":\"provider_operations_source.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"source_method\":\"provider_analytics_operations_summary\",\"source_entry_limit\":512,\"configs\":["
+        ));
+        let digests =
+            provider_operations_summary_digests("org-1", "location-1", &configs, &requests);
+        assert_eq!(
+            digests.payload_digest,
+            "ca3ac96a47fca374c80b47f376c3ff45f5dc0552a34decf44073e7881eae3183"
+        );
+        assert_eq!(
+            digests.source_digest,
+            "c6077dabbf33969fdfe96f0521ed5e3d650e2041d49ad4c21cf1ae662d70b4a0"
+        );
+        let mut projection = projection(ProjectionVisibility::Private, false, None);
+        projection.kind = ProjectionKind::ProviderOperationsSummary;
         assert!(projection.public_projection().is_none());
     }
 }

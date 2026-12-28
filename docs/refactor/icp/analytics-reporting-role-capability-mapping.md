@@ -61,11 +61,11 @@ Source basis: [Analytics + reporting retirement](retirement/analytics-reporting.
 
 | Core Analytics operation | Capability | Effective ICP role |
 |---|---|---|
-| `analytics_list_projections`, `analytics_get_projection`, `analytics_list_snapshots`, `analytics_list_export_manifests`, `analytics_reconcile` | `ReadGovernance` | owner or member |
-| `analytics_create_projection`, `analytics_create_true_cost_statement_summary`, `analytics_create_metric_values_summary`, `analytics_create_harvest_loss_summary`, `analytics_create_traceability_summary`, `analytics_create_forms_capital_summary`, `analytics_create_snapshot`, `analytics_create_export_manifest` | `ManageGovernance` | owner only (Phase 9 True cost, Metrics, Harvest, Traceability and Forms summary slices are Private-only; generic create rejects summary kinds) |
+| `analytics_list_projections`, `analytics_get_projection`, `analytics_list_snapshots`, `analytics_list_export_manifests`, `analytics_reconcile` | `ReadGovernance` | owner or member (org-scoped projections use organization-level integration authorization when `location_id` is absent) |
+| `analytics_create_projection`, `analytics_create_true_cost_statement_summary`, `analytics_create_metric_values_summary`, `analytics_create_harvest_loss_summary`, `analytics_create_traceability_summary`, `analytics_create_forms_capital_summary`, `analytics_create_workflow_outbox_summary`, `analytics_create_provider_operations_summary`, `analytics_create_snapshot`, `analytics_create_export_manifest` | `ManageGovernance` | owner only (Phase 9 True cost, Metrics, Harvest, Traceability, Forms, Workflow outbox and Provider operations summary slices are Private-only; org-scoped workflow projections authorize with organization-level ManageGovernance; generic create rejects summary kinds) |
 | `analytics_verify_projection`, `analytics_reject_projection`, `analytics_publish_projection` | `ReviewGovernance` | owner or member, with creator/reviewer separation and public consent/summary gates |
 | `analytics_public_projection` (public allowlist query) | no membership capability (fail-closed public gate) | anonymous/public only when published + public + explicit consent + non-empty summary; otherwise `null` (organization-scoped key lookup) |
-| `analytics_configure_core_canister`, `analytics_core_canister`, `analytics_configure_forms_canister`, `analytics_forms_canister`, `analytics_storage_state`, `analytics_list_audit` | controller-only (no membership role) | canister controller |
+| `analytics_configure_core_canister`, `analytics_core_canister`, `analytics_configure_forms_canister`, `analytics_forms_canister`, `analytics_configure_provider_canister`, `analytics_provider_canister`, `analytics_storage_state`, `analytics_list_audit` | controller-only (no membership role) | canister controller |
 
 Export manifests are metadata-only digest/record-count/status records; core
 has no artifact generation or binary download operation.

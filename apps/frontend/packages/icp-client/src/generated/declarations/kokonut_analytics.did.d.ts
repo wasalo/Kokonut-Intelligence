@@ -101,9 +101,11 @@ export type ProjectionKind = { 'TrueCostStatementSummary' : null } |
   { 'PrivateReport' : null } |
   { 'VerifiedMetricValuesSummary' : null } |
   { 'PartnerReport' : null } |
+  { 'ProviderOperationsSummary' : null } |
   { 'TraceabilityBatchCertificateSummary' : null } |
   { 'GovernanceSummary' : null } |
   { 'HarvestLossSummary' : null } |
+  { 'WorkflowOutboxSummary' : null } |
   { 'ExportManifest' : null } |
   { 'FarmSummary' : null } |
   { 'MetricSummary' : null } |
@@ -125,6 +127,10 @@ export interface ProjectionTransitionInput {
 export type ProjectionVisibility = { 'Private' : null } |
   { 'Public' : null } |
   { 'Partner' : null };
+export interface ProviderOperationsSummaryInput {
+  'location_id' : string,
+  'organization_id' : string,
+}
 export interface PublicProjection {
   'location_id' : [] | [string],
   'kind' : ProjectionKind,
@@ -203,12 +209,17 @@ export interface TrueCostStatementSummaryInput {
   'organization_id' : string,
   'period_end_ns' : [] | [bigint],
 }
+export interface WorkflowOutboxSummaryInput { 'organization_id' : string }
 export interface _SERVICE {
   'analytics_configure_core_canister' : ActorMethod<
     [Principal],
     ResultPrincipal
   >,
   'analytics_configure_forms_canister' : ActorMethod<
+    [Principal],
+    ResultPrincipal
+  >,
+  'analytics_configure_provider_canister' : ActorMethod<
     [Principal],
     ResultPrincipal
   >,
@@ -233,6 +244,10 @@ export interface _SERVICE {
     [ProjectionInput, string],
     ResultProjection
   >,
+  'analytics_create_provider_operations_summary' : ActorMethod<
+    [ProviderOperationsSummaryInput, string],
+    ResultProjection
+  >,
   'analytics_create_snapshot' : ActorMethod<
     [SnapshotInput, string],
     ResultSnapshot
@@ -243,6 +258,10 @@ export interface _SERVICE {
   >,
   'analytics_create_true_cost_statement_summary' : ActorMethod<
     [TrueCostStatementSummaryInput, string],
+    ResultProjection
+  >,
+  'analytics_create_workflow_outbox_summary' : ActorMethod<
+    [WorkflowOutboxSummaryInput, string],
     ResultProjection
   >,
   'analytics_forms_canister' : ActorMethod<[], ResultPrincipal>,
@@ -266,6 +285,7 @@ export interface _SERVICE {
     [string, string, [] | [string], [] | [number]],
     ResultSnapshotList
   >,
+  'analytics_provider_canister' : ActorMethod<[], ResultPrincipal>,
   'analytics_public_projection' : ActorMethod<
     [string, string],
     [] | [PublicProjection]

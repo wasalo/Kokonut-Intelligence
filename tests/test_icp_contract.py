@@ -180,6 +180,7 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "list_harvest": "query",
         "analytics_harvest_loss_summary": "update",
         "analytics_traceability_summary": "update",
+        "analytics_workflow_outbox_summary": "update",
         "create_harvest_handling_record": "update",
         "get_harvest_handling_record": "query",
         "list_harvest_handling_records": "query",
@@ -335,6 +336,7 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "forms_authorize": "update",
         "configure_integration_canister": "update",
         "integration_authorize": "update",
+        "integration_authorize_organization": "update",
     }
 
 
