@@ -440,7 +440,7 @@ def test_a_canister_without_exported_methods_is_rejected(tmp_path: Path) -> None
 
 
 def test_wasm_magic_and_size_budget_are_enforced(tmp_path: Path) -> None:
-    assert DEFAULT_MAX_WASM_KIB == 5120
+    assert DEFAULT_MAX_WASM_KIB == 8192
     good = tmp_path / "good.wasm"
     good.write_bytes(b"\x00asm" + struct.pack("<I", 1) + b"\x00" * 64)
     assert check_wasm(good, max_kib=DEFAULT_MAX_WASM_KIB) == []

@@ -189,8 +189,8 @@ When a domain inventory finds a real parity gap:
 1. Add the gap to that domain's gap register; do not mark the domain ready.
 2. Open a focused fix PR with its own tests and exact-head evidence.
 3. Keep changes smallest possible. No new canister unless separately measured
-   and owner-approved. Do not weaken the artifact budget (5120 KiB;
-   owner-raised 21 Dec 2026 from 4096 KiB). Do not
+   and owner-approved. Do not weaken the artifact budget (8192 KiB; owner-raised
+   28 Dec 2026 from 5120 KiB). Do not
    invent formulas, units, scales, rounding, consent, thresholds, or
    production claims.
 4. Do not switch authority, dual-write, or delete legacy code while evidence
