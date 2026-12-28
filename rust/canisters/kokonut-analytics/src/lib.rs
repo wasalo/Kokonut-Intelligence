@@ -1843,6 +1843,7 @@ async fn analytics_create_workflow_outbox_summary(
         return Err(AnalyticsCanisterError::AlreadyExists);
     }
     let lines = workflow_outbox_summary_lines(&input.organization_id, caller).await?;
+    authorize_organization(&input.organization_id, caller, Capability::ManageGovernance).await?;
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: WorkflowOutboxSummaryReceipt = decode(&bytes.0)?;
         if receipt.input != input {
@@ -2032,6 +2033,13 @@ async fn analytics_create_provider_operations_summary(
     let lines =
         provider_operations_summary_lines(&input.organization_id, &input.location_id, caller)
             .await?;
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
     if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
         let receipt: ProviderOperationsSummaryReceipt = decode(&bytes.0)?;
         if receipt.input != input {
