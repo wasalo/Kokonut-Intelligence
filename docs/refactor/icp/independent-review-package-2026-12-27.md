@@ -24,7 +24,7 @@ claimed. Internal/agent tests and review are engineering evidence only.
   production key/cycle use and confidential pilot payload ingestion remain
   prohibited.
 
-## File hashes (SHA-256, PR #495 source tree)
+## File hashes (SHA-256, #499 merge `f796acb7` source tree)
 
 | File | SHA-256 |
 |---|---|
