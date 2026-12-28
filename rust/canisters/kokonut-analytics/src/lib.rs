@@ -20,12 +20,14 @@ use kokonut_analytics::{
     checked_harvest_date, checked_traceability_date, forms_capital_summary_projection_key,
     harvest_loss_summary_projection_key, metric_values_summary_projection_key,
     parse_harvest_loss_summary_line, parse_metric_values_summary_line,
-    traceability_summary_projection_key, true_cost_statement_projection_key, ExportFormat,
+    provider_operations_summary_projection_key, traceability_summary_projection_key,
+    true_cost_statement_projection_key, workflow_outbox_summary_projection_key, ExportFormat,
     ExportManifest, ExportStatus, FormsCapitalCapacityEntry, FormsCapitalDiversionEntry,
     FormsCapitalRiskEntry, FormsCapitalValuationEntry, Projection, ProjectionKind,
-    ProjectionVisibility, PublicProjection, ReconciliationReport, ReportSnapshot,
-    TraceabilitySummaryBatchEntry, TraceabilitySummaryCertificateEntry,
-    TrueCostStatementSummarySnapshot,
+    ProjectionVisibility, ProviderOperationsConfigEntry, ProviderOperationsRequestEntry,
+    PublicProjection, ReconciliationReport, ReportSnapshot, TraceabilitySummaryBatchEntry,
+    TraceabilitySummaryCertificateEntry, TrueCostStatementSummarySnapshot,
+    WorkflowOutboxEventEntry, WorkflowOutboxScheduleEntry,
 };
 use kokonut_identity::MembershipRole;
 use kokonut_policy::{role_grants, Capability};
@@ -45,6 +47,7 @@ mod memory_id {
     pub const AUDIT_EVENTS: u8 = 5;
     pub const AUDIT_COUNTER: u8 = 6;
     pub const FORMS_CANISTER: u8 = 7;
+    pub const PROVIDER_CANISTER: u8 = 8;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -117,6 +120,78 @@ enum FormsCapitalSummaryRow {
         risk_key: String,
         form: String,
         level: String,
+    },
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Deserialize)]
+enum ProviderCanisterError {
+    AnonymousCaller,
+    InvalidInput(String),
+    NotFound,
+    AlreadyExists,
+    IdempotencyConflict,
+    StorageError,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum WorkflowOutboxSummaryRow {
+    Schedule {
+        run_id: String,
+        definition_id: String,
+        due_at_ns: u64,
+        attempts: u32,
+        status: String,
+        lease_expires_at_ns: Option<u64>,
+        created_at_ns: u64,
+        updated_at_ns: u64,
+    },
+    Outbox {
+        event_id: String,
+        idempotency_key: String,
+        schema_version: u16,
+        payload_digest: String,
+        originating_workflow: Option<String>,
+        status: String,
+        attempts: u32,
+        max_attempts: u32,
+        due_at_ns: u64,
+        poisoned: bool,
+        lease_expires_at_ns: Option<u64>,
+        created_at_ns: u64,
+        updated_at_ns: u64,
+        delivered_at_ns: Option<u64>,
+        source_table: Option<String>,
+        source_id: Option<String>,
+    },
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum ProviderOperationsSummaryRow {
+    ProviderConfig {
+        provider_id: String,
+        kind_name: String,
+        enabled: bool,
+        max_payload_bytes: u32,
+        timeout_seconds: u32,
+        created_at_ns: u64,
+        updated_at_ns: u64,
+    },
+    ProviderRequest {
+        provider_id: String,
+        request_idempotency_key: String,
+        operation: String,
+        payload_digest: String,
+        payload_bytes: u32,
+        state: String,
+        reconciliation_result: String,
+        human_disposition: String,
+        retry_decision: String,
+        human_review_disposition: Option<String>,
+        reviewed_at_ns: Option<u64>,
+        recorded_at_ns: u64,
+        observed_at_ns: u64,
     },
 }
 
@@ -266,6 +341,17 @@ pub struct FormsCapitalSummaryInput {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkflowOutboxSummaryInput {
+    pub organization_id: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProviderOperationsSummaryInput {
+    pub organization_id: String,
+    pub location_id: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ProjectionSourceDigest {
     pub projection_key: String,
     pub source_digest: String,
@@ -365,6 +451,18 @@ struct FormsCapitalSummaryReceipt {
     result: Projection,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct WorkflowOutboxSummaryReceipt {
+    input: WorkflowOutboxSummaryInput,
+    result: Projection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct ProviderOperationsSummaryReceipt {
+    input: ProviderOperationsSummaryInput,
+    result: Projection,
+}
+
 thread_local! {
     static MEMORY_MANAGER: RefCell<MemoryManager<DefaultMemoryImpl>> =
         RefCell::new(MemoryManager::init(DefaultMemoryImpl::default()));
@@ -374,6 +472,9 @@ thread_local! {
     );
     static FORMS_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::FORMS_CANISTER)), Principal::anonymous()))
+    );
+    static PROVIDER_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::PROVIDER_CANISTER)), Principal::anonymous()))
     );
     static PROJECTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::PROJECTIONS))))
@@ -530,6 +631,46 @@ async fn authorize(
     }
 }
 
+async fn authorize_organization(
+    organization_id: &str,
+    principal: Principal,
+    capability: Capability,
+) -> ApiResult<()> {
+    let core = CORE_CANISTER.with(|cell| *cell.borrow().get());
+    if core == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    let response = ic_cdk::call::Call::unbounded_wait(core, "integration_authorize_organization")
+        .with_args(&(
+            IntegrationDomain::Analytics,
+            organization_id.to_owned(),
+            principal,
+        ))
+        .await
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<MembershipRole, CoreError> = response
+        .candid()
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let role = result.map_err(|_| AnalyticsCanisterError::NotFound)?;
+    if role_grants(role, capability) {
+        Ok(())
+    } else {
+        Err(AnalyticsCanisterError::NotFound)
+    }
+}
+
+async fn authorize_projection(
+    organization_id: &str,
+    location_id: Option<&str>,
+    principal: Principal,
+    capability: Capability,
+) -> ApiResult<()> {
+    match location_id {
+        Some(location_id) => authorize(organization_id, location_id, principal, capability).await,
+        None => authorize_organization(organization_id, principal, capability).await,
+    }
+}
+
 fn load_projection(organization_id: &str, key: &str) -> ApiResult<Projection> {
     let bytes = PROJECTIONS
         .with(|records| records.borrow().get(&projection_key(organization_id, key)))
@@ -660,6 +801,58 @@ async fn forms_capital_summary_lines(
     }
 }
 
+async fn workflow_outbox_summary_lines(
+    organization_id: &str,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let core = CORE_CANISTER.with(|cell| *cell.borrow().get());
+    if core == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    let response = ic_cdk::call::Call::unbounded_wait(core, "analytics_workflow_outbox_summary")
+        .with_args(&(organization_id.to_owned(), principal))
+        .await
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<Vec<String>, CoreError> = response
+        .candid()
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    match result {
+        Ok(lines) => Ok(lines),
+        Err(CoreError::InvalidInput(message)) => Err(AnalyticsCanisterError::InvalidInput(message)),
+        Err(_) => Err(AnalyticsCanisterError::NotFound),
+    }
+}
+
+async fn provider_operations_summary_lines(
+    organization_id: &str,
+    location_id: &str,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let provider = PROVIDER_CANISTER.with(|cell| *cell.borrow().get());
+    if provider == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    let response =
+        ic_cdk::call::Call::unbounded_wait(provider, "provider_analytics_operations_summary")
+            .with_args(&(
+                organization_id.to_owned(),
+                location_id.to_owned(),
+                principal,
+            ))
+            .await
+            .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<Vec<String>, ProviderCanisterError> = response
+        .candid()
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    match result {
+        Ok(lines) => Ok(lines),
+        Err(ProviderCanisterError::InvalidInput(message)) => {
+            Err(AnalyticsCanisterError::InvalidInput(message))
+        }
+        Err(_) => Err(AnalyticsCanisterError::NotFound),
+    }
+}
+
 async fn harvest_loss_summary_lines(
     organization_id: &str,
     location_id: &str,
@@ -779,6 +972,30 @@ fn analytics_forms_canister() -> ApiResult<Principal> {
     Ok(FORMS_CANISTER.with(|cell| *cell.borrow().get()))
 }
 
+#[update]
+async fn analytics_configure_provider_canister(provider: Principal) -> ApiResult<Principal> {
+    let caller = analytics_controller()?;
+    if provider == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::InvalidInput(
+            "provider canister must not be anonymous".to_owned(),
+        ));
+    }
+    PROVIDER_CANISTER.with(|cell| cell.borrow_mut().set(provider));
+    record_audit(
+        caller,
+        "analytics_provider_canister_configured",
+        &format!("provider:{provider}"),
+        api::time(),
+    )?;
+    Ok(provider)
+}
+
+#[query]
+fn analytics_provider_canister() -> ApiResult<Principal> {
+    let _ = analytics_controller()?;
+    Ok(PROVIDER_CANISTER.with(|cell| *cell.borrow().get()))
+}
+
 #[query]
 fn analytics_storage_state() -> StorageState {
     StorageState {
@@ -822,6 +1039,8 @@ async fn analytics_create_projection(
             | ProjectionKind::HarvestLossSummary
             | ProjectionKind::TraceabilityBatchCertificateSummary
             | ProjectionKind::FormsCapitalSummary
+            | ProjectionKind::WorkflowOutboxSummary
+            | ProjectionKind::ProviderOperationsSummary
     ) {
         return Err(AnalyticsCanisterError::InvalidInput(
             "summary projections must use their dedicated creation method".to_owned(),
@@ -1596,6 +1815,409 @@ async fn analytics_create_forms_capital_summary(
 }
 
 #[update]
+async fn analytics_create_workflow_outbox_summary(
+    input: WorkflowOutboxSummaryInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = WorkflowOutboxSummaryInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+    };
+    authorize_organization(&input.organization_id, caller, Capability::ManageGovernance).await?;
+    let receipt_key = receipt_key(
+        "analytics_create_workflow_outbox_summary",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: WorkflowOutboxSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let summary_projection_key = workflow_outbox_summary_projection_key(&input.organization_id);
+    let key = projection_key(&input.organization_id, &summary_projection_key);
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let lines = workflow_outbox_summary_lines(&input.organization_id, caller).await?;
+    authorize_organization(&input.organization_id, caller, Capability::ManageGovernance).await?;
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: WorkflowOutboxSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let mut schedules = Vec::new();
+    let mut outbox = Vec::new();
+    for line in lines {
+        let row: WorkflowOutboxSummaryRow = serde_json::from_str(&line).map_err(|_| {
+            AnalyticsCanisterError::InvalidInput("invalid workflow summary source row".to_owned())
+        })?;
+        match row {
+            WorkflowOutboxSummaryRow::Schedule {
+                run_id,
+                definition_id,
+                due_at_ns,
+                attempts,
+                status,
+                lease_expires_at_ns,
+                created_at_ns,
+                updated_at_ns,
+            } => {
+                if !matches!(
+                    status.as_str(),
+                    "pending"
+                        | "leased"
+                        | "retry_scheduled"
+                        | "delivered"
+                        | "dead_lettered"
+                        | "discarded"
+                ) {
+                    return Err(AnalyticsCanisterError::InvalidInput(
+                        "invalid workflow summary status".to_owned(),
+                    ));
+                }
+                schedules.push(WorkflowOutboxScheduleEntry {
+                    run_id,
+                    definition_id,
+                    due_at_ns,
+                    attempts,
+                    status,
+                    lease_expires_at_ns,
+                    created_at_ns,
+                    updated_at_ns,
+                });
+            }
+            WorkflowOutboxSummaryRow::Outbox {
+                event_id,
+                idempotency_key,
+                schema_version,
+                payload_digest,
+                originating_workflow,
+                status,
+                attempts,
+                max_attempts,
+                due_at_ns,
+                poisoned,
+                lease_expires_at_ns,
+                created_at_ns,
+                updated_at_ns,
+                delivered_at_ns,
+                source_table,
+                source_id,
+            } => {
+                if !matches!(
+                    status.as_str(),
+                    "pending"
+                        | "leased"
+                        | "retry_scheduled"
+                        | "delivered"
+                        | "dead_lettered"
+                        | "discarded"
+                ) {
+                    return Err(AnalyticsCanisterError::InvalidInput(
+                        "invalid workflow summary status".to_owned(),
+                    ));
+                }
+                outbox.push(WorkflowOutboxEventEntry {
+                    event_id,
+                    idempotency_key,
+                    schema_version,
+                    payload_digest,
+                    originating_workflow,
+                    status,
+                    attempts,
+                    max_attempts,
+                    due_at_ns,
+                    poisoned,
+                    lease_expires_at_ns,
+                    created_at_ns,
+                    updated_at_ns,
+                    delivered_at_ns,
+                    source_table,
+                    source_id,
+                });
+            }
+        }
+    }
+    let digests = kokonut_analytics::workflow_outbox_summary_digests(
+        &input.organization_id,
+        &schedules,
+        &outbox,
+    );
+    let payload_digest = checked_digest(&digests.payload_digest, "payload_digest")?;
+    let source_digest = checked_digest(&digests.source_digest, "source_digest")?;
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let projection = Projection::new(
+        summary_projection_key,
+        input.organization_id.clone(),
+        None,
+        ProjectionKind::WorkflowOutboxSummary,
+        ProjectionVisibility::Private,
+        source_digest,
+        payload_digest,
+        None,
+        false,
+        caller.to_text(),
+        api::time(),
+    )
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = WorkflowOutboxSummaryReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_workflow_outbox_summary_created",
+        &format!(
+            "projection:{}:{}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[update]
+async fn analytics_create_provider_operations_summary(
+    input: ProviderOperationsSummaryInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = ProviderOperationsSummaryInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+    };
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    let receipt_key = receipt_key(
+        "analytics_create_provider_operations_summary",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ProviderOperationsSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let summary_projection_key =
+        provider_operations_summary_projection_key(&input.organization_id, &input.location_id);
+    let key = projection_key(&input.organization_id, &summary_projection_key);
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let lines =
+        provider_operations_summary_lines(&input.organization_id, &input.location_id, caller)
+            .await?;
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ProviderOperationsSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let mut configs = Vec::new();
+    let mut requests = Vec::new();
+    for line in lines {
+        let row: ProviderOperationsSummaryRow = serde_json::from_str(&line).map_err(|_| {
+            AnalyticsCanisterError::InvalidInput("invalid provider summary source row".to_owned())
+        })?;
+        match row {
+            ProviderOperationsSummaryRow::ProviderConfig {
+                provider_id,
+                kind_name,
+                enabled,
+                max_payload_bytes,
+                timeout_seconds,
+                created_at_ns,
+                updated_at_ns,
+            } => {
+                if !matches!(
+                    kind_name.as_str(),
+                    "webhook_alert" | "email_notification" | "chain_read"
+                ) {
+                    return Err(AnalyticsCanisterError::InvalidInput(
+                        "invalid provider summary config kind".to_owned(),
+                    ));
+                }
+                configs.push(ProviderOperationsConfigEntry {
+                    provider_id,
+                    kind: kind_name,
+                    enabled,
+                    max_payload_bytes,
+                    timeout_seconds,
+                    created_at_ns,
+                    updated_at_ns,
+                });
+            }
+            ProviderOperationsSummaryRow::ProviderRequest {
+                provider_id,
+                request_idempotency_key,
+                operation,
+                payload_digest,
+                payload_bytes,
+                state,
+                reconciliation_result,
+                human_disposition,
+                retry_decision,
+                human_review_disposition,
+                reviewed_at_ns,
+                recorded_at_ns,
+                observed_at_ns,
+            } => {
+                if !matches!(operation.as_str(), "deliver" | "query")
+                    || !matches!(retry_decision.as_str(), "retry" | "no_retry" | "human")
+                    || !matches!(
+                        state.as_str(),
+                        "confirmed"
+                            | "retryable_failure"
+                            | "permanent_failure"
+                            | "poisoned"
+                            | "requires_human"
+                            | "unknown"
+                    )
+                    || !matches!(
+                        reconciliation_result.as_str(),
+                        "not_required"
+                            | "confirmed"
+                            | "not_found"
+                            | "conflict"
+                            | "unknown"
+                            | "requires_human"
+                            | "rejected"
+                    )
+                    || !matches!(
+                        human_disposition.as_str(),
+                        "not_required"
+                            | "pending_review"
+                            | "required"
+                            | "approved_replay"
+                            | "rejected"
+                            | "discarded"
+                            | "human_intervention"
+                    )
+                {
+                    return Err(AnalyticsCanisterError::InvalidInput(
+                        "invalid provider summary request state".to_owned(),
+                    ));
+                }
+                if let Some(disposition) = human_review_disposition.as_deref() {
+                    if !matches!(
+                        disposition,
+                        "not_required"
+                            | "pending_review"
+                            | "required"
+                            | "approved_replay"
+                            | "rejected"
+                            | "discarded"
+                            | "human_intervention"
+                    ) {
+                        return Err(AnalyticsCanisterError::InvalidInput(
+                            "invalid provider summary review disposition".to_owned(),
+                        ));
+                    }
+                }
+                requests.push(ProviderOperationsRequestEntry {
+                    provider_id,
+                    request_idempotency_key,
+                    operation,
+                    payload_digest,
+                    payload_bytes,
+                    state,
+                    reconciliation_result,
+                    human_disposition,
+                    retry_decision,
+                    human_review_disposition,
+                    reviewed_at_ns,
+                    recorded_at_ns,
+                    observed_at_ns,
+                });
+            }
+        }
+    }
+    let digests = kokonut_analytics::provider_operations_summary_digests(
+        &input.organization_id,
+        &input.location_id,
+        &configs,
+        &requests,
+    );
+    let payload_digest = checked_digest(&digests.payload_digest, "payload_digest")?;
+    let source_digest = checked_digest(&digests.source_digest, "source_digest")?;
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let projection = Projection::new(
+        summary_projection_key,
+        input.organization_id.clone(),
+        Some(input.location_id.clone()),
+        ProjectionKind::ProviderOperationsSummary,
+        ProjectionVisibility::Private,
+        source_digest,
+        payload_digest,
+        None,
+        false,
+        caller.to_text(),
+        api::time(),
+    )
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = ProviderOperationsSummaryReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_provider_operations_summary_created",
+        &format!(
+            "projection:{}:{}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[update]
 async fn analytics_list_projections(
     organization_id: String,
     location_id: String,
@@ -1640,16 +2262,18 @@ async fn analytics_get_projection(
     let organization_id = checked_id(&organization_id, "organization_id")?;
     let location_id = checked_id(&location_id, "location_id")?;
     let projection_key = checked_id(&projection_key, "projection_key")?;
-    authorize(
+    let projection = load_projection(&organization_id, &projection_key)?;
+    authorize_projection(
         &organization_id,
-        &location_id,
+        projection.location_id.as_deref(),
         caller,
         Capability::ReadGovernance,
     )
     .await?;
-    let projection = load_projection(&organization_id, &projection_key)?;
-    if projection.location_id.as_deref() != Some(location_id.as_str()) {
-        return Err(AnalyticsCanisterError::NotFound);
+    if let Some(projection_location) = projection.location_id.as_deref() {
+        if projection_location != location_id.as_str() {
+            return Err(AnalyticsCanisterError::NotFound);
+        }
     }
     Ok(projection)
 }
@@ -1691,13 +2315,9 @@ async fn transition_projection(
         reason: input.reason.trim().to_owned(),
     };
     let mut projection = load_projection(&input.organization_id, &input.projection_key)?;
-    let location_id = projection
-        .location_id
-        .clone()
-        .ok_or(AnalyticsCanisterError::NotFound)?;
-    authorize(
+    authorize_projection(
         &input.organization_id,
-        &location_id,
+        projection.location_id.as_deref(),
         caller,
         Capability::ReviewGovernance,
     )
@@ -1786,13 +2406,9 @@ async fn analytics_create_snapshot(
         report_digest: checked_digest(&input.report_digest, "report_digest")?,
     };
     let projection = load_projection(&input.organization_id, &input.projection_key)?;
-    let location_id = projection
-        .location_id
-        .clone()
-        .ok_or(AnalyticsCanisterError::NotFound)?;
-    authorize(
+    authorize_projection(
         &input.organization_id,
-        &location_id,
+        projection.location_id.as_deref(),
         caller,
         Capability::ManageGovernance,
     )
@@ -1816,6 +2432,8 @@ async fn analytics_create_snapshot(
             | ProjectionKind::HarvestLossSummary
             | ProjectionKind::TraceabilityBatchCertificateSummary
             | ProjectionKind::FormsCapitalSummary
+            | ProjectionKind::WorkflowOutboxSummary
+            | ProjectionKind::ProviderOperationsSummary
     ) && input.report_digest != projection.payload_digest
     {
         return Err(AnalyticsCanisterError::InvalidInput(
@@ -1879,13 +2497,9 @@ async fn analytics_list_snapshots(
         .transpose()?
         .map(|key| snapshot_key(&organization_id, &key));
     let projection = load_projection(&organization_id, &projection_key)?;
-    let location_id = projection
-        .location_id
-        .clone()
-        .ok_or(AnalyticsCanisterError::NotFound)?;
-    authorize(
+    authorize_projection(
         &organization_id,
-        &location_id,
+        projection.location_id.as_deref(),
         caller,
         Capability::ReadGovernance,
     )
@@ -1919,13 +2533,9 @@ async fn analytics_create_export_manifest(
         record_count: input.record_count,
     };
     let projection = load_projection(&input.organization_id, &input.projection_key)?;
-    let location_id = projection
-        .location_id
-        .clone()
-        .ok_or(AnalyticsCanisterError::NotFound)?;
-    authorize(
+    authorize_projection(
         &input.organization_id,
-        &location_id,
+        projection.location_id.as_deref(),
         caller,
         Capability::ManageGovernance,
     )
@@ -1949,6 +2559,8 @@ async fn analytics_create_export_manifest(
             | ProjectionKind::HarvestLossSummary
             | ProjectionKind::TraceabilityBatchCertificateSummary
             | ProjectionKind::FormsCapitalSummary
+            | ProjectionKind::WorkflowOutboxSummary
+            | ProjectionKind::ProviderOperationsSummary
     ) && (input.format != ExportFormat::Json || input.record_count != 1)
     {
         return Err(AnalyticsCanisterError::InvalidInput(
@@ -2012,13 +2624,9 @@ async fn analytics_list_export_manifests(
         .transpose()?
         .map(|key| export_key(&organization_id, &key));
     let projection = load_projection(&organization_id, &projection_key)?;
-    let location_id = projection
-        .location_id
-        .clone()
-        .ok_or(AnalyticsCanisterError::NotFound)?;
-    authorize(
+    authorize_projection(
         &organization_id,
-        &location_id,
+        projection.location_id.as_deref(),
         caller,
         Capability::ReadGovernance,
     )

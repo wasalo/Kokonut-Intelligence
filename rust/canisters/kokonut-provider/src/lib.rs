@@ -45,6 +45,7 @@ mod memory_id {
     pub const IDEMPOTENCY_RECEIPTS: u8 = 3;
     pub const AUDIT_EVENTS: u8 = 4;
     pub const AUDIT_COUNTER: u8 = 5;
+    pub const ANALYTICS_CANISTER: u8 = 6;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -214,6 +215,12 @@ thread_local! {
         StableCell::init(
             MEMORY_MANAGER.with(|manager| manager.borrow().get(MemoryId::new(memory_id::AUDIT_COUNTER))),
             0,
+        )
+    );
+    static ANALYTICS_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
+        StableCell::init(
+            MEMORY_MANAGER.with(|manager| manager.borrow().get(MemoryId::new(memory_id::ANALYTICS_CANISTER))),
+            Principal::anonymous(),
         )
     );
 }
@@ -536,6 +543,30 @@ fn provider_configure_core_canister(core: Principal) -> ApiResult<Principal> {
 fn provider_core_canister() -> ApiResult<Principal> {
     let _ = provider_controller()?;
     Ok(CORE_CANISTER.with(|cell| *cell.borrow().get()))
+}
+
+#[update]
+fn provider_configure_analytics_canister(analytics: Principal) -> ApiResult<Principal> {
+    let caller = provider_controller()?;
+    if analytics == Principal::anonymous() {
+        return Err(ProviderCanisterError::InvalidInput(
+            "analytics canister must not be anonymous".to_owned(),
+        ));
+    }
+    ANALYTICS_CANISTER.with(|cell| cell.borrow_mut().set(analytics));
+    record_audit(
+        caller,
+        "provider_analytics_canister_configured",
+        &format!("provider/analytics/{analytics}"),
+        api::time(),
+    )?;
+    Ok(analytics)
+}
+
+#[query]
+fn provider_analytics_canister() -> ApiResult<Principal> {
+    let _ = provider_controller()?;
+    Ok(ANALYTICS_CANISTER.with(|cell| *cell.borrow().get()))
 }
 
 #[query]
@@ -996,6 +1027,112 @@ async fn provider_record_disposition(
         now,
     )?;
     Ok(record)
+}
+
+fn provider_summary_json_line(value: serde_json::Value) -> ApiResult<String> {
+    serde_json::to_string(&value)
+        .map_err(|_| ProviderCanisterError::InvalidInput("summary row encoding failed".to_owned()))
+}
+
+/// Analytics reporting source: one bounded metadata-only snapshot of provider
+/// configs and deterministic sandbox request receipts at one location (first
+/// 512 raw records per family), returned as fixed JSON metadata rows for the
+/// configured Analytics integration canister on behalf of the authenticated
+/// report requester.
+#[update]
+async fn provider_analytics_operations_summary(
+    organization_id: String,
+    location_id: String,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let caller = api::msg_caller();
+    let analytics = ANALYTICS_CANISTER.with(|cell| *cell.borrow().get());
+    if analytics == Principal::anonymous() || caller != analytics {
+        return Err(ProviderCanisterError::NotFound);
+    }
+    let organization_id = checked_id(&organization_id, "organization_id")?;
+    let location_id = checked_id(&location_id, "location_id")?;
+    authorize(
+        &organization_id,
+        &location_id,
+        principal,
+        Capability::ReadGovernance,
+    )
+    .await?;
+    let mut rows = Vec::new();
+    let config_prefix = config_prefix(&organization_id, &location_id);
+    CONFIGS.with(|configs| -> ApiResult<()> {
+        let configs = configs.borrow();
+        for entry in configs
+            .range((
+                RangeBound::Included(config_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&config_prefix))
+            .take(512)
+        {
+            let record = decode::<ProviderConfigRecord>(&entry.value().0)?;
+            if record.organization_id != organization_id || record.location_id != location_id {
+                return Err(ProviderCanisterError::InvalidInput(
+                    "stored provider config scope does not match the requested summary".to_owned(),
+                ));
+            }
+            rows.push(provider_summary_json_line(serde_json::json!({
+                "kind": "provider_config",
+                "provider_id": record.config.provider_id,
+                "kind_name": record.config.kind.as_str(),
+                "enabled": record.config.enabled,
+                "max_payload_bytes": record.config.max_payload_bytes,
+                "timeout_seconds": record.config.timeout_seconds,
+                "created_at_ns": record.created_at_ns,
+                "updated_at_ns": record.updated_at_ns,
+            }))?);
+        }
+        Ok(())
+    })?;
+    let request_scan_prefix = format!("request:{organization_id}:{location_id}:");
+    REQUESTS.with(|requests| -> ApiResult<()> {
+        let requests = requests.borrow();
+        for entry in requests
+            .range((RangeBound::Included(request_scan_prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&request_scan_prefix))
+            .take(512)
+        {
+            let record = decode::<ProviderRequestRecord>(&entry.value().0)?;
+            if record.organization_id != organization_id || record.location_id != location_id {
+                return Err(ProviderCanisterError::InvalidInput(
+                    "stored provider request scope does not match the requested summary".to_owned(),
+                ));
+            }
+            let operation = match record.request.operation {
+                kokonut_workflow::provider::ProviderOperation::Deliver => "deliver",
+                kokonut_workflow::provider::ProviderOperation::Query => "query",
+            };
+            let retry_decision = match record.retry_decision {
+                ProviderRetryDecision::Retry => "retry",
+                ProviderRetryDecision::NoRetry => "no_retry",
+                ProviderRetryDecision::Human => "human",
+            };
+            rows.push(provider_summary_json_line(serde_json::json!({
+                "kind": "provider_request",
+                "provider_id": record.request.provider_id,
+                "request_idempotency_key": record.request.idempotency_key,
+                "operation": operation,
+                "payload_digest": record.request.payload_digest,
+                "payload_bytes": record.request.payload_bytes,
+                "state": record.response.provider_response.state.as_str(),
+                "reconciliation_result": record.response.provider_response.reconciliation_result.as_str(),
+                "human_disposition": record.response.provider_response.human_disposition.as_str(),
+                "retry_decision": retry_decision,
+                "human_review_disposition": record.human_review.as_ref().map(|review| review.disposition.as_str().to_owned()),
+                "reviewed_at_ns": record.human_review.as_ref().map(|review| review.reviewed_at_ns),
+                "recorded_at_ns": record.recorded_at_ns,
+                "observed_at_ns": record.response.provider_response.observed_at_ns,
+            }))?);
+        }
+        Ok(())
+    })?;
+    Ok(rows)
 }
 
 #[query]

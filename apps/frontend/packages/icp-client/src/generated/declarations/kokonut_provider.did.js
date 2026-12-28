@@ -21,6 +21,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Principal,
     'Err' : ProviderCanisterError,
   });
+  const ResultProviderOperationsSummaryLines = IDL.Variant({
+    'Ok' : IDL.Vec(IDL.Text),
+    'Err' : ProviderCanisterError,
+  });
   const ProviderKind = IDL.Variant({
     'ChainRead' : IDL.Null,
     'WebhookAlert' : IDL.Null,
@@ -195,6 +199,17 @@ export const idlFactory = ({ IDL }) => {
   });
 
   return IDL.Service({
+    'provider_analytics_canister' : IDL.Func([], [ResultPrincipal], ['query']),
+    'provider_analytics_operations_summary' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Principal],
+        [ResultProviderOperationsSummaryLines],
+        [],
+      ),
+    'provider_configure_analytics_canister' : IDL.Func(
+        [IDL.Principal],
+        [ResultPrincipal],
+        [],
+      ),
     'provider_configure_core_canister' : IDL.Func(
         [IDL.Principal],
         [ResultPrincipal],

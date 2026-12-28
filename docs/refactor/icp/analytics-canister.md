@@ -59,6 +59,25 @@ inference, provider, chain write, production, or autonomous agent.**
   no formulas/descriptions/evidence/source/actor fields), computes canonical
   digests and appends `ProjectionKind::FormsCapitalSummary` Private-only. See
   [Forms capital summary reporting](forms-capital-summary-reporting.md).
+- Phase 9 Workflow outbox summary reporting calls core
+  `analytics_workflow_outbox_summary` under organization-level authorization
+  (`integration_authorize_organization`) and returns per-family first-512
+  schedule/outbox JSON metadata rows; appends
+  `ProjectionKind::WorkflowOutboxSummary` (org-scoped, location_id None) and is
+  Private-only. See
+  [Workflow outbox and provider operations summary reporting](workflows-provider-summary-reporting.md).
+- Phase 9 Provider operations summary reporting calls configured provider
+  canister `provider_analytics_operations_summary` (analytics stable ID **8**
+  stores provider principal; ID **7** stores Forms principal; controller-only
+  `analytics_configure_provider_canister`/getter) and returns location-scoped
+  first-512 config/request JSON metadata rows (sandbox-only); appends
+  `ProjectionKind::ProviderOperationsSummary` Private-only. See
+  [Workflow outbox and provider operations summary reporting](workflows-provider-summary-reporting.md).
+- Org-scoped projection support: analytics read/get, lifecycle transitions,
+  snapshot create/list and export manifest create/list authorize through core
+  `integration_authorize_organization` when `projection.location_id` is `None`;
+  existing Candid signatures are unchanged and `analytics_list_projections`
+  remains location-scoped.
 - `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
   protects projection/snapshot/export creation; `ReviewGovernance` protects
   verify/reject/publish. The kernel enforces creator/reviewer separation and
@@ -79,6 +98,7 @@ inference, provider, chain write, production, or autonomous agent.**
 | 5 | append-only audit events |
 | 6 | audit sequence counter |
 | 7 | configured Forms canister principal (Phase 9 Forms capital summary) |
+| 8 | configured provider canister principal (Phase 9 Workflows/provider summary) |
 
 All records use `kokonut-storage` versioned CBOR envelopes. Stable IDs are
 append-only; no production state migration is claimed.
@@ -90,12 +110,16 @@ append-only; no production state migration is claimed.
 - `analytics_configure_forms_canister(principal)` /
   `analytics_forms_canister()`: controller-only Forms trust configuration with
   audit `analytics_forms_canister_configured`.
+- `analytics_configure_provider_canister(principal)` /
+  `analytics_provider_canister()`: controller-only provider trust configuration
+  with audit `analytics_provider_canister_configured`.
 - `analytics_create_projection(input, idempotency_key)`: owner-only create;
   exact replay returns the original; changed input conflicts; duplicate id is
   `AlreadyExists`. Phase 9 summary kinds (`TrueCostStatementSummary`,
   `VerifiedMetricValuesSummary`, `HarvestLossSummary`,
-  `TraceabilityBatchCertificateSummary`, `FormsCapitalSummary`) are rejected
-  here and must use their dedicated methods below.
+  `TraceabilityBatchCertificateSummary`, `FormsCapitalSummary`,
+  `WorkflowOutboxSummary`, `ProviderOperationsSummary`) are rejected here and
+  must use their dedicated methods below.
 - `analytics_create_true_cost_statement_summary(input, idempotency_key)`:
   owner-only create of a **Private** `TrueCostStatementSummary` projection with
   deterministic 86-byte key `truecost-statement-v1:<scope_sha256>`, canonical
@@ -130,6 +154,19 @@ append-only; no production state migration is claimed.
   81-byte key `forms-capital-v1:<scope_sha256>`, canonical payload/source
   digests across the four bounded Forms families, exact replay, post-await
   receipt recheck, changed-input conflict and duplicate-key `AlreadyExists`.
+- `analytics_create_workflow_outbox_summary(input, idempotency_key)`:
+  owner-only create of a **Private** organization-scoped
+  `WorkflowOutboxSummary` projection with deterministic 84-byte key
+  `workflows-outbox-v1:<scope_sha256>`, canonical payload/source digests from
+  one bounded core schedule/outbox snapshot, exact replay, post-await receipt
+  recheck, conflict/duplicate handling and org-level authorization for read,
+  snapshot, export and lifecycle transitions.
+- `analytics_create_provider_operations_summary(input, idempotency_key)`:
+  owner-only create of a **Private** `ProviderOperationsSummary` projection
+  with deterministic 87-byte key `provider-operations-v1:<scope_sha256>`,
+  canonical payload/source digests from one bounded provider config/request
+  snapshot (sandbox-only), exact replay, post-await receipt recheck,
+  conflict/duplicate handling and metadata-only snapshot/export gates.
 - `analytics_list_projections(organization_id, location_id, after, limit)` and
   `analytics_get_projection(...)`: bounded member/owner reads through core
   delegation.
@@ -144,7 +181,9 @@ append-only; no production state migration is claimed.
   bound to the projection's source/payload digests. Phase 9 summary kinds
   (`TrueCostStatementSummary`, `VerifiedMetricValuesSummary`,
   `HarvestLossSummary`, `TraceabilityBatchCertificateSummary`,
-  `FormsCapitalSummary`) additionally require `report_digest == payload_digest`.
+  `FormsCapitalSummary`, `WorkflowOutboxSummary`,
+  `ProviderOperationsSummary`) additionally require
+  `report_digest == payload_digest`.
 - `analytics_create_export_manifest` / `analytics_list_export_manifests`:
   manifests are `Ready` and their content digest must match the projection
   payload digest. No binary file is generated. Phase 9 summary kinds
@@ -174,21 +213,24 @@ append-only; no production state migration is claimed.
 
 ## Evidence
 
-- Manifest artifact (Phase 9 combined Traceability + Forms local
-  manifest-equivalent measurement): `kokonut_analytics` **1,023,869 bytes /
-  999.9 KiB** (23 methods, far under the current 8192 KiB per-canister
-  budget); core companion artifact **5,278,376 bytes / 5154.7 KiB** (3037.3
-  KiB headroom under the owner-approved 8192 KiB budget, 262 methods); Forms
-  artifact **907,083 bytes / 885.8 KiB** (26 methods). Earlier Phase 7 values
-  (830.3 KiB manifest / 896.6 KiB raw / 824.9 KiB shrink-only) were historical.
-- Contract check: **23 service methods** match the Candid source and manifest
+- Manifest artifact (Phase 9 combined Traceability + Forms + Workflows/provider
+  local manifest-equivalent measurement): `kokonut_analytics` **1,123,152 bytes
+  / 1096.8 KiB** (27 methods, far under the current 8192 KiB per-canister
+  budget); core companion artifact **5,287,592 bytes / 5163.7 KiB** (3028.3
+  KiB headroom under the owner-approved 8192 KiB budget, 264 methods); Forms
+  artifact **907,083 bytes / 885.8 KiB** (26 methods); provider artifact
+  **778,853 bytes / 760.6 KiB** (15 methods). Earlier Phase 7 values (830.3
+  KiB manifest / 896.6 KiB raw / 824.9 KiB shrink-only) were historical.
+- Contract check: **27 service methods** match the Candid source and manifest
   artifact (Phase 9 adds summary creation methods appending
   `ProjectionKind::TrueCostStatementSummary`,
   `ProjectionKind::VerifiedMetricValuesSummary`,
   `ProjectionKind::HarvestLossSummary`,
-  `ProjectionKind::TraceabilityBatchCertificateSummary` and
-  `ProjectionKind::FormsCapitalSummary`, plus Forms trust configuration/getter;
-  core source methods bring the core contract to **262 methods**).
+  `ProjectionKind::TraceabilityBatchCertificateSummary`,
+  `ProjectionKind::FormsCapitalSummary`, `ProjectionKind::WorkflowOutboxSummary`
+  and `ProjectionKind::ProviderOperationsSummary`, plus Forms/provider trust
+  configuration/getters; core source methods bring the core contract to **264
+  methods**).
 - PocketIC installs core + analytics, configures both trust directions,
   creates organization/location/member, and proves:
   - owner create, member/outsider denial, exact replay, private list/read;
@@ -229,6 +271,13 @@ append-only; no production state migration is claimed.
     digests, Private-only/public-null, owner-only creation, replay/conflict/
     duplicate, generic-kind rejection, snapshot/export metadata gates, audit
     and Forms/analytics upgrade persistence (`forms_capital_summary.rs`).
+  - Phase 9 Workflow outbox / Provider operations summary reporting:
+    organization-scoped workflow creation/read/snapshot/export/lifecycle with
+    no location required, provider trust configuration and sandbox config/
+    request summary including independent human disposition, canonical digest
+    vectors, Private-only/public-null, replay/conflict/duplicate, generic-kind
+    rejection, snapshot/export metadata gates and provider/analytics upgrade
+    persistence (`workflows_provider_summary.rs`).
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the analytics artifact.
 

@@ -31,6 +31,19 @@ new WorkflowRun/OutboxEvent field, raw logs/heartbeat or per-attempt history);
 live providers remain OD-08 deterministic sandbox-only/deferred; G6 signed-in
 Orca gate stays open.
 Workflows + providers remains evidence-collection / owner decision pending.
+**Owner update (28 Dec 2026, Phase 9 reporting):** owner confirmed the bounded
+Private-only metadata-only Workflow outbox and Provider operations summary
+scopes and they were implemented per [scope
+packet](../reporting-scope-workflows-provider-summary.md) and [implementation
+evidence](../workflows-provider-summary-reporting.md) (independent single-source
+projections: organization-scoped core schedules/outbox and location-scoped
+deterministic sandbox provider configs/requests; per-family 512-record scans,
+canonical digests, no telemetry pipeline/lease-age/retry/dead-letter aggregate
+calculation/live provider/network port; core 264 / provider 15 / Forms 26 / analytics 27
+methods on the combined tree, owner-approved 8192 KiB core budget).
+Legacy scheduler/outbox/provider reports, metrics, dashboards and adapters
+remain reference; W6/OD-08/OD-12 deferrals and G5/G6 gaps remain open;
+Workflows + providers remains evidence-collection / owner decision pending.
 
 ## Scope and source lineage
 
@@ -101,7 +114,7 @@ Workflows + providers remains evidence-collection / owner decision pending.
 | Replay, idempotency, conflict | covered | Core workflow and provider receipt replay/conflict tests; synthetic import drill covers deterministic replay and changed-payload conflict | — |
 | Paging and bounded queries | covered | Core schedules/outbox and provider config/request/audit paging tests | — |
 | Audit and cross-tenant denial | covered | Core workflow/provider audit and cross-tenant/outsider denial paired with positive controls; provider controller-only audit; upgrade persistence tests | — |
-| Reporting/observability | partial | Core audit/outbox states and provider reconciliation metadata; no telemetry pipeline claim | G5: W6 explicit deferral recorded 25 Dec 2026 in [W6 observability/reporting disposition](../workflows-w6-observability-reporting-disposition.md) — legacy outbox lease-age/retry/dead-letter/provider metrics and dashboards remain legacy reference under OD-04; no telemetry pipeline, metric/dashboard mapping or reporting parity |
+| Reporting/observability | partial | Core audit/outbox states and provider reconciliation metadata; Phase 9 owner-confirmed Private-only metadata-only Workflow outbox and Provider operations summary slices implemented ([evidence](../workflows-provider-summary-reporting.md)); no telemetry pipeline claim | G5: bounded workflow/provider metadata summaries do not map legacy outbox lease-age/retry/dead-letter/provider metrics, reports or dashboards; W6 explicit deferral remains for legacy reporting/observability selection; no telemetry pipeline, metric/dashboard mapping or reporting parity |
 | Upgrade, recovery, and budget | covered | Core workflow/provider upgrade persistence and timer recovery tests; `kokonut_provider` 856.0 KiB, core 4088.7 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/providers` rendered config/request/disposition/outbox/dispatch tests in `ProviderOutboxPage.test.tsx` | G6: signed-in Orca browser pass and workflow/provider UI capture remain open |
 
@@ -153,7 +166,7 @@ window remain prerequisites for cutover.
 | G2: Legacy provider adapters and credential/config references not mapped to `kokonut_provider`; live provider remains owner-gated | yes | deferred-owner-decision | Owner disposition 17 Dec 2026: keep deterministic sandbox-only and defer live providers; no live adapter, credentials, network or arbitrary URL is approved; future live work requires separate owner-approved PR with inputs in [live-provider-proposal.md](../live-provider-proposal.md); legacy adapters remain reference with rollback checkpoint; OD-08 sandbox-only/live-deferred; legacy adapters reference with rollback checkpoint; future live work needs separate owner-approved PR with inputs in ../live-provider-proposal.md; no live acceptance ([live-provider-proposal.md](../live-provider-proposal.md), [owner-decision-packet.md](../owner-decision-packet.md) OD-08) |
 | G3: No Control Plane provider/outbox reconciliation workflow route or browser evidence (typed client wrapper only) | no | closed | Closed by `/ops/providers` route (`ProviderOutboxPage.tsx`, `providerOutboxData.ts`) with rendered/data tests; signed-in browser capture remains G6 |
 | G4: Legacy Gateway scheduler/outbox operator scopes and worker identities need capability/consumer cutover mapping | yes | partially-decided | W5 mapping-only disposition recorded 24 Dec 2026 in [role capability mapping](../workflows-providers-role-capability-mapping.md): legacy operator scopes and worker/operator DB logins map to caller-derived owner/member `ReadGovernance`/`ManageGovernance`; no standalone external worker identity, DB-login role, per-location grant or per-action role template; `worker_id`/`lease_owner` are data-only mappings to bounded `Lease.owner`; per-attempt history deferred; crosswalk fixture records no standalone external worker identity model; consumer cutover/rollback remains open OD-12 |
-| G5: Legacy outbox/provider observability, retry/dead-letter/lease metrics, and dashboards not mapped to ICP monitoring/reporting evidence | yes | deferred-owner-decision | W6 explicit deferral recorded 25 Dec 2026 in [W6 observability/reporting disposition](../workflows-w6-observability-reporting-disposition.md): legacy observability metrics/dashboards remain legacy reference, no telemetry pipeline or reporting parity; future selection requires separate owner-approved PR naming exact metrics/dashboards/boundary. OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-workflows-providers.md](../reporting-consumer-mapping-workflows-providers.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; W6 is explicitly deferred (no metrics/dashboards selected); remaining OD-04 open inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, operational evidence input and any future selected observability/report/dashboard/projection/digest mapping remain pending |
+| G5: Legacy outbox/provider observability, retry/dead-letter/lease metrics, and dashboards not mapped to ICP monitoring/reporting evidence | yes | deferred-owner-decision | W6 explicit deferral recorded 25 Dec 2026 in [W6 observability/reporting disposition](../workflows-w6-observability-reporting-disposition.md): legacy observability metrics/dashboards remain legacy reference, no telemetry pipeline or reporting parity; future selection requires separate owner-approved PR naming exact metrics/dashboards/boundary. OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-workflows-providers.md](../reporting-consumer-mapping-workflows-providers.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; Phase 9 owner-confirmed bounded Private-only metadata-only Workflow outbox and Provider operations summary slices implemented 28 Dec 2026 per [scope](../reporting-scope-workflows-provider-summary.md) and [evidence](../workflows-provider-summary-reporting.md) (core org auth + workflow source, provider analytics trust + source, canonical digests, metadata-only snapshot/export rules, no artifact/R2/telemetry); legacy reports/metrics/dashboards/adapters remain reference. Open OD-04 inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, operational evidence input and any future legacy observability/report/dashboard/projection/digest mapping remain pending |
 | G6: Signed-in Orca browser pass and workflow/provider UI evidence remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
@@ -212,9 +225,12 @@ window remain prerequisites for cutover.
   reference/deferred; no completed_at_ns/duration_ms/error_summary field,
   method, status, timestamp conversion, raw logs/heartbeat, per-attempt history
   or schema/Candid/Wasm change.
-- Artifact budget: owner-raised 5120 KiB; current manifest-equivalent core
-  artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 core methods)
-  at #440 docs-only head, unchanged by W3 disposition PR.
+- Artifact budget (Phase 9 combined Traceability + Forms + Workflows/provider
+  local measurements): owner-approved 8192 KiB core budget; core **5,287,592
+  bytes / 5163.7 KiB** (264 methods), provider **778,853 bytes / 760.6 KiB**
+  (15 methods), Forms **907,083 bytes / 885.8 KiB** (26 methods), analytics
+  **1,123,152 bytes / 1096.8 KiB** (27 methods; final review head in the
+  ledger).
 - Browser/role evidence: `/ops/providers` rendered boundaries/config/request/
   disposition/outbox/dispatch states in `ProviderOutboxPage.test.tsx` and typed
   client behavior in `providerOutboxData.test.ts`; signed-in Orca capture open

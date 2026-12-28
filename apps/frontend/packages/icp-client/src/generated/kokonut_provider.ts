@@ -200,6 +200,13 @@ export type ResultProviderConfigList = {
     __kind__: "Err";
     Err: ProviderCanisterError;
 };
+export type ResultProviderOperationsSummaryLines = {
+    __kind__: "Ok";
+    Ok: Array<string>;
+} | {
+    __kind__: "Err";
+    Err: ProviderCanisterError;
+};
 export type ResultProviderRequest = {
     __kind__: "Ok";
     Ok: ProviderRequestRecord;
@@ -268,6 +275,9 @@ export enum ReconciliationResult {
     Conflict = "Conflict"
 }
 export interface kokonut_providerInterface {
+    provider_analytics_canister(): Promise<ResultPrincipal>;
+    provider_analytics_operations_summary(arg0: string, arg1: string, arg2: Principal): Promise<ResultProviderOperationsSummaryLines>;
+    provider_configure_analytics_canister(arg0: Principal): Promise<ResultPrincipal>;
     provider_configure_core_canister(arg0: Principal): Promise<ResultPrincipal>;
     provider_core_canister(): Promise<ResultPrincipal>;
     provider_get_config(arg0: string, arg1: string, arg2: string): Promise<ResultProviderConfig>;
@@ -281,9 +291,21 @@ export interface kokonut_providerInterface {
     provider_submit_request(arg0: ProviderRequestInput, arg1: string): Promise<ResultProviderRequest>;
     provider_update_config(arg0: ProviderConfigInput, arg1: string): Promise<ResultProviderConfig>;
 }
-import type { AdapterDeliveryState as _AdapterDeliveryState, HttpMethod as _HttpMethod, HumanDisposition as _HumanDisposition, ProviderAuditEntry as _ProviderAuditEntry, ProviderAuditPage as _ProviderAuditPage, ProviderCanisterError as _ProviderCanisterError, ProviderConfig as _ProviderConfig, ProviderConfigInput as _ProviderConfigInput, ProviderConfigRecord as _ProviderConfigRecord, ProviderDispositionInput as _ProviderDispositionInput, ProviderHumanReview as _ProviderHumanReview, ProviderKind as _ProviderKind, ProviderOperation as _ProviderOperation, ProviderRequest as _ProviderRequest, ProviderRequestInput as _ProviderRequestInput, ProviderRequestRecord as _ProviderRequestRecord, ProviderRequestSpec as _ProviderRequestSpec, ProviderResponse as _ProviderResponse, ProviderRetryDecision as _ProviderRetryDecision, ReconciliationResult as _ReconciliationResult, ResultPrincipal as _ResultPrincipal, ResultProviderAuditPage as _ResultProviderAuditPage, ResultProviderConfig as _ResultProviderConfig, ResultProviderConfigList as _ResultProviderConfigList, ResultProviderRequest as _ResultProviderRequest, ResultProviderRequestList as _ResultProviderRequestList, SandboxResponse as _SandboxResponse } from "./declarations/kokonut_provider.did";
+import type { AdapterDeliveryState as _AdapterDeliveryState, HttpMethod as _HttpMethod, HumanDisposition as _HumanDisposition, ProviderAuditEntry as _ProviderAuditEntry, ProviderAuditPage as _ProviderAuditPage, ProviderCanisterError as _ProviderCanisterError, ProviderConfig as _ProviderConfig, ProviderConfigInput as _ProviderConfigInput, ProviderConfigRecord as _ProviderConfigRecord, ProviderDispositionInput as _ProviderDispositionInput, ProviderHumanReview as _ProviderHumanReview, ProviderKind as _ProviderKind, ProviderOperation as _ProviderOperation, ProviderRequest as _ProviderRequest, ProviderRequestInput as _ProviderRequestInput, ProviderRequestRecord as _ProviderRequestRecord, ProviderRequestSpec as _ProviderRequestSpec, ProviderResponse as _ProviderResponse, ProviderRetryDecision as _ProviderRetryDecision, ReconciliationResult as _ReconciliationResult, ResultPrincipal as _ResultPrincipal, ResultProviderAuditPage as _ResultProviderAuditPage, ResultProviderConfig as _ResultProviderConfig, ResultProviderConfigList as _ResultProviderConfigList, ResultProviderOperationsSummaryLines as _ResultProviderOperationsSummaryLines, ResultProviderRequest as _ResultProviderRequest, ResultProviderRequestList as _ResultProviderRequestList, SandboxResponse as _SandboxResponse } from "./declarations/kokonut_provider.did";
 export class Kokonut_provider implements kokonut_providerInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
+    async provider_analytics_canister(): Promise<ResultPrincipal> {
+        const result = await this.actor.provider_analytics_canister();
+        return from_candid_ResultPrincipal_n1(result);
+    }
+    async provider_analytics_operations_summary(arg0: string, arg1: string, arg2: Principal): Promise<ResultProviderOperationsSummaryLines> {
+        const result = await this.actor.provider_analytics_operations_summary(arg0, arg1, arg2);
+        return from_candid_ResultProviderOperationsSummaryLines_n5(result);
+    }
+    async provider_configure_analytics_canister(arg0: Principal): Promise<ResultPrincipal> {
+        const result = await this.actor.provider_configure_analytics_canister(arg0);
+        return from_candid_ResultPrincipal_n1(result);
+    }
     async provider_configure_core_canister(arg0: Principal): Promise<ResultPrincipal> {
         const result = await this.actor.provider_configure_core_canister(arg0);
         return from_candid_ResultPrincipal_n1(result);
@@ -294,124 +316,154 @@ export class Kokonut_provider implements kokonut_providerInterface {
     }
     async provider_get_config(arg0: string, arg1: string, arg2: string): Promise<ResultProviderConfig> {
         const result = await this.actor.provider_get_config(arg0, arg1, arg2);
-        return from_candid_ResultProviderConfig_n5(result);
+        return from_candid_ResultProviderConfig_n7(result);
     }
     async provider_get_request(arg0: string, arg1: string, arg2: string, arg3: string): Promise<ResultProviderRequest> {
         const result = await this.actor.provider_get_request(arg0, arg1, arg2, arg3);
-        return from_candid_ResultProviderRequest_n13(result);
+        return from_candid_ResultProviderRequest_n15(result);
     }
     async provider_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultProviderAuditPage> {
-        const result = await this.actor.provider_list_audit(to_candid_opt_n34(arg0), to_candid_opt_n35(arg1));
-        return from_candid_ResultProviderAuditPage_n36(result);
+        const result = await this.actor.provider_list_audit(to_candid_opt_n36(arg0), to_candid_opt_n37(arg1));
+        return from_candid_ResultProviderAuditPage_n38(result);
     }
     async provider_list_configs(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultProviderConfigList> {
-        const result = await this.actor.provider_list_configs(arg0, arg1, to_candid_opt_n41(arg2), to_candid_opt_n35(arg3));
-        return from_candid_ResultProviderConfigList_n42(result);
+        const result = await this.actor.provider_list_configs(arg0, arg1, to_candid_opt_n43(arg2), to_candid_opt_n37(arg3));
+        return from_candid_ResultProviderConfigList_n44(result);
     }
     async provider_list_requests(arg0: string, arg1: string, arg2: string, arg3: string | null, arg4: number | null): Promise<ResultProviderRequestList> {
-        const result = await this.actor.provider_list_requests(arg0, arg1, arg2, to_candid_opt_n41(arg3), to_candid_opt_n35(arg4));
-        return from_candid_ResultProviderRequestList_n45(result);
+        const result = await this.actor.provider_list_requests(arg0, arg1, arg2, to_candid_opt_n43(arg3), to_candid_opt_n37(arg4));
+        return from_candid_ResultProviderRequestList_n47(result);
     }
     async provider_record_disposition(arg0: ProviderDispositionInput, arg1: string): Promise<ResultProviderRequest> {
-        const result = await this.actor.provider_record_disposition(to_candid_ProviderDispositionInput_n48(arg0), arg1);
-        return from_candid_ResultProviderRequest_n13(result);
+        const result = await this.actor.provider_record_disposition(to_candid_ProviderDispositionInput_n50(arg0), arg1);
+        return from_candid_ResultProviderRequest_n15(result);
     }
     async provider_register_config(arg0: ProviderConfigInput, arg1: string): Promise<ResultProviderConfig> {
-        const result = await this.actor.provider_register_config(to_candid_ProviderConfigInput_n51(arg0), arg1);
-        return from_candid_ResultProviderConfig_n5(result);
+        const result = await this.actor.provider_register_config(to_candid_ProviderConfigInput_n53(arg0), arg1);
+        return from_candid_ResultProviderConfig_n7(result);
     }
     async provider_storage_state(): Promise<StorageState> {
         const result = await this.actor.provider_storage_state();
         return result;
     }
     async provider_submit_request(arg0: ProviderRequestInput, arg1: string): Promise<ResultProviderRequest> {
-        const result = await this.actor.provider_submit_request(to_candid_ProviderRequestInput_n56(arg0), arg1);
-        return from_candid_ResultProviderRequest_n13(result);
+        const result = await this.actor.provider_submit_request(to_candid_ProviderRequestInput_n58(arg0), arg1);
+        return from_candid_ResultProviderRequest_n15(result);
     }
     async provider_update_config(arg0: ProviderConfigInput, arg1: string): Promise<ResultProviderConfig> {
-        const result = await this.actor.provider_update_config(to_candid_ProviderConfigInput_n51(arg0), arg1);
-        return from_candid_ResultProviderConfig_n5(result);
+        const result = await this.actor.provider_update_config(to_candid_ProviderConfigInput_n53(arg0), arg1);
+        return from_candid_ResultProviderConfig_n7(result);
     }
 }
-function from_candid_AdapterDeliveryState_n32(value: _AdapterDeliveryState): AdapterDeliveryState {
+function from_candid_AdapterDeliveryState_n34(value: _AdapterDeliveryState): AdapterDeliveryState {
     return "PermanentFailure" in value ? AdapterDeliveryState.PermanentFailure : "RequiresHuman" in value ? AdapterDeliveryState.RequiresHuman : "Poisoned" in value ? AdapterDeliveryState.Poisoned : "Confirmed" in value ? AdapterDeliveryState.Confirmed : "Unknown" in value ? AdapterDeliveryState.Unknown : "RetryableFailure" in value ? AdapterDeliveryState.RetryableFailure : value;
 }
-function from_candid_HttpMethod_n19(value: _HttpMethod): HttpMethod {
+function from_candid_HttpMethod_n21(value: _HttpMethod): HttpMethod {
     return "Get" in value ? HttpMethod.Get : "Post" in value ? HttpMethod.Post : value;
 }
-function from_candid_HumanDisposition_n26(value: _HumanDisposition): HumanDisposition {
+function from_candid_HumanDisposition_n28(value: _HumanDisposition): HumanDisposition {
     return "HumanIntervention" in value ? HumanDisposition.HumanIntervention : "PendingReview" in value ? HumanDisposition.PendingReview : "Rejected" in value ? HumanDisposition.Rejected : "Required" in value ? HumanDisposition.Required : "ApprovedReplay" in value ? HumanDisposition.ApprovedReplay : "NotRequired" in value ? HumanDisposition.NotRequired : "Discarded" in value ? HumanDisposition.Discarded : value;
 }
-function from_candid_ProviderAuditPage_n38(value: _ProviderAuditPage): ProviderAuditPage {
-    return from_candid_record_n39(value);
+function from_candid_ProviderAuditPage_n40(value: _ProviderAuditPage): ProviderAuditPage {
+    return from_candid_record_n41(value);
 }
 function from_candid_ProviderCanisterError_n3(value: _ProviderCanisterError): ProviderCanisterError {
     return from_candid_variant_n4(value);
 }
-function from_candid_ProviderConfigRecord_n7(value: _ProviderConfigRecord): ProviderConfigRecord {
-    return from_candid_record_n8(value);
-}
-function from_candid_ProviderConfig_n9(value: _ProviderConfig): ProviderConfig {
+function from_candid_ProviderConfigRecord_n9(value: _ProviderConfigRecord): ProviderConfigRecord {
     return from_candid_record_n10(value);
 }
-function from_candid_ProviderHumanReview_n24(value: _ProviderHumanReview): ProviderHumanReview {
-    return from_candid_record_n25(value);
+function from_candid_ProviderConfig_n11(value: _ProviderConfig): ProviderConfig {
+    return from_candid_record_n12(value);
 }
-function from_candid_ProviderKind_n11(value: _ProviderKind): ProviderKind {
+function from_candid_ProviderHumanReview_n26(value: _ProviderHumanReview): ProviderHumanReview {
+    return from_candid_record_n27(value);
+}
+function from_candid_ProviderKind_n13(value: _ProviderKind): ProviderKind {
     return "ChainRead" in value ? ProviderKind.ChainRead : "WebhookAlert" in value ? ProviderKind.WebhookAlert : "EmailNotification" in value ? ProviderKind.EmailNotification : value;
 }
-function from_candid_ProviderOperation_n22(value: _ProviderOperation): ProviderOperation {
+function from_candid_ProviderOperation_n24(value: _ProviderOperation): ProviderOperation {
     return "Deliver" in value ? ProviderOperation.Deliver : "Query" in value ? ProviderOperation.Query : value;
 }
-function from_candid_ProviderRequestRecord_n15(value: _ProviderRequestRecord): ProviderRequestRecord {
-    return from_candid_record_n16(value);
-}
-function from_candid_ProviderRequestSpec_n17(value: _ProviderRequestSpec): ProviderRequestSpec {
+function from_candid_ProviderRequestRecord_n17(value: _ProviderRequestRecord): ProviderRequestRecord {
     return from_candid_record_n18(value);
 }
-function from_candid_ProviderRequest_n20(value: _ProviderRequest): ProviderRequest {
-    return from_candid_record_n21(value);
+function from_candid_ProviderRequestSpec_n19(value: _ProviderRequestSpec): ProviderRequestSpec {
+    return from_candid_record_n20(value);
 }
-function from_candid_ProviderResponse_n29(value: _ProviderResponse): ProviderResponse {
-    return from_candid_record_n30(value);
+function from_candid_ProviderRequest_n22(value: _ProviderRequest): ProviderRequest {
+    return from_candid_record_n23(value);
 }
-function from_candid_ProviderRetryDecision_n33(value: _ProviderRetryDecision): ProviderRetryDecision {
+function from_candid_ProviderResponse_n31(value: _ProviderResponse): ProviderResponse {
+    return from_candid_record_n32(value);
+}
+function from_candid_ProviderRetryDecision_n35(value: _ProviderRetryDecision): ProviderRetryDecision {
     return "Retry" in value ? ProviderRetryDecision.Retry : "NoRetry" in value ? ProviderRetryDecision.NoRetry : "Human" in value ? ProviderRetryDecision.Human : value;
 }
-function from_candid_ReconciliationResult_n31(value: _ReconciliationResult): ReconciliationResult {
+function from_candid_ReconciliationResult_n33(value: _ReconciliationResult): ReconciliationResult {
     return "RequiresHuman" in value ? ReconciliationResult.RequiresHuman : "Confirmed" in value ? ReconciliationResult.Confirmed : "NotFound" in value ? ReconciliationResult.NotFound : "Rejected" in value ? ReconciliationResult.Rejected : "Unknown" in value ? ReconciliationResult.Unknown : "NotRequired" in value ? ReconciliationResult.NotRequired : "Conflict" in value ? ReconciliationResult.Conflict : value;
 }
 function from_candid_ResultPrincipal_n1(value: _ResultPrincipal): ResultPrincipal {
     return from_candid_variant_n2(value);
 }
-function from_candid_ResultProviderAuditPage_n36(value: _ResultProviderAuditPage): ResultProviderAuditPage {
-    return from_candid_variant_n37(value);
+function from_candid_ResultProviderAuditPage_n38(value: _ResultProviderAuditPage): ResultProviderAuditPage {
+    return from_candid_variant_n39(value);
 }
-function from_candid_ResultProviderConfigList_n42(value: _ResultProviderConfigList): ResultProviderConfigList {
-    return from_candid_variant_n43(value);
+function from_candid_ResultProviderConfigList_n44(value: _ResultProviderConfigList): ResultProviderConfigList {
+    return from_candid_variant_n45(value);
 }
-function from_candid_ResultProviderConfig_n5(value: _ResultProviderConfig): ResultProviderConfig {
+function from_candid_ResultProviderConfig_n7(value: _ResultProviderConfig): ResultProviderConfig {
+    return from_candid_variant_n8(value);
+}
+function from_candid_ResultProviderOperationsSummaryLines_n5(value: _ResultProviderOperationsSummaryLines): ResultProviderOperationsSummaryLines {
     return from_candid_variant_n6(value);
 }
-function from_candid_ResultProviderRequestList_n45(value: _ResultProviderRequestList): ResultProviderRequestList {
-    return from_candid_variant_n46(value);
+function from_candid_ResultProviderRequestList_n47(value: _ResultProviderRequestList): ResultProviderRequestList {
+    return from_candid_variant_n48(value);
 }
-function from_candid_ResultProviderRequest_n13(value: _ResultProviderRequest): ResultProviderRequest {
-    return from_candid_variant_n14(value);
+function from_candid_ResultProviderRequest_n15(value: _ResultProviderRequest): ResultProviderRequest {
+    return from_candid_variant_n16(value);
 }
-function from_candid_SandboxResponse_n27(value: _SandboxResponse): SandboxResponse {
-    return from_candid_record_n28(value);
+function from_candid_SandboxResponse_n29(value: _SandboxResponse): SandboxResponse {
+    return from_candid_record_n30(value);
 }
-function from_candid_opt_n12(value: [] | [string]): string | null {
+function from_candid_opt_n14(value: [] | [string]): string | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n23(value: [] | [_ProviderHumanReview]): ProviderHumanReview | null {
-    return value.length === 0 ? null : from_candid_ProviderHumanReview_n24(value[0]);
+function from_candid_opt_n25(value: [] | [_ProviderHumanReview]): ProviderHumanReview | null {
+    return value.length === 0 ? null : from_candid_ProviderHumanReview_n26(value[0]);
 }
-function from_candid_opt_n40(value: [] | [bigint]): bigint | null {
+function from_candid_opt_n42(value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
 }
 function from_candid_record_n10(value: {
+    location_id: string;
+    updated_by: string;
+    updated_at_ns: bigint;
+    created_by: string;
+    created_at_ns: bigint;
+    organization_id: string;
+    config: _ProviderConfig;
+}): {
+    location_id: string;
+    updated_by: string;
+    updated_at_ns: bigint;
+    created_by: string;
+    created_at_ns: bigint;
+    organization_id: string;
+    config: ProviderConfig;
+} {
+    return {
+        location_id: value.location_id,
+        updated_by: value.updated_by,
+        updated_at_ns: value.updated_at_ns,
+        created_by: value.created_by,
+        created_at_ns: value.created_at_ns,
+        organization_id: value.organization_id,
+        config: from_candid_ProviderConfig_n11(value.config)
+    };
+}
+function from_candid_record_n12(value: {
     kind: _ProviderKind;
     credential_ref: [] | [string];
     provider_id: string;
@@ -433,8 +485,8 @@ function from_candid_record_n10(value: {
     source_record: string;
 } {
     return {
-        kind: from_candid_ProviderKind_n11(value.kind),
-        credential_ref: record_opt_to_undefined(from_candid_opt_n12(value.credential_ref)),
+        kind: from_candid_ProviderKind_n13(value.kind),
+        credential_ref: record_opt_to_undefined(from_candid_opt_n14(value.credential_ref)),
         provider_id: value.provider_id,
         source_version: value.source_version,
         enabled: value.enabled,
@@ -444,7 +496,7 @@ function from_candid_record_n10(value: {
         source_record: value.source_record
     };
 }
-function from_candid_record_n16(value: {
+function from_candid_record_n18(value: {
     location_id: string;
     request_spec: _ProviderRequestSpec;
     request: _ProviderRequest;
@@ -467,17 +519,17 @@ function from_candid_record_n16(value: {
 } {
     return {
         location_id: value.location_id,
-        request_spec: from_candid_ProviderRequestSpec_n17(value.request_spec),
-        request: from_candid_ProviderRequest_n20(value.request),
-        human_review: record_opt_to_undefined(from_candid_opt_n23(value.human_review)),
+        request_spec: from_candid_ProviderRequestSpec_n19(value.request_spec),
+        request: from_candid_ProviderRequest_n22(value.request),
+        human_review: record_opt_to_undefined(from_candid_opt_n25(value.human_review)),
         recorded_at_ns: value.recorded_at_ns,
         recorded_by: value.recorded_by,
-        response: from_candid_SandboxResponse_n27(value.response),
-        retry_decision: from_candid_ProviderRetryDecision_n33(value.retry_decision),
+        response: from_candid_SandboxResponse_n29(value.response),
+        retry_decision: from_candid_ProviderRetryDecision_n35(value.retry_decision),
         organization_id: value.organization_id
     };
 }
-function from_candid_record_n18(value: {
+function from_candid_record_n20(value: {
     method: _HttpMethod;
     body_digest: string;
     path: string;
@@ -489,13 +541,13 @@ function from_candid_record_n18(value: {
     header_names: Array<string>;
 } {
     return {
-        method: from_candid_HttpMethod_n19(value.method),
+        method: from_candid_HttpMethod_n21(value.method),
         body_digest: value.body_digest,
         path: value.path,
         header_names: value.header_names
     };
 }
-function from_candid_record_n21(value: {
+function from_candid_record_n23(value: {
     tenant_scope: string;
     credential_ref: [] | [string];
     provider_id: string;
@@ -518,17 +570,17 @@ function from_candid_record_n21(value: {
 } {
     return {
         tenant_scope: value.tenant_scope,
-        credential_ref: record_opt_to_undefined(from_candid_opt_n12(value.credential_ref)),
+        credential_ref: record_opt_to_undefined(from_candid_opt_n14(value.credential_ref)),
         provider_id: value.provider_id,
         source_version: value.source_version,
         payload_bytes: value.payload_bytes,
-        operation: from_candid_ProviderOperation_n22(value.operation),
+        operation: from_candid_ProviderOperation_n24(value.operation),
         payload_digest: value.payload_digest,
         source_record: value.source_record,
         idempotency_key: value.idempotency_key
     };
 }
-function from_candid_record_n25(value: {
+function from_candid_record_n27(value: {
     reviewed_at_ns: bigint;
     reviewed_by: string;
     disposition: _HumanDisposition;
@@ -544,12 +596,12 @@ function from_candid_record_n25(value: {
     return {
         reviewed_at_ns: value.reviewed_at_ns,
         reviewed_by: value.reviewed_by,
-        disposition: from_candid_HumanDisposition_n26(value.disposition),
+        disposition: from_candid_HumanDisposition_n28(value.disposition),
         idempotency_key: value.idempotency_key,
         reason: value.reason
     };
 }
-function from_candid_record_n28(value: {
+function from_candid_record_n30(value: {
     provider_response: _ProviderResponse;
     body_digest: string;
     http_status: number;
@@ -559,12 +611,12 @@ function from_candid_record_n28(value: {
     http_status: number;
 } {
     return {
-        provider_response: from_candid_ProviderResponse_n29(value.provider_response),
+        provider_response: from_candid_ProviderResponse_n31(value.provider_response),
         body_digest: value.body_digest,
         http_status: value.http_status
     };
 }
-function from_candid_record_n30(value: {
+function from_candid_record_n32(value: {
     tenant_scope: string;
     failure_reason: [] | [string];
     reconciliation_result: _ReconciliationResult;
@@ -595,21 +647,21 @@ function from_candid_record_n30(value: {
 } {
     return {
         tenant_scope: value.tenant_scope,
-        failure_reason: record_opt_to_undefined(from_candid_opt_n12(value.failure_reason)),
-        reconciliation_result: from_candid_ReconciliationResult_n31(value.reconciliation_result),
+        failure_reason: record_opt_to_undefined(from_candid_opt_n14(value.failure_reason)),
+        reconciliation_result: from_candid_ReconciliationResult_n33(value.reconciliation_result),
         observed_at_ns: value.observed_at_ns,
         provider_id: value.provider_id,
-        external_reference: record_opt_to_undefined(from_candid_opt_n12(value.external_reference)),
-        confirmation_digest: record_opt_to_undefined(from_candid_opt_n12(value.confirmation_digest)),
+        external_reference: record_opt_to_undefined(from_candid_opt_n14(value.external_reference)),
+        confirmation_digest: record_opt_to_undefined(from_candid_opt_n14(value.confirmation_digest)),
         source_version: value.source_version,
-        state: from_candid_AdapterDeliveryState_n32(value.state),
-        human_disposition: from_candid_HumanDisposition_n26(value.human_disposition),
+        state: from_candid_AdapterDeliveryState_n34(value.state),
+        human_disposition: from_candid_HumanDisposition_n28(value.human_disposition),
         payload_digest: value.payload_digest,
         source_record: value.source_record,
         idempotency_key: value.idempotency_key
     };
 }
-function from_candid_record_n39(value: {
+function from_candid_record_n41(value: {
     next_after_sequence: [] | [bigint];
     scanned: number;
     entries: Array<_ProviderAuditEntry>;
@@ -619,39 +671,12 @@ function from_candid_record_n39(value: {
     entries: Array<ProviderAuditEntry>;
 } {
     return {
-        next_after_sequence: record_opt_to_undefined(from_candid_opt_n40(value.next_after_sequence)),
+        next_after_sequence: record_opt_to_undefined(from_candid_opt_n42(value.next_after_sequence)),
         scanned: value.scanned,
         entries: value.entries
     };
 }
-function from_candid_record_n8(value: {
-    location_id: string;
-    updated_by: string;
-    updated_at_ns: bigint;
-    created_by: string;
-    created_at_ns: bigint;
-    organization_id: string;
-    config: _ProviderConfig;
-}): {
-    location_id: string;
-    updated_by: string;
-    updated_at_ns: bigint;
-    created_by: string;
-    created_at_ns: bigint;
-    organization_id: string;
-    config: ProviderConfig;
-} {
-    return {
-        location_id: value.location_id,
-        updated_by: value.updated_by,
-        updated_at_ns: value.updated_at_ns,
-        created_by: value.created_by,
-        created_at_ns: value.created_at_ns,
-        organization_id: value.organization_id,
-        config: from_candid_ProviderConfig_n9(value.config)
-    };
-}
-function from_candid_variant_n14(value: {
+function from_candid_variant_n16(value: {
     Ok: _ProviderRequestRecord;
 } | {
     Err: _ProviderCanisterError;
@@ -664,7 +689,7 @@ function from_candid_variant_n14(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ProviderRequestRecord_n15(value.Ok)
+        Ok: from_candid_ProviderRequestRecord_n17(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_ProviderCanisterError_n3(value.Err)
@@ -689,7 +714,7 @@ function from_candid_variant_n2(value: {
         Err: from_candid_ProviderCanisterError_n3(value.Err)
     } : value;
 }
-function from_candid_variant_n37(value: {
+function from_candid_variant_n39(value: {
     Ok: _ProviderAuditPage;
 } | {
     Err: _ProviderCanisterError;
@@ -702,7 +727,7 @@ function from_candid_variant_n37(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ProviderAuditPage_n38(value.Ok)
+        Ok: from_candid_ProviderAuditPage_n40(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_ProviderCanisterError_n3(value.Err)
@@ -759,7 +784,7 @@ function from_candid_variant_n4(value: {
         AnonymousCaller: value.AnonymousCaller
     } : value;
 }
-function from_candid_variant_n43(value: {
+function from_candid_variant_n45(value: {
     Ok: Array<_ProviderConfigRecord>;
 } | {
     Err: _ProviderCanisterError;
@@ -772,13 +797,13 @@ function from_candid_variant_n43(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n44(value.Ok)
+        Ok: from_candid_vec_n46(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_ProviderCanisterError_n3(value.Err)
     } : value;
 }
-function from_candid_variant_n46(value: {
+function from_candid_variant_n48(value: {
     Ok: Array<_ProviderRequestRecord>;
 } | {
     Err: _ProviderCanisterError;
@@ -791,13 +816,32 @@ function from_candid_variant_n46(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n47(value.Ok)
+        Ok: from_candid_vec_n49(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_ProviderCanisterError_n3(value.Err)
     } : value;
 }
 function from_candid_variant_n6(value: {
+    Ok: Array<string>;
+} | {
+    Err: _ProviderCanisterError;
+}): {
+    __kind__: "Ok";
+    Ok: Array<string>;
+} | {
+    __kind__: "Err";
+    Err: ProviderCanisterError;
+} {
+    return "Ok" in value ? {
+        __kind__: "Ok",
+        Ok: value.Ok
+    } : "Err" in value ? {
+        __kind__: "Err",
+        Err: from_candid_ProviderCanisterError_n3(value.Err)
+    } : value;
+}
+function from_candid_variant_n8(value: {
     Ok: _ProviderConfigRecord;
 } | {
     Err: _ProviderCanisterError;
@@ -810,19 +854,19 @@ function from_candid_variant_n6(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ProviderConfigRecord_n7(value.Ok)
+        Ok: from_candid_ProviderConfigRecord_n9(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_ProviderCanisterError_n3(value.Err)
     } : value;
 }
-function from_candid_vec_n44(value: Array<_ProviderConfigRecord>): Array<ProviderConfigRecord> {
-    return value.map((x)=>from_candid_ProviderConfigRecord_n7(x));
+function from_candid_vec_n46(value: Array<_ProviderConfigRecord>): Array<ProviderConfigRecord> {
+    return value.map((x)=>from_candid_ProviderConfigRecord_n9(x));
 }
-function from_candid_vec_n47(value: Array<_ProviderRequestRecord>): Array<ProviderRequestRecord> {
-    return value.map((x)=>from_candid_ProviderRequestRecord_n15(x));
+function from_candid_vec_n49(value: Array<_ProviderRequestRecord>): Array<ProviderRequestRecord> {
+    return value.map((x)=>from_candid_ProviderRequestRecord_n17(x));
 }
-function to_candid_AdapterDeliveryState_n64(value: AdapterDeliveryState): _AdapterDeliveryState {
+function to_candid_AdapterDeliveryState_n66(value: AdapterDeliveryState): _AdapterDeliveryState {
     return value == AdapterDeliveryState.PermanentFailure ? {
         PermanentFailure: null
     } : value == AdapterDeliveryState.RequiresHuman ? {
@@ -837,14 +881,14 @@ function to_candid_AdapterDeliveryState_n64(value: AdapterDeliveryState): _Adapt
         RetryableFailure: null
     } : value;
 }
-function to_candid_HttpMethod_n60(value: HttpMethod): _HttpMethod {
+function to_candid_HttpMethod_n62(value: HttpMethod): _HttpMethod {
     return value == HttpMethod.Get ? {
         Get: null
     } : value == HttpMethod.Post ? {
         Post: null
     } : value;
 }
-function to_candid_HumanDisposition_n50(value: HumanDisposition): _HumanDisposition {
+function to_candid_HumanDisposition_n52(value: HumanDisposition): _HumanDisposition {
     return value == HumanDisposition.HumanIntervention ? {
         HumanIntervention: null
     } : value == HumanDisposition.PendingReview ? {
@@ -861,16 +905,16 @@ function to_candid_HumanDisposition_n50(value: HumanDisposition): _HumanDisposit
         Discarded: null
     } : value;
 }
-function to_candid_ProviderConfigInput_n51(value: ProviderConfigInput): _ProviderConfigInput {
-    return to_candid_record_n52(value);
-}
-function to_candid_ProviderConfig_n53(value: ProviderConfig): _ProviderConfig {
+function to_candid_ProviderConfigInput_n53(value: ProviderConfigInput): _ProviderConfigInput {
     return to_candid_record_n54(value);
 }
-function to_candid_ProviderDispositionInput_n48(value: ProviderDispositionInput): _ProviderDispositionInput {
-    return to_candid_record_n49(value);
+function to_candid_ProviderConfig_n55(value: ProviderConfig): _ProviderConfig {
+    return to_candid_record_n56(value);
 }
-function to_candid_ProviderKind_n55(value: ProviderKind): _ProviderKind {
+function to_candid_ProviderDispositionInput_n50(value: ProviderDispositionInput): _ProviderDispositionInput {
+    return to_candid_record_n51(value);
+}
+function to_candid_ProviderKind_n57(value: ProviderKind): _ProviderKind {
     return value == ProviderKind.ChainRead ? {
         ChainRead: null
     } : value == ProviderKind.WebhookAlert ? {
@@ -879,32 +923,32 @@ function to_candid_ProviderKind_n55(value: ProviderKind): _ProviderKind {
         EmailNotification: null
     } : value;
 }
-function to_candid_ProviderOperation_n63(value: ProviderOperation): _ProviderOperation {
+function to_candid_ProviderOperation_n65(value: ProviderOperation): _ProviderOperation {
     return value == ProviderOperation.Deliver ? {
         Deliver: null
     } : value == ProviderOperation.Query ? {
         Query: null
     } : value;
 }
-function to_candid_ProviderRequestInput_n56(value: ProviderRequestInput): _ProviderRequestInput {
-    return to_candid_record_n57(value);
-}
-function to_candid_ProviderRequestSpec_n58(value: ProviderRequestSpec): _ProviderRequestSpec {
+function to_candid_ProviderRequestInput_n58(value: ProviderRequestInput): _ProviderRequestInput {
     return to_candid_record_n59(value);
 }
-function to_candid_ProviderRequest_n61(value: ProviderRequest): _ProviderRequest {
-    return to_candid_record_n62(value);
+function to_candid_ProviderRequestSpec_n60(value: ProviderRequestSpec): _ProviderRequestSpec {
+    return to_candid_record_n61(value);
 }
-function to_candid_opt_n34(value: bigint | null): [] | [bigint] {
+function to_candid_ProviderRequest_n63(value: ProviderRequest): _ProviderRequest {
+    return to_candid_record_n64(value);
+}
+function to_candid_opt_n36(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n35(value: number | null): [] | [number] {
+function to_candid_opt_n37(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n41(value: string | null): [] | [string] {
+function to_candid_opt_n43(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_record_n49(value: {
+function to_candid_record_n51(value: {
     location_id: string;
     request_idempotency_key: string;
     provider_id: string;
@@ -924,11 +968,11 @@ function to_candid_record_n49(value: {
         request_idempotency_key: value.request_idempotency_key,
         provider_id: value.provider_id,
         organization_id: value.organization_id,
-        disposition: to_candid_HumanDisposition_n50(value.disposition),
+        disposition: to_candid_HumanDisposition_n52(value.disposition),
         reason: value.reason
     };
 }
-function to_candid_record_n52(value: {
+function to_candid_record_n54(value: {
     location_id: string;
     organization_id: string;
     config: ProviderConfig;
@@ -940,10 +984,10 @@ function to_candid_record_n52(value: {
     return {
         location_id: value.location_id,
         organization_id: value.organization_id,
-        config: to_candid_ProviderConfig_n53(value.config)
+        config: to_candid_ProviderConfig_n55(value.config)
     };
 }
-function to_candid_record_n54(value: {
+function to_candid_record_n56(value: {
     kind: ProviderKind;
     credential_ref?: string;
     provider_id: string;
@@ -965,7 +1009,7 @@ function to_candid_record_n54(value: {
     source_record: string;
 } {
     return {
-        kind: to_candid_ProviderKind_n55(value.kind),
+        kind: to_candid_ProviderKind_n57(value.kind),
         credential_ref: value.credential_ref ? candid_some(value.credential_ref) : candid_none(),
         provider_id: value.provider_id,
         source_version: value.source_version,
@@ -976,7 +1020,7 @@ function to_candid_record_n54(value: {
         source_record: value.source_record
     };
 }
-function to_candid_record_n57(value: {
+function to_candid_record_n59(value: {
     location_id: string;
     request_spec: ProviderRequestSpec;
     request: ProviderRequest;
@@ -991,13 +1035,13 @@ function to_candid_record_n57(value: {
 } {
     return {
         location_id: value.location_id,
-        request_spec: to_candid_ProviderRequestSpec_n58(value.request_spec),
-        request: to_candid_ProviderRequest_n61(value.request),
+        request_spec: to_candid_ProviderRequestSpec_n60(value.request_spec),
+        request: to_candid_ProviderRequest_n63(value.request),
         organization_id: value.organization_id,
-        outcome: to_candid_AdapterDeliveryState_n64(value.outcome)
+        outcome: to_candid_AdapterDeliveryState_n66(value.outcome)
     };
 }
-function to_candid_record_n59(value: {
+function to_candid_record_n61(value: {
     method: HttpMethod;
     body_digest: string;
     path: string;
@@ -1009,13 +1053,13 @@ function to_candid_record_n59(value: {
     header_names: Array<string>;
 } {
     return {
-        method: to_candid_HttpMethod_n60(value.method),
+        method: to_candid_HttpMethod_n62(value.method),
         body_digest: value.body_digest,
         path: value.path,
         header_names: value.header_names
     };
 }
-function to_candid_record_n62(value: {
+function to_candid_record_n64(value: {
     tenant_scope: string;
     credential_ref?: string;
     provider_id: string;
@@ -1042,7 +1086,7 @@ function to_candid_record_n62(value: {
         provider_id: value.provider_id,
         source_version: value.source_version,
         payload_bytes: value.payload_bytes,
-        operation: to_candid_ProviderOperation_n63(value.operation),
+        operation: to_candid_ProviderOperation_n65(value.operation),
         payload_digest: value.payload_digest,
         source_record: value.source_record,
         idempotency_key: value.idempotency_key

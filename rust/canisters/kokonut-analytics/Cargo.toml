@@ -20,5 +20,7 @@ serde_json.workspace = true
 
 [dev-dependencies]
 kokonut_core = { path = "../kokonut-core" }
+kokonut-workflow = { path = "../../crates/kokonut-workflow" }
 kokonut_forms_canister = { path = "../kokonut-forms" }
+kokonut_provider_canister = { path = "../kokonut-provider" }
 pocket-ic = "=16.1.0"
