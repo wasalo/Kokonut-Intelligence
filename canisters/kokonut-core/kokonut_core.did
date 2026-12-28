@@ -272,6 +272,7 @@ type Harvest = record {
 type ResultHarvest = variant { Ok : Harvest; Err : CoreError };
 type HarvestPage = record { entries : vec Harvest; next_after_harvest_key : opt text; scanned : nat32 };
 type ResultHarvestPage = variant { Ok : HarvestPage; Err : CoreError };
+type ResultHarvestLossSummaryLines = variant { Ok : vec text; Err : CoreError };
 
 type HarvestHandlingType = variant { Cleaning; Sorting; Grading; Drying; Processing; Packaging; Storage; Transport };
 type HarvestContaminationRisk = variant { Low; Medium; High };
@@ -2385,6 +2386,7 @@ service : {
   publish_harvest : (text, text, opt text, text) -> (ResultHarvest);
   get_harvest : (text, text) -> (ResultHarvest) query;
   list_harvest : (text, opt text, opt nat16) -> (ResultHarvestPage) query;
+  analytics_harvest_loss_summary : (text, text, opt text, opt text, principal) -> (ResultHarvestLossSummaryLines);
   create_harvest_handling_record : (HarvestHandlingRecordInput, text) -> (ResultHarvestHandlingRecord);
   get_harvest_handling_record : (text, text) -> (ResultHarvestHandlingRecord) query;
   list_harvest_handling_records : (text, opt text, opt nat16) -> (ResultHarvestHandlingRecordPage) query;

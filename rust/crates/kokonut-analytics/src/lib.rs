@@ -48,6 +48,8 @@ pub enum ProjectionKind {
     TrueCostStatementSummary,
     /// Phase 9 Metrics verified-values summary (appended; never reorder).
     VerifiedMetricValuesSummary,
+    /// Phase 9 Harvest loss summary (appended; never reorder).
+    HarvestLossSummary,
 }
 pub const TRUE_COST_STATEMENT_SCOPE_SCHEMA: &str = "true_cost_statement_scope.v1";
 pub const TRUE_COST_STATEMENT_PROJECTION_KEY_PREFIX: &str = "truecost-statement-v1:";
@@ -446,6 +448,317 @@ pub fn metric_values_summary_digests(
 
 fn metric_summary_parse_error() -> AnalyticsError {
     AnalyticsError::InvalidInput("invalid metric summary source row".to_owned())
+}
+
+pub const HARVEST_LOSS_SUMMARY_SCOPE_SCHEMA: &str = "harvest_loss_summary_scope.v1";
+pub const HARVEST_LOSS_SUMMARY_PROJECTION_KEY_PREFIX: &str = "harvest-loss-summary-v1:";
+pub const HARVEST_LOSS_SUMMARY_SCHEMA: &str = "harvest_loss_summary.v1";
+pub const HARVEST_LOSS_SUMMARY_SOURCE_SCHEMA: &str = "harvest_loss_summary_source.v1";
+pub const HARVEST_LOSS_SUMMARY_SOURCE_METHOD: &str = "analytics_harvest_loss_summary";
+pub const HARVEST_LOSS_SUMMARY_SOURCE_ENTRY_LIMIT: usize = 512;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HarvestLossSummaryEntry {
+    pub harvest_key: String,
+    pub harvest_date: String,
+    pub quantity: u64,
+    pub unit: String,
+    pub loss_quantity: Option<u64>,
+    pub loss_estimated_value_hundredths: Option<u64>,
+    pub loss_unit: Option<String>,
+    pub status: String,
+}
+
+fn push_canonical_optional_string(out: &mut String, value: Option<&str>) {
+    match value {
+        Some(value) => push_canonical_json_string(out, value),
+        None => out.push_str("null"),
+    }
+}
+
+pub fn harvest_loss_summary_scope_json(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, HARVEST_LOSS_SUMMARY_SCOPE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"harvest_date_from\":");
+    push_canonical_optional_string(&mut out, harvest_date_from);
+    out.push_str(",\"harvest_date_to\":");
+    push_canonical_optional_string(&mut out, harvest_date_to);
+    out.push('}');
+    out
+}
+
+pub fn harvest_loss_summary_projection_key(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+) -> String {
+    let scope = harvest_loss_summary_scope_json(
+        organization_id,
+        location_id,
+        harvest_date_from,
+        harvest_date_to,
+    );
+    format!(
+        "{HARVEST_LOSS_SUMMARY_PROJECTION_KEY_PREFIX}{}",
+        sha256_hex(scope.as_bytes())
+    )
+}
+
+fn push_harvest_loss_summary_entry(out: &mut String, entry: &HarvestLossSummaryEntry) {
+    out.push_str("{\"harvest_key\":");
+    push_canonical_json_string(out, &entry.harvest_key);
+    out.push_str(",\"harvest_date\":");
+    push_canonical_json_string(out, &entry.harvest_date);
+    out.push_str(",\"quantity\":\"");
+    out.push_str(&entry.quantity.to_string());
+    out.push_str("\",\"unit\":");
+    push_canonical_json_string(out, &entry.unit);
+    out.push_str(",\"loss_quantity\":");
+    match entry.loss_quantity {
+        Some(value) => {
+            out.push('"');
+            out.push_str(&value.to_string());
+            out.push('"');
+        }
+        None => out.push_str("null"),
+    }
+    out.push_str(",\"loss_estimated_value_hundredths\":");
+    match entry.loss_estimated_value_hundredths {
+        Some(value) => {
+            out.push('"');
+            out.push_str(&value.to_string());
+            out.push('"');
+        }
+        None => out.push_str("null"),
+    }
+    out.push_str(",\"loss_unit\":");
+    push_canonical_optional_string(out, entry.loss_unit.as_deref());
+    out.push_str(",\"status\":");
+    push_canonical_json_string(out, &entry.status);
+    out.push('}');
+}
+
+fn push_harvest_loss_summary_entries(out: &mut String, entries: &[HarvestLossSummaryEntry]) {
+    let mut sorted = entries.iter().collect::<Vec<_>>();
+    sorted.sort_by(|left, right| {
+        left.harvest_key
+            .as_bytes()
+            .cmp(right.harvest_key.as_bytes())
+    });
+    out.push('[');
+    for (index, entry) in sorted.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_harvest_loss_summary_entry(out, entry);
+    }
+    out.push(']');
+}
+
+pub fn harvest_loss_summary_payload_json(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+    entries: &[HarvestLossSummaryEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, HARVEST_LOSS_SUMMARY_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"harvest_date_from\":");
+    push_canonical_optional_string(&mut out, harvest_date_from);
+    out.push_str(",\"harvest_date_to\":");
+    push_canonical_optional_string(&mut out, harvest_date_to);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&HARVEST_LOSS_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push_str(",\"entries\":");
+    push_harvest_loss_summary_entries(&mut out, entries);
+    out.push('}');
+    out
+}
+
+pub fn harvest_loss_summary_source_json(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+    entries: &[HarvestLossSummaryEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, HARVEST_LOSS_SUMMARY_SOURCE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"harvest_date_from\":");
+    push_canonical_optional_string(&mut out, harvest_date_from);
+    out.push_str(",\"harvest_date_to\":");
+    push_canonical_optional_string(&mut out, harvest_date_to);
+    out.push_str(",\"source_method\":");
+    push_canonical_json_string(&mut out, HARVEST_LOSS_SUMMARY_SOURCE_METHOD);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&HARVEST_LOSS_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push_str(",\"entries\":");
+    push_harvest_loss_summary_entries(&mut out, entries);
+    out.push('}');
+    out
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HarvestLossSummaryDigests {
+    pub payload_digest: String,
+    pub source_digest: String,
+}
+
+pub fn harvest_loss_summary_digests(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+    entries: &[HarvestLossSummaryEntry],
+) -> HarvestLossSummaryDigests {
+    let payload = harvest_loss_summary_payload_json(
+        organization_id,
+        location_id,
+        harvest_date_from,
+        harvest_date_to,
+        entries,
+    );
+    let source = harvest_loss_summary_source_json(
+        organization_id,
+        location_id,
+        harvest_date_from,
+        harvest_date_to,
+        entries,
+    );
+    HarvestLossSummaryDigests {
+        payload_digest: sha256_hex(payload.as_bytes()),
+        source_digest: sha256_hex(source.as_bytes()),
+    }
+}
+
+fn harvest_summary_parse_error() -> AnalyticsError {
+    AnalyticsError::InvalidInput("invalid harvest loss summary source row".to_owned())
+}
+
+fn valid_harvest_calendar_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    if !bytes
+        .iter()
+        .enumerate()
+        .all(|(index, byte)| index == 4 || index == 7 || byte.is_ascii_digit())
+    {
+        return false;
+    }
+    let Ok(year) = value[0..4].parse::<u32>() else {
+        return false;
+    };
+    let Ok(month) = value[5..7].parse::<u32>() else {
+        return false;
+    };
+    let Ok(day) = value[8..10].parse::<u32>() else {
+        return false;
+    };
+    if year == 0 || !(1..=12).contains(&month) || day == 0 {
+        return false;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    day <= max_day
+}
+
+pub fn checked_harvest_date(value: &str) -> Result<String, AnalyticsError> {
+    let value = value.trim();
+    if !valid_harvest_calendar_date(value) {
+        return Err(AnalyticsError::InvalidInput(
+            "harvest date must be a valid YYYY-MM-DD date".to_owned(),
+        ));
+    }
+    Ok(value.to_owned())
+}
+
+pub fn parse_harvest_loss_summary_line(
+    line: &str,
+) -> Result<HarvestLossSummaryEntry, AnalyticsError> {
+    let (length, rest) = line
+        .split_once(':')
+        .ok_or_else(harvest_summary_parse_error)?;
+    let key_len = length
+        .parse::<usize>()
+        .map_err(|_| harvest_summary_parse_error())?;
+    if key_len == 0 || !rest.is_char_boundary(key_len) {
+        return Err(harvest_summary_parse_error());
+    }
+    let harvest_key = &rest[..key_len];
+    if rest.as_bytes().get(key_len) != Some(&b'|') {
+        return Err(harvest_summary_parse_error());
+    }
+    let fields = rest[key_len + 1..].split('|').collect::<Vec<_>>();
+    if fields.len() != 7 || fields[0].is_empty() || fields[1].is_empty() || fields[2].is_empty() {
+        return Err(harvest_summary_parse_error());
+    }
+    let quantity = fields[1]
+        .parse::<u64>()
+        .map_err(|_| harvest_summary_parse_error())?;
+    let loss_quantity = if fields[3].is_empty() {
+        None
+    } else {
+        Some(
+            fields[3]
+                .parse::<u64>()
+                .map_err(|_| harvest_summary_parse_error())?,
+        )
+    };
+    let loss_estimated_value_hundredths = if fields[4].is_empty() {
+        None
+    } else {
+        Some(
+            fields[4]
+                .parse::<u64>()
+                .map_err(|_| harvest_summary_parse_error())?,
+        )
+    };
+    let loss_unit = if fields[5].is_empty() {
+        None
+    } else {
+        Some(fields[5].to_owned())
+    };
+    let status = match fields[6] {
+        "verified" | "published" => fields[6].to_owned(),
+        _ => return Err(harvest_summary_parse_error()),
+    };
+    Ok(HarvestLossSummaryEntry {
+        harvest_key: harvest_key.to_owned(),
+        harvest_date: fields[0].to_owned(),
+        quantity,
+        unit: fields[2].to_owned(),
+        loss_quantity,
+        loss_estimated_value_hundredths,
+        loss_unit,
+        status,
+    })
 }
 
 pub fn parse_metric_values_summary_line(
@@ -1326,6 +1639,112 @@ mod tests {
         assert!(parse_metric_values_summary_line("bad|row").is_err());
         let mut projection = projection(ProjectionVisibility::Private, false, None);
         projection.kind = ProjectionKind::VerifiedMetricValuesSummary;
+        assert!(projection.public_projection().is_none());
+    }
+
+    #[test]
+    fn harvest_loss_summary_scope_key_payload_source_and_digest_vectors() {
+        let scope = harvest_loss_summary_scope_json(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+        );
+        assert_eq!(
+            scope,
+            "{\"schema\":\"harvest_loss_summary_scope.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"harvest_date_from\":\"2026-01-01\",\"harvest_date_to\":\"2026-12-31\"}"
+        );
+        let key = harvest_loss_summary_projection_key(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+        );
+        assert_eq!(
+            key,
+            "harvest-loss-summary-v1:fd0d0ac847a5eb3ac10604cb8d4d2cb196fc356c8afda4bd123317652deb7671"
+        );
+        assert_eq!(key.len(), 88);
+        assert_eq!(
+            harvest_loss_summary_projection_key("org-1", "location-1", None, None),
+            "harvest-loss-summary-v1:9892fb83419b5b719a907b9b23370327ebdeb2642e93ea482a655ad9b31d6294"
+        );
+        let entries = vec![
+            HarvestLossSummaryEntry {
+                harvest_key: "harvest-2".into(),
+                harvest_date: "2026-03-15".into(),
+                quantity: 1500,
+                unit: "kg".into(),
+                loss_quantity: Some(100),
+                loss_estimated_value_hundredths: Some(2500),
+                loss_unit: Some("kg".into()),
+                status: "published".into(),
+            },
+            HarvestLossSummaryEntry {
+                harvest_key: "harvest-1".into(),
+                harvest_date: "2026-02-01".into(),
+                quantity: 900,
+                unit: "tonnes".into(),
+                loss_quantity: None,
+                loss_estimated_value_hundredths: None,
+                loss_unit: None,
+                status: "verified".into(),
+            },
+        ];
+        let payload = harvest_loss_summary_payload_json(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+            &entries,
+        );
+        assert_eq!(
+            payload,
+            "{\"schema\":\"harvest_loss_summary.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"harvest_date_from\":\"2026-01-01\",\"harvest_date_to\":\"2026-12-31\",\"source_entry_limit\":512,\"entries\":[{\"harvest_key\":\"harvest-1\",\"harvest_date\":\"2026-02-01\",\"quantity\":\"900\",\"unit\":\"tonnes\",\"loss_quantity\":null,\"loss_estimated_value_hundredths\":null,\"loss_unit\":null,\"status\":\"verified\"},{\"harvest_key\":\"harvest-2\",\"harvest_date\":\"2026-03-15\",\"quantity\":\"1500\",\"unit\":\"kg\",\"loss_quantity\":\"100\",\"loss_estimated_value_hundredths\":\"2500\",\"loss_unit\":\"kg\",\"status\":\"published\"}]}"
+        );
+        let source = harvest_loss_summary_source_json(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+            &entries,
+        );
+        assert_eq!(
+            source,
+            "{\"schema\":\"harvest_loss_summary_source.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"harvest_date_from\":\"2026-01-01\",\"harvest_date_to\":\"2026-12-31\",\"source_method\":\"analytics_harvest_loss_summary\",\"source_entry_limit\":512,\"entries\":[{\"harvest_key\":\"harvest-1\",\"harvest_date\":\"2026-02-01\",\"quantity\":\"900\",\"unit\":\"tonnes\",\"loss_quantity\":null,\"loss_estimated_value_hundredths\":null,\"loss_unit\":null,\"status\":\"verified\"},{\"harvest_key\":\"harvest-2\",\"harvest_date\":\"2026-03-15\",\"quantity\":\"1500\",\"unit\":\"kg\",\"loss_quantity\":\"100\",\"loss_estimated_value_hundredths\":\"2500\",\"loss_unit\":\"kg\",\"status\":\"published\"}]}"
+        );
+        let digests = harvest_loss_summary_digests(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+            &entries,
+        );
+        assert_eq!(
+            digests.payload_digest,
+            "fe1aa2d2fc923214ea5a538a1705dfa563c203d6700a57158bee20fd1c17d8cd"
+        );
+        assert_eq!(
+            digests.source_digest,
+            "118543346942b26823ee1f233c821ab0a4cf04775cad918515964579040319bb"
+        );
+        let weird_key = "harvest|α:1";
+        let line = format!(
+            "{}:{}|2026-02-01|900|tonnes||||verified",
+            weird_key.len(),
+            weird_key
+        );
+        let parsed = parse_harvest_loss_summary_line(&line).unwrap();
+        assert_eq!(parsed.harvest_key, weird_key);
+        assert_eq!(parsed.quantity, 900);
+        assert_eq!(parsed.loss_quantity, None);
+        assert_eq!(parsed.status, "verified");
+        assert!(parse_harvest_loss_summary_line("1:a|bad").is_err());
+        assert_eq!(checked_harvest_date(" 2028-02-29 ").unwrap(), "2028-02-29");
+        assert!(checked_harvest_date("2027-02-29").is_err());
+        assert!(checked_harvest_date("0000-01-01").is_err());
+        let mut projection = projection(ProjectionVisibility::Private, false, None);
+        projection.kind = ProjectionKind::HarvestLossSummary;
         assert!(projection.public_projection().is_none());
     }
 }

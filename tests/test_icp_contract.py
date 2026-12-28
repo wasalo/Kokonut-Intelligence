@@ -178,6 +178,7 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "publish_harvest": "update",
         "get_harvest": "query",
         "list_harvest": "query",
+        "analytics_harvest_loss_summary": "update",
         "create_harvest_handling_record": "update",
         "get_harvest_handling_record": "query",
         "list_harvest_handling_records": "query",

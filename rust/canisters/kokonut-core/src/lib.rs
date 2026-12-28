@@ -13274,6 +13274,89 @@ fn list_harvest(
     })
 }
 
+/// Analytics reporting source: one bounded filtered snapshot of Verified and
+/// Published harvest loss metadata (first 512 organization harvest records,
+/// location/date/status filtered), serialized as length-prefixed fixed metadata
+/// rows for the configured Analytics integration canister on behalf of the
+/// authenticated report requester.
+#[update]
+fn analytics_harvest_loss_summary(
+    organization_id: String,
+    location_id: String,
+    harvest_date_from: Option<String>,
+    harvest_date_to: Option<String>,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let (organization_id, location_id) =
+        analytics_summary_source_scope(&organization_id, &location_id, None, None, principal)?;
+    let harvest_date_from = harvest_date_from
+        .map(|value| checked_organic_required_date(&value, "harvest_date_from"))
+        .transpose()?;
+    let harvest_date_to = harvest_date_to
+        .map(|value| checked_organic_required_date(&value, "harvest_date_to"))
+        .transpose()?;
+    if let (Some(from), Some(to)) = (&harvest_date_from, &harvest_date_to) {
+        if from.as_str() > to.as_str() {
+            return Err(CoreError::InvalidInput(
+                "harvest_date_from must not exceed harvest_date_to".to_owned(),
+            ));
+        }
+    }
+    let prefix = format!("harvest:{organization_id}:");
+    HARVEST.with(|records| {
+        let records = records.borrow();
+        let mut rows = Vec::new();
+        for entry in records
+            .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(512)
+        {
+            let record = decode::<Harvest>(&entry.value().0)?;
+            if record.location_id != location_id {
+                continue;
+            }
+            let status = match record.status {
+                HarvestStatus::Verified => "verified",
+                HarvestStatus::Published => "published",
+                _ => continue,
+            };
+            if !valid_organic_calendar_date(&record.harvest_date) {
+                return Err(CoreError::InvalidInput(
+                    "harvest_date must be a valid YYYY-MM-DD date".to_owned(),
+                ));
+            }
+            if harvest_date_from
+                .as_deref()
+                .is_some_and(|from| record.harvest_date.as_str() < from)
+                || harvest_date_to
+                    .as_deref()
+                    .is_some_and(|to| record.harvest_date.as_str() > to)
+            {
+                continue;
+            }
+            rows.push(format!(
+                "{}:{}|{}|{}|{}|{}|{}|{}|{}",
+                record.harvest_key.len(),
+                record.harvest_key,
+                record.harvest_date,
+                record.quantity,
+                record.unit.as_str(),
+                record
+                    .loss_quantity
+                    .map(|value| value.to_string())
+                    .unwrap_or_default(),
+                record
+                    .loss_estimated_value_hundredths
+                    .map(|value| value.to_string())
+                    .unwrap_or_default(),
+                record.loss_unit.map(|unit| unit.as_str()).unwrap_or(""),
+                status
+            ));
+        }
+        Ok(rows)
+    })
+}
+
 // Phase 8 Wave 3 IH3 harvest handling records: bounded owner-managed record
 // linked to an existing harvest. Adjacent organic certification workflow
 // tables and raw source metadata remain deferred.

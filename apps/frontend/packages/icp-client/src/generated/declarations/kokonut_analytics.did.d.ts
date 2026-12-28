@@ -53,6 +53,12 @@ export interface ExportManifestInput {
 export type ExportStatus = { 'Failed' : null } |
   { 'Ready' : null } |
   { 'Pending' : null };
+export interface HarvestLossSummaryInput {
+  'location_id' : string,
+  'organization_id' : string,
+  'harvest_date_to' : [] | [string],
+  'harvest_date_from' : [] | [string],
+}
 export interface MetricValuesSummaryInput {
   'location_id' : string,
   'period_start_ns' : [] | [bigint],
@@ -92,6 +98,7 @@ export type ProjectionKind = { 'TrueCostStatementSummary' : null } |
   { 'VerifiedMetricValuesSummary' : null } |
   { 'PartnerReport' : null } |
   { 'GovernanceSummary' : null } |
+  { 'HarvestLossSummary' : null } |
   { 'ExportManifest' : null } |
   { 'FarmSummary' : null } |
   { 'MetricSummary' : null } |
@@ -193,6 +200,10 @@ export interface _SERVICE {
   'analytics_create_export_manifest' : ActorMethod<
     [ExportManifestInput, string],
     ResultExport
+  >,
+  'analytics_create_harvest_loss_summary' : ActorMethod<
+    [HarvestLossSummaryInput, string],
+    ResultProjection
   >,
   'analytics_create_metric_values_summary' : ActorMethod<
     [MetricValuesSummaryInput, string],

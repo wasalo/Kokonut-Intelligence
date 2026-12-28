@@ -336,6 +336,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : InventoryItem,
     'Err' : CoreError,
   });
+  const ResultHarvestLossSummaryLines = IDL.Variant({
+    'Ok' : IDL.Vec(IDL.Text),
+    'Err' : CoreError,
+  });
   const ResultMetricSummaryEntryList = IDL.Variant({
     'Ok' : IDL.Vec(IDL.Text),
     'Err' : CoreError,
@@ -4081,6 +4085,17 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
         ],
         [ResultInventoryItem],
+        [],
+      ),
+    'analytics_harvest_loss_summary' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Principal,
+        ],
+        [ResultHarvestLossSummaryLines],
         [],
       ),
     'analytics_metric_values_summary' : IDL.Func(
