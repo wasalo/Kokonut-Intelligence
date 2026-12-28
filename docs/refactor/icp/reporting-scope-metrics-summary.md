@@ -21,14 +21,26 @@ but makes no claim that this Metrics scope is confirmed.
   No metric formula is recomputed and no new aggregation, margin, ratio,
   average, rounding, display conversion or lossy scaling is added; values use
   the existing kernel-scaled integer `value`, `unit` and `scale`.
+- Proposed source method: a new companion core integration snapshot
+  `analytics_metric_values_summary(organization_id, location_id,
+  period_start_ns, period_end_ns, principal)` callable only by the configured
+  `IntegrationDomain::Analytics` canister, with requester registered-agent
+  denial and `ReadRegistry` check. It is required because existing
+  `list_my_metric_values` caps a page at 100 via `resolve_page_limit` and cannot
+  provide the one-call 512-entry snapshot; this packet does not reuse or change
+  that paged endpoint. The source descriptor records
+  `source_method: "analytics_metric_values_summary"`.
 - Scope inputs: required `organization_id`, required exact `location_id`,
   optional `period_start_ns` and `period_end_ns` with
-  `period_start_ns <= period_end_ns`; absent period bounds represent the
-  unbounded filter. Period overlap uses the existing core query shape
-  (`entry.period_end_ns >= period_start_ns` and
-  `entry.period_start_ns <= period_end_ns` when bounds are supplied). No
-  `metric_key` filter or per-key paging/aggregation engine is included in the
-  first slice.
+  `period_start_ns <= period_end_ns`; absent requested period bounds represent
+  the unbounded filter. For a requested `period_start_ns`, an entry matches when
+  its numeric `period_end_ns` is `>= period_start_ns`; an entry with null
+  `period_end_ns` is treated as **unbounded on that side and matches**. For a
+  requested `period_end_ns`, an entry matches when its numeric `period_start_ns`
+  is `<= period_end_ns`; an entry with null `period_start_ns` is treated as
+  **unbounded on that side and matches**. An entry with both metric period
+  fields null matches any requested bounds. No `metric_key` filter or per-key
+  paging/aggregation engine is included in the first slice.
 - Bounded source disclosure: the source snapshot scans the organization metric
   value prefix in stable `value_id` order up to **512** raw metric values before
   location, period and `Verified` filtering. The report records
@@ -36,8 +48,9 @@ but makes no claim that this Metrics scope is confirmed.
   legacy report parity or a new storage/index layout. Changing the scan limit,
   ordering or filter semantics requires a separate owner decision.
 - Single-snapshot consistency: implementation must build the entry list and
-  digests from one single bounded filtered snapshot in one read/call. It must
-  not combine `list_my_metric_values` pages with separate calls; retries
+  digests from one single bounded filtered snapshot in one read/call via the
+  proposed companion source method. It must not call paged
+  `list_my_metric_values` pages or combine pages across calls; retries
   recompute from the same read and ledger/metric changes require a new
   projection attempt. No mixed-state digest is permitted.
 - No raw `MetricInput`, source-record refs, `computed_by`/`reviewed_by`/
@@ -120,7 +133,7 @@ but makes no claim that this Metrics scope is confirmed.
   "location_id": "<string>",
   "period_start_ns": null,
   "period_end_ns": null,
-  "source_method": "list_my_metric_values",
+  "source_method": "analytics_metric_values_summary",
   "source_entry_limit": 512,
   "entries": [
     {
@@ -162,10 +175,12 @@ but makes no claim that this Metrics scope is confirmed.
 
 Current reviewed-head core manifest-equivalent artifact at #495 is **5,235,170
 bytes / 5112.5 KiB / 7.5 KiB headroom** under the unchanged 5120 KiB budget
-(259 core methods). A new core integration snapshot method may consume most or
-all of that headroom. This packet does not authorize a budget increase,
-extraction/architecture change or assumption that a new core method fits.
-Before implementation, the owner must select one of:
+(259 core methods). The proposed
+`analytics_metric_values_summary` companion core method (section 1) may consume
+most or all of that headroom; existing `list_my_metric_values` is capped at 100
+per page and is not a substitute. This packet does not authorize a budget
+increase, extraction/architecture change or assumption that a new core method
+fits. Before implementation, the owner must select one of:
 
 - attempt a compact core integration snapshot reusing existing metric types/
   encodings within the remaining 5120 KiB budget (implementation must stop and
@@ -193,10 +208,12 @@ Before implementation, the owner must select one of:
 
 ## 5. Owner confirmation requested
 
-- [ ] Confirm scope semantics: existing core metric values only, `Verified`
-  entries only, required location, optional period-overlap bounds, disclosed
-  512-entry bounded source scan, no `metric_key` filter/aggregation/formula/
-  rounding port, and the exact entry fields/value-null/unit/scale rules.
+- [ ] Confirm scope semantics: existing core metric values only via the
+  proposed `analytics_metric_values_summary` companion source method, `Verified`
+  entries only, required location, optional period-overlap bounds including the
+  proposed null-period unbounded rule, disclosed 512-entry bounded source scan,
+  no `metric_key` filter/aggregation/formula/rounding port, and the exact entry
+  fields/value-null/unit/scale rules.
 - [ ] Confirm projection kind choice (new `VerifiedMetricValuesSummary` vs
   reuse existing `MetricSummary`), 83-byte key format
   `metrics-summary-v1:<scope_digest>`, and **`Private` only** for this first
