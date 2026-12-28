@@ -34,16 +34,15 @@ acceptance or domain retirement is claimed or authorized.
   no RPC/signer/network/contracts/finality/writes and mainnet remains a
   separate gate ([owner decision forms](phase-9-owner-decision-forms.md)).
 
-**Current baseline (updated 28 Dec 2026):** `develop` after #499
-`f796acb7a18eb5666e79c324777f743e94d4e565` (see
-[exact-commit ledger](cutover-and-ledger.md)); **260 core methods** and **18
+**Current baseline (updated 28 Dec 2026):** `develop` after #504
+`6811e18261aa0ab892ce313139100f8c88042d45` (see
+[exact-commit ledger](cutover-and-ledger.md)); **261 core methods** and **19
 analytics methods**; latest reviewed-head core manifest-equivalent artifact at
-#499 reviewed head `7ccdfe34d7e191096f639f13bba1bdd7bd6b604c` (ICP foundation
-manifest run `52215070648`) is **5,239,663 bytes / 5116.9 KiB** (**3.1 KiB
-headroom** under the then-current 5120 KiB budget; the owner raised the
-`kokonut_core` budget to **8192 KiB** on 28 December 2026 per
+#504 reviewed head `829bef12` (ICP foundation run `52241689128`) is
+**5,244,554 bytes / 5121.6 KiB** (**3070.4 KiB headroom** under the
+owner-approved 8192 KiB budget, raised from 5120 KiB on 28 December 2026 per
 [wasm-opt-packaging.md](wasm-opt-packaging.md)); analytics manifest artifact
-is **838,071 bytes / 818.4 KiB**. Current source remains the authority for
+is **869,792 bytes / 849.4 KiB**. Current source remains the authority for
 implementation details and tests; all unfilled owner fields below remain
 `PENDING — owner input`.
 

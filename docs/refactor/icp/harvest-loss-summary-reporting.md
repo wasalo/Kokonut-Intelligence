@@ -49,7 +49,7 @@ owner decision pending.
   owner-approved budget the local artifact has **3069.2 KiB headroom** and the
   analytics artifact is **870,653 bytes / 850.2 KiB**; reviewed-head CI
   manifest run `52234615071` measured **5,244,554 bytes / 5121.6 KiB**
-  (3069.4 KiB headroom; analytics **869,792 bytes / 849.4 KiB**). The exact
+  (3070.4 KiB headroom; analytics **869,792 bytes / 849.4 KiB**). The exact
   merge commit and CI/Security/ICP run IDs are recorded through the separate
   docs-only [exact-commit ledger](cutover-and-ledger.md) refresh required after
   merge. Packaging/runtime behavior is unchanged.
