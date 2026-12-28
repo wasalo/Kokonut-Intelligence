@@ -11,26 +11,29 @@ is claimed.
 
 ## Current implementation baseline (documentation reference)
 
-- `develop` after #499 at
-  `f796acb7a18eb5666e79c324777f743e94d4e565` (see
+- `develop` after #504 at
+  `6811e18261aa0ab892ce313139100f8c88042d45` (see
   [exact-commit ledger](cutover-and-ledger.md)).
-- Core contract: **260 core service methods**; latest reviewed-head core
-  manifest-equivalent artifact at #499 reviewed head `7ccdfe34` (ICP
-  foundation run `52215070648`) is **5,239,663 bytes / 5116.9 KiB** (**3.1 KiB
-  headroom** under the then-current 5120 KiB repository budget; the owner
-  raised the `kokonut_core` budget to **8192 KiB** on 28 December 2026 per
+- Core contract: **261 core service methods**; latest reviewed-head core
+  manifest-equivalent artifact at #504 reviewed head `829bef12` (ICP
+  foundation run `52241689128`) is **5,244,554 bytes / 5121.6 KiB**
+  (**3070.4 KiB headroom** under the owner-approved 8192 KiB repository budget,
+  raised from 5120 KiB on 28 December 2026 per
   [wasm-opt-packaging.md](wasm-opt-packaging.md)). Analytics adds
-  `analytics_create_true_cost_statement_summary` and
-  `analytics_create_metric_values_summary` (**18 methods**).
+  `analytics_create_true_cost_statement_summary`,
+  `analytics_create_metric_values_summary` and
+  `analytics_create_harvest_loss_summary` (**19 methods**).
 - All 141 seeded metric keys are implemented (`141 A / 0 B / 0 C1 / 0 C2`,
   0 `not_ported`); latest implementation slices include Traceability
   R1b/R2b/R6b, Inventory IH3b-1/IH3b-2, True cost T1b, Workflows W1b, the
   owner-confirmed Private-only metadata-only True cost statement summary
   reporting slice ([scope](reporting-scope-true-cost-statement-summary.md),
-  [evidence](true-cost-statement-summary-reporting.md)) and the owner-confirmed
-  Private-only metadata-only Metrics verified-values summary reporting slice
+  [evidence](true-cost-statement-summary-reporting.md)), Metrics
+  verified-values summary slice
   ([scope](reporting-scope-metrics-summary.md),
-  [evidence](metric-values-summary-reporting.md)); remaining reporting slices
+  [evidence](metric-values-summary-reporting.md)) and Harvest loss summary
+  slice ([scope](reporting-scope-harvest-loss-summary.md),
+  [evidence](harvest-loss-summary-reporting.md)); remaining reporting slices
   need separate scope confirmations and no legacy report/dashboard parity is
   claimed.
 - Readiness owner directions were recorded 27 Dec 2026 (engagement deferred
@@ -84,12 +87,12 @@ separately per domain after reviewing the linked evidence and open owner gates.
 | Domain | Evidence document | Current state | Principal open owner gates / evidence needed | Owner decision |
 |---|---|---|---|---|
 | Farm operations | [retirement/farm-operations.md](retirement/farm-operations.md) | evidence-collection | G1/G3/G5/G6 dispositions recorded; reporting parity/consumer cutover and OD-02 browser remain owner-gated/open | pending |
-| Inventory + harvest | [retirement/inventory-harvest.md](retirement/inventory-harvest.md) | evidence-collection | IH1b/IH2b/IH3b-1/IH3b-2 implemented; remaining metadata/source_raw/unconfirmed legacy fields, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
+| Inventory + harvest | [retirement/inventory-harvest.md](retirement/inventory-harvest.md) | evidence-collection | IH1b/IH2b/IH3b-1/IH3b-2 and owner-confirmed Private-only Harvest loss summary reporting implemented; remaining metadata/source_raw/unconfirmed legacy fields, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
 | Traceability | [retirement/traceability.md](retirement/traceability.md) | evidence-collection | R1b/R2b/R6b implemented; metadata/review-workflow gate details, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
 | True cost + controls | [retirement/true-cost.md](retirement/true-cost.md) | evidence-collection | T1b and owner-confirmed Private-only metadata-only True cost statement summary reporting implemented; remaining reporting/export/dashboard parity (OD-04), Partner/Public summary visibility, G2 cutover and OD-02 browser open | pending |
 | 8 Forms of Capital | [retirement/forms-capital.md](retirement/forms-capital.md) | evidence-collection | OD-11 formulas/thresholds/composite report and legacy consumers remain reference/deferred; OD-04 reporting scope and OD-02 browser open | pending |
 | Governance + strategy | [retirement/governance-strategy.md](retirement/governance-strategy.md) | evidence-collection | G1–G4 mapping-only/deferral recorded; remaining role/consumer cutover, reporting parity and OD-02 browser open | pending |
-| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded True cost statement summary and Metrics verified-values summary reporting slices confirmed/implemented (Private-only metadata-only), remaining reporting scope packets/owner confirmations, retention/TTL/legal-hold and OD-02 browser open | pending |
+| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded True cost statement summary, Metrics verified-values summary and Harvest loss summary reporting slices confirmed/implemented (Private-only metadata-only), remaining reporting scope packets/owner confirmations, retention/TTL/legal-hold and OD-02 browser open | pending |
 | Workflows + providers | [retirement/workflows-providers.md](retirement/workflows-providers.md) | evidence-collection | W1b implemented; W3/W4/W6 and live providers OD-08 deferred; reporting/observability parity, consumer cutover and OD-02 browser open | pending |
 | Supervised agents | [retirement/supervised-agents.md](retirement/supervised-agents.md) | evidence-collection | SA1–SA6 dispositions recorded; G5 browser/OD-02 open; live provider/consumer gates owner-gated | pending |
 | Metrics | [retirement/metrics.md](retirement/metrics.md) | evidence-collection | All 141 keys implemented; Phase 9 owner-confirmed Private-only metadata-only Metrics verified-values summary slice implemented; remaining G4 reporting/export and G5 browser gates open; domain retirement decision owner-only | pending |
