@@ -70,7 +70,7 @@ parity, consumer cutover, legacy deletion or domain retirement is claimed.
   check clean.
 - **Local manifest-equivalent measurements (28 Dec 2026, combined Traceability
   + Forms tree after rebase):** core **5,278,376 bytes / 5154.7 KiB** (3037.3
-  KiB headroom; 262 methods); Forms **906,754 bytes / 885.5 KiB** (26 methods);
+  KiB headroom; 262 methods); Forms **907,083 bytes / 885.8 KiB** (26 methods);
   analytics **1,023,869 bytes / 999.9 KiB** (23 methods); all far below the
   owner-approved 8192 KiB budget. Final reviewed-head CI manifests are recorded
   in the separate docs-only [exact-commit ledger](cutover-and-ledger.md)

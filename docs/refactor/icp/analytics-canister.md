@@ -179,7 +179,7 @@ append-only; no production state migration is claimed.
   999.9 KiB** (23 methods, far under the current 8192 KiB per-canister
   budget); core companion artifact **5,278,376 bytes / 5154.7 KiB** (3037.3
   KiB headroom under the owner-approved 8192 KiB budget, 262 methods); Forms
-  artifact **906,754 bytes / 885.5 KiB** (26 methods). Earlier Phase 7 values
+  artifact **907,083 bytes / 885.8 KiB** (26 methods). Earlier Phase 7 values
   (830.3 KiB manifest / 896.6 KiB raw / 824.9 KiB shrink-only) were historical.
 - Contract check: **23 service methods** match the Candid source and manifest
   artifact (Phase 9 adds summary creation methods appending

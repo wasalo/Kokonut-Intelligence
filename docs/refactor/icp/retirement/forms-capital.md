@@ -132,7 +132,7 @@ owner backup/restore and rollback window remain prerequisites for cutover.
   legacy capacity/diversion/capture columns vs Forms fields plus observed
   legacy computation/credit-ledger facts; owner decision OD-11.
 - Artifact budget (Phase 9 combined Traceability + Forms local measurements):
-  owner-approved 8192 KiB core budget; `kokonut_forms` **906,754 bytes / 885.5
+  owner-approved 8192 KiB core budget; `kokonut_forms` **907,083 bytes / 885.8
   KiB** (26 methods), core **5,278,376 bytes / 5154.7 KiB** (262 methods),
   analytics **1,023,869 bytes / 999.9 KiB** (23 methods; final review head
   recorded in the ledger).

@@ -293,7 +293,7 @@ storage/index layout. The owner confirmed implementation within the current
 **8192 KiB** owner-approved budget with a stop-and-return rule if any compiled
 manifest-equivalent would exceed budget. Combined Traceability + Forms local
 manifest measurement was core **5,278,376 bytes / 5154.7 KiB** (262 methods,
-3037.3 KiB headroom), Forms **906,754 bytes / 885.5 KiB** (26 methods) and
+3037.3 KiB headroom), Forms **907,083 bytes / 885.8 KiB** (26 methods) and
 analytics **1,023,869 bytes / 999.9 KiB** (23 methods); final reviewed-head CI
 manifest evidence is recorded in the [exact-commit ledger](cutover-and-ledger.md).
 

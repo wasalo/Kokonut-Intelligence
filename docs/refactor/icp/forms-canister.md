@@ -128,7 +128,7 @@ state migration is claimed.
 ## Evidence
 
 - Manifest artifacts (Phase 9 combined Traceability + Forms local
-  manifest-equivalent measurements): `kokonut_forms` **906,754 bytes / 885.5
+  manifest-equivalent measurements): `kokonut_forms` **907,083 bytes / 885.8
   KiB** (26 methods), `kokonut_core` **5,278,376 bytes / 5154.7 KiB**, analytics
   **1,023,869 bytes / 999.9 KiB** (23 methods); all below the current **8192
   KiB** owner-approved budget. Earlier Phase 7 values (1029.3 KiB Forms /
