@@ -17,11 +17,13 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_analytics::{
-    checked_harvest_date, checked_traceability_date, harvest_loss_summary_projection_key,
-    metric_values_summary_projection_key, parse_harvest_loss_summary_line,
-    parse_metric_values_summary_line, traceability_summary_projection_key,
-    true_cost_statement_projection_key, ExportFormat, ExportManifest, ExportStatus, Projection,
-    ProjectionKind, ProjectionVisibility, PublicProjection, ReconciliationReport, ReportSnapshot,
+    checked_harvest_date, checked_traceability_date, forms_capital_summary_projection_key,
+    harvest_loss_summary_projection_key, metric_values_summary_projection_key,
+    parse_harvest_loss_summary_line, parse_metric_values_summary_line,
+    traceability_summary_projection_key, true_cost_statement_projection_key, ExportFormat,
+    ExportManifest, ExportStatus, FormsCapitalCapacityEntry, FormsCapitalDiversionEntry,
+    FormsCapitalRiskEntry, FormsCapitalValuationEntry, Projection, ProjectionKind,
+    ProjectionVisibility, PublicProjection, ReconciliationReport, ReportSnapshot,
     TraceabilitySummaryBatchEntry, TraceabilitySummaryCertificateEntry,
     TrueCostStatementSummarySnapshot,
 };
@@ -42,6 +44,7 @@ mod memory_id {
     pub const IDEMPOTENCY_RECEIPTS: u8 = 4;
     pub const AUDIT_EVENTS: u8 = 5;
     pub const AUDIT_COUNTER: u8 = 6;
+    pub const FORMS_CANISTER: u8 = 7;
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -66,6 +69,55 @@ enum CoreError {
     IdempotencyConflict,
     StorageError,
     UnsupportedRecordVersion(u16),
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Deserialize)]
+enum FormsCanisterError {
+    AnonymousCaller,
+    InvalidInput(String),
+    NotFound,
+    AlreadyExists,
+    IdempotencyConflict,
+    StorageError,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum FormsCapitalSummaryRow {
+    Valuation {
+        valuation_key: String,
+        form: String,
+        period_start_ns: u64,
+        period_end_ns: u64,
+        quantity_scaled: i64,
+        unit: String,
+        total_value_cents: i64,
+        valuation_method: String,
+        status: String,
+    },
+    CapacityAssessment {
+        assessment_key: String,
+        form: String,
+        period_start_ns: u64,
+        period_end_ns: u64,
+        stock_scaled: i64,
+        output_capacity_scaled: i64,
+        mobilization_pct_scaled: Option<i64>,
+    },
+    DiversionObservation {
+        observation_key: String,
+        form: String,
+        period_start_ns: u64,
+        period_end_ns: u64,
+        consumption_cents: i64,
+        reinvestment_cents: i64,
+        diversion_index_scaled: Option<i64>,
+    },
+    CaptureRisk {
+        risk_key: String,
+        form: String,
+        level: String,
+    },
 }
 
 #[derive(CandidType, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -208,6 +260,12 @@ struct CoreTraceabilityBatchCertificateSummarySnapshot {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FormsCapitalSummaryInput {
+    pub organization_id: String,
+    pub location_id: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ProjectionSourceDigest {
     pub projection_key: String,
     pub source_digest: String,
@@ -301,12 +359,21 @@ struct TraceabilitySummaryReceipt {
     result: Projection,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct FormsCapitalSummaryReceipt {
+    input: FormsCapitalSummaryInput,
+    result: Projection,
+}
+
 thread_local! {
     static MEMORY_MANAGER: RefCell<MemoryManager<DefaultMemoryImpl>> =
         RefCell::new(MemoryManager::init(DefaultMemoryImpl::default()));
 
     static CORE_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::CORE_CANISTER)), Principal::anonymous()))
+    );
+    static FORMS_CANISTER: RefCell<StableCell<Principal, Memory>> = RefCell::new(
+        MEMORY_MANAGER.with(|manager| StableCell::init(manager.borrow().get(MemoryId::new(memory_id::FORMS_CANISTER)), Principal::anonymous()))
     );
     static PROJECTIONS: RefCell<StableBTreeMap<String, StableBytes, Memory>> = RefCell::new(
         MEMORY_MANAGER.with(|manager| StableBTreeMap::init(manager.borrow().get(MemoryId::new(memory_id::PROJECTIONS))))
@@ -564,6 +631,35 @@ async fn traceability_summary_snapshot(
     }
 }
 
+async fn forms_capital_summary_lines(
+    organization_id: &str,
+    location_id: &str,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let forms = FORMS_CANISTER.with(|cell| *cell.borrow().get());
+    if forms == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    let response = ic_cdk::call::Call::unbounded_wait(forms, "forms_analytics_capital_summary")
+        .with_args(&(
+            organization_id.to_owned(),
+            location_id.to_owned(),
+            principal,
+        ))
+        .await
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<Vec<String>, FormsCanisterError> = response
+        .candid()
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    match result {
+        Ok(lines) => Ok(lines),
+        Err(FormsCanisterError::InvalidInput(message)) => {
+            Err(AnalyticsCanisterError::InvalidInput(message))
+        }
+        Err(_) => Err(AnalyticsCanisterError::NotFound),
+    }
+}
+
 async fn harvest_loss_summary_lines(
     organization_id: &str,
     location_id: &str,
@@ -659,6 +755,30 @@ fn analytics_core_canister() -> ApiResult<Principal> {
     Ok(CORE_CANISTER.with(|cell| *cell.borrow().get()))
 }
 
+#[update]
+async fn analytics_configure_forms_canister(forms: Principal) -> ApiResult<Principal> {
+    let caller = analytics_controller()?;
+    if forms == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::InvalidInput(
+            "forms canister must not be anonymous".to_owned(),
+        ));
+    }
+    FORMS_CANISTER.with(|cell| cell.borrow_mut().set(forms));
+    record_audit(
+        caller,
+        "analytics_forms_canister_configured",
+        &format!("forms:{forms}"),
+        api::time(),
+    )?;
+    Ok(forms)
+}
+
+#[query]
+fn analytics_forms_canister() -> ApiResult<Principal> {
+    let _ = analytics_controller()?;
+    Ok(FORMS_CANISTER.with(|cell| *cell.borrow().get()))
+}
+
 #[query]
 fn analytics_storage_state() -> StorageState {
     StorageState {
@@ -701,6 +821,7 @@ async fn analytics_create_projection(
             | ProjectionKind::VerifiedMetricValuesSummary
             | ProjectionKind::HarvestLossSummary
             | ProjectionKind::TraceabilityBatchCertificateSummary
+            | ProjectionKind::FormsCapitalSummary
     ) {
         return Err(AnalyticsCanisterError::InvalidInput(
             "summary projections must use their dedicated creation method".to_owned(),
@@ -1295,6 +1416,186 @@ async fn analytics_create_traceability_summary(
 }
 
 #[update]
+async fn analytics_create_forms_capital_summary(
+    input: FormsCapitalSummaryInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = FormsCapitalSummaryInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+    };
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    let receipt_key = receipt_key(
+        "analytics_create_forms_capital_summary",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FormsCapitalSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let summary_projection_key =
+        forms_capital_summary_projection_key(&input.organization_id, &input.location_id);
+    let key = projection_key(&input.organization_id, &summary_projection_key);
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let lines =
+        forms_capital_summary_lines(&input.organization_id, &input.location_id, caller).await?;
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: FormsCapitalSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let mut valuations = Vec::new();
+    let mut capacity_assessments = Vec::new();
+    let mut diversion_observations = Vec::new();
+    let mut capture_risks = Vec::new();
+    for line in lines {
+        let row: FormsCapitalSummaryRow = serde_json::from_str(&line).map_err(|_| {
+            AnalyticsCanisterError::InvalidInput("invalid forms summary source row".to_owned())
+        })?;
+        match row {
+            FormsCapitalSummaryRow::Valuation {
+                valuation_key,
+                form,
+                period_start_ns,
+                period_end_ns,
+                quantity_scaled,
+                unit,
+                total_value_cents,
+                valuation_method,
+                status,
+            } => {
+                if !matches!(status.as_str(), "verified" | "published") {
+                    return Err(AnalyticsCanisterError::InvalidInput(
+                        "invalid forms valuation summary status".to_owned(),
+                    ));
+                }
+                valuations.push(FormsCapitalValuationEntry {
+                    valuation_key,
+                    form,
+                    period_start_ns,
+                    period_end_ns,
+                    quantity_scaled,
+                    unit,
+                    total_value_cents,
+                    valuation_method,
+                    status,
+                });
+            }
+            FormsCapitalSummaryRow::CapacityAssessment {
+                assessment_key,
+                form,
+                period_start_ns,
+                period_end_ns,
+                stock_scaled,
+                output_capacity_scaled,
+                mobilization_pct_scaled,
+            } => capacity_assessments.push(FormsCapitalCapacityEntry {
+                assessment_key,
+                form,
+                period_start_ns,
+                period_end_ns,
+                stock_scaled,
+                output_capacity_scaled,
+                mobilization_pct_scaled,
+            }),
+            FormsCapitalSummaryRow::DiversionObservation {
+                observation_key,
+                form,
+                period_start_ns,
+                period_end_ns,
+                consumption_cents,
+                reinvestment_cents,
+                diversion_index_scaled,
+            } => diversion_observations.push(FormsCapitalDiversionEntry {
+                observation_key,
+                form,
+                period_start_ns,
+                period_end_ns,
+                consumption_cents,
+                reinvestment_cents,
+                diversion_index_scaled,
+            }),
+            FormsCapitalSummaryRow::CaptureRisk {
+                risk_key,
+                form,
+                level,
+            } => capture_risks.push(FormsCapitalRiskEntry {
+                risk_key,
+                form,
+                level,
+            }),
+        }
+    }
+    let digests = kokonut_analytics::forms_capital_summary_digests(
+        &input.organization_id,
+        &input.location_id,
+        &valuations,
+        &capacity_assessments,
+        &diversion_observations,
+        &capture_risks,
+    );
+    let payload_digest = checked_digest(&digests.payload_digest, "payload_digest")?;
+    let source_digest = checked_digest(&digests.source_digest, "source_digest")?;
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let projection = Projection::new(
+        summary_projection_key,
+        input.organization_id.clone(),
+        Some(input.location_id.clone()),
+        ProjectionKind::FormsCapitalSummary,
+        ProjectionVisibility::Private,
+        source_digest,
+        payload_digest,
+        None,
+        false,
+        caller.to_text(),
+        api::time(),
+    )
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = FormsCapitalSummaryReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_forms_capital_summary_created",
+        &format!(
+            "projection:{}:{}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[update]
 async fn analytics_list_projections(
     organization_id: String,
     location_id: String,
@@ -1514,6 +1815,7 @@ async fn analytics_create_snapshot(
             | ProjectionKind::VerifiedMetricValuesSummary
             | ProjectionKind::HarvestLossSummary
             | ProjectionKind::TraceabilityBatchCertificateSummary
+            | ProjectionKind::FormsCapitalSummary
     ) && input.report_digest != projection.payload_digest
     {
         return Err(AnalyticsCanisterError::InvalidInput(
@@ -1646,6 +1948,7 @@ async fn analytics_create_export_manifest(
             | ProjectionKind::VerifiedMetricValuesSummary
             | ProjectionKind::HarvestLossSummary
             | ProjectionKind::TraceabilityBatchCertificateSummary
+            | ProjectionKind::FormsCapitalSummary
     ) && (input.format != ExportFormat::Json || input.record_count != 1)
     {
         return Err(AnalyticsCanisterError::InvalidInput(

@@ -52,6 +52,8 @@ pub enum ProjectionKind {
     HarvestLossSummary,
     /// Phase 9 Traceability batch/certificate summary (appended; never reorder).
     TraceabilityBatchCertificateSummary,
+    /// Phase 9 Forms capital summary (appended; never reorder).
+    FormsCapitalSummary,
 }
 pub const TRUE_COST_STATEMENT_SCOPE_SCHEMA: &str = "true_cost_statement_scope.v1";
 pub const TRUE_COST_STATEMENT_PROJECTION_KEY_PREFIX: &str = "truecost-statement-v1:";
@@ -1040,6 +1042,305 @@ pub fn checked_traceability_date(value: &str) -> Result<String, AnalyticsError> 
         ));
     }
     Ok(value.to_owned())
+}
+
+pub const FORMS_CAPITAL_SUMMARY_SCOPE_SCHEMA: &str = "forms_capital_summary_scope.v1";
+pub const FORMS_CAPITAL_SUMMARY_PROJECTION_KEY_PREFIX: &str = "forms-capital-v1:";
+pub const FORMS_CAPITAL_SUMMARY_SCHEMA: &str = "forms_capital_summary.v1";
+pub const FORMS_CAPITAL_SUMMARY_SOURCE_SCHEMA: &str = "forms_capital_summary_source.v1";
+pub const FORMS_CAPITAL_SUMMARY_SOURCE_METHOD: &str = "forms_analytics_capital_summary";
+pub const FORMS_CAPITAL_SUMMARY_SOURCE_ENTRY_LIMIT: usize = 512;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FormsCapitalValuationEntry {
+    pub valuation_key: String,
+    pub form: String,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub quantity_scaled: i64,
+    pub unit: String,
+    pub total_value_cents: i64,
+    pub valuation_method: String,
+    pub status: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FormsCapitalCapacityEntry {
+    pub assessment_key: String,
+    pub form: String,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub stock_scaled: i64,
+    pub output_capacity_scaled: i64,
+    pub mobilization_pct_scaled: Option<i64>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FormsCapitalDiversionEntry {
+    pub observation_key: String,
+    pub form: String,
+    pub period_start_ns: u64,
+    pub period_end_ns: u64,
+    pub consumption_cents: i64,
+    pub reinvestment_cents: i64,
+    pub diversion_index_scaled: Option<i64>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FormsCapitalRiskEntry {
+    pub risk_key: String,
+    pub form: String,
+    pub level: String,
+}
+
+fn push_canonical_optional_i64(out: &mut String, value: Option<i64>) {
+    match value {
+        Some(value) => {
+            out.push('"');
+            out.push_str(&value.to_string());
+            out.push('"');
+        }
+        None => out.push_str("null"),
+    }
+}
+
+pub fn forms_capital_summary_scope_json(organization_id: &str, location_id: &str) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, FORMS_CAPITAL_SUMMARY_SCOPE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push('}');
+    out
+}
+
+pub fn forms_capital_summary_projection_key(organization_id: &str, location_id: &str) -> String {
+    let scope = forms_capital_summary_scope_json(organization_id, location_id);
+    format!(
+        "{FORMS_CAPITAL_SUMMARY_PROJECTION_KEY_PREFIX}{}",
+        sha256_hex(scope.as_bytes())
+    )
+}
+
+fn push_forms_capital_valuation_entry(out: &mut String, entry: &FormsCapitalValuationEntry) {
+    out.push_str("{\"valuation_key\":");
+    push_canonical_json_string(out, &entry.valuation_key);
+    out.push_str(",\"form\":");
+    push_canonical_json_string(out, &entry.form);
+    out.push_str(",\"period_start_ns\":");
+    out.push_str(&entry.period_start_ns.to_string());
+    out.push_str(",\"period_end_ns\":");
+    out.push_str(&entry.period_end_ns.to_string());
+    out.push_str(",\"quantity_scaled\":\"");
+    out.push_str(&entry.quantity_scaled.to_string());
+    out.push_str("\",\"unit\":");
+    push_canonical_json_string(out, &entry.unit);
+    out.push_str(",\"total_value_cents\":\"");
+    out.push_str(&entry.total_value_cents.to_string());
+    out.push_str("\",\"valuation_method\":");
+    push_canonical_json_string(out, &entry.valuation_method);
+    out.push_str(",\"status\":");
+    push_canonical_json_string(out, &entry.status);
+    out.push('}');
+}
+
+fn push_forms_capital_capacity_entry(out: &mut String, entry: &FormsCapitalCapacityEntry) {
+    out.push_str("{\"assessment_key\":");
+    push_canonical_json_string(out, &entry.assessment_key);
+    out.push_str(",\"form\":");
+    push_canonical_json_string(out, &entry.form);
+    out.push_str(",\"period_start_ns\":");
+    out.push_str(&entry.period_start_ns.to_string());
+    out.push_str(",\"period_end_ns\":");
+    out.push_str(&entry.period_end_ns.to_string());
+    out.push_str(",\"stock_scaled\":\"");
+    out.push_str(&entry.stock_scaled.to_string());
+    out.push_str("\",\"output_capacity_scaled\":\"");
+    out.push_str(&entry.output_capacity_scaled.to_string());
+    out.push_str("\",\"mobilization_pct_scaled\":");
+    push_canonical_optional_i64(out, entry.mobilization_pct_scaled);
+    out.push('}');
+}
+
+fn push_forms_capital_diversion_entry(out: &mut String, entry: &FormsCapitalDiversionEntry) {
+    out.push_str("{\"observation_key\":");
+    push_canonical_json_string(out, &entry.observation_key);
+    out.push_str(",\"form\":");
+    push_canonical_json_string(out, &entry.form);
+    out.push_str(",\"period_start_ns\":");
+    out.push_str(&entry.period_start_ns.to_string());
+    out.push_str(",\"period_end_ns\":");
+    out.push_str(&entry.period_end_ns.to_string());
+    out.push_str(",\"consumption_cents\":\"");
+    out.push_str(&entry.consumption_cents.to_string());
+    out.push_str("\",\"reinvestment_cents\":\"");
+    out.push_str(&entry.reinvestment_cents.to_string());
+    out.push_str("\",\"diversion_index_scaled\":");
+    push_canonical_optional_i64(out, entry.diversion_index_scaled);
+    out.push('}');
+}
+
+fn push_forms_capital_risk_entry(out: &mut String, entry: &FormsCapitalRiskEntry) {
+    out.push_str("{\"risk_key\":");
+    push_canonical_json_string(out, &entry.risk_key);
+    out.push_str(",\"form\":");
+    push_canonical_json_string(out, &entry.form);
+    out.push_str(",\"level\":");
+    push_canonical_json_string(out, &entry.level);
+    out.push('}');
+}
+
+fn push_forms_capital_summary_arrays(
+    out: &mut String,
+    valuations: &[FormsCapitalValuationEntry],
+    capacity_assessments: &[FormsCapitalCapacityEntry],
+    diversion_observations: &[FormsCapitalDiversionEntry],
+    capture_risks: &[FormsCapitalRiskEntry],
+) {
+    let mut sorted_valuations = valuations.iter().collect::<Vec<_>>();
+    sorted_valuations.sort_by(|left, right| {
+        left.valuation_key
+            .as_bytes()
+            .cmp(right.valuation_key.as_bytes())
+    });
+    out.push_str("\"valuations\":[");
+    for (index, entry) in sorted_valuations.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_forms_capital_valuation_entry(out, entry);
+    }
+    out.push_str("],\"capacity_assessments\":[");
+    let mut sorted_capacity = capacity_assessments.iter().collect::<Vec<_>>();
+    sorted_capacity.sort_by(|left, right| {
+        left.assessment_key
+            .as_bytes()
+            .cmp(right.assessment_key.as_bytes())
+    });
+    for (index, entry) in sorted_capacity.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_forms_capital_capacity_entry(out, entry);
+    }
+    out.push_str("],\"diversion_observations\":[");
+    let mut sorted_diversions = diversion_observations.iter().collect::<Vec<_>>();
+    sorted_diversions.sort_by(|left, right| {
+        left.observation_key
+            .as_bytes()
+            .cmp(right.observation_key.as_bytes())
+    });
+    for (index, entry) in sorted_diversions.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_forms_capital_diversion_entry(out, entry);
+    }
+    out.push_str("],\"capture_risks\":[");
+    let mut sorted_risks = capture_risks.iter().collect::<Vec<_>>();
+    sorted_risks.sort_by(|left, right| left.risk_key.as_bytes().cmp(right.risk_key.as_bytes()));
+    for (index, entry) in sorted_risks.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_forms_capital_risk_entry(out, entry);
+    }
+    out.push(']');
+}
+
+pub fn forms_capital_summary_payload_json(
+    organization_id: &str,
+    location_id: &str,
+    valuations: &[FormsCapitalValuationEntry],
+    capacity_assessments: &[FormsCapitalCapacityEntry],
+    diversion_observations: &[FormsCapitalDiversionEntry],
+    capture_risks: &[FormsCapitalRiskEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, FORMS_CAPITAL_SUMMARY_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&FORMS_CAPITAL_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push(',');
+    push_forms_capital_summary_arrays(
+        &mut out,
+        valuations,
+        capacity_assessments,
+        diversion_observations,
+        capture_risks,
+    );
+    out.push('}');
+    out
+}
+
+pub fn forms_capital_summary_source_json(
+    organization_id: &str,
+    location_id: &str,
+    valuations: &[FormsCapitalValuationEntry],
+    capacity_assessments: &[FormsCapitalCapacityEntry],
+    diversion_observations: &[FormsCapitalDiversionEntry],
+    capture_risks: &[FormsCapitalRiskEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, FORMS_CAPITAL_SUMMARY_SOURCE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"source_method\":");
+    push_canonical_json_string(&mut out, FORMS_CAPITAL_SUMMARY_SOURCE_METHOD);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&FORMS_CAPITAL_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push(',');
+    push_forms_capital_summary_arrays(
+        &mut out,
+        valuations,
+        capacity_assessments,
+        diversion_observations,
+        capture_risks,
+    );
+    out.push('}');
+    out
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FormsCapitalSummaryDigests {
+    pub payload_digest: String,
+    pub source_digest: String,
+}
+
+pub fn forms_capital_summary_digests(
+    organization_id: &str,
+    location_id: &str,
+    valuations: &[FormsCapitalValuationEntry],
+    capacity_assessments: &[FormsCapitalCapacityEntry],
+    diversion_observations: &[FormsCapitalDiversionEntry],
+    capture_risks: &[FormsCapitalRiskEntry],
+) -> FormsCapitalSummaryDigests {
+    let payload = forms_capital_summary_payload_json(
+        organization_id,
+        location_id,
+        valuations,
+        capacity_assessments,
+        diversion_observations,
+        capture_risks,
+    );
+    let source = forms_capital_summary_source_json(
+        organization_id,
+        location_id,
+        valuations,
+        capacity_assessments,
+        diversion_observations,
+        capture_risks,
+    );
+    FormsCapitalSummaryDigests {
+        payload_digest: sha256_hex(payload.as_bytes()),
+        source_digest: sha256_hex(source.as_bytes()),
+    }
 }
 
 pub fn parse_metric_values_summary_line(
@@ -2166,6 +2467,121 @@ mod tests {
         assert!(checked_traceability_date("0000-01-01").is_err());
         let mut projection = projection(ProjectionVisibility::Private, false, None);
         projection.kind = ProjectionKind::TraceabilityBatchCertificateSummary;
+        assert!(projection.public_projection().is_none());
+    }
+    #[test]
+    fn forms_capital_summary_scope_key_payload_source_and_digest_vectors() {
+        let scope = forms_capital_summary_scope_json("org-1", "location-1");
+        assert_eq!(
+            scope,
+            "{\"schema\":\"forms_capital_summary_scope.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\"}"
+        );
+        let key = forms_capital_summary_projection_key("org-1", "location-1");
+        assert_eq!(
+            key,
+            "forms-capital-v1:73375e8b48a4676bf15ef9c2d26fa08cce414be3914dfc351a711ef19715eeef"
+        );
+        assert_eq!(key.len(), 81);
+        let valuations = vec![
+            FormsCapitalValuationEntry {
+                valuation_key: "valuation-2".into(),
+                form: "social".into(),
+                period_start_ns: 3,
+                period_end_ns: 4,
+                quantity_scaled: 900,
+                unit: "hours".into(),
+                total_value_cents: 5000,
+                valuation_method: "willingness_to_pay".into(),
+                status: "verified".into(),
+            },
+            FormsCapitalValuationEntry {
+                valuation_key: "valuation-1".into(),
+                form: "natural".into(),
+                period_start_ns: 1,
+                period_end_ns: 2,
+                quantity_scaled: 1500,
+                unit: "kg".into(),
+                total_value_cents: 12500,
+                valuation_method: "market_price".into(),
+                status: "published".into(),
+            },
+        ];
+        let capacity_assessments = vec![
+            FormsCapitalCapacityEntry {
+                assessment_key: "assessment-2".into(),
+                form: "human".into(),
+                period_start_ns: 3,
+                period_end_ns: 4,
+                stock_scaled: 500,
+                output_capacity_scaled: 150,
+                mobilization_pct_scaled: None,
+            },
+            FormsCapitalCapacityEntry {
+                assessment_key: "assessment-1".into(),
+                form: "natural".into(),
+                period_start_ns: 1,
+                period_end_ns: 2,
+                stock_scaled: 100,
+                output_capacity_scaled: 50,
+                mobilization_pct_scaled: Some(25),
+            },
+        ];
+        let diversion_observations = vec![FormsCapitalDiversionEntry {
+            observation_key: format!("observation-{}", 1),
+            form: "financial".into(),
+            period_start_ns: 1,
+            period_end_ns: 2,
+            consumption_cents: 1000,
+            reinvestment_cents: 250,
+            diversion_index_scaled: Some(25),
+        }];
+        let capture_risks = vec![FormsCapitalRiskEntry {
+            risk_key: "risk-1".into(),
+            form: "manufactured".into(),
+            level: "high".into(),
+        }];
+        let payload = forms_capital_summary_payload_json(
+            "org-1",
+            "location-1",
+            &valuations,
+            &capacity_assessments,
+            &diversion_observations,
+            &capture_risks,
+        );
+        assert_eq!(
+            payload,
+            "{\"schema\":\"forms_capital_summary.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"source_entry_limit\":512,\"valuations\":[{\"valuation_key\":\"valuation-1\",\"form\":\"natural\",\"period_start_ns\":1,\"period_end_ns\":2,\"quantity_scaled\":\"1500\",\"unit\":\"kg\",\"total_value_cents\":\"12500\",\"valuation_method\":\"market_price\",\"status\":\"published\"},{\"valuation_key\":\"valuation-2\",\"form\":\"social\",\"period_start_ns\":3,\"period_end_ns\":4,\"quantity_scaled\":\"900\",\"unit\":\"hours\",\"total_value_cents\":\"5000\",\"valuation_method\":\"willingness_to_pay\",\"status\":\"verified\"}],\"capacity_assessments\":[{\"assessment_key\":\"assessment-1\",\"form\":\"natural\",\"period_start_ns\":1,\"period_end_ns\":2,\"stock_scaled\":\"100\",\"output_capacity_scaled\":\"50\",\"mobilization_pct_scaled\":\"25\"},{\"assessment_key\":\"assessment-2\",\"form\":\"human\",\"period_start_ns\":3,\"period_end_ns\":4,\"stock_scaled\":\"500\",\"output_capacity_scaled\":\"150\",\"mobilization_pct_scaled\":null}],\"diversion_observations\":[{\"observation_key\":\"observation-1\",\"form\":\"financial\",\"period_start_ns\":1,\"period_end_ns\":2,\"consumption_cents\":\"1000\",\"reinvestment_cents\":\"250\",\"diversion_index_scaled\":\"25\"}],\"capture_risks\":[{\"risk_key\":\"risk-1\",\"form\":\"manufactured\",\"level\":\"high\"}]}"
+        );
+        let source = forms_capital_summary_source_json(
+            "org-1",
+            "location-1",
+            &valuations,
+            &capacity_assessments,
+            &diversion_observations,
+            &capture_risks,
+        );
+        assert_eq!(
+            source,
+            "{\"schema\":\"forms_capital_summary_source.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"source_method\":\"forms_analytics_capital_summary\",\"source_entry_limit\":512,\"valuations\":[{\"valuation_key\":\"valuation-1\",\"form\":\"natural\",\"period_start_ns\":1,\"period_end_ns\":2,\"quantity_scaled\":\"1500\",\"unit\":\"kg\",\"total_value_cents\":\"12500\",\"valuation_method\":\"market_price\",\"status\":\"published\"},{\"valuation_key\":\"valuation-2\",\"form\":\"social\",\"period_start_ns\":3,\"period_end_ns\":4,\"quantity_scaled\":\"900\",\"unit\":\"hours\",\"total_value_cents\":\"5000\",\"valuation_method\":\"willingness_to_pay\",\"status\":\"verified\"}],\"capacity_assessments\":[{\"assessment_key\":\"assessment-1\",\"form\":\"natural\",\"period_start_ns\":1,\"period_end_ns\":2,\"stock_scaled\":\"100\",\"output_capacity_scaled\":\"50\",\"mobilization_pct_scaled\":\"25\"},{\"assessment_key\":\"assessment-2\",\"form\":\"human\",\"period_start_ns\":3,\"period_end_ns\":4,\"stock_scaled\":\"500\",\"output_capacity_scaled\":\"150\",\"mobilization_pct_scaled\":null}],\"diversion_observations\":[{\"observation_key\":\"observation-1\",\"form\":\"financial\",\"period_start_ns\":1,\"period_end_ns\":2,\"consumption_cents\":\"1000\",\"reinvestment_cents\":\"250\",\"diversion_index_scaled\":\"25\"}],\"capture_risks\":[{\"risk_key\":\"risk-1\",\"form\":\"manufactured\",\"level\":\"high\"}]}"
+        );
+        let digests = forms_capital_summary_digests(
+            "org-1",
+            "location-1",
+            &valuations,
+            &capacity_assessments,
+            &diversion_observations,
+            &capture_risks,
+        );
+        assert_eq!(
+            digests.payload_digest,
+            "69c90849cb3e82883ed0bd9046fb41e832ea6307196ccd2e8752c50d214a398e"
+        );
+        assert_eq!(
+            digests.source_digest,
+            "cbc7196c33060f911978754d0257847c440b25bf185d715e1e6c523d001aa59f"
+        );
+        let mut projection = projection(ProjectionVisibility::Private, false, None);
+        projection.kind = ProjectionKind::FormsCapitalSummary;
         assert!(projection.public_projection().is_none());
     }
 }

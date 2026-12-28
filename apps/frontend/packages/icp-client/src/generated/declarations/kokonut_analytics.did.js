@@ -54,11 +54,9 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : ExportManifest,
     'Err' : AnalyticsCanisterError,
   });
-  const HarvestLossSummaryInput = IDL.Record({
+  const FormsCapitalSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
     'organization_id' : IDL.Text,
-    'harvest_date_to' : IDL.Opt(IDL.Text),
-    'harvest_date_from' : IDL.Opt(IDL.Text),
   });
   const ProjectionStatus = IDL.Variant({
     'Draft' : IDL.Null,
@@ -77,6 +75,7 @@ export const idlFactory = ({ IDL }) => {
     'ExportManifest' : IDL.Null,
     'FarmSummary' : IDL.Null,
     'MetricSummary' : IDL.Null,
+    'FormsCapitalSummary' : IDL.Null,
     'ImpactSummary' : IDL.Null,
   });
   const ProjectionVisibility = IDL.Variant({
@@ -104,6 +103,12 @@ export const idlFactory = ({ IDL }) => {
   const ResultProjection = IDL.Variant({
     'Ok' : Projection,
     'Err' : AnalyticsCanisterError,
+  });
+  const HarvestLossSummaryInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'harvest_date_to' : IDL.Opt(IDL.Text),
+    'harvest_date_from' : IDL.Opt(IDL.Text),
   });
   const MetricValuesSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
@@ -234,10 +239,20 @@ export const idlFactory = ({ IDL }) => {
         [ResultPrincipal],
         [],
       ),
+    'analytics_configure_forms_canister' : IDL.Func(
+        [IDL.Principal],
+        [ResultPrincipal],
+        [],
+      ),
     'analytics_core_canister' : IDL.Func([], [ResultPrincipal], ['query']),
     'analytics_create_export_manifest' : IDL.Func(
         [ExportManifestInput, IDL.Text],
         [ResultExport],
+        [],
+      ),
+    'analytics_create_forms_capital_summary' : IDL.Func(
+        [FormsCapitalSummaryInput, IDL.Text],
+        [ResultProjection],
         [],
       ),
     'analytics_create_harvest_loss_summary' : IDL.Func(
@@ -270,6 +285,7 @@ export const idlFactory = ({ IDL }) => {
         [ResultProjection],
         [],
       ),
+    'analytics_forms_canister' : IDL.Func([], [ResultPrincipal], ['query']),
     'analytics_get_projection' : IDL.Func(
         [IDL.Text, IDL.Text, IDL.Text],
         [ResultProjection],

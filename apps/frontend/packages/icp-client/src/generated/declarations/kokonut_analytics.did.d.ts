@@ -53,6 +53,10 @@ export interface ExportManifestInput {
 export type ExportStatus = { 'Failed' : null } |
   { 'Ready' : null } |
   { 'Pending' : null };
+export interface FormsCapitalSummaryInput {
+  'location_id' : string,
+  'organization_id' : string,
+}
 export interface HarvestLossSummaryInput {
   'location_id' : string,
   'organization_id' : string,
@@ -103,6 +107,7 @@ export type ProjectionKind = { 'TrueCostStatementSummary' : null } |
   { 'ExportManifest' : null } |
   { 'FarmSummary' : null } |
   { 'MetricSummary' : null } |
+  { 'FormsCapitalSummary' : null } |
   { 'ImpactSummary' : null };
 export interface ProjectionSourceDigest {
   'projection_key' : string,
@@ -203,10 +208,18 @@ export interface _SERVICE {
     [Principal],
     ResultPrincipal
   >,
+  'analytics_configure_forms_canister' : ActorMethod<
+    [Principal],
+    ResultPrincipal
+  >,
   'analytics_core_canister' : ActorMethod<[], ResultPrincipal>,
   'analytics_create_export_manifest' : ActorMethod<
     [ExportManifestInput, string],
     ResultExport
+  >,
+  'analytics_create_forms_capital_summary' : ActorMethod<
+    [FormsCapitalSummaryInput, string],
+    ResultProjection
   >,
   'analytics_create_harvest_loss_summary' : ActorMethod<
     [HarvestLossSummaryInput, string],
@@ -232,6 +245,7 @@ export interface _SERVICE {
     [TrueCostStatementSummaryInput, string],
     ResultProjection
   >,
+  'analytics_forms_canister' : ActorMethod<[], ResultPrincipal>,
   'analytics_get_projection' : ActorMethod<
     [string, string, string],
     ResultProjection

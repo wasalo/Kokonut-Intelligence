@@ -21598,6 +21598,7 @@ fn forms_authorize(
     }
     let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
     let location_id = checked_inventory_id(&location_id, "location_id")?;
+    reject_registered_agent(principal)?;
     authorized_membership_role(&organization_id, &location_id, principal)
 }
 

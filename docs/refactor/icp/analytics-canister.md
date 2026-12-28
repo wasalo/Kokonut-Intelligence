@@ -12,7 +12,9 @@ inference, provider, chain write, production, or autonomous agent.**
   `integration_authorize(Analytics, organization_id, location_id, principal)`
   is callable only by the configured analytics canister.
 - `kokonut_analytics` stores the core principal in stable ID **0**.
-  `analytics_configure_core_canister` sets it.
+  `analytics_configure_core_canister` sets it. Phase 9 Forms capital summary
+  appends stable ID **7** for the configured Forms canister principal
+  (`analytics_configure_forms_canister` / `analytics_forms_canister`).
 - Every protected read/write calls core as an inter-canister **update** and
   treats the role as point-in-time. Registered agents are rejected by core
   delegation.
@@ -49,6 +51,14 @@ inference, provider, chain write, production, or autonomous agent.**
   appends `ProjectionKind::TraceabilityBatchCertificateSummary` and is
   Private-only. See
   [Traceability batch/certificate summary reporting](traceability-summary-reporting.md).
+- Phase 9 Forms capital summary reporting calls configured Forms canister
+  `forms_analytics_capital_summary` (analytics stable ID **7** stores the Forms
+  principal; controller-only `analytics_configure_forms_canister`/getter)
+  after core `ManageGovernance` authorization, parses per-family JSON metadata
+  rows (first 512 raw records per family; valuations Verified/Published only;
+  no formulas/descriptions/evidence/source/actor fields), computes canonical
+  digests and appends `ProjectionKind::FormsCapitalSummary` Private-only. See
+  [Forms capital summary reporting](forms-capital-summary-reporting.md).
 - `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
   protects projection/snapshot/export creation; `ReviewGovernance` protects
   verify/reject/publish. The kernel enforces creator/reviewer separation and
@@ -68,6 +78,7 @@ inference, provider, chain write, production, or autonomous agent.**
 | 4 | idempotency receipts |
 | 5 | append-only audit events |
 | 6 | audit sequence counter |
+| 7 | configured Forms canister principal (Phase 9 Forms capital summary) |
 
 All records use `kokonut-storage` versioned CBOR envelopes. Stable IDs are
 append-only; no production state migration is claimed.
@@ -76,12 +87,15 @@ append-only; no production state migration is claimed.
 
 - `analytics_configure_core_canister(principal)` /
   `analytics_core_canister()`: controller-only core trust configuration.
+- `analytics_configure_forms_canister(principal)` /
+  `analytics_forms_canister()`: controller-only Forms trust configuration with
+  audit `analytics_forms_canister_configured`.
 - `analytics_create_projection(input, idempotency_key)`: owner-only create;
   exact replay returns the original; changed input conflicts; duplicate id is
   `AlreadyExists`. Phase 9 summary kinds (`TrueCostStatementSummary`,
   `VerifiedMetricValuesSummary`, `HarvestLossSummary`,
-  `TraceabilityBatchCertificateSummary`) are rejected here and must use their
-  dedicated methods below.
+  `TraceabilityBatchCertificateSummary`, `FormsCapitalSummary`) are rejected
+  here and must use their dedicated methods below.
 - `analytics_create_true_cost_statement_summary(input, idempotency_key)`:
   owner-only create of a **Private** `TrueCostStatementSummary` projection with
   deterministic 86-byte key `truecost-statement-v1:<scope_sha256>`, canonical
@@ -111,6 +125,11 @@ append-only; no production state migration is claimed.
   required location, optional inclusive `harvest_date` bounds, malformed
   candidates/missing certificate batches fail closed), exact replay, post-await
   receipt recheck, changed-input conflict and duplicate-key `AlreadyExists`.
+- `analytics_create_forms_capital_summary(input, idempotency_key)`: owner-only
+  create of a **Private** `FormsCapitalSummary` projection with deterministic
+  81-byte key `forms-capital-v1:<scope_sha256>`, canonical payload/source
+  digests across the four bounded Forms families, exact replay, post-await
+  receipt recheck, changed-input conflict and duplicate-key `AlreadyExists`.
 - `analytics_list_projections(organization_id, location_id, after, limit)` and
   `analytics_get_projection(...)`: bounded member/owner reads through core
   delegation.
@@ -124,8 +143,8 @@ append-only; no production state migration is claimed.
 - `analytics_create_snapshot` / `analytics_list_snapshots`: report snapshots
   bound to the projection's source/payload digests. Phase 9 summary kinds
   (`TrueCostStatementSummary`, `VerifiedMetricValuesSummary`,
-  `HarvestLossSummary`, `TraceabilityBatchCertificateSummary`) additionally
-  require `report_digest == payload_digest`.
+  `HarvestLossSummary`, `TraceabilityBatchCertificateSummary`,
+  `FormsCapitalSummary`) additionally require `report_digest == payload_digest`.
 - `analytics_create_export_manifest` / `analytics_list_export_manifests`:
   manifests are `Ready` and their content digest must match the projection
   payload digest. No binary file is generated. Phase 9 summary kinds
@@ -155,19 +174,21 @@ append-only; no production state migration is claimed.
 
 ## Evidence
 
-- Manifest artifact (Phase 9 local manifest-equivalent measurement):
-  `kokonut_analytics` **933,613 bytes / 911.7 KiB** (far under the current
-  8192 KiB per-canister budget); core companion artifact **5,278,242 bytes /
-  5154.5 KiB** (3037.5 KiB headroom under the owner-approved 8192 KiB budget,
-  262 methods). Earlier Phase 7 values (830.3 KiB manifest / 896.6 KiB raw /
-  824.9 KiB shrink-only) were historical.
-- Contract check: **20 service methods** match the Candid source and manifest
-  artifact (Phase 9 adds the four summary creation methods, appending
+- Manifest artifact (Phase 9 combined Traceability + Forms local
+  manifest-equivalent measurement): `kokonut_analytics` **1,023,869 bytes /
+  999.9 KiB** (23 methods, far under the current 8192 KiB per-canister
+  budget); core companion artifact **5,278,376 bytes / 5154.7 KiB** (3037.3
+  KiB headroom under the owner-approved 8192 KiB budget, 262 methods); Forms
+  artifact **906,754 bytes / 885.5 KiB** (26 methods). Earlier Phase 7 values
+  (830.3 KiB manifest / 896.6 KiB raw / 824.9 KiB shrink-only) were historical.
+- Contract check: **23 service methods** match the Candid source and manifest
+  artifact (Phase 9 adds summary creation methods appending
   `ProjectionKind::TrueCostStatementSummary`,
   `ProjectionKind::VerifiedMetricValuesSummary`,
-  `ProjectionKind::HarvestLossSummary` and
-  `ProjectionKind::TraceabilityBatchCertificateSummary`; the four core source
-  methods bring the core contract to **262 methods**).
+  `ProjectionKind::HarvestLossSummary`,
+  `ProjectionKind::TraceabilityBatchCertificateSummary` and
+  `ProjectionKind::FormsCapitalSummary`, plus Forms trust configuration/getter;
+  core source methods bring the core contract to **262 methods**).
 - PocketIC installs core + analytics, configures both trust directions,
   creates organization/location/member, and proves:
   - owner create, member/outsider denial, exact replay, private list/read;
@@ -202,6 +223,12 @@ append-only; no production state migration is claimed.
     Private-only/public-null, owner-only creation, replay/conflict/duplicate,
     generic-kind rejection, snapshot/export metadata gates, paging, audit and
     upgrade persistence (`traceability_summary.rs`).
+  - Phase 9 Forms capital summary reporting: Forms/analytics controller-only
+    trust configuration, source caller/outsider/registered-agent denial,
+    verified/published valuation filtering, all four families, canonical
+    digests, Private-only/public-null, owner-only creation, replay/conflict/
+    duplicate, generic-kind rejection, snapshot/export metadata gates, audit
+    and Forms/analytics upgrade persistence (`forms_capital_summary.rs`).
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the analytics artifact.
 

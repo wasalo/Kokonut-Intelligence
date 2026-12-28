@@ -6,6 +6,18 @@
 - Owner decision: pending
 - Last evidence head: pending
 
+**Owner update (28 Dec 2026, Phase 9 reporting):** owner confirmed the bounded
+Private-only metadata-only Forms capital summary scope and it was implemented
+per [scope packet](../reporting-scope-forms-capital-summary.md) and
+[implementation evidence](../forms-capital-summary-reporting.md) (existing
+Forms valuations Verified/Published only plus all capacity-assessment,
+diversion-observation and capture-risk records at required location, per-family
+512-record snapshot, canonical digests, no legacy formula/threshold/composite
+report/aggregation/credit port; Forms 26 / analytics 23 methods after combined
+slices, owner-approved 8192 KiB core budget). Legacy capital accounting
+reports/analytics/export/dashboard consumers remain reference; OD-11
+deferrals and G4/G5 remain open; 8 Forms of Capital remains evidence-collection
+/ owner decision pending.
 ## Scope and source lineage
 
 - Domain: 8 Forms of Capital
@@ -50,7 +62,7 @@
 | Replay, idempotency, conflict | covered | Forms create/lifecycle/export receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | Forms vector paging and all-record per-family export cursors; tests cover paging/replay/upgrade | — |
 | Audit and cross-tenant denial | covered | Forms controller audit, cross-tenant/location denial, revoked-member replay denial with positive controls, upgrade persistence tests | — |
-| Reporting/export | partial | Valuation-only and all-record JSON export manifests with exact SHA-256 digest; page-scoped reports, no global total/financial aggregation claim | G4: legacy capital accounting report/analytics/export consumers (`services/capital/accounting_report.py`, `services/analytics/advantage_assessment.py`, `services/export/reports/strategy.py`) are not mapped to ICP reporting/export parity |
+| Reporting/export | partial | Valuation-only and all-record JSON export manifests with exact SHA-256 digest; page-scoped reports, no global total/financial aggregation claim; Phase 9 owner-confirmed Private-only metadata-only Forms capital summary slice implemented ([evidence](../forms-capital-summary-reporting.md)) | G4: bounded Forms capital summary does not map legacy capital accounting report/analytics/export consumers (`services/capital/accounting_report.py`, `services/analytics/advantage_assessment.py`, `services/export/reports/strategy.py`) or port formulas/thresholds/composite report; remaining legacy reporting/export parity remains open |
 | Upgrade, recovery, and budget | covered | Forms upgrade persistence tests; artifact `kokonut_forms` 1029.3 KiB < 4096 KiB; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/forms` rendered data/render tests (`formsData.test.ts`, `FormsPage` tests); anonymous route capture exists | G5: signed-in Orca browser pass and Forms workflow capture remain open |
 
@@ -99,7 +111,7 @@ owner backup/restore and rollback window remain prerequisites for cutover.
 | G1: Canonical eight-forms names/order parity fixture against legacy seed/schema is not recorded | no | closed | Closed by `tests/fixtures/icp/forms_capital_dictionary_parity.json` and `tests/test_icp_forms_capital_dictionary_parity.py`; exact legacy and canonical dictionaries and divergences are recorded |
 | G2: Legacy capital accounting/valuation fields, evidence/source metadata, and status/workflow semantics not fully mapped to Forms records | no | owner-deferred | Owner decision OD-11 (16 Dec 2026): keep narrow Forms boundary; legacy extras stay legacy reference and are not ported; crosswalk fixture records exact dispositions |
 | G3: Legacy capacity/diversion/capture-risk columns and `services/capital/*` computations not mapped/validated against Forms records | no | owner-deferred | Owner decision OD-11 (16 Dec 2026): defer legacy fields/status/formulas/thresholds/composite report; credit ledger intentionally outside Forms scope |
-| G4: Legacy capital accounting reports, analytics, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending owner reporting/export scope (OD-04); OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-forms-capital.md](../reporting-consumer-mapping-forms-capital.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and selected capital accounting report/analytics/export/projection/digest mapping remain pending |
+| G4: Legacy capital accounting reports, analytics, and export consumers not mapped to ICP reporting/export parity | yes | open | Pending owner reporting/export scope (OD-04); OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-forms-capital.md](../reporting-consumer-mapping-forms-capital.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; Phase 9 owner-confirmed bounded Private-only metadata-only Forms capital summary slice implemented 28 Dec 2026 per [scope](../reporting-scope-forms-capital-summary.md) and [evidence](../forms-capital-summary-reporting.md) (Forms/analytics trust config, Registered-agent denial via core forms_authorize, per-family 512 scan, canonical digests, metadata-only snapshot/export rules, no artifact/R2); legacy reports/analytics/exports remain reference; open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, and remaining capital accounting report/analytics/export/projection/digest mapping remain pending |
 | G5: Signed-in Orca browser pass and `/ops/forms` owner/member workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 | G6: Legacy seed/schema dictionary (`material`, `health`, ` Capital` names, order) diverges from Green Paper canonical dictionary (`manufactured`, `spiritual`, bare names, order) | no | closed | Owner decision OD-05 (16 Dec 2026): keep Green Paper/Rust canonical dictionary/order; reject legacy-only `material`/`health` for Forms import; no alias mapping; fixture/test updated |
 
@@ -119,8 +131,11 @@ owner backup/restore and rollback window remain prerequisites for cutover.
   `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` records exact
   legacy capacity/diversion/capture columns vs Forms fields plus observed
   legacy computation/credit-ledger facts; owner decision OD-11.
-- Artifact budget: 4096 KiB unchanged; `kokonut_forms` 1029.3 KiB, core
-  4085.0 KiB (11.0 KiB headroom); refresh at merged domain head.
+- Artifact budget (Phase 9 combined Traceability + Forms local measurements):
+  owner-approved 8192 KiB core budget; `kokonut_forms` **906,754 bytes / 885.5
+  KiB** (26 methods), core **5,278,376 bytes / 5154.7 KiB** (262 methods),
+  analytics **1,023,869 bytes / 999.9 KiB** (23 methods; final review head
+  recorded in the ledger).
 - Browser/role evidence: rendered Forms tests exist; signed-in Orca route
   capture is open (G5).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for

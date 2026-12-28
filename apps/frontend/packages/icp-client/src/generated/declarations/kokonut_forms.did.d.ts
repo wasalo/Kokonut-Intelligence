@@ -255,6 +255,8 @@ export type ResultCapitalValuationReportPage = {
   { 'Err' : FormsError };
 export type ResultFormsAuditPage = { 'Ok' : FormsAuditPage } |
   { 'Err' : FormsError };
+export type ResultFormsCapitalSummaryLines = { 'Ok' : Array<string> } |
+  { 'Err' : FormsError };
 export type ResultFormsDomainExportManifestList = {
     'Ok' : Array<FormsDomainExportManifest>
   } |
@@ -289,6 +291,15 @@ export interface ValuationStatusCounts {
   'draft' : number,
 }
 export interface _SERVICE {
+  'forms_analytics_canister' : ActorMethod<[], ResultPrincipal>,
+  'forms_analytics_capital_summary' : ActorMethod<
+    [string, string, Principal],
+    ResultFormsCapitalSummaryLines
+  >,
+  'forms_configure_analytics_canister' : ActorMethod<
+    [Principal],
+    ResultPrincipal
+  >,
   'forms_configure_core_canister' : ActorMethod<[Principal], ResultPrincipal>,
   'forms_core_canister' : ActorMethod<[], ResultPrincipal>,
   'forms_create_capacity_assessment' : ActorMethod<
