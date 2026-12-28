@@ -17,6 +17,7 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_analytics::{
+    metric_values_summary_projection_key, parse_metric_values_summary_line,
     true_cost_statement_projection_key, ExportFormat, ExportManifest, ExportStatus, Projection,
     ProjectionKind, ProjectionVisibility, PublicProjection, ReconciliationReport, ReportSnapshot,
     TrueCostStatementSummarySnapshot,
@@ -141,6 +142,14 @@ pub struct TrueCostStatementSummaryInput {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MetricValuesSummaryInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub period_start_ns: Option<u64>,
+    pub period_end_ns: Option<u64>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ProjectionSourceDigest {
     pub projection_key: String,
     pub source_digest: String,
@@ -213,6 +222,12 @@ struct ExportReceipt {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct TrueCostStatementSummaryReceipt {
     input: TrueCostStatementSummaryInput,
+    result: Projection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct MetricValuesSummaryReceipt {
+    input: MetricValuesSummaryInput,
     result: Projection,
 }
 
@@ -417,6 +432,37 @@ async fn true_cost_statement_summary_snapshot(
     }
 }
 
+async fn metric_values_summary_lines(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let core = CORE_CANISTER.with(|cell| *cell.borrow().get());
+    if core == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    let response = ic_cdk::call::Call::unbounded_wait(core, "analytics_metric_values_summary")
+        .with_args(&(
+            organization_id.to_owned(),
+            location_id.to_owned(),
+            period_start_ns,
+            period_end_ns,
+            principal,
+        ))
+        .await
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<Vec<String>, CoreError> = response
+        .candid()
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    match result {
+        Ok(lines) => Ok(lines),
+        Err(CoreError::InvalidInput(message)) => Err(AnalyticsCanisterError::InvalidInput(message)),
+        Err(_) => Err(AnalyticsCanisterError::NotFound),
+    }
+}
+
 fn list_records_filtered<T: DeserializeOwned, F: FnMut(&T) -> bool>(
     map: &StableBTreeMap<String, StableBytes, Memory>,
     prefix: &str,
@@ -517,10 +563,12 @@ async fn analytics_create_projection(
         Capability::ManageGovernance,
     )
     .await?;
-    if input.kind == ProjectionKind::TrueCostStatementSummary {
+    if matches!(
+        input.kind,
+        ProjectionKind::TrueCostStatementSummary | ProjectionKind::VerifiedMetricValuesSummary
+    ) {
         return Err(AnalyticsCanisterError::InvalidInput(
-            "true cost statement summary projections must use analytics_create_true_cost_statement_summary"
-                .to_owned(),
+            "summary projections must use their dedicated creation method".to_owned(),
         ));
     }
     let receipt_key = receipt_key("analytics_create_projection", caller, &idempotency_key);
@@ -682,6 +730,127 @@ async fn analytics_create_true_cost_statement_summary(
     record_audit(
         caller,
         "analytics_true_cost_statement_summary_created",
+        &format!(
+            "projection:{}:{}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[update]
+async fn analytics_create_metric_values_summary(
+    input: MetricValuesSummaryInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = MetricValuesSummaryInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+        period_start_ns: input.period_start_ns,
+        period_end_ns: input.period_end_ns,
+    };
+    if let (Some(start), Some(end)) = (input.period_start_ns, input.period_end_ns) {
+        if start > end {
+            return Err(AnalyticsCanisterError::InvalidInput(
+                "period_start must not exceed period_end".to_owned(),
+            ));
+        }
+    }
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    let receipt_key = receipt_key(
+        "analytics_create_metric_values_summary",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: MetricValuesSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let summary_projection_key = metric_values_summary_projection_key(
+        &input.organization_id,
+        &input.location_id,
+        input.period_start_ns,
+        input.period_end_ns,
+    );
+    let key = projection_key(&input.organization_id, &summary_projection_key);
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let lines = metric_values_summary_lines(
+        &input.organization_id,
+        &input.location_id,
+        input.period_start_ns,
+        input.period_end_ns,
+        caller,
+    )
+    .await?;
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: MetricValuesSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let entries = lines
+        .iter()
+        .map(|line| parse_metric_values_summary_line(line))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let digests = kokonut_analytics::metric_values_summary_digests(
+        &input.organization_id,
+        &input.location_id,
+        input.period_start_ns,
+        input.period_end_ns,
+        &entries,
+    );
+    let payload_digest = checked_digest(&digests.payload_digest, "payload_digest")?;
+    let source_digest = checked_digest(&digests.source_digest, "source_digest")?;
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let projection = Projection::new(
+        summary_projection_key,
+        input.organization_id.clone(),
+        Some(input.location_id.clone()),
+        ProjectionKind::VerifiedMetricValuesSummary,
+        ProjectionVisibility::Private,
+        source_digest,
+        payload_digest,
+        None,
+        false,
+        caller.to_text(),
+        api::time(),
+    )
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = MetricValuesSummaryReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_metric_values_summary_created",
         &format!(
             "projection:{}:{}",
             projection.organization_id, projection.projection_key
@@ -905,11 +1074,13 @@ async fn analytics_create_snapshot(
     if SNAPSHOTS.with(|records| records.borrow().contains_key(&key)) {
         return Err(AnalyticsCanisterError::AlreadyExists);
     }
-    if projection.kind == ProjectionKind::TrueCostStatementSummary
-        && input.report_digest != projection.payload_digest
+    if matches!(
+        projection.kind,
+        ProjectionKind::TrueCostStatementSummary | ProjectionKind::VerifiedMetricValuesSummary
+    ) && input.report_digest != projection.payload_digest
     {
         return Err(AnalyticsCanisterError::InvalidInput(
-            "true cost statement summary report_digest must equal payload_digest".to_owned(),
+            "summary report_digest must equal payload_digest".to_owned(),
         ));
     }
     let snapshot = ReportSnapshot {
@@ -1032,12 +1203,13 @@ async fn analytics_create_export_manifest(
     if EXPORTS.with(|records| records.borrow().contains_key(&key)) {
         return Err(AnalyticsCanisterError::AlreadyExists);
     }
-    if projection.kind == ProjectionKind::TrueCostStatementSummary
-        && (input.format != ExportFormat::Json || input.record_count != 1)
+    if matches!(
+        projection.kind,
+        ProjectionKind::TrueCostStatementSummary | ProjectionKind::VerifiedMetricValuesSummary
+    ) && (input.format != ExportFormat::Json || input.record_count != 1)
     {
         return Err(AnalyticsCanisterError::InvalidInput(
-            "true cost statement summary export manifest must be Json with record_count 1"
-                .to_owned(),
+            "summary export manifest must be Json with record_count 1".to_owned(),
         ));
     }
     let manifest = ExportManifest {

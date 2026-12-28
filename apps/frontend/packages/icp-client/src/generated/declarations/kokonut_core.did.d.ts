@@ -3045,6 +3045,8 @@ export type ResultMetricDefinition = { 'Ok' : MetricDefinition } |
   { 'Err' : CoreError };
 export type ResultMetricDefinitionList = { 'Ok' : Array<MetricDefinition> } |
   { 'Err' : CoreError };
+export type ResultMetricSummaryEntryList = { 'Ok' : Array<string> } |
+  { 'Err' : CoreError };
 export type ResultMetricValue = { 'Ok' : MetricValue } |
   { 'Err' : CoreError };
 export type ResultMetricValuePage = { 'Ok' : MetricValuePage } |
@@ -3752,6 +3754,10 @@ export interface _SERVICE {
       string,
     ],
     ResultInventoryItem
+  >,
+  'analytics_metric_values_summary' : ActorMethod<
+    [string, string, [] | [bigint], [] | [bigint], Principal],
+    ResultMetricSummaryEntryList
   >,
   'analytics_true_cost_statement_summary' : ActorMethod<
     [string, string, [] | [bigint], [] | [bigint], Principal],

@@ -46,6 +46,8 @@ pub enum ProjectionKind {
     ExportManifest,
     /// Phase 9 True cost statement summary (appended; never reorder).
     TrueCostStatementSummary,
+    /// Phase 9 Metrics verified-values summary (appended; never reorder).
+    VerifiedMetricValuesSummary,
 }
 pub const TRUE_COST_STATEMENT_SCOPE_SCHEMA: &str = "true_cost_statement_scope.v1";
 pub const TRUE_COST_STATEMENT_PROJECTION_KEY_PREFIX: &str = "truecost-statement-v1:";
@@ -255,6 +257,253 @@ pub fn true_cost_statement_summary_digests(
         payload_digest: sha256_hex(payload.as_bytes()),
         source_digest: sha256_hex(source.as_bytes()),
     }
+}
+
+pub const METRIC_VALUES_SUMMARY_SCOPE_SCHEMA: &str = "metrics_summary_scope.v1";
+pub const METRIC_VALUES_SUMMARY_PROJECTION_KEY_PREFIX: &str = "metrics-summary-v1:";
+pub const METRIC_VALUES_SUMMARY_SCHEMA: &str = "metrics_summary.v1";
+pub const METRIC_VALUES_SUMMARY_SOURCE_SCHEMA: &str = "metrics_summary_source.v1";
+pub const METRIC_VALUES_SUMMARY_SOURCE_METHOD: &str = "analytics_metric_values_summary";
+pub const METRIC_VALUES_SUMMARY_SOURCE_ENTRY_LIMIT: usize = 512;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MetricValuesSummaryEntry {
+    pub value_id: String,
+    pub metric_key: String,
+    pub formula_version: u32,
+    pub value: Option<i64>,
+    pub unit: String,
+    pub scale: u8,
+    pub period_start_ns: Option<u64>,
+    pub period_end_ns: Option<u64>,
+    pub input_digest: String,
+}
+
+pub fn metric_values_summary_scope_json(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, METRIC_VALUES_SUMMARY_SCOPE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"period_start_ns\":");
+    push_canonical_period(&mut out, period_start_ns);
+    out.push_str(",\"period_end_ns\":");
+    push_canonical_period(&mut out, period_end_ns);
+    out.push('}');
+    out
+}
+
+pub fn metric_values_summary_projection_key(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+) -> String {
+    let scope = metric_values_summary_scope_json(
+        organization_id,
+        location_id,
+        period_start_ns,
+        period_end_ns,
+    );
+    format!(
+        "{METRIC_VALUES_SUMMARY_PROJECTION_KEY_PREFIX}{}",
+        sha256_hex(scope.as_bytes())
+    )
+}
+
+fn push_metric_values_summary_entry(out: &mut String, entry: &MetricValuesSummaryEntry) {
+    out.push_str("{\"value_id\":");
+    push_canonical_json_string(out, &entry.value_id);
+    out.push_str(",\"metric_key\":");
+    push_canonical_json_string(out, &entry.metric_key);
+    out.push_str(",\"formula_version\":");
+    out.push_str(&entry.formula_version.to_string());
+    out.push_str(",\"value\":");
+    match entry.value {
+        Some(value) => {
+            out.push('"');
+            out.push_str(&value.to_string());
+            out.push('"');
+        }
+        None => out.push_str("null"),
+    }
+    out.push_str(",\"unit\":");
+    push_canonical_json_string(out, &entry.unit);
+    out.push_str(",\"scale\":");
+    out.push_str(&entry.scale.to_string());
+    out.push_str(",\"period_start_ns\":");
+    push_canonical_period(out, entry.period_start_ns);
+    out.push_str(",\"period_end_ns\":");
+    push_canonical_period(out, entry.period_end_ns);
+    out.push_str(",\"input_digest\":");
+    push_canonical_json_string(out, &entry.input_digest);
+    out.push_str(",\"status\":\"verified\"}");
+}
+
+fn push_metric_values_summary_entries(out: &mut String, entries: &[MetricValuesSummaryEntry]) {
+    let mut sorted = entries.iter().collect::<Vec<_>>();
+    sorted.sort_by(|left, right| left.value_id.as_bytes().cmp(right.value_id.as_bytes()));
+    out.push('[');
+    for (index, entry) in sorted.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_metric_values_summary_entry(out, entry);
+    }
+    out.push(']');
+}
+
+pub fn metric_values_summary_payload_json(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    entries: &[MetricValuesSummaryEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, METRIC_VALUES_SUMMARY_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"period_start_ns\":");
+    push_canonical_period(&mut out, period_start_ns);
+    out.push_str(",\"period_end_ns\":");
+    push_canonical_period(&mut out, period_end_ns);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&METRIC_VALUES_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push_str(",\"entries\":");
+    push_metric_values_summary_entries(&mut out, entries);
+    out.push('}');
+    out
+}
+
+pub fn metric_values_summary_source_json(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    entries: &[MetricValuesSummaryEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, METRIC_VALUES_SUMMARY_SOURCE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"period_start_ns\":");
+    push_canonical_period(&mut out, period_start_ns);
+    out.push_str(",\"period_end_ns\":");
+    push_canonical_period(&mut out, period_end_ns);
+    out.push_str(",\"source_method\":");
+    push_canonical_json_string(&mut out, METRIC_VALUES_SUMMARY_SOURCE_METHOD);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&METRIC_VALUES_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push_str(",\"entries\":");
+    push_metric_values_summary_entries(&mut out, entries);
+    out.push('}');
+    out
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MetricValuesSummaryDigests {
+    pub payload_digest: String,
+    pub source_digest: String,
+}
+
+pub fn metric_values_summary_digests(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    entries: &[MetricValuesSummaryEntry],
+) -> MetricValuesSummaryDigests {
+    let payload = metric_values_summary_payload_json(
+        organization_id,
+        location_id,
+        period_start_ns,
+        period_end_ns,
+        entries,
+    );
+    let source = metric_values_summary_source_json(
+        organization_id,
+        location_id,
+        period_start_ns,
+        period_end_ns,
+        entries,
+    );
+    MetricValuesSummaryDigests {
+        payload_digest: sha256_hex(payload.as_bytes()),
+        source_digest: sha256_hex(source.as_bytes()),
+    }
+}
+
+fn metric_summary_parse_error() -> AnalyticsError {
+    AnalyticsError::InvalidInput("invalid metric summary source row".to_owned())
+}
+
+pub fn parse_metric_values_summary_line(
+    line: &str,
+) -> Result<MetricValuesSummaryEntry, AnalyticsError> {
+    let parts = line.split('|').collect::<Vec<_>>();
+    if parts.len() != 9
+        || parts[0].is_empty()
+        || parts[1].is_empty()
+        || parts[4].is_empty()
+        || parts[8].is_empty()
+    {
+        return Err(metric_summary_parse_error());
+    }
+    let formula_version = parts[2]
+        .parse::<u32>()
+        .map_err(|_| metric_summary_parse_error())?;
+    let value = if parts[3].is_empty() {
+        None
+    } else {
+        Some(
+            parts[3]
+                .parse::<i64>()
+                .map_err(|_| metric_summary_parse_error())?,
+        )
+    };
+    let scale = parts[5]
+        .parse::<u8>()
+        .map_err(|_| metric_summary_parse_error())?;
+    let period_start_ns = if parts[6].is_empty() {
+        None
+    } else {
+        Some(
+            parts[6]
+                .parse::<u64>()
+                .map_err(|_| metric_summary_parse_error())?,
+        )
+    };
+    let period_end_ns = if parts[7].is_empty() {
+        None
+    } else {
+        Some(
+            parts[7]
+                .parse::<u64>()
+                .map_err(|_| metric_summary_parse_error())?,
+        )
+    };
+    Ok(MetricValuesSummaryEntry {
+        value_id: parts[0].to_owned(),
+        metric_key: parts[1].to_owned(),
+        formula_version,
+        value,
+        unit: parts[4].to_owned(),
+        scale,
+        period_start_ns,
+        period_end_ns,
+        input_digest: parts[8].to_owned(),
+    })
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CandidType)]
@@ -975,5 +1224,108 @@ mod tests {
             source,
             "{\"schema\":\"true_cost_statement_source.v1\",\"organization_id\":\"org\",\"location_id\":\"loc\",\"period_start_ns\":null,\"period_end_ns\":null,\"source_method\":\"get_true_cost_statement\",\"source_entry_limit\":512,\"entries\":[]}"
         );
+    }
+
+    #[test]
+    fn metric_values_summary_scope_key_payload_source_and_digest_vectors() {
+        let scope = metric_values_summary_scope_json("org-1", "location-1", Some(100), Some(200));
+        assert_eq!(
+            scope,
+            "{\"schema\":\"metrics_summary_scope.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"period_start_ns\":100,\"period_end_ns\":200}"
+        );
+        let key = metric_values_summary_projection_key("org-1", "location-1", Some(100), Some(200));
+        assert_eq!(
+            key,
+            "metrics-summary-v1:4a64ca0dec2852004eeff506349b4fa080d1c6c4e853aaaec23a6cd7b530d6c4"
+        );
+        assert_eq!(key.len(), 83);
+        assert_eq!(
+            metric_values_summary_projection_key("org-1", "location-1", None, None),
+            "metrics-summary-v1:22f58be01494d64b7db698217493219e87ec8049071a92b2d90eadc7a151ff19"
+        );
+        let entries = vec![
+            MetricValuesSummaryEntry {
+                value_id: "metric-0000000000000002".into(),
+                metric_key: "loss_rate_pct".into(),
+                formula_version: 1,
+                value: Some(666),
+                unit: "percent".into(),
+                scale: 2,
+                period_start_ns: Some(1),
+                period_end_ns: Some(2),
+                input_digest: "a".repeat(64),
+            },
+            MetricValuesSummaryEntry {
+                value_id: "metric-0000000000000001".into(),
+                metric_key: "loss_rate_pct".into(),
+                formula_version: 1,
+                value: None,
+                unit: "percent".into(),
+                scale: 2,
+                period_start_ns: None,
+                period_end_ns: None,
+                input_digest: "b".repeat(64),
+            },
+        ];
+        let payload = metric_values_summary_payload_json(
+            "org-1",
+            "location-1",
+            Some(100),
+            Some(200),
+            &entries,
+        );
+        assert_eq!(
+            payload,
+            format!(
+                "{{\"schema\":\"metrics_summary.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"period_start_ns\":100,\"period_end_ns\":200,\"source_entry_limit\":512,\"entries\":[{{\"value_id\":\"metric-0000000000000001\",\"metric_key\":\"loss_rate_pct\",\"formula_version\":1,\"value\":null,\"unit\":\"percent\",\"scale\":2,\"period_start_ns\":null,\"period_end_ns\":null,\"input_digest\":\"{}\",\"status\":\"verified\"}},{{\"value_id\":\"metric-0000000000000002\",\"metric_key\":\"loss_rate_pct\",\"formula_version\":1,\"value\":\"666\",\"unit\":\"percent\",\"scale\":2,\"period_start_ns\":1,\"period_end_ns\":2,\"input_digest\":\"{}\",\"status\":\"verified\"}}]}}",
+                "b".repeat(64),
+                "a".repeat(64)
+            )
+        );
+        let source = metric_values_summary_source_json(
+            "org-1",
+            "location-1",
+            Some(100),
+            Some(200),
+            &entries,
+        );
+        assert_eq!(
+            source,
+            format!(
+                "{{\"schema\":\"metrics_summary_source.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"period_start_ns\":100,\"period_end_ns\":200,\"source_method\":\"analytics_metric_values_summary\",\"source_entry_limit\":512,\"entries\":[{{\"value_id\":\"metric-0000000000000001\",\"metric_key\":\"loss_rate_pct\",\"formula_version\":1,\"value\":null,\"unit\":\"percent\",\"scale\":2,\"period_start_ns\":null,\"period_end_ns\":null,\"input_digest\":\"{}\",\"status\":\"verified\"}},{{\"value_id\":\"metric-0000000000000002\",\"metric_key\":\"loss_rate_pct\",\"formula_version\":1,\"value\":\"666\",\"unit\":\"percent\",\"scale\":2,\"period_start_ns\":1,\"period_end_ns\":2,\"input_digest\":\"{}\",\"status\":\"verified\"}}]}}",
+                "b".repeat(64),
+                "a".repeat(64)
+            )
+        );
+        let digests =
+            metric_values_summary_digests("org-1", "location-1", Some(100), Some(200), &entries);
+        assert_eq!(
+            digests.payload_digest,
+            "da6e27fa25e6071bc9f84a3c10d4a49a80101e133c5fc696f202da6b03783d63"
+        );
+        assert_eq!(
+            digests.source_digest,
+            "f247da9c0e9311fa4a57a19542fee1380953ac24b249a64fefb22c2bd90618bc"
+        );
+        assert_eq!(
+            parse_metric_values_summary_line(&format!(
+                "metric-0000000000000001|loss_rate_pct|1||percent|2|||{}",
+                "b".repeat(64)
+            ))
+            .unwrap(),
+            entries[1]
+        );
+        assert_eq!(
+            parse_metric_values_summary_line(&format!(
+                "metric-0000000000000002|loss_rate_pct|1|666|percent|2|1|2|{}",
+                "a".repeat(64)
+            ))
+            .unwrap(),
+            entries[0]
+        );
+        assert!(parse_metric_values_summary_line("bad|row").is_err());
+        let mut projection = projection(ProjectionVisibility::Private, false, None);
+        projection.kind = ProjectionKind::VerifiedMetricValuesSummary;
+        assert!(projection.public_projection().is_none());
     }
 }

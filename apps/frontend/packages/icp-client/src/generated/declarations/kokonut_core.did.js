@@ -336,6 +336,10 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : InventoryItem,
     'Err' : CoreError,
   });
+  const ResultMetricSummaryEntryList = IDL.Variant({
+    'Ok' : IDL.Vec(IDL.Text),
+    'Err' : CoreError,
+  });
   const UsdCents = IDL.Tuple(IDL.Int64);
   const TrueCostStatement = IDL.Record({
     'true_profit' : UsdCents,
@@ -4077,6 +4081,17 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
         ],
         [ResultInventoryItem],
+        [],
+      ),
+    'analytics_metric_values_summary' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Opt(IDL.Nat64),
+          IDL.Opt(IDL.Nat64),
+          IDL.Principal,
+        ],
+        [ResultMetricSummaryEntryList],
         [],
       ),
     'analytics_true_cost_statement_summary' : IDL.Func(

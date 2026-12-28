@@ -9793,6 +9793,94 @@ fn list_my_metric_values(
     })
 }
 
+/// Analytics reporting source: one bounded filtered snapshot of verified
+/// metric values (first 512 organization metric values, location/period/status
+/// filtered), serialized as pipe-delimited fixed metadata fields for the
+/// configured Analytics integration canister on behalf of the authenticated
+/// report requester.
+#[update]
+fn analytics_metric_values_summary(
+    organization_id: String,
+    location_id: String,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let (organization_id, location_id) = analytics_summary_source_scope(
+        &organization_id,
+        &location_id,
+        period_start_ns,
+        period_end_ns,
+        principal,
+    )?;
+    let prefix = format!("{organization_id}/");
+    Ok(METRIC_VALUES.with(|values| {
+        values
+            .borrow()
+            .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(512)
+            .filter_map(|entry| decode::<MetricValue>(&entry.value().0).ok())
+            .filter(|entry| {
+                entry.location_id == location_id
+                    && entry.status == MetricValueStatus::Verified
+                    && period_start_ns
+                        .is_none_or(|start| entry.period_end_ns.is_none_or(|end| end >= start))
+                    && period_end_ns
+                        .is_none_or(|end| entry.period_start_ns.is_none_or(|start| start <= end))
+            })
+            .map(|entry| {
+                format!(
+                    "{}|{}|{}|{}|{}|{}|{}|{}|{}",
+                    entry.id,
+                    entry.metric_key,
+                    entry.formula_version,
+                    entry
+                        .value
+                        .map(|value| value.to_string())
+                        .unwrap_or_default(),
+                    entry.unit.as_str(),
+                    entry.scale,
+                    entry
+                        .period_start_ns
+                        .map(|value| value.to_string())
+                        .unwrap_or_default(),
+                    entry
+                        .period_end_ns
+                        .map(|value| value.to_string())
+                        .unwrap_or_default(),
+                    entry.input_digest
+                )
+            })
+            .collect::<Vec<_>>()
+    }))
+}
+
+fn analytics_summary_source_scope(
+    organization_id: &str,
+    location_id: &str,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    principal: Principal,
+) -> ApiResult<(String, String)> {
+    integration_canister_caller(IntegrationDomain::Analytics)?;
+    reject_registered_agent(principal)?;
+    let organization_id = checked_inventory_id(organization_id, "organization_id")?;
+    let location_id = checked_inventory_id(location_id, "location_id")?;
+    if let (Some(start), Some(end)) = (period_start_ns, period_end_ns) {
+        if start > end {
+            return Err(CoreError::InvalidInput(
+                "period_start must not exceed period_end".to_owned(),
+            ));
+        }
+    }
+    let role = authorized_membership_role(&organization_id, &location_id, principal)?;
+    if !role_grants(role, Capability::ReadRegistry) {
+        return Err(CoreError::NotFound);
+    }
+    Ok((organization_id, location_id))
+}
+
 /// Independent verification of a computed metric. The computer cannot verify
 /// its own value, and a reviewer must hold ReviewEvidence for the
 /// organization. Exact replays return the stored value; a changed reason or
@@ -18039,27 +18127,13 @@ fn analytics_true_cost_statement_summary(
     period_end_ns: Option<u64>,
     principal: Principal,
 ) -> ApiResult<TrueCostStatementSummarySnapshot> {
-    let caller = api::msg_caller();
-    let configured = INTEGRATION_CANISTERS
-        .with(|canisters| canisters.borrow().get(&IntegrationDomain::Analytics.code()))
-        .ok_or(CoreError::NotFound)?;
-    if configured == Principal::anonymous() || caller != configured {
-        return Err(CoreError::NotFound);
-    }
-    reject_registered_agent(principal)?;
-    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
-    let location_id = checked_inventory_id(&location_id, "location_id")?;
-    if let (Some(start), Some(end)) = (period_start_ns, period_end_ns) {
-        if start > end {
-            return Err(CoreError::InvalidInput(
-                "period_start must not exceed period_end".to_owned(),
-            ));
-        }
-    }
-    let role = authorized_membership_role(&organization_id, &location_id, principal)?;
-    if !role_grants(role, Capability::ReadRegistry) {
-        return Err(CoreError::NotFound);
-    }
+    let (organization_id, location_id) = analytics_summary_source_scope(
+        &organization_id,
+        &location_id,
+        period_start_ns,
+        period_end_ns,
+        principal,
+    )?;
     let entries = true_cost_statement_kernel_entries(
         &organization_id,
         Some(location_id.as_str()),
@@ -21263,13 +21337,7 @@ fn configure_integration_canister(
 /// Point-in-time organization/location authorization for a configured
 /// integration canister. The caller must be the canister configured for the
 /// supplied domain; a canister configured for another domain is refused.
-#[update]
-fn integration_authorize(
-    domain: IntegrationDomain,
-    organization_id: String,
-    location_id: String,
-    principal: Principal,
-) -> ApiResult<MembershipRole> {
+fn integration_canister_caller(domain: IntegrationDomain) -> ApiResult<()> {
     let caller = api::msg_caller();
     let configured = INTEGRATION_CANISTERS
         .with(|canisters| canisters.borrow().get(&domain.code()))
@@ -21277,6 +21345,17 @@ fn integration_authorize(
     if caller != configured || configured == Principal::anonymous() {
         return Err(CoreError::NotFound);
     }
+    Ok(())
+}
+
+#[update]
+fn integration_authorize(
+    domain: IntegrationDomain,
+    organization_id: String,
+    location_id: String,
+    principal: Principal,
+) -> ApiResult<MembershipRole> {
+    integration_canister_caller(domain)?;
     // Integration canisters must not turn a registered agent into a human
     // governance/registry actor through delegated authorization.
     if record_map_contains(&AGENT_REGISTRATIONS, &agent_key(principal)) {

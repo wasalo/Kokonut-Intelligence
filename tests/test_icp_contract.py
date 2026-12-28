@@ -252,6 +252,7 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "compute_metric": "update",
         "get_my_metric_value": "update",
         "list_my_metric_values": "update",
+        "analytics_metric_values_summary": "update",
         "verify_metric_value": "update",
         "reject_metric_value": "update",
         "get_public_metric_value": "query",
