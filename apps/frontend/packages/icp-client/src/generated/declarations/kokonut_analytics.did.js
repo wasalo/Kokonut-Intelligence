@@ -71,6 +71,7 @@ export const idlFactory = ({ IDL }) => {
     'PrivateReport' : IDL.Null,
     'VerifiedMetricValuesSummary' : IDL.Null,
     'PartnerReport' : IDL.Null,
+    'TraceabilityBatchCertificateSummary' : IDL.Null,
     'GovernanceSummary' : IDL.Null,
     'HarvestLossSummary' : IDL.Null,
     'ExportManifest' : IDL.Null,
@@ -138,6 +139,12 @@ export const idlFactory = ({ IDL }) => {
   const ResultSnapshot = IDL.Variant({
     'Ok' : ReportSnapshot,
     'Err' : AnalyticsCanisterError,
+  });
+  const TraceabilitySummaryInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'harvest_date_to' : IDL.Opt(IDL.Text),
+    'harvest_date_from' : IDL.Opt(IDL.Text),
   });
   const TrueCostStatementSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
@@ -251,6 +258,11 @@ export const idlFactory = ({ IDL }) => {
     'analytics_create_snapshot' : IDL.Func(
         [SnapshotInput, IDL.Text],
         [ResultSnapshot],
+        [],
+      ),
+    'analytics_create_traceability_summary' : IDL.Func(
+        [TraceabilitySummaryInput, IDL.Text],
+        [ResultProjection],
         [],
       ),
     'analytics_create_true_cost_statement_summary' : IDL.Func(

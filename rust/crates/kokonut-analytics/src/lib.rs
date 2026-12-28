@@ -50,6 +50,8 @@ pub enum ProjectionKind {
     VerifiedMetricValuesSummary,
     /// Phase 9 Harvest loss summary (appended; never reorder).
     HarvestLossSummary,
+    /// Phase 9 Traceability batch/certificate summary (appended; never reorder).
+    TraceabilityBatchCertificateSummary,
 }
 pub const TRUE_COST_STATEMENT_SCOPE_SCHEMA: &str = "true_cost_statement_scope.v1";
 pub const TRUE_COST_STATEMENT_PROJECTION_KEY_PREFIX: &str = "truecost-statement-v1:";
@@ -759,6 +761,285 @@ pub fn parse_harvest_loss_summary_line(
         loss_unit,
         status,
     })
+}
+
+pub const TRACEABILITY_SUMMARY_SCOPE_SCHEMA: &str = "traceability_summary_scope.v1";
+pub const TRACEABILITY_SUMMARY_PROJECTION_KEY_PREFIX: &str = "traceability-summary-v1:";
+pub const TRACEABILITY_SUMMARY_SCHEMA: &str = "traceability_summary.v1";
+pub const TRACEABILITY_SUMMARY_SOURCE_SCHEMA: &str = "traceability_summary_source.v1";
+pub const TRACEABILITY_SUMMARY_SOURCE_METHOD: &str = "analytics_traceability_summary";
+pub const TRACEABILITY_SUMMARY_SOURCE_ENTRY_LIMIT: usize = 512;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TraceabilitySummaryBatchEntry {
+    pub batch_key: String,
+    pub name: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub harvest_key: Option<String>,
+    pub quantity: u64,
+    pub unit: String,
+    pub harvest_date: String,
+    pub crop_name: Option<String>,
+    pub variety: Option<String>,
+    pub organic: Option<bool>,
+    pub expiry_date: Option<String>,
+    pub origin_farm_name: Option<String>,
+    pub status: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TraceabilitySummaryCertificateEntry {
+    pub event_key: String,
+    pub batch_key: String,
+    pub certificate_key: String,
+    pub name: String,
+    pub issuing_body: String,
+    pub certificate_number: Option<String>,
+    pub issued_date: String,
+    pub expiry_date: Option<String>,
+    pub scope: Option<String>,
+    pub scope_areas: Vec<String>,
+    pub status: String,
+}
+
+fn push_canonical_optional_bool(out: &mut String, value: Option<bool>) {
+    match value {
+        Some(true) => out.push_str("true"),
+        Some(false) => out.push_str("false"),
+        None => out.push_str("null"),
+    }
+}
+
+pub fn traceability_summary_scope_json(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, TRACEABILITY_SUMMARY_SCOPE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"harvest_date_from\":");
+    push_canonical_optional_string(&mut out, harvest_date_from);
+    out.push_str(",\"harvest_date_to\":");
+    push_canonical_optional_string(&mut out, harvest_date_to);
+    out.push('}');
+    out
+}
+
+pub fn traceability_summary_projection_key(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+) -> String {
+    let scope = traceability_summary_scope_json(
+        organization_id,
+        location_id,
+        harvest_date_from,
+        harvest_date_to,
+    );
+    format!(
+        "{TRACEABILITY_SUMMARY_PROJECTION_KEY_PREFIX}{}",
+        sha256_hex(scope.as_bytes())
+    )
+}
+
+fn push_traceability_batch_entry(out: &mut String, entry: &TraceabilitySummaryBatchEntry) {
+    out.push_str("{\"batch_key\":");
+    push_canonical_json_string(out, &entry.batch_key);
+    out.push_str(",\"name\":");
+    push_canonical_json_string(out, &entry.name);
+    out.push_str(",\"plot_id\":");
+    push_canonical_optional_string(out, entry.plot_id.as_deref());
+    out.push_str(",\"crop_cycle_id\":");
+    push_canonical_optional_string(out, entry.crop_cycle_id.as_deref());
+    out.push_str(",\"harvest_key\":");
+    push_canonical_optional_string(out, entry.harvest_key.as_deref());
+    out.push_str(",\"quantity\":\"");
+    out.push_str(&entry.quantity.to_string());
+    out.push_str("\",\"unit\":");
+    push_canonical_json_string(out, &entry.unit);
+    out.push_str(",\"harvest_date\":");
+    push_canonical_json_string(out, &entry.harvest_date);
+    out.push_str(",\"crop_name\":");
+    push_canonical_optional_string(out, entry.crop_name.as_deref());
+    out.push_str(",\"variety\":");
+    push_canonical_optional_string(out, entry.variety.as_deref());
+    out.push_str(",\"organic\":");
+    push_canonical_optional_bool(out, entry.organic);
+    out.push_str(",\"expiry_date\":");
+    push_canonical_optional_string(out, entry.expiry_date.as_deref());
+    out.push_str(",\"origin_farm_name\":");
+    push_canonical_optional_string(out, entry.origin_farm_name.as_deref());
+    out.push_str(",\"status\":");
+    push_canonical_json_string(out, &entry.status);
+    out.push('}');
+}
+
+fn push_traceability_certificate_entry(
+    out: &mut String,
+    entry: &TraceabilitySummaryCertificateEntry,
+) {
+    out.push_str("{\"event_key\":");
+    push_canonical_json_string(out, &entry.event_key);
+    out.push_str(",\"batch_key\":");
+    push_canonical_json_string(out, &entry.batch_key);
+    out.push_str(",\"certificate_key\":");
+    push_canonical_json_string(out, &entry.certificate_key);
+    out.push_str(",\"name\":");
+    push_canonical_json_string(out, &entry.name);
+    out.push_str(",\"issuing_body\":");
+    push_canonical_json_string(out, &entry.issuing_body);
+    out.push_str(",\"certificate_number\":");
+    push_canonical_optional_string(out, entry.certificate_number.as_deref());
+    out.push_str(",\"issued_date\":");
+    push_canonical_json_string(out, &entry.issued_date);
+    out.push_str(",\"expiry_date\":");
+    push_canonical_optional_string(out, entry.expiry_date.as_deref());
+    out.push_str(",\"scope\":");
+    push_canonical_optional_string(out, entry.scope.as_deref());
+    out.push_str(",\"scope_areas\":[");
+    for (index, area) in entry.scope_areas.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_canonical_json_string(out, area);
+    }
+    out.push_str("],\"status\":");
+    push_canonical_json_string(out, &entry.status);
+    out.push('}');
+}
+
+fn push_traceability_summary_arrays(
+    out: &mut String,
+    batches: &[TraceabilitySummaryBatchEntry],
+    certificates: &[TraceabilitySummaryCertificateEntry],
+) {
+    let mut sorted_batches = batches.iter().collect::<Vec<_>>();
+    sorted_batches.sort_by(|left, right| left.batch_key.as_bytes().cmp(right.batch_key.as_bytes()));
+    out.push_str("\"batches\":[");
+    for (index, entry) in sorted_batches.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_traceability_batch_entry(out, entry);
+    }
+    out.push_str("],\"certificates\":[");
+    let mut sorted_certificates = certificates.iter().collect::<Vec<_>>();
+    sorted_certificates
+        .sort_by(|left, right| left.event_key.as_bytes().cmp(right.event_key.as_bytes()));
+    for (index, entry) in sorted_certificates.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_traceability_certificate_entry(out, entry);
+    }
+    out.push(']');
+}
+
+pub fn traceability_summary_payload_json(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+    batches: &[TraceabilitySummaryBatchEntry],
+    certificates: &[TraceabilitySummaryCertificateEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, TRACEABILITY_SUMMARY_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"harvest_date_from\":");
+    push_canonical_optional_string(&mut out, harvest_date_from);
+    out.push_str(",\"harvest_date_to\":");
+    push_canonical_optional_string(&mut out, harvest_date_to);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&TRACEABILITY_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push(',');
+    push_traceability_summary_arrays(&mut out, batches, certificates);
+    out.push('}');
+    out
+}
+
+pub fn traceability_summary_source_json(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+    batches: &[TraceabilitySummaryBatchEntry],
+    certificates: &[TraceabilitySummaryCertificateEntry],
+) -> String {
+    let mut out = String::from("{\"schema\":");
+    push_canonical_json_string(&mut out, TRACEABILITY_SUMMARY_SOURCE_SCHEMA);
+    out.push_str(",\"organization_id\":");
+    push_canonical_json_string(&mut out, organization_id);
+    out.push_str(",\"location_id\":");
+    push_canonical_json_string(&mut out, location_id);
+    out.push_str(",\"harvest_date_from\":");
+    push_canonical_optional_string(&mut out, harvest_date_from);
+    out.push_str(",\"harvest_date_to\":");
+    push_canonical_optional_string(&mut out, harvest_date_to);
+    out.push_str(",\"source_method\":");
+    push_canonical_json_string(&mut out, TRACEABILITY_SUMMARY_SOURCE_METHOD);
+    out.push_str(",\"source_entry_limit\":");
+    out.push_str(&TRACEABILITY_SUMMARY_SOURCE_ENTRY_LIMIT.to_string());
+    out.push(',');
+    push_traceability_summary_arrays(&mut out, batches, certificates);
+    out.push('}');
+    out
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TraceabilitySummaryDigests {
+    pub payload_digest: String,
+    pub source_digest: String,
+}
+
+pub fn traceability_summary_digests(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<&str>,
+    harvest_date_to: Option<&str>,
+    batches: &[TraceabilitySummaryBatchEntry],
+    certificates: &[TraceabilitySummaryCertificateEntry],
+) -> TraceabilitySummaryDigests {
+    let payload = traceability_summary_payload_json(
+        organization_id,
+        location_id,
+        harvest_date_from,
+        harvest_date_to,
+        batches,
+        certificates,
+    );
+    let source = traceability_summary_source_json(
+        organization_id,
+        location_id,
+        harvest_date_from,
+        harvest_date_to,
+        batches,
+        certificates,
+    );
+    TraceabilitySummaryDigests {
+        payload_digest: sha256_hex(payload.as_bytes()),
+        source_digest: sha256_hex(source.as_bytes()),
+    }
+}
+
+pub fn checked_traceability_date(value: &str) -> Result<String, AnalyticsError> {
+    let value = value.trim();
+    if !valid_harvest_calendar_date(value) {
+        return Err(AnalyticsError::InvalidInput(
+            "traceability date must be a valid YYYY-MM-DD date".to_owned(),
+        ));
+    }
+    Ok(value.to_owned())
 }
 
 pub fn parse_metric_values_summary_line(
@@ -1745,6 +2026,146 @@ mod tests {
         assert!(checked_harvest_date("0000-01-01").is_err());
         let mut projection = projection(ProjectionVisibility::Private, false, None);
         projection.kind = ProjectionKind::HarvestLossSummary;
+        assert!(projection.public_projection().is_none());
+    }
+
+    #[test]
+    fn traceability_summary_scope_key_payload_source_and_digest_vectors() {
+        let scope = traceability_summary_scope_json(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+        );
+        assert_eq!(
+            scope,
+            "{\"schema\":\"traceability_summary_scope.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"harvest_date_from\":\"2026-01-01\",\"harvest_date_to\":\"2026-12-31\"}"
+        );
+        let key = traceability_summary_projection_key(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+        );
+        assert_eq!(
+            key,
+            "traceability-summary-v1:85c6e523dcf047f4f4727bea967d2816ca9d2fbf0877bc61761e6c5b0639e955"
+        );
+        assert_eq!(key.len(), 88);
+        assert_eq!(
+            traceability_summary_projection_key("org-1", "location-1", None, None),
+            "traceability-summary-v1:24f9b88307f1985b5f04e8323e4b93f242054feb0d21f3f4fff78095cd4a03bf"
+        );
+        let batches = vec![
+            TraceabilitySummaryBatchEntry {
+                batch_key: "batch-2".into(),
+                name: "Adelphi lot 2".into(),
+                plot_id: Some("plot-1".into()),
+                crop_cycle_id: None,
+                harvest_key: None,
+                quantity: 1500,
+                unit: "kg".into(),
+                harvest_date: "2026-03-15".into(),
+                crop_name: None,
+                variety: Some("white".into()),
+                organic: Some(false),
+                expiry_date: Some("2026-06-30".into()),
+                origin_farm_name: Some("Adelphi Farm".into()),
+                status: "delivered".into(),
+            },
+            TraceabilitySummaryBatchEntry {
+                batch_key: "batch-1".into(),
+                name: "Adelphi lot 1".into(),
+                plot_id: None,
+                crop_cycle_id: Some("cycle-1".into()),
+                harvest_key: Some("harvest-1".into()),
+                quantity: 900,
+                unit: "tonnes".into(),
+                harvest_date: "2026-02-01".into(),
+                crop_name: Some("maize".into()),
+                variety: None,
+                organic: Some(true),
+                expiry_date: None,
+                origin_farm_name: None,
+                status: "active".into(),
+            },
+        ];
+        let certificates = vec![
+            TraceabilitySummaryCertificateEntry {
+                event_key: "batch-2:certificate:cert:2".into(),
+                batch_key: "batch-2".into(),
+                certificate_key: "cert-2".into(),
+                name: "Export cert".into(),
+                issuing_body: "KEBS".into(),
+                certificate_number: Some("KE-42".into()),
+                issued_date: "2026-02-01".into(),
+                expiry_date: Some("2026-12-31".into()),
+                scope: Some("export".into()),
+                scope_areas: vec!["north".into(), "south".into()],
+                status: "verified".into(),
+            },
+            TraceabilitySummaryCertificateEntry {
+                event_key: "batch-1:certificate:cert:1".into(),
+                batch_key: "batch-1".into(),
+                certificate_key: "cert-1".into(),
+                name: "Organic cert".into(),
+                issuing_body: "KCB".into(),
+                certificate_number: None,
+                issued_date: "2026-01-15".into(),
+                expiry_date: None,
+                scope: None,
+                scope_areas: vec![],
+                status: "pending".into(),
+            },
+        ];
+        let payload = traceability_summary_payload_json(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+            &batches,
+            &certificates,
+        );
+        assert_eq!(
+            payload,
+            "{\"schema\":\"traceability_summary.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"harvest_date_from\":\"2026-01-01\",\"harvest_date_to\":\"2026-12-31\",\"source_entry_limit\":512,\"batches\":[{\"batch_key\":\"batch-1\",\"name\":\"Adelphi lot 1\",\"plot_id\":null,\"crop_cycle_id\":\"cycle-1\",\"harvest_key\":\"harvest-1\",\"quantity\":\"900\",\"unit\":\"tonnes\",\"harvest_date\":\"2026-02-01\",\"crop_name\":\"maize\",\"variety\":null,\"organic\":true,\"expiry_date\":null,\"origin_farm_name\":null,\"status\":\"active\"},{\"batch_key\":\"batch-2\",\"name\":\"Adelphi lot 2\",\"plot_id\":\"plot-1\",\"crop_cycle_id\":null,\"harvest_key\":null,\"quantity\":\"1500\",\"unit\":\"kg\",\"harvest_date\":\"2026-03-15\",\"crop_name\":null,\"variety\":\"white\",\"organic\":false,\"expiry_date\":\"2026-06-30\",\"origin_farm_name\":\"Adelphi Farm\",\"status\":\"delivered\"}],\"certificates\":[{\"event_key\":\"batch-1:certificate:cert:1\",\"batch_key\":\"batch-1\",\"certificate_key\":\"cert-1\",\"name\":\"Organic cert\",\"issuing_body\":\"KCB\",\"certificate_number\":null,\"issued_date\":\"2026-01-15\",\"expiry_date\":null,\"scope\":null,\"scope_areas\":[],\"status\":\"pending\"},{\"event_key\":\"batch-2:certificate:cert:2\",\"batch_key\":\"batch-2\",\"certificate_key\":\"cert-2\",\"name\":\"Export cert\",\"issuing_body\":\"KEBS\",\"certificate_number\":\"KE-42\",\"issued_date\":\"2026-02-01\",\"expiry_date\":\"2026-12-31\",\"scope\":\"export\",\"scope_areas\":[\"north\",\"south\"],\"status\":\"verified\"}]}"
+        );
+        let source = traceability_summary_source_json(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+            &batches,
+            &certificates,
+        );
+        assert_eq!(
+            source,
+            "{\"schema\":\"traceability_summary_source.v1\",\"organization_id\":\"org-1\",\"location_id\":\"location-1\",\"harvest_date_from\":\"2026-01-01\",\"harvest_date_to\":\"2026-12-31\",\"source_method\":\"analytics_traceability_summary\",\"source_entry_limit\":512,\"batches\":[{\"batch_key\":\"batch-1\",\"name\":\"Adelphi lot 1\",\"plot_id\":null,\"crop_cycle_id\":\"cycle-1\",\"harvest_key\":\"harvest-1\",\"quantity\":\"900\",\"unit\":\"tonnes\",\"harvest_date\":\"2026-02-01\",\"crop_name\":\"maize\",\"variety\":null,\"organic\":true,\"expiry_date\":null,\"origin_farm_name\":null,\"status\":\"active\"},{\"batch_key\":\"batch-2\",\"name\":\"Adelphi lot 2\",\"plot_id\":\"plot-1\",\"crop_cycle_id\":null,\"harvest_key\":null,\"quantity\":\"1500\",\"unit\":\"kg\",\"harvest_date\":\"2026-03-15\",\"crop_name\":null,\"variety\":\"white\",\"organic\":false,\"expiry_date\":\"2026-06-30\",\"origin_farm_name\":\"Adelphi Farm\",\"status\":\"delivered\"}],\"certificates\":[{\"event_key\":\"batch-1:certificate:cert:1\",\"batch_key\":\"batch-1\",\"certificate_key\":\"cert-1\",\"name\":\"Organic cert\",\"issuing_body\":\"KCB\",\"certificate_number\":null,\"issued_date\":\"2026-01-15\",\"expiry_date\":null,\"scope\":null,\"scope_areas\":[],\"status\":\"pending\"},{\"event_key\":\"batch-2:certificate:cert:2\",\"batch_key\":\"batch-2\",\"certificate_key\":\"cert-2\",\"name\":\"Export cert\",\"issuing_body\":\"KEBS\",\"certificate_number\":\"KE-42\",\"issued_date\":\"2026-02-01\",\"expiry_date\":\"2026-12-31\",\"scope\":\"export\",\"scope_areas\":[\"north\",\"south\"],\"status\":\"verified\"}]}"
+        );
+        let digests = traceability_summary_digests(
+            "org-1",
+            "location-1",
+            Some("2026-01-01"),
+            Some("2026-12-31"),
+            &batches,
+            &certificates,
+        );
+        assert_eq!(
+            digests.payload_digest,
+            "7d349fb6b315fc188451acbcecb356944ec9fb752744cb1879357ecb2601677e"
+        );
+        assert_eq!(
+            digests.source_digest,
+            "31813e19220870e97a174dc98a7f5c66b97fb7e985f35a77715315d33433902f"
+        );
+        assert_eq!(
+            checked_traceability_date(" 2028-02-29 ").unwrap(),
+            "2028-02-29"
+        );
+        assert!(checked_traceability_date("2027-02-29").is_err());
+        assert!(checked_traceability_date("0000-01-01").is_err());
+        let mut projection = projection(ProjectionVisibility::Private, false, None);
+        projection.kind = ProjectionKind::TraceabilityBatchCertificateSummary;
         assert!(projection.public_projection().is_none());
     }
 }

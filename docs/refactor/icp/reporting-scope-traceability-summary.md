@@ -1,14 +1,30 @@
 # Reporting scope packet — Traceability batch/certificate summary (Phase 9)
 
-**Status:** proposed bounded reporting scope packet for owner confirmation (not
-owner-confirmed yet; no code, Candid, bindings, fixtures or runtime behavior is
-changed by this document). Under the Phase 9 reporting authorization (26 Dec
-2026), **metadata-only** reporting implementation is authorized only after an
-exact scope packet per domain/concern is confirmed. Retention/TTL/legal-hold
-thresholds, binary media, R2/object writes, URL fetching, live exports,
-production monitoring, reporting parity and cutover remain owner-gated. This
-packet follows the owner-confirmed True cost, Metrics and Harvest summary
-packets but makes no claim that this Traceability scope is confirmed.
+**Status:** owner-confirmed bounded reporting scope packet (28 Dec 2026) and
+implementation evidence in
+[Traceability batch/certificate summary reporting](traceability-summary-reporting.md).
+Under the Phase 9 reporting authorization (26 Dec 2026), **metadata-only**
+reporting implementation is authorized after an exact scope packet per
+domain/concern is confirmed. Retention/TTL/legal-hold thresholds, binary media,
+R2/object writes, URL fetching, live exports, production monitoring, reporting
+parity and cutover remain owner-gated.
+
+**Owner confirmation (28 Dec 2026):** all five checkboxes in section 5 were
+confirmed as proposed: existing core `Batch` records and certificate
+`TraceabilityEvent` details only; required location; optional inclusive
+`harvest_date` bounds with strict Gregorian validation of bounds and every
+emitted stored date (batch `harvest_date`/`expiry_date`, certificate
+`issued_date`/`expiry_date`) and malformed candidate/missing certificate batch
+fail-closed `InvalidInput`; per-family 512-record snapshot via new
+`analytics_traceability_summary`; all closed batch/certificate statuses and
+current certificate lifecycle status; no aggregation/conversion/score/formula/
+certificate-generation port; new Private-only
+`ProjectionKind::TraceabilityBatchCertificateSummary`, 88-byte
+`traceability-summary-v1:<scope_digest>` key, canonical payload/source digests,
+`ReportSnapshot` `report_digest = payload_digest`, `Json`/`record_count=1`
+metadata-only export, capability/public-allowlist/rollback boundaries, and
+implementation within the 8192 KiB owner-approved budget (261 → 262 core
+methods).
 
 ## 1. Proposed source and scope semantics
 
@@ -252,7 +268,7 @@ packets but makes no claim that this Traceability scope is confirmed.
   Private-only so no public summary is enabled. No legacy view, dashboard,
   CSV/PDF/Zip/binary artifact, live export or external share is added.
 
-## 3. Core Wasm budget / source-read boundary (owner decision required)
+## 3. Core Wasm budget / source-read boundary (owner-confirmed)
 
 At #504 reviewed head `829bef12` (ICP foundation manifest run `52241689128`)
 the core manifest-equivalent artifact is **5,244,554 bytes / 5121.6 KiB**
@@ -265,10 +281,12 @@ KiB** (19 methods). Existing paginated traceability endpoints are capped at
 snapshot. Proposed additions: one core companion source method (**261 → 262**
 core methods) and one analytics creation method (**19 → 20** analytics
 methods). This packet does not authorize a budget increase, fabrication of
-new storage or unlimited scans. Implementation must measure the reviewed-head
-core artifact and stop/return for a separate owner decision if the compiled
-manifest-equivalent would exceed the current **8192 KiB** owner-approved
-budget; CI manifest evidence is recorded in the
+new storage or unlimited scans. The owner confirmed implementation within the
+current **8192 KiB** owner-approved budget with a stop-and-return rule if the
+compiled manifest-equivalent would exceed budget. Local implementation
+measurement is **5,278,242 bytes / 5154.5 KiB** (3037.5 KiB headroom; 262
+methods) with analytics **933,613 bytes / 911.7 KiB** (20 methods); exact
+reviewed-head CI manifest evidence is recorded in the
 [exact-commit ledger](cutover-and-ledger.md).
 
 ## 4. Proposed tests and rollback/consumer boundary
@@ -300,9 +318,9 @@ budget; CI manifest evidence is recorded in the
   scope and OD-04 reporting/retention parity remain open except for this
   bounded metadata-only projection; no domain retirement is approved.
 
-## 5. Owner confirmation requested
+## 5. Owner confirmation requested (confirmed 28 Dec 2026)
 
-- [ ] Confirm scope semantics: existing core `Batch` records and existing
+- [x] Confirm scope semantics: existing core `Batch` records and existing
   `TraceabilityEvent` certificate details only, required location, optional
   inclusive `harvest_date` bounds with strict Gregorian bound validation and
   strict Gregorian validation of every emitted stored date (`harvest_date`,
@@ -313,16 +331,16 @@ budget; CI manifest evidence is recorded in the
   exact spelling and current certificate lifecycle status, no aggregation/
   conversion/score/loss-rate/valuation formula/rounding/certificate-generation
   port, and exact fixed fields/exclusions/order rules.
-- [ ] Confirm projection kind choice (new
+- [x] Confirm projection kind choice (new
   `TraceabilityBatchCertificateSummary`), 88-byte key format
   `traceability-summary-v1:<scope_digest>`, and **`Private` only** for this
   first slice.
-- [ ] Confirm canonical payload/source digest rules, `ReportSnapshot`
+- [x] Confirm canonical payload/source digest rules, `ReportSnapshot`
   `report_digest = payload_digest`, and `ExportManifest` `Json`/`record_count=1`
   metadata-only boundary.
-- [ ] Confirm reader/capability mapping, public allowlist gates, rollback/
+- [x] Confirm reader/capability mapping, public allowlist gates, rollback/
   legacy-reference boundary and no binary/R2/live export/retention change.
-- [ ] Confirm the core Wasm budget/source-read option in section 3: implement
+- [x] Confirm the core Wasm budget/source-read option in section 3: implement
   within the current 8192 KiB owner-approved budget (261 → 262 core methods),
   stop/return for a separate owner decision if measured over budget, and
   disclose the per-family 512-record source scan.

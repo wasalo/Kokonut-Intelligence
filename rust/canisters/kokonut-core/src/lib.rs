@@ -13357,6 +13357,225 @@ fn analytics_harvest_loss_summary(
     })
 }
 
+/// Bounded metadata rows for the Traceability batch/certificate summary.
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TraceabilityBatchSummaryEntry {
+    pub batch_key: String,
+    pub name: String,
+    pub plot_id: Option<String>,
+    pub crop_cycle_id: Option<String>,
+    pub harvest_key: Option<String>,
+    pub quantity: u64,
+    pub unit: String,
+    pub harvest_date: String,
+    pub crop_name: Option<String>,
+    pub variety: Option<String>,
+    pub organic: Option<bool>,
+    pub expiry_date: Option<String>,
+    pub origin_farm_name: Option<String>,
+    pub status: String,
+}
+
+/// Bounded metadata rows for certificate events in the Traceability summary.
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TraceabilityCertificateSummaryEntry {
+    pub event_key: String,
+    pub batch_key: String,
+    pub certificate_key: String,
+    pub name: String,
+    pub issuing_body: String,
+    pub certificate_number: Option<String>,
+    pub issued_date: String,
+    pub expiry_date: Option<String>,
+    pub scope: Option<String>,
+    pub scope_areas: Vec<String>,
+    pub status: String,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TraceabilityBatchCertificateSummarySnapshot {
+    pub batches: Vec<TraceabilityBatchSummaryEntry>,
+    pub certificates: Vec<TraceabilityCertificateSummaryEntry>,
+}
+
+fn traceability_summary_checked_date(value: &str, field: &str) -> ApiResult<String> {
+    if !valid_organic_calendar_date(value) {
+        return Err(CoreError::InvalidInput(format!(
+            "{field} must be a valid YYYY-MM-DD date"
+        )));
+    }
+    Ok(value.to_owned())
+}
+
+/// Analytics reporting source: one bounded snapshot of batches and certificate
+/// event metadata (first 512 raw batch records and first 512 raw event records,
+/// location/date filtered), with strict Gregorian validation of every emitted
+/// stored date and fail-closed candidate handling for the configured Analytics
+/// integration canister on behalf of the authenticated report requester.
+#[update]
+fn analytics_traceability_summary(
+    organization_id: String,
+    location_id: String,
+    harvest_date_from: Option<String>,
+    harvest_date_to: Option<String>,
+    principal: Principal,
+) -> ApiResult<TraceabilityBatchCertificateSummarySnapshot> {
+    let (organization_id, location_id) =
+        analytics_summary_source_scope(&organization_id, &location_id, None, None, principal)?;
+    let harvest_date_from = harvest_date_from
+        .map(|value| checked_organic_required_date(&value, "harvest_date_from"))
+        .transpose()?;
+    let harvest_date_to = harvest_date_to
+        .map(|value| checked_organic_required_date(&value, "harvest_date_to"))
+        .transpose()?;
+    if let (Some(from), Some(to)) = (&harvest_date_from, &harvest_date_to) {
+        if from.as_str() > to.as_str() {
+            return Err(CoreError::InvalidInput(
+                "harvest_date_from must not exceed harvest_date_to".to_owned(),
+            ));
+        }
+    }
+    let mut batches = Vec::new();
+    let batch_prefix = format!("traceabilitybatch:{organization_id}:");
+    TRACEABILITY_BATCHES.with(|records| -> ApiResult<()> {
+        let records = records.borrow();
+        for entry in records
+            .range((
+                RangeBound::Included(batch_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&batch_prefix))
+            .take(512)
+        {
+            let record = decode::<Batch>(&entry.value().0)?;
+            if record.location_id != location_id {
+                continue;
+            }
+            let harvest_date =
+                traceability_summary_checked_date(&record.harvest_date, "harvest_date")?;
+            let expiry_date = record
+                .expiry_date
+                .as_deref()
+                .map(|value| traceability_summary_checked_date(value, "expiry_date"))
+                .transpose()?;
+            if harvest_date_from
+                .as_deref()
+                .is_some_and(|from| harvest_date.as_str() < from)
+                || harvest_date_to
+                    .as_deref()
+                    .is_some_and(|to| harvest_date.as_str() > to)
+            {
+                continue;
+            }
+            batches.push(TraceabilityBatchSummaryEntry {
+                batch_key: record.batch_key,
+                name: record.name,
+                plot_id: record.plot_id,
+                crop_cycle_id: record.crop_cycle_id,
+                harvest_key: record.harvest_key,
+                quantity: record.quantity,
+                unit: record.unit.as_str().to_owned(),
+                harvest_date,
+                crop_name: record.crop_name,
+                variety: record.variety,
+                organic: record.organic,
+                expiry_date,
+                origin_farm_name: record.origin_farm_name,
+                status: record.status.as_str().to_owned(),
+            });
+        }
+        Ok(())
+    })?;
+    let mut certificates = Vec::new();
+    let event_prefix = format!("traceabilityevent:{organization_id}:");
+    TRACEABILITY_EVENTS.with(|events| -> ApiResult<()> {
+        let events = events.borrow();
+        for entry in events
+            .range((
+                RangeBound::Included(event_prefix.clone()),
+                RangeBound::Unbounded,
+            ))
+            .take_while(|entry| entry.key().starts_with(&event_prefix))
+            .take(512)
+        {
+            let event = decode::<TraceabilityEvent>(&entry.value().0)?;
+            if event.kind != TraceabilityEventType::Certificate {
+                continue;
+            }
+            let TraceabilityEvent {
+                event_key,
+                batch_key,
+                detail,
+                ..
+            } = event;
+            let TraceabilityDetail::Certificate(detail) = detail else {
+                continue;
+            };
+            let batch = load_batch(&organization_id, &batch_key).map_err(|error| match error {
+                CoreError::NotFound => {
+                    CoreError::InvalidInput("traceability certificate batch is missing".to_owned())
+                }
+                other => other,
+            })?;
+            if batch.location_id != location_id {
+                continue;
+            }
+            let batch_harvest_date =
+                traceability_summary_checked_date(&batch.harvest_date, "harvest_date")?;
+            if let Some(expiry) = batch.expiry_date.as_deref() {
+                let _ = traceability_summary_checked_date(expiry, "expiry_date")?;
+            }
+            let issued_date =
+                traceability_summary_checked_date(&detail.issued_date, "issued_date")?;
+            let expiry_date = detail
+                .expiry_date
+                .as_deref()
+                .map(|value| traceability_summary_checked_date(value, "expiry_date"))
+                .transpose()?;
+            if harvest_date_from
+                .as_deref()
+                .is_some_and(|from| batch_harvest_date.as_str() < from)
+                || harvest_date_to
+                    .as_deref()
+                    .is_some_and(|to| batch_harvest_date.as_str() > to)
+            {
+                continue;
+            }
+            let status = match load_or_initialize_traceability_record_status(
+                &organization_id,
+                &batch_key,
+                TraceabilityEventType::Certificate,
+                &detail.certificate_key,
+            )? {
+                TraceabilityLifecycleStatus::Certificate(status) => status,
+                _ => {
+                    return Err(CoreError::InvalidInput(
+                        "certificate lifecycle status mismatch".to_owned(),
+                    ))
+                }
+            };
+            certificates.push(TraceabilityCertificateSummaryEntry {
+                event_key,
+                batch_key,
+                certificate_key: detail.certificate_key,
+                name: detail.name,
+                issuing_body: detail.issuing_body,
+                certificate_number: detail.certificate_number,
+                issued_date,
+                expiry_date,
+                scope: detail.scope,
+                scope_areas: detail.scope_areas,
+                status: status.as_str().to_owned(),
+            });
+        }
+        Ok(())
+    })?;
+    Ok(TraceabilityBatchCertificateSummarySnapshot {
+        batches,
+        certificates,
+    })
+}
+
 // Phase 8 Wave 3 IH3 harvest handling records: bounded owner-managed record
 // linked to an existing harvest. Adjacent organic certification workflow
 // tables and raw source metadata remain deferred.

@@ -3159,6 +3159,10 @@ export type ResultSupplierQualityAssessmentPage = {
   { 'Err' : CoreError };
 export type ResultTension = { 'Ok' : Tension } |
   { 'Err' : CoreError };
+export type ResultTraceabilityBatchCertificateSummarySnapshot = {
+    'Ok' : TraceabilityBatchCertificateSummarySnapshot
+  } |
+  { 'Err' : CoreError };
 export type ResultTraceabilityEvent = { 'Ok' : TraceabilityEvent } |
   { 'Err' : CoreError };
 export type ResultTraceabilityEventPage = { 'Ok' : TraceabilityEventPage } |
@@ -3478,6 +3482,39 @@ export type TensionType = { 'Technical' : null } |
 export interface TokenRewardsPerEpochInput {
   'total_token_amount_scaled' : bigint,
 }
+export interface TraceabilityBatchCertificateSummarySnapshot {
+  'certificates' : Array<TraceabilityCertificateSummaryEntry>,
+  'batches' : Array<TraceabilityBatchSummaryEntry>,
+}
+export interface TraceabilityBatchSummaryEntry {
+  'status' : string,
+  'origin_farm_name' : [] | [string],
+  'organic' : [] | [boolean],
+  'name' : string,
+  'unit' : string,
+  'crop_cycle_id' : [] | [string],
+  'expiry_date' : [] | [string],
+  'plot_id' : [] | [string],
+  'quantity' : bigint,
+  'crop_name' : [] | [string],
+  'variety' : [] | [string],
+  'harvest_key' : [] | [string],
+  'batch_key' : string,
+  'harvest_date' : string,
+}
+export interface TraceabilityCertificateSummaryEntry {
+  'event_key' : string,
+  'status' : string,
+  'issuing_body' : string,
+  'scope_areas' : Array<string>,
+  'name' : string,
+  'scope' : [] | [string],
+  'issued_date' : string,
+  'certificate_number' : [] | [string],
+  'expiry_date' : [] | [string],
+  'certificate_key' : string,
+  'batch_key' : string,
+}
 export type TraceabilityDetail = { 'CustodyStatus' : CustodyStatusDetail } |
   { 'Quality' : Quality } |
   { 'Custody' : Custody } |
@@ -3764,6 +3801,10 @@ export interface _SERVICE {
   'analytics_metric_values_summary' : ActorMethod<
     [string, string, [] | [bigint], [] | [bigint], Principal],
     ResultMetricSummaryEntryList
+  >,
+  'analytics_traceability_summary' : ActorMethod<
+    [string, string, [] | [string], [] | [string], Principal],
+    ResultTraceabilityBatchCertificateSummarySnapshot
   >,
   'analytics_true_cost_statement_summary' : ActorMethod<
     [string, string, [] | [bigint], [] | [bigint], Principal],
