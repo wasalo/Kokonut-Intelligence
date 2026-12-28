@@ -146,4 +146,9 @@ production acceptance remain open.
   [Phase 7 canary/recovery](phase-7-canary-recovery.md)
 - [Candidate import](candidate-import.md),
   [chain operations](chain-operations.md)
+- [Phase 9 readiness inputs](phase-9-readiness-inputs.md),
+  [owner decision forms](phase-9-owner-decision-forms.md),
+  [synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md),
+  [owner input manifest](phase-9-owner-input-manifest.md),
+  [Adelphi acceptance matrix](phase-9-adelphi-acceptance-matrix.md)
 - Domain retirement evidence under [retirement/](retirement/)

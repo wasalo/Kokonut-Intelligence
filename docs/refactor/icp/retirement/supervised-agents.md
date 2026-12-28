@@ -109,7 +109,7 @@ unchanged.
 | Paging and bounded queries | covered | Agent/delegation/task/action cursor and limit tests | — |
 | Audit and cross-tenant denial | covered | Agent action log, audit actions, cross-tenant denial paired with positive controls, controller/agent role separation tests | — |
 | Reporting/observability/provenance | partial | Core action log/provenance fields and audit; no external telemetry claim | G4: SA5 explicit deferral recorded 25 Dec 2026 in [SA5 provenance/reporting disposition](../supervised-agents-sa5-provenance-reporting-disposition.md) — legacy agent output provenance/attribution inventories, provenance outputs, dashboards and worker observability remain legacy reference under OD-04; core AgentAction/provenance/audit bounded evidence only; no telemetry pipeline or reporting parity |
-| Upgrade, recovery, and budget | covered | Agent state/upgrade persistence tests; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Agent state/upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/agents` rendered data/role tests (`agentData.test.ts`, AgentScreen tests); no signed-in Orca capture | G5: SA6 consumer/browser mapping-only recorded 25 Dec 2026 in [SA6 consumer/browser disposition](../supervised-agents-sa6-consumer-browser-disposition.md) — consumer inventory/rollback checkpoints recorded; rendered tests functional UI evidence only; owner acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026 in [supervised agents G5 browser acceptance disposition](../supervised-agents-g5-browser-acceptance-disposition.md); signed-in Orca browser pass and agent owner/reviewer workflow capture remain open; no browser acceptance or UI/consumer cutover |
 
 ## Consumer inventory
@@ -227,16 +227,35 @@ cutover.
   replay payloads and task risk/writes/high-risk/legacy lifecycle metadata as
   legacy reference; core AgentTask/AgentProvenance/AgentAction unchanged, no
   new field/type/bounds/digest or schema/Candid/Wasm change.
-- Artifact budget: owner-raised 5120 KiB; current manifest-equivalent core
-  artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 core methods)
-  at the #440 docs-only head, unchanged by SA1/SA4 and G5 disposition PRs.
+- Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
+  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
+  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  264 core methods**); production restore/canary remain owner-gated.
 - Browser/role evidence: rendered agent tests exist; signed-in Orca capture
   is open (G5).
-- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (233
-  core methods) and `npm run generate:icp-bindings` diff gate; no Candid method
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (264
+  core methods at the #511 reviewed head) and `npm run generate:icp-bindings`
+  diff gate; no Candid method
   changes in SA4 mapping/disposition or G5 disposition PRs.
 
+- Phase 9 preparation refresh (28 Dec 2026): evidence baseline refreshed at
+  `develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (#512; source tree
+  unchanged from #511 merge `271a6630`); reviewed-head CI manifest at #511
+  (`60a337f6`, run `52389114577`) is core 5,270,612 bytes / 5147.1 KiB
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget; 264 methods),
+  Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics
+  1,122,370 / 1096.1 KiB (27); [synthetic import rehearsal](../phase-9-synthetic-import-rehearsal.md)
+  revalidated all ten synthetic fixtures and the `kokonut-import` drill at
+  this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
+  this domain's real-source inputs `PENDING — owner input`. No real source/
+  import, production or retirement claim.
+
 ## Owner decision
+
+Preparation refresh (28 Dec 2026): this per-domain decision packet links the
+current-head rehearsal and PENDING owner inputs above; all recorded owner
+scope inputs and open gates remain unchanged, and the owner decision remains
+pending and owner-only.
 
 Recorded owner scope input (25 Dec 2026, Phase 8 Wave 5): SA3 mapping-only
 disposition recorded in

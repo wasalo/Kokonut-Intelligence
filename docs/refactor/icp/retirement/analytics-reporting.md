@@ -80,7 +80,7 @@ collection / owner decision pending.
 | Paging and bounded queries | covered | Bounded list methods for projections/snapshots/exports/audit and per-location filters; tests cover cursor/limit behavior | — |
 | Audit and cross-tenant denial | covered | Controller-only analytics audit and cross-tenant/outsider denial paired with positive controls; upgrade persistence tests | — |
 | Reconciliation and stale/missing reporting | covered | `analytics_reconcile` compares bounded source digests and returns missing/stale keys without hidden repair; tests cover empty/stale reconciliation; `analytics_registry.rs` | G1: AR1 explicit deferral recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](../analytics-reporting-od04-export-consumer-disposition.md) — legacy report/projection source-digest/reconciliation-input mapping remains legacy reference; G1 deferred-owner-decision |
-| Upgrade, recovery, and budget | covered | Analytics upgrade persistence tests; analytics artifact 830.3 KiB; core artifact budget owner-raised 5120 KiB; current manifest-equivalent 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 methods); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Analytics upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), analytics 1,122,370 bytes / 1096.1 KiB (27 methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/analytics` rendered role/consent/public-allowlist tests; anonymous route capture exists | G4: AR4 consumer mapping recorded 26 Dec 2026 in [analytics reporting OD-04 export/consumer disposition](../analytics-reporting-od04-export-consumer-disposition.md) — all legacy consumers legacy reference/owner-gated, no cutover/deletion; signed-in Orca browser pass and private/public analytics workflow capture remain open under OD-02; G4 partially-decided |
 
 ## Consumer inventory
@@ -153,17 +153,35 @@ remain prerequisites for cutover.
   reference and keeps AR5 port-needed/partial candidate checks reference/
   deferred; no new role template/location grant/OIDC rewrite/consent schema/
   resolver/redaction/retention threshold, script port or deletion.
-- Artifact budget: owner-raised 5120 KiB; analytics 830.3 KiB; current
-  manifest-equivalent core artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB
-  headroom; 233 core methods) at #440 docs-only head, unchanged by AR1/AR3/AR4
-  and AR2/AR5 disposition PRs.
+- Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
+  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
+  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  264 core methods**) and analytics **1,122,370 bytes / 1096.1 KiB** (27
+  methods); production restore/canary remain owner-gated.
 - Browser/role evidence: rendered analytics tests exist; signed-in Orca
   capture is open (G4).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for
   core/analytics and `npm run generate:icp-bindings` diff gate; no Candid method
   changes in AR1/AR3/AR4 or AR2/AR5 disposition PRs.
 
+- Phase 9 preparation refresh (28 Dec 2026): evidence baseline refreshed at
+  `develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (#512; source tree
+  unchanged from #511 merge `271a6630`); reviewed-head CI manifest at #511
+  (`60a337f6`, run `52389114577`) is core 5,270,612 bytes / 5147.1 KiB
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget; 264 methods),
+  Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics
+  1,122,370 / 1096.1 KiB (27); [synthetic import rehearsal](../phase-9-synthetic-import-rehearsal.md)
+  revalidated all ten synthetic fixtures and the `kokonut-import` drill at
+  this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
+  this domain's real-source inputs `PENDING — owner input`. No real source/
+  import, production or retirement claim.
+
 ## Owner decision
+
+Preparation refresh (28 Dec 2026): this per-domain decision packet links the
+current-head rehearsal and PENDING owner inputs above; all recorded owner
+scope inputs and open gates remain unchanged, and the owner decision remains
+pending and owner-only.
 
 Recorded owner scope input (26 Dec 2026, Phase 8 Wave 5 AR1/AR3/AR4):
 explicit deferrals/mapping recorded in

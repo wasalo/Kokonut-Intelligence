@@ -82,7 +82,7 @@ Workflows + providers remains evidence-collection / owner decision pending.
   `reclaim_workflow_outbox_lease`, `discard_workflow_outbox_event`,
   `replay_workflow_outbox_event`, `dispatch_workflow_outbox_once`);
   pure `rust/crates/kokonut-workflow` (`adapter`, `provider`,
-  `provider_sandbox`); separate `kokonut_provider` canister (12 methods) for
+  `provider_sandbox`); separate `kokonut_provider` canister (15 methods) for
   configs, typed requests, deterministic sandbox receipts, independent human
   disposition, reconciliation, idempotency, audit, paging, and upgrade tests;
   Control Plane `/ops/providers` (`ProviderOutboxPage.tsx`,
@@ -115,7 +115,7 @@ Workflows + providers remains evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | Core schedules/outbox and provider config/request/audit paging tests | — |
 | Audit and cross-tenant denial | covered | Core workflow/provider audit and cross-tenant/outsider denial paired with positive controls; provider controller-only audit; upgrade persistence tests | — |
 | Reporting/observability | partial | Core audit/outbox states and provider reconciliation metadata; Phase 9 owner-confirmed Private-only metadata-only Workflow outbox and Provider operations summary slices implemented ([evidence](../workflows-provider-summary-reporting.md)); no telemetry pipeline claim | G5: bounded workflow/provider metadata summaries do not map legacy outbox lease-age/retry/dead-letter/provider metrics, reports or dashboards; W6 explicit deferral remains for legacy reporting/observability selection; no telemetry pipeline, metric/dashboard mapping or reporting parity |
-| Upgrade, recovery, and budget | covered | Core workflow/provider upgrade persistence and timer recovery tests; `kokonut_provider` 856.0 KiB, core 4088.7 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Core workflow/provider upgrade persistence and timer recovery tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), provider 779,982 bytes / 761.7 KiB (15 methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/providers` rendered config/request/disposition/outbox/dispatch tests in `ProviderOutboxPage.test.tsx` | G6: signed-in Orca browser pass and workflow/provider UI capture remain open |
 
 ## Consumer inventory
@@ -225,12 +225,14 @@ window remain prerequisites for cutover.
   reference/deferred; no completed_at_ns/duration_ms/error_summary field,
   method, status, timestamp conversion, raw logs/heartbeat, per-attempt history
   or schema/Candid/Wasm change.
-- Artifact budget (Phase 9 combined Traceability + Forms + Workflows/provider
-  local measurements): owner-approved 8192 KiB core budget; core **5,287,592
-  bytes / 5163.7 KiB** (264 methods), provider **778,853 bytes / 760.6 KiB**
-  (15 methods), Forms **907,083 bytes / 885.8 KiB** (26 methods), analytics
-  **1,123,152 bytes / 1096.8 KiB** (27 methods; final review head in the
-  ledger).
+- Artifact budget (reviewed-head CI manifest at #511, reviewed head `60a337f6`,
+  run `52389114577`): owner-approved 8192 KiB core budget; core **5,270,612
+  bytes / 5147.1 KiB** (**3044.9 KiB headroom**; 264 methods), provider
+  **779,982 bytes / 761.7 KiB** (15 methods), Forms **906,437 bytes / 885.2
+  KiB** (26 methods), analytics **1,122,370 bytes / 1096.1 KiB** (27 methods).
+  Local #511 implementation measurements (core 5,287,592 / 5163.7 KiB;
+  analytics 1,123,152 / 1096.8 KiB; provider 778,853 / 760.6 KiB) are
+  retained and labeled local in the slice evidence docs.
 - Browser/role evidence: `/ops/providers` rendered boundaries/config/request/
   disposition/outbox/dispatch states in `ProviderOutboxPage.test.tsx` and typed
   client behavior in `providerOutboxData.test.ts`; signed-in Orca capture open
@@ -240,7 +242,24 @@ window remain prerequisites for cutover.
   `OutboxEvent.delivered_at_ns` and regenerated bindings remain from prior W1
   implementation; no Candid method changes in W3 disposition PR.
 
+- Phase 9 preparation refresh (28 Dec 2026): evidence baseline refreshed at
+  `develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (#512; source tree
+  unchanged from #511 merge `271a6630`); reviewed-head CI manifest at #511
+  (`60a337f6`, run `52389114577`) is core 5,270,612 bytes / 5147.1 KiB
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget; 264 methods),
+  Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics
+  1,122,370 / 1096.1 KiB (27); [synthetic import rehearsal](../phase-9-synthetic-import-rehearsal.md)
+  revalidated all ten synthetic fixtures and the `kokonut-import` drill at
+  this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
+  this domain's real-source inputs `PENDING — owner input`. No real source/
+  import, production or retirement claim.
+
 ## Owner decision
+
+Preparation refresh (28 Dec 2026): this per-domain decision packet links the
+current-head rehearsal and PENDING owner inputs above; all recorded owner
+scope inputs and open gates remain unchanged, and the owner decision remains
+pending and owner-only.
 
 Recorded owner scope input (16 Dec 2026):
 - OD-12 first incremental slice W2+W1: legacy outbox status mapping

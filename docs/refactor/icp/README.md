@@ -117,8 +117,9 @@ sizes and the unchanged budget.
   wasm and runs the canister tests without the ICP CLI. The script validates
   and tests the manifest-equivalent Candid-metadata, `ic-wasm shrink` and pinned
   Binaryen 132 `wasm-opt -Oz` artifact, matching the checked-in Rust recipe; it
-  does not lower the core Wasm budget (5120 KiB; owner-raised 21 Dec 2026
-  from 4096 KiB) or rely on the unshrunk Cargo output. See
+  does not lower the core Wasm budget (8192 KiB; owner-raised 28 Dec 2026
+  from 5120 KiB, itself raised 21 Dec 2026 from 4096 KiB) or rely on the
+  unshrunk Cargo output. See
   [pinned wasm-opt packaging](wasm-opt-packaging.md).
 
 ## Progress
@@ -446,7 +447,13 @@ It authorizes reporting implementation scopes for remaining domain gaps,
 keeps OD-02 browser acceptance deferred, and sequences crypto/operational
 readiness plus chain/import preparation inputs. It does not retire any domain,
 delete legacy assets, or authorize production, mainnet/live chain, live
-providers or real-source import.
+providers or real-source import. Preparation records:
+[readiness inputs](phase-9-readiness-inputs.md),
+[owner decision forms](phase-9-owner-decision-forms.md),
+[synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md),
+[owner input manifest](phase-9-owner-input-manifest.md) and
+[Adelphi acceptance matrix](phase-9-adelphi-acceptance-matrix.md); all unfilled
+owner values remain `PENDING — owner input`.
 
 ## Phase 8 plan
 
@@ -485,17 +492,25 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline (26 Dec 2026):** `python3 scripts/check_icp_contract.py`
-passes **233 core service methods**; all **141** seeded metric keys are
-implemented; core manifest-equivalent artifact is **4615.9 KiB / 5120 KiB**
-(**504.1 KiB headroom**, measured at the #440 docs-only head and unchanged by
-subsequent docs-only PRs); the latest evidence ledger is maintained in
-[cutover-and-ledger.md](cutover-and-ledger.md); the Phase 9 baseline was ledger
-#470 at `64063dd3`. The earlier Phase 7 baseline (**396 PocketIC tests, 237 frontend
-tests, 185 core methods**) is historical; current per-suite totals and exact-
-head run IDs are recorded in the latest domain evidence and
-[cutover-and-ledger.md](cutover-and-ledger.md). Rows below preserve historical
-slice evidence and are not current totals.
+**Current baseline (28 Dec 2026):** `python3 scripts/check_icp_contract.py`
+passes **264 core service methods**; all **141** seeded metric keys are
+implemented; latest reviewed-head core manifest-equivalent artifact at #511
+reviewed head `60a337f6` (ICP foundation run `52389114577`) is **5,270,612
+bytes / 5147.1 KiB** (**3044.9 KiB headroom** under the owner-approved 8192
+KiB budget; 264 core / 26 Forms / 15 provider / 27 analytics methods); the
+latest evidence ledger is maintained in
+[cutover-and-ledger.md](cutover-and-ledger.md); `develop` is at
+`898d5b724b517750b9ff4fca73c748ea3be58960` after docs-only #512. Phase 9
+preparation records are the [readiness inputs](phase-9-readiness-inputs.md),
+[owner decision forms](phase-9-owner-decision-forms.md),
+[synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md),
+[owner input manifest](phase-9-owner-input-manifest.md) and
+[acceptance matrix](phase-9-adelphi-acceptance-matrix.md); all unfilled owner
+inputs remain `PENDING — owner input`. The earlier Phase 7 baseline (**396
+PocketIC tests, 237 frontend tests, 185 core methods**) is historical; current
+per-suite totals and exact-head run IDs are recorded in the latest domain
+evidence and [cutover-and-ledger.md](cutover-and-ledger.md). Rows below
+preserve historical slice evidence and are not current totals.
 
 | Layer | Status |
 |---|---|

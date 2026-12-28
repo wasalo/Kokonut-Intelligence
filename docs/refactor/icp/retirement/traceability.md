@@ -79,7 +79,7 @@ open; Traceability remains evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | `list_batches` / `list_traceability_events` cursor/limit tests cover bounded paging and unique traversal | — |
 | Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial paired with positive owner/member reads in `traceability.rs` | — |
 | Source lineage and reporting/export | partial | Core source record/version on batches; synthetic import fixture/drill; crosswalk records legacy views/reference tables; Phase 9 owner-confirmed Private-only metadata-only Traceability batch/certificate summary slice implemented ([evidence](../traceability-summary-reporting.md)) | G4: bounded batch/certificate summary does not map legacy analytics traceability, export/report, certificate generation, food-safety/reference tables or chain/shipment consumers; remaining reporting/export/certificate/chain scope remains open under OD-14/OD-04 |
-| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence including R3 quality measurements, R4 certificate fields, R5 provenance location_name, R1b/R2b batch/custody fields and R6b status lifecycle state/events; core manifest-equivalent artifact size/hash and 5120 KiB budget measured by ICP foundation CI at the reviewed head; production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence including R3 quality measurements, R4 certificate fields, R5 provenance location_name, R1b/R2b batch/custody fields and R6b status lifecycle state/events; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), Forms 26 / 885.2 KiB, provider 15 / 761.7 KiB, analytics 27 / 1096.1 KiB; production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/farm-operations` renders traceability batches/events; `FarmOperationsScreen.test.tsx` covers rendered states | G5: signed-in Orca browser pass and traceability workflow capture remain open |
 
 ## Consumer inventory
@@ -143,14 +143,16 @@ backup/restore and rollback window remain prerequisites for cutover.
   Certificate/ProvenanceLink field, secondary certification_type/quality_grade/
   food_safety_record tables, views, status vocabularies and boundary notes;
   owner decision OD-14.
-- Artifact budget: 5120 KiB (owner-raised 21 Dec 2026); current core
-  manifest-equivalent artifact size/hash and budget are measured by ICP
-  foundation CI at the reviewed head (including R1/R2/R3/R4/R5 and Phase 9
-  R1b/R2b fields) and refreshed at the merged domain head.
+- Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
+  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
+  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  264 core methods**), Forms 906,437 / 885.2 KiB (26), provider 779,982 /
+  761.7 KiB (15), analytics 1,122,370 / 1096.1 KiB (27); production
+  restore/canary remain owner-gated.
 - Browser/role evidence: rendered traceability states in
   `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G5).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
-  (237 core methods) and `npm run generate:icp-bindings` diff gate; R6b adds
+  (264 core methods at the #511 reviewed head) and `npm run generate:icp-bindings` diff gate; R6b adds
   the four status enums/details and `transition_*_status` methods; R1b adds
   `origin_point`/`origin_farm_name`/`source_system`/`source_id`/`updated_by` to
   `Batch`, and R2b adds `CustodyDetailsInput` plus the bounded fields to
@@ -163,11 +165,29 @@ backup/restore and rollback window remain prerequisites for cutover.
   `Quality`/`record_quality`; R4 adds optional `scope`/`scope_areas`/`notes` to
   `Certificate`/`record_certificate`; R5 adds optional `location_name` to
   `ProvenanceLink`/`add_provenance_link`, with regenerated bindings.
-- Full gate: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/
-  contract artifacts valid, **230 core service methods**, all four traceability
+- Historical slice gate (earlier head): `./scripts/ci-icp-pocket-ic.sh` exit 0
+  with all eight manifest/contract artifacts valid, **230 core service methods
+  at that head**, all four traceability
   PocketIC tests passed and **169 upgrade tests passed (3 ignored)**.
 
+- Phase 9 preparation refresh (28 Dec 2026): evidence baseline refreshed at
+  `develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (#512; source tree
+  unchanged from #511 merge `271a6630`); reviewed-head CI manifest at #511
+  (`60a337f6`, run `52389114577`) is core 5,270,612 bytes / 5147.1 KiB
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget; 264 methods),
+  Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics
+  1,122,370 / 1096.1 KiB (27); [synthetic import rehearsal](../phase-9-synthetic-import-rehearsal.md)
+  revalidated all ten synthetic fixtures and the `kokonut-import` drill at
+  this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
+  this domain's real-source inputs `PENDING — owner input`. No real source/
+  import, production or retirement claim.
+
 ## Owner decision
+
+Preparation refresh (28 Dec 2026): this per-domain decision packet links the
+current-head rehearsal and PENDING owner inputs above; all recorded owner
+scope inputs and open gates remain unchanged, and the owner decision remains
+pending and owner-only.
 
 Recorded owner scope input (16 Dec 2026):
 - OD-14 R6 contract recorded and implemented 17 Dec 2026: append-only linear

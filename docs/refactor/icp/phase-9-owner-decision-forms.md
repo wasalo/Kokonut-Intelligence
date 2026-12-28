@@ -16,6 +16,9 @@ Owner directions recorded 27 Dec 2026 (see
 closed, standard observation sync for the pilot, synthetic/disposable-only
 import posture, read-only-only EAS/Celo testnet posture, prepare the
 independent review package with engagement deferred, and prepare these forms.
+The structured per-domain OD-01 manifest is in
+[phase-9-owner-input-manifest.md](phase-9-owner-input-manifest.md) (prepared
+28 Dec 2026); all fields below remain `PENDING — owner input`.
 
 ## Form 1 — Operational readiness inputs
 
@@ -54,7 +57,10 @@ PENDING until separately recorded.
 
 Owner direction (27 Dec 2026): **synthetic/disposable only**; no live source
 connection, real export or production import. This form records what the owner
-must supply before any later real-source authorization.
+must supply before any later real-source authorization. Per-domain entries and
+field definitions are recorded in
+[phase-9-owner-input-manifest.md](phase-9-owner-input-manifest.md); all owner
+fields remain `PENDING — owner input`.
 
 | Input | Owner response (`PENDING`) | Notes |
 |---|---|---|
@@ -84,6 +90,8 @@ implementation.
 ## Required evidence references
 
 - [Phase 9 readiness inputs](phase-9-readiness-inputs.md)
+- [Phase 9 synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md)
+- [Phase 9 owner input manifest](phase-9-owner-input-manifest.md)
 - [Phase 9 canary/recovery templates](phase-7-canary-recovery.md)
 - [Production readiness evidence templates](production-readiness-evidence.md)
 - [Controller custody and recovery](controller-recovery.md)

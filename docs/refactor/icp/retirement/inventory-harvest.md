@@ -101,7 +101,7 @@ remains evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | Inventory items, inventory events, and harvest cursor/limit tests cover bounded paging and unique traversal | — |
 | Audit and cross-tenant denial | covered | Core audit/event history and cross-tenant/outsider denial paired with positive owner/member reads in `inventory_harvest.rs` | — |
 | Source lineage and reporting/export | partial | Core source record/version fields; synthetic import fixture/drill; `loss_rate_pct` is one implemented metric; Phase 9 owner-confirmed Private-only metadata-only Harvest loss summary reporting slice implemented ([evidence](../harvest-loss-summary-reporting.md)) | G6: IH5 legacy reporting/export/dashboard/analytics consumer parity remains open; bounded Harvest loss summary does not port inventory aggregation/conversion/loss-rate/valuation formulas or dashboards; no reporting parity/cutover claimed |
-| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence including IH1 item attributes, IH2 harvest fields, IH3 handling records and IH3b-1/IH3b-2 organic records; IH3b-1 CI manifest 4949.0 KiB (171.0 KiB headroom) and IH3b-2 local 5105.4 KiB (14.6 KiB headroom) and IH3b-2 reviewed-head CI manifest 5103.9 KiB (16.1 KiB headroom); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence including IH1 item attributes, IH2 harvest fields, IH3 handling records and IH3b-1/IH3b-2 organic records; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics 1,122,370 / 1096.1 KiB (27); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/farm-operations` renders inventory, inventory event history, and harvest; `FarmOperationsScreen.test.tsx` covers rendered states | G7: signed-in Orca browser pass and harvest/inventory workflow capture remain open |
 
 ## Consumer inventory
@@ -170,25 +170,45 @@ prerequisites for cutover.
 - Unit mapping fixture: `tests/fixtures/icp/inventory_unit_mapping.json`
   records owner decision OD-07 exact aliases/no conversion; test verifies
   coverage of the closed `QuantityUnit` vocabulary.
-- Artifact budget: 5120 KiB (owner-raised 21 Dec 2026); current core
-  manifest-equivalent artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB
-  headroom), SHA-256
-  `f27c175f4d1fae7a5db6c5811b41a74566b3cda63a9841a725ddd0e45420dd61`;
-  production restore/canary remain owner-gated.
+- Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
+  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
+  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  264 core methods**), Forms 906,437 / 885.2 KiB (26), provider 779,982 /
+  761.7 KiB (15), analytics 1,122,370 / 1096.1 KiB (27); production
+  restore/canary remain owner-gated.
 - Browser/role evidence: rendered inventory/harvest states in
   `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G7).
-- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (233
-  core methods) and `npm run generate:icp-bindings` diff gate;
+- Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (264
+  core methods at the #511 reviewed head) and `npm run generate:icp-bindings`
+  diff gate;
   `publish_harvest`, `HarvestStatus::Published`, IH1 optional inventory item
   attributes (`InventoryItemType`, `supplier`, `storage_location`, `notes`),
   IH2 optional `notes`/`evidence_hashes` on `Harvest`/`HarvestInput`, IH3
   `HarvestHandlingRecord`/`HarvestHandlingType`/`HarvestContaminationRisk`
   and regenerated metadata/bindings are included.
-- Full gate: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight manifest/
-  contract artifacts valid, **233 core service methods**, all four inventory/
+- Historical slice gate (earlier head): `./scripts/ci-icp-pocket-ic.sh` exit 0
+  with all eight manifest/contract artifacts valid, **233 core service methods
+  at that head**, all four inventory/
   harvest PocketIC tests passed and **169 upgrade tests passed (3 ignored)**.
 
+- Phase 9 preparation refresh (28 Dec 2026): evidence baseline refreshed at
+  `develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (#512; source tree
+  unchanged from #511 merge `271a6630`); reviewed-head CI manifest at #511
+  (`60a337f6`, run `52389114577`) is core 5,270,612 bytes / 5147.1 KiB
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget; 264 methods),
+  Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics
+  1,122,370 / 1096.1 KiB (27); [synthetic import rehearsal](../phase-9-synthetic-import-rehearsal.md)
+  revalidated all ten synthetic fixtures and the `kokonut-import` drill at
+  this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
+  this domain's real-source inputs `PENDING — owner input`. No real source/
+  import, production or retirement claim.
+
 ## Owner decision
+
+Preparation refresh (28 Dec 2026): this per-domain decision packet links the
+current-head rehearsal and PENDING owner inputs above; all recorded owner
+scope inputs and open gates remain unchanged, and the owner decision remains
+pending and owner-only.
 
 Recorded owner scope input (16 Dec 2026): OD-07 exact unit aliases only, no
 conversion; unknown units reject for owner review; `loss_unit` uses same
