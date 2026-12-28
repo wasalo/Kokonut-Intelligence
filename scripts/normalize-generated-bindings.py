@@ -37,6 +37,8 @@ OPTIONAL_NUMERIC_FIELDS = (
     "withdrawal_period_days",
     "length_m_hundredths",
     "area_m2_hundredths",
+    "period_start_ns",
+    "period_end_ns",
 )
 OPTIONAL_BOOLEAN_FIELDS = ("organic_certified",)
 

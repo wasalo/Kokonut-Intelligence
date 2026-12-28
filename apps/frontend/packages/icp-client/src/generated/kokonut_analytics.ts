@@ -248,6 +248,12 @@ export interface StorageState {
     current_record_version: number;
     first_supported_version: number;
 }
+export interface TrueCostStatementSummaryInput {
+    location_id: string;
+    period_start_ns?: bigint;
+    organization_id: string;
+    period_end_ns?: bigint;
+}
 export enum ExportFormat {
     Csv = "Csv",
     Pdf = "Pdf",
@@ -260,6 +266,7 @@ export enum ExportStatus {
     Pending = "Pending"
 }
 export enum ProjectionKind {
+    TrueCostStatementSummary = "TrueCostStatementSummary",
     PrivateReport = "PrivateReport",
     PartnerReport = "PartnerReport",
     GovernanceSummary = "GovernanceSummary",
@@ -285,6 +292,7 @@ export interface kokonut_analyticsInterface {
     analytics_create_export_manifest(arg0: ExportManifestInput, arg1: string): Promise<ResultExport>;
     analytics_create_projection(arg0: ProjectionInput, arg1: string): Promise<ResultProjection>;
     analytics_create_snapshot(arg0: SnapshotInput, arg1: string): Promise<ResultSnapshot>;
+    analytics_create_true_cost_statement_summary(arg0: TrueCostStatementSummaryInput, arg1: string): Promise<ResultProjection>;
     analytics_get_projection(arg0: string, arg1: string, arg2: string): Promise<ResultProjection>;
     analytics_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultAnalyticsAuditPage>;
     analytics_list_export_manifests(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultExportList>;
@@ -297,7 +305,7 @@ export interface kokonut_analyticsInterface {
     analytics_storage_state(): Promise<StorageState>;
     analytics_verify_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection>;
 }
-import type { AnalyticsAuditEntry as _AnalyticsAuditEntry, AnalyticsAuditPage as _AnalyticsAuditPage, AnalyticsCanisterError as _AnalyticsCanisterError, ExportFormat as _ExportFormat, ExportManifest as _ExportManifest, ExportManifestInput as _ExportManifestInput, ExportStatus as _ExportStatus, Projection as _Projection, ProjectionInput as _ProjectionInput, ProjectionKind as _ProjectionKind, ProjectionSourceDigest as _ProjectionSourceDigest, ProjectionStatus as _ProjectionStatus, ProjectionVisibility as _ProjectionVisibility, PublicProjection as _PublicProjection, ReconcileInput as _ReconcileInput, ReconciliationReport as _ReconciliationReport, ReconciliationResult as _ReconciliationResult, ReportSnapshot as _ReportSnapshot, ResultAnalyticsAuditPage as _ResultAnalyticsAuditPage, ResultExport as _ResultExport, ResultExportList as _ResultExportList, ResultPrincipal as _ResultPrincipal, ResultProjection as _ResultProjection, ResultProjectionList as _ResultProjectionList, ResultReconciliation as _ResultReconciliation, ResultSnapshot as _ResultSnapshot, ResultSnapshotList as _ResultSnapshotList } from "./declarations/kokonut_analytics.did";
+import type { AnalyticsAuditEntry as _AnalyticsAuditEntry, AnalyticsAuditPage as _AnalyticsAuditPage, AnalyticsCanisterError as _AnalyticsCanisterError, ExportFormat as _ExportFormat, ExportManifest as _ExportManifest, ExportManifestInput as _ExportManifestInput, ExportStatus as _ExportStatus, Projection as _Projection, ProjectionInput as _ProjectionInput, ProjectionKind as _ProjectionKind, ProjectionSourceDigest as _ProjectionSourceDigest, ProjectionStatus as _ProjectionStatus, ProjectionVisibility as _ProjectionVisibility, PublicProjection as _PublicProjection, ReconcileInput as _ReconcileInput, ReconciliationReport as _ReconciliationReport, ReconciliationResult as _ReconciliationResult, ReportSnapshot as _ReportSnapshot, ResultAnalyticsAuditPage as _ResultAnalyticsAuditPage, ResultExport as _ResultExport, ResultExportList as _ResultExportList, ResultPrincipal as _ResultPrincipal, ResultProjection as _ResultProjection, ResultProjectionList as _ResultProjectionList, ResultReconciliation as _ResultReconciliation, ResultSnapshot as _ResultSnapshot, ResultSnapshotList as _ResultSnapshotList, TrueCostStatementSummaryInput as _TrueCostStatementSummaryInput } from "./declarations/kokonut_analytics.did";
 export class Kokonut_analytics implements kokonut_analyticsInterface {
     constructor(private actor: ActorSubclass<_SERVICE>){}
     async analytics_configure_core_canister(arg0: Principal): Promise<ResultPrincipal> {
@@ -320,37 +328,41 @@ export class Kokonut_analytics implements kokonut_analyticsInterface {
         const result = await this.actor.analytics_create_snapshot(arg0, arg1);
         return from_candid_ResultSnapshot_n26(result);
     }
+    async analytics_create_true_cost_statement_summary(arg0: TrueCostStatementSummaryInput, arg1: string): Promise<ResultProjection> {
+        const result = await this.actor.analytics_create_true_cost_statement_summary(to_candid_TrueCostStatementSummaryInput_n28(arg0), arg1);
+        return from_candid_ResultProjection_n18(result);
+    }
     async analytics_get_projection(arg0: string, arg1: string, arg2: string): Promise<ResultProjection> {
         const result = await this.actor.analytics_get_projection(arg0, arg1, arg2);
         return from_candid_ResultProjection_n18(result);
     }
     async analytics_list_audit(arg0: bigint | null, arg1: number | null): Promise<ResultAnalyticsAuditPage> {
-        const result = await this.actor.analytics_list_audit(to_candid_opt_n28(arg0), to_candid_opt_n29(arg1));
-        return from_candid_ResultAnalyticsAuditPage_n30(result);
+        const result = await this.actor.analytics_list_audit(to_candid_opt_n30(arg0), to_candid_opt_n31(arg1));
+        return from_candid_ResultAnalyticsAuditPage_n32(result);
     }
     async analytics_list_export_manifests(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultExportList> {
-        const result = await this.actor.analytics_list_export_manifests(arg0, arg1, to_candid_opt_n35(arg2), to_candid_opt_n29(arg3));
-        return from_candid_ResultExportList_n36(result);
+        const result = await this.actor.analytics_list_export_manifests(arg0, arg1, to_candid_opt_n37(arg2), to_candid_opt_n31(arg3));
+        return from_candid_ResultExportList_n38(result);
     }
     async analytics_list_projections(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultProjectionList> {
-        const result = await this.actor.analytics_list_projections(arg0, arg1, to_candid_opt_n35(arg2), to_candid_opt_n29(arg3));
-        return from_candid_ResultProjectionList_n39(result);
+        const result = await this.actor.analytics_list_projections(arg0, arg1, to_candid_opt_n37(arg2), to_candid_opt_n31(arg3));
+        return from_candid_ResultProjectionList_n41(result);
     }
     async analytics_list_snapshots(arg0: string, arg1: string, arg2: string | null, arg3: number | null): Promise<ResultSnapshotList> {
-        const result = await this.actor.analytics_list_snapshots(arg0, arg1, to_candid_opt_n35(arg2), to_candid_opt_n29(arg3));
-        return from_candid_ResultSnapshotList_n42(result);
+        const result = await this.actor.analytics_list_snapshots(arg0, arg1, to_candid_opt_n37(arg2), to_candid_opt_n31(arg3));
+        return from_candid_ResultSnapshotList_n44(result);
     }
     async analytics_public_projection(arg0: string, arg1: string): Promise<PublicProjection | null> {
         const result = await this.actor.analytics_public_projection(arg0, arg1);
-        return from_candid_opt_n44(result);
+        return from_candid_opt_n46(result);
     }
     async analytics_publish_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection> {
         const result = await this.actor.analytics_publish_projection(arg0, arg1);
         return from_candid_ResultProjection_n18(result);
     }
     async analytics_reconcile(arg0: ReconcileInput): Promise<ResultReconciliation> {
-        const result = await this.actor.analytics_reconcile(to_candid_ReconcileInput_n47(arg0));
-        return from_candid_ResultReconciliation_n49(result);
+        const result = await this.actor.analytics_reconcile(to_candid_ReconcileInput_n49(arg0));
+        return from_candid_ResultReconciliation_n51(result);
     }
     async analytics_reject_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection> {
         const result = await this.actor.analytics_reject_projection(arg0, arg1);
@@ -365,8 +377,8 @@ export class Kokonut_analytics implements kokonut_analyticsInterface {
         return from_candid_ResultProjection_n18(result);
     }
 }
-function from_candid_AnalyticsAuditPage_n32(value: _AnalyticsAuditPage): AnalyticsAuditPage {
-    return from_candid_record_n33(value);
+function from_candid_AnalyticsAuditPage_n34(value: _AnalyticsAuditPage): AnalyticsAuditPage {
+    return from_candid_record_n35(value);
 }
 function from_candid_AnalyticsCanisterError_n3(value: _AnalyticsCanisterError): AnalyticsCanisterError {
     return from_candid_variant_n4(value);
@@ -381,7 +393,7 @@ function from_candid_ExportStatus_n12(value: _ExportStatus): ExportStatus {
     return "Failed" in value ? ExportStatus.Failed : "Ready" in value ? ExportStatus.Ready : "Pending" in value ? ExportStatus.Pending : value;
 }
 function from_candid_ProjectionKind_n24(value: _ProjectionKind): ProjectionKind {
-    return "PrivateReport" in value ? ProjectionKind.PrivateReport : "PartnerReport" in value ? ProjectionKind.PartnerReport : "GovernanceSummary" in value ? ProjectionKind.GovernanceSummary : "ExportManifest" in value ? ProjectionKind.ExportManifest : "FarmSummary" in value ? ProjectionKind.FarmSummary : "MetricSummary" in value ? ProjectionKind.MetricSummary : "ImpactSummary" in value ? ProjectionKind.ImpactSummary : value;
+    return "TrueCostStatementSummary" in value ? ProjectionKind.TrueCostStatementSummary : "PrivateReport" in value ? ProjectionKind.PrivateReport : "PartnerReport" in value ? ProjectionKind.PartnerReport : "GovernanceSummary" in value ? ProjectionKind.GovernanceSummary : "ExportManifest" in value ? ProjectionKind.ExportManifest : "FarmSummary" in value ? ProjectionKind.FarmSummary : "MetricSummary" in value ? ProjectionKind.MetricSummary : "ImpactSummary" in value ? ProjectionKind.ImpactSummary : value;
 }
 function from_candid_ProjectionStatus_n23(value: _ProjectionStatus): ProjectionStatus {
     return "Draft" in value ? ProjectionStatus.Draft : "Rejected" in value ? ProjectionStatus.Rejected : "Published" in value ? ProjectionStatus.Published : "Verified" in value ? ProjectionStatus.Verified : value;
@@ -392,17 +404,17 @@ function from_candid_ProjectionVisibility_n25(value: _ProjectionVisibility): Pro
 function from_candid_Projection_n20(value: _Projection): Projection {
     return from_candid_record_n21(value);
 }
-function from_candid_PublicProjection_n45(value: _PublicProjection): PublicProjection {
-    return from_candid_record_n46(value);
+function from_candid_PublicProjection_n47(value: _PublicProjection): PublicProjection {
+    return from_candid_record_n48(value);
 }
-function from_candid_ReconciliationResult_n51(value: _ReconciliationResult): ReconciliationResult {
-    return from_candid_record_n52(value);
+function from_candid_ReconciliationResult_n53(value: _ReconciliationResult): ReconciliationResult {
+    return from_candid_record_n54(value);
 }
-function from_candid_ResultAnalyticsAuditPage_n30(value: _ResultAnalyticsAuditPage): ResultAnalyticsAuditPage {
-    return from_candid_variant_n31(value);
+function from_candid_ResultAnalyticsAuditPage_n32(value: _ResultAnalyticsAuditPage): ResultAnalyticsAuditPage {
+    return from_candid_variant_n33(value);
 }
-function from_candid_ResultExportList_n36(value: _ResultExportList): ResultExportList {
-    return from_candid_variant_n37(value);
+function from_candid_ResultExportList_n38(value: _ResultExportList): ResultExportList {
+    return from_candid_variant_n39(value);
 }
 function from_candid_ResultExport_n8(value: _ResultExport): ResultExport {
     return from_candid_variant_n9(value);
@@ -410,17 +422,17 @@ function from_candid_ResultExport_n8(value: _ResultExport): ResultExport {
 function from_candid_ResultPrincipal_n1(value: _ResultPrincipal): ResultPrincipal {
     return from_candid_variant_n2(value);
 }
-function from_candid_ResultProjectionList_n39(value: _ResultProjectionList): ResultProjectionList {
-    return from_candid_variant_n40(value);
+function from_candid_ResultProjectionList_n41(value: _ResultProjectionList): ResultProjectionList {
+    return from_candid_variant_n42(value);
 }
 function from_candid_ResultProjection_n18(value: _ResultProjection): ResultProjection {
     return from_candid_variant_n19(value);
 }
-function from_candid_ResultReconciliation_n49(value: _ResultReconciliation): ResultReconciliation {
-    return from_candid_variant_n50(value);
+function from_candid_ResultReconciliation_n51(value: _ResultReconciliation): ResultReconciliation {
+    return from_candid_variant_n52(value);
 }
-function from_candid_ResultSnapshotList_n42(value: _ResultSnapshotList): ResultSnapshotList {
-    return from_candid_variant_n43(value);
+function from_candid_ResultSnapshotList_n44(value: _ResultSnapshotList): ResultSnapshotList {
+    return from_candid_variant_n45(value);
 }
 function from_candid_ResultSnapshot_n26(value: _ResultSnapshot): ResultSnapshot {
     return from_candid_variant_n27(value);
@@ -428,11 +440,11 @@ function from_candid_ResultSnapshot_n26(value: _ResultSnapshot): ResultSnapshot 
 function from_candid_opt_n22(value: [] | [string]): string | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n34(value: [] | [bigint]): bigint | null {
+function from_candid_opt_n36(value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n44(value: [] | [_PublicProjection]): PublicProjection | null {
-    return value.length === 0 ? null : from_candid_PublicProjection_n45(value[0]);
+function from_candid_opt_n46(value: [] | [_PublicProjection]): PublicProjection | null {
+    return value.length === 0 ? null : from_candid_PublicProjection_n47(value[0]);
 }
 function from_candid_record_n11(value: {
     status: _ExportStatus;
@@ -515,7 +527,7 @@ function from_candid_record_n21(value: {
         payload_digest: value.payload_digest
     };
 }
-function from_candid_record_n33(value: {
+function from_candid_record_n35(value: {
     next_after_sequence: [] | [bigint];
     scanned: number;
     entries: Array<_AnalyticsAuditEntry>;
@@ -525,12 +537,12 @@ function from_candid_record_n33(value: {
     entries: Array<AnalyticsAuditEntry>;
 } {
     return {
-        next_after_sequence: record_opt_to_undefined(from_candid_opt_n34(value.next_after_sequence)),
+        next_after_sequence: record_opt_to_undefined(from_candid_opt_n36(value.next_after_sequence)),
         scanned: value.scanned,
         entries: value.entries
     };
 }
-function from_candid_record_n46(value: {
+function from_candid_record_n48(value: {
     location_id: [] | [string];
     kind: _ProjectionKind;
     published_at_ns: bigint;
@@ -560,7 +572,7 @@ function from_candid_record_n46(value: {
         payload_digest: value.payload_digest
     };
 }
-function from_candid_record_n52(value: {
+function from_candid_record_n54(value: {
     location_id: string;
     report: _ReconciliationReport;
     scanned: number;
@@ -638,7 +650,7 @@ function from_candid_variant_n27(value: {
         Err: from_candid_AnalyticsCanisterError_n3(value.Err)
     } : value;
 }
-function from_candid_variant_n31(value: {
+function from_candid_variant_n33(value: {
     Ok: _AnalyticsAuditPage;
 } | {
     Err: _AnalyticsCanisterError;
@@ -651,13 +663,13 @@ function from_candid_variant_n31(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_AnalyticsAuditPage_n32(value.Ok)
+        Ok: from_candid_AnalyticsAuditPage_n34(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_AnalyticsCanisterError_n3(value.Err)
     } : value;
 }
-function from_candid_variant_n37(value: {
+function from_candid_variant_n39(value: {
     Ok: Array<_ExportManifest>;
 } | {
     Err: _AnalyticsCanisterError;
@@ -670,7 +682,7 @@ function from_candid_variant_n37(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n38(value.Ok)
+        Ok: from_candid_vec_n40(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_AnalyticsCanisterError_n3(value.Err)
@@ -727,7 +739,7 @@ function from_candid_variant_n4(value: {
         AnonymousCaller: value.AnonymousCaller
     } : value;
 }
-function from_candid_variant_n40(value: {
+function from_candid_variant_n42(value: {
     Ok: Array<_Projection>;
 } | {
     Err: _AnalyticsCanisterError;
@@ -740,13 +752,13 @@ function from_candid_variant_n40(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_vec_n41(value.Ok)
+        Ok: from_candid_vec_n43(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_AnalyticsCanisterError_n3(value.Err)
     } : value;
 }
-function from_candid_variant_n43(value: {
+function from_candid_variant_n45(value: {
     Ok: Array<_ReportSnapshot>;
 } | {
     Err: _AnalyticsCanisterError;
@@ -765,7 +777,7 @@ function from_candid_variant_n43(value: {
         Err: from_candid_AnalyticsCanisterError_n3(value.Err)
     } : value;
 }
-function from_candid_variant_n50(value: {
+function from_candid_variant_n52(value: {
     Ok: _ReconciliationResult;
 } | {
     Err: _AnalyticsCanisterError;
@@ -778,7 +790,7 @@ function from_candid_variant_n50(value: {
 } {
     return "Ok" in value ? {
         __kind__: "Ok",
-        Ok: from_candid_ReconciliationResult_n51(value.Ok)
+        Ok: from_candid_ReconciliationResult_n53(value.Ok)
     } : "Err" in value ? {
         __kind__: "Err",
         Err: from_candid_AnalyticsCanisterError_n3(value.Err)
@@ -803,10 +815,10 @@ function from_candid_variant_n9(value: {
         Err: from_candid_AnalyticsCanisterError_n3(value.Err)
     } : value;
 }
-function from_candid_vec_n38(value: Array<_ExportManifest>): Array<ExportManifest> {
+function from_candid_vec_n40(value: Array<_ExportManifest>): Array<ExportManifest> {
     return value.map((x)=>from_candid_ExportManifest_n10(x));
 }
-function from_candid_vec_n41(value: Array<_Projection>): Array<Projection> {
+function from_candid_vec_n43(value: Array<_Projection>): Array<Projection> {
     return value.map((x)=>from_candid_Projection_n20(x));
 }
 function to_candid_ExportFormat_n7(value: ExportFormat): _ExportFormat {
@@ -827,7 +839,9 @@ function to_candid_ProjectionInput_n14(value: ProjectionInput): _ProjectionInput
     return to_candid_record_n15(value);
 }
 function to_candid_ProjectionKind_n16(value: ProjectionKind): _ProjectionKind {
-    return value == ProjectionKind.PrivateReport ? {
+    return value == ProjectionKind.TrueCostStatementSummary ? {
+        TrueCostStatementSummary: null
+    } : value == ProjectionKind.PrivateReport ? {
         PrivateReport: null
     } : value == ProjectionKind.PartnerReport ? {
         PartnerReport: null
@@ -852,16 +866,19 @@ function to_candid_ProjectionVisibility_n17(value: ProjectionVisibility): _Proje
         Partner: null
     } : value;
 }
-function to_candid_ReconcileInput_n47(value: ReconcileInput): _ReconcileInput {
-    return to_candid_record_n48(value);
+function to_candid_ReconcileInput_n49(value: ReconcileInput): _ReconcileInput {
+    return to_candid_record_n50(value);
 }
-function to_candid_opt_n28(value: bigint | null): [] | [bigint] {
+function to_candid_TrueCostStatementSummaryInput_n28(value: TrueCostStatementSummaryInput): _TrueCostStatementSummaryInput {
+    return to_candid_record_n29(value);
+}
+function to_candid_opt_n30(value: bigint | null): [] | [bigint] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n29(value: number | null): [] | [number] {
+function to_candid_opt_n31(value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_opt_n35(value: string | null): [] | [string] {
+function to_candid_opt_n37(value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_record_n15(value: {
@@ -897,7 +914,25 @@ function to_candid_record_n15(value: {
         payload_digest: value.payload_digest
     };
 }
-function to_candid_record_n48(value: {
+function to_candid_record_n29(value: {
+    location_id: string;
+    period_start_ns?: bigint;
+    organization_id: string;
+    period_end_ns?: bigint;
+}): {
+    location_id: string;
+    period_start_ns: [] | [bigint];
+    organization_id: string;
+    period_end_ns: [] | [bigint];
+} {
+    return {
+        location_id: value.location_id,
+        period_start_ns: value.period_start_ns !== undefined ? candid_some(value.period_start_ns) : candid_none(),
+        organization_id: value.organization_id,
+        period_end_ns: value.period_end_ns !== undefined ? candid_some(value.period_end_ns) : candid_none()
+    };
+}
+function to_candid_record_n50(value: {
     location_id: string;
     source: Array<ProjectionSourceDigest>;
     after_projection_key?: string;

@@ -108,7 +108,7 @@ use kokonut_identity::recovery::RecoveryPolicy;
 pub use kokonut_identity::registry;
 pub use kokonut_identity::MembershipRole;
 use kokonut_policy::{
-    may_access_organization, may_manage_members, may_read_organization, Capability,
+    may_access_organization, may_manage_members, may_read_organization, role_grants, Capability,
 };
 use kokonut_storage::{
     decode_current, encode, run_bounded_migration, MigrationProgress, MAX_RECORD_BYTES,
@@ -16957,8 +16957,8 @@ fn list_traceability_events(
 // Append-only where required; no credit; no payments; no 8 Forms.
 pub use kokonut_true_cost::{
     Budget, CapitalFlow, CapitalFlowType, CostAllocation, CostCategory, LedgerEntryKind,
-    LedgerEntryStatus, Reconciliation, Reserve, ReserveStatus, TrueCostStatement, UsdCents,
-    ValuationMethod,
+    LedgerEntryStatus, Reconciliation, Reserve, ReserveStatus, TrueCostStatement,
+    TrueCostStatementSummaryEntry, TrueCostStatementSummarySnapshot, UsdCents, ValuationMethod,
 };
 use kokonut_true_cost::{
     LedgerEntry as TrueCostLedgerEntryKernel, LedgerEntryStatus as KernelLedgerStatus,
@@ -17032,6 +17032,7 @@ pub struct TrueCostEntryPage {
     pub next_after_entry_key: Option<String>,
     pub scanned: u32,
 }
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct TrueCostEntryReceipt {
     input: TrueCostEntryInput,
@@ -17975,6 +17976,30 @@ fn reconcile_true_cost(
     Ok(result)
 }
 
+fn true_cost_statement_kernel_entries(
+    organization_id: &str,
+    location_id: Option<&str>,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+) -> Vec<TrueCostLedgerEntryKernel> {
+    let prefix = format!("truecostentry:{organization_id}:");
+    TRUE_COST_LEDGER.with(|ledger| {
+        let ledger = ledger.borrow();
+        ledger
+            .range(..)
+            .take_while(|entry| entry.key().starts_with(&prefix))
+            .take(512)
+            .filter_map(|entry| decode::<TrueCostEntry>(&entry.value().0).ok())
+            .filter(|entry| {
+                location_id.is_none_or(|location| entry.location_id.as_str() == location)
+            })
+            .filter(|entry| period_start_ns.is_none_or(|start| entry.period_end_ns >= start))
+            .filter(|entry| period_end_ns.is_none_or(|end| entry.period_start_ns <= end))
+            .map(|entry| to_true_cost_kernel(&entry))
+            .collect::<Vec<_>>()
+    })
+}
+
 #[query]
 fn get_true_cost_statement(
     organization_id: String,
@@ -17993,25 +18018,72 @@ fn get_true_cost_statement(
         }
     }
     let location_id = checked_inventory_optional(location_id, "location_id")?;
-    let prefix = format!("truecostentry:{organization_id}:");
-    let entries = TRUE_COST_LEDGER.with(|ledger| {
-        let ledger = ledger.borrow();
-        ledger
-            .range(..)
-            .take_while(|entry| entry.key().starts_with(&prefix))
-            .take(512)
-            .filter_map(|entry| decode::<TrueCostEntry>(&entry.value().0).ok())
-            .filter(|entry| {
-                location_id
-                    .as_ref()
-                    .is_none_or(|location| &entry.location_id == location)
-            })
-            .filter(|entry| period_start_ns.is_none_or(|start| entry.period_end_ns >= start))
-            .filter(|entry| period_end_ns.is_none_or(|end| entry.period_start_ns <= end))
-            .map(|entry| to_true_cost_kernel(&entry))
-            .collect::<Vec<_>>()
-    });
+    let entries = true_cost_statement_kernel_entries(
+        &organization_id,
+        location_id.as_deref(),
+        period_start_ns,
+        period_end_ns,
+    );
     TrueCostStatement::from_entries(entries.iter()).map_err(true_cost_error)
+}
+
+/// Analytics reporting source: one bounded filtered true-cost statement
+/// snapshot (statement + included verified/published entry metadata) computed
+/// from one entry vector. Callable only by the configured Analytics integration
+/// canister on behalf of the authenticated report requester.
+#[update]
+fn analytics_true_cost_statement_summary(
+    organization_id: String,
+    location_id: String,
+    period_start_ns: Option<u64>,
+    period_end_ns: Option<u64>,
+    principal: Principal,
+) -> ApiResult<TrueCostStatementSummarySnapshot> {
+    let caller = api::msg_caller();
+    let configured = INTEGRATION_CANISTERS
+        .with(|canisters| canisters.borrow().get(&IntegrationDomain::Analytics.code()))
+        .ok_or(CoreError::NotFound)?;
+    if configured == Principal::anonymous() || caller != configured {
+        return Err(CoreError::NotFound);
+    }
+    reject_registered_agent(principal)?;
+    let organization_id = checked_inventory_id(&organization_id, "organization_id")?;
+    let location_id = checked_inventory_id(&location_id, "location_id")?;
+    if let (Some(start), Some(end)) = (period_start_ns, period_end_ns) {
+        if start > end {
+            return Err(CoreError::InvalidInput(
+                "period_start must not exceed period_end".to_owned(),
+            ));
+        }
+    }
+    let role = authorized_membership_role(&organization_id, &location_id, principal)?;
+    if !role_grants(role, Capability::ReadRegistry) {
+        return Err(CoreError::NotFound);
+    }
+    let entries = true_cost_statement_kernel_entries(
+        &organization_id,
+        Some(location_id.as_str()),
+        period_start_ns,
+        period_end_ns,
+    );
+    let statement = TrueCostStatement::from_entries(entries.iter()).map_err(true_cost_error)?;
+    let source_entries = entries
+        .iter()
+        .filter(|entry| entry.is_verified_for_inclusion())
+        .map(|entry| TrueCostStatementSummaryEntry {
+            entry_key: entry.entry_key.clone(),
+            kind: entry.kind,
+            amount_cents: entry.amount.0,
+            location_id: entry.location_id.clone(),
+            period_start_ns: entry.period_start_ns,
+            period_end_ns: entry.period_end_ns,
+            status: entry.status,
+        })
+        .collect::<Vec<_>>();
+    Ok(TrueCostStatementSummarySnapshot {
+        statement,
+        entries: source_entries,
+    })
 }
 
 // Phase 8 T5 living-wage benchmark: bounded owner-managed record with one

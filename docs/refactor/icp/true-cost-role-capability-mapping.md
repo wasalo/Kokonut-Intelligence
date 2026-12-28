@@ -51,6 +51,7 @@ Source basis: [True cost + controls retirement](retirement/true-cost.md),
 | Core True-cost/Living-wage operation | Capability | Effective ICP role |
 |---|---|---|
 | `list_true_cost_entries`, `get_true_cost_statement`, `get_living_wage_benchmark`, `list_living_wage_benchmarks` | `ReadRegistry` | owner or member |
+| `analytics_true_cost_statement_summary` (Phase 9 reporting source) | configured `IntegrationDomain::Analytics` canister only; requester `ReadRegistry` + registered-agent denial | owner or member as authenticated requester; analytics projection create/read/review uses `ManageGovernance`/`ReadGovernance`/`ReviewGovernance` and is Private-only in the first slice |
 | `record_true_cost_entry`, `record_cost_allocation`, `propose_true_cost_reserve`, `create_living_wage_benchmark`, `supersede_living_wage_benchmark` | `ManageRegistry` | owner only |
 | `verify_true_cost_entry`, `reject_true_cost_entry`, `rework_true_cost_entry`, `publish_true_cost_entry` | `ReviewEvidence` | owner or member, with existing independent-review/creator guards |
 | `record_capital_flow`, `record_true_cost_budget`, `reconcile_true_cost` | `ReviewEvidence` | owner or member |
@@ -60,6 +61,16 @@ Living-wage create/supersede use `ManageRegistry` (owner only) and registered
 agents are rejected; `Active -> Superseded` is the explicit terminal
 transition with bounded reason/evidence. No per-action true-cost or living-wage
 role templates exist in ICP.
+
+Phase 9 bounded metadata-only True cost summary reporting (27 Dec 2026) uses
+`analytics_true_cost_statement_summary` only from the configured Analytics
+integration canister and creates a **Private** `kokonut_analytics` projection
+through `analytics_create_true_cost_statement_summary` (`ManageGovernance`,
+owner only); private reads are `ReadGovernance` (owner/member), review/publish
+is `ReviewGovernance` with creator/reviewer separation, and no public summary
+visibility is enabled. See
+[True cost statement summary reporting](true-cost-statement-summary-reporting.md).
+Legacy reporting/export/dashboard cutover and G2/G3/G4 gates remain open.
 
 ## Legacy role/scope mapping
 

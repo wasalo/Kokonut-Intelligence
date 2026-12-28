@@ -16,6 +16,14 @@ inference, provider, chain write, production, or autonomous agent.**
 - Every protected read/write calls core as an inter-canister **update** and
   treats the role as point-in-time. Registered agents are rejected by core
   delegation.
+- Phase 9 True cost statement summary reporting calls core
+  `analytics_true_cost_statement_summary` only from the configured Analytics
+  canister for the authenticated requester (`ReadRegistry` + registered-agent
+  denial), consuming one bounded filtered snapshot (first 512 organization
+  entries, location/period filters, verified/published metadata only). The
+  analytics canister computes canonical payload/source digests in
+  `kokonut-analytics`; no general core source-read capability is added. See
+  [True cost statement summary reporting](true-cost-statement-summary-reporting.md).
 - `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
   protects projection/snapshot/export creation; `ReviewGovernance` protects
   verify/reject/publish. The kernel enforces creator/reviewer separation and
@@ -45,6 +53,13 @@ append-only; no production state migration is claimed.
   `analytics_core_canister()`: controller-only core trust configuration.
 - `analytics_create_projection(input, idempotency_key)`: owner-only create;
   exact replay returns the original; changed input conflicts; duplicate id is
+  `AlreadyExists`. The Phase 9 `TrueCostStatementSummary` kind is rejected here
+  and must use the dedicated method below.
+- `analytics_create_true_cost_statement_summary(input, idempotency_key)`:
+  owner-only create of a **Private** `TrueCostStatementSummary` projection with
+  deterministic 86-byte key `truecost-statement-v1:<scope_sha256>`, canonical
+  payload/source digests from one bounded core snapshot, required location,
+  optional period bounds, exact replay, changed-input conflict and duplicate-key
   `AlreadyExists`.
 - `analytics_list_projections(organization_id, location_id, after, limit)` and
   `analytics_get_projection(...)`: bounded member/owner reads through core
@@ -57,10 +72,12 @@ append-only; no production state migration is claimed.
   query returning only the allowlisted `PublicProjection`; private, draft,
   no-consent, empty-summary, missing, and cross-tenant records return `null`.
 - `analytics_create_snapshot` / `analytics_list_snapshots`: report snapshots
-  bound to the projection's source/payload digests.
+  bound to the projection's source/payload digests. `TrueCostStatementSummary`
+  additionally requires `report_digest == payload_digest`.
 - `analytics_create_export_manifest` / `analytics_list_export_manifests`:
   manifests are `Ready` and their content digest must match the projection
-  payload digest. No binary file is generated.
+  payload digest. No binary file is generated. `TrueCostStatementSummary`
+  additionally requires `format == Json` and `record_count == 1`.
 - `analytics_reconcile(input)`: bounded source-digest comparison returning
   missing/stale keys; no arbitrary SQL and no hidden repair.
 - `analytics_list_audit(after_sequence, limit)`: controller-only audit.
@@ -79,16 +96,22 @@ append-only; no production state migration is claimed.
 - Owner-only and creator-review controls are hidden with explanations. Public
   output is only the allowlisted query result, not the private projection.
 - Frontend evidence: analytics data-mapping/cursor/idempotency/source-parsing
-  tests and rendered role/consent/public-allowlist tests; full frontend
-  typecheck, lint, **204 tests**, and production build. Orca Internal Browser
-  acceptance remains an aggregate Phase 7 gate; no screenshot claim is made.
+  tests and rendered role/consent/public-allowlist tests; Phase 9 local
+  frontend typecheck, lint, and **262 tests** passed after regenerated
+  bindings. Orca Internal Browser acceptance remains an aggregate Phase 7 gate;
+  no screenshot claim is made.
 
 ## Evidence
 
-- Manifest artifact: `kokonut_analytics` **830.3 KiB < 4096 KiB**; raw
-  **896.6 KiB**, shrink-only **824.9 KiB**.
-- Contract check: **16 service methods** match the Candid source and manifest
-  artifact.
+- Manifest artifact (Phase 9 local manifest-equivalent measurement):
+  `kokonut_analytics` **809,662 bytes / 790.7 KiB** (far under the 5120 KiB
+  per-canister budget); core companion artifact **5,236,366 bytes / 5113.6
+  KiB** (6.4 KiB headroom, 259 methods). Earlier Phase 7 values (830.3 KiB
+  manifest / 896.6 KiB raw / 824.9 KiB shrink-only) were historical.
+- Contract check: **17 service methods** match the Candid source and manifest
+  artifact (Phase 9 adds `analytics_create_true_cost_statement_summary` and
+  appends `ProjectionKind::TrueCostStatementSummary`; the core source method
+  brings the core contract to **259 methods**).
 - PocketIC installs core + analytics, configures both trust directions,
   creates organization/location/member, and proves:
   - owner create, member/outsider denial, exact replay, private list/read;
@@ -102,7 +125,14 @@ append-only; no production state migration is claimed.
   - reconciliation reports empty and stale sets;
   - audit actions and controller-only audit reads;
   - upgrade persistence for records/receipts;
-  - revoked member replay denial and exact replay after re-grant.
+  - revoked member replay denial and exact replay after re-grant;
+  - Phase 9 True cost statement summary reporting: core integration-scoped
+    bounded snapshot, canonical payload/source digest vectors, Private-only
+    visibility/public-null gate, owner-only create, replay/conflict/duplicate,
+    snapshot digest-equality and Json/record_count=1 metadata-only exports,
+    paging, audit and upgrade persistence
+    (`true_cost_statement_summary.rs` and core
+    `true_cost_accounting.rs`).
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the analytics artifact.
 

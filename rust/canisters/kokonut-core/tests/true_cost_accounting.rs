@@ -1,10 +1,11 @@
 //! Phase 6 true-cost canister acceptance. Disposable, no production.
 use candid::{decode_one, encode_args, CandidType, Principal};
+use kokonut_agent::{AgentCapability, AgentManifest, AgentResourceLimits, SchemaRef};
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{
-    CoreError, CostCategory, LedgerEntryKind, LedgerEntryStatus, Membership, MembershipRole,
-    Organization, Profile, TrueCostEntry, TrueCostEntryInput, TrueCostEntryPage, TrueCostStatement,
-    ValuationMethod,
+    CoreError, CostCategory, IntegrationDomain, LedgerEntryKind, LedgerEntryStatus, Membership,
+    MembershipRole, Organization, Profile, TrueCostEntry, TrueCostEntryInput, TrueCostEntryPage,
+    TrueCostStatement, TrueCostStatementSummarySnapshot, ValuationMethod,
 };
 use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
@@ -640,4 +641,431 @@ fn true_cost_ledger_verified_only_statement_allocation_budget_capital_flow_reser
     )
     .unwrap();
     assert_eq!(replay_after, cost);
+}
+
+#[test]
+fn analytics_true_cost_statement_summary_is_bounded_integration_scoped_and_read_only() {
+    let pic = new_pic();
+    let canister = pic.create_canister();
+    pic.install_canister(canister, wasm(), encode_args(()).unwrap(), None);
+    let owner = user(b"report-source-owner");
+    let reviewer = user(b"report-source-reviewer");
+    let outsider = user(b"report-source-outsider");
+    let analytics = user(b"report-source-analytics");
+    let other_integration = user(b"report-source-other");
+    let agent = user(b"report-source-agent");
+    let current = pic.get_controllers(canister)[0];
+    pic.set_controllers(canister, Some(current), vec![owner])
+        .unwrap();
+    let organization = create_org(
+        &pic,
+        canister,
+        owner,
+        "Kokonut Adelphi",
+        "report-source-org",
+    );
+    let organization_id = organization.id.clone();
+    let north = location(&pic, canister, owner, &organization_id);
+    let south = update::<ApiResult<Location>>(
+        &pic,
+        canister,
+        owner,
+        "create_my_location",
+        encode_args((
+            LocationInput {
+                organization_id: organization_id.clone(),
+                name: "Kokonut South".into(),
+                slug: "kokonut-south".into(),
+                country: "Kenya".into(),
+                region: "Western".into(),
+                sub_region: None,
+                timezone: "Africa/Nairobi".into(),
+                latitude: 0.0,
+                longitude: 0.0,
+            },
+            key("south-location"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            reviewer,
+            MembershipRole::Member,
+            key("report-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<Result<Principal, CoreError>>(
+        &pic,
+        canister,
+        owner,
+        "configure_integration_canister",
+        encode_args((IntegrationDomain::Analytics, analytics)).unwrap(),
+    )
+    .unwrap();
+
+    let mut cost_input = entry_input(
+        &organization_id,
+        &north.id,
+        "cost-source",
+        LedgerEntryKind::MarketCost,
+        1_000,
+    );
+    cost_input.description = Some("private description must not appear".into());
+    cost_input.source_system = Some("private-source".into());
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        owner,
+        "record_true_cost_entry",
+        encode_args((cost_input, key("cost-source-create"))).unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        reviewer,
+        "verify_true_cost_entry",
+        encode_args((
+            organization_id.clone(),
+            "cost-source".to_owned(),
+            "checked".to_owned(),
+            key("cost-source-verify"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        owner,
+        "record_true_cost_entry",
+        encode_args((
+            entry_input(
+                &organization_id,
+                &north.id,
+                "revenue-source",
+                LedgerEntryKind::MarketRevenue,
+                1_500,
+            ),
+            key("revenue-source-create"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        reviewer,
+        "verify_true_cost_entry",
+        encode_args((
+            organization_id.clone(),
+            "revenue-source".to_owned(),
+            "checked".to_owned(),
+            key("revenue-source-verify"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        reviewer,
+        "publish_true_cost_entry",
+        encode_args((
+            organization_id.clone(),
+            "revenue-source".to_owned(),
+            "published".to_owned(),
+            key("revenue-source-publish"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        owner,
+        "record_true_cost_entry",
+        encode_args((
+            entry_input(
+                &organization_id,
+                &north.id,
+                "hidden-draft",
+                LedgerEntryKind::HiddenCost,
+                450,
+            ),
+            key("hidden-draft-create"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        owner,
+        "record_true_cost_entry",
+        encode_args((
+            entry_input(
+                &organization_id,
+                &south.id,
+                "natural-south",
+                LedgerEntryKind::NaturalCapital,
+                999,
+            ),
+            key("natural-south-create"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        reviewer,
+        "verify_true_cost_entry",
+        encode_args((
+            organization_id.clone(),
+            "natural-south".to_owned(),
+            "checked".to_owned(),
+            key("natural-south-verify"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut period_input = entry_input(
+        &organization_id,
+        &north.id,
+        "cost-period",
+        LedgerEntryKind::MarketCost,
+        250,
+    );
+    period_input.period_start_ns = 10;
+    period_input.period_end_ns = 20;
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        owner,
+        "record_true_cost_entry",
+        encode_args((period_input, key("cost-period-create"))).unwrap(),
+    )
+    .unwrap();
+    update::<ApiResult<TrueCostEntry>>(
+        &pic,
+        canister,
+        reviewer,
+        "verify_true_cost_entry",
+        encode_args((
+            organization_id.clone(),
+            "cost-period".to_owned(),
+            "checked".to_owned(),
+            key("cost-period-verify"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let summary = update::<ApiResult<TrueCostStatementSummarySnapshot>>(
+        &pic,
+        canister,
+        analytics,
+        "analytics_true_cost_statement_summary",
+        encode_args((
+            organization_id.clone(),
+            north.id.clone(),
+            Some(1u64),
+            Some(2u64),
+            owner,
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(summary.statement.market_cost.0, 1_000);
+    assert_eq!(summary.statement.market_revenue.0, 1_500);
+    assert_eq!(summary.statement.market_profit.0, 500);
+    assert_eq!(summary.statement.hidden_costs.0, 0);
+    assert_eq!(summary.statement.true_profit.0, 500);
+    assert_eq!(summary.entries.len(), 2);
+    assert_eq!(summary.entries[0].entry_key, "cost-source");
+    assert_eq!(summary.entries[1].entry_key, "revenue-source");
+    assert_eq!(summary.entries[0].status, LedgerEntryStatus::Verified);
+    assert_eq!(summary.entries[1].status, LedgerEntryStatus::Published);
+    assert_eq!(summary.entries[0].amount_cents, 1_000);
+    assert_eq!(summary.entries[0].location_id, north.id);
+    assert_eq!(summary.entries[0].period_start_ns, 1);
+    assert_eq!(summary.entries[0].period_end_ns, 2);
+
+    let period_summary = update::<ApiResult<TrueCostStatementSummarySnapshot>>(
+        &pic,
+        canister,
+        analytics,
+        "analytics_true_cost_statement_summary",
+        encode_args((
+            organization_id.clone(),
+            north.id.clone(),
+            Some(10u64),
+            Some(20u64),
+            reviewer,
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(period_summary.statement.market_cost.0, 250);
+    assert_eq!(period_summary.entries.len(), 1);
+    assert_eq!(period_summary.entries[0].entry_key, "cost-period");
+    let all_periods = update::<ApiResult<TrueCostStatementSummarySnapshot>>(
+        &pic,
+        canister,
+        analytics,
+        "analytics_true_cost_statement_summary",
+        encode_args((
+            organization_id.clone(),
+            north.id.clone(),
+            None::<u64>,
+            None::<u64>,
+            owner,
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(all_periods.entries.len(), 3);
+    assert_eq!(all_periods.statement.market_cost.0, 1_250);
+
+    assert_eq!(
+        update::<ApiResult<TrueCostStatementSummarySnapshot>>(
+            &pic,
+            canister,
+            owner,
+            "analytics_true_cost_statement_summary",
+            encode_args((
+                organization_id.clone(),
+                north.id.clone(),
+                None::<u64>,
+                None::<u64>,
+                owner,
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        update::<ApiResult<TrueCostStatementSummarySnapshot>>(
+            &pic,
+            canister,
+            other_integration,
+            "analytics_true_cost_statement_summary",
+            encode_args((
+                organization_id.clone(),
+                north.id.clone(),
+                None::<u64>,
+                None::<u64>,
+                owner,
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert_eq!(
+        update::<ApiResult<TrueCostStatementSummarySnapshot>>(
+            &pic,
+            canister,
+            analytics,
+            "analytics_true_cost_statement_summary",
+            encode_args((
+                organization_id.clone(),
+                north.id.clone(),
+                None::<u64>,
+                None::<u64>,
+                outsider,
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    let manifest = AgentManifest {
+        version: 1,
+        capabilities: vec![AgentCapability::GovernanceSnapshotRead],
+        input_schema: SchemaRef {
+            name: "input".to_owned(),
+            version: 1,
+            digest: "input-digest".to_owned(),
+        },
+        output_schema: SchemaRef {
+            name: "output".to_owned(),
+            version: 1,
+            digest: "output-digest".to_owned(),
+        },
+        max_resource_limits: AgentResourceLimits {
+            max_instructions: 1,
+            max_cycles: 1,
+            max_output_bytes: 1,
+            max_tool_calls: 1,
+        },
+    };
+    let _: kokonut_agent::AgentRegistration =
+        update::<Result<kokonut_agent::AgentRegistration, CoreError>>(
+            &pic,
+            canister,
+            owner,
+            "register_agent",
+            encode_args((agent, manifest, "report-source-agent-register".to_owned())).unwrap(),
+        )
+        .unwrap();
+    update::<ApiResult<Membership>>(
+        &pic,
+        canister,
+        owner,
+        "add_member",
+        encode_args((
+            organization_id.clone(),
+            agent,
+            MembershipRole::Member,
+            key("report-agent-member"),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        update::<ApiResult<TrueCostStatementSummarySnapshot>>(
+            &pic,
+            canister,
+            analytics,
+            "analytics_true_cost_statement_summary",
+            encode_args((
+                organization_id.clone(),
+                north.id.clone(),
+                None::<u64>,
+                None::<u64>,
+                agent,
+            ))
+            .unwrap(),
+        )
+        .unwrap_err(),
+        CoreError::NotFound
+    );
+    assert!(matches!(
+        update::<ApiResult<TrueCostStatementSummarySnapshot>>(
+            &pic,
+            canister,
+            analytics,
+            "analytics_true_cost_statement_summary",
+            encode_args((
+                organization_id.clone(),
+                north.id.clone(),
+                Some(5u64),
+                Some(4u64),
+                owner,
+            ))
+            .unwrap(),
+        ),
+        Err(CoreError::InvalidInput(_))
+    ));
 }

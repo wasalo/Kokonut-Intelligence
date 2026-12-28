@@ -18,4 +18,5 @@ kokonut-storage = { path = "../../crates/kokonut-storage" }
 serde.workspace = true
 
 [dev-dependencies]
+kokonut_core = { path = "../kokonut-core" }
 pocket-ic = "=16.1.0"

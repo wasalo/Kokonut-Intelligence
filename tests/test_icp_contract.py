@@ -107,6 +107,7 @@ def test_the_committed_contract_declares_the_expected_methods() -> None:
         "publish_true_cost_entry": "update",
         "list_true_cost_entries": "query",
         "get_true_cost_statement": "query",
+        "analytics_true_cost_statement_summary": "update",
         "record_cost_allocation": "update",
         "record_capital_flow": "update",
         "record_true_cost_budget": "update",

@@ -3165,6 +3165,10 @@ export type ResultTrueCostEntryPage = { 'Ok' : TrueCostEntryPage } |
   { 'Err' : CoreError };
 export type ResultTrueCostStatement = { 'Ok' : TrueCostStatement } |
   { 'Err' : CoreError };
+export type ResultTrueCostStatementSummarySnapshot = {
+    'Ok' : TrueCostStatementSummarySnapshot
+  } |
+  { 'Err' : CoreError };
 export type ResultVetKeyConfig = { 'Ok' : VetKeyConfig } |
   { 'Err' : CoreError };
 export type ResultVetKeyPolicy = { 'Ok' : VetKeyPolicyView } |
@@ -3586,6 +3590,19 @@ export interface TrueCostStatement {
   'social_capital' : UsdCents,
   'hidden_costs' : UsdCents,
 }
+export interface TrueCostStatementSummaryEntry {
+  'location_id' : string,
+  'status' : LedgerEntryStatus,
+  'entry_key' : string,
+  'amount_cents' : bigint,
+  'kind' : LedgerEntryKind,
+  'period_start_ns' : bigint,
+  'period_end_ns' : bigint,
+}
+export interface TrueCostStatementSummarySnapshot {
+  'statement' : TrueCostStatement,
+  'entries' : Array<TrueCostStatementSummaryEntry>,
+}
 export type UsdCents = [bigint];
 export type ValuationMethod = { 'IntegratedValuation' : null } |
   { 'SocialCostOfCarbon' : null } |
@@ -3735,6 +3752,10 @@ export interface _SERVICE {
       string,
     ],
     ResultInventoryItem
+  >,
+  'analytics_true_cost_statement_summary' : ActorMethod<
+    [string, string, [] | [bigint], [] | [bigint], Principal],
+    ResultTrueCostStatementSummarySnapshot
   >,
   'approve_governance_proposal' : ActorMethod<
     [string, string, string, Array<string>, string],

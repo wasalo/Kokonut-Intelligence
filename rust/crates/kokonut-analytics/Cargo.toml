@@ -6,4 +6,6 @@ license.workspace = true
 
 [dependencies]
 candid.workspace = true
+kokonut-true-cost = { path = "../kokonut-true-cost" }
 serde.workspace = true
+sha2.workspace = true

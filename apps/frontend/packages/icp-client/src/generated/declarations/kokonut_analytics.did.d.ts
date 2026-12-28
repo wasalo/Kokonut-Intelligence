@@ -81,7 +81,8 @@ export interface ProjectionInput {
   'visibility' : ProjectionVisibility,
   'payload_digest' : string,
 }
-export type ProjectionKind = { 'PrivateReport' : null } |
+export type ProjectionKind = { 'TrueCostStatementSummary' : null } |
+  { 'PrivateReport' : null } |
   { 'PartnerReport' : null } |
   { 'GovernanceSummary' : null } |
   { 'ExportManifest' : null } |
@@ -170,6 +171,12 @@ export interface StorageState {
   'current_record_version' : number,
   'first_supported_version' : number,
 }
+export interface TrueCostStatementSummaryInput {
+  'location_id' : string,
+  'period_start_ns' : [] | [bigint],
+  'organization_id' : string,
+  'period_end_ns' : [] | [bigint],
+}
 export interface _SERVICE {
   'analytics_configure_core_canister' : ActorMethod<
     [Principal],
@@ -187,6 +194,10 @@ export interface _SERVICE {
   'analytics_create_snapshot' : ActorMethod<
     [SnapshotInput, string],
     ResultSnapshot
+  >,
+  'analytics_create_true_cost_statement_summary' : ActorMethod<
+    [TrueCostStatementSummaryInput, string],
+    ResultProjection
   >,
   'analytics_get_projection' : ActorMethod<
     [string, string, string],

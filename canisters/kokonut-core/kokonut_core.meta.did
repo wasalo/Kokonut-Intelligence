@@ -361,6 +361,14 @@ market_cost:UsdCents;market_revenue:UsdCents;market_profit:UsdCents;hidden_costs
 natural_capital:UsdCents;social_capital:UsdCents;true_profit:UsdCents;
 };
 type ResultTrueCostStatement=variant{Ok:TrueCostStatement;Err:CoreError};
+type TrueCostStatementSummaryEntry=record{
+entry_key:text;kind:LedgerEntryKind;amount_cents:int64;location_id:text;
+period_start_ns:nat64;period_end_ns:nat64;status:LedgerEntryStatus;
+};
+type TrueCostStatementSummarySnapshot=record{
+statement:TrueCostStatement;entries:vec TrueCostStatementSummaryEntry;
+};
+type ResultTrueCostStatementSummarySnapshot=variant{Ok:TrueCostStatementSummarySnapshot;Err:CoreError};
 type CostAllocationInput=record{organization_id:text;allocation_key:text;source_entry_key:text;target_entry_key:text;amount:int64;reason:text;evidence_refs:vec text};
 type CostAllocation=record{allocation_key:text;source_entry_key:text;target_entry_key:text;amount:UsdCents;reason:text;evidence_refs:vec text;allocated_by:text};
 type ResultCostAllocation=variant{Ok:CostAllocation;Err:CoreError};
@@ -2035,6 +2043,7 @@ rework_true_cost_entry:(text,text,text,text)->(ResultTrueCostEntry);
 publish_true_cost_entry:(text,text,text,text)->(ResultTrueCostEntry);
 list_true_cost_entries:(text,opt text,opt nat16)->(ResultTrueCostEntryPage)query;
 get_true_cost_statement:(text,opt text,opt nat64,opt nat64)->(ResultTrueCostStatement)query;
+analytics_true_cost_statement_summary:(text,text,opt nat64,opt nat64,principal)->(ResultTrueCostStatementSummarySnapshot);
 record_cost_allocation:(CostAllocationInput,text)->(ResultCostAllocation);
 record_capital_flow:(CapitalFlowInput,text)->(ResultCapitalFlow);
 record_true_cost_budget:(BudgetInput,text)->(ResultBudget);

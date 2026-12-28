@@ -15,8 +15,15 @@ record or dynamic SQL). **Owner update (27 Dec 2026, Phase 9 T1b):** bounded
 optional `source_system`/`source_id` lineage fields and server-recorded
 `updated_by` implemented in core per
 [true-cost T1b metadata](../true-cost-t1b-metadata.md); metadata/source_raw,
-observation-date conversion and remaining G2/G3/G4 gaps remain tracked. True
-cost + controls remains evidence-collection / owner decision pending.
+observation-date conversion and remaining G2/G3/G4 gaps remain tracked.
+**Owner update (27 Dec 2026, Phase 9 reporting):** owner confirmed the bounded
+Private-only metadata-only True cost statement summary reporting scope and it
+was implemented per
+[reporting scope packet](../reporting-scope-true-cost-statement-summary.md) and
+[summary reporting evidence](../true-cost-statement-summary-reporting.md);
+legacy views/formulas/exports/dashboards remain reference and G2/G3/G4 stay
+open. True cost + controls remains evidence-collection / owner decision
+pending.
 
 ## Scope and source lineage
 
@@ -39,7 +46,8 @@ cost + controls remains evidence-collection / owner decision pending.
   materiality assessments, **76** LCA assessments; methods
   `record_true_cost_entry`, `verify_true_cost_entry`, `reject_true_cost_entry`,
   `rework_true_cost_entry`, `publish_true_cost_entry`,
-  `list_true_cost_entries`, `get_true_cost_statement`, `record_cost_allocation`,
+  `list_true_cost_entries`, `get_true_cost_statement`,
+  `analytics_true_cost_statement_summary`, `record_cost_allocation`,
   `record_capital_flow`, `record_true_cost_budget`, `propose_true_cost_reserve`,
   `approve_true_cost_reserve`, `reject_true_cost_reserve`,
   `reconcile_true_cost`, `create_living_wage_benchmark`,
@@ -74,7 +82,7 @@ cost + controls remains evidence-collection / owner decision pending.
 | Replay, idempotency, conflict | covered | Core receipt replay/conflict tests; synthetic import drill covers deterministic dry-run replay and changed-payload replay-key change | — |
 | Paging and bounded queries | covered | `list_true_cost_entries`, `list_living_wage_benchmarks`, `list_worker_safety_observations`, `list_materiality_assessments` and `list_lca_assessments` cursor/limit tests and statement bounded reads | — |
 | Audit and cross-tenant denial | covered | Core audit and cross-tenant denial paired with positive controls in true-cost, living-wage, worker-safety, materiality and LCA tests | — |
-| Source lineage and reporting/export | partial | Core source record/version fields and statement calculation tests; synthetic import fixture/drill; crosswalk records legacy statement/analytics/views behavior | G3: legacy Gateway summary, analytics true-cost accounting, export/report/dashboard/public-view consumers are crosswalked but float/rounding/status filters, report fields/margins/denominators and report consumer parity require owner decision OD-13 and reporting scope |
+| Source lineage and reporting/export | partial | Core source record/version fields and statement calculation tests; synthetic import fixture/drill; crosswalk records legacy statement/analytics/views behavior; Phase 9 owner-confirmed Private-only metadata-only True cost statement summary reporting projection/snapshot/export-metadata slice implemented with canonical payload/source digests from one 512-entry bounded core snapshot per [summary reporting evidence](../true-cost-statement-summary-reporting.md) | G3: legacy Gateway summary, analytics true-cost accounting, export/report/dashboard/public-view consumers are crosswalked; bounded Private-only summary slice does not port float/rounding/status filters, margins/denominators, Partner/Public visibility, binary/R2 exports or report consumer parity, which remain owner decision OD-13/reporting scope |
 | Upgrade, recovery, and budget | covered | Upgrade persistence in true-cost, living-wage, worker-safety, materiality and LCA tests; core manifest-equivalent artifact 4521.9 KiB < 5120 KiB (598.1 KiB headroom with pinned Binaryen 132 wasm-opt packaging); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/true-cost` rendered states in frontend tests; `TrueCostControls.tsx` covers controls | G4: signed-in Orca browser pass and true-cost workflow capture remain open |
 
@@ -121,7 +129,7 @@ prerequisites for cutover.
 |---|---|---|---|
 | G1: Legacy hidden/natural/social cost, worker safety, living-wage, LCA, valuation method/uncertainty, metadata, and source-raw fields not all mapped to core true-cost records | yes | partially-decided | T1 bounded metadata (`cost_subcategory`, `affected_population`, `uncertainty_level`) and T4 CapitalFlow fields (`location_id`, `flow_type`, `status`, `source_record`, `created_by`, `created_at_ns`) implemented; T5 living-wage bounded core record implemented 17 Dec 2026 in [living-wage-benchmark.md](../living-wage-benchmark.md), worker-safety implemented 19 Dec 2026, materiality implemented 20 Dec 2026; LCA assessment Option A implemented 23 Dec 2026 per [lca-assessment.md](../lca-assessment.md); GRI indicator Option B reporting-only/deferred 23 Dec 2026 per [gri-indicator-disposition.md](../gri-indicator-disposition.md); T1b optional `source_system`/`source_id` lineage (separate strings) and server-recorded `updated_by` implemented 27 Dec 2026 in [true-cost T1b metadata](../true-cost-t1b-metadata.md); `metadata`/`source_raw`, observation-date period conversion and remaining field/lifecycle mappings remain legacy reference/deferred |
 | G2: Legacy Gateway `true_cost_accounting` route scope, operator roles, and workflow consumers need capability/consumer cutover mapping | yes | open | Pending consumer cutover mapping |
-| G3: Legacy summary/analytics/export/report/dashboard parity not mapped to ICP analytics/export-manifest evidence | yes | open | Crosswalk records statement/view facts; formula/rounding/report fields/consumers require owner decision OD-13 and reporting scope; OD-04 minimal batch posture 19 Dec 2026: mapping docs only; legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-true-cost.md](../reporting-consumer-mapping-true-cost.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; OD-13 T6 docs-only mapping with legacy views/floats/rounding reference in [true-cost T5/T6 dispositions](../true-cost-t5-t6-disposition.md); open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, OD-13 T6 statement/report/consumer decisions, and selected true-cost view/report/dashboard/projection/digest mapping remain pending |
+| G3: Legacy summary/analytics/export/report/dashboard parity not mapped to ICP analytics/export-manifest evidence | yes | open | Crosswalk records statement/view facts; Phase 9 owner-confirmed bounded Private-only metadata-only True cost statement summary projection/snapshot/export-metadata scope implemented 27 Dec 2026 per [scope packet](../reporting-scope-true-cost-statement-summary.md) and [summary reporting evidence](../true-cost-statement-summary-reporting.md) (canonical seven-field payload/source digests, 512-entry bounded snapshot, ReportSnapshot/ExportManifest metadata rules, no artifact/R2); legacy formulas/rounding/report fields/Partner+Public visibility/consumers remain owner decision OD-13/reporting scope; OD-04 minimal batch posture: legacy reports/exports/dashboards reference; ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover. See [reporting-consumer-mapping-true-cost.md](../reporting-consumer-mapping-true-cost.md), [reporting-export-retention-disposition.md](../reporting-export-retention-disposition.md), and [owner-decision-packet.md](../owner-decision-packet.md) OD-04; OD-13 T6 docs-only mapping with legacy views/floats/rounding reference in [true-cost T5/T6 dispositions](../true-cost-t5-t6-disposition.md); open owner inputs: reporting-reader/consent/privacy mapping, retention/legal-hold policy, remaining OD-13 T6 statement/report/consumer decisions, and selected true-cost view/report/dashboard/projection/digest mapping remain pending |
 | G4: Signed-in Orca browser pass and true-cost workflow capture remain open | yes | open | Owner browser pass / explicit acceptance of gate open; OD-02 explicit batch deferral 19 Dec 2026; signed-in Orca gate stays open; no browser acceptance claim; human passkey/biometric pass open. See [owner-decision-packet.md](../owner-decision-packet.md) OD-02 and [browser-acceptance-runbook.md](../browser-acceptance-runbook.md) |
 
 ## Evidence
