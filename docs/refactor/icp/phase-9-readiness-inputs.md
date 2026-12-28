@@ -34,13 +34,14 @@ acceptance or domain retirement is claimed or authorized.
   no RPC/signer/network/contracts/finality/writes and mainnet remains a
   separate gate ([owner decision forms](phase-9-owner-decision-forms.md)).
 
-**Current baseline (updated 28 Dec 2026):** `develop` after #495
-`e0a3805a1d7d83d42cd9584c103e8c6be9809078` (see
-[exact-commit ledger](cutover-and-ledger.md)); **259 core methods**; latest
-reviewed-head core manifest-equivalent artifact at #495 reviewed head
-`c911c4b88e0a40d31020e1b285e32b07eb9a2ab7` (ICP foundation manifest run
-`52189248766`) is **5,235,170 bytes / 5112.5 KiB** (**7.5 KiB headroom** under
-the unchanged 5120 KiB budget). Current source remains the authority for
+**Current baseline (updated 28 Dec 2026):** `develop` after #499
+`f796acb7a18eb5666e79c324777f743e94d4e565` (see
+[exact-commit ledger](cutover-and-ledger.md)); **260 core methods** and **18
+analytics methods**; latest reviewed-head core manifest-equivalent artifact at
+#499 reviewed head `7ccdfe34d7e191096f639f13bba1bdd7bd6b604c` (ICP foundation
+manifest run `52215070648`) is **5,239,663 bytes / 5116.9 KiB** (**3.1 KiB
+headroom** under the unchanged 5120 KiB budget); analytics manifest artifact
+is **838,071 bytes / 818.4 KiB**. Current source remains the authority for
 implementation details and tests; all unfilled owner fields below remain
 `PENDING — owner input`.
 

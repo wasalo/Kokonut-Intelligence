@@ -10,12 +10,13 @@ claimed. Internal/agent tests and review are engineering evidence only.
 
 ## Exact review head and freeze
 
-- **Prepared base:** `develop` after PR #495 (`true cost statement summary
-  reporting`), merge commit
-  `e0a3805a1d7d83d42cd9584c103e8c6be9809078`; the source-file hashes below were
-  computed from that tree. Exact reviewer-frozen head/file hashes and any
-  later changes must be recorded by the owner when a reviewer is named;
-  recompute at engagement.
+- **Prepared base (refreshed 28 Dec 2026 for the #499 core source change):**
+  `develop` after PR #499 (`metrics verified-values summary reporting`), merge
+  commit `f796acb7a18eb5666e79c324777f743e94d4e565`; the source-file hashes
+  below were recomputed from that tree (the #495 package was initially
+  prepared 27 Dec 2026). Exact reviewer-frozen head/file hashes and any later
+  changes must be recorded by the owner when a reviewer is named; recompute at
+  engagement.
 - Reviewers must be independent cryptographers/security reviewers with
   protocol-composition scope, not only primitive names. Reviewer name/date/
   exact head/findings/disposition/re-review evidence remain PENDING.
@@ -23,13 +24,13 @@ claimed. Internal/agent tests and review are engineering evidence only.
   production key/cycle use and confidential pilot payload ingestion remain
   prohibited.
 
-## File hashes (SHA-256, PR #495 source tree)
+## File hashes (SHA-256, #499 merge `f796acb7` source tree)
 
 | File | SHA-256 |
 |---|---|
 | `rust/crates/kokonut-identity/src/observation.rs` | `20777b3b746a938bbf1f6d6253acb3b7cc29adc83582519b434c407a744cef7a` |
 | `rust/crates/kokonut-identity/src/recovery.rs` | `b1c03bbc2457d7e09105719f083139d471cd1390b414b3f852a90be508c54251` |
-| `rust/canisters/kokonut-core/src/lib.rs` | `63b17536e176272b656d6c8d858309ed29f4ef08af1aafa5f4d15104b7d0a734` |
+| `rust/canisters/kokonut-core/src/lib.rs` | `486b3404f44891a164dadbd382db61dccd6e9883c24251cae5f6407a4f75fdec` |
 | `rust/canisters/kokonut-core/tests/upgrade_persistence.rs` | `863d79c66986e925c10b0735a9d5bde2f5debd7405537c441b197479b5aa0ee1` |
 | `rust/canisters/kokonut-ops/src/lib.rs` | `d4a3fce2978cb06a8c563b72ee46e85e59b9080b28cf34007cf6508db840fcfd` |
 | `rust/crates/kokonut-policy/src/lib.rs` | `7eeb10b68d3279fa55605b4232128971944c10135a12ba2ae07d7697ce1ff2f2` |
