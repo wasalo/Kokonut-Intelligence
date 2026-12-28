@@ -20,8 +20,8 @@ implemented per [scope packet](../reporting-scope-metrics-summary.md) and
 [implementation evidence](../metric-values-summary-reporting.md) (`Verified`
 core values only, required location, optional period bounds with null periods
 unbounded, 512-entry bound, no formula/aggregation/rounding port, 260 core /
-18 analytics methods; local core manifest 5,241,262 bytes / 5118.4 KiB with
-1.6 KiB headroom under unchanged 5120 KiB). Legacy calculators/reports/
+18 analytics methods; local core manifest 5,240,858 bytes / 5118.0 KiB with
+2.0 KiB headroom under unchanged 5120 KiB). Legacy calculators/reports/
 dashboards remain reference and G4/G5 stay open; Metrics remains
 evidence-collection / owner decision pending.
 

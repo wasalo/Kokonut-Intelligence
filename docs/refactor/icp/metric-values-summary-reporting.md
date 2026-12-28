@@ -40,8 +40,8 @@ pending; the 5120 KiB core Wasm budget is unchanged.
   measured 5,244,977 bytes / 5122.0 KiB local (2,097 bytes over budget) and
   stopped; the owner authorized a bounded optimization pass within the
   unchanged 5120 KiB cap. Factoring the shared analytics-summary auth helper
-  and compacting the internal transport yielded **5,241,262 bytes / 5118.4 KiB
-  local manifest-equivalent (1.6 KiB headroom; 260 methods)** and analytics
+  and compacting the internal transport yielded **5,240,858 bytes / 5118.0 KiB
+  local manifest-equivalent (2.0 KiB headroom; 260 methods)** and analytics
   **838,932 bytes / 819.3 KiB**; exact reviewed-head CI manifest evidence is
   recorded in the [exact-commit ledger](cutover-and-ledger.md). No budget
   change was made.

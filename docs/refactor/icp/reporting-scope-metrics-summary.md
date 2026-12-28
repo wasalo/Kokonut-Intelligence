@@ -201,8 +201,8 @@ locally (2,097 bytes over 5120 KiB)** and implementation stopped. The owner
 then authorized a bounded optimization pass within the unchanged 5120 KiB cap
 (no budget increase). Factoring the shared analytics-summary authorization
 helper and using a compact internal pipe-delimited fixed-metadata transport
-produced a local manifest-equivalent artifact of **5,241,262 bytes / 5118.4
-KiB (1.6 KiB headroom; 260 core methods)**; reviewed-head CI manifest evidence
+produced a local manifest-equivalent artifact of **5,240,858 bytes / 5118.0
+KiB (2.0 KiB headroom; 260 core methods)**; reviewed-head CI manifest evidence
 is recorded in the exact-commit ledger after merge. No budget value changed.
 
 ## 4. Proposed tests and rollback/consumer boundary

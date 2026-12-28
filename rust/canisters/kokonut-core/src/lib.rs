@@ -9814,46 +9814,47 @@ fn analytics_metric_values_summary(
         principal,
     )?;
     let prefix = format!("{organization_id}/");
-    Ok(METRIC_VALUES.with(|values| {
-        values
+    METRIC_VALUES.with(|values| {
+        let mut rows = Vec::new();
+        for entry in values
             .borrow()
             .range((RangeBound::Included(prefix.clone()), RangeBound::Unbounded))
             .take_while(|entry| entry.key().starts_with(&prefix))
             .take(512)
-            .filter_map(|entry| decode::<MetricValue>(&entry.value().0).ok())
-            .filter(|entry| {
-                entry.location_id == location_id
-                    && entry.status == MetricValueStatus::Verified
-                    && period_start_ns
-                        .is_none_or(|start| entry.period_end_ns.is_none_or(|end| end >= start))
-                    && period_end_ns
-                        .is_none_or(|end| entry.period_start_ns.is_none_or(|start| start <= end))
-            })
-            .map(|entry| {
-                format!(
+        {
+            let metric = decode::<MetricValue>(&entry.value().0)?;
+            if metric.location_id == location_id
+                && metric.status == MetricValueStatus::Verified
+                && period_start_ns
+                    .is_none_or(|start| metric.period_end_ns.is_none_or(|end| end >= start))
+                && period_end_ns
+                    .is_none_or(|end| metric.period_start_ns.is_none_or(|start| start <= end))
+            {
+                rows.push(format!(
                     "{}|{}|{}|{}|{}|{}|{}|{}|{}",
-                    entry.id,
-                    entry.metric_key,
-                    entry.formula_version,
-                    entry
+                    metric.id,
+                    metric.metric_key,
+                    metric.formula_version,
+                    metric
                         .value
                         .map(|value| value.to_string())
                         .unwrap_or_default(),
-                    entry.unit.as_str(),
-                    entry.scale,
-                    entry
+                    metric.unit.as_str(),
+                    metric.scale,
+                    metric
                         .period_start_ns
                         .map(|value| value.to_string())
                         .unwrap_or_default(),
-                    entry
+                    metric
                         .period_end_ns
                         .map(|value| value.to_string())
                         .unwrap_or_default(),
-                    entry.input_digest
-                )
-            })
-            .collect::<Vec<_>>()
-    }))
+                    metric.input_digest
+                ));
+            }
+        }
+        Ok(rows)
+    })
 }
 
 fn analytics_summary_source_scope(
