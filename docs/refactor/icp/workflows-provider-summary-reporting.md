@@ -95,7 +95,7 @@ mixed-state digest):
   + Forms + Workflows/provider tree after rebase):** core **5,287,592 bytes /
   5163.7 KiB** (264 methods; 3028.3 KiB headroom under 8192 KiB), provider
   **778,853 bytes / 760.6 KiB** (15 methods), Forms **907,083 bytes / 885.8 KiB**
-  (26 methods), analytics **1,121,049 bytes / 1094.8 KiB** (27 methods); all
+  (26 methods), analytics **1,123,152 bytes / 1096.8 KiB** (27 methods); all
   below the owner-approved 8192 KiB budget. Final reviewed-head CI manifests are
   recorded in the separate docs-only [exact-commit ledger](cutover-and-ledger.md)
   refresh after merge.

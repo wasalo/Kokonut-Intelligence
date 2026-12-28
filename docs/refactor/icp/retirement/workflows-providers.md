@@ -229,7 +229,7 @@ window remain prerequisites for cutover.
   local measurements): owner-approved 8192 KiB core budget; core **5,287,592
   bytes / 5163.7 KiB** (264 methods), provider **778,853 bytes / 760.6 KiB**
   (15 methods), Forms **907,083 bytes / 885.8 KiB** (26 methods), analytics
-  **1,121,049 bytes / 1094.8 KiB** (27 methods; final review head in the
+  **1,123,152 bytes / 1096.8 KiB** (27 methods; final review head in the
   ledger).
 - Browser/role evidence: `/ops/providers` rendered boundaries/config/request/
   disposition/outbox/dispatch states in `ProviderOutboxPage.test.tsx` and typed

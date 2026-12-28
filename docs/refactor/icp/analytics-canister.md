@@ -214,8 +214,8 @@ append-only; no production state migration is claimed.
 ## Evidence
 
 - Manifest artifact (Phase 9 combined Traceability + Forms + Workflows/provider
-  local manifest-equivalent measurement): `kokonut_analytics` **1,121,049 bytes
-  / 1094.8 KiB** (27 methods, far under the current 8192 KiB per-canister
+  local manifest-equivalent measurement): `kokonut_analytics` **1,123,152 bytes
+  / 1096.8 KiB** (27 methods, far under the current 8192 KiB per-canister
   budget); core companion artifact **5,287,592 bytes / 5163.7 KiB** (3028.3
   KiB headroom under the owner-approved 8192 KiB budget, 264 methods); Forms
   artifact **907,083 bytes / 885.8 KiB** (26 methods); provider artifact

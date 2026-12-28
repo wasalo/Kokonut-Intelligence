@@ -471,8 +471,8 @@ owner-approved budget with a stop-and-return rule if any compiled
 manifest-equivalent would exceed budget. Combined Traceability + Forms + Workflows/provider
 local measurement: core **5,287,592 bytes / 5163.7 KiB** (264 methods, 3028.3
 KiB headroom), provider **778,853 bytes / 760.6 KiB** (15 methods), Forms
-**907,083 bytes / 885.8 KiB** (26 methods), analytics **1,121,049 bytes /
-1094.8 KiB** (27 methods); final reviewed-head CI manifest evidence is recorded
+**907,083 bytes / 885.8 KiB** (26 methods), analytics **1,123,152 bytes /
+1096.8 KiB** (27 methods); final reviewed-head CI manifest evidence is recorded
 in the [exact-commit ledger](cutover-and-ledger.md).
 
 ## 4. Proposed tests and rollback/consumer boundary
