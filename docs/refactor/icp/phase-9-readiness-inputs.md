@@ -1,20 +1,48 @@
 # Phase 9 readiness inputs — crypto, operations, chain and import preparation
 
 **Status:** preparation record for the owner-approved
-[Phase 9 plan](phase-9-pilot-acceptance-plan.md) (26 Dec 2026); **all owner
+[Phase 9 plan](phase-9-pilot-acceptance-plan.md) (26 Dec 2026). **Owner
+directions were recorded 27 Dec 2026** (see below); **all unfilled owner value
 fields below remain `PENDING — owner input`**. No independent cryptographic or
 security review has been completed; no production key/cycles/recovery/
 controller-custody approval, production deployment/canary/restore/acceptance,
 mainnet/live chain write, live provider, real-source import, browser
 acceptance or domain retirement is claimed or authorized.
 
-**Current baseline (updated 27 Dec 2026):** `develop` at
-`a0f06beddccc77006e96eb8587d5af52d0ce8f81` (ledger through #491, updated through
-#492); **258 core methods**; latest reviewed-head core manifest-equivalent
-artifact **5226431 bytes / 5103.9 KiB** (**16.1 KiB headroom** under 5120 KiB,
-measured at #489; docs-only #490–#492 do not change the core artifact).
-Current source remains the authority for implementation details and tests; all
-owner fields below remain `PENDING — owner input`.
+**Owner directions recorded 27 Dec 2026 (selected options):**
+
+- Independent cryptographic/security review: **prepare the review package and
+  defer reviewer engagement**; production key/confidential payload use stays
+  prohibited until the owner names an independent reviewer and findings are
+  recorded ([review package](independent-review-package-2026-12-27.md)).
+- Production key policy, recovery/controller custody and ownership transfer:
+  **keep production gates closed**; leave all values PENDING and authorize no
+  `key_1` production mode, cycle budgets, recovery principal, custody,
+  break-glass or ownership transfer.
+- Offline queue: **standard observation sync** for the pilot (existing
+  passphrase-derived AES-256-GCM / PBKDF2-SHA-256 250,000-iteration / 128-bit
+  salt defaults; no persistence); encrypted-observation/vetKeys end-to-end
+  offline sync and binary media are deferred. Unrecoverable-passphrase
+  behaviour remains PENDING owner input.
+- Operational readiness inputs: **prepare owner decision forms** with no
+  invented thresholds/SLAs/RPO/RTO; actual values remain PENDING
+  ([owner decision forms](phase-9-owner-decision-forms.md)).
+- OD-01 real-source import: **synthetic/disposable only**; no live source
+  connection, real export or production import; refresh the synthetic
+  rehearsal and owner input manifest only.
+- EAS/Celo testnet: **read-only only**; prepare the owner scope packet only;
+  no RPC/signer/network/contracts/finality/writes and mainnet remains a
+  separate gate ([owner decision forms](phase-9-owner-decision-forms.md)).
+
+**Current baseline (updated 28 Dec 2026):** `develop` after #495
+`e0a3805a1d7d83d42cd9584c103e8c6be9809078` (see
+[exact-commit ledger](cutover-and-ledger.md)); **259 core methods**; latest
+reviewed-head core manifest-equivalent artifact at #495 reviewed head
+`c911c4b88e0a40d31020e1b285e32b07eb9a2ab7` (ICP foundation manifest run
+`52189248766`) is **5,235,170 bytes / 5112.5 KiB** (**7.5 KiB headroom** under
+the unchanged 5120 KiB budget). Current source remains the authority for
+implementation details and tests; all unfilled owner fields below remain
+`PENDING — owner input`.
 
 ## 1. Independent cryptographic and security review
 
@@ -64,12 +92,21 @@ inputs, not current-run evidence or completed review.
   given the exact review head and files; findings, disposition, unresolved
   risks and re-review evidence must be recorded. Internal/agent tests and
   reviews are engineering evidence only.
+- Owner direction (27 Dec 2026): prepare the exact-head/file-hash package and
+  defer engagement until the owner names an independent reviewer; no review
+  completion, production key/cycle use or confidential pilot payload ingestion
+  is authorized.
 - Until review and owner key/recovery decisions close, confidential pilot
   payload ingestion and production key/cycle use remain prohibited.
 
 ## 2. Owner decisions — crypto, recovery and controller custody
 
-The following are **owner-only inputs**; no defaults or thresholds are invented.
+The following are **owner-only inputs**; no defaults or thresholds are
+invented. **Owner direction (27 Dec 2026): keep production gates closed** — all
+production key, recovery, controller custody and ownership-transfer fields
+remain PENDING; the only offline-queue direction recorded is standard
+observation sync for the pilot, with encrypted-observation/vetKeys offline sync
+deferred and unrecoverable-passphrase behavior still PENDING.
 
 | Area | Current source fact | Owner input required (PENDING) |
 |---|---|---|
@@ -84,6 +121,11 @@ Existing templates remain at [production readiness evidence](production-readines
 [cycle operations](cycle-operations.md), [controller recovery](controller-recovery.md)
 and [Phase 7 canary/recovery](phase-7-canary-recovery.md). No local/disposable
 measurement is a production threshold or SLA.
+
+Owner direction (27 Dec 2026): prepare the structured owner decision forms
+below without inventing thresholds, SLAs, RPO/RTO or canary facts; all actual
+values remain `PENDING — owner input` in
+[owner decision forms](phase-9-owner-decision-forms.md).
 
 Required owner/operator inputs (all PENDING):
 
@@ -114,6 +156,12 @@ dry-run + in-memory execution adapter, mapping/digest validation, independent
 approval, atomic apply, reconciliation and rollback/tombstone flow; no live
 source connection or production import exists.
 
+Owner direction (27 Dec 2026): **synthetic/disposable only** for now; no
+live source connection, real export or production import is authorized. The
+synthetic/disposable rehearsal may be refreshed and the owner input manifest
+form below remains ready for future owner-supplied data; real import requires
+separate owner sign-off and rollback plan.
+
 Owner input manifest to prepare for each selected domain/source (all PENDING):
 
 - Source environment/database identity and record classification (synthetic,
@@ -139,6 +187,11 @@ Current source has read-only chain-observation records in `kokonut_ops`
 `writes_enabled` rejected; no RPC/signer/network) and core Phase 4 test-scoped
 attestation state. No live chain write, signer or mainnet action is authorized.
 
+Owner direction (27 Dec 2026): **read-only only** until the owner supplies a
+complete testnet scope packet; no RPC/signer/network/contracts/finality/writes
+are authorized and mainnet remains a separate gate. The scope packet form is
+prepared in [owner decision forms](phase-9-owner-decision-forms.md).
+
 Owner scope packet required before any testnet implementation (all PENDING):
 
 - Target network choice (e.g. Celo Alfajores if owner selects; mainnet remains
@@ -157,8 +210,9 @@ Owner scope packet required before any testnet implementation (all PENDING):
 
 ## 6. Non-claims
 
-This document records preparation scopes and PENDING owner inputs only. No
-independent review completion, production key/cycles/recovery/controller
+This document records preparation scopes, recorded owner directions and
+PENDING owner inputs only. Recording directions does not supply missing values:
+no independent review completion, production key/cycles/recovery/controller
 custody, production deployment/canary/restore/acceptance, mainnet/live chain
 write, live provider, real-source import, browser acceptance, legacy deletion
 or domain retirement is implemented or approved.

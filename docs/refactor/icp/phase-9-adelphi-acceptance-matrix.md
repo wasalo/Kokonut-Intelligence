@@ -11,23 +11,31 @@ is claimed.
 
 ## Current implementation baseline (documentation reference)
 
-- `develop` at `a0f06beddccc77006e96eb8587d5af52d0ce8f81` (ledger through #491,
-  updated through #492; see [exact-commit ledger](cutover-and-ledger.md)).
-- Core contract: **258 core service methods**; latest reviewed-head core
-  manifest-equivalent artifact at #489 is **5,226,431 bytes / 5103.9 KiB**
-  (**16.1 KiB headroom** under the owner-set 5120 KiB repository budget);
-  #490–#492 are docs-only and do not change the core artifact.
+- `develop` after #495 at
+  `e0a3805a1d7d83d42cd9584c103e8c6be9809078` (see
+  [exact-commit ledger](cutover-and-ledger.md)).
+- Core contract: **259 core service methods**; latest reviewed-head core
+  manifest-equivalent artifact at #495 reviewed head `c911c4b8` (ICP
+  foundation run `52189248766`) is **5,235,170 bytes / 5112.5 KiB** (**7.5 KiB
+  headroom** under the owner-set 5120 KiB repository budget). Analytics adds
+  `analytics_create_true_cost_statement_summary` (**17 methods**).
 - All 141 seeded metric keys are implemented (`141 A / 0 B / 0 C1 / 0 C2`,
   0 `not_ported`); latest implementation slices include Traceability
-  R1b/R2b/R6b, Inventory IH3b-1/IH3b-2, True cost T1b and Workflows W1b. The
-  True cost statement summary reporting scope packet is proposed with
-  **unchecked owner confirmation checkboxes**; reporting implementation has not
-  started and no legacy report/dashboard parity is claimed.
-- Readiness owner inputs remain **PENDING** in
-  [phase-9 readiness inputs](phase-9-readiness-inputs.md): production key/
-  cycles/recovery/controller custody/offline passphrase policy, operational
-  alert/threshold/backup-restore/canary inputs, real-source import manifest
-  data and EAS/Celo testnet scope inputs.
+  R1b/R2b/R6b, Inventory IH3b-1/IH3b-2, True cost T1b, Workflows W1b and the
+  owner-confirmed Private-only metadata-only True cost statement summary
+  reporting slice ([scope](reporting-scope-true-cost-statement-summary.md),
+  [evidence](true-cost-statement-summary-reporting.md)); remaining reporting
+  slices need separate scope confirmations and no legacy report/dashboard
+  parity is claimed.
+- Readiness owner directions were recorded 27 Dec 2026 (engagement deferred
+  with review package prepared, production gates closed, standard observation
+  offline sync, owner decision forms prepared, synthetic/disposable-only
+  import, read-only-only EAS/Celo testnet); **all unfilled owner value fields
+  remain PENDING** in [phase-9 readiness inputs](phase-9-readiness-inputs.md)
+  and [owner decision forms](phase-9-owner-decision-forms.md): production key/
+  cycles/recovery/controller custody/offline unrecoverable-passphrase policy,
+  operational alert/threshold/backup-restore/canary inputs, real-source import
+  manifest data and EAS/Celo testnet scope inputs.
 
 ## 1. PRD §21.4 pilot acceptance criteria — evidence and open gates
 
@@ -72,33 +80,39 @@ separately per domain after reviewing the linked evidence and open owner gates.
 | Farm operations | [retirement/farm-operations.md](retirement/farm-operations.md) | evidence-collection | G1/G3/G5/G6 dispositions recorded; reporting parity/consumer cutover and OD-02 browser remain owner-gated/open | pending |
 | Inventory + harvest | [retirement/inventory-harvest.md](retirement/inventory-harvest.md) | evidence-collection | IH1b/IH2b/IH3b-1/IH3b-2 implemented; remaining metadata/source_raw/unconfirmed legacy fields, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
 | Traceability | [retirement/traceability.md](retirement/traceability.md) | evidence-collection | R1b/R2b/R6b implemented; metadata/review-workflow gate details, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
-| True cost + controls | [retirement/true-cost.md](retirement/true-cost.md) | evidence-collection | T1b implemented; True cost statement summary scope packet awaits owner confirmation; reporting/export/dashboard parity (OD-04), G2 cutover and OD-02 browser open | pending |
+| True cost + controls | [retirement/true-cost.md](retirement/true-cost.md) | evidence-collection | T1b and owner-confirmed Private-only metadata-only True cost statement summary reporting implemented; remaining reporting/export/dashboard parity (OD-04), Partner/Public summary visibility, G2 cutover and OD-02 browser open | pending |
 | 8 Forms of Capital | [retirement/forms-capital.md](retirement/forms-capital.md) | evidence-collection | OD-11 formulas/thresholds/composite report and legacy consumers remain reference/deferred; OD-04 reporting scope and OD-02 browser open | pending |
 | Governance + strategy | [retirement/governance-strategy.md](retirement/governance-strategy.md) | evidence-collection | G1–G4 mapping-only/deferral recorded; remaining role/consumer cutover, reporting parity and OD-02 browser open | pending |
-| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded reporting scope packets/owner confirmations, retention/TTL/legal-hold and OD-02 browser open | pending |
+| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded True cost statement summary reporting scope confirmed/implemented (Private-only metadata-only), remaining reporting scope packets/owner confirmations, retention/TTL/legal-hold and OD-02 browser open | pending |
 | Workflows + providers | [retirement/workflows-providers.md](retirement/workflows-providers.md) | evidence-collection | W1b implemented; W3/W4/W6 and live providers OD-08 deferred; reporting/observability parity, consumer cutover and OD-02 browser open | pending |
 | Supervised agents | [retirement/supervised-agents.md](retirement/supervised-agents.md) | evidence-collection | SA1–SA6 dispositions recorded; G5 browser/OD-02 open; live provider/consumer gates owner-gated | pending |
 | Metrics | [retirement/metrics.md](retirement/metrics.md) | evidence-collection | All 141 keys implemented; G4 reporting/export and G5 browser gates open; domain retirement decision owner-only | pending |
 
 ## 3. Owner-only inputs required before pilot acceptance
 
-1. **Readiness inputs:** supply/approve all PENDING entries in
-   [phase-9 readiness inputs](phase-9-readiness-inputs.md) (production key/
-   cycles/recovery/controller custody/offline passphrase policy, operational
+1. **Readiness inputs:** owner directions were recorded 27 Dec 2026 (see
+   [phase-9 readiness inputs](phase-9-readiness-inputs.md) and
+   [owner decision forms](phase-9-owner-decision-forms.md)); supply/approve all
+   remaining unfilled PENDING entries (production key/cycles/recovery/
+   controller custody/offline unrecoverable-passphrase policy, operational
    alerting/thresholds/backup-restore/canary/rollback/incident inputs,
    real-source import manifest/approval, EAS/Celo testnet network/RPC/signer/
    contracts/schema/resolver/finality/budget/monitoring/security inputs).
-2. **Reporting scope confirmations:** confirm or revise the True cost statement
-   summary scope packet checkboxes
-   ([reporting scope packet](reporting-scope-true-cost-statement-summary.md))
-   and provide separate scope confirmations for remaining Forms/Metrics/
-   Inventory/Traceability/True cost/Workflows reporting slices before any
+2. **Reporting scope confirmations:** the True cost statement summary scope
+   packet ([scope](reporting-scope-true-cost-statement-summary.md)) was
+   owner-confirmed 27 Dec 2026 and implemented in
+   [summary reporting evidence](true-cost-statement-summary-reporting.md);
+   provide separate scope confirmations for remaining Forms/Metrics/Inventory/
+   Traceability/True cost/Workflows reporting slices before any further
    implementation.
 3. **Independent reviews and gates:** name independent cryptographic/security
-   reviewers with exact head/files and record findings; keep OD-01 real data,
-   OD-02 signed-in Orca acceptance, OD-04 retention/parity/cutover, OD-08 live
-   providers, OD-10 production/recovery/acceptance and domain retirement as
-   separate owner decisions.
+   reviewers with exact head/files and record findings (review package prepared
+   27 Dec 2026 in
+   [independent review package](independent-review-package-2026-12-27.md);
+   engagement deferred by owner); keep OD-01 real data, OD-02 signed-in Orca
+   acceptance, OD-04 retention/parity/cutover, OD-08 live providers, OD-10
+   production/recovery/acceptance and domain retirement as separate owner
+   decisions.
 4. **Per-domain decision:** record `proceed / repeat-evidence / defer / stop`
    individually for each of the ten domains; no blanket recommendation or
    agent-recorded retirement is implied here.
