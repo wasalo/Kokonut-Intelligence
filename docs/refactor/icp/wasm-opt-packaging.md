@@ -1,11 +1,12 @@
 # Pinned wasm-opt packaging pass
 
 **Status:** owner-selected 17 December 2026 and implemented as a packaging
-change; **owner budget update 21 December 2026 raises the core canister Wasm
-budget from 4096 KiB to 5120 KiB; the pinned pass adds a Binaryen inlining
-size bound on 22 December 2026 so generated functions stay below the ICP
-1,000,000 instruction complexity limit.** No domain is retired, no legacy asset
-is deleted, and no production deployment or acceptance is claimed.
+change; **owner budget updates raised the core canister Wasm budget from 4096
+KiB to 5120 KiB on 21 December 2026 and then to 8192 KiB on 28 December 2026;
+the pinned pass adds a Binaryen inlining size bound on 22 December 2026 so
+generated functions stay below the ICP 1,000,000 instruction complexity
+limit.** No domain is retired, no legacy asset is deleted, and no production
+deployment or acceptance is claimed.
 
 ## Owner selection
 
@@ -27,6 +28,22 @@ Binaryen 132 `wasm-opt -Oz` packaging recipe, `ic-wasm shrink`, metadata
 compaction, Candid contract and all runtime behavior remain unchanged. The
 other canisters remain below the same budget. No domain retirement, legacy
 deletion, production deployment or acceptance is claimed.
+
+## Owner budget update (28 December 2026)
+
+At the #499 reviewed head (`7ccdfe34`), `kokonut_core` measured **5,239,663
+bytes / 5116.9 KiB** in the manifest-equivalent ICP foundation CI artifact
+(run `52215070648`), leaving **3.1 KiB** headroom under the prior 5120 KiB
+budget (5,242,880 bytes). A compact Harvest summary companion source-method
+attempt measured **5,245,758 bytes / 5122.8 KiB locally**, exceeding the prior
+budget before analytics work. The owner explicitly approved raising the
+`kokonut_core` Wasm budget to **8192 KiB** (8,388,608 bytes) on 28 December
+2026 for remaining Phase 9 reporting source methods within the official ICP
+protocol limits (see `AGENTS.md`). Only the numeric contract-check gate and
+active budget documentation change; the pinned Binaryen 132 `wasm-opt -Oz`
+packaging recipe, `ic-wasm shrink`, metadata compaction, Candid contract and
+all runtime behavior remain unchanged. No domain retirement, legacy deletion,
+production deployment or acceptance is claimed.
 
 ## Function complexity inlining bound (22 December 2026)
 
@@ -79,7 +96,7 @@ inferred.
 Built through `icp build` with Binaryen 132 `wasm-opt -Oz` and validated with
 `scripts/check_icp_contract.py --wasm`. The budget at the 17 December 2026
 measurement was **4096 KiB**; the current owner-approved budget is
-**5120 KiB** (see [Owner budget update](#owner-budget-update-21-december-2026)).
+**8192 KiB** (see [Owner budget update](#owner-budget-update-28-december-2026)).
 
 | Canister | Manifest artifact | Headroom |
 |---|---:|---:|
@@ -128,7 +145,7 @@ Observed on 17 December 2026:
 - No production deployment, mainnet action, live provider/chain/import, domain
   retirement, legacy deletion or production acceptance is claimed.
 - The 17 December 2026 packaging change did not raise, lower or replace the
-  then-current 4096 KiB budget; the separate 21 December 2026 owner budget
-  update raises it to 5120 KiB.
+  then-current 4096 KiB budget; the separate owner budget updates raise it to
+  5120 KiB (21 December 2026) and then 8192 KiB (28 December 2026).
 - CI run IDs are recorded in the evidence ledger after the reviewed head and
   merge commit exist; this document does not pre-claim a passing run.

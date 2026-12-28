@@ -17,7 +17,9 @@ is claimed.
 - Core contract: **260 core service methods**; latest reviewed-head core
   manifest-equivalent artifact at #499 reviewed head `7ccdfe34` (ICP
   foundation run `52215070648`) is **5,239,663 bytes / 5116.9 KiB** (**3.1 KiB
-  headroom** under the owner-set 5120 KiB repository budget). Analytics adds
+  headroom** under the then-current 5120 KiB repository budget; the owner
+  raised the `kokonut_core` budget to **8192 KiB** on 28 December 2026 per
+  [wasm-opt-packaging.md](wasm-opt-packaging.md)). Analytics adds
   `analytics_create_true_cost_statement_summary` and
   `analytics_create_metric_values_summary` (**18 methods**).
 - All 141 seeded metric keys are implemented (`141 A / 0 B / 0 C1 / 0 C2`,

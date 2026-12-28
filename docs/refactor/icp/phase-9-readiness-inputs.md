@@ -40,7 +40,9 @@ acceptance or domain retirement is claimed or authorized.
 analytics methods**; latest reviewed-head core manifest-equivalent artifact at
 #499 reviewed head `7ccdfe34d7e191096f639f13bba1bdd7bd6b604c` (ICP foundation
 manifest run `52215070648`) is **5,239,663 bytes / 5116.9 KiB** (**3.1 KiB
-headroom** under the unchanged 5120 KiB budget); analytics manifest artifact
+headroom** under the then-current 5120 KiB budget; the owner raised the
+`kokonut_core` budget to **8192 KiB** on 28 December 2026 per
+[wasm-opt-packaging.md](wasm-opt-packaging.md)); analytics manifest artifact
 is **838,071 bytes / 818.4 KiB**. Current source remains the authority for
 implementation details and tests; all unfilled owner fields below remain
 `PENDING — owner input`.
