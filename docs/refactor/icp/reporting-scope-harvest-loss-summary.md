@@ -29,13 +29,25 @@ makes no claim that this Inventory + harvest scope is confirmed.
   single bounded snapshot, so it is not reused or changed. The source
   descriptor records `source_method: "analytics_harvest_loss_summary"`.
 - Scope inputs: required `organization_id`, required exact `location_id`,
-  optional inclusive `harvest_date_from` and `harvest_date_to` (existing
-  validated `YYYY-MM-DD` date strings; when both are supplied require
-  `harvest_date_from <= harvest_date_to` lexicographically as canonical ISO
-  dates). Entries match when `entry.harvest_date >= harvest_date_from` and/or
+  optional inclusive `harvest_date_from` and `harvest_date_to`. **Strict date
+  validation is required**: every supplied bound must be a real Gregorian
+  `YYYY-MM-DD` date (year > 0, valid month/day including leap years, exact
+  10-byte ISO shape; reusing/defining the existing strict calendar-date rule
+  rather than trusting ten-byte strings), and when both are supplied
+  `harvest_date_from <= harvest_date_to`; invalid bounds return `InvalidInput`.
+  Entries match when `entry.harvest_date >= harvest_date_from` and/or
   `entry.harvest_date <= harvest_date_to` for supplied bounds; absent bounds
   are unbounded. No plot/crop-cycle/quality/destination/source filters are
   included in the first slice.
+- Existing malformed stored rows: the existing harvest kernel accepts ten-byte
+  non-date strings, so the report implementation must not assume stored
+  `harvest_date` values are valid calendar dates. For every scanned record that
+  otherwise matches exact location and `Verified`/`Published` status, validate
+  `harvest_date` strictly before applying date bounds; if any such candidate
+  has a malformed/non-Gregorian date, the source method returns `InvalidInput`
+  (fail closed, no projection/digest created) rather than silently including
+  or excluding the row. Records outside the location/status candidate set are
+  not date-validated by this report.
 - Bounded source disclosure: the source snapshot scans the organization harvest
   prefix in stable `harvest_key` order starting at the prefix up to the first
   **512** raw harvest records before location, date and status filtering. The
@@ -183,7 +195,9 @@ Before implementation, the owner must select one of:
 - Implementation (after this packet is confirmed) should add deterministic
   unit/fixture coverage for canonical scope/payload/source vectors,
   `Verified`/`Published` inclusion and `Draft`/`Submitted`/`Rejected`
-  exclusion, location/date filtering, source scan bound metadata,
+  exclusion, strict Gregorian bound validation (including leap-year/invalid
+  dates), malformed stored candidate fail-closed behavior, location/date
+  filtering, source scan bound metadata,
   visibility/consent gates, reader capability mapping, replay/conflict/
   duplicate/paging/audit/cross-tenant denial and analytics upgrade persistence.
 - Legacy inventory/harvest ingestion (`services/ingestion/harvest_manager.py`),
