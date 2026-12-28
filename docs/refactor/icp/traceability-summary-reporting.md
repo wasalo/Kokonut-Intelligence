@@ -71,9 +71,11 @@ Traceability remains evidence-collection / owner decision pending.
   bindings synced. Budget remains the owner-approved **8192 KiB** gate.
 - **Local manifest-equivalent measurements (28 Dec 2026):** core
   **5,278,242 bytes / 5154.5 KiB** (**3037.5 KiB headroom**, 262 methods);
-  analytics **933,613 bytes / 911.7 KiB** (20 methods). Exact reviewed-head CI
-  manifest run IDs are recorded in the separate docs-only
-  [exact-commit ledger](cutover-and-ledger.md) refresh after merge.
+  analytics **933,613 bytes / 911.7 KiB** (20 methods). Reviewed-head CI
+  manifest run `52355775916` measured core **5,261,287 bytes / 5138.0 KiB**
+  (3054.0 KiB headroom; 262 methods), Forms **882,094 bytes / 861.4 KiB**,
+  analytics **933,365 bytes / 911.5 KiB** (20 methods); exact merge commit/run
+  IDs are recorded in the [exact-commit ledger](cutover-and-ledger.md).
 - **Tests/evidence:**
   - `rust/crates/kokonut-analytics/src/lib.rs`: canonical scope/key/payload/
     source vectors and strict date validator unit test.

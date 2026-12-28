@@ -10,13 +10,14 @@ claimed. Internal/agent tests and review are engineering evidence only.
 
 ## Exact review head and freeze
 
-- **Prepared base (refreshed 28 Dec 2026 for the #504 core source change):**
-  `develop` after PR #504 (`harvest loss summary reporting`), merge commit
-  `6811e18261aa0ab892ce313139100f8c88042d45`; the source-file hashes below
-  were recomputed from that tree (initial #495 package 27 Dec 2026; #499
-  refresh followed metrics work). Exact reviewer-frozen head/file hashes and
-  any later changes must be recorded by the owner when a reviewer is named;
-  recompute at engagement.
+- **Prepared base (refreshed 28 Dec 2026 for the #511 core source change):**
+  `develop` after PR #511 (`workflow outbox/provider operations summary
+  reporting`), merge commit
+  `271a6630ccd30e13e458cc52df3d6f24dfd9abee`; the source-file hashes below
+  were recomputed from that tree (initial #495 package 27 Dec 2026; prior
+  refreshes followed metrics #499 and Harvest #504 work). Exact
+  reviewer-frozen head/file hashes and any later changes must be recorded by
+  the owner when a reviewer is named; recompute at engagement.
 - Reviewers must be independent cryptographers/security reviewers with
   protocol-composition scope, not only primitive names. Reviewer name/date/
   exact head/findings/disposition/re-review evidence remain PENDING.
@@ -24,13 +25,13 @@ claimed. Internal/agent tests and review are engineering evidence only.
   production key/cycle use and confidential pilot payload ingestion remain
   prohibited.
 
-## File hashes (SHA-256, #504 merge `6811e182` source tree)
+## File hashes (SHA-256, #511 merge `271a6630` source tree)
 
 | File | SHA-256 |
 |---|---|
 | `rust/crates/kokonut-identity/src/observation.rs` | `20777b3b746a938bbf1f6d6253acb3b7cc29adc83582519b434c407a744cef7a` |
 | `rust/crates/kokonut-identity/src/recovery.rs` | `b1c03bbc2457d7e09105719f083139d471cd1390b414b3f852a90be508c54251` |
-| `rust/canisters/kokonut-core/src/lib.rs` | `54acdde8ebd2ac7342433392223e0ad5ab6cee3d42741926d3e9099804cdd15c` |
+| `rust/canisters/kokonut-core/src/lib.rs` | `4c50eafd1a9aadb34252e1609c7f1a665591199c953ad1d27068bae8ea10aa31` |
 | `rust/canisters/kokonut-core/tests/upgrade_persistence.rs` | `863d79c66986e925c10b0735a9d5bde2f5debd7405537c441b197479b5aa0ee1` |
 | `rust/canisters/kokonut-ops/src/lib.rs` | `d4a3fce2978cb06a8c563b72ee46e85e59b9080b28cf34007cf6508db840fcfd` |
 | `rust/crates/kokonut-policy/src/lib.rs` | `7eeb10b68d3279fa55605b4232128971944c10135a12ba2ae07d7697ce1ff2f2` |

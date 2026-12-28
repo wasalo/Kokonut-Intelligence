@@ -72,9 +72,11 @@ parity, consumer cutover, legacy deletion or domain retirement is claimed.
   + Forms tree after rebase):** core **5,278,376 bytes / 5154.7 KiB** (3037.3
   KiB headroom; 262 methods); Forms **907,083 bytes / 885.8 KiB** (26 methods);
   analytics **1,023,869 bytes / 999.9 KiB** (23 methods); all far below the
-  owner-approved 8192 KiB budget. Final reviewed-head CI manifests are recorded
-  in the separate docs-only [exact-commit ledger](cutover-and-ledger.md)
-  refresh after merge.
+  owner-approved 8192 KiB budget. Reviewed-head CI manifest run `52373795577`
+  measured core **5,261,421 bytes / 5138.1 KiB** (3053.9 KiB headroom; 262
+  methods), Forms **906,437 bytes / 885.2 KiB** (26 methods), analytics
+  **1,023,726 bytes / 999.7 KiB** (23 methods); exact merge commit/run IDs are
+  recorded in the [exact-commit ledger](cutover-and-ledger.md).
 - **Tests/evidence:**
   - `rust/crates/kokonut-analytics/src/lib.rs`: canonical scope/key/payload/
     source vectors across all four families.
