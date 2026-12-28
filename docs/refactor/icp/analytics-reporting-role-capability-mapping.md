@@ -62,7 +62,7 @@ Source basis: [Analytics + reporting retirement](retirement/analytics-reporting.
 | Core Analytics operation | Capability | Effective ICP role |
 |---|---|---|
 | `analytics_list_projections`, `analytics_get_projection`, `analytics_list_snapshots`, `analytics_list_export_manifests`, `analytics_reconcile` | `ReadGovernance` | owner or member |
-| `analytics_create_projection`, `analytics_create_true_cost_statement_summary`, `analytics_create_snapshot`, `analytics_create_export_manifest` | `ManageGovernance` | owner only (Phase 9 True cost summary slice is Private-only; generic create rejects that kind) |
+| `analytics_create_projection`, `analytics_create_true_cost_statement_summary`, `analytics_create_metric_values_summary`, `analytics_create_snapshot`, `analytics_create_export_manifest` | `ManageGovernance` | owner only (Phase 9 True cost and Metrics summary slices are Private-only; generic create rejects summary kinds) |
 | `analytics_verify_projection`, `analytics_reject_projection`, `analytics_publish_projection` | `ReviewGovernance` | owner or member, with creator/reviewer separation and public consent/summary gates |
 | `analytics_public_projection` (public allowlist query) | no membership capability (fail-closed public gate) | anonymous/public only when published + public + explicit consent + non-empty summary; otherwise `null` (organization-scoped key lookup) |
 | `analytics_configure_core_canister`, `analytics_core_canister`, `analytics_storage_state`, `analytics_list_audit` | controller-only (no membership role) | canister controller |

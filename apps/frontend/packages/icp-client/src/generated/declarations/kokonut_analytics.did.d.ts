@@ -53,6 +53,12 @@ export interface ExportManifestInput {
 export type ExportStatus = { 'Failed' : null } |
   { 'Ready' : null } |
   { 'Pending' : null };
+export interface MetricValuesSummaryInput {
+  'location_id' : string,
+  'period_start_ns' : [] | [bigint],
+  'organization_id' : string,
+  'period_end_ns' : [] | [bigint],
+}
 export interface Projection {
   'location_id' : [] | [string],
   'status' : ProjectionStatus,
@@ -83,6 +89,7 @@ export interface ProjectionInput {
 }
 export type ProjectionKind = { 'TrueCostStatementSummary' : null } |
   { 'PrivateReport' : null } |
+  { 'VerifiedMetricValuesSummary' : null } |
   { 'PartnerReport' : null } |
   { 'GovernanceSummary' : null } |
   { 'ExportManifest' : null } |
@@ -186,6 +193,10 @@ export interface _SERVICE {
   'analytics_create_export_manifest' : ActorMethod<
     [ExportManifestInput, string],
     ResultExport
+  >,
+  'analytics_create_metric_values_summary' : ActorMethod<
+    [MetricValuesSummaryInput, string],
+    ResultProjection
   >,
   'analytics_create_projection' : ActorMethod<
     [ProjectionInput, string],

@@ -24,6 +24,14 @@ inference, provider, chain write, production, or autonomous agent.**
   analytics canister computes canonical payload/source digests in
   `kokonut-analytics`; no general core source-read capability is added. See
   [True cost statement summary reporting](true-cost-statement-summary-reporting.md).
+- Phase 9 Metrics verified-values summary reporting calls core
+  `analytics_metric_values_summary` under the same Analytics-only shared
+  integration scope helper (bounded first-512 organization metric values,
+  location/period/Verified filters, null metric periods unbounded, pipe-
+  delimited fixed metadata rows parsed by analytics; no raw input/source/
+  actor/public-summary fields). It appends
+  `ProjectionKind::VerifiedMetricValuesSummary` and is Private-only. See
+  [Metrics verified-values summary reporting](metric-values-summary-reporting.md).
 - `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
   protects projection/snapshot/export creation; `ReviewGovernance` protects
   verify/reject/publish. The kernel enforces creator/reviewer separation and
@@ -53,13 +61,21 @@ append-only; no production state migration is claimed.
   `analytics_core_canister()`: controller-only core trust configuration.
 - `analytics_create_projection(input, idempotency_key)`: owner-only create;
   exact replay returns the original; changed input conflicts; duplicate id is
-  `AlreadyExists`. The Phase 9 `TrueCostStatementSummary` kind is rejected here
-  and must use the dedicated method below.
+  `AlreadyExists`. Phase 9 summary kinds (`TrueCostStatementSummary`,
+  `VerifiedMetricValuesSummary`) are rejected here and must use their dedicated
+  methods below.
 - `analytics_create_true_cost_statement_summary(input, idempotency_key)`:
   owner-only create of a **Private** `TrueCostStatementSummary` projection with
   deterministic 86-byte key `truecost-statement-v1:<scope_sha256>`, canonical
   payload/source digests from one bounded core snapshot, required location,
   optional period bounds, exact replay, changed-input conflict and duplicate-key
+  `AlreadyExists`.
+- `analytics_create_metric_values_summary(input, idempotency_key)`: owner-only
+  create of a **Private** `VerifiedMetricValuesSummary` projection with
+  deterministic 83-byte key `metrics-summary-v1:<scope_sha256>`, canonical
+  payload/source digests from one bounded core metric snapshot (Verified only,
+  required location, optional period bounds with null periods unbounded), exact
+  replay, post-await receipt recheck, changed-input conflict and duplicate-key
   `AlreadyExists`.
 - `analytics_list_projections(organization_id, location_id, after, limit)` and
   `analytics_get_projection(...)`: bounded member/owner reads through core
@@ -72,12 +88,13 @@ append-only; no production state migration is claimed.
   query returning only the allowlisted `PublicProjection`; private, draft,
   no-consent, empty-summary, missing, and cross-tenant records return `null`.
 - `analytics_create_snapshot` / `analytics_list_snapshots`: report snapshots
-  bound to the projection's source/payload digests. `TrueCostStatementSummary`
-  additionally requires `report_digest == payload_digest`.
+  bound to the projection's source/payload digests. Phase 9 summary kinds
+  (`TrueCostStatementSummary`, `VerifiedMetricValuesSummary`) additionally
+  require `report_digest == payload_digest`.
 - `analytics_create_export_manifest` / `analytics_list_export_manifests`:
   manifests are `Ready` and their content digest must match the projection
-  payload digest. No binary file is generated. `TrueCostStatementSummary`
-  additionally requires `format == Json` and `record_count == 1`.
+  payload digest. No binary file is generated. Phase 9 summary kinds
+  additionally require `format == Json` and `record_count == 1`.
 - `analytics_reconcile(input)`: bounded source-digest comparison returning
   missing/stale keys; no arbitrary SQL and no hidden repair.
 - `analytics_list_audit(after_sequence, limit)`: controller-only audit.
@@ -104,14 +121,16 @@ append-only; no production state migration is claimed.
 ## Evidence
 
 - Manifest artifact (Phase 9 local manifest-equivalent measurement):
-  `kokonut_analytics` **809,662 bytes / 790.7 KiB** (far under the 5120 KiB
-  per-canister budget); core companion artifact **5,236,366 bytes / 5113.6
-  KiB** (6.4 KiB headroom, 259 methods). Earlier Phase 7 values (830.3 KiB
+  `kokonut_analytics` **838,932 bytes / 819.3 KiB** (far under the 5120 KiB
+  per-canister budget); core companion artifact **5,241,262 bytes / 5118.4
+  KiB** (1.6 KiB headroom, 260 methods). Earlier Phase 7 values (830.3 KiB
   manifest / 896.6 KiB raw / 824.9 KiB shrink-only) were historical.
-- Contract check: **17 service methods** match the Candid source and manifest
+- Contract check: **18 service methods** match the Candid source and manifest
   artifact (Phase 9 adds `analytics_create_true_cost_statement_summary` and
-  appends `ProjectionKind::TrueCostStatementSummary`; the core source method
-  brings the core contract to **259 methods**).
+  `analytics_create_metric_values_summary`, appending
+  `ProjectionKind::TrueCostStatementSummary` and
+  `ProjectionKind::VerifiedMetricValuesSummary`; the two core source methods
+  bring the core contract to **260 methods**).
 - PocketIC installs core + analytics, configures both trust directions,
   creates organization/location/member, and proves:
   - owner create, member/outsider denial, exact replay, private list/read;
@@ -132,7 +151,13 @@ append-only; no production state migration is claimed.
     snapshot digest-equality and Json/record_count=1 metadata-only exports,
     paging, audit and upgrade persistence
     (`true_cost_statement_summary.rs` and core
-    `true_cost_accounting.rs`).
+    `true_cost_accounting.rs`);
+  - Phase 9 Metrics verified-values summary reporting: Analytics-only core
+    source denial checks, Verified inclusion/Draft/Rejected exclusion, location
+    filtering, null-period unbounded overlap, canonical digest vectors,
+    Private-only/public-null, owner-only creation, replay/conflict/duplicate,
+    generic-kind rejection, snapshot/export metadata gates, paging, audit and
+    upgrade persistence (`metric_values_summary.rs`).
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the analytics artifact.
 

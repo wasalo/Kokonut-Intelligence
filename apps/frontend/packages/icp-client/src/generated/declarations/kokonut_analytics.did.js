@@ -54,9 +54,22 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : ExportManifest,
     'Err' : AnalyticsCanisterError,
   });
+  const MetricValuesSummaryInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'period_start_ns' : IDL.Opt(IDL.Nat64),
+    'organization_id' : IDL.Text,
+    'period_end_ns' : IDL.Opt(IDL.Nat64),
+  });
+  const ProjectionStatus = IDL.Variant({
+    'Draft' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Published' : IDL.Null,
+    'Verified' : IDL.Null,
+  });
   const ProjectionKind = IDL.Variant({
     'TrueCostStatementSummary' : IDL.Null,
     'PrivateReport' : IDL.Null,
+    'VerifiedMetricValuesSummary' : IDL.Null,
     'PartnerReport' : IDL.Null,
     'GovernanceSummary' : IDL.Null,
     'ExportManifest' : IDL.Null,
@@ -68,23 +81,6 @@ export const idlFactory = ({ IDL }) => {
     'Private' : IDL.Null,
     'Public' : IDL.Null,
     'Partner' : IDL.Null,
-  });
-  const ProjectionInput = IDL.Record({
-    'location_id' : IDL.Text,
-    'kind' : ProjectionKind,
-    'public_consent' : IDL.Bool,
-    'projection_key' : IDL.Text,
-    'source_digest' : IDL.Text,
-    'organization_id' : IDL.Text,
-    'public_summary' : IDL.Opt(IDL.Text),
-    'visibility' : ProjectionVisibility,
-    'payload_digest' : IDL.Text,
-  });
-  const ProjectionStatus = IDL.Variant({
-    'Draft' : IDL.Null,
-    'Rejected' : IDL.Null,
-    'Published' : IDL.Null,
-    'Verified' : IDL.Null,
   });
   const Projection = IDL.Record({
     'location_id' : IDL.Opt(IDL.Text),
@@ -106,6 +102,17 @@ export const idlFactory = ({ IDL }) => {
   const ResultProjection = IDL.Variant({
     'Ok' : Projection,
     'Err' : AnalyticsCanisterError,
+  });
+  const ProjectionInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'kind' : ProjectionKind,
+    'public_consent' : IDL.Bool,
+    'projection_key' : IDL.Text,
+    'source_digest' : IDL.Text,
+    'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'visibility' : ProjectionVisibility,
+    'payload_digest' : IDL.Text,
   });
   const SnapshotInput = IDL.Record({
     'snapshot_key' : IDL.Text,
@@ -217,6 +224,11 @@ export const idlFactory = ({ IDL }) => {
     'analytics_create_export_manifest' : IDL.Func(
         [ExportManifestInput, IDL.Text],
         [ResultExport],
+        [],
+      ),
+    'analytics_create_metric_values_summary' : IDL.Func(
+        [MetricValuesSummaryInput, IDL.Text],
+        [ResultProjection],
         [],
       ),
     'analytics_create_projection' : IDL.Func(

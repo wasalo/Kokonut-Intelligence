@@ -1,16 +1,34 @@
 # Reporting scope packet — Metrics verified-values summary (Phase 9)
 
-**Status:** proposed bounded reporting scope packet for owner confirmation (not
-owner-confirmed yet; no code, Candid, bindings, fixtures or runtime behavior
-is changed by this document). Under the Phase 9 reporting authorization (26 Dec
-2026), **metadata-only** reporting implementation is authorized only after an
-exact scope packet per domain/concern is confirmed. Retention/TTL/legal-hold
-thresholds, binary media, R2/object writes, URL fetching, live exports,
-production monitoring, reporting parity and cutover remain owner-gated. This
-packet follows the owner-confirmed
-[True cost statement summary scope](reporting-scope-true-cost-statement-summary.md)
-and its [implementation evidence](true-cost-statement-summary-reporting.md),
-but makes no claim that this Metrics scope is confirmed.
+**Status:** owner-confirmed bounded reporting scope packet (28 Dec 2026) and
+implementation evidence in
+[Metrics verified-values summary reporting](metric-values-summary-reporting.md).
+Under the Phase 9 reporting authorization (26 Dec 2026), **metadata-only**
+reporting implementation is authorized after an exact scope packet per
+domain/concern is confirmed. Retention/TTL/legal-hold thresholds, binary media,
+R2/object writes, URL fetching, live exports, production monitoring, reporting
+parity and cutover remain owner-gated.
+
+**Owner confirmation (28 Dec 2026):** the five checkboxes in section 5 were
+confirmed as proposed with these explicit selections:
+
+- new append-only `ProjectionKind::VerifiedMetricValuesSummary` (not reuse of
+  existing `MetricSummary`), key `metrics-summary-v1:<scope_digest>` (83 bytes),
+  **`Private` only** for the first slice (Partner/Public deferred);
+- scope semantics including `Verified`-only entries, required location, optional
+  period bounds with null metric periods treated as unbounded on that side,
+  512-entry bounded single scan, no `metric_key` filter/aggregation/formula/
+  rounding port, and exact entry fields/value-null/unit/scale rules;
+- canonical payload/source digest rules, `ReportSnapshot` `report_digest =
+  payload_digest`, and `ExportManifest` `Json`/`record_count=1` metadata-only
+  boundary;
+- capability mapping, public allowlist gates, rollback/legacy-reference
+  boundary and no binary/R2/live export/retention change;
+- core Wasm budget option: attempt compact implementation within the unchanged
+  5120 KiB cap, stopping for a separate owner decision if the measured artifact
+  would exceed budget. The first compact attempt measured 5,244,977 bytes /
+  5122.0 KiB locally (2,097 bytes over); the owner then authorized a bounded
+  optimization pass within the unchanged 5120 KiB cap; see section 3.
 
 ## 1. Proposed source and scope semantics
 
@@ -171,23 +189,21 @@ but makes no claim that this Metrics scope is confirmed.
   Private-only so no public summary is enabled. No legacy view, dashboard,
   CSV/PDF/Zip/binary artifact, live export or external share is added.
 
-## 3. Core Wasm budget / source-read boundary (owner decision required)
+## 3. Core Wasm budget / source-read boundary (owner-confirmed)
 
 Current reviewed-head core manifest-equivalent artifact at #495 is **5,235,170
 bytes / 5112.5 KiB / 7.5 KiB headroom** under the unchanged 5120 KiB budget
-(259 core methods). The proposed
-`analytics_metric_values_summary` companion core method (section 1) may consume
-most or all of that headroom; existing `list_my_metric_values` is capped at 100
-per page and is not a substitute. This packet does not authorize a budget
-increase, extraction/architecture change or assumption that a new core method
-fits. Before implementation, the owner must select one of:
-
-- attempt a compact core integration snapshot reusing existing metric types/
-  encodings within the remaining 5120 KiB budget (implementation must stop and
-  return for a separate decision if the measured artifact exceeds budget);
-- defer implementation pending a separate owner-approved budget or extraction
-  decision; or
-- revise/defer this scope packet.
+(259 core methods). Existing `list_my_metric_values` is capped at 100 per page
+and is not a substitute for the required single 512-entry snapshot. The first
+compact typed-return attempt for
+`analytics_metric_values_summary` measured **5,244,977 bytes / 5122.0 KiB
+locally (2,097 bytes over 5120 KiB)** and implementation stopped. The owner
+then authorized a bounded optimization pass within the unchanged 5120 KiB cap
+(no budget increase). Factoring the shared analytics-summary authorization
+helper and using a compact internal pipe-delimited fixed-metadata transport
+produced a local manifest-equivalent artifact of **5,240,858 bytes / 5118.0
+KiB (2.0 KiB headroom; 260 core methods)**; reviewed-head CI manifest evidence
+is recorded in the exact-commit ledger after merge. No budget value changed.
 
 ## 4. Proposed tests and rollback/consumer boundary
 
@@ -206,26 +222,26 @@ fits. Before implementation, the owner must select one of:
   records/history under the current retention posture; no automatic TTL,
   legal-hold or artifact deletion is introduced.
 
-## 5. Owner confirmation requested
+## 5. Owner confirmation requested (confirmed 28 Dec 2026)
 
-- [ ] Confirm scope semantics: existing core metric values only via the
-  proposed `analytics_metric_values_summary` companion source method, `Verified`
-  entries only, required location, optional period-overlap bounds including the
-  proposed null-period unbounded rule, disclosed 512-entry bounded source scan,
-  no `metric_key` filter/aggregation/formula/rounding port, and the exact entry
+- [x] Confirm scope semantics: existing core metric values only via the
+  `analytics_metric_values_summary` companion source method, `Verified` entries
+  only, required location, optional period-overlap bounds including the
+  null-period unbounded rule, disclosed 512-entry bounded source scan, no
+  `metric_key` filter/aggregation/formula/rounding port, and the exact entry
   fields/value-null/unit/scale rules.
-- [ ] Confirm projection kind choice (new `VerifiedMetricValuesSummary` vs
-  reuse existing `MetricSummary`), 83-byte key format
-  `metrics-summary-v1:<scope_digest>`, and **`Private` only** for this first
-  slice.
-- [ ] Confirm canonical payload/source digest rules, `ReportSnapshot`
+- [x] Confirm projection kind choice: new `VerifiedMetricValuesSummary` with
+  the 83-byte `metrics-summary-v1:<scope_digest>` key and **`Private` only** for
+  this first slice.
+- [x] Confirm canonical payload/source digest rules, `ReportSnapshot`
   `report_digest = payload_digest`, and `ExportManifest` `Json`/`record_count=1`
   metadata-only boundary.
-- [ ] Confirm reader/capability mapping, public allowlist gates, rollback/
+- [x] Confirm reader/capability mapping, public allowlist gates, rollback/
   legacy-reference boundary and no binary/R2/live export/retention change.
-- [ ] Confirm the core Wasm budget/source-read option in section 3 (attempt
+- [x] Confirm the core Wasm budget/source-read option in section 3: attempt
   compact implementation within remaining 5120 KiB headroom with stop-if-over-
-  budget vs defer for separate budget/extraction decision vs revise/defer).
+  budget; after the first attempt measured 2,097 bytes over, authorize a bounded
+  optimization pass within the unchanged 5120 KiB cap.
 
 ## 6. Non-claims
 
