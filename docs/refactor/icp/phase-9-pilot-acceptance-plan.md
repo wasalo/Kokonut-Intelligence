@@ -91,8 +91,9 @@ production acceptance remain open.
   paging, audit, cross-tenant denial paired with positive controls, append-only
   stable IDs and upgrade persistence.
 - Every new field/record/method requires owner-confirmed contract, Candid/
-  bindings sync, focused tests and measured core artifact budget within
-  **5120 KiB** (currently 504.1 KiB headroom).
+  bindings sync, focused tests and measured core artifact budget within the
+  current owner-approved **8192 KiB** cap (raised from 5120 KiB on 28 December
+  2026; see [wasm-opt-packaging.md](wasm-opt-packaging.md)).
 
 ## 3. Slice and workstream queue
 
@@ -122,7 +123,8 @@ production acceptance remain open.
 - Candid source/generated TypeScript bindings synced; `check_icp_contract.py`
   passes; `cargo fmt --all --check`, Clippy `-D warnings`, relevant Rust/frontend
   tests and `scripts/check-tracked-secrets.sh` pass.
-- Core artifact measured at exact head within the 5120 KiB budget; storage-layout
+- Core artifact measured at exact head within the current owner-approved
+  8192 KiB budget (raised from 5120 KiB on 28 December 2026); storage-layout
   and Candid changes kept in their own focused PRs as required.
 - Reporting slices preserve explicit public allowlist/consent/summary gates,
   private/partner read protections, no private data release and no retention/
