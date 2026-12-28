@@ -2999,6 +2999,8 @@ export type ResultHarvestHandlingRecordPage = {
     'Ok' : HarvestHandlingRecordPage
   } |
   { 'Err' : CoreError };
+export type ResultHarvestLossSummaryLines = { 'Ok' : Array<string> } |
+  { 'Err' : CoreError };
 export type ResultHarvestPage = { 'Ok' : HarvestPage } |
   { 'Err' : CoreError };
 export type ResultIntegrationCanister = { 'Ok' : Principal } |
@@ -3754,6 +3756,10 @@ export interface _SERVICE {
       string,
     ],
     ResultInventoryItem
+  >,
+  'analytics_harvest_loss_summary' : ActorMethod<
+    [string, string, [] | [string], [] | [string], Principal],
+    ResultHarvestLossSummaryLines
   >,
   'analytics_metric_values_summary' : ActorMethod<
     [string, string, [] | [bigint], [] | [bigint], Principal],

@@ -54,11 +54,11 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : ExportManifest,
     'Err' : AnalyticsCanisterError,
   });
-  const MetricValuesSummaryInput = IDL.Record({
+  const HarvestLossSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
-    'period_start_ns' : IDL.Opt(IDL.Nat64),
     'organization_id' : IDL.Text,
-    'period_end_ns' : IDL.Opt(IDL.Nat64),
+    'harvest_date_to' : IDL.Opt(IDL.Text),
+    'harvest_date_from' : IDL.Opt(IDL.Text),
   });
   const ProjectionStatus = IDL.Variant({
     'Draft' : IDL.Null,
@@ -72,6 +72,7 @@ export const idlFactory = ({ IDL }) => {
     'VerifiedMetricValuesSummary' : IDL.Null,
     'PartnerReport' : IDL.Null,
     'GovernanceSummary' : IDL.Null,
+    'HarvestLossSummary' : IDL.Null,
     'ExportManifest' : IDL.Null,
     'FarmSummary' : IDL.Null,
     'MetricSummary' : IDL.Null,
@@ -102,6 +103,12 @@ export const idlFactory = ({ IDL }) => {
   const ResultProjection = IDL.Variant({
     'Ok' : Projection,
     'Err' : AnalyticsCanisterError,
+  });
+  const MetricValuesSummaryInput = IDL.Record({
+    'location_id' : IDL.Text,
+    'period_start_ns' : IDL.Opt(IDL.Nat64),
+    'organization_id' : IDL.Text,
+    'period_end_ns' : IDL.Opt(IDL.Nat64),
   });
   const ProjectionInput = IDL.Record({
     'location_id' : IDL.Text,
@@ -224,6 +231,11 @@ export const idlFactory = ({ IDL }) => {
     'analytics_create_export_manifest' : IDL.Func(
         [ExportManifestInput, IDL.Text],
         [ResultExport],
+        [],
+      ),
+    'analytics_create_harvest_loss_summary' : IDL.Func(
+        [HarvestLossSummaryInput, IDL.Text],
+        [ResultProjection],
         [],
       ),
     'analytics_create_metric_values_summary' : IDL.Func(

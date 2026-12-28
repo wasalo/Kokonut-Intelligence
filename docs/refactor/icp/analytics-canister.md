@@ -32,6 +32,14 @@ inference, provider, chain write, production, or autonomous agent.**
   actor/public-summary fields). It appends
   `ProjectionKind::VerifiedMetricValuesSummary` and is Private-only. See
   [Metrics verified-values summary reporting](metric-values-summary-reporting.md).
+- Phase 9 Harvest loss summary reporting calls core
+  `analytics_harvest_loss_summary` under the same shared helper (bounded
+  first-512 organization harvest records, strict Gregorian date bounds,
+  Verified/Published/location filters, fail-closed malformed stored candidate
+  dates, length-prefixed pipe-delimited fixed metadata rows; no reason/quality/
+  destination/notes/evidence/source/actor fields). It appends
+  `ProjectionKind::HarvestLossSummary` and is Private-only. See
+  [Harvest loss summary reporting](harvest-loss-summary-reporting.md).
 - `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
   protects projection/snapshot/export creation; `ReviewGovernance` protects
   verify/reject/publish. The kernel enforces creator/reviewer separation and
@@ -62,8 +70,8 @@ append-only; no production state migration is claimed.
 - `analytics_create_projection(input, idempotency_key)`: owner-only create;
   exact replay returns the original; changed input conflicts; duplicate id is
   `AlreadyExists`. Phase 9 summary kinds (`TrueCostStatementSummary`,
-  `VerifiedMetricValuesSummary`) are rejected here and must use their dedicated
-  methods below.
+  `VerifiedMetricValuesSummary`, `HarvestLossSummary`) are rejected here and
+  must use their dedicated methods below.
 - `analytics_create_true_cost_statement_summary(input, idempotency_key)`:
   owner-only create of a **Private** `TrueCostStatementSummary` projection with
   deterministic 86-byte key `truecost-statement-v1:<scope_sha256>`, canonical
@@ -77,6 +85,14 @@ append-only; no production state migration is claimed.
   required location, optional period bounds with null periods unbounded), exact
   replay, post-await receipt recheck, changed-input conflict and duplicate-key
   `AlreadyExists`.
+- `analytics_create_harvest_loss_summary(input, idempotency_key)`: owner-only
+  create of a **Private** `HarvestLossSummary` projection with deterministic
+  88-byte key `harvest-loss-summary-v1:<scope_sha256>`, strict Gregorian date
+  bound validation, canonical payload/source digests from one bounded core
+  harvest snapshot (Verified/Published only, required location, optional
+  inclusive dates, malformed stored candidates fail closed), exact replay,
+  post-await receipt recheck, changed-input conflict and duplicate-key
+  `AlreadyExists`.
 - `analytics_list_projections(organization_id, location_id, after, limit)` and
   `analytics_get_projection(...)`: bounded member/owner reads through core
   delegation.
@@ -89,8 +105,9 @@ append-only; no production state migration is claimed.
   no-consent, empty-summary, missing, and cross-tenant records return `null`.
 - `analytics_create_snapshot` / `analytics_list_snapshots`: report snapshots
   bound to the projection's source/payload digests. Phase 9 summary kinds
-  (`TrueCostStatementSummary`, `VerifiedMetricValuesSummary`) additionally
-  require `report_digest == payload_digest`.
+  (`TrueCostStatementSummary`, `VerifiedMetricValuesSummary`,
+  `HarvestLossSummary`) additionally require
+  `report_digest == payload_digest`.
 - `analytics_create_export_manifest` / `analytics_list_export_manifests`:
   manifests are `Ready` and their content digest must match the projection
   payload digest. No binary file is generated. Phase 9 summary kinds
@@ -121,16 +138,17 @@ append-only; no production state migration is claimed.
 ## Evidence
 
 - Manifest artifact (Phase 9 local manifest-equivalent measurement):
-  `kokonut_analytics` **838,932 bytes / 819.3 KiB** (far under the 5120 KiB
-  per-canister budget); core companion artifact **5,241,262 bytes / 5118.4
-  KiB** (1.6 KiB headroom, 260 methods). Earlier Phase 7 values (830.3 KiB
-  manifest / 896.6 KiB raw / 824.9 KiB shrink-only) were historical.
-- Contract check: **18 service methods** match the Candid source and manifest
-  artifact (Phase 9 adds `analytics_create_true_cost_statement_summary` and
-  `analytics_create_metric_values_summary`, appending
-  `ProjectionKind::TrueCostStatementSummary` and
-  `ProjectionKind::VerifiedMetricValuesSummary`; the two core source methods
-  bring the core contract to **260 methods**).
+  `kokonut_analytics` **870,653 bytes / 850.2 KiB** (far under the current
+  8192 KiB per-canister budget); core companion artifact **5,245,758 bytes /
+  5122.8 KiB** (3069.2 KiB headroom under the owner-approved 8192 KiB budget,
+  261 methods). Earlier Phase 7 values (830.3 KiB manifest / 896.6 KiB raw /
+  824.9 KiB shrink-only) were historical.
+- Contract check: **19 service methods** match the Candid source and manifest
+  artifact (Phase 9 adds the three summary creation methods, appending
+  `ProjectionKind::TrueCostStatementSummary`,
+  `ProjectionKind::VerifiedMetricValuesSummary` and
+  `ProjectionKind::HarvestLossSummary`; the three core source methods bring the
+  core contract to **261 methods**).
 - PocketIC installs core + analytics, configures both trust directions,
   creates organization/location/member, and proves:
   - owner create, member/outsider denial, exact replay, private list/read;

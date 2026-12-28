@@ -1,14 +1,38 @@
 # Reporting scope packet — Harvest loss summary (Phase 9)
 
-**Status:** proposed bounded reporting scope packet for owner confirmation (not
-owner-confirmed yet; no code, Candid, bindings, fixtures or runtime behavior
-is changed by this document). Under the Phase 9 reporting authorization (26 Dec
-2026), **metadata-only** reporting implementation is authorized only after an
-exact scope packet per domain/concern is confirmed. Retention/TTL/legal-hold
-thresholds, binary media, R2/object writes, URL fetching, live exports,
-production monitoring, reporting parity and cutover remain owner-gated. This
-packet follows the owner-confirmed True cost and Metrics summary packets but
-makes no claim that this Inventory + harvest scope is confirmed.
+**Status:** owner-confirmed bounded reporting scope packet (28 Dec 2026) and
+implementation evidence in
+[Harvest loss summary reporting](harvest-loss-summary-reporting.md). Under the
+Phase 9 reporting authorization (26 Dec 2026), **metadata-only** reporting
+implementation is authorized after an exact scope packet per domain/concern is
+confirmed. Retention/TTL/legal-hold thresholds, binary media, R2/object writes,
+URL fetching, live exports, production monitoring, reporting parity and cutover
+remain owner-gated.
+
+**Owner confirmation (28 Dec 2026):** the five checkboxes in section 5 were
+confirmed as proposed with these explicit selections:
+
+- scope semantics including `Verified`/`Published` only, required location,
+  strict Gregorian optional inclusive `harvest_date` bounds and malformed
+  stored candidate fail-closed `InvalidInput`, 512-entry bounded single scan via
+  new `analytics_harvest_loss_summary`, no inventory aggregation/unit
+  conversion/loss-rate/valuation formula/rounding port, and exact fixed
+  fields/reason/evidence/actor exclusions/quantity-null/unit/status rules;
+- new append-only `ProjectionKind::HarvestLossSummary` (not existing kind),
+  key `harvest-loss-summary-v1:<scope_digest>` (88 bytes), **`Private` only**
+  for the first slice (Partner/Public deferred);
+- canonical payload/source digest rules, `ReportSnapshot` `report_digest =
+  payload_digest`, and `ExportManifest` `Json`/`record_count=1` metadata-only
+  boundary;
+- capability mapping, public allowlist gates, rollback/legacy-reference
+  boundary and no binary/R2/live export/retention change;
+- core Wasm budget option: attempt compact implementation within the then
+  remaining 3.1 KiB headroom, stopping for a separate owner decision if the
+  measured artifact would exceed budget. The compact attempt measured
+  **5,245,758 bytes / 5122.8 KiB locally (2,878 bytes over 5120 KiB)** and
+  stopped; the owner then explicitly approved a new **8192 KiB** core Wasm
+  budget on 28 December 2026 per
+  [wasm-opt-packaging.md](wasm-opt-packaging.md) and `AGENTS.md`; see section 3.
 
 ## 1. Proposed source and scope semantics
 
@@ -173,22 +197,24 @@ makes no claim that this Inventory + harvest scope is confirmed.
   Private-only so no public summary is enabled. No legacy view, dashboard,
   CSV/PDF/Zip/binary artifact, live export or external share is added.
 
-## 3. Core Wasm budget / source-read boundary (owner decision required)
+## 3. Core Wasm budget / source-read boundary (owner-confirmed)
 
-Current reviewed-head core manifest-equivalent artifact at #499 is **5,239,663
-bytes / 5116.9 KiB / 3.1 KiB headroom** under the unchanged 5120 KiB budget
-(260 core methods). The proposed `analytics_harvest_loss_summary` companion
-core method is likely to exceed remaining headroom; existing `list_harvest` is
-capped at 100 per page and is not a substitute. This packet does not authorize
-a budget increase, extraction/architecture change or assume the method fits.
-Before implementation, the owner must select one of:
-
-- attempt a compact core integration snapshot within the remaining 5120 KiB
-  budget (implementation must stop and return for a separate decision if the
-  measured artifact would exceed budget);
-- defer implementation pending a separate owner-approved budget or extraction
-  decision; or
-- revise/defer this scope packet.
+At #499 the reviewed-head core manifest-equivalent artifact was **5,239,663
+bytes / 5116.9 KiB / 3.1 KiB headroom** under the prior 5120 KiB budget (260
+core methods). Existing `list_harvest` is capped at 100 per page and is not a
+substitute for the required single 512-entry snapshot. The compact
+`analytics_harvest_loss_summary` companion-method attempt measured **5,245,758
+bytes / 5122.8 KiB locally (2,878 bytes over the prior 5120 KiB cap)** and
+stopped. The owner then explicitly approved a new **8192 KiB** core Wasm budget
+on 28 December 2026 (recorded in
+[wasm-opt-packaging.md](wasm-opt-packaging.md) and `AGENTS.md`); the measured
+artifact has **3069.2 KiB headroom** under the new budget. Only the numeric
+contract-check gate and active budget documentation changed; packaging recipe,
+`ic-wasm shrink`, metadata compaction, Candid contract and runtime behavior are
+unchanged. Reviewed-head CI manifest run `52234615071` measured 5,244,554
+bytes / 5121.6 KiB; exact merge commit and run IDs are recorded in the
+follow-up docs-only [exact-commit ledger](cutover-and-ledger.md) refresh after
+merge.
 
 ## 4. Proposed tests and rollback/consumer boundary
 
@@ -211,24 +237,28 @@ Before implementation, the owner must select one of:
   records/history under the current retention posture; no automatic TTL,
   legal-hold or artifact deletion is introduced.
 
-## 5. Owner confirmation requested
+## 5. Owner confirmation requested (confirmed 28 Dec 2026)
 
-- [ ] Confirm scope semantics: existing core `Harvest` records only,
+- [x] Confirm scope semantics: existing core `Harvest` records only,
   `Verified`/`Published` entries only, required location, optional inclusive
-  `harvest_date` bounds, disclosed 512-entry bounded source scan via proposed
-  `analytics_harvest_loss_summary`, no inventory aggregation/unit conversion/
-  loss-rate/valuation formula/rounding port, and exact fixed fields/reason/evidence/actor exclusions/quantity-null/unit/status rules.
-- [ ] Confirm projection kind choice (new `HarvestLossSummary`), 88-byte key
+  `harvest_date` bounds with strict Gregorian bound validation and malformed
+  stored candidate fail-closed `InvalidInput` handling, disclosed 512-entry
+  bounded source scan via `analytics_harvest_loss_summary`, no inventory
+  aggregation/unit conversion/loss-rate/valuation formula/rounding port, and
+  exact fixed fields/reason/evidence/actor exclusions/quantity-null/unit/status
+  rules.
+- [x] Confirm projection kind choice (new `HarvestLossSummary`), 88-byte key
   format `harvest-loss-summary-v1:<scope_digest>`, and **`Private` only** for
   this first slice.
-- [ ] Confirm canonical payload/source digest rules, `ReportSnapshot`
+- [x] Confirm canonical payload/source digest rules, `ReportSnapshot`
   `report_digest = payload_digest`, and `ExportManifest` `Json`/`record_count=1`
   metadata-only boundary.
-- [ ] Confirm reader/capability mapping, public allowlist gates, rollback/
+- [x] Confirm reader/capability mapping, public allowlist gates, rollback/
   legacy-reference boundary and no binary/R2/live export/retention change.
-- [ ] Confirm the core Wasm budget/source-read option in section 3 (attempt
-  compact implementation within remaining 5120 KiB headroom with stop-if-over-
-  budget vs defer for separate budget/extraction decision vs revise/defer).
+- [x] Confirm the core Wasm budget/source-read option in section 3: compact
+  attempt within remaining 5120 KiB headroom with stop-if-over; after the
+  attempt measured 2,878 bytes over, the owner explicitly approved the 8192 KiB
+  owner budget update (28 December 2026).
 
 ## 6. Non-claims
 

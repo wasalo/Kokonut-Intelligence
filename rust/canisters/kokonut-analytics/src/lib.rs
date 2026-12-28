@@ -17,10 +17,11 @@ use ic_stable_structures::{
     DefaultMemoryImpl, StableBTreeMap, StableCell, Storable,
 };
 use kokonut_analytics::{
-    metric_values_summary_projection_key, parse_metric_values_summary_line,
-    true_cost_statement_projection_key, ExportFormat, ExportManifest, ExportStatus, Projection,
-    ProjectionKind, ProjectionVisibility, PublicProjection, ReconciliationReport, ReportSnapshot,
-    TrueCostStatementSummarySnapshot,
+    checked_harvest_date, harvest_loss_summary_projection_key,
+    metric_values_summary_projection_key, parse_harvest_loss_summary_line,
+    parse_metric_values_summary_line, true_cost_statement_projection_key, ExportFormat,
+    ExportManifest, ExportStatus, Projection, ProjectionKind, ProjectionVisibility,
+    PublicProjection, ReconciliationReport, ReportSnapshot, TrueCostStatementSummarySnapshot,
 };
 use kokonut_identity::MembershipRole;
 use kokonut_policy::{role_grants, Capability};
@@ -150,6 +151,14 @@ pub struct MetricValuesSummaryInput {
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct HarvestLossSummaryInput {
+    pub organization_id: String,
+    pub location_id: String,
+    pub harvest_date_from: Option<String>,
+    pub harvest_date_to: Option<String>,
+}
+
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ProjectionSourceDigest {
     pub projection_key: String,
     pub source_digest: String,
@@ -228,6 +237,12 @@ struct TrueCostStatementSummaryReceipt {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct MetricValuesSummaryReceipt {
     input: MetricValuesSummaryInput,
+    result: Projection,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct HarvestLossSummaryReceipt {
+    input: HarvestLossSummaryInput,
     result: Projection,
 }
 
@@ -463,6 +478,37 @@ async fn metric_values_summary_lines(
     }
 }
 
+async fn harvest_loss_summary_lines(
+    organization_id: &str,
+    location_id: &str,
+    harvest_date_from: Option<String>,
+    harvest_date_to: Option<String>,
+    principal: Principal,
+) -> ApiResult<Vec<String>> {
+    let core = CORE_CANISTER.with(|cell| *cell.borrow().get());
+    if core == Principal::anonymous() {
+        return Err(AnalyticsCanisterError::NotFound);
+    }
+    let response = ic_cdk::call::Call::unbounded_wait(core, "analytics_harvest_loss_summary")
+        .with_args(&(
+            organization_id.to_owned(),
+            location_id.to_owned(),
+            harvest_date_from,
+            harvest_date_to,
+            principal,
+        ))
+        .await
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    let result: Result<Vec<String>, CoreError> = response
+        .candid()
+        .map_err(|_| AnalyticsCanisterError::NotFound)?;
+    match result {
+        Ok(lines) => Ok(lines),
+        Err(CoreError::InvalidInput(message)) => Err(AnalyticsCanisterError::InvalidInput(message)),
+        Err(_) => Err(AnalyticsCanisterError::NotFound),
+    }
+}
+
 fn list_records_filtered<T: DeserializeOwned, F: FnMut(&T) -> bool>(
     map: &StableBTreeMap<String, StableBytes, Memory>,
     prefix: &str,
@@ -565,7 +611,9 @@ async fn analytics_create_projection(
     .await?;
     if matches!(
         input.kind,
-        ProjectionKind::TrueCostStatementSummary | ProjectionKind::VerifiedMetricValuesSummary
+        ProjectionKind::TrueCostStatementSummary
+            | ProjectionKind::VerifiedMetricValuesSummary
+            | ProjectionKind::HarvestLossSummary
     ) {
         return Err(AnalyticsCanisterError::InvalidInput(
             "summary projections must use their dedicated creation method".to_owned(),
@@ -861,6 +909,139 @@ async fn analytics_create_metric_values_summary(
 }
 
 #[update]
+async fn analytics_create_harvest_loss_summary(
+    input: HarvestLossSummaryInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let harvest_date_from = input
+        .harvest_date_from
+        .as_deref()
+        .map(checked_harvest_date)
+        .transpose()
+        .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let harvest_date_to = input
+        .harvest_date_to
+        .as_deref()
+        .map(checked_harvest_date)
+        .transpose()
+        .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    if let (Some(from), Some(to)) = (&harvest_date_from, &harvest_date_to) {
+        if from > to {
+            return Err(AnalyticsCanisterError::InvalidInput(
+                "harvest_date_from must not exceed harvest_date_to".to_owned(),
+            ));
+        }
+    }
+    let input = HarvestLossSummaryInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        location_id: checked_id(&input.location_id, "location_id")?,
+        harvest_date_from,
+        harvest_date_to,
+    };
+    authorize(
+        &input.organization_id,
+        &input.location_id,
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    let receipt_key = receipt_key(
+        "analytics_create_harvest_loss_summary",
+        caller,
+        &idempotency_key,
+    );
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: HarvestLossSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let summary_projection_key = harvest_loss_summary_projection_key(
+        &input.organization_id,
+        &input.location_id,
+        input.harvest_date_from.as_deref(),
+        input.harvest_date_to.as_deref(),
+    );
+    let key = projection_key(&input.organization_id, &summary_projection_key);
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let lines = harvest_loss_summary_lines(
+        &input.organization_id,
+        &input.location_id,
+        input.harvest_date_from.clone(),
+        input.harvest_date_to.clone(),
+        caller,
+    )
+    .await?;
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: HarvestLossSummaryReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    let entries = lines
+        .iter()
+        .map(|line| parse_harvest_loss_summary_line(line))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let digests = kokonut_analytics::harvest_loss_summary_digests(
+        &input.organization_id,
+        &input.location_id,
+        input.harvest_date_from.as_deref(),
+        input.harvest_date_to.as_deref(),
+        &entries,
+    );
+    let payload_digest = checked_digest(&digests.payload_digest, "payload_digest")?;
+    let source_digest = checked_digest(&digests.source_digest, "source_digest")?;
+    if PROJECTIONS.with(|records| records.borrow().contains_key(&key)) {
+        return Err(AnalyticsCanisterError::AlreadyExists);
+    }
+    let projection = Projection::new(
+        summary_projection_key,
+        input.organization_id.clone(),
+        Some(input.location_id.clone()),
+        ProjectionKind::HarvestLossSummary,
+        ProjectionVisibility::Private,
+        source_digest,
+        payload_digest,
+        None,
+        false,
+        caller.to_text(),
+        api::time(),
+    )
+    .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = HarvestLossSummaryReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(key, StableBytes(bytes));
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_harvest_loss_summary_created",
+        &format!(
+            "projection:{}:{}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[update]
 async fn analytics_list_projections(
     organization_id: String,
     location_id: String,
@@ -1076,7 +1257,9 @@ async fn analytics_create_snapshot(
     }
     if matches!(
         projection.kind,
-        ProjectionKind::TrueCostStatementSummary | ProjectionKind::VerifiedMetricValuesSummary
+        ProjectionKind::TrueCostStatementSummary
+            | ProjectionKind::VerifiedMetricValuesSummary
+            | ProjectionKind::HarvestLossSummary
     ) && input.report_digest != projection.payload_digest
     {
         return Err(AnalyticsCanisterError::InvalidInput(
@@ -1205,7 +1388,9 @@ async fn analytics_create_export_manifest(
     }
     if matches!(
         projection.kind,
-        ProjectionKind::TrueCostStatementSummary | ProjectionKind::VerifiedMetricValuesSummary
+        ProjectionKind::TrueCostStatementSummary
+            | ProjectionKind::VerifiedMetricValuesSummary
+            | ProjectionKind::HarvestLossSummary
     ) && (input.format != ExportFormat::Json || input.record_count != 1)
     {
         return Err(AnalyticsCanisterError::InvalidInput(
