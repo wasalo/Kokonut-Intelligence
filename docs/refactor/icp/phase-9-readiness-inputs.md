@@ -252,11 +252,12 @@ Production inputs still PENDING or separately gated:
   controller custody, cycles funding/headroom, monitoring/incident/disable/
   rollback, independent security/cryptographic review and target-network test
   evidence.
-- Human gates remain: only verified/published eligible claims with explicit
-  consent and public summary may be anchored; no chain write without separate
-  owner-approved PR, configured write scope and owner-only `DEPLOY_CONFIRM=yes`
-  at actual deployment. No live provider or private key in canister/repo/CI/
-  logs/agent context is included.
+- Human gates remain: core accepts only a `Verified` metric with non-null
+  value, required period bounds, explicit public consent, non-empty public
+  summary and owner publisher distinct from the reviewer (no separate Published
+  metric status); no chain write without separate owner-approved PR, configured
+  write scope and owner-only `DEPLOY_CONFIRM=yes` at actual deployment. No live
+  provider or private key in canister/repo/CI/logs/agent context is included.
 
 ## 6. Non-claims
 

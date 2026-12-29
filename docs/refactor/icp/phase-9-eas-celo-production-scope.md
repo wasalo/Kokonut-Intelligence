@@ -87,10 +87,14 @@ configuration/live-write gates remain open.
   `string metricKey,uint32 formulaVersion,int256 value,uint8 scale,string unit,uint64 periodStartNs,uint64 periodEndNs,bytes32 inputDigest,bytes32 claimDigest`,
   named `Kokonut Metric` version 1, revocable. Its UID above is derived, not a
   registration proof.
-- Only verified, published eligible claims with explicit consent and public
-  summary may become attestation intents; `PublishAttestation` is owner-only
-  and the publisher must differ from the metric reviewer. No private source or
-  summary plaintext is written on-chain.
+- `MetricValueStatus` has `Draft`/`Verified`/`Rejected` (no separate published
+  metric status). `request_metric_attestation` accepts a `Verified` metric only
+  when it has a non-null value, required period bounds, explicit public consent
+  and a non-empty public summary; the caller must hold owner-only
+  `PublishAttestation` and differ from the recorded reviewer, and the location
+  must belong to the same organization. No private source or summary plaintext
+  is written on-chain. The legacy/dashboard "published" wording is not an
+  additional core metric transition.
 
 ### Inputs still PENDING or separately gated
 
