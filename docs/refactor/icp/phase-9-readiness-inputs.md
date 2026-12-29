@@ -158,7 +158,10 @@ measurement is a production threshold or SLA.
 Owner direction (27 Dec 2026): prepare the structured owner decision forms
 below without inventing thresholds, SLAs, RPO/RTO or canary facts; all actual
 values remain `PENDING — owner input` in
-[owner decision forms](phase-9-owner-decision-forms.md).
+[owner decision forms](phase-9-owner-decision-forms.md). Researched starting
+points for owner review (explicitly **not approved**) are in
+[owner defaults proposal](phase-9-owner-defaults-proposal.md); they do not
+change any PENDING value or gate.
 
 Required owner/operator inputs (all PENDING):
 
