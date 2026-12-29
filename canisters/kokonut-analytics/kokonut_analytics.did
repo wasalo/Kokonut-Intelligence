@@ -231,6 +231,7 @@ service : {
   analytics_verify_projection : (ProjectionTransitionInput, text) -> (ResultProjection);
   analytics_reject_projection : (ProjectionTransitionInput, text) -> (ResultProjection);
   analytics_publish_projection : (ProjectionTransitionInput, text) -> (ResultProjection);
+  analytics_retract_projection : (ProjectionTransitionInput, text) -> (ResultProjection);
   analytics_public_projection : (text, text) -> (opt PublicProjection) query;
   analytics_create_snapshot : (SnapshotInput, text) -> (ResultSnapshot);
   analytics_list_snapshots : (text, text, opt text, opt nat16) -> (ResultSnapshotList);

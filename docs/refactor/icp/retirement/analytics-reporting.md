@@ -175,6 +175,17 @@ remain prerequisites for cutover.
   this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
   this domain's real-source inputs `PENDING — owner input`. No real source/
   import, production or retirement claim.
+- Phase 9 Partner/Public summary visibility and retraction (28 Dec 2026):
+  owner-confirmed scope implemented per
+  [visibility scope](../reporting-scope-partner-public-visibility.md) and
+  [implementation evidence](../partner-public-summary-visibility-reporting.md);
+  the seven summary kinds accept validated visibility/public metadata (Private
+  default, Partner metadata-only `ReadGovernance` reads, Public requiring
+  operator-authored summary + explicit consent and unchanged allowlist) and
+  owner-only `analytics_retract_projection` withdraws Published → Rejected;
+  analytics **28 methods** / core **264** unchanged; no partner reader
+  identity/query, retention/TTL/legal-hold, binary/R2/live export, legacy
+  parity/cutover or browser claim.
 
 ## Owner decision
 

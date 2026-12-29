@@ -603,11 +603,6 @@ fn checked_summary_visibility(
 ) -> ApiResult<(Option<ProjectionVisibility>, Option<String>, Option<bool>)> {
     let visibility = visibility.unwrap_or(ProjectionVisibility::Private);
     let public_consent = public_consent.unwrap_or(false);
-    if visibility == ProjectionVisibility::Public {
-        return Err(AnalyticsCanisterError::InvalidInput(
-            "public visibility enablement is a separate authorization change".to_owned(),
-        ));
-    }
     let (public_summary, public_consent) =
         kokonut_analytics::summary_visibility_metadata(visibility, public_summary, public_consent)
             .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
@@ -2340,7 +2335,10 @@ async fn analytics_list_projections(
             &prefix,
             after_key,
             limit,
-            |record: &Projection| record.location_id.as_deref() == Some(location_id.as_str()),
+            |record: &Projection| {
+                record.location_id.as_deref() == Some(location_id.as_str())
+                    || record.location_id.is_none()
+            },
         )
     })
 }
@@ -2462,6 +2460,74 @@ async fn transition_projection(
         audit_action,
         &format!(
             "projection:{}:{}:{action}",
+            projection.organization_id, projection.projection_key
+        ),
+        api::time(),
+    )?;
+    Ok(projection)
+}
+
+#[update]
+async fn analytics_retract_projection(
+    input: ProjectionTransitionInput,
+    idempotency_key: String,
+) -> ApiResult<Projection> {
+    let caller = authenticated_caller()?;
+    validate_idempotency_key(&idempotency_key)?;
+    let input = ProjectionTransitionInput {
+        organization_id: checked_id(&input.organization_id, "organization_id")?,
+        projection_key: checked_id(&input.projection_key, "projection_key")?,
+        reason: input.reason.trim().to_owned(),
+    };
+    let authorization_projection = load_projection(&input.organization_id, &input.projection_key)?;
+    authorize_projection(
+        &input.organization_id,
+        authorization_projection.location_id.as_deref(),
+        caller,
+        Capability::ManageGovernance,
+    )
+    .await?;
+    // The authorization call is an await point. Reload after it returns so a
+    // concurrent transition/retraction cannot be overwritten from stale state.
+    let mut projection = load_projection(&input.organization_id, &input.projection_key)?;
+    if !projection.kind.is_summary() {
+        return Err(AnalyticsCanisterError::InvalidInput(
+            "retract is limited to summary projections".to_owned(),
+        ));
+    }
+    let receipt_key = receipt_key("analytics_retract_projection", caller, &idempotency_key);
+    if let Some(bytes) = IDEMPOTENCY_RECEIPTS.with(|receipts| receipts.borrow().get(&receipt_key)) {
+        let receipt: ProjectionTransitionReceipt = decode(&bytes.0)?;
+        if receipt.input != input {
+            return Err(AnalyticsCanisterError::IdempotencyConflict);
+        }
+        return Ok(receipt.result);
+    }
+    projection
+        .retract(&caller.to_text(), &input.reason, api::time())
+        .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    let receipt = ProjectionTransitionReceipt {
+        input,
+        result: projection.clone(),
+    };
+    let bytes = encode_record(&projection)?;
+    let receipt_bytes = encode_record(&receipt)?;
+    PROJECTIONS.with(|records| {
+        records.borrow_mut().insert(
+            projection_key(&projection.organization_id, &projection.projection_key),
+            StableBytes(bytes),
+        );
+    });
+    IDEMPOTENCY_RECEIPTS.with(|receipts| {
+        receipts
+            .borrow_mut()
+            .insert(receipt_key, StableBytes(receipt_bytes));
+    });
+    record_audit(
+        caller,
+        "analytics_projection_retracted",
+        &format!(
+            "projection:{}:{}:retract",
             projection.organization_id, projection.projection_key
         ),
         api::time(),

@@ -368,6 +368,7 @@ export interface kokonut_analyticsInterface {
     analytics_publish_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection>;
     analytics_reconcile(arg0: ReconcileInput): Promise<ResultReconciliation>;
     analytics_reject_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection>;
+    analytics_retract_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection>;
     analytics_storage_state(): Promise<StorageState>;
     analytics_verify_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection>;
 }
@@ -472,6 +473,10 @@ export class Kokonut_analytics implements kokonut_analyticsInterface {
     }
     async analytics_reject_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection> {
         const result = await this.actor.analytics_reject_projection(arg0, arg1);
+        return from_candid_ResultProjection_n17(result);
+    }
+    async analytics_retract_projection(arg0: ProjectionTransitionInput, arg1: string): Promise<ResultProjection> {
+        const result = await this.actor.analytics_retract_projection(arg0, arg1);
         return from_candid_ResultProjection_n17(result);
     }
     async analytics_storage_state(): Promise<StorageState> {
