@@ -23,8 +23,9 @@ consent/privacy mappings remain owner input PENDING.
   `MetricValuesSummaryInput`, `HarvestLossSummaryInput`,
   `TraceabilitySummaryInput`, `FormsCapitalSummaryInput`,
   `WorkflowOutboxSummaryInput` and `ProviderOperationsSummaryInput` gain
-  `visibility: ProjectionVisibility`, `public_summary: Option<String>` and
-  `public_consent: bool`.
+  optional Candid input fields (`opt ProjectionVisibility`, `opt text`, `opt
+  bool`) normalized to `visibility: ProjectionVisibility`, `public_summary:
+  Option<String>` and `public_consent: bool`.
 - **Shared validation before authorization/source await:** kernel helper
   `summary_visibility_metadata` enforces:
   - `Private` (default behavior) and `Partner` require `public_consent = false`
@@ -115,25 +116,18 @@ consent/privacy mappings remain owner input PENDING.
 - Verification commands/measurements: `cargo fmt --all --check` and
   `cargo clippy --locked -p kokonut-analytics -p kokonut_analytics_canister
   --all-targets -- -D warnings` passed; `cargo test --locked -p
-  kokonut-analytics` 17 passed; `python3 scripts/check_icp_contract.py` 28
-  analytics / 264 core methods and `scripts/icp_candid_metadata.py --check`
-  passed; `python3 -m pytest tests/test_icp_contract.py
-  tests/test_icp_retirement_evidence.py tests/test_icp_candidate_check_mapping.py
-  tests/test_icp_wasm_opt_packaging.py -q` 30 passed; frontend typecheck, lint,
-  build and 264 tests passed. Local manifest-equivalent artifacts at this
-  implementation head: `kokonut_analytics` **1,144,983 bytes / 1118.1 KiB**
-  (28 methods), core companion **5,271,811 bytes / 5148.3 KiB** (3043.7 KiB
-  headroom under 8192 KiB; 264 methods), Forms **907,979 bytes / 886.7 KiB**
-  (26 methods), provider **779,488 bytes / 761.2 KiB** (15 methods); all below
-  the 8192 KiB budget. Full PocketIC acceptance rehearsal before the
-  receipt-compatibility follow-up: `./scripts/ci-icp-pocket-ic.sh` **passed**
-  (exit 0; 506 passed, 0 failed, 5 ignored across 96 test-result entries
-  including doc tests); contract validation passed all canisters (core **264**,
-  analytics **28**, ops **34**, Forms **26**, strategy **27**, field **24**,
-  import **16**, provider **15** service methods) and artifact/Candid endpoints
-  matched at that tested head. After the receipt-compatibility follow-up,
-  `cargo test --locked -p kokonut_analytics_canister --lib` passed (1 test),
-  Clippy and fmt passed; exact-head CI reruns the full suite.
+  kokonut-analytics` 17 passed; `cargo test --locked -p
+  kokonut_analytics_canister --lib` 2 passed; combined
+  `summary_visibility.rs` PocketIC test 1 passed; contract validation passed
+  **28 analytics / 264 core methods** and `scripts/icp_candid_metadata.py
+  --check`; frontend typecheck, lint and 264 tests passed. Local
+  manifest-equivalent artifacts at this implementation head:
+  `kokonut_analytics` **1,146,596 bytes / 1119.7 KiB** (28 methods), core
+  companion **5,271,811 bytes / 5148.3 KiB** (3043.7 KiB headroom under
+  8192 KiB; 264 methods), Forms **907,979 bytes / 886.7 KiB** (26 methods),
+  provider **779,488 bytes / 761.2 KiB** (15 methods); all below the 8192 KiB
+  budget. Exact-head full CI/PocketIC rehearsal runs remain the merged-PR
+  evidence recorded in the ledger.
 
 ## Legacy/rollback boundary
 

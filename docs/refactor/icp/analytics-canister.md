@@ -266,7 +266,7 @@ append-only; no production state migration is claimed.
 ## Evidence
 
 - Manifest artifact (local manifest-equivalent measurement at this
-  implementation head): `kokonut_analytics` **1,144,983 bytes / 1118.1 KiB**
+  implementation head): `kokonut_analytics` **1,146,596 bytes / 1119.7 KiB**
   (28 methods, far under the current 8192 KiB per-canister budget); core
   companion artifact **5,271,811 bytes / 5148.3 KiB** (3043.7 KiB headroom
   under the owner-approved 8192 KiB budget, 264 methods); Forms artifact
