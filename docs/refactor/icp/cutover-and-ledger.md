@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#519)
+## 1. Exact-commit evidence ledger (#249–#521)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -234,6 +234,8 @@ substituted for reviewed-head evidence.
 | #517 | Public summary enablement and owner-only summary retraction | `6149f1522d4cadf501cfe910446b7c5e91667c68` | `ffd417c557cfe144d19604b825d6a0a37243fe84` | `52468058322` | `52468058324` | `52468058346` |
 | #518 | Ledger, baselines and review-hash refresh through #517 | `a73786d2e1b3e07810af4f4dab698df16cd86338` | `f5a920f7bf042b7cb0e8aecbdbabafdac33bc4c1` | `52474302041` | `52474302079` | `52474302098` |
 | #519 | Phase 9 owner input options and off-repo artifact reference proposal | `67856a517e174e7d0e2c7fce05a1f6a915a87099` | `79a2db990366aafb94945bcc5faf0cd20a9d8cd5` | `52573618577` | `52573618544` | `52573618638` |
+| #520 | Record #519 in exact-commit ledger | `43e66fdbf31dda16d952cbc0618695e7378c9856` | `5391ca21b29acd45e547e6e5c5d1b890361337af` | `52592104485` | `52592104435` | `52592104438` |
+| #521 | Celo mainnet production activation plan | `b98c830812c6875ee6c1bc8595a6bd6b35eb3009` | `a9b748573ae06d6c8af44a96b29b677748a24ec4` | `52607358214` | `52607358331` | `52607358269` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -498,6 +500,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #517 | Public summary enablement + owner-only summary retraction authorization slice: Public validation (explicit consent + trimmed non-empty summary <=4096 UTF-8 bytes) reusing unchanged Published/Public/consent/summary allowlist; owner-only `analytics_retract_projection` Published → Rejected with required reason/audit/replay/immediate public `null`/no delete or retention change and reload after authorization await; org-scoped `analytics_list_projections` includes `location_id = None` under location/org `ReadGovernance` while location reconciliation source fill stays selected-location only (Codex P2 fixed on `6149f152`); Candid/bindings + owner-only reason-required retract UI; analytics 27 → 28 methods, core 264; reviewed-head CI manifest run `52468058346` measured core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264), Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics 1,145,815 bytes / 1119.0 KiB (28); local analytics 1,146,596 / 1119.7 KiB; no production/live/import/retention/parity/cutover/browser/retirement claims |
 | #518 | Ledger, baseline and review-hash refresh through #517 (docs-only): exact reviewed head/merge/run IDs for #512–#517 and outcome rows through #517; readiness/acceptance/README/retirement baselines and review package updated to #517 merge `ffd417c5` (264 core / 26 Forms / 15 provider / 28 analytics methods; reviewed-head CI manifest run `52468058346`); fixed stale 27-method count in retirement analytics-reporting (Codex P2 on `a73786d2`); source-build timeout rerun passed; no runtime/contract/behavior change |
 | #519 | Phase 9 owner input options and off-repo reference format proposal (docs-only): added `phase-9-owner-input-options-proposal.md` with qualitative decision dimensions/options, existing source facts and research references for Forms 1–4 plus a placeholder off-repo artifact reference schema; deliberately no numeric budget/threshold/duration/quorum/confirmation count (Codex P1 fixed on `15aca2ff`), preserved confirmed Celo mainnet/threshold-ECDSA scope vs remaining PENDING inputs (Codex P2 fixed on `67856a51`), and replaced any block-count finality implication with local-depth-heuristic vs settlement-signal options (Codex P2 fixed on `64b1ed2d`); linked from owner decision forms/readiness inputs/owner input manifest; no runtime/schema/Candid/secret/deployment/import/live/acceptance claim |
+| #520 | Exact-commit ledger refresh for #519 (docs-only): added #519 reviewed-head/merge/CI/Security/ICP-foundation run row and outcome; fixed Codex P3 ledger heading range and missing #518 entry on `0979afeb`/`43e66fdb`; no historical run ID repointed |
+| #521 | Celo mainnet production activation plan (docs-only, owner-gated): added `phase-9-eas-celo-production-activation-plan.md` with source-enforced dependency order (schema registration before chain verification; configure+verify chain before `get_attestation_signer`; separate resolver Safe `addAttester` plus explicit `allowedAttesters` read-only check; eligible intent → controller sign/submit/reconcile), owner approval gates/evidence/stop/recovery fields and non-claims; corrected production scope §4 ordering and linked from readiness inputs; Codex P2 fixed on `b98c8308` (same-PR ledger evidence rule); no live action, schema/code/Candid/deployment change or acceptance claim |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
