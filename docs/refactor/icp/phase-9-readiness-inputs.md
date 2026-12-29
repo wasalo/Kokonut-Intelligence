@@ -69,8 +69,9 @@ legal-hold, partner reader identity/query and legacy parity/cutover remain
 implementation details and tests; all unfilled owner fields below remain
 `PENDING — owner input`.
 
-**Preparation artifacts refreshed/prepared 28 Dec 2026:** the synthetic/
-disposable rehearsal was re-run at the current head
+**Preparation artifacts refreshed/prepared 28 Dec 2026; synthetic rehearsal
+re-run 29 Dec 2026 at #522 (`77aaf013`):** the synthetic/disposable rehearsal
+was re-run at the current head
 ([phase-9-synthetic-import-rehearsal.md](phase-9-synthetic-import-rehearsal.md)),
 the structured per-domain real-source owner input manifest was prepared
 ([phase-9-owner-input-manifest.md](phase-9-owner-input-manifest.md)), and the
@@ -212,8 +213,8 @@ Owner input manifest to prepare for each selected domain/source (all PENDING):
   evidence, rollback/tombstone proof, replay/idempotency and backup/restore
   reference; live execution requires separate owner sign-off and rollback plan.
 
-Preparation completed 28 Dec 2026: the synthetic/disposable rehearsal was
-refreshed at the current head
+Preparation completed 28 Dec 2026; synthetic/disposable rehearsal refreshed
+29 Dec 2026 at #522 (`77aaf013`): the rehearsal was run at the current head
 ([phase-9-synthetic-import-rehearsal.md](phase-9-synthetic-import-rehearsal.md),
 ten synthetic fixtures valid and the `kokonut-import` kernel drill passing),
 and the structured per-domain owner input manifest was prepared in

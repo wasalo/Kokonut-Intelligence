@@ -1,10 +1,10 @@
 # Phase 9 synthetic import rehearsal — current-head evidence
 
-**Status:** local synthetic/disposable rehearsal completed 28 Dec 2026 at
-`develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (after docs-only PR #512;
-source tree unchanged from PR #511 merge
-`271a6630ccd30e13e458cc52df3d6f24dfd9abee`, reviewed head
-`60a337f65e2e0b4da1f6975dce9bfdae1e9ae0e4`). This rehearsal uses only the ten
+**Status:** local synthetic/disposable rehearsal refreshed 29 Dec 2026 at
+`develop` `77aaf013484c0c9ea71a6863b86e74e34baab99a` (after docs-only PR #522;
+latest source-code merge is PR #517 `ffd417c557cfe144d19604b825d6a0a37243fe84`,
+including summary visibility/retraction changes; the `kokonut-import` kernel and
+synthetic fixtures are unchanged). This rehearsal uses only the ten
 clearly labelled synthetic Adelphi fixtures under
 `tests/fixtures/icp-retirement/adelphi/` and the pure `kokonut-import` kernel
 with its in-memory `ImportStore`. **No live source connection, credentials,
