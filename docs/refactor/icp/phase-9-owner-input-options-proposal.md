@@ -4,13 +4,17 @@
 document records decision dimensions, qualitative options, existing source
 facts and research references only. It deliberately introduces no numeric
 budget, threshold, runway, duration, quorum, confirmation count or default.**
+The remaining unfilled owner inputs and gates in
 [Owner decision forms](phase-9-owner-decision-forms.md) Forms 1–4,
 [readiness inputs](phase-9-readiness-inputs.md),
 [owner input manifest](phase-9-owner-input-manifest.md) and the
 [production scope](phase-9-eas-celo-production-scope.md) remain
-`PENDING — owner input` until the owner records values. The owner records all
-numeric values in an owner-authored record or owner-approved PR; nothing here
-is an approval, SLA, RPO/RTO, key policy or production authorization.
+`PENDING — owner input` until the owner records values; the already confirmed
+Celo mainnet production scope facts and ICP-native threshold-ECDSA path in the
+production scope record are not reopened or made undecided by this proposal.
+The owner records all numeric values in an owner-authored record or
+owner-approved PR; nothing here is an approval, SLA, RPO/RTO, key policy or
+production authorization.
 
 This proposal adds no source, schema, Candid, binding, runtime, deployment,
 chain write, real-source import, secret, private data, retention rule or
