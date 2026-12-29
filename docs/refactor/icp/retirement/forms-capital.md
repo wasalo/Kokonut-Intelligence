@@ -13,8 +13,9 @@ per [scope packet](../reporting-scope-forms-capital-summary.md) and
 Forms valuations Verified/Published only plus all capacity-assessment,
 diversion-observation and capture-risk records at required location, per-family
 512-record snapshot, canonical digests, no legacy formula/threshold/composite
-report/aggregation/credit port; Forms 26 / analytics 23 methods after combined
-slices, owner-approved 8192 KiB core budget). Legacy capital accounting
+report/aggregation/credit port; Forms 26 / analytics 23 methods at #510 and
+analytics 27 at the #511 reviewed head, owner-approved 8192 KiB core budget).
+Legacy capital accounting
 reports/analytics/export/dashboard consumers remain reference; OD-11
 deferrals and G4/G5 remain open; 8 Forms of Capital remains evidence-collection
 / owner decision pending.
@@ -63,7 +64,7 @@ deferrals and G4/G5 remain open; 8 Forms of Capital remains evidence-collection
 | Paging and bounded queries | covered | Forms vector paging and all-record per-family export cursors; tests cover paging/replay/upgrade | — |
 | Audit and cross-tenant denial | covered | Forms controller audit, cross-tenant/location denial, revoked-member replay denial with positive controls, upgrade persistence tests | — |
 | Reporting/export | partial | Valuation-only and all-record JSON export manifests with exact SHA-256 digest; page-scoped reports, no global total/financial aggregation claim; Phase 9 owner-confirmed Private-only metadata-only Forms capital summary slice implemented ([evidence](../forms-capital-summary-reporting.md)) | G4: bounded Forms capital summary does not map legacy capital accounting report/analytics/export consumers (`services/capital/accounting_report.py`, `services/analytics/advantage_assessment.py`, `services/export/reports/strategy.py`) or port formulas/thresholds/composite report; remaining legacy reporting/export parity remains open |
-| Upgrade, recovery, and budget | covered | Forms upgrade persistence tests; artifact `kokonut_forms` 1029.3 KiB < 4096 KiB; core artifact 4085.0 KiB < 4096 KiB; production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Forms upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) Forms 906,437 bytes / 885.2 KiB (26 methods), core 5,270,612 / 5147.1 KiB (3044.9 KiB headroom; 264 methods), analytics 1,122,370 / 1096.1 KiB (27 methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/forms` rendered data/render tests (`formsData.test.ts`, `FormsPage` tests); anonymous route capture exists | G5: signed-in Orca browser pass and Forms workflow capture remain open |
 
 ## Consumer inventory
@@ -131,18 +132,38 @@ owner backup/restore and rollback window remain prerequisites for cutover.
   `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` records exact
   legacy capacity/diversion/capture columns vs Forms fields plus observed
   legacy computation/credit-ledger facts; owner decision OD-11.
-- Artifact budget (Phase 9 combined Traceability + Forms local measurements):
-  owner-approved 8192 KiB core budget; `kokonut_forms` **907,083 bytes / 885.8
-  KiB** (26 methods), core **5,278,376 bytes / 5154.7 KiB** (262 methods),
-  analytics **1,023,869 bytes / 999.9 KiB** (23 methods; final review head
-  recorded in the ledger).
+- Artifact budget (reviewed-head CI manifest at #511, reviewed head `60a337f6`,
+  run `52389114577`): owner-approved 8192 KiB core budget; core **5,270,612
+  bytes / 5147.1 KiB** (**3044.9 KiB headroom**; 264 methods), `kokonut_forms`
+  **906,437 bytes / 885.2 KiB** (26 methods), provider **779,982 bytes / 761.7
+  KiB** (15 methods), analytics **1,122,370 bytes / 1096.1 KiB** (27 methods).
+  Local #510 implementation measurements (core 5,287,592 bytes / 5163.7 KiB;
+  Forms 907,083 / 885.8 KiB; analytics 1,123,152 / 1096.8 KiB) are retained
+  and labeled local in the slice evidence docs.
 - Browser/role evidence: rendered Forms tests exist; signed-in Orca route
   capture is open (G5).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` for
   core/forms and `npm run generate:icp-bindings` diff gate; no Candid method
   changes in this evidence PR.
 
+- Phase 9 preparation refresh (28 Dec 2026): evidence baseline refreshed at
+  `develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (#512; source tree
+  unchanged from #511 merge `271a6630`); reviewed-head CI manifest at #511
+  (`60a337f6`, run `52389114577`) is core 5,270,612 bytes / 5147.1 KiB
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget; 264 methods),
+  Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics
+  1,122,370 / 1096.1 KiB (27); [synthetic import rehearsal](../phase-9-synthetic-import-rehearsal.md)
+  revalidated all ten synthetic fixtures and the `kokonut-import` drill at
+  this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
+  this domain's real-source inputs `PENDING — owner input`. No real source/
+  import, production or retirement claim.
+
 ## Owner decision
+
+Preparation refresh (28 Dec 2026): this per-domain decision packet links the
+current-head rehearsal and PENDING owner inputs above; all recorded owner
+scope inputs and open gates remain unchanged, and the owner decision remains
+pending and owner-only.
 
 Recorded owner scope inputs (16 Dec 2026):
 - OD-05: canonical Green Paper/Rust dictionary/order authoritative; legacy-only

@@ -34,8 +34,9 @@ acceptance or domain retirement is claimed or authorized.
   no RPC/signer/network/contracts/finality/writes and mainnet remains a
   separate gate ([owner decision forms](phase-9-owner-decision-forms.md)).
 
-**Current baseline (updated 28 Dec 2026):** `develop` after #511
-`271a6630ccd30e13e458cc52df3d6f24dfd9abee` (see
+**Current baseline (updated 28 Dec 2026):** `develop` after docs-only PR #512
+at `898d5b724b517750b9ff4fca73c748ea3be58960` (source tree unchanged from PR
+#511 merge `271a6630ccd30e13e458cc52df3d6f24dfd9abee`; see
 [exact-commit ledger](cutover-and-ledger.md)); **264 core methods**, **26 Forms
 methods**, **15 provider methods** and **27 analytics methods**; latest
 reviewed-head core manifest-equivalent artifact at #511 reviewed head
@@ -47,6 +48,14 @@ raised from 5120 KiB on 28 December 2026 per
 analytics **1,122,370 bytes / 1096.1 KiB**. Current source remains the
 authority for implementation details and tests; all unfilled owner fields
 below remain `PENDING — owner input`.
+
+**Preparation artifacts refreshed/prepared 28 Dec 2026:** the synthetic/
+disposable rehearsal was re-run at the current head
+([phase-9-synthetic-import-rehearsal.md](phase-9-synthetic-import-rehearsal.md)),
+the structured per-domain real-source owner input manifest was prepared
+([phase-9-owner-input-manifest.md](phase-9-owner-input-manifest.md)), and the
+per-domain decision packets were refreshed to the current baseline; all
+unfilled owner values remain `PENDING — owner input`.
 
 ## 1. Independent cryptographic and security review
 
@@ -179,10 +188,15 @@ Owner input manifest to prepare for each selected domain/source (all PENDING):
   evidence, rollback/tombstone proof, replay/idempotency and backup/restore
   reference; live execution requires separate owner sign-off and rollback plan.
 
-The Phase 9 preparation work will refresh the synthetic/disposable rehearsal
-against the current head and produce a structured owner input manifest; no
-real export, checksum/row-count claim or apply/reconciliation/rollback result
-is recorded until the owner supplies and authorizes it.
+Preparation completed 28 Dec 2026: the synthetic/disposable rehearsal was
+refreshed at the current head
+([phase-9-synthetic-import-rehearsal.md](phase-9-synthetic-import-rehearsal.md),
+ten synthetic fixtures valid and the `kokonut-import` kernel drill passing),
+and the structured per-domain owner input manifest was prepared in
+[phase-9-owner-input-manifest.md](phase-9-owner-input-manifest.md) with every
+real-source field `PENDING — owner input`. No real export, checksum/row-count
+claim, mapping, apply/reconciliation/rollback result or live execution is
+recorded or authorized until the owner supplies and authorizes it.
 
 ## 5. EAS/Celo testnet preparation inputs
 

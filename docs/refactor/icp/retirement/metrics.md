@@ -21,7 +21,8 @@ implemented per [scope packet](../reporting-scope-metrics-summary.md) and
 core values only, required location, optional period bounds with null periods
 unbounded, 512-entry bound, no formula/aggregation/rounding port, 260 core /
 18 analytics methods; local core manifest 5,240,858 bytes / 5118.0 KiB with
-2.0 KiB headroom under unchanged 5120 KiB). Legacy calculators/reports/
+2.0 KiB headroom under the then-current 5120 KiB budget; the owner approved
+8192 KiB on 28 Dec 2026). Legacy calculators/reports/
 dashboards remain reference and G4/G5 stay open; Metrics remains
 evidence-collection / owner decision pending.
 
@@ -232,7 +233,7 @@ half-even ratio; no new units), all two formulas implemented on 23 December
 | Paging and bounded queries | covered | Core metric list values/pages bounded; audit/listing tests; metric budget limits documented | — |
 | Audit and cross-tenant denial | covered | Core metric audit/projection tests include cross-tenant denial with positive controls, member reads, public gates, and upgrade persistence | — |
 | Reporting/export and public projections | partial | Public `get_public_metric_value` allowlisted projection; Phase 9 owner-confirmed Private-only metadata-only Metrics verified-values summary reporting projection/snapshot/export-metadata slice implemented ([evidence](../metric-values-summary-reporting.md)); existing dashboard consumers remain legacy | G4: legacy metric/analytics/report/dashboard/export consumers and reporting/export-manifest parity are not mapped to ICP evidence; Partner/Public summary visibility deferred |
-| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; core manifest-equivalent artifact 4448.6 KiB < 5120 KiB; production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure and keep 5120 KiB budget (owner-raised 21 Dec 2026; prior 4096 KiB) with focused PRs |
+| Upgrade, recovery, and budget | covered for implemented formulas | Metric suite upgrade persistence; metric budget measurements in `metric-budget.md`; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), analytics 1,122,370 / 1096.1 KiB (27 methods); production key/cycles and recovery policy remain owner-gated | G1/G2: additional formulas change computation size; re-measure within the owner-approved 8192 KiB budget (raised 28 Dec 2026 from 5120 KiB; prior 4096 KiB) with focused PRs |
 | Browser/user workflow | partial | `/ops/metrics` rendered/draft/review/public tests (`metricData.test.ts`, MetricEnginePage/MetricListPage tests); prior Orca metric screen pass exists at earlier slice | G5: signed-in Orca browser pass at the current head and full metric catalogue workflow capture remain open |
 
 ## Consumer inventory
@@ -277,7 +278,7 @@ this is not production rollback evidence.
 
 | Gap | Blocking | Status | Link or owner decision |
 |---|---|---|---|
-| G1: Full coverage decision leaves 0 of 141 seeded metric keys `not_ported`; all 141 are implemented | no | closed | Closed at #419/#420: all 141 seeded keys implemented (141 A / 0 B / 0 C1 / 0 C2), 410-case differential fixture, 169 upgrade tests passed, Wasm 4459.4 KiB / 5120 KiB; flow through batch-twenty-one families implemented; domain retirement gates remain open separately |
+| G1: Full coverage decision leaves 0 of 141 seeded metric keys `not_ported`; all 141 are implemented | no | closed | Closed at #419/#420: all 141 seeded keys implemented (141 A / 0 B / 0 C1 / 0 C2), 410-case differential fixture, 169 upgrade tests passed, Wasm 4459.4 KiB / 5120 KiB at closure (owner budget later raised to 8192 KiB; current #511 reviewed-head core manifest 5,270,612 bytes / 5147.1 KiB, 264 methods); flow through batch-twenty-one families implemented; domain retirement gates remain open separately |
 | G2: Per-formula unknowns (scale/rounding, 9 inclusion/exclusion gaps, 26 version/active/owner gaps, 17 validation gaps, period/evidence/consent/verification/retention) must be sourced and confirmed without invention | no | owner-disposed | Owner disposition 23 Dec 2026 in [Phase 8 plan](../phase-8-domain-closure-plan.md): residual source-field unknowns remain documented manifest unknowns (no invented values) and are non-blocking for formula implementation; all 141 formulas implemented with owner-confirmed metadata |
 | G3: 20 legacy calculator modules and 221 ad hoc helpers require source-by-source disposition and mapping | no | owner-disposed | Owner disposition 23 Dec 2026 in [Phase 8 plan](../phase-8-domain-closure-plan.md): keep the 20 legacy calculator modules and 221 ad hoc helpers reference-only, no deletion, no automatic canonical mapping; see [legacy calculator/helper disposition](../metric-legacy-calculator-helper-disposition.md) |
 | G4: Legacy Gateway/analytics/report/dashboard/export consumers and reporting/export parity not mapped to ICP evidence | yes | open | Phase 9 owner-confirmed bounded Private-only Metrics verified-values summary slice implemented 28 Dec 2026 per [scope](../reporting-scope-metrics-summary.md) and [evidence](../metric-values-summary-reporting.md) (Verified-only 512-entry snapshot, canonical digests, ReportSnapshot/ExportManifest metadata rules, no artifact/R2); legacy calculators/reports/exports/dashboards remain reference; OD-04 minimal posture recorded 19 Dec 2026 (ClickHouse TTL pruning disabled; metadata-only export manifests; no binary/R2/object writes; no retention/legal-hold threshold approved; no reporting parity/cutover); reporting-reader/consent/privacy, retention/legal-hold, Partner/Public visibility and remaining report/projection/digest/consumer mapping remain open owner inputs; see [reporting disposition](../reporting-export-retention-disposition.md) and [owner decision packet](../owner-decision-packet.md) |
@@ -293,8 +294,10 @@ this is not production rollback evidence.
   `python3 scripts/icp_retirement_fixtures.py --check`; frontend
   `cd apps/frontend && npm test` and typecheck/lint/build; optional
   `./scripts/measure-icp-metric-budget.sh`.
-- Full gate: `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight
-  manifest/contract artifacts valid, **226 core service methods**, and the full
+- Historical metric-closure full gate (earlier head):
+  `./scripts/ci-icp-pocket-ic.sh` exit 0 with all eight
+  manifest/contract artifacts valid, **226 core service methods at that head**,
+  and the full
   Rust/PocketIC suite including
   `bio_factory_metrics_match_confirmed_metadata_and_public_gates`,
   `financial_resilience_metrics_match_confirmed_metadata_and_public_gates`,
@@ -323,9 +326,12 @@ this is not production rollback evidence.
   `metric_batch_twenty_matches_confirmed_metadata_and_public_gates`,
   `metric_batch_twenty_one_matches_confirmed_metadata_and_public_gates` and
   **169 upgrade tests passed (3 ignored)**.
-- Artifact budget: 5120 KiB (owner-raised 21 Dec 2026; prior 4096 KiB);
-  current core manifest-equivalent artifact 4459.4 KiB (4,566,403 bytes;
-  660.6 KiB headroom with pinned Binaryen 132 wasm-opt packaging and
+- Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
+  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
+  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  264 methods**), analytics **1,122,370 bytes / 1096.1 KiB** (27 methods).
+  Historical #419 metric-family-head measurement (4459.4 KiB / 5120 KiB) was
+  captured with pinned Binaryen 132 wasm-opt packaging and
   `--inline-max-combined-binary-size=50000`, including
   all five bio-factory source records, all six bio-factory formulas, all five
   financial-resilience formulas, both model-validation formulas, all eight
@@ -345,8 +351,7 @@ this is not production rollback evidence.
   regenerative/IF deferred formulas, all four batch-twenty
   governance/risk/tCO2e formulas and both batch-twenty-one
   organic-readiness/wallet-retention formulas; SHA-256
-  `03a01bb70ddeb9e91507090fefec9246dcde54e9d9ed5de81946f68f9dbdbc18`);
-  refresh at merged domain head.
+  `03a01bb70ddeb9e91507090fefec9246dcde54e9d9ed5de81946f68f9dbdbc18`.
 - Browser/role evidence: rendered metric draft/review/public tests exist;
   signed-in Orca capture is open (G5).
 - Readiness classification:
@@ -462,7 +467,24 @@ model-validation two-formula
   PRs must add Candid input/unit variants and regenerated bindings without new
   public methods unless required.
 
+- Phase 9 preparation refresh (28 Dec 2026): evidence baseline refreshed at
+  `develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (#512; source tree
+  unchanged from #511 merge `271a6630`); reviewed-head CI manifest at #511
+  (`60a337f6`, run `52389114577`) is core 5,270,612 bytes / 5147.1 KiB
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget; 264 methods),
+  Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics
+  1,122,370 / 1096.1 KiB (27); [synthetic import rehearsal](../phase-9-synthetic-import-rehearsal.md)
+  revalidated all ten synthetic fixtures and the `kokonut-import` drill at
+  this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
+  this domain's real-source inputs `PENDING — owner input`. No real source/
+  import, production or retirement claim.
+
 ## Owner decision
+
+Preparation refresh (28 Dec 2026): this per-domain decision packet links the
+current-head rehearsal and PENDING owner inputs above; all recorded owner
+scope inputs and open gates remain unchanged, and the owner decision remains
+pending and owner-only.
 
 <pending: proceed / repeat-evidence / defer / stop — owner only>. The Metrics
 scope decision (full 141-key coverage after EBF reconciliation) is recorded separately in

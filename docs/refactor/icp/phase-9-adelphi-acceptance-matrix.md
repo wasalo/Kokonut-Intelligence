@@ -11,8 +11,9 @@ is claimed.
 
 ## Current implementation baseline (documentation reference)
 
-- `develop` after #511 at
-  `271a6630ccd30e13e458cc52df3d6f24dfd9abee` (see
+- `develop` after docs-only PR #512 at
+  `898d5b724b517750b9ff4fca73c748ea3be58960` (source tree unchanged from PR
+  #511 merge `271a6630ccd30e13e458cc52df3d6f24dfd9abee`; see
   [exact-commit ledger](cutover-and-ledger.md)).
 - Core contract: **264 core service methods**; latest reviewed-head core
   manifest-equivalent artifact at #511 reviewed head `60a337f6` (ICP
@@ -60,6 +61,13 @@ is claimed.
   cycles/recovery/controller custody/offline unrecoverable-passphrase policy,
   operational alert/threshold/backup-restore/canary inputs, real-source import
   manifest data and EAS/Celo testnet scope inputs.
+- Phase 9 preparation refresh (28 Dec 2026): the synthetic/disposable import
+  rehearsal was re-run at the current head
+  ([synthetic rehearsal](phase-9-synthetic-import-rehearsal.md)), the
+  structured per-domain real-source owner input manifest was prepared
+  ([owner input manifest](phase-9-owner-input-manifest.md)), and the ten
+  per-domain retirement evidence packets were refreshed to the current
+  baseline; all unfilled owner values remain `PENDING — owner input`.
 
 ## 1. PRD §21.4 pilot acceptance criteria — evidence and open gates
 
@@ -75,7 +83,7 @@ present" means repository tests/documentation exist for the capability; it is
 | 2 | Unauthenticated caller cannot invoke protected application mutations | Rust/PocketIC auth tests across `kokonut_core` and domain canisters (`*error::AnonymousCaller`/anonymous tests); deny-by-default Gateway/core checks | Test evidence present; pilot acceptance owner pending |
 | 3 | Second principal without required scope is denied | PocketIC owner/member/foreign denial tests in core/domain suites (`inventory_harvest.rs`, `traceability.rs`, true-cost/controls/workflow/forms tests); registered-agent rejection tests | Test evidence present; pilot acceptance owner pending |
 | 4 | User cannot access different organization/location private records | Cross-tenant denial paired with positive controls across core domain suites and analytics/forms/import tests | Test evidence present; pilot acceptance owner pending |
-| 5 | Adelphi and its farm relationships are represented correctly | Synthetic Adelphi fixtures under `tests/fixtures/icp-retirement/adelphi/`; farm/location registry tests; canonical `kokonut-adelphi` referenced in domain evidence | **Partial / OD-01 owner gate:** real source export/mapping/checksum and populated-data review remain owner-gated/private |
+| 5 | Adelphi and its farm relationships are represented correctly | Synthetic Adelphi fixtures under `tests/fixtures/icp-retirement/adelphi/`, revalidated at the current head in [synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md); farm/location registry tests; canonical `kokonut-adelphi` referenced in domain evidence | **Partial / OD-01 owner gate:** real source export/mapping/checksum and populated-data review remain owner-gated/private |
 | 6 | Location point and farm boundary remain distinct | `rust/crates/kokonut-geo` point/polygon tests; core geospatial/registry tests; `GeoPoint`/`GeoPolygon` fields in slices (e.g. Traceability R1b/R2b) | Test evidence present; pilot acceptance owner pending |
 | 7 | Field observation accepted once despite retry/replay | Core observation/encrypted-observation replay/conflict PocketIC tests; field sync/idempotency tests | Test evidence present; pilot acceptance owner pending |
 | 8 | Metric output matches approved reference fixture within stated precision | `rust/crates/kokonut-metric` differential fixtures/tests; metric manifest 141 implemented keys; shared fixture suites | Test evidence present; pilot acceptance owner pending |
@@ -122,13 +130,15 @@ separately per domain after reviewing the linked evidence and open owner gates.
    alerting/thresholds/backup-restore/canary/rollback/incident inputs,
    real-source import manifest/approval, EAS/Celo testnet network/RPC/signer/
    contracts/schema/resolver/finality/budget/monitoring/security inputs).
-2. **Reporting scope confirmations:** the True cost statement summary scope
-   packet ([scope](reporting-scope-true-cost-statement-summary.md)) was
-   owner-confirmed 27 Dec 2026 and implemented in
-   [summary reporting evidence](true-cost-statement-summary-reporting.md);
-   provide separate scope confirmations for remaining Forms/Metrics/Inventory/
-   Traceability/True cost/Workflows reporting slices before any further
-   implementation.
+2. **Reporting scope confirmations:** the six bounded Private-only
+   metadata-only reporting slices — True cost statement summary, Metrics
+   verified-values summary, Harvest loss summary, Traceability
+   batch/certificate summary, Forms capital summary and Workflow outbox/
+   Provider operations summaries — were owner-confirmed and implemented
+   (see their scope and implementation evidence links above); any further
+   report/projection/reader/export/visibility/parity/cutover slice requires a
+   separate owner-confirmed scope packet and the relevant retention/privacy
+   review.
 3. **Independent reviews and gates:** name independent cryptographic/security
    reviewers with exact head/files and record findings (review package prepared
    27 Dec 2026 in

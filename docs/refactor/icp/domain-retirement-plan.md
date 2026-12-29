@@ -173,8 +173,9 @@ Each domain PR should add or update:
   - **Gap register:** every blocking gap with owner/status/linked PR or owner
     decision; no “passed” gate while a blocking gap is open;
   - **Evidence:** exact tests/commands and artifact measurements within the
-    current **5120 KiB** budget (owner-raised 21 Dec 2026; prior 4096 KiB),
-    Candid/bindings reproducibility, and browser/role evidence status;
+    current **8192 KiB** budget (owner-raised 28 Dec 2026 from 5120 KiB, which
+    was raised 21 Dec 2026 from 4096 KiB), Candid/bindings reproducibility,
+    and browser/role evidence status;
   - **Owner decision:** `pending` until the owner records proceed, repeat
     evidence, defer, or stop.
 - fixture/test additions that lock the evidence;

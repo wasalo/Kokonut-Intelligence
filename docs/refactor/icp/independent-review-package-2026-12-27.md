@@ -15,9 +15,11 @@ claimed. Internal/agent tests and review are engineering evidence only.
   reporting`), merge commit
   `271a6630ccd30e13e458cc52df3d6f24dfd9abee`; the source-file hashes below
   were recomputed from that tree (initial #495 package 27 Dec 2026; prior
-  refreshes followed metrics #499 and Harvest #504 work). Exact
-  reviewer-frozen head/file hashes and any later changes must be recorded by
-  the owner when a reviewer is named; recompute at engagement.
+  refreshes followed metrics #499 and Harvest #504 work). Docs-only PR #512
+  (`898d5b724b517750b9ff4fca73c748ea3be58960`) does not change the listed
+  source-file hashes. Exact reviewer-frozen head/file hashes and any later
+  changes must be recorded by the owner when a reviewer is named; recompute at
+  engagement.
 - Reviewers must be independent cryptographers/security reviewers with
   protocol-composition scope, not only primitive names. Reviewer name/date/
   exact head/findings/disposition/re-review evidence remain PENDING.

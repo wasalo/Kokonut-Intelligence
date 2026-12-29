@@ -67,7 +67,7 @@ explicit owner-gated reason it remains pending>
 ## Evidence
 
 - Commands: pending
-- Artifact budget: pending (4096 KiB unchanged)
+- Artifact budget: pending (current owner-approved 8192 KiB core budget)
 - Browser/role evidence: pending (signed-in Orca gate note)
 - Candid/bindings reproduction: pending
 

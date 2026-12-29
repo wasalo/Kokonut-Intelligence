@@ -76,7 +76,7 @@ decision pending.
 | Paging and bounded queries | covered | `list_farm_activity` cursor/limit tests including invalid limit and full pagination uniqueness | — |
 | Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial tests paired with positive owner/member reads | — |
 | Source lineage and reporting/export | partial | `source_record`/`source_version` fields; synthetic import fixture/drill | G5 explicit deferral recorded 25 Dec 2026 in [farm operations reporting/consumer disposition](../farm-operations-reporting-consumer-disposition.md) — legacy CSV export/summary report/analytics consumers remain legacy reference under OD-04; no analytics/export-manifest parity or consumer cutover; G5 deferred-owner-decision |
-| Upgrade, recovery, and budget | covered | `farm_operations.rs` upgrade persistence; `scripts/ci-icp-pocket-ic.sh` full suite; core artifact budget owner-raised 5120 KiB; current manifest-equivalent 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 methods); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `farm_operations.rs` upgrade persistence; `scripts/ci-icp-pocket-ic.sh` full suite; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 core methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | Anonymous route captures exist for other routes; `FarmOperationsScreen.test.tsx` covers rendered roles/actions | G6: signed-in Orca browser pass and `/ops/farm-operations` capture remain open under OD-02 with owner acceptance keeping G6 open/deferred recorded 26 Dec 2026 in [farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md); rendered tests/anonymous captures functional only; legacy `/field/records` route migration not accepted |
 
 ## Consumer inventory
@@ -159,19 +159,39 @@ actual cutover.
   and other unlisted farm extras legacy reference/deferred and keeps G6 open
   under OD-02; no new field/schema/Candid/Wasm change, browser acceptance, UI
   cutover, legacy deletion or domain retirement.
-- Artifact budget: owner-raised 5120 KiB; current manifest-equivalent core
-  artifact 4615.9 KiB (4,726,643 bytes; 504.1 KiB headroom; 233 core methods)
-  at the #440 docs-only head, unchanged by G5 and G1 extras/G6 disposition PRs.
+- Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
+  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
+  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  264 core methods**); the historical #440 slice measurement (4615.9 KiB /
+  233 methods) is superseded; production restore/canary remain owner-gated.
 - Browser/role evidence: rendered role/action tests in
   `FarmOperationsScreen.test.tsx`; anonymous route captures do not include the
   signed-in owner/member workflow. Orca signed-in gate remains open (G6).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
-  (233 core methods) and `npm run generate:icp-bindings` diff gate;
+  (264 core methods at the #511 reviewed head) and
+  `npm run generate:icp-bindings` diff gate;
   `edit_farm_activity` and regenerated TS bindings/client wrapper remain from
   prior implementation; no Candid method changes in G5 or G1 extras/G6
   disposition PRs.
 
+- Phase 9 preparation refresh (28 Dec 2026): evidence baseline refreshed at
+  `develop` `898d5b724b517750b9ff4fca73c748ea3be58960` (#512; source tree
+  unchanged from #511 merge `271a6630`); reviewed-head CI manifest at #511
+  (`60a337f6`, run `52389114577`) is core 5,270,612 bytes / 5147.1 KiB
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget; 264 methods),
+  Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics
+  1,122,370 / 1096.1 KiB (27); [synthetic import rehearsal](../phase-9-synthetic-import-rehearsal.md)
+  revalidated all ten synthetic fixtures and the `kokonut-import` drill at
+  this head; [owner input manifest](../phase-9-owner-input-manifest.md) keeps
+  this domain's real-source inputs `PENDING — owner input`. No real source/
+  import, production or retirement claim.
+
 ## Owner decision
+
+Preparation refresh (28 Dec 2026): this per-domain decision packet links the
+current-head rehearsal and PENDING owner inputs above; all recorded owner
+scope inputs and open gates remain unchanged, and the owner decision remains
+pending and owner-only.
 
 Recorded owner scope input (16 Dec 2026):
 - Map legacy role scopes to existing owner/member capabilities (see
