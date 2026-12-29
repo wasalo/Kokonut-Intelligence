@@ -3,6 +3,11 @@
 **Status:** documentation-only mapping with owner disposition recorded 26 Dec
 2026 (AR2/G2 mapping-only deferral in
 [analytics reporting AR2/AR5 disposition](analytics-reporting-ar2-ar5-disposition.md)).
+Phase 9 Partner/Public summary visibility and owner-only summary retraction
+were implemented 28 Dec 2026 per
+[visibility scope](reporting-scope-partner-public-visibility.md) and
+[implementation evidence](partner-public-summary-visibility-reporting.md);
+they reuse existing capabilities below and add no role/consent/privacy rule.
 This document maps documented legacy Analytics + reporting roles/scopes to
 existing ICP capabilities; it does **not** add per-action role templates,
 location-scoped grants, new capabilities, consent/privacy schema, reader roles,
@@ -45,9 +50,16 @@ Source basis: [Analytics + reporting retirement](retirement/analytics-reporting.
   output is only the fail-closed `analytics_public_projection` allowlist
   (published + `Public` visibility + explicit `public_consent` + non-empty
   summary, looked up by organization-scoped projection key; private/draft/
-  no-consent/empty-summary/missing/cross-tenant return `null`).
-- Analytics audit query is controller-only. No public/partner/private
-  analytics query exists beyond the public allowlist.
+  no-consent/empty-summary/missing/cross-tenant return `null`). Partner
+  visibility on summary projections is a metadata label only: reads remain
+  `ReadGovernance` owner/member reads and are never returned by the public
+  query; no partner reader role/query is added.
+- `ManageGovernance` owners can retract a Published summary projection
+  through `analytics_retract_projection` (summary kinds only, required reason,
+  Published → Rejected, append-only audit, no deletion); this is a privacy
+  withdrawal control and adds no review/publisher role.
+- Analytics audit query is controller-only. No partner/private analytics query
+  exists beyond owner/member reads and the public allowlist.
 - Core policy has **no location-scoped grant or per-action role-template
   model** unless separately owner-selected. Membership roles are
   organization-wide; `location_id` is validated by core
@@ -62,8 +74,9 @@ Source basis: [Analytics + reporting retirement](retirement/analytics-reporting.
 | Core Analytics operation | Capability | Effective ICP role |
 |---|---|---|
 | `analytics_list_projections`, `analytics_get_projection`, `analytics_list_snapshots`, `analytics_list_export_manifests`, `analytics_reconcile` | `ReadGovernance` | owner or member (org-scoped projections use organization-level integration authorization when `location_id` is absent) |
-| `analytics_create_projection`, `analytics_create_true_cost_statement_summary`, `analytics_create_metric_values_summary`, `analytics_create_harvest_loss_summary`, `analytics_create_traceability_summary`, `analytics_create_forms_capital_summary`, `analytics_create_workflow_outbox_summary`, `analytics_create_provider_operations_summary`, `analytics_create_snapshot`, `analytics_create_export_manifest` | `ManageGovernance` | owner only (Phase 9 True cost, Metrics, Harvest, Traceability, Forms, Workflow outbox and Provider operations summary slices are Private-only; org-scoped workflow projections authorize with organization-level ManageGovernance; generic create rejects summary kinds) |
+| `analytics_create_projection`, `analytics_create_true_cost_statement_summary`, `analytics_create_metric_values_summary`, `analytics_create_harvest_loss_summary`, `analytics_create_traceability_summary`, `analytics_create_forms_capital_summary`, `analytics_create_workflow_outbox_summary`, `analytics_create_provider_operations_summary`, `analytics_create_snapshot`, `analytics_create_export_manifest` | `ManageGovernance` | owner only (Phase 9 summary kinds default `Private` and may select validated `Partner` metadata-only or `Public` with explicit consent + non-empty operator summary; org-scoped workflow projections authorize with organization-level ManageGovernance; generic create rejects summary kinds) |
 | `analytics_verify_projection`, `analytics_reject_projection`, `analytics_publish_projection` | `ReviewGovernance` | owner or member, with creator/reviewer separation and public consent/summary gates |
+| `analytics_retract_projection` | `ManageGovernance` | owner only; summary kinds only, Published → Rejected with required reason, audit and replay/conflict; no deletion or new role |
 | `analytics_public_projection` (public allowlist query) | no membership capability (fail-closed public gate) | anonymous/public only when published + public + explicit consent + non-empty summary; otherwise `null` (organization-scoped key lookup) |
 | `analytics_configure_core_canister`, `analytics_core_canister`, `analytics_configure_forms_canister`, `analytics_forms_canister`, `analytics_configure_provider_canister`, `analytics_provider_canister`, `analytics_storage_state`, `analytics_list_audit` | controller-only (no membership role) | canister controller |
 

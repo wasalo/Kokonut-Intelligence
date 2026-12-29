@@ -1974,6 +1974,26 @@ impl Projection {
         self.updated_at_ns = now_ns;
         Ok(())
     }
+    pub fn retract(
+        &mut self,
+        actor: &str,
+        reason: &str,
+        now_ns: u64,
+    ) -> Result<(), AnalyticsError> {
+        let actor = id(actor, "retractor")?;
+        let reason = text(reason, "reason", 4096)?;
+        if self.status != ProjectionStatus::Published {
+            return Err(AnalyticsError::InvalidTransition {
+                from: self.status.as_str(),
+                to: "rejected",
+            });
+        }
+        self.status = ProjectionStatus::Rejected;
+        self.reviewed_by = Some(actor);
+        self.review_reason = Some(reason);
+        self.updated_at_ns = now_ns;
+        Ok(())
+    }
     pub fn public_projection(&self) -> Option<PublicProjection> {
         if self.status != ProjectionStatus::Published
             || self.visibility != ProjectionVisibility::Public
@@ -2240,9 +2260,20 @@ pub fn summary_visibility_metadata(
             }
             Ok((None, false))
         }
-        ProjectionVisibility::Public => Err(AnalyticsError::InvalidInput(
-            "public visibility enablement is a separate authorization change".to_owned(),
-        )),
+        ProjectionVisibility::Public => {
+            if !public_consent {
+                return Err(AnalyticsError::InvalidInput(
+                    "public summary requires explicit public consent".to_owned(),
+                ));
+            }
+            let summary = public_summary.ok_or_else(|| {
+                AnalyticsError::InvalidInput(
+                    "public summary must contain 1–4096 UTF-8 bytes".to_owned(),
+                )
+            })?;
+            let summary = text(&summary, "public_summary", 4096)?;
+            Ok((Some(summary), true))
+        }
     }
 }
 
@@ -2318,17 +2349,34 @@ mod tests {
             Err(AnalyticsError::InvalidInput(_))
         ));
         assert!(matches!(
-            summary_visibility_metadata(
-                ProjectionVisibility::Public,
-                Some("Public summary.".into()),
-                true
-            ),
+            summary_visibility_metadata(ProjectionVisibility::Public, None, true),
             Err(AnalyticsError::InvalidInput(_))
         ));
+        assert!(matches!(
+            summary_visibility_metadata(ProjectionVisibility::Public, Some("x".into()), false),
+            Err(AnalyticsError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            summary_visibility_metadata(ProjectionVisibility::Public, Some("   ".into()), true),
+            Err(AnalyticsError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            summary_visibility_metadata(ProjectionVisibility::Public, Some("x".repeat(4097)), true),
+            Err(AnalyticsError::InvalidInput(_))
+        ));
+        assert_eq!(
+            summary_visibility_metadata(
+                ProjectionVisibility::Public,
+                Some("  Public summary.  ".into()),
+                true
+            )
+            .unwrap(),
+            (Some("Public summary.".into()), true)
+        );
     }
 
     #[test]
-    fn summary_kinds_are_classified() {
+    fn summary_kinds_and_retract_only_published() {
         assert!(ProjectionKind::TrueCostStatementSummary.is_summary());
         assert!(ProjectionKind::VerifiedMetricValuesSummary.is_summary());
         assert!(ProjectionKind::HarvestLossSummary.is_summary());
@@ -2338,6 +2386,24 @@ mod tests {
         assert!(ProjectionKind::ProviderOperationsSummary.is_summary());
         assert!(!ProjectionKind::ImpactSummary.is_summary());
         assert!(!ProjectionKind::PartnerReport.is_summary());
+
+        let mut p = projection(ProjectionVisibility::Private, false, None);
+        assert!(matches!(
+            p.retract("owner", "withdraw", NOW + 1),
+            Err(AnalyticsError::InvalidTransition { .. })
+        ));
+        p.verify("reviewer", "ok", NOW + 1).unwrap();
+        assert!(matches!(
+            p.retract("owner", "withdraw", NOW + 2),
+            Err(AnalyticsError::InvalidTransition { .. })
+        ));
+        p.publish("publisher", "ok", NOW + 2).unwrap();
+        assert!(p.retract("owner", "   ", NOW + 3).is_err());
+        p.retract("owner", "withdraw consent", NOW + 3).unwrap();
+        assert_eq!(p.status, ProjectionStatus::Rejected);
+        assert_eq!(p.reviewed_by.as_deref(), Some("owner"));
+        assert_eq!(p.review_reason.as_deref(), Some("withdraw consent"));
+        assert!(p.public_projection().is_none());
     }
 
     #[test]

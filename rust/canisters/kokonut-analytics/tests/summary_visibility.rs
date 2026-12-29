@@ -1,14 +1,17 @@
-//! PocketIC coverage for Partner/Public summary visibility: validation before
-//! source calls, visibility propagation, public-allowlist gates, replay/conflict
-//! and upgrade persistence.
+//! PocketIC coverage for Partner/Public summary visibility and consent
+//! withdrawal: validation before source calls, visibility propagation,
+//! public-allowlist gates, owner-only summary retraction, replay/conflict,
+//! audit and upgrade persistence.
 
 use std::path::PathBuf;
 
 use candid::{decode_one, encode_args, CandidType, Principal};
-use kokonut_analytics::{Projection, ProjectionKind, ProjectionVisibility, PublicProjection};
+use kokonut_analytics::{
+    Projection, ProjectionKind, ProjectionStatus, ProjectionVisibility, PublicProjection,
+};
 use kokonut_analytics_canister::{
-    AnalyticsCanisterError, ProjectionTransitionInput, TrueCostStatementSummaryInput,
-    WorkflowOutboxSummaryInput,
+    AnalyticsAuditPage, AnalyticsCanisterError, ProjectionInput, ProjectionTransitionInput,
+    TrueCostStatementSummaryInput, WorkflowOutboxSummaryInput,
 };
 use kokonut_core::registry::{Location, LocationInput};
 use kokonut_core::{CoreError, Membership, MembershipRole, Organization, Profile};
@@ -16,6 +19,9 @@ use pocket_ic::{PocketIc, PocketIcBuilder};
 use serde::de::DeserializeOwned;
 
 type ApiResult<T> = Result<T, AnalyticsCanisterError>;
+
+const HASH_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const HASH_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -216,7 +222,7 @@ fn transition(
 }
 
 #[test]
-fn summary_partner_public_visibility_enforces_gates_and_persists_upgrade() {
+fn summary_public_visibility_retraction_and_org_scoped_listing_enforce_gates_and_persist_upgrade() {
     let pic = new_pocket_ic();
     let core = install(&pic, wasm_from("KOKONUT_CORE_WASM", "kokonut_core.wasm"));
     let analytics = install(
@@ -386,9 +392,9 @@ fn summary_partner_public_visibility_enforces_gates_and_persists_upgrade() {
                     &location.id,
                     Some(1),
                     Some(2),
-                    ProjectionVisibility::Private,
-                    None,
-                    false,
+                    ProjectionVisibility::Public,
+                    Some("Different visibility"),
+                    true,
                 ),
                 "summary-visibility-partner-create".to_owned(),
             ))
@@ -489,39 +495,233 @@ fn summary_partner_public_visibility_enforces_gates_and_persists_upgrade() {
         encode_args((organization.id.clone(), partner.projection_key.clone())).unwrap(),
     )
     .is_none());
-
-    // Public enablement is a separate authorization change and is rejected
-    // here even with consent and a non-empty summary.
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            member,
+            "analytics_retract_projection",
+            encode_args((
+                transition(&organization.id, &partner.projection_key, "withdraw"),
+                "summary-visibility-partner-retract-member".to_owned(),
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::NotFound)
+    ));
     assert!(matches!(
         update::<ApiResult<Projection>>(
             &pic,
             analytics,
             owner,
-            "analytics_create_true_cost_statement_summary",
+            "analytics_retract_projection",
             encode_args((
-                true_cost_input(
+                transition(&organization.id, &partner.projection_key, "   "),
+                "summary-visibility-partner-retract-empty".to_owned(),
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::InvalidInput(_))
+    ));
+    let partner_retracted = update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        owner,
+        "analytics_retract_projection",
+        encode_args((
+            transition(
+                &organization.id,
+                &partner.projection_key,
+                "withdraw partner summary",
+            ),
+            "summary-visibility-partner-retract".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner retracts partner summary");
+    assert_eq!(partner_retracted.status, ProjectionStatus::Rejected);
+    assert_eq!(partner_retracted.reviewed_by, Some(owner.to_text()));
+    assert_eq!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_retract_projection",
+            encode_args((
+                transition(
                     &organization.id,
-                    &location.id,
-                    Some(3),
-                    Some(4),
-                    ProjectionVisibility::Public,
-                    Some("Public summary."),
-                    true,
+                    &partner.projection_key,
+                    "withdraw partner summary",
                 ),
-                "summary-visibility-public-deferred".to_owned(),
+                "summary-visibility-partner-retract".to_owned(),
+            ))
+            .unwrap(),
+        )
+        .expect("retract exact replay"),
+        partner_retracted
+    );
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_retract_projection",
+            encode_args((
+                transition(
+                    &organization.id,
+                    &partner.projection_key,
+                    "different reason",
+                ),
+                "summary-visibility-partner-retract".to_owned(),
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::IdempotencyConflict)
+    ));
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_retract_projection",
+            encode_args((
+                transition(&organization.id, &partner.projection_key, "again"),
+                "summary-visibility-partner-retract-again".to_owned(),
             ))
             .unwrap(),
         ),
         Err(AnalyticsCanisterError::InvalidInput(_))
     ));
 
-    // Org-scoped Partner workflow summary persists across upgrade while
-    // preserving validated visibility metadata and staying non-public.
+    // Public visibility requires explicit consent and summary, is withheld before
+    // publication, and is immediately removed from the public query on retraction.
+    let public_input = true_cost_input(
+        &organization.id,
+        &location.id,
+        Some(3),
+        Some(4),
+        ProjectionVisibility::Public,
+        Some("  Public summary.  "),
+        true,
+    );
+    let public = update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        owner,
+        "analytics_create_true_cost_statement_summary",
+        encode_args((
+            public_input.clone(),
+            "summary-visibility-public-create".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner creates public summary");
+    assert_eq!(public.visibility, ProjectionVisibility::Public);
+    assert_eq!(public.public_summary.as_deref(), Some("Public summary."));
+    assert!(public.public_consent);
+    assert_ne!(public.projection_key, partner.projection_key);
+    assert!(query::<Option<PublicProjection>>(
+        &pic,
+        analytics,
+        outsider,
+        "analytics_public_projection",
+        encode_args((organization.id.clone(), public.projection_key.clone())).unwrap(),
+    )
+    .is_none());
+    update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        member,
+        "analytics_verify_projection",
+        encode_args((
+            transition(
+                &organization.id,
+                &public.projection_key,
+                "independent review",
+            ),
+            "summary-visibility-public-verify".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("member verifies public summary");
+    update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        member,
+        "analytics_publish_projection",
+        encode_args((
+            transition(
+                &organization.id,
+                &public.projection_key,
+                "publish public summary",
+            ),
+            "summary-visibility-public-publish".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("member publishes public summary");
+    let public_projection = query::<Option<PublicProjection>>(
+        &pic,
+        analytics,
+        outsider,
+        "analytics_public_projection",
+        encode_args((organization.id.clone(), public.projection_key.clone())).unwrap(),
+    )
+    .expect("public summary is visible after consent and publication");
+    assert_eq!(
+        public_projection.kind,
+        ProjectionKind::TrueCostStatementSummary
+    );
+    assert_eq!(public_projection.public_summary, "Public summary.");
+    assert_eq!(public_projection.payload_digest, public.payload_digest);
+    assert_eq!(public_projection.source_digest, public.source_digest);
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            member,
+            "analytics_retract_projection",
+            encode_args((
+                transition(&organization.id, &public.projection_key, "withdraw"),
+                "summary-visibility-public-retract-member".to_owned(),
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::NotFound)
+    ));
+    let public_retracted = update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        owner,
+        "analytics_retract_projection",
+        encode_args((
+            transition(
+                &organization.id,
+                &public.projection_key,
+                "withdraw public summary",
+            ),
+            "summary-visibility-public-retract".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner retracts public summary");
+    assert_eq!(public_retracted.status, ProjectionStatus::Rejected);
+    assert!(query::<Option<PublicProjection>>(
+        &pic,
+        analytics,
+        outsider,
+        "analytics_public_projection",
+        encode_args((organization.id.clone(), public.projection_key.clone())).unwrap(),
+    )
+    .is_none());
+
+    // Org-scoped public workflow summary survives an upgrade; retraction remains
+    // available after upgrade and exact replay persists.
     let workflow_input = WorkflowOutboxSummaryInput {
         organization_id: organization.id.clone(),
-        visibility: Some(ProjectionVisibility::Partner),
-        public_summary: None,
-        public_consent: Some(false),
+        visibility: Some(ProjectionVisibility::Public),
+        public_summary: Some("Workflow public summary".to_owned()),
+        public_consent: Some(true),
     };
     let workflow = update::<ApiResult<Projection>>(
         &pic,
@@ -534,9 +734,9 @@ fn summary_partner_public_visibility_enforces_gates_and_persists_upgrade() {
         ))
         .unwrap(),
     )
-    .expect("owner creates partner workflow summary");
+    .expect("owner creates public workflow summary");
     assert_eq!(workflow.location_id, None);
-    assert_eq!(workflow.visibility, ProjectionVisibility::Partner);
+    assert_eq!(workflow.visibility, ProjectionVisibility::Public);
     update::<ApiResult<Projection>>(
         &pic,
         analytics,
@@ -552,7 +752,7 @@ fn summary_partner_public_visibility_enforces_gates_and_persists_upgrade() {
         ))
         .unwrap(),
     )
-    .expect("member verifies org-scoped partner summary");
+    .expect("member verifies org-scoped public summary");
     let workflow_published = update::<ApiResult<Projection>>(
         &pic,
         analytics,
@@ -568,15 +768,43 @@ fn summary_partner_public_visibility_enforces_gates_and_persists_upgrade() {
         ))
         .unwrap(),
     )
-    .expect("member publishes org-scoped partner summary");
-    assert!(query::<Option<PublicProjection>>(
+    .expect("member publishes org-scoped public summary");
+    assert_eq!(workflow_published.status, ProjectionStatus::Published);
+    assert_eq!(
+        query::<Option<PublicProjection>>(
+            &pic,
+            analytics,
+            outsider,
+            "analytics_public_projection",
+            encode_args((organization.id.clone(), workflow.projection_key.clone())).unwrap(),
+        )
+        .expect("org-scoped public summary is visible")
+        .public_summary,
+        "Workflow public summary"
+    );
+    let listed = update::<ApiResult<Vec<Projection>>>(
         &pic,
         analytics,
-        outsider,
-        "analytics_public_projection",
-        encode_args((organization.id.clone(), workflow.projection_key.clone())).unwrap(),
+        owner,
+        "analytics_list_projections",
+        encode_args((
+            organization.id.clone(),
+            location.id.clone(),
+            None::<String>,
+            Some(100u16),
+        ))
+        .unwrap(),
     )
-    .is_none());
+    .expect("owner lists selected-location and org-scoped summaries");
+    assert!(
+        listed
+            .iter()
+            .any(|entry| entry.projection_key == workflow.projection_key),
+        "org-scoped workflow summary must be visible for owner retraction"
+    );
+    assert!(listed.iter().all(|entry| {
+        entry.location_id.as_deref() == Some(location.id.as_str()) || entry.location_id.is_none()
+    }));
 
     pic.upgrade_canister(
         analytics,
@@ -597,9 +825,136 @@ fn summary_partner_public_visibility_enforces_gates_and_persists_upgrade() {
         ))
         .unwrap(),
     )
-    .expect("partner workflow summary survives upgrade");
+    .expect("public workflow summary survives upgrade");
     assert_eq!(persisted, workflow_published);
-    assert_eq!(persisted.visibility, ProjectionVisibility::Partner);
-    assert_eq!(persisted.public_summary, None);
-    assert!(!persisted.public_consent);
+    let retracted_after_upgrade = update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        owner,
+        "analytics_retract_projection",
+        encode_args((
+            transition(
+                &organization.id,
+                &workflow.projection_key,
+                "withdraw after upgrade",
+            ),
+            "summary-visibility-workflow-retract".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner retracts org-scoped public summary after upgrade");
+    assert_eq!(retracted_after_upgrade.status, ProjectionStatus::Rejected);
+    assert!(query::<Option<PublicProjection>>(
+        &pic,
+        analytics,
+        outsider,
+        "analytics_public_projection",
+        encode_args((organization.id.clone(), workflow.projection_key.clone())).unwrap(),
+    )
+    .is_none());
+    assert_eq!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_retract_projection",
+            encode_args((
+                transition(
+                    &organization.id,
+                    &workflow.projection_key,
+                    "withdraw after upgrade",
+                ),
+                "summary-visibility-workflow-retract".to_owned(),
+            ))
+            .unwrap(),
+        )
+        .expect("retract receipt survives upgrade"),
+        retracted_after_upgrade
+    );
+    let audit = update::<ApiResult<AnalyticsAuditPage>>(
+        &pic,
+        analytics,
+        owner,
+        "analytics_list_audit",
+        encode_args((None::<u64>, None::<u16>)).unwrap(),
+    )
+    .expect("owner lists audit");
+    assert!(
+        audit
+            .entries
+            .iter()
+            .filter(|entry| entry.action == "analytics_projection_retracted")
+            .count()
+            >= 3
+    );
+
+    // Generic projections keep their existing lifecycle; retract is summary-only.
+    let generic = update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        owner,
+        "analytics_create_projection",
+        encode_args((
+            ProjectionInput {
+                organization_id: organization.id.clone(),
+                location_id: location.id.clone(),
+                projection_key: "generic-visibility-guard".to_owned(),
+                kind: ProjectionKind::FarmSummary,
+                visibility: ProjectionVisibility::Public,
+                source_digest: HASH_A.to_owned(),
+                payload_digest: HASH_B.to_owned(),
+                public_summary: Some("Generic summary".to_owned()),
+                public_consent: true,
+            },
+            "summary-visibility-generic-create".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("owner creates generic projection");
+    update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        member,
+        "analytics_verify_projection",
+        encode_args((
+            transition(
+                &organization.id,
+                &generic.projection_key,
+                "independent review",
+            ),
+            "summary-visibility-generic-verify".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("member verifies generic projection");
+    update::<ApiResult<Projection>>(
+        &pic,
+        analytics,
+        member,
+        "analytics_publish_projection",
+        encode_args((
+            transition(
+                &organization.id,
+                &generic.projection_key,
+                "publish generic projection",
+            ),
+            "summary-visibility-generic-publish".to_owned(),
+        ))
+        .unwrap(),
+    )
+    .expect("member publishes generic projection");
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_retract_projection",
+            encode_args((
+                transition(&organization.id, &generic.projection_key, "not a summary",),
+                "summary-visibility-generic-retract".to_owned(),
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::InvalidInput(_))
+    ));
 }

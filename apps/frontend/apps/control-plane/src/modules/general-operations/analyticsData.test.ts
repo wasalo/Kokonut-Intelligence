@@ -15,6 +15,7 @@ import {
   analyticsIdempotencyKey,
   createProjection,
   describeAnalyticsError,
+  isSummaryProjectionKind,
   listProjections,
   publicProjection,
   sourceDigestLines,
@@ -129,7 +130,7 @@ describe("analyticsData typed client", () => {
     ]);
   });
 
-  it("routes verify, reject, and publish actions", async () => {
+  it("routes verify, reject, publish and retract actions", async () => {
     const calls: string[] = [];
     const actor = {
       analytics_verify_projection: () => {
@@ -144,6 +145,10 @@ describe("analyticsData typed client", () => {
         calls.push("publish");
         return Promise.resolve(ok(projection(1)));
       },
+      analytics_retract_projection: () => {
+        calls.push("retract");
+        return Promise.resolve(ok(projection(1)));
+      },
     } as unknown as KokonutAnalyticsActor;
     const input = {
       organization_id: "org-1",
@@ -153,7 +158,20 @@ describe("analyticsData typed client", () => {
     await transitionProjection(actor, input, "verify", "key-verify-0001");
     await transitionProjection(actor, input, "reject", "key-reject-0001");
     await transitionProjection(actor, input, "publish", "key-publish-0001");
-    expect(calls).toEqual(["verify", "reject", "publish"]);
+    await transitionProjection(actor, input, "retract", "key-retract-0001");
+    expect(calls).toEqual(["verify", "reject", "publish", "retract"]);
+  });
+
+  it("identifies only the seven summary projection kinds", () => {
+    expect(isSummaryProjectionKind(ProjectionKind.TrueCostStatementSummary)).toBe(true);
+    expect(isSummaryProjectionKind(ProjectionKind.VerifiedMetricValuesSummary)).toBe(true);
+    expect(isSummaryProjectionKind(ProjectionKind.HarvestLossSummary)).toBe(true);
+    expect(isSummaryProjectionKind(ProjectionKind.TraceabilityBatchCertificateSummary)).toBe(true);
+    expect(isSummaryProjectionKind(ProjectionKind.FormsCapitalSummary)).toBe(true);
+    expect(isSummaryProjectionKind(ProjectionKind.WorkflowOutboxSummary)).toBe(true);
+    expect(isSummaryProjectionKind(ProjectionKind.ProviderOperationsSummary)).toBe(true);
+    expect(isSummaryProjectionKind(ProjectionKind.ImpactSummary)).toBe(false);
+    expect(isSummaryProjectionKind(ProjectionKind.PartnerReport)).toBe(false);
   });
 
   it("returns only the public allowlist and preserves a null result", async () => {

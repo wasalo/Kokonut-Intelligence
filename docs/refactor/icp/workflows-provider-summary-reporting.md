@@ -76,8 +76,10 @@ mixed-state digest):
     `projection.location_id` is `None`; location-scoped projections keep the
     existing location authorization and checks. Existing Candid method
     signatures are unchanged; workflow projections are read by deterministic
-    key with `ReadGovernance`; `analytics_list_projections` remains
-    location-scoped.
+    key with `ReadGovernance`, and `analytics_list_projections` authorizes the
+    location context then returns selected-location plus organization-scoped
+    (`location_id = None`) projections so org-scoped workflow summaries remain
+    reachable for lifecycle/retraction views.
   - `ReportSnapshot` requires `report_digest == payload_digest`;
     `ExportManifest` requires `Json`, `record_count == 1` and existing
     content-digest verification; no artifact, R2 write or export worker is

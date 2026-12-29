@@ -152,7 +152,19 @@ export async function createProjection(
   );
 }
 
-export type ProjectionAction = "verify" | "reject" | "publish";
+export type ProjectionAction = "verify" | "reject" | "publish" | "retract";
+
+export function isSummaryProjectionKind(kind: ProjectionKind): boolean {
+  return (
+    kind === ProjectionKind.TrueCostStatementSummary ||
+    kind === ProjectionKind.VerifiedMetricValuesSummary ||
+    kind === ProjectionKind.HarvestLossSummary ||
+    kind === ProjectionKind.TraceabilityBatchCertificateSummary ||
+    kind === ProjectionKind.FormsCapitalSummary ||
+    kind === ProjectionKind.WorkflowOutboxSummary ||
+    kind === ProjectionKind.ProviderOperationsSummary
+  );
+}
 
 export async function transitionProjection(
   actor: KokonutAnalyticsActor,
@@ -165,7 +177,9 @@ export async function transitionProjection(
       ? await actor.analytics_verify_projection(input, idempotencyKey)
       : action === "reject"
         ? await actor.analytics_reject_projection(input, idempotencyKey)
-        : await actor.analytics_publish_projection(input, idempotencyKey);
+        : action === "publish"
+          ? await actor.analytics_publish_projection(input, idempotencyKey)
+          : await actor.analytics_retract_projection(input, idempotencyKey);
   return unwrapAnalytics(result);
 }
 

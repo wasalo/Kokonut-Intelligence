@@ -377,6 +377,11 @@ export const idlFactory = ({ IDL }) => {
         [ResultProjection],
         [],
       ),
+    'analytics_retract_projection' : IDL.Func(
+        [ProjectionTransitionInput, IDL.Text],
+        [ResultProjection],
+        [],
+      ),
     'analytics_storage_state' : IDL.Func([], [StorageState], ['query']),
     'analytics_verify_projection' : IDL.Func(
         [ProjectionTransitionInput, IDL.Text],

@@ -32,6 +32,7 @@ import {
   createSnapshot,
   digestInput,
   isDigest,
+  isSummaryProjectionKind,
   listExportManifests,
   listProjections,
   listSnapshots,
@@ -77,6 +78,7 @@ export function AnalyticsRoleSummary({
 export function ProjectionCardView({
   projection,
   caller,
+  canManage,
   canReview,
   pending,
   onAction,
@@ -135,6 +137,18 @@ export function ProjectionCardView({
             Publish verified projection
           </button>
         )}
+        {canManage &&
+          projection.status === ProjectionStatus.Published &&
+          isSummaryProjectionKind(projection.kind) && (
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={() => onAction("retract")}
+              disabled={pending}
+            >
+              Retract published summary
+            </button>
+          )}
       </div>
       {canReview && !independent && projection.status !== ProjectionStatus.Published && (
         <p className="migration-note" role="note">
@@ -154,6 +168,15 @@ export function ProjectionCardView({
           fields, not this private record.
         </p>
       )}
+      {canManage &&
+        projection.status === ProjectionStatus.Published &&
+        isSummaryProjectionKind(projection.kind) && (
+          <p className="migration-note" role="note">
+            The owner can retract a published summary with a recorded reason.
+            Retraction marks it rejected and removes it from the public
+            allowlist immediately; no record is deleted.
+          </p>
+        )}
     </article>
   );
 }

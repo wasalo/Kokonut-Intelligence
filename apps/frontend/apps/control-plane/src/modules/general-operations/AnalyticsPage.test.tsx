@@ -134,6 +134,58 @@ describe("analytics workflow rendering", () => {
     expect(ready).toContain("Publish verified projection");
   });
 
+  it("offers published summary retraction only to owners", () => {
+    const publishedSummary = projection({
+      kind: ProjectionKind.FormsCapitalSummary,
+      status: ProjectionStatus.Published,
+      visibility: ProjectionVisibility.Public,
+      public_consent: true,
+      public_summary: "Consented summary",
+    });
+    const owner = renderToString(
+      <ProjectionCardView
+        projection={publishedSummary}
+        caller={creator}
+        canManage={true}
+        canReview={true}
+        pending={false}
+        onAction={noop}
+      />,
+    );
+    expect(owner).toContain("Retract published summary");
+    expect(owner).toContain("removes it from the public allowlist immediately");
+
+    const member = renderToString(
+      <ProjectionCardView
+        projection={publishedSummary}
+        caller={reviewer}
+        canManage={false}
+        canReview={true}
+        pending={false}
+        onAction={noop}
+      />,
+    );
+    expect(member).not.toContain("Retract published summary");
+
+    const generic = renderToString(
+      <ProjectionCardView
+        projection={projection({
+          kind: ProjectionKind.ImpactSummary,
+          status: ProjectionStatus.Published,
+          visibility: ProjectionVisibility.Public,
+          public_consent: true,
+          public_summary: "Consented summary",
+        })}
+        caller={creator}
+        canManage={true}
+        canReview={true}
+        pending={false}
+        onAction={noop}
+      />,
+    );
+    expect(generic).not.toContain("Retract published summary");
+  });
+
   it("renders only allowlisted public fields", () => {
     const html = renderToString(
       <PublicProjectionCardView projection={publicProjection} />,

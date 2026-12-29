@@ -322,6 +322,10 @@ export interface _SERVICE {
     [ProjectionTransitionInput, string],
     ResultProjection
   >,
+  'analytics_retract_projection' : ActorMethod<
+    [ProjectionTransitionInput, string],
+    ResultProjection
+  >,
   'analytics_storage_state' : ActorMethod<[], StorageState>,
   'analytics_verify_projection' : ActorMethod<
     [ProjectionTransitionInput, string],

@@ -1,13 +1,11 @@
 # Reporting scope packet — Partner/Public summary visibility (Phase 9)
 
-**Status:** owner-confirmed bounded reporting scope packet (28 Dec 2026).
-Implementation is split into focused PRs under the repository
-storage-layout/authorization separation rule: the Private/Partner summary
-visibility storage-layout slice (validated input fields, Public rejection and
-backward-compatible receipt decoding) is implemented
-([evidence](partner-public-summary-visibility-reporting.md)); Public summary
-visibility enablement and the owner-only summary retraction mutation/UI remain
-pending separate authorization PRs (not claimed implemented here).
+**Status:** owner-confirmed bounded reporting scope packet (28 Dec 2026),
+implemented in two focused PRs under the storage-layout/authorization
+separation rule: the Private/Partner summary visibility storage-layout slice
+and the Public enablement + owner-only retraction/org-scoped listing
+authorization slice. Evidence is in
+[Partner/Public summary visibility reporting](partner-public-summary-visibility-reporting.md).
 Under the Phase 9 reporting authorization (26 Dec 2026), metadata-only
 reporting implementation is authorized after an exact scope packet per
 concern is confirmed. Retention/TTL/legal-hold thresholds, binary media,
