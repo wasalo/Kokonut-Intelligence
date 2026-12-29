@@ -4,7 +4,9 @@
 `develop` `77aaf013484c0c9ea71a6863b86e74e34baab99a` (after docs-only PR #522;
 latest source-code merge is PR #517 `ffd417c557cfe144d19604b825d6a0a37243fe84`,
 including summary visibility/retraction changes; the `kokonut-import` kernel and
-synthetic fixtures are unchanged). This rehearsal uses only the ten
+synthetic fixtures are unchanged). This local run has no separate CI run
+IDs; the base tree's reviewed-head/merge/run row is #522 in the
+[exact-commit ledger](cutover-and-ledger.md). This rehearsal uses only the ten
 clearly labelled synthetic Adelphi fixtures under
 `tests/fixtures/icp-retirement/adelphi/` and the pure `kokonut-import` kernel
 with its in-memory `ImportStore`. **No live source connection, credentials,
