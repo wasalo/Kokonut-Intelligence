@@ -211,6 +211,7 @@ in [owner decision forms](phase-9-owner-decision-forms.md),
 [production scope](phase-9-eas-celo-production-scope.md) remain in force.
 
 Related records: [chain operations](chain-operations.md),
+[attester-verification scope proposal](phase-9-eas-celo-attester-verification-scope.md),
 [owner input options](phase-9-owner-input-options-proposal.md),
 [production readiness evidence](production-readiness-evidence.md),
 [Phase 7 canary/recovery](phase-7-canary-recovery.md),

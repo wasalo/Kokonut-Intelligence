@@ -253,7 +253,10 @@ change it later, with no change made here. No secret value is recorded.
 The source-enforced ordering, owner-gated steps, evidence fields and stop
 conditions are in the
 [Celo mainnet production activation plan](phase-9-eas-celo-production-activation-plan.md)
-(planning only; no live step authorized).
+(planning only; no live step authorized). An optional source-level
+attester-verification scope proposal is in
+[Celo mainnet attester-verification scope](phase-9-eas-celo-attester-verification-scope.md)
+(owner confirmation required; not approved or implemented).
 
 Production inputs still PENDING or separately gated:
 
