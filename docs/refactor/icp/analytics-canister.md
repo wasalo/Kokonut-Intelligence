@@ -99,8 +99,10 @@ inference, provider, chain write, production, or autonomous agent.**
   `analytics_list_projections` authorizes the selected location context while
   returning both selected-location projections and organization-scoped
   (`location_id = None`) projections so org-scoped summaries are reachable for
-  owner lifecycle/retraction controls; an unknown/unauthorized location still
-  fails closed through core delegation.
+  owner lifecycle/retraction controls; the page's "Fill from current
+  projections" reconciliation helper remains filtered to the selected location
+  to match location-only reconciliation scope, and an unknown/unauthorized
+  location still fails closed through core delegation.
 - `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
   protects projection/snapshot/export creation; `ReviewGovernance` protects
   verify/reject/publish. The kernel enforces creator/reviewer separation and
@@ -259,7 +261,7 @@ append-only; no production state migration is claimed.
   output is only the allowlisted query result, not the private projection.
 - Frontend evidence: analytics data-mapping/cursor/idempotency/source-parsing
   tests and rendered role/consent/public-allowlist tests; Phase 9 local
-  frontend typecheck, lint, and **264 tests** passed after regenerated
+  frontend typecheck, lint, and **265 tests** passed after regenerated
   bindings. Orca Internal Browser acceptance remains an aggregate Phase 7 gate;
   no screenshot claim is made.
 

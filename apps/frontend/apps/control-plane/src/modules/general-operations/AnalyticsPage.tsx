@@ -36,6 +36,7 @@ import {
   listExportManifests,
   listProjections,
   listSnapshots,
+  locationReconciliationSourceLines,
   publicProjection,
   reconcile,
   sourceDigestLines,
@@ -917,9 +918,7 @@ export function AnalyticsPage() {
                   className="secondary-action"
                   onClick={() => {
                     setReconcileSource(
-                      projections
-                        .map((projection) => `${projection.projection_key}=${projection.source_digest}`)
-                        .join("\n"),
+                      locationReconciliationSourceLines(projections, locationId),
                     );
                   }}
                 >

@@ -166,6 +166,16 @@ export function isSummaryProjectionKind(kind: ProjectionKind): boolean {
   );
 }
 
+export function locationReconciliationSourceLines(
+  projections: Projection[],
+  locationId: string,
+): string {
+  return projections
+    .filter((projection) => projection.location_id === locationId)
+    .map((projection) => `${projection.projection_key}=${projection.source_digest}`)
+    .join("\n");
+}
+
 export async function transitionProjection(
   actor: KokonutAnalyticsActor,
   input: ProjectionTransitionInput,

@@ -17,6 +17,7 @@ import {
   describeAnalyticsError,
   isSummaryProjectionKind,
   listProjections,
+  locationReconciliationSourceLines,
   publicProjection,
   sourceDigestLines,
   transitionProjection,
@@ -185,6 +186,26 @@ describe("analyticsData typed client", () => {
       analytics_public_projection: () => Promise.resolve(null),
     } as unknown as KokonutAnalyticsActor;
     await expect(publicProjection(empty, "org-1", "missing")).resolves.toBeNull();
+  });
+
+  it("fills reconciliation only from projections in the selected location", () => {
+    const selected = projection(1);
+    const orgScoped = {
+      ...projection(2),
+      location_id: undefined,
+      projection_key: "workflow-summary-org",
+    };
+    const otherLocation = {
+      ...projection(3),
+      location_id: "location-2",
+      projection_key: "other-location",
+    };
+    expect(
+      locationReconciliationSourceLines(
+        [selected, orgScoped, otherLocation],
+        "location-1",
+      ),
+    ).toBe(`projection-1=${HASH_A}`);
   });
 
   it("parses bounded reconciliation source lines", () => {

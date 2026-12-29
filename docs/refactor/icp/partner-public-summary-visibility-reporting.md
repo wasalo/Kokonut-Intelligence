@@ -112,7 +112,7 @@ consent/privacy mappings remain owner input PENDING.
 - Frontend: `analyticsData.ts` (`ProjectionAction` includes `retract`,
   `isSummaryProjectionKind`), `AnalyticsPage.tsx` owner-only retract control
   and rendered/data tests; generated `kokonut_analytics` bindings updated;
-  full frontend typecheck/lint/tests pass (264 tests).
+  full frontend typecheck/lint/tests pass (265 tests).
 - Verification commands/measurements: `cargo fmt --all --check` and
   `cargo clippy --locked -p kokonut-analytics -p kokonut_analytics_canister
   --all-targets -- -D warnings` passed; `cargo test --locked -p
@@ -120,7 +120,7 @@ consent/privacy mappings remain owner input PENDING.
   kokonut_analytics_canister --lib` 2 passed; combined
   `summary_visibility.rs` PocketIC test 1 passed; contract validation passed
   **28 analytics / 264 core methods** and `scripts/icp_candid_metadata.py
-  --check`; frontend typecheck, lint and 264 tests passed. Local
+  --check`; frontend typecheck, lint and 265 tests passed. Local
   manifest-equivalent artifacts at this implementation head:
   `kokonut_analytics` **1,146,596 bytes / 1119.7 KiB** (28 methods), core
   companion **5,271,811 bytes / 5148.3 KiB** (3043.7 KiB headroom under
