@@ -14,7 +14,7 @@ Forms valuations Verified/Published only plus all capacity-assessment,
 diversion-observation and capture-risk records at required location, per-family
 512-record snapshot, canonical digests, no legacy formula/threshold/composite
 report/aggregation/credit port; Forms 26 / analytics 23 methods at #510 and
-analytics 27 at the #511 reviewed head, owner-approved 8192 KiB core budget).
+analytics 28 at the #517 reviewed head, owner-approved 8192 KiB core budget).
 Legacy capital accounting
 reports/analytics/export/dashboard consumers remain reference; OD-11
 deferrals and G4/G5 remain open; 8 Forms of Capital remains evidence-collection
@@ -64,7 +64,7 @@ deferrals and G4/G5 remain open; 8 Forms of Capital remains evidence-collection
 | Paging and bounded queries | covered | Forms vector paging and all-record per-family export cursors; tests cover paging/replay/upgrade | — |
 | Audit and cross-tenant denial | covered | Forms controller audit, cross-tenant/location denial, revoked-member replay denial with positive controls, upgrade persistence tests | — |
 | Reporting/export | partial | Valuation-only and all-record JSON export manifests with exact SHA-256 digest; page-scoped reports, no global total/financial aggregation claim; Phase 9 owner-confirmed Private-only metadata-only Forms capital summary slice implemented ([evidence](../forms-capital-summary-reporting.md)) | G4: bounded Forms capital summary does not map legacy capital accounting report/analytics/export consumers (`services/capital/accounting_report.py`, `services/analytics/advantage_assessment.py`, `services/export/reports/strategy.py`) or port formulas/thresholds/composite report; remaining legacy reporting/export parity remains open |
-| Upgrade, recovery, and budget | covered | Forms upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) Forms 906,437 bytes / 885.2 KiB (26 methods), core 5,270,612 / 5147.1 KiB (3044.9 KiB headroom; 264 methods), analytics 1,122,370 / 1096.1 KiB (27 methods); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Forms upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #517 (`6149f152`, run `52468058346`) Forms 906,437 bytes / 885.2 KiB (26 methods), core 5,270,612 / 5147.1 KiB (3044.9 KiB headroom; 264 methods), analytics 1,145,815 / 1119.0 KiB (28 methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/forms` rendered data/render tests (`formsData.test.ts`, `FormsPage` tests); anonymous route capture exists | G5: signed-in Orca browser pass and Forms workflow capture remain open |
 
 ## Consumer inventory
@@ -132,11 +132,11 @@ owner backup/restore and rollback window remain prerequisites for cutover.
   `tests/fixtures/icp/forms_capital_accounting_crosswalk.json` records exact
   legacy capacity/diversion/capture columns vs Forms fields plus observed
   legacy computation/credit-ledger facts; owner decision OD-11.
-- Artifact budget (reviewed-head CI manifest at #511, reviewed head `60a337f6`,
-  run `52389114577`): owner-approved 8192 KiB core budget; core **5,270,612
+- Artifact budget (reviewed-head CI manifest at #517, reviewed head `6149f152`,
+  run `52468058346`): owner-approved 8192 KiB core budget; core **5,270,612
   bytes / 5147.1 KiB** (**3044.9 KiB headroom**; 264 methods), `kokonut_forms`
   **906,437 bytes / 885.2 KiB** (26 methods), provider **779,982 bytes / 761.7
-  KiB** (15 methods), analytics **1,122,370 bytes / 1096.1 KiB** (27 methods).
+  KiB** (15 methods), analytics **1,145,815 bytes / 1119.0 KiB** (28 methods).
   Local #510 implementation measurements (core 5,287,592 bytes / 5163.7 KiB;
   Forms 907,083 / 885.8 KiB; analytics 1,123,152 / 1096.8 KiB) are retained
   and labeled local in the slice evidence docs.

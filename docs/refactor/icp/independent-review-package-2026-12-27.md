@@ -10,16 +10,20 @@ claimed. Internal/agent tests and review are engineering evidence only.
 
 ## Exact review head and freeze
 
-- **Prepared base (refreshed 28 Dec 2026 for the #511 core source change):**
-  `develop` after PR #511 (`workflow outbox/provider operations summary
-  reporting`), merge commit
-  `271a6630ccd30e13e458cc52df3d6f24dfd9abee`; the source-file hashes below
-  were recomputed from that tree (initial #495 package 27 Dec 2026; prior
-  refreshes followed metrics #499 and Harvest #504 work). Docs-only PR #512
-  (`898d5b724b517750b9ff4fca73c748ea3be58960`) does not change the listed
-  source-file hashes. Exact reviewer-frozen head/file hashes and any later
-  changes must be recorded by the owner when a reviewer is named; recompute at
-  engagement.
+- **Prepared base (refreshed 29 Dec 2026 through #515/#517):**
+  `develop` after PR #517 (`Public summary enablement and owner-only summary
+  retraction`), merge commit
+  `ffd417c557cfe144d19604b825d6a0a37243fe84`; the source-file hashes below
+  were recomputed from that tree and are unchanged from the #511 merge
+  `271a6630ccd30e13e458cc52df3d6f24dfd9abee` (initial #495 package 27 Dec
+  2026; prior refreshes followed metrics #499, Harvest #504 and
+  outbox/provider #511 work). #515/#517 changed analytics source/Candid/
+  bindings and the analytics frontend UI, not the cryptographic/security files
+  listed below. Docs-only PR #512
+  (`898d5b724b517750b9ff4fca73c748ea3be58960`) and #513/#514/#516 docs also
+  leave the listed hashes unchanged. Exact reviewer-frozen head/file hashes
+  and any later changes must be recorded by the owner when a reviewer is
+  named; recompute at engagement.
 - Reviewers must be independent cryptographers/security reviewers with
   protocol-composition scope, not only primitive names. Reviewer name/date/
   exact head/findings/disposition/re-review evidence remain PENDING.
@@ -27,7 +31,7 @@ claimed. Internal/agent tests and review are engineering evidence only.
   production key/cycle use and confidential pilot payload ingestion remain
   prohibited.
 
-## File hashes (SHA-256, #511 merge `271a6630` source tree)
+## File hashes (SHA-256, #517 merge `ffd417c5` source tree)
 
 | File | SHA-256 |
 |---|---|

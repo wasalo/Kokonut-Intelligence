@@ -76,7 +76,7 @@ decision pending.
 | Paging and bounded queries | covered | `list_farm_activity` cursor/limit tests including invalid limit and full pagination uniqueness | — |
 | Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial tests paired with positive owner/member reads | — |
 | Source lineage and reporting/export | partial | `source_record`/`source_version` fields; synthetic import fixture/drill | G5 explicit deferral recorded 25 Dec 2026 in [farm operations reporting/consumer disposition](../farm-operations-reporting-consumer-disposition.md) — legacy CSV export/summary report/analytics consumers remain legacy reference under OD-04; no analytics/export-manifest parity or consumer cutover; G5 deferred-owner-decision |
-| Upgrade, recovery, and budget | covered | `farm_operations.rs` upgrade persistence; `scripts/ci-icp-pocket-ic.sh` full suite; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 core methods); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `farm_operations.rs` upgrade persistence; `scripts/ci-icp-pocket-ic.sh` full suite; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #517 (`6149f152`, run `52468058346`) 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 core methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | Anonymous route captures exist for other routes; `FarmOperationsScreen.test.tsx` covers rendered roles/actions | G6: signed-in Orca browser pass and `/ops/farm-operations` capture remain open under OD-02 with owner acceptance keeping G6 open/deferred recorded 26 Dec 2026 in [farm deferred extras/G6 disposition](../farm-operations-deferred-extras-g6-disposition.md); rendered tests/anonymous captures functional only; legacy `/field/records` route migration not accepted |
 
 ## Consumer inventory
@@ -160,15 +160,15 @@ actual cutover.
   under OD-02; no new field/schema/Candid/Wasm change, browser acceptance, UI
   cutover, legacy deletion or domain retirement.
 - Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
-  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
-  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  core budget; reviewed-head CI manifest at #517 (`6149f152`, run
+  `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
   264 core methods**); the historical #440 slice measurement (4615.9 KiB /
   233 methods) is superseded; production restore/canary remain owner-gated.
 - Browser/role evidence: rendered role/action tests in
   `FarmOperationsScreen.test.tsx`; anonymous route captures do not include the
   signed-in owner/member workflow. Orca signed-in gate remains open (G6).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
-  (264 core methods at the #511 reviewed head) and
+  (264 core methods at the #517 reviewed head) and
   `npm run generate:icp-bindings` diff gate;
   `edit_farm_activity` and regenerated TS bindings/client wrapper remain from
   prior implementation; no Candid method changes in G5 or G1 extras/G6

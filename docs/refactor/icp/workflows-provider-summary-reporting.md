@@ -90,9 +90,15 @@ mixed-state digest):
 - **Candid contract:** combined Traceability + Forms + Workflows/provider tree:
   core adds **3** methods versus the pre-Phase 9 baseline and is **264** methods
   (Workflow adds 2, Traceability adds 1); provider adds **3** (**12 → 15**);
-  analytics adds summary/trust methods and is **27** methods (Traceability +1,
-  Forms +3, Workflows/provider +4 on the earlier 19); Forms is **26** methods.
+  analytics adds summary/trust/visibility methods and is **28** methods
+  (Traceability +1, Forms +3, Workflows/provider +4, summary visibility and
+  owner-only retraction +1 on the earlier 19); Forms is **26** methods.
   Readable Candid, compact core metadata and generated TS bindings synced.
+  Post-slice #517 reviewed-head CI manifest run `52468058346` measured core
+  5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), Forms
+  906,437 / 885.2 KiB (26), analytics 1,145,815 / 1119.0 KiB (28) and provider
+  779,982 / 761.7 KiB (15); exact merge commit/run IDs are recorded in the
+  [exact-commit ledger](cutover-and-ledger.md).
 - **Local manifest-equivalent measurements (28 Dec 2026, combined Traceability
   + Forms + Workflows/provider tree after rebase):** core **5,287,592 bytes /
   5163.7 KiB** (264 methods; 3028.3 KiB headroom under 8192 KiB), provider
@@ -120,7 +126,7 @@ mixed-state digest):
     export metadata gates, audit actions and provider/analytics upgrade
     persistence.
   - `python3 scripts/check_icp_contract.py` core 264 / provider 15 / Forms 26 /
-    analytics 27 methods and manifest contract checks;
+    analytics 28 methods and manifest contract checks;
     `python3 scripts/icp_candid_metadata.py --check`.
 
 ## Non-claims and rollback

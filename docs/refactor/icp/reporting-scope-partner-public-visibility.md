@@ -172,21 +172,21 @@ Owner-selected bounded addition (confirmed 28 Dec 2026):
 ## 5. Proposed contract, budget, tests and rollback boundary
 
 - **Contract change:** the seven summary Candid input record types and existing
-  generated TypeScript bindings/client wrappers are extended with the new
-  fields; `analytics_retract_projection` is added to `kokonut_analytics.did`
-  if section 4 is confirmed. `python3 scripts/check_icp_contract.py`,
+  generated TypeScript bindings/client wrappers were extended with the new
+  fields and `analytics_retract_projection` was added to
+  `kokonut_analytics.did` in the authorization slice (#517).
+  `python3 scripts/check_icp_contract.py`,
   `python3 scripts/icp_candid_metadata.py --check` and the generated-bindings
-  diff gate must pass. No core method/Candid change is required; core stays
-  **264 methods** and analytics becomes **28 methods** if retract is selected
-  (otherwise 27 methods remain). No new stable-memory ID is allocated.
-- **Budget:** measure the analytics and core manifest-equivalent artifacts at
-  the reviewed implementation head. Current reference baseline at #511
-  reviewed head `60a337f6` (ICP foundation run `52389114577`): core
-  5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom under the owner-approved
-  8192 KiB budget; 264 methods), analytics 1,122,370 bytes / 1096.1 KiB
-  (27 methods). This slice authorizes no budget increase and must stop/return
-  for owner decision if a measured artifact exceeds the current 8192 KiB
-  budget.
+  diff gate passed. No core method/Candid change was required; core stayed
+  **264 methods** and analytics is **28 methods** with retract implemented. No
+  new stable-memory ID was allocated.
+- **Budget:** measured at the final implementation reviewed head (#517 reviewed
+  head `6149f152`, ICP foundation run `52468058346`): core **5,270,612 bytes /
+  5147.1 KiB** (**3044.9 KiB headroom** under the owner-approved 8192 KiB
+  budget; 264 methods), analytics **1,145,815 bytes / 1119.0 KiB** (28
+  methods); local manifest-equivalent analytics measurement 1,146,596 bytes /
+  1119.7 KiB. This slice authorizes no budget increase and must stop/return for
+  owner decision if a measured artifact exceeds the current 8192 KiB budget.
 - **Proposed tests:** focused unit/PocketIC coverage across the seven summary
   test suites and `analytics_registry.rs`: Private behavior unchanged; Partner
   create persists visibility with consent false/summary none and public query

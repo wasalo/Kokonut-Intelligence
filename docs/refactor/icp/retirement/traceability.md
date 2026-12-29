@@ -79,7 +79,7 @@ open; Traceability remains evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | `list_batches` / `list_traceability_events` cursor/limit tests cover bounded paging and unique traversal | — |
 | Audit and cross-tenant denial | covered | Core audit actions and cross-tenant/outsider denial paired with positive owner/member reads in `traceability.rs` | — |
 | Source lineage and reporting/export | partial | Core source record/version on batches; synthetic import fixture/drill; crosswalk records legacy views/reference tables; Phase 9 owner-confirmed Private-only metadata-only Traceability batch/certificate summary slice implemented ([evidence](../traceability-summary-reporting.md)) | G4: bounded batch/certificate summary does not map legacy analytics traceability, export/report, certificate generation, food-safety/reference tables or chain/shipment consumers; remaining reporting/export/certificate/chain scope remains open under OD-14/OD-04 |
-| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence including R3 quality measurements, R4 certificate fields, R5 provenance location_name, R1b/R2b batch/custody fields and R6b status lifecycle state/events; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), Forms 26 / 885.2 KiB, provider 15 / 761.7 KiB, analytics 27 / 1096.1 KiB; production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `traceability.rs` upgrade persistence including R3 quality measurements, R4 certificate fields, R5 provenance location_name, R1b/R2b batch/custody fields and R6b status lifecycle state/events; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #517 (`6149f152`, run `52468058346`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), Forms 26 / 885.2 KiB, provider 15 / 761.7 KiB, analytics 28 / 1119.0 KiB; production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/farm-operations` renders traceability batches/events; `FarmOperationsScreen.test.tsx` covers rendered states | G5: signed-in Orca browser pass and traceability workflow capture remain open |
 
 ## Consumer inventory
@@ -144,15 +144,15 @@ backup/restore and rollback window remain prerequisites for cutover.
   food_safety_record tables, views, status vocabularies and boundary notes;
   owner decision OD-14.
 - Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
-  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
-  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  core budget; reviewed-head CI manifest at #517 (`6149f152`, run
+  `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
   264 core methods**), Forms 906,437 / 885.2 KiB (26), provider 779,982 /
-  761.7 KiB (15), analytics 1,122,370 / 1096.1 KiB (27); production
+  761.7 KiB (15), analytics 1,145,815 / 1119.0 KiB (28); production
   restore/canary remain owner-gated.
 - Browser/role evidence: rendered traceability states in
   `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G5).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py`
-  (264 core methods at the #511 reviewed head) and `npm run generate:icp-bindings` diff gate; R6b adds
+  (264 core methods at the #517 reviewed head) and `npm run generate:icp-bindings` diff gate; R6b adds
   the four status enums/details and `transition_*_status` methods; R1b adds
   `origin_point`/`origin_farm_name`/`source_system`/`source_id`/`updated_by` to
   `Batch`, and R2b adds `CustodyDetailsInput` plus the bounded fields to

@@ -120,14 +120,18 @@ consent/privacy mappings remain owner input PENDING.
   kokonut_analytics_canister --lib` 2 passed; combined
   `summary_visibility.rs` PocketIC test 1 passed; contract validation passed
   **28 analytics / 264 core methods** and `scripts/icp_candid_metadata.py
-  --check`; frontend typecheck, lint and 265 tests passed. Local
-  manifest-equivalent artifacts at this implementation head:
+  --check`; frontend typecheck, lint and 265 tests passed.
+  Reviewed-head CI manifest at PR #517 reviewed head `6149f152` (ICP
+  foundation run `52468058346`) measured `kokonut_analytics` **1,145,815 bytes
+  / 1119.0 KiB** (28 methods), core **5,270,612 bytes / 5147.1 KiB** (3044.9
+  KiB headroom under 8192 KiB; 264 methods), Forms **906,437 bytes / 885.2 KiB**
+  (26 methods) and provider **779,982 bytes / 761.7 KiB** (15 methods); local
+  manifest-equivalent artifacts at this implementation head measured
   `kokonut_analytics` **1,146,596 bytes / 1119.7 KiB** (28 methods), core
   companion **5,271,811 bytes / 5148.3 KiB** (3043.7 KiB headroom under
-  8192 KiB; 264 methods), Forms **907,979 bytes / 886.7 KiB** (26 methods),
+  8192 KiB; 264 methods), Forms **907,979 bytes / 886.7 KiB** (26 methods) and
   provider **779,488 bytes / 761.2 KiB** (15 methods); all below the 8192 KiB
-  budget. Exact-head full CI/PocketIC rehearsal runs remain the merged-PR
-  evidence recorded in the ledger.
+  budget.
 
 ## Legacy/rollback boundary
 

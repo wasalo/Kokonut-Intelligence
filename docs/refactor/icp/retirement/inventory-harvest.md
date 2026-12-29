@@ -101,7 +101,7 @@ remains evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | Inventory items, inventory events, and harvest cursor/limit tests cover bounded paging and unique traversal | — |
 | Audit and cross-tenant denial | covered | Core audit/event history and cross-tenant/outsider denial paired with positive owner/member reads in `inventory_harvest.rs` | — |
 | Source lineage and reporting/export | partial | Core source record/version fields; synthetic import fixture/drill; `loss_rate_pct` is one implemented metric; Phase 9 owner-confirmed Private-only metadata-only Harvest loss summary reporting slice implemented ([evidence](../harvest-loss-summary-reporting.md)) | G6: IH5 legacy reporting/export/dashboard/analytics consumer parity remains open; bounded Harvest loss summary does not port inventory aggregation/conversion/loss-rate/valuation formulas or dashboards; no reporting parity/cutover claimed |
-| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence including IH1 item attributes, IH2 harvest fields, IH3 handling records and IH3b-1/IH3b-2 organic records; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics 1,122,370 / 1096.1 KiB (27); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | `inventory_harvest.rs` upgrade persistence including IH1 item attributes, IH2 harvest fields, IH3 handling records and IH3b-1/IH3b-2 organic records; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #517 (`6149f152`, run `52468058346`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), Forms 906,437 / 885.2 KiB (26), provider 779,982 / 761.7 KiB (15), analytics 1,145,815 / 1119.0 KiB (28); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/farm-operations` renders inventory, inventory event history, and harvest; `FarmOperationsScreen.test.tsx` covers rendered states | G7: signed-in Orca browser pass and harvest/inventory workflow capture remain open |
 
 ## Consumer inventory
@@ -171,15 +171,15 @@ prerequisites for cutover.
   records owner decision OD-07 exact aliases/no conversion; test verifies
   coverage of the closed `QuantityUnit` vocabulary.
 - Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
-  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
-  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  core budget; reviewed-head CI manifest at #517 (`6149f152`, run
+  `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
   264 core methods**), Forms 906,437 / 885.2 KiB (26), provider 779,982 /
-  761.7 KiB (15), analytics 1,122,370 / 1096.1 KiB (27); production
+  761.7 KiB (15), analytics 1,145,815 / 1119.0 KiB (28); production
   restore/canary remain owner-gated.
 - Browser/role evidence: rendered inventory/harvest states in
   `FarmOperationsScreen.test.tsx`; no signed-in Orca capture yet (G7).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (264
-  core methods at the #511 reviewed head) and `npm run generate:icp-bindings`
+  core methods at the #517 reviewed head) and `npm run generate:icp-bindings`
   diff gate;
   `publish_harvest`, `HarvestStatus::Published`, IH1 optional inventory item
   attributes (`InventoryItemType`, `supplier`, `storage_location`, `notes`),

@@ -14,15 +14,16 @@ or private source row belongs in this repository.
 
 ## 1. Current baseline
 
-- `develop` after docs-only PR #512 at
-  `898d5b724b517750b9ff4fca73c748ea3be58960`; source tree unchanged from PR
-  #511 merge `271a6630ccd30e13e458cc52df3d6f24dfd9abee` (see
+- `develop` after PR #517 merge
+  `ffd417c557cfe144d19604b825d6a0a37243fe84`; source tree changed by #515
+  Partner/Public summary visibility storage inputs and #517 Public summary
+  enablement/owner-only retraction (see
   [exact-commit ledger](cutover-and-ledger.md)).
-- Reviewed-head CI manifest at PR #511 reviewed head `60a337f6` (ICP foundation
-  run `52389114577`): core **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB
+- Reviewed-head CI manifest at PR #517 reviewed head `6149f152` (ICP foundation
+  run `52468058346`): core **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB
   headroom** under the owner-approved 8192 KiB budget, **264 methods**), Forms
   **906,437 bytes / 885.2 KiB** (26 methods), provider **779,982 bytes / 761.7
-  KiB** (15 methods), analytics **1,122,370 bytes / 1096.1 KiB** (27 methods).
+  KiB** (15 methods), analytics **1,145,815 bytes / 1119.0 KiB** (28 methods).
 - Synthetic rehearsal at the current head:
   [phase-9-synthetic-import-rehearsal.md](phase-9-synthetic-import-rehearsal.md)
   — ten synthetic Adelphi fixtures valid, `kokonut-import` kernel drill and
