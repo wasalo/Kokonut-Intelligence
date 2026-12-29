@@ -25,7 +25,13 @@ path and select scope recording/planning only; no live chain action is
 authorized ([production scope](phase-9-eas-celo-production-scope.md)). The
 structured per-domain OD-01 manifest is in
 [phase-9-owner-input-manifest.md](phase-9-owner-input-manifest.md) (prepared
-28 Dec 2026); all unfilled fields below remain `PENDING — owner input`.
+28 Dec 2026); all unfilled fields below remain `PENDING — owner input`. A
+qualitative input-options and off-repo artifact reference proposal for Forms
+1–4 is in
+[phase-9-owner-input-options-proposal.md](phase-9-owner-input-options-proposal.md);
+that proposal is **not owner-approved**, introduces no numeric defaults, and
+every unfilled field below remains `PENDING — owner input` until the owner
+records a decision.
 
 ## Form 1 — Operational readiness inputs
 
