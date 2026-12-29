@@ -111,6 +111,10 @@ configuration/live-write gates remain open.
 
 ## 4. Required sequence before any production live write
 
+The detailed owner-gated checklist and source-enforced dependency order are in
+the [Celo mainnet production activation plan](phase-9-eas-celo-production-activation-plan.md).
+No live step is authorized by that plan or this scope record.
+
 1. Complete the open owner inputs above (RPC/provider boundary, confirmation/
    finality/reorg policy, production key/controller/cycles/recovery, monitoring
    and independent review, backup/canary/rollback, Safe threshold review).
@@ -118,13 +122,19 @@ configuration/live-write gates remain open.
    registration on Celo mainnet; verify the returned schema UID, resolver,
    revocability and schema text from `SchemaRegistry.getSchema`.
 3. Deploy/authorize the production canister through the approved deployment
-   path; derive its threshold-ECDSA signer; have the resolver owner Safe
-   authorize that signer address (`addAttester`) through a separately
-   owner-approved execution.
-4. Controller runs `configure_attestation_chain` with the verified production
-   values and `production_mode=true`/`key_1`, then `verify_attestation_chain`
-   must pass (chain ID, all three code hashes, schema record and resolver owner).
-5. Only then may a separately approved production runbook approve, sign,
+   path; controller runs `configure_attestation_chain` with the verified
+   production values and `production_mode=true`/`key_1` (requires the schema
+   registered in step 2), then `verify_attestation_chain` must pass (chain ID,
+   all three code hashes, schema record and resolver owner). This verification
+   does not check `allowedAttesters` and must precede signer derivation:
+   `get_attestation_signer` requires a verified chain config.
+4. Controller derives the canister threshold-ECDSA signer address
+   (`get_attestation_signer`); the resolver owner Safe separately authorizes
+   that signer address (`addAttester`) through a separately owner-approved
+   execution, followed by read-only verification that
+   `KokonutResolver.allowedAttesters(signer)` is true and the resolver
+   owner/code hash still match.
+5. Only then may a separately approved production runbook request, sign,
    submit and reconcile an eligible public metric claim. Confirmation requires
    successful receipt, matching `Attested` event and configured confirmation
    policy; failure/ambiguity never becomes `Confirmed`; no new nonce replaces a
