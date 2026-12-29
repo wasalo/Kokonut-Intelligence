@@ -9,6 +9,16 @@ controller-custody approval, production deployment/canary/restore/acceptance,
 mainnet/live chain write, live provider, real-source import, browser
 acceptance or domain retirement is claimed or authorized.
 
+**Owner update (28 Dec 2026):** the production EAS target is confirmed as
+**Celo mainnet (chain ID 42220)** with the existing deployed EAS,
+SchemaRegistry, KokonutResolver and resolver owner Safe; the production signer
+path is confirmed as **ICP-native threshold ECDSA**; only scope recording and
+planning are authorized, with no schema registration, resolver change, chain
+configuration, deployment or live write. Verified facts and open gates are in
+[EAS/Celo production scope](phase-9-eas-celo-production-scope.md). The earlier
+27 Dec testnet/read-only scope-preparation posture is superseded for scope
+recording only; all production gates remain open.
+
 **Owner directions recorded 27 Dec 2026 (selected options):**
 
 - Independent cryptographic/security review: **prepare the review package and
@@ -30,9 +40,13 @@ acceptance or domain retirement is claimed or authorized.
 - OD-01 real-source import: **synthetic/disposable only**; no live source
   connection, real export or production import; refresh the synthetic
   rehearsal and owner input manifest only.
-- EAS/Celo testnet: **read-only only**; prepare the owner scope packet only;
-  no RPC/signer/network/contracts/finality/writes and mainnet remains a
-  separate gate ([owner decision forms](phase-9-owner-decision-forms.md)).
+- EAS/Celo: the 27 Dec 2026 direction was **read-only only** with testnet
+  scope preparation and mainnet separate. **Superseded for scope recording on
+  28 Dec 2026** by the owner-confirmed Celo mainnet production scope and
+  ICP-native threshold-ECDSA path; no live writes, schema registration,
+  resolver change, chain configuration or deployment are authorized
+  ([production scope](phase-9-eas-celo-production-scope.md),
+  [owner decision forms](phase-9-owner-decision-forms.md)).
 
 **Current baseline (updated 28 Dec 2026):** `develop` after docs-only PR #512
 at `898d5b724b517750b9ff4fca73c748ea3be58960` (source tree unchanged from PR
@@ -198,33 +212,52 @@ real-source field `PENDING — owner input`. No real export, checksum/row-count
 claim, mapping, apply/reconciliation/rollback result or live execution is
 recorded or authorized until the owner supplies and authorizes it.
 
-## 5. EAS/Celo testnet preparation inputs
+## 5. EAS/Celo production preparation inputs
 
 Current source has read-only chain-observation records in `kokonut_ops`
 (controller-only config/receipt/reorg; opaque `rpc_ref` never resolved;
-`writes_enabled` rejected; no RPC/signer/network) and core Phase 4 test-scoped
-attestation state. No live chain write, signer or mainnet action is authorized.
+`writes_enabled` rejected; no RPC/signer/network) and core Phase 4 attestation
+state. No live chain write, schema registration, signer authorization or
+deployment is authorized.
 
-Owner direction (27 Dec 2026): **read-only only** until the owner supplies a
-complete testnet scope packet; no RPC/signer/network/contracts/finality/writes
-are authorized and mainnet remains a separate gate. The scope packet form is
-prepared in [owner decision forms](phase-9-owner-decision-forms.md).
+Owner update (28 Dec 2026): **Celo mainnet production scope confirmed** and
+**ICP-native threshold ECDSA** selected; scope recording/planning only. The
+production scope record is
+[phase-9-eas-celo-production-scope.md](phase-9-eas-celo-production-scope.md)
+and Form 4 is updated in
+[owner decision forms](phase-9-owner-decision-forms.md). Read-only verification
+at Celo mainnet block `86609622` confirmed chain ID `42220`, code at EAS
+`0x72E1d8ccf5299fb36fEfD8CC4394B8ef7e98Af92`, SchemaRegistry
+`0x5ece93bE4BDCF293Ed61FA78698B594F2135AF34` and KokonutResolver
+`0x6E1502c7a14b45aba5FC420dC92C1E3b38BD79Ad`, resolver owner Safe
+`0x03779B674CbCBfc0B801c4cAc9DFaC8aACbbD5c5`, deployer/Safe allowed
+attesters, all seven recorded legacy schemas, and that the new closed
+`Kokonut Metric` schema UID
+`0x1730e3bcbd1165c460d3f1b37be6be20598c4cde5f7fadadefa6722fd8a14e7e` is **not
+registered**. Code SHA-256 hashes and the observed Safe threshold 1-of-3
+security review input are recorded there; owner acknowledged the temporary
+1-of-3 threshold on 28 Dec 2026 as a development-velocity choice and plans to
+change it later, with no change made here. No secret value is recorded.
 
-Owner scope packet required before any testnet implementation (all PENDING):
+Production inputs still PENDING or separately gated:
 
-- Target network choice (e.g. Celo Alfajores if owner selects; mainnet remains
-  separate), chain id, RPC reference and provider boundary; no invented
-  endpoints or default finality.
-- Signer/controller authority, threshold/ECDSA path, key custody and
-  separation; contract addresses, code/ABI, EAS schema/resolver/domain
-  constants verified from source and owner; no guessed addresses/constants.
-- Durable transaction intent/approval/reconciliation flow, confirmation/
-  finality and reorg policy, retry/duplicate prevention, failure/confirmation
-  distinction, monitoring/chain backlog, budget/cycles, incident/disable/
-  rollback, independent security review and target-network test evidence.
-- Human gates remain: only verified/published eligible claims may be anchored;
-  no chain write without separate owner-approved PR and explicitly configured
-  write scope. Mainnet remains a separate gate; no live provider is included.
+- Production RPC provider/SLA/failover boundary; read-only verification used
+  public `https://forno.celo.org`, and no default finality is invented.
+- Required confirmations/finality/reorg policy; source accepts explicit
+  `required_confirmations` 1–10,000 and Celo L2 finality follows finalized L1
+  origins (roughly two Ethereum epochs, about 12.8 minutes).
+- Schema registration (separate owner-approved live transaction), canister
+  signer derivation/address authorization by resolver owner Safe (including
+  Safe threshold/ownership review), production `key_1`/`production_mode`,
+  controller custody, cycles funding/headroom, monitoring/incident/disable/
+  rollback, independent security/cryptographic review and target-network test
+  evidence.
+- Human gates remain: core accepts only a `Verified` metric with non-null
+  value, required period bounds, explicit public consent, non-empty public
+  summary and owner publisher distinct from the reviewer (no separate Published
+  metric status); no chain write without separate owner-approved PR, configured
+  write scope and owner-only `DEPLOY_CONFIRM=yes` at actual deployment. No live
+  provider or private key in canister/repo/CI/logs/agent context is included.
 
 ## 6. Non-claims
 

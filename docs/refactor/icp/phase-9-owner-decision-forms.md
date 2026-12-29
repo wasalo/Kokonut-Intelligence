@@ -1,24 +1,31 @@
 # Phase 9 owner decision forms (preparation only)
 
 **Status:** preparation forms for the owner-approved
-[Phase 9 plan](phase-9-pilot-acceptance-plan.md); **no values are supplied,
-invented or approved by this document**. All fields remain `PENDING — owner
-input` until the owner records them. These forms do not authorize production
-deployment/acceptance, production key/cycles/recovery/controller custody,
-confidential pilot payload ingestion, mainnet/live chain writes, live
-providers, real-source imports, binary media, retention/TTL/legal-hold
-thresholds, signed-in Orca browser acceptance, legacy deletion or domain
-retirement. No secret, private key, credential or private pilot data belongs
-in this repository.
+[Phase 9 plan](phase-9-pilot-acceptance-plan.md). **Owner update (28 Dec
+2026):** the Celo mainnet EAS production scope is recorded in
+[EAS/Celo production scope](phase-9-eas-celo-production-scope.md); Form 4
+records that confirmed scope and verified public facts, while schema
+registration, signer authorization, chain configuration, deployment and every
+live write remain separately owner-gated. All other values are not invented or
+approved by this document and remain `PENDING — owner input` until the owner
+records them. These forms do not authorize production deployment/acceptance,
+production key/cycles/recovery/controller custody, confidential pilot payload
+ingestion, mainnet/live chain writes, live providers, real-source imports,
+binary media, retention/TTL/legal-hold thresholds, signed-in Orca browser
+acceptance, legacy deletion or domain retirement. No secret, private key,
+credential or private pilot data belongs in this repository.
 
 Owner directions recorded 27 Dec 2026 (see
 [readiness inputs](phase-9-readiness-inputs.md)): keep production gates
 closed, standard observation sync for the pilot, synthetic/disposable-only
-import posture, read-only-only EAS/Celo testnet posture, prepare the
-independent review package with engagement deferred, and prepare these forms.
-The structured per-domain OD-01 manifest is in
+import posture, prepare the independent review package with engagement
+deferred, and prepare these forms. Owner directions recorded 28 Dec 2026
+confirm the Celo mainnet production EAS scope and ICP-native threshold-ECDSA
+path and select scope recording/planning only; no live chain action is
+authorized ([production scope](phase-9-eas-celo-production-scope.md)). The
+structured per-domain OD-01 manifest is in
 [phase-9-owner-input-manifest.md](phase-9-owner-input-manifest.md) (prepared
-28 Dec 2026); all fields below remain `PENDING — owner input`.
+28 Dec 2026); all unfilled fields below remain `PENDING — owner input`.
 
 ## Form 1 — Operational readiness inputs
 
@@ -71,25 +78,29 @@ fields remain `PENDING — owner input`.
 | Apply/reconciliation evidence, rollback/tombstone proof, replay/idempotency and backup/restore reference | PENDING | No partial-write or rollback claim until observed |
 | Live execution sign-off and rollback plan | PENDING | Separate owner authorization; not implied by this form |
 
-## Form 4 — EAS/Celo testnet scope packet
+## Form 4 — EAS/Celo production scope packet (Celo mainnet)
 
-Owner direction (27 Dec 2026): **read-only only**; no RPC/signer/network/
-contracts/finality/writes are authorized. Mainnet remains a separate gate.
-This packet form collects scope only if the owner later selects testnet
-implementation.
+Owner update (28 Dec 2026): **Celo mainnet production scope confirmed** with
+**ICP-native threshold ECDSA**; scope recording and planning only, with no
+schema registration, resolver whitelist change, chain configuration,
+deployment or live chain write authorized. This supersedes the 27 Dec 2026
+testnet/read-only scope-preparation posture for scope recording only. See the
+[EAS/Celo production scope](phase-9-eas-celo-production-scope.md) for verified
+addresses, bytecode hashes, schema state and open gates.
 
-| Input | Owner response (`PENDING`) | Notes |
+| Input | Owner response / verified fact | Notes |
 |---|---|---|
-| Target network selection (for example Celo Alfajores if owner selects; mainnet separate), chain id, RPC reference and provider boundary | PENDING | No invented endpoints or default finality |
-| Signer/controller authority, threshold/ECDSA path, key custody and separation | PENDING | No private keys in repo/CI/logs/agent context |
-| Contract addresses, code/ABI, EAS schema/resolver/domain constants verified from source and owner | PENDING | No guessed addresses/constants |
-| Durable transaction intent/approval/reconciliation flow; confirmation/finality and reorg policy; retry/duplicate prevention; failure vs confirmation distinction | PENDING | No live chain write |
-| Monitoring/chain backlog, budget/cycles, incident/disable/rollback, independent security review and target-network test evidence | PENDING | No production/monitoring claim |
-| Human gates confirmation: only verified/published eligible claims anchored; no chain write without separate owner-approved PR and configured write scope | PENDING | Mainnet remains separate gate; live provider not included |
+| Target network selection, chain id, RPC reference and provider boundary | **Celo mainnet confirmed, chain ID `42220`**; read-only verification used public `https://forno.celo.org` at block `86609622`; production RPC/SLA/failover/provider boundary remains PENDING | No live write; no invented default finality |
+| Signer/controller authority, threshold/ECDSA path, key custody and separation | **ICP-native threshold ECDSA confirmed**; production `key_1`/`production_mode`, canister signer, controller custody/recovery and resolver authorization remain PENDING; `.env.sops` legacy deployer key is not imported into the ICP canister/source/logs/agent context | No private keys/secrets in repo/CI/logs/agent context |
+| Contract addresses, code/ABI, EAS schema/resolver/domain constants verified from source and owner | **Verified read-only:** EAS `0x72E1d8ccf5299fb36fEfD8CC4394B8ef7e98Af92`; SchemaRegistry `0x5ece93bE4BDCF293Ed61FA78698B594F2135AF34`; KokonutResolver `0x6E1502c7a14b45aba5FC420dC92C1E3b38BD79Ad`; resolver owner Safe `0x03779B674CbCBfc0B801c4cAc9DFaC8aACbbD5c5`; deployer/Safe allowed attesters; code SHA-256 hashes recorded in production scope; all seven recorded legacy schemas registered; new `Kokonut Metric` UID `0x1730e3bcbd1165c460d3f1b37be6be20598c4cde5f7fadadefa6722fd8a14e7e` **not registered** at block `86609622` | Schema registration and resolver `addAttester` are separate owner-approved live actions; Safe threshold observed 1-of-3 acknowledged by owner 28 Dec 2026 as temporary development-velocity choice, with threshold change planned later; no change made here |
+| Durable transaction intent/approval/reconciliation flow; confirmation/finality and reorg policy; retry/duplicate prevention; failure vs confirmation distinction | Core intent/signer/submission/reconciliation source exists; production confirmation/finality/reorg policy (`required_confirmations` 1–10,000, no source default) remains PENDING; no live chain write | Celo L2 finality follows finalized L1 origins (about 12.8 minutes / two Ethereum epochs); actual policy owner-approved |
+| Monitoring/chain backlog, budget/cycles, incident/disable/rollback, independent security review and target-network test evidence | PENDING; source EVM RPC read budget is 10B cycles, 30s timeout and 140KB response estimate; no production monitoring/security review/testnet-or-mainnet write evidence claimed | No production/monitoring claim |
+| Human gates confirmation: only eligible claims anchored (core requires `Verified` metric, non-null value, required period bounds, explicit consent, non-empty summary, owner publisher distinct from reviewer; no separate Published metric status); no chain write without separate owner-approved PR and configured write scope | **Confirmed by owner direction 28 Dec 2026**; live attestation submission, deployment and `DEPLOY_CONFIRM=yes` remain PENDING/owner-only | Celo mainnet is the confirmed production target; separate write/deployment approvals still required |
 
 ## Required evidence references
 
 - [Phase 9 readiness inputs](phase-9-readiness-inputs.md)
+- [EAS/Celo production scope](phase-9-eas-celo-production-scope.md)
 - [Phase 9 synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md)
 - [Phase 9 owner input manifest](phase-9-owner-input-manifest.md)
 - [Phase 9 canary/recovery templates](phase-7-canary-recovery.md)
@@ -101,8 +112,10 @@ implementation.
 
 ## Non-claims
 
-These forms authorize nothing and supply no values. No production key/cycles/
-recovery/controller custody, production deployment/canary/restore/acceptance,
-mainnet/live chain write, live provider, real-source import, binary media,
-retention/TTL/legal-hold threshold, signed-in Orca browser acceptance, legacy
-deletion or domain retirement is approved or claimed.
+These forms authorize nothing beyond the recorded Celo mainnet production
+scope facts and owner directions. No production key/cycles/recovery/controller
+custody, schema registration, resolver whitelist change, production
+deployment/canary/restore/acceptance, mainnet/live chain write, live provider,
+real-source import, binary media, retention/TTL/legal-hold threshold,
+signed-in Orca browser acceptance, legacy deletion or domain retirement is
+approved or claimed.

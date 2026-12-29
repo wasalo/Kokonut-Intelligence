@@ -9,6 +9,18 @@ imports, controller transfer, legacy deletion or domain retirement. All ten
 domains remain evidence-collection / owner decision pending until the owner
 records each domain decision separately.
 
+**Owner update (28 Dec 2026 — EAS/Celo scope):** the production EAS target is
+now confirmed as **Celo mainnet, chain ID 42220**, with the existing deployed
+EAS, SchemaRegistry, KokonutResolver and resolver owner Safe, and the signer
+path is confirmed as **ICP-native threshold ECDSA**. Only scope recording and
+planning are authorized; schema registration, resolver whitelist changes,
+chain configuration, deployment and live writes remain separately owner-gated
+([production scope](phase-9-eas-celo-production-scope.md)). Statements below
+about "EAS/Celo testnet" preparation and "mainnet separate gate" are historical
+for the 26 Dec 2026 plan; current status is in
+[readiness inputs](phase-9-readiness-inputs.md) and
+[owner decision forms](phase-9-owner-decision-forms.md).
+
 **Baseline:** `develop` at `64063dd3c1ff9bb75725cf653f0b708c14f1ce45` (ledger
 through #470). All 141 seeded metric keys are implemented (`141 A / 0 B /
 0 C1 / 0 C2`, 0 `not_ported`). Contract check passes **233 core service
@@ -52,8 +64,11 @@ production acceptance remain open.
    RPO/RTO, key policy or production acceptance.
 6. **Chain/import preparation inputs authorized:** prepare owner input
    manifests/checklists and synthetic/disposable rehearsals for real-source
-   import and EAS/Celo testnet scope. No real/private source data, live
+   import and EAS/Celo scope. No real/private source data, live
    provider/chain write, mainnet action or production import is authorized.
+   (The EAS/Celo testnet scope wording is historical; the owner confirmed
+   Celo mainnet production scope on 28 Dec 2026 for scope recording/planning
+   only — see [production scope](phase-9-eas-celo-production-scope.md).)
 7. **Domain-by-domain retirement decisions:** prepare a per-domain closure
    matrix and owner decision packet; the owner records each domain decision
    individually (`proceed / repeat-evidence / defer / stop`). No blanket
@@ -70,8 +85,10 @@ production acceptance remain open.
   packets for each bounded report/projection/consumer slice.
 - Independent cryptographic-review preparation, owner key/cycles/recovery/
   custody decision packets and operational-readiness evidence.
-- Real-source import and EAS/Celo testnet preparation inputs and synthetic/
-  disposable rehearsals.
+- Real-source import and EAS/Celo preparation inputs and synthetic/
+  disposable rehearsals (current EAS/Celo scope is confirmed Celo mainnet
+  production planning only; see
+  [production scope](phase-9-eas-celo-production-scope.md)).
 - Exact-commit evidence and ledger refreshes for every merged PR.
 
 ### Non-goals / preserved boundaries
@@ -107,7 +124,7 @@ production acceptance remain open.
 | **Reporting implementation (Forms, Metrics, Inventory, Traceability, True cost, Workflows)** | Owner authorized bounded reporting implementation for remaining domain gaps; scope concrete report/projection/reader/export/analytics slices per domain, preserving consent/public allowlist/capability gates | One reporting scope packet per domain/concern → owner confirmation → focused implementation PR(s); ledger refresh after each |
 | **Crypto readiness** | Refresh `independent-review-preparation.md`/`phase-7-vetkeys-threat-model.md` to current source; prepare independent review packet; owner decision packet for production key, cycles, recovery principal/custodian, controller custody/ownership transfer and offline passphrase/KDF policy | Docs/prep PR(s); external cryptographer review required before confidential pilot data; no production key/cycles approval or private data ingestion claimed |
 | **Operational readiness** | Refresh exact-head budgets/resource measurements; prepare monitoring/alert ownership, thresholds, on-call/incident, backup/restore rehearsal, canary/rollback and deployment-provenance owner input templates; keep no invented RPO/RTO/thresholds | Docs/prep PR(s) + owner-supplied inputs; no production deployment/acceptance or mainnet action |
-| **Chain/import preparation** | Real-source import owner input manifest and refreshed synthetic rehearsal; EAS/Celo testnet input packet (network/RPC/signer/contracts/schema/resolver/finality/budgets/monitoring/rollback/security review) | Prep docs/tests only; owner supplies inputs; no live writes/import; mainnet separate gate |
+| **Chain/import preparation** | Real-source import owner input manifest and refreshed synthetic rehearsal; EAS/Celo production scope record for confirmed Celo mainnet (existing contracts/resolver, ICP-native threshold-ECDSA path, schema/signer/RPC/finality/budgets/monitoring/rollback/security review) | Prep docs/scope recording only; historical testnet wording superseded 28 Dec 2026; owner supplies remaining inputs; no live writes/schema registration/deployment/import |
 | **Domain closure matrix and pilot acceptance** | Per-domain gap/decision matrix; map PRD §21.4 Adelphi checklist to exact-head evidence; owner records domain-by-domain decisions and pilot acceptance | Docs/evidence PR + owner decision; no retirement/deletion by agent; browser/OD-02 remains deferred unless owner changes it |
 
 ## 4. Per-slice acceptance gates
