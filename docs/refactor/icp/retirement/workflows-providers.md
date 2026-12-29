@@ -39,7 +39,7 @@ evidence](../workflows-provider-summary-reporting.md) (independent single-source
 projections: organization-scoped core schedules/outbox and location-scoped
 deterministic sandbox provider configs/requests; per-family 512-record scans,
 canonical digests, no telemetry pipeline/lease-age/retry/dead-letter aggregate
-calculation/live provider/network port; core 264 / provider 15 / Forms 26 / analytics 27
+calculation/live provider/network port; core 264 / provider 15 / Forms 26 / analytics 28
 methods on the combined tree, owner-approved 8192 KiB core budget).
 Legacy scheduler/outbox/provider reports, metrics, dashboards and adapters
 remain reference; W6/OD-08/OD-12 deferrals and G5/G6 gaps remain open;
@@ -115,7 +115,7 @@ Workflows + providers remains evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | Core schedules/outbox and provider config/request/audit paging tests | — |
 | Audit and cross-tenant denial | covered | Core workflow/provider audit and cross-tenant/outsider denial paired with positive controls; provider controller-only audit; upgrade persistence tests | — |
 | Reporting/observability | partial | Core audit/outbox states and provider reconciliation metadata; Phase 9 owner-confirmed Private-only metadata-only Workflow outbox and Provider operations summary slices implemented ([evidence](../workflows-provider-summary-reporting.md)); no telemetry pipeline claim | G5: bounded workflow/provider metadata summaries do not map legacy outbox lease-age/retry/dead-letter/provider metrics, reports or dashboards; W6 explicit deferral remains for legacy reporting/observability selection; no telemetry pipeline, metric/dashboard mapping or reporting parity |
-| Upgrade, recovery, and budget | covered | Core workflow/provider upgrade persistence and timer recovery tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), provider 779,982 bytes / 761.7 KiB (15 methods); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Core workflow/provider upgrade persistence and timer recovery tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #517 (`6149f152`, run `52468058346`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods), provider 779,982 bytes / 761.7 KiB (15 methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/providers` rendered config/request/disposition/outbox/dispatch tests in `ProviderOutboxPage.test.tsx` | G6: signed-in Orca browser pass and workflow/provider UI capture remain open |
 
 ## Consumer inventory
@@ -225,11 +225,11 @@ window remain prerequisites for cutover.
   reference/deferred; no completed_at_ns/duration_ms/error_summary field,
   method, status, timestamp conversion, raw logs/heartbeat, per-attempt history
   or schema/Candid/Wasm change.
-- Artifact budget (reviewed-head CI manifest at #511, reviewed head `60a337f6`,
-  run `52389114577`): owner-approved 8192 KiB core budget; core **5,270,612
+- Artifact budget (reviewed-head CI manifest at #517, reviewed head `6149f152`,
+  run `52468058346`): owner-approved 8192 KiB core budget; core **5,270,612
   bytes / 5147.1 KiB** (**3044.9 KiB headroom**; 264 methods), provider
   **779,982 bytes / 761.7 KiB** (15 methods), Forms **906,437 bytes / 885.2
-  KiB** (26 methods), analytics **1,122,370 bytes / 1096.1 KiB** (27 methods).
+  KiB** (26 methods), analytics **1,145,815 bytes / 1119.0 KiB** (28 methods).
   Local #511 implementation measurements (core 5,287,592 / 5163.7 KiB;
   analytics 1,123,152 / 1096.8 KiB; provider 778,853 / 760.6 KiB) are
   retained and labeled local in the slice evidence docs.

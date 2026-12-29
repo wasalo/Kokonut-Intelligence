@@ -11,30 +11,34 @@ is claimed.
 
 ## Current implementation baseline (documentation reference)
 
-- `develop` after docs-only PR #512 at
-  `898d5b724b517750b9ff4fca73c748ea3be58960` (source tree unchanged from PR
-  #511 merge `271a6630ccd30e13e458cc52df3d6f24dfd9abee`; see
+- `develop` after PR #517 merge
+  `ffd417c557cfe144d19604b825d6a0a37243fe84` (source tree changed by #515
+  Partner/Public summary visibility storage inputs and #517 Public summary
+  enablement/owner-only retraction; see
   [exact-commit ledger](cutover-and-ledger.md)).
 - Core contract: **264 core service methods**; latest reviewed-head core
-  manifest-equivalent artifact at #511 reviewed head `60a337f6` (ICP
-  foundation run `52389114577`) is **5,270,612 bytes / 5147.1 KiB**
+  manifest-equivalent artifact at #517 reviewed head `6149f152` (ICP
+  foundation run `52468058346`) is **5,270,612 bytes / 5147.1 KiB**
   (**3044.9 KiB headroom** under the owner-approved 8192 KiB repository budget,
   raised from 5120 KiB on 28 December 2026 per
   [wasm-opt-packaging.md](wasm-opt-packaging.md)). Forms **26 methods**
   (906,437 bytes / 885.2 KiB), provider **15 methods** (779,982 bytes / 761.7
-  KiB), analytics **27 methods** (1,122,370 bytes / 1096.1 KiB) adding
+  KiB), analytics **28 methods** (1,145,815 bytes / 1119.0 KiB) adding
   `analytics_create_true_cost_statement_summary`,
   `analytics_create_metric_values_summary`,
   `analytics_create_harvest_loss_summary`,
   `analytics_create_traceability_summary`,
   `analytics_create_forms_capital_summary`,
   `analytics_create_workflow_outbox_summary`,
-  `analytics_create_provider_operations_summary` and Forms/provider trust
-  configuration.
+  `analytics_create_provider_operations_summary`, Forms/provider trust
+  configuration, optional summary visibility inputs and owner-only
+  `analytics_retract_projection`.
 - All 141 seeded metric keys are implemented (`141 A / 0 B / 0 C1 / 0 C2`,
   0 `not_ported`); latest implementation slices include Traceability
   R1b/R2b/R6b, Inventory IH3b-1/IH3b-2, True cost T1b, Workflows W1b, and the
-  owner-confirmed Private-only metadata-only reporting slices: True cost
+  owner-confirmed metadata-only reporting slices (now with the owner-confirmed
+  Partner/Public summary visibility and owner-only retraction scope,
+  [evidence](partner-public-summary-visibility-reporting.md)): True cost
   statement summary ([scope](reporting-scope-true-cost-statement-summary.md),
   [evidence](true-cost-statement-summary-reporting.md)), Metrics
   verified-values summary ([scope](reporting-scope-metrics-summary.md),

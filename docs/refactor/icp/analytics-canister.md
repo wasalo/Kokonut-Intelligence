@@ -267,14 +267,17 @@ append-only; no production state migration is claimed.
 
 ## Evidence
 
-- Manifest artifact (local manifest-equivalent measurement at this
-  implementation head): `kokonut_analytics` **1,146,596 bytes / 1119.7 KiB**
-  (28 methods, far under the current 8192 KiB per-canister budget); core
-  companion artifact **5,271,811 bytes / 5148.3 KiB** (3043.7 KiB headroom
-  under the owner-approved 8192 KiB budget, 264 methods); Forms artifact
-  **907,979 bytes / 886.7 KiB** (26 methods); provider artifact **779,488 bytes
-  / 761.2 KiB** (15 methods). Earlier slice and Phase 7 values are historical;
-  reviewed-head CI manifest evidence is recorded in the ledger after merge.
+- Manifest artifact: latest reviewed-head CI manifest at PR #517 reviewed head
+  `6149f152` (ICP foundation run `52468058346`) measured `kokonut_analytics`
+  **1,145,815 bytes / 1119.0 KiB** (28 methods, far under the current 8192 KiB
+  per-canister budget), core companion **5,270,612 bytes / 5147.1 KiB**
+  (3044.9 KiB headroom under the owner-approved 8192 KiB budget, 264 methods),
+  Forms **906,437 bytes / 885.2 KiB** (26 methods) and provider **779,982 bytes
+  / 761.7 KiB** (15 methods). Local manifest-equivalent measurement at this
+  implementation head: analytics **1,146,596 bytes / 1119.7 KiB** (28 methods),
+  core **5,271,811 bytes / 5148.3 KiB** (3043.7 KiB headroom; 264 methods),
+  Forms **907,979 bytes / 886.7 KiB** (26 methods) and provider **779,488 bytes
+  / 761.2 KiB** (15 methods). Earlier slice and Phase 7 values are historical.
 - Contract check: **28 service methods** match the Candid source and manifest
   artifact (Phase 9 adds summary creation methods appending
   `ProjectionKind::TrueCostStatementSummary`,

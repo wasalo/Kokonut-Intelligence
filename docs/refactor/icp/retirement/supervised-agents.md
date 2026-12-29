@@ -109,7 +109,7 @@ unchanged.
 | Paging and bounded queries | covered | Agent/delegation/task/action cursor and limit tests | — |
 | Audit and cross-tenant denial | covered | Agent action log, audit actions, cross-tenant denial paired with positive controls, controller/agent role separation tests | — |
 | Reporting/observability/provenance | partial | Core action log/provenance fields and audit; no external telemetry claim | G4: SA5 explicit deferral recorded 25 Dec 2026 in [SA5 provenance/reporting disposition](../supervised-agents-sa5-provenance-reporting-disposition.md) — legacy agent output provenance/attribution inventories, provenance outputs, dashboards and worker observability remain legacy reference under OD-04; core AgentAction/provenance/audit bounded evidence only; no telemetry pipeline or reporting parity |
-| Upgrade, recovery, and budget | covered | Agent state/upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Agent state/upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #517 (`6149f152`, run `52468058346`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | `/ops/agents` rendered data/role tests (`agentData.test.ts`, AgentScreen tests); no signed-in Orca capture | G5: SA6 consumer/browser mapping-only recorded 25 Dec 2026 in [SA6 consumer/browser disposition](../supervised-agents-sa6-consumer-browser-disposition.md) — consumer inventory/rollback checkpoints recorded; rendered tests functional UI evidence only; owner acceptance keeping G5 open/deferred under OD-02 recorded 26 Dec 2026 in [supervised agents G5 browser acceptance disposition](../supervised-agents-g5-browser-acceptance-disposition.md); signed-in Orca browser pass and agent owner/reviewer workflow capture remain open; no browser acceptance or UI/consumer cutover |
 
 ## Consumer inventory
@@ -228,13 +228,13 @@ cutover.
   legacy reference; core AgentTask/AgentProvenance/AgentAction unchanged, no
   new field/type/bounds/digest or schema/Candid/Wasm change.
 - Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
-  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
-  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  core budget; reviewed-head CI manifest at #517 (`6149f152`, run
+  `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
   264 core methods**); production restore/canary remain owner-gated.
 - Browser/role evidence: rendered agent tests exist; signed-in Orca capture
   is open (G5).
 - Candid/bindings reproduction: `python3 scripts/check_icp_contract.py` (264
-  core methods at the #511 reviewed head) and `npm run generate:icp-bindings`
+  core methods at the #517 reviewed head) and `npm run generate:icp-bindings`
   diff gate; no Candid method
   changes in SA4 mapping/disposition or G5 disposition PRs.
 

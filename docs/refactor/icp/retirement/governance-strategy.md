@@ -97,7 +97,7 @@ evidence-collection / owner decision pending.
 | Paging and bounded queries | covered | Core governance list methods and strategy canister list methods have bounded cursor/limit tests | — |
 | Audit and cross-tenant denial | covered | Core governance audit/decision paging and strategy audit controller-only reads; cross-tenant/outsider denial paired with positive controls; upgrade persistence tests | — |
 | Reporting/export | partial | Core immutable decisions, strategy audit, and bounded list reads; no cross-domain reporting export claim | G4 explicit deferral recorded 26 Dec 2026 in [governance/strategy reporting/consumer disposition](../governance-strategy-reporting-consumer-disposition.md) — legacy governance/Delphi/strategy analytics, cockpit, reports and export consumers remain legacy reference under OD-04; no analytics/export-manifest parity or consumer cutover; G4 deferred-owner-decision |
-| Upgrade, recovery, and budget | covered | Core and strategy upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #511 (`60a337f6`, run `52389114577`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods); strategy artifact not remeasured in this docs-only refresh (last recorded 1018.2 KiB at its earlier head); production restore/canary remain owner-gated | — |
+| Upgrade, recovery, and budget | covered | Core and strategy upgrade persistence tests; owner-approved 8192 KiB core budget; reviewed-head CI manifest at #517 (`6149f152`, run `52468058346`) core 5,270,612 bytes / 5147.1 KiB (3044.9 KiB headroom; 264 methods); strategy artifact not remeasured in this docs-only refresh (last recorded 1018.2 KiB at its earlier head); production restore/canary remain owner-gated | — |
 | Browser/user workflow | partial | Strategy/Governance frontend tests cover rendered roles/lifecycle; anonymous route captures exist for strategy routes | G5: signed-in Orca browser pass and governance/strategy workflow capture remain open |
 
 ## Consumer inventory
@@ -173,8 +173,8 @@ prerequisites for cutover.
   dashboard mapping, telemetry pipeline, retention/TTL change or consumer
   cutover.
 - Artifact budget (current reviewed-head reference): owner-approved 8192 KiB
-  core budget; reviewed-head CI manifest at #511 (`60a337f6`, run
-  `52389114577`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
+  core budget; reviewed-head CI manifest at #517 (`6149f152`, run
+  `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB headroom;
   264 core methods**); strategy artifact not remeasured in this docs-only
   refresh (last recorded 1018.2 KiB at its earlier head); production
   restore/canary remain owner-gated.

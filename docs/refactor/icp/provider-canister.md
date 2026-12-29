@@ -130,7 +130,9 @@ before insertion.
   current 8192 KiB budget); core companion **5,287,592 bytes / 5163.7 KiB**
   (264 methods: 3028.3 KiB headroom under the owner-approved 8192 KiB budget);
   Forms **907,083 bytes / 885.8 KiB** (26 methods); analytics **1,123,152 bytes
-  / 1096.8 KiB** (27 methods). Earlier Phase 7 values (provider 856.0 KiB /
+  / 1096.8 KiB** (27 methods at that pre-visibility snapshot; #517
+  reviewed-head CI manifest run `52468058346` measured analytics 1,145,815
+  bytes / 1119.0 KiB, 28 methods). Earlier Phase 7 values (provider 856.0 KiB /
   core 4085.0 KiB under 4096 KiB) were historical.
 - Contract check: **15 service methods** match the Candid source and manifest
   artifact.
