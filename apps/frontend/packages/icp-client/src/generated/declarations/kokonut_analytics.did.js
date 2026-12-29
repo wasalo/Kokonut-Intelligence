@@ -54,9 +54,17 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : ExportManifest,
     'Err' : AnalyticsCanisterError,
   });
+  const ProjectionVisibility = IDL.Variant({
+    'Private' : IDL.Null,
+    'Public' : IDL.Null,
+    'Partner' : IDL.Null,
+  });
   const FormsCapitalSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
+    'public_consent' : IDL.Opt(IDL.Bool),
     'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'visibility' : IDL.Opt(ProjectionVisibility),
   });
   const ProjectionStatus = IDL.Variant({
     'Draft' : IDL.Null,
@@ -79,11 +87,6 @@ export const idlFactory = ({ IDL }) => {
     'MetricSummary' : IDL.Null,
     'FormsCapitalSummary' : IDL.Null,
     'ImpactSummary' : IDL.Null,
-  });
-  const ProjectionVisibility = IDL.Variant({
-    'Private' : IDL.Null,
-    'Public' : IDL.Null,
-    'Partner' : IDL.Null,
   });
   const Projection = IDL.Record({
     'location_id' : IDL.Opt(IDL.Text),
@@ -108,14 +111,20 @@ export const idlFactory = ({ IDL }) => {
   });
   const HarvestLossSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
+    'public_consent' : IDL.Opt(IDL.Bool),
     'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
     'harvest_date_to' : IDL.Opt(IDL.Text),
     'harvest_date_from' : IDL.Opt(IDL.Text),
+    'visibility' : IDL.Opt(ProjectionVisibility),
   });
   const MetricValuesSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
+    'public_consent' : IDL.Opt(IDL.Bool),
     'period_start_ns' : IDL.Opt(IDL.Nat64),
     'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'visibility' : IDL.Opt(ProjectionVisibility),
     'period_end_ns' : IDL.Opt(IDL.Nat64),
   });
   const ProjectionInput = IDL.Record({
@@ -131,7 +140,10 @@ export const idlFactory = ({ IDL }) => {
   });
   const ProviderOperationsSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
+    'public_consent' : IDL.Opt(IDL.Bool),
     'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'visibility' : IDL.Opt(ProjectionVisibility),
   });
   const SnapshotInput = IDL.Record({
     'snapshot_key' : IDL.Text,
@@ -153,18 +165,27 @@ export const idlFactory = ({ IDL }) => {
   });
   const TraceabilitySummaryInput = IDL.Record({
     'location_id' : IDL.Text,
+    'public_consent' : IDL.Opt(IDL.Bool),
     'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
     'harvest_date_to' : IDL.Opt(IDL.Text),
     'harvest_date_from' : IDL.Opt(IDL.Text),
+    'visibility' : IDL.Opt(ProjectionVisibility),
   });
   const TrueCostStatementSummaryInput = IDL.Record({
     'location_id' : IDL.Text,
+    'public_consent' : IDL.Opt(IDL.Bool),
     'period_start_ns' : IDL.Opt(IDL.Nat64),
     'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'visibility' : IDL.Opt(ProjectionVisibility),
     'period_end_ns' : IDL.Opt(IDL.Nat64),
   });
   const WorkflowOutboxSummaryInput = IDL.Record({
+    'public_consent' : IDL.Opt(IDL.Bool),
     'organization_id' : IDL.Text,
+    'public_summary' : IDL.Opt(IDL.Text),
+    'visibility' : IDL.Opt(ProjectionVisibility),
   });
   const AnalyticsAuditEntry = IDL.Record({
     'action' : IDL.Text,

@@ -55,18 +55,27 @@ export type ExportStatus = { 'Failed' : null } |
   { 'Pending' : null };
 export interface FormsCapitalSummaryInput {
   'location_id' : string,
+  'public_consent' : [] | [boolean],
   'organization_id' : string,
+  'public_summary' : [] | [string],
+  'visibility' : [] | [ProjectionVisibility],
 }
 export interface HarvestLossSummaryInput {
   'location_id' : string,
+  'public_consent' : [] | [boolean],
   'organization_id' : string,
+  'public_summary' : [] | [string],
   'harvest_date_to' : [] | [string],
   'harvest_date_from' : [] | [string],
+  'visibility' : [] | [ProjectionVisibility],
 }
 export interface MetricValuesSummaryInput {
   'location_id' : string,
+  'public_consent' : [] | [boolean],
   'period_start_ns' : [] | [bigint],
   'organization_id' : string,
+  'public_summary' : [] | [string],
+  'visibility' : [] | [ProjectionVisibility],
   'period_end_ns' : [] | [bigint],
 }
 export interface Projection {
@@ -129,7 +138,10 @@ export type ProjectionVisibility = { 'Private' : null } |
   { 'Partner' : null };
 export interface ProviderOperationsSummaryInput {
   'location_id' : string,
+  'public_consent' : [] | [boolean],
   'organization_id' : string,
+  'public_summary' : [] | [string],
+  'visibility' : [] | [ProjectionVisibility],
 }
 export interface PublicProjection {
   'location_id' : [] | [string],
@@ -199,17 +211,28 @@ export interface StorageState {
 }
 export interface TraceabilitySummaryInput {
   'location_id' : string,
+  'public_consent' : [] | [boolean],
   'organization_id' : string,
+  'public_summary' : [] | [string],
   'harvest_date_to' : [] | [string],
   'harvest_date_from' : [] | [string],
+  'visibility' : [] | [ProjectionVisibility],
 }
 export interface TrueCostStatementSummaryInput {
   'location_id' : string,
+  'public_consent' : [] | [boolean],
   'period_start_ns' : [] | [bigint],
   'organization_id' : string,
+  'public_summary' : [] | [string],
+  'visibility' : [] | [ProjectionVisibility],
   'period_end_ns' : [] | [bigint],
 }
-export interface WorkflowOutboxSummaryInput { 'organization_id' : string }
+export interface WorkflowOutboxSummaryInput {
+  'public_consent' : [] | [boolean],
+  'organization_id' : string,
+  'public_summary' : [] | [string],
+  'visibility' : [] | [ProjectionVisibility],
+}
 export interface _SERVICE {
   'analytics_configure_core_canister' : ActorMethod<
     [Principal],

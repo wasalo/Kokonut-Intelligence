@@ -372,7 +372,29 @@ fn true_cost_statement_summary_reporting_enforces_scope_visibility_metadata_repl
         location_id: location.id.clone(),
         period_start_ns: Some(1),
         period_end_ns: Some(2),
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_create_true_cost_statement_summary",
+            encode_args((
+                TrueCostStatementSummaryInput {
+                    visibility: Some(ProjectionVisibility::Public),
+                    public_summary: Some("missing consent".to_owned()),
+                    public_consent: Some(false),
+                    ..input.clone()
+                },
+                "summary-visibility-bad-public".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::InvalidInput(_))
+    ));
     assert!(matches!(
         update::<ApiResult<Projection>>(
             &pic,
@@ -453,6 +475,9 @@ fn true_cost_statement_summary_reporting_enforces_scope_visibility_metadata_repl
                 TrueCostStatementSummaryInput {
                     period_start_ns: Some(1),
                     period_end_ns: Some(3),
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                     ..input.clone()
                 },
                 "summary-create-1".to_owned()
@@ -481,6 +506,9 @@ fn true_cost_statement_summary_reporting_enforces_scope_visibility_metadata_repl
                 TrueCostStatementSummaryInput {
                     period_start_ns: Some(5),
                     period_end_ns: Some(4),
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                     ..input.clone()
                 },
                 "summary-create-bad-period".to_owned()
@@ -748,6 +776,9 @@ fn true_cost_statement_summary_reporting_enforces_scope_visibility_metadata_repl
         location_id: location.id.clone(),
         period_start_ns: None,
         period_end_ns: None,
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
     let second = update::<ApiResult<Projection>>(
         &pic,

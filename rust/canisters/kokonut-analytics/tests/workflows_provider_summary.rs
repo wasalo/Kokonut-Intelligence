@@ -500,7 +500,29 @@ fn workflow_outbox_summary_reporting_enforces_scope_visibility_metadata_replay_a
     ));
     let input = WorkflowOutboxSummaryInput {
         organization_id: organization.id.clone(),
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_create_workflow_outbox_summary",
+            encode_args((
+                WorkflowOutboxSummaryInput {
+                    visibility: Some(ProjectionVisibility::Public),
+                    public_summary: Some("missing consent".to_owned()),
+                    public_consent: Some(false),
+                    ..input.clone()
+                },
+                "wf-summary-visibility-bad-public".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::InvalidInput(_))
+    ));
     assert!(matches!(
         update::<ApiResult<Projection>>(
             &pic,
@@ -574,6 +596,9 @@ fn workflow_outbox_summary_reporting_enforces_scope_visibility_metadata_replay_a
             encode_args((
                 WorkflowOutboxSummaryInput {
                     organization_id: owner_other_organization.id.clone(),
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                 },
                 "wf-summary-create-1".to_owned()
             ))
@@ -1180,7 +1205,29 @@ fn provider_operations_summary_reporting_enforces_scope_visibility_metadata_repl
     let input = ProviderOperationsSummaryInput {
         organization_id: organization.id.clone(),
         location_id: location.id.clone(),
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_create_provider_operations_summary",
+            encode_args((
+                ProviderOperationsSummaryInput {
+                    visibility: Some(ProjectionVisibility::Public),
+                    public_summary: Some("missing consent".to_owned()),
+                    public_consent: Some(false),
+                    ..input.clone()
+                },
+                "prov-summary-visibility-bad-public".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::InvalidInput(_))
+    ));
     assert!(matches!(
         update::<ApiResult<Projection>>(
             &pic,
@@ -1261,6 +1308,9 @@ fn provider_operations_summary_reporting_enforces_scope_visibility_metadata_repl
                 ProviderOperationsSummaryInput {
                     organization_id: organization.id.clone(),
                     location_id: south.id.clone(),
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                 },
                 "prov-summary-create-1".to_owned()
             ))

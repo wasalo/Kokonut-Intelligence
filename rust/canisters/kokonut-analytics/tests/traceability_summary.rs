@@ -663,7 +663,29 @@ fn traceability_summary_reporting_enforces_scope_visibility_metadata_replay_and_
         location_id: location.id.clone(),
         harvest_date_from: Some("2026-01-01".to_owned()),
         harvest_date_to: Some("2026-12-31".to_owned()),
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_create_traceability_summary",
+            encode_args((
+                TraceabilitySummaryInput {
+                    visibility: Some(ProjectionVisibility::Public),
+                    public_summary: Some("missing consent".to_owned()),
+                    public_consent: Some(false),
+                    ..all_input.clone()
+                },
+                "trace-summary-visibility-bad-public".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::InvalidInput(_))
+    ));
     assert!(matches!(
         update::<ApiResult<Projection>>(
             &pic,
@@ -705,6 +727,9 @@ fn traceability_summary_reporting_enforces_scope_visibility_metadata_replay_and_
                         location_id: location.id.clone(),
                         harvest_date_from: from.map(str::to_owned),
                         harvest_date_to: to.map(str::to_owned),
+                        visibility: Some(ProjectionVisibility::Private),
+                        public_summary: None,
+                        public_consent: Some(false),
                     },
                     idem.to_owned(),
                 ))
@@ -774,6 +799,9 @@ fn traceability_summary_reporting_enforces_scope_visibility_metadata_replay_and_
                 TraceabilitySummaryInput {
                     harvest_date_from: Some("2026-01-01".to_owned()),
                     harvest_date_to: Some("2026-06-30".to_owned()),
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                     ..all_input.clone()
                 },
                 "trace-summary-create-1".to_owned()
@@ -822,6 +850,9 @@ fn traceability_summary_reporting_enforces_scope_visibility_metadata_replay_and_
         location_id: location.id.clone(),
         harvest_date_from: Some("2026-03-01".to_owned()),
         harvest_date_to: Some("2026-03-31".to_owned()),
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
     let march_projection = update::<ApiResult<Projection>>(
         &pic,
@@ -872,6 +903,9 @@ fn traceability_summary_reporting_enforces_scope_visibility_metadata_replay_and_
                     location_id: west.id.clone(),
                     harvest_date_from: None,
                     harvest_date_to: None,
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                 },
                 "trace-summary-malformed-batch-date".to_owned(),
             ))
@@ -920,6 +954,9 @@ fn traceability_summary_reporting_enforces_scope_visibility_metadata_replay_and_
                     location_id: south.id.clone(),
                     harvest_date_from: None,
                     harvest_date_to: None,
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                 },
                 "trace-summary-malformed-cert-date".to_owned(),
             ))

@@ -811,7 +811,29 @@ fn forms_capital_summary_reporting_enforces_scope_visibility_metadata_replay_and
     let input = FormsCapitalSummaryInput {
         organization_id: organization.id.clone(),
         location_id: location.id.clone(),
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_create_forms_capital_summary",
+            encode_args((
+                FormsCapitalSummaryInput {
+                    visibility: Some(ProjectionVisibility::Public),
+                    public_summary: Some("missing consent".to_owned()),
+                    public_consent: Some(false),
+                    ..input.clone()
+                },
+                "forms-summary-visibility-bad-public".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::InvalidInput(_))
+    ));
     assert!(matches!(
         update::<ApiResult<Projection>>(
             &pic,
@@ -889,6 +911,9 @@ fn forms_capital_summary_reporting_enforces_scope_visibility_metadata_replay_and
                 FormsCapitalSummaryInput {
                     organization_id: organization.id.clone(),
                     location_id: south.id.clone(),
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                 },
                 "forms-summary-create-1".to_owned()
             ))

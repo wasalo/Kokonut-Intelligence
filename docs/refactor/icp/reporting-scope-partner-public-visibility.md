@@ -1,20 +1,36 @@
 # Reporting scope packet — Partner/Public summary visibility (Phase 9)
 
-**Status:** **proposed** bounded reporting scope packet prepared 28 Dec 2026;
-**not owner-confirmed yet** — the checkboxes in section 6 are unchecked and
-no implementation is authorized until the owner confirms the exact scope.
+**Status:** owner-confirmed bounded reporting scope packet (28 Dec 2026).
+Implementation is split into focused PRs under the repository
+storage-layout/authorization separation rule: the Private/Partner summary
+visibility storage-layout slice (validated input fields, Public rejection and
+backward-compatible receipt decoding) is implemented
+([evidence](partner-public-summary-visibility-reporting.md)); Public summary
+visibility enablement and the owner-only summary retraction mutation/UI remain
+pending separate authorization PRs (not claimed implemented here).
 Under the Phase 9 reporting authorization (26 Dec 2026), metadata-only
 reporting implementation is authorized after an exact scope packet per
 concern is confirmed. Retention/TTL/legal-hold thresholds, binary media,
 R2/object writes, URL fetching, live exports, production monitoring, reporting
 parity and cutover remain owner-gated.
 
-This packet proposes Partner/Public visibility options for the existing seven
-Private-only summary projection kinds implemented under the six reporting
-slices. It does not select any legacy report/view/dashboard mapping, formula,
-aggregation, rounding, retention rule, binary/R2/export artifact, signed-in
-browser acceptance, production acceptance, legacy deletion or domain
-retirement.
+**Owner confirmation (28 Dec 2026):** all six checkboxes in section 6 were
+confirmed as proposed: shared visibility metadata on all seven summary kinds
+with validated `visibility`/`public_summary`/`public_consent` inputs;
+Partner as a metadata-only label using existing `ReadGovernance` owner/member
+reads; Public requiring explicit `public_consent` + non-empty operator-authored
+`public_summary` and reusing the unchanged Published + Public + consent +
+summary allowlist; adding owner-only summary-only `analytics_retract_projection`
+(analytics 27 → 28 methods; core 264 unchanged) for Published → Rejected
+withdrawal with required reason/audit/replay/conflict; Candid/meta/generated TS
+bindings, owner-only frontend retract control, tests and rollback constraints;
+and the stated non-claims.
+
+This packet selects Partner/Public visibility options for the existing seven
+summary projection kinds implemented under the six reporting slices. It does
+not select any legacy report/view/dashboard mapping, formula, aggregation,
+rounding, retention rule, binary/R2/export artifact, signed-in browser
+acceptance, production acceptance, legacy deletion or domain retirement.
 
 ## 1. Proposed scope
 
@@ -123,7 +139,7 @@ allowlist. Because `analytics_public_projection` serves any Published + Public
 withdrawal path so consent/content can be retracted and rollback does not leave
 a public record exposed.
 
-Proposed bounded addition (conditional on owner confirmation):
+Owner-selected bounded addition (confirmed 28 Dec 2026):
 
 - New analytics method `analytics_retract_projection(input:
   ProjectionTransitionInput, idempotency_key: String) -> ResultProjection`
@@ -202,32 +218,31 @@ Proposed bounded addition (conditional on owner confirmation):
   reporting/view/dashboard/export assets remain reference-only under existing
   OD-04/AR2 dispositions.
 
-## 6. Owner confirmation requested (unconfirmed)
+## 6. Owner confirmation requested (confirmed 28 Dec 2026)
 
-- [ ] Confirm the seven summary kinds and added creation fields
+- [x] Confirm the seven summary kinds and added creation fields
       (`visibility`, `public_summary`, `public_consent`) with the proposed
       validation rules, unchanged deterministic scope keys, one projection per
       scope key, and no in-place visibility change or Partner/Public variant
       key in this slice.
-- [ ] Confirm **Partner** visibility is a metadata label only using existing
+- [x] Confirm **Partner** visibility is a metadata label only using existing
       `ReadGovernance` owner/member reads; no new partner reader role/query,
       consent resolver or public exposure is included (or select a separate
       partner reader/consent scope instead).
-- [ ] Confirm **Public** visibility reuses the existing
+- [x] Confirm **Public** visibility reuses the existing
       Published + Public + explicit `public_consent` + non-empty operator-
       authored `public_summary` gate and unchanged `analytics_public_projection`
       response, with no automatic summary generation/redaction/consent
       resolver, no raw payload/entries public release and no new public field.
-- [ ] Confirm the consent-withdrawal path choice: add the owner-only
-      summary-only `analytics_retract_projection` method (analytics 27 → 28,
-      Published → Rejected, required reason, audit, replay/conflict, immediate
-      public `None`) **or** choose Partner-only first and defer Public until
-      retract/withdrawal is separately scoped.
-- [ ] Confirm Candid/meta/generated TS binding changes (analytics 27 → 28 if
-      retract selected; core 264 unchanged), analytics/core manifest
-      measurement within the current 8192 KiB budget with stop-if-over stop
-      rule, proposed tests and rollback constraints.
-- [ ] Confirm the non-claims: no retention/TTL/legal-hold threshold, no
+- [x] Confirm the consent-withdrawal path choice: owner selected adding the
+      owner-only summary-only `analytics_retract_projection` method (analytics
+      27 → 28, Published → Rejected, required reason, audit, replay/conflict,
+      immediate public `None`); Partner-only fallback is not selected.
+- [x] Confirm Candid/meta/generated TS binding changes (analytics 27 → 28;
+      core 264 unchanged), analytics/core manifest measurement within the
+      current 8192 KiB budget with stop-if-over stop rule, proposed tests and
+      rollback constraints.
+- [x] Confirm the non-claims: no retention/TTL/legal-hold threshold, no
       binary/R2/live export, no partner reader identity/role, no legacy
       reporting parity or consumer cutover, no browser/OD-02 acceptance,
       production/deployment, legacy deletion or domain retirement is
@@ -235,11 +250,10 @@ Proposed bounded addition (conditional on owner confirmation):
 
 ## 7. Non-claims
 
-This proposal selects no legacy report/view/dashboard mapping, formula,
+This scope packet selects no legacy report/view/dashboard mapping, formula,
 aggregation, rounding, retention/TTL/legal-hold threshold, binary media,
 R2/object write, URL fetch, live export, production monitoring, reporting
 parity, consumer cutover, partner reader identity, consent resolver/schema,
 legacy deletion, domain retirement, production deployment or browser
-acceptance. No implementation may begin until the checkboxes above are
-confirmed by the owner in a focused implementation PR; all existing owner gates
-remain open.
+acceptance. Implementation follows the owner confirmation above in the focused
+implementation PR; all other existing owner gates remain open.

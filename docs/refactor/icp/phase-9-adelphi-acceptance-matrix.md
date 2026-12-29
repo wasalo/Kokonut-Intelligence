@@ -115,15 +115,15 @@ separately per domain after reviewing the linked evidence and open owner gates.
 | Domain | Evidence document | Current state | Principal open owner gates / evidence needed | Owner decision |
 |---|---|---|---|---|
 | Farm operations | [retirement/farm-operations.md](retirement/farm-operations.md) | evidence-collection | G1/G3/G5/G6 dispositions recorded; reporting parity/consumer cutover and OD-02 browser remain owner-gated/open | pending |
-| Inventory + harvest | [retirement/inventory-harvest.md](retirement/inventory-harvest.md) | evidence-collection | IH1b/IH2b/IH3b-1/IH3b-2 and owner-confirmed Private-only Harvest loss summary reporting implemented; remaining metadata/source_raw/unconfirmed legacy fields, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
-| Traceability | [retirement/traceability.md](retirement/traceability.md) | evidence-collection | R1b/R2b/R6b and owner-confirmed Private-only Traceability batch/certificate summary implemented; remaining metadata/review-workflow gate details, legacy reporting/certificate/chain consumer parity (OD-04/OD-14) and OD-02 browser open | pending |
-| True cost + controls | [retirement/true-cost.md](retirement/true-cost.md) | evidence-collection | T1b and owner-confirmed Private-only metadata-only True cost statement summary reporting implemented; remaining reporting/export/dashboard parity (OD-04), Partner/Public summary visibility, G2 cutover and OD-02 browser open | pending |
-| 8 Forms of Capital | [retirement/forms-capital.md](retirement/forms-capital.md) | evidence-collection | OD-11 formulas/thresholds/composite report and legacy consumers remain reference/deferred; owner-confirmed Private-only Forms capital summary implemented; remaining legacy reporting/consumer parity (OD-04) and OD-02 browser open | pending |
+| Inventory + harvest | [retirement/inventory-harvest.md](retirement/inventory-harvest.md) | evidence-collection | IH1b/IH2b/IH3b-1/IH3b-2 and owner-confirmed metadata-only Harvest loss summary reporting implemented with Partner summary visibility storage slice; remaining metadata/source_raw/unconfirmed legacy fields, reporting/consumer parity (OD-04) and OD-02 browser open | pending |
+| Traceability | [retirement/traceability.md](retirement/traceability.md) | evidence-collection | R1b/R2b/R6b and owner-confirmed metadata-only Traceability batch/certificate summary implemented with Partner summary visibility storage slice; remaining metadata/review-workflow gate details, legacy reporting/certificate/chain consumer parity (OD-04/OD-14) and OD-02 browser open | pending |
+| True cost + controls | [retirement/true-cost.md](retirement/true-cost.md) | evidence-collection | T1b and owner-confirmed metadata-only True cost statement summary reporting implemented with Partner summary visibility storage slice; remaining reporting/export/dashboard parity (OD-04), G2 cutover and OD-02 browser open | pending |
+| 8 Forms of Capital | [retirement/forms-capital.md](retirement/forms-capital.md) | evidence-collection | OD-11 formulas/thresholds/composite report and legacy consumers remain reference/deferred; owner-confirmed metadata-only Forms capital summary implemented with Partner summary visibility storage slice; remaining legacy reporting/consumer parity (OD-04) and OD-02 browser open | pending |
 | Governance + strategy | [retirement/governance-strategy.md](retirement/governance-strategy.md) | evidence-collection | G1–G4 mapping-only/deferral recorded; remaining role/consumer cutover, reporting parity and OD-02 browser open | pending |
-| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded True cost, Metrics, Harvest, Traceability, Forms and Workflow/provider reporting slices confirmed/implemented (Private-only metadata-only), remaining legacy reporting scope/parity confirmations, retention/TTL/legal-hold and OD-02 browser open | pending |
-| Workflows + providers | [retirement/workflows-providers.md](retirement/workflows-providers.md) | evidence-collection | W1b and owner-confirmed Private-only Workflow outbox/Provider operations summaries implemented; W3/W4/W6 and live providers OD-08 deferred; legacy reporting/observability parity, consumer cutover and OD-02 browser open | pending |
+| Analytics + reporting | [retirement/analytics-reporting.md](retirement/analytics-reporting.md) | evidence-collection | AR1/AR3/AR4 dispositions recorded; AR2/G2/AR5 deferred; bounded True cost, Metrics, Harvest, Traceability, Forms and Workflow/provider reporting slices confirmed/implemented (metadata-only) with Partner summary visibility storage slice (Public enablement and owner-only summary retraction follow-ups pending separate authorization PRs); remaining legacy reporting scope/parity confirmations, retention/TTL/legal-hold, partner reader and OD-02 browser open | pending |
+| Workflows + providers | [retirement/workflows-providers.md](retirement/workflows-providers.md) | evidence-collection | W1b and owner-confirmed metadata-only Workflow outbox/Provider operations summaries implemented with Partner summary visibility storage slice; W3/W4/W6 and live providers OD-08 deferred; legacy reporting/observability parity, consumer cutover and OD-02 browser open | pending |
 | Supervised agents | [retirement/supervised-agents.md](retirement/supervised-agents.md) | evidence-collection | SA1–SA6 dispositions recorded; G5 browser/OD-02 open; live provider/consumer gates owner-gated | pending |
-| Metrics | [retirement/metrics.md](retirement/metrics.md) | evidence-collection | All 141 keys implemented; Phase 9 owner-confirmed Private-only metadata-only Metrics verified-values summary slice implemented; remaining G4 reporting/export and G5 browser gates open; domain retirement decision owner-only | pending |
+| Metrics | [retirement/metrics.md](retirement/metrics.md) | evidence-collection | All 141 keys implemented; Phase 9 owner-confirmed metadata-only Metrics verified-values summary slice implemented with Partner summary visibility storage slice; remaining G4 reporting/export and G5 browser gates open; domain retirement decision owner-only | pending |
 
 ## 3. Owner-only inputs required before pilot acceptance
 
@@ -139,12 +139,15 @@ separately per domain after reviewing the linked evidence and open owner gates.
    monitoring/security review and deployment/live-write approvals; verified
    production scope facts are in
    [production scope](phase-9-eas-celo-production-scope.md)).
-2. **Reporting scope confirmations:** the six bounded Private-only
-   metadata-only reporting slices — True cost statement summary, Metrics
-   verified-values summary, Harvest loss summary, Traceability
-   batch/certificate summary, Forms capital summary and Workflow outbox/
-   Provider operations summaries — were owner-confirmed and implemented
-   (see their scope and implementation evidence links above); any further
+2. **Reporting scope confirmations:** the six bounded metadata-only reporting
+   slices — True cost statement summary, Metrics verified-values summary,
+   Harvest loss summary, Traceability batch/certificate summary, Forms
+   capital summary and Workflow outbox/Provider operations summaries — were
+   owner-confirmed and implemented, and the owner-confirmed
+   [Partner/Public summary visibility scope](reporting-scope-partner-public-visibility.md)
+   Private/Partner storage-layout slice is implemented ([evidence](partner-public-summary-visibility-reporting.md));
+   Public enablement and the owner-only summary retraction mutation/UI remain
+   pending separate authorization PRs. Any further
    report/projection/reader/export/visibility/parity/cutover slice requires a
    separate owner-confirmed scope packet and the relevant retention/privacy
    review.
