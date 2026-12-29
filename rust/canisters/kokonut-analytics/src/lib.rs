@@ -269,6 +269,12 @@ pub struct TrueCostStatementSummaryInput {
     pub location_id: String,
     pub period_start_ns: Option<u64>,
     pub period_end_ns: Option<u64>,
+    #[serde(default)]
+    pub visibility: Option<ProjectionVisibility>,
+    #[serde(default)]
+    pub public_summary: Option<String>,
+    #[serde(default)]
+    pub public_consent: Option<bool>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -277,6 +283,12 @@ pub struct MetricValuesSummaryInput {
     pub location_id: String,
     pub period_start_ns: Option<u64>,
     pub period_end_ns: Option<u64>,
+    #[serde(default)]
+    pub visibility: Option<ProjectionVisibility>,
+    #[serde(default)]
+    pub public_summary: Option<String>,
+    #[serde(default)]
+    pub public_consent: Option<bool>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -285,6 +297,12 @@ pub struct HarvestLossSummaryInput {
     pub location_id: String,
     pub harvest_date_from: Option<String>,
     pub harvest_date_to: Option<String>,
+    #[serde(default)]
+    pub visibility: Option<ProjectionVisibility>,
+    #[serde(default)]
+    pub public_summary: Option<String>,
+    #[serde(default)]
+    pub public_consent: Option<bool>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -293,6 +311,12 @@ pub struct TraceabilitySummaryInput {
     pub location_id: String,
     pub harvest_date_from: Option<String>,
     pub harvest_date_to: Option<String>,
+    #[serde(default)]
+    pub visibility: Option<ProjectionVisibility>,
+    #[serde(default)]
+    pub public_summary: Option<String>,
+    #[serde(default)]
+    pub public_consent: Option<bool>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Deserialize)]
@@ -338,17 +362,35 @@ struct CoreTraceabilityBatchCertificateSummarySnapshot {
 pub struct FormsCapitalSummaryInput {
     pub organization_id: String,
     pub location_id: String,
+    #[serde(default)]
+    pub visibility: Option<ProjectionVisibility>,
+    #[serde(default)]
+    pub public_summary: Option<String>,
+    #[serde(default)]
+    pub public_consent: Option<bool>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct WorkflowOutboxSummaryInput {
     pub organization_id: String,
+    #[serde(default)]
+    pub visibility: Option<ProjectionVisibility>,
+    #[serde(default)]
+    pub public_summary: Option<String>,
+    #[serde(default)]
+    pub public_consent: Option<bool>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ProviderOperationsSummaryInput {
     pub organization_id: String,
     pub location_id: String,
+    #[serde(default)]
+    pub visibility: Option<ProjectionVisibility>,
+    #[serde(default)]
+    pub public_summary: Option<String>,
+    #[serde(default)]
+    pub public_consent: Option<bool>,
 }
 
 #[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -552,6 +594,31 @@ fn checked_digest(value: &str, field: &str) -> ApiResult<String> {
         )));
     }
     Ok(value.to_owned())
+}
+
+fn checked_summary_visibility(
+    visibility: Option<ProjectionVisibility>,
+    public_summary: Option<String>,
+    public_consent: Option<bool>,
+) -> ApiResult<(Option<ProjectionVisibility>, Option<String>, Option<bool>)> {
+    let visibility = visibility.unwrap_or(ProjectionVisibility::Private);
+    let public_consent = public_consent.unwrap_or(false);
+    if visibility == ProjectionVisibility::Public {
+        return Err(AnalyticsCanisterError::InvalidInput(
+            "public visibility enablement is a separate authorization change".to_owned(),
+        ));
+    }
+    let (public_summary, public_consent) =
+        kokonut_analytics::summary_visibility_metadata(visibility, public_summary, public_consent)
+            .map_err(|error| AnalyticsCanisterError::InvalidInput(error.message()))?;
+    // Canonicalize wire defaults to None so old clients and generated opt
+    // clients replay consistently against pre-upgrade and new receipts.
+    let visibility = match visibility {
+        ProjectionVisibility::Private => None,
+        other => Some(other),
+    };
+    let public_consent = public_consent.then_some(true);
+    Ok((visibility, public_summary, public_consent))
 }
 
 fn receipt_key(operation: &str, caller: Principal, key: &str) -> String {
@@ -1032,16 +1099,7 @@ async fn analytics_create_projection(
         Capability::ManageGovernance,
     )
     .await?;
-    if matches!(
-        input.kind,
-        ProjectionKind::TrueCostStatementSummary
-            | ProjectionKind::VerifiedMetricValuesSummary
-            | ProjectionKind::HarvestLossSummary
-            | ProjectionKind::TraceabilityBatchCertificateSummary
-            | ProjectionKind::FormsCapitalSummary
-            | ProjectionKind::WorkflowOutboxSummary
-            | ProjectionKind::ProviderOperationsSummary
-    ) {
+    if input.kind.is_summary() {
         return Err(AnalyticsCanisterError::InvalidInput(
             "summary projections must use their dedicated creation method".to_owned(),
         ));
@@ -1105,11 +1163,16 @@ async fn analytics_create_true_cost_statement_summary(
 ) -> ApiResult<Projection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
+    let (visibility, public_summary, public_consent) =
+        checked_summary_visibility(input.visibility, input.public_summary, input.public_consent)?;
     let input = TrueCostStatementSummaryInput {
         organization_id: checked_id(&input.organization_id, "organization_id")?,
         location_id: checked_id(&input.location_id, "location_id")?,
         period_start_ns: input.period_start_ns,
         period_end_ns: input.period_end_ns,
+        visibility,
+        public_summary,
+        public_consent,
     };
     if let (Some(start), Some(end)) = (input.period_start_ns, input.period_end_ns) {
         if start > end {
@@ -1179,11 +1242,11 @@ async fn analytics_create_true_cost_statement_summary(
         input.organization_id.clone(),
         Some(input.location_id.clone()),
         ProjectionKind::TrueCostStatementSummary,
-        ProjectionVisibility::Private,
+        input.visibility.unwrap_or(ProjectionVisibility::Private),
         source_digest,
         payload_digest,
-        None,
-        false,
+        input.public_summary.clone(),
+        input.public_consent.unwrap_or(false),
         caller.to_text(),
         api::time(),
     )
@@ -1221,11 +1284,16 @@ async fn analytics_create_metric_values_summary(
 ) -> ApiResult<Projection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
+    let (visibility, public_summary, public_consent) =
+        checked_summary_visibility(input.visibility, input.public_summary, input.public_consent)?;
     let input = MetricValuesSummaryInput {
         organization_id: checked_id(&input.organization_id, "organization_id")?,
         location_id: checked_id(&input.location_id, "location_id")?,
         period_start_ns: input.period_start_ns,
         period_end_ns: input.period_end_ns,
+        visibility,
+        public_summary,
+        public_consent,
     };
     if let (Some(start), Some(end)) = (input.period_start_ns, input.period_end_ns) {
         if start > end {
@@ -1300,11 +1368,11 @@ async fn analytics_create_metric_values_summary(
         input.organization_id.clone(),
         Some(input.location_id.clone()),
         ProjectionKind::VerifiedMetricValuesSummary,
-        ProjectionVisibility::Private,
+        input.visibility.unwrap_or(ProjectionVisibility::Private),
         source_digest,
         payload_digest,
-        None,
-        false,
+        input.public_summary.clone(),
+        input.public_consent.unwrap_or(false),
         caller.to_text(),
         api::time(),
     )
@@ -1342,6 +1410,8 @@ async fn analytics_create_harvest_loss_summary(
 ) -> ApiResult<Projection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
+    let (visibility, public_summary, public_consent) =
+        checked_summary_visibility(input.visibility, input.public_summary, input.public_consent)?;
     let harvest_date_from = input
         .harvest_date_from
         .as_deref()
@@ -1366,6 +1436,9 @@ async fn analytics_create_harvest_loss_summary(
         location_id: checked_id(&input.location_id, "location_id")?,
         harvest_date_from,
         harvest_date_to,
+        visibility,
+        public_summary,
+        public_consent,
     };
     authorize(
         &input.organization_id,
@@ -1433,11 +1506,11 @@ async fn analytics_create_harvest_loss_summary(
         input.organization_id.clone(),
         Some(input.location_id.clone()),
         ProjectionKind::HarvestLossSummary,
-        ProjectionVisibility::Private,
+        input.visibility.unwrap_or(ProjectionVisibility::Private),
         source_digest,
         payload_digest,
-        None,
-        false,
+        input.public_summary.clone(),
+        input.public_consent.unwrap_or(false),
         caller.to_text(),
         api::time(),
     )
@@ -1475,6 +1548,8 @@ async fn analytics_create_traceability_summary(
 ) -> ApiResult<Projection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
+    let (visibility, public_summary, public_consent) =
+        checked_summary_visibility(input.visibility, input.public_summary, input.public_consent)?;
     let harvest_date_from = input
         .harvest_date_from
         .as_deref()
@@ -1499,6 +1574,9 @@ async fn analytics_create_traceability_summary(
         location_id: checked_id(&input.location_id, "location_id")?,
         harvest_date_from,
         harvest_date_to,
+        visibility,
+        public_summary,
+        public_consent,
     };
     authorize(
         &input.organization_id,
@@ -1599,11 +1677,11 @@ async fn analytics_create_traceability_summary(
         input.organization_id.clone(),
         Some(input.location_id.clone()),
         ProjectionKind::TraceabilityBatchCertificateSummary,
-        ProjectionVisibility::Private,
+        input.visibility.unwrap_or(ProjectionVisibility::Private),
         source_digest,
         payload_digest,
-        None,
-        false,
+        input.public_summary.clone(),
+        input.public_consent.unwrap_or(false),
         caller.to_text(),
         api::time(),
     )
@@ -1641,9 +1719,14 @@ async fn analytics_create_forms_capital_summary(
 ) -> ApiResult<Projection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
+    let (visibility, public_summary, public_consent) =
+        checked_summary_visibility(input.visibility, input.public_summary, input.public_consent)?;
     let input = FormsCapitalSummaryInput {
         organization_id: checked_id(&input.organization_id, "organization_id")?,
         location_id: checked_id(&input.location_id, "location_id")?,
+        visibility,
+        public_summary,
+        public_consent,
     };
     authorize(
         &input.organization_id,
@@ -1779,11 +1862,11 @@ async fn analytics_create_forms_capital_summary(
         input.organization_id.clone(),
         Some(input.location_id.clone()),
         ProjectionKind::FormsCapitalSummary,
-        ProjectionVisibility::Private,
+        input.visibility.unwrap_or(ProjectionVisibility::Private),
         source_digest,
         payload_digest,
-        None,
-        false,
+        input.public_summary.clone(),
+        input.public_consent.unwrap_or(false),
         caller.to_text(),
         api::time(),
     )
@@ -1821,8 +1904,13 @@ async fn analytics_create_workflow_outbox_summary(
 ) -> ApiResult<Projection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
+    let (visibility, public_summary, public_consent) =
+        checked_summary_visibility(input.visibility, input.public_summary, input.public_consent)?;
     let input = WorkflowOutboxSummaryInput {
         organization_id: checked_id(&input.organization_id, "organization_id")?,
+        visibility,
+        public_summary,
+        public_consent,
     };
     authorize_organization(&input.organization_id, caller, Capability::ManageGovernance).await?;
     let receipt_key = receipt_key(
@@ -1959,11 +2047,11 @@ async fn analytics_create_workflow_outbox_summary(
         input.organization_id.clone(),
         None,
         ProjectionKind::WorkflowOutboxSummary,
-        ProjectionVisibility::Private,
+        input.visibility.unwrap_or(ProjectionVisibility::Private),
         source_digest,
         payload_digest,
-        None,
-        false,
+        input.public_summary.clone(),
+        input.public_consent.unwrap_or(false),
         caller.to_text(),
         api::time(),
     )
@@ -2001,9 +2089,14 @@ async fn analytics_create_provider_operations_summary(
 ) -> ApiResult<Projection> {
     let caller = authenticated_caller()?;
     validate_idempotency_key(&idempotency_key)?;
+    let (visibility, public_summary, public_consent) =
+        checked_summary_visibility(input.visibility, input.public_summary, input.public_consent)?;
     let input = ProviderOperationsSummaryInput {
         organization_id: checked_id(&input.organization_id, "organization_id")?,
         location_id: checked_id(&input.location_id, "location_id")?,
+        visibility,
+        public_summary,
+        public_consent,
     };
     authorize(
         &input.organization_id,
@@ -2182,11 +2275,11 @@ async fn analytics_create_provider_operations_summary(
         input.organization_id.clone(),
         Some(input.location_id.clone()),
         ProjectionKind::ProviderOperationsSummary,
-        ProjectionVisibility::Private,
+        input.visibility.unwrap_or(ProjectionVisibility::Private),
         source_digest,
         payload_digest,
-        None,
-        false,
+        input.public_summary.clone(),
+        input.public_consent.unwrap_or(false),
         caller.to_text(),
         api::time(),
     )
@@ -2734,4 +2827,246 @@ fn analytics_list_audit(
         next_after_sequence,
         scanned,
     })
+}
+
+#[cfg(test)]
+mod legacy_summary_receipt_tests {
+    use super::*;
+    use serde::{de::DeserializeOwned, Serialize};
+
+    #[derive(CandidType, Serialize)]
+    struct LegacyTrueCostStatementSummaryInput {
+        organization_id: String,
+        location_id: String,
+        period_start_ns: Option<u64>,
+        period_end_ns: Option<u64>,
+    }
+
+    #[derive(CandidType, Serialize)]
+    struct LegacyMetricValuesSummaryInput {
+        organization_id: String,
+        location_id: String,
+        period_start_ns: Option<u64>,
+        period_end_ns: Option<u64>,
+    }
+
+    #[derive(CandidType, Serialize)]
+    struct LegacyHarvestLossSummaryInput {
+        organization_id: String,
+        location_id: String,
+        harvest_date_from: Option<String>,
+        harvest_date_to: Option<String>,
+    }
+
+    #[derive(CandidType, Serialize)]
+    struct LegacyTraceabilitySummaryInput {
+        organization_id: String,
+        location_id: String,
+        harvest_date_from: Option<String>,
+        harvest_date_to: Option<String>,
+    }
+
+    #[derive(CandidType, Serialize)]
+    struct LegacyFormsCapitalSummaryInput {
+        organization_id: String,
+        location_id: String,
+    }
+
+    #[derive(CandidType, Serialize)]
+    struct LegacyWorkflowOutboxSummaryInput {
+        organization_id: String,
+    }
+
+    #[derive(CandidType, Serialize)]
+    struct LegacyProviderOperationsSummaryInput {
+        organization_id: String,
+        location_id: String,
+    }
+
+    #[derive(CandidType, Serialize)]
+    struct LegacyTrueCostStatementSummaryReceipt {
+        input: LegacyTrueCostStatementSummaryInput,
+        result: Projection,
+    }
+
+    fn decode_legacy<T: Serialize, U: DeserializeOwned>(legacy: &T) -> U {
+        let bytes = encode_record(legacy).expect("legacy receipt encodes");
+        decode(&bytes).expect("legacy receipt decodes with visibility defaults")
+    }
+
+    fn sample_projection(kind: ProjectionKind) -> Projection {
+        Projection::new(
+            "legacy-key".to_owned(),
+            "org-legacy".to_owned(),
+            Some("loc-legacy".to_owned()),
+            kind,
+            ProjectionVisibility::Private,
+            "a".repeat(64),
+            "b".repeat(64),
+            None,
+            false,
+            "owner".to_owned(),
+            1,
+        )
+        .expect("sample projection is valid")
+    }
+
+    #[test]
+    fn legacy_summary_receipts_decode_with_private_defaults() {
+        let true_cost: TrueCostStatementSummaryInput =
+            decode_legacy(&LegacyTrueCostStatementSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+                period_start_ns: Some(1),
+                period_end_ns: Some(2),
+            });
+        assert_eq!(true_cost.visibility, None);
+        assert_eq!(true_cost.public_summary, None);
+        assert_eq!(true_cost.public_consent, None);
+
+        let metric_values: MetricValuesSummaryInput =
+            decode_legacy(&LegacyMetricValuesSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+                period_start_ns: None,
+                period_end_ns: None,
+            });
+        assert_eq!(metric_values.visibility, None);
+        assert_eq!(metric_values.public_summary, None);
+        assert_eq!(metric_values.public_consent, None);
+
+        let harvest_loss: HarvestLossSummaryInput = decode_legacy(&LegacyHarvestLossSummaryInput {
+            organization_id: "org-legacy".to_owned(),
+            location_id: "loc-legacy".to_owned(),
+            harvest_date_from: None,
+            harvest_date_to: None,
+        });
+        assert_eq!(harvest_loss.visibility, None);
+        assert_eq!(harvest_loss.public_summary, None);
+        assert_eq!(harvest_loss.public_consent, None);
+
+        let traceability: TraceabilitySummaryInput =
+            decode_legacy(&LegacyTraceabilitySummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+                harvest_date_from: Some("2026-01-01".to_owned()),
+                harvest_date_to: None,
+            });
+        assert_eq!(traceability.visibility, None);
+        assert_eq!(traceability.public_summary, None);
+        assert_eq!(traceability.public_consent, None);
+
+        let forms_capital: FormsCapitalSummaryInput =
+            decode_legacy(&LegacyFormsCapitalSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+            });
+        assert_eq!(forms_capital.visibility, None);
+        assert_eq!(forms_capital.public_summary, None);
+        assert_eq!(forms_capital.public_consent, None);
+
+        let workflow_outbox: WorkflowOutboxSummaryInput =
+            decode_legacy(&LegacyWorkflowOutboxSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+            });
+        assert_eq!(workflow_outbox.visibility, None);
+        assert_eq!(workflow_outbox.public_summary, None);
+        assert_eq!(workflow_outbox.public_consent, None);
+
+        let provider_operations: ProviderOperationsSummaryInput =
+            decode_legacy(&LegacyProviderOperationsSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+            });
+        assert_eq!(provider_operations.visibility, None);
+        assert_eq!(provider_operations.public_summary, None);
+        assert_eq!(provider_operations.public_consent, None);
+
+        let legacy_receipt = LegacyTrueCostStatementSummaryReceipt {
+            input: LegacyTrueCostStatementSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+                period_start_ns: Some(1),
+                period_end_ns: Some(2),
+            },
+            result: sample_projection(ProjectionKind::TrueCostStatementSummary),
+        };
+        let decoded: TrueCostStatementSummaryReceipt = decode_legacy(&legacy_receipt);
+        assert_eq!(decoded.input.visibility, None);
+        assert_eq!(decoded.input.public_summary, None);
+        assert_eq!(decoded.input.public_consent, None);
+        assert_eq!(decoded.result, legacy_receipt.result);
+    }
+
+    #[test]
+    fn legacy_summary_wire_requests_decode_with_defaults() {
+        let true_cost: TrueCostStatementSummaryInput =
+            legacy_wire_decode(LegacyTrueCostStatementSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+                period_start_ns: Some(1),
+                period_end_ns: Some(2),
+            });
+        assert_eq!(true_cost.visibility, None);
+        assert_eq!(true_cost.public_summary, None);
+        assert_eq!(true_cost.public_consent, None);
+
+        let metric_values: MetricValuesSummaryInput =
+            legacy_wire_decode(LegacyMetricValuesSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+                period_start_ns: None,
+                period_end_ns: None,
+            });
+        assert_eq!(metric_values.visibility, None);
+        assert_eq!(metric_values.public_consent, None);
+
+        let harvest_loss: HarvestLossSummaryInput =
+            legacy_wire_decode(LegacyHarvestLossSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+                harvest_date_from: None,
+                harvest_date_to: None,
+            });
+        assert_eq!(harvest_loss.visibility, None);
+        assert_eq!(harvest_loss.public_consent, None);
+
+        let traceability: TraceabilitySummaryInput =
+            legacy_wire_decode(LegacyTraceabilitySummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+                harvest_date_from: None,
+                harvest_date_to: None,
+            });
+        assert_eq!(traceability.visibility, None);
+        assert_eq!(traceability.public_consent, None);
+
+        let forms_capital: FormsCapitalSummaryInput =
+            legacy_wire_decode(LegacyFormsCapitalSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+            });
+        assert_eq!(forms_capital.visibility, None);
+        assert_eq!(forms_capital.public_consent, None);
+
+        let workflow_outbox: WorkflowOutboxSummaryInput =
+            legacy_wire_decode(LegacyWorkflowOutboxSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+            });
+        assert_eq!(workflow_outbox.visibility, None);
+        assert_eq!(workflow_outbox.public_consent, None);
+
+        let provider_operations: ProviderOperationsSummaryInput =
+            legacy_wire_decode(LegacyProviderOperationsSummaryInput {
+                organization_id: "org-legacy".to_owned(),
+                location_id: "loc-legacy".to_owned(),
+            });
+        assert_eq!(provider_operations.visibility, None);
+        assert_eq!(provider_operations.public_consent, None);
+    }
+
+    fn legacy_wire_decode<T: CandidType, U: DeserializeOwned + CandidType>(legacy: T) -> U {
+        let bytes = candid::encode_one(legacy).expect("legacy Candid request encodes");
+        candid::decode_one(&bytes).expect("legacy Candid request decodes to expanded input")
+    }
 }

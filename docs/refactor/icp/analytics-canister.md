@@ -32,7 +32,7 @@ inference, provider, chain write, production, or autonomous agent.**
   location/period/Verified filters, null metric periods unbounded, pipe-
   delimited fixed metadata rows parsed by analytics; no raw input/source/
   actor/public-summary fields). It appends
-  `ProjectionKind::VerifiedMetricValuesSummary` and is Private-only. See
+  `ProjectionKind::VerifiedMetricValuesSummary` and defaults to `Private` (visibility options below). See
   [Metrics verified-values summary reporting](metric-values-summary-reporting.md).
 - Phase 9 Harvest loss summary reporting calls core
   `analytics_harvest_loss_summary` under the same shared helper (bounded
@@ -40,7 +40,7 @@ inference, provider, chain write, production, or autonomous agent.**
   Verified/Published/location filters, fail-closed malformed stored candidate
   dates, length-prefixed pipe-delimited fixed metadata rows; no reason/quality/
   destination/notes/evidence/source/actor fields). It appends
-  `ProjectionKind::HarvestLossSummary` and is Private-only. See
+  `ProjectionKind::HarvestLossSummary` and defaults to `Private` (visibility options below). See
   [Harvest loss summary reporting](harvest-loss-summary-reporting.md).
 - Phase 9 Traceability batch/certificate summary reporting calls core
   `analytics_traceability_summary` under the same shared helper (per-family
@@ -49,7 +49,7 @@ inference, provider, chain write, production, or autonomous agent.**
   candidates/missing certificate batches, typed Candid snapshot rows, current
   certificate lifecycle status; no notes/GPS/source/actor/evidence fields). It
   appends `ProjectionKind::TraceabilityBatchCertificateSummary` and is
-  Private-only. See
+  defaults to `Private` (visibility options below). See
   [Traceability batch/certificate summary reporting](traceability-summary-reporting.md).
 - Phase 9 Forms capital summary reporting calls configured Forms canister
   `forms_analytics_capital_summary` (analytics stable ID **7** stores the Forms
@@ -57,27 +57,47 @@ inference, provider, chain write, production, or autonomous agent.**
   after core `ManageGovernance` authorization, parses per-family JSON metadata
   rows (first 512 raw records per family; valuations Verified/Published only;
   no formulas/descriptions/evidence/source/actor fields), computes canonical
-  digests and appends `ProjectionKind::FormsCapitalSummary` Private-only. See
+  digests and appends `ProjectionKind::FormsCapitalSummary` defaults to `Private` (visibility options below). See
   [Forms capital summary reporting](forms-capital-summary-reporting.md).
 - Phase 9 Workflow outbox summary reporting calls core
   `analytics_workflow_outbox_summary` under organization-level authorization
   (`integration_authorize_organization`) and returns per-family first-512
   schedule/outbox JSON metadata rows; appends
   `ProjectionKind::WorkflowOutboxSummary` (org-scoped, location_id None) and is
-  Private-only. See
+  defaults to `Private` (visibility options below). See
   [Workflow outbox and provider operations summary reporting](workflows-provider-summary-reporting.md).
 - Phase 9 Provider operations summary reporting calls configured provider
   canister `provider_analytics_operations_summary` (analytics stable ID **8**
   stores provider principal; ID **7** stores Forms principal; controller-only
   `analytics_configure_provider_canister`/getter) and returns location-scoped
   first-512 config/request JSON metadata rows (sandbox-only); appends
-  `ProjectionKind::ProviderOperationsSummary` Private-only. See
+  `ProjectionKind::ProviderOperationsSummary` defaults to `Private` (visibility
+  options below). See
   [Workflow outbox and provider operations summary reporting](workflows-provider-summary-reporting.md).
+- Phase 9 Partner summary visibility storage slice: the seven dedicated summary
+  creation inputs add optional Candid fields `visibility:
+  opt ProjectionVisibility` (stored as `Option<ProjectionVisibility>`),
+  `public_summary: opt text` and `public_consent: opt bool` (stored as
+  `Option<bool>`), validated before authorization/source await (`None` defaults
+  to `Private`/`false` with no consent/summary; `Partner` metadata-only with
+  existing `ReadGovernance` owner/member reads and never public; `Public` input
+  is rejected with `InvalidInput` in this slice because public visibility
+  enablement is a separate authorization change). Optional wire fields preserve
+  old `.did` callers; missing new fields in pre-upgrade stored summary receipts
+  decode as `Private`/`None`/`false` for backward-compatible replay; no new
+  stable memory ID or record version is added. Deterministic scope keys,
+  canonical payload/source digests, one projection per scope and snapshots/
+  exports are unchanged. Public summary enablement and the owner-only summary
+  retraction method/UI are separate follow-up authorization PRs under the
+  storage-layout/authorization separation rule. See
+  [visibility scope](reporting-scope-partner-public-visibility.md) and
+  [implementation evidence](partner-public-summary-visibility-reporting.md).
 - Org-scoped projection support: analytics read/get, lifecycle transitions,
   snapshot create/list and export manifest create/list authorize through core
   `integration_authorize_organization` when `projection.location_id` is `None`;
-  existing Candid signatures are unchanged and `analytics_list_projections`
-  remains location-scoped.
+  org-scoped authorization behavior is unchanged (the summary visibility input
+  fields are additive Candid changes noted below) and
+  `analytics_list_projections` remains location-scoped.
 - `ReadGovernance` protects private reads/reconciliation; `ManageGovernance`
   protects projection/snapshot/export creation; `ReviewGovernance` protects
   verify/reject/publish. The kernel enforces creator/reviewer separation and
@@ -120,21 +140,33 @@ append-only; no production state migration is claimed.
   `TraceabilityBatchCertificateSummary`, `FormsCapitalSummary`,
   `WorkflowOutboxSummary`, `ProviderOperationsSummary`) are rejected here and
   must use their dedicated methods below.
+- All seven dedicated summary creation methods below accept the extended input
+  fields `visibility: ProjectionVisibility`, `public_summary: Option<String>`
+  and `public_consent: bool`, validated before authorization/source await:
+  `Private`/`Partner` require `public_consent = false` and
+  `public_summary = None`; `Public` input is rejected with `InvalidInput` in
+  this storage slice because public visibility enablement is a separate
+  authorization change. The persisted projection stores the validated
+  visibility/summary/consent; canonical digests, deterministic keys, replay/
+  conflict and duplicate-key rules are unchanged (visibility chosen at
+  creation, immutable; changed metadata under an existing idempotency key
+  conflicts; duplicate scope key is `AlreadyExists`).
 - `analytics_create_true_cost_statement_summary(input, idempotency_key)`:
-  owner-only create of a **Private** `TrueCostStatementSummary` projection with
+  owner-only create of a visibility-selected `TrueCostStatementSummary` projection with
   deterministic 86-byte key `truecost-statement-v1:<scope_sha256>`, canonical
   payload/source digests from one bounded core snapshot, required location,
   optional period bounds, exact replay, changed-input conflict and duplicate-key
   `AlreadyExists`.
 - `analytics_create_metric_values_summary(input, idempotency_key)`: owner-only
-  create of a **Private** `VerifiedMetricValuesSummary` projection with
+  create of a visibility-selected `VerifiedMetricValuesSummary` projection with
   deterministic 83-byte key `metrics-summary-v1:<scope_sha256>`, canonical
   payload/source digests from one bounded core metric snapshot (Verified only,
   required location, optional period bounds with null periods unbounded), exact
   replay, post-await receipt recheck, changed-input conflict and duplicate-key
   `AlreadyExists`.
 - `analytics_create_harvest_loss_summary(input, idempotency_key)`: owner-only
-  create of a **Private** `HarvestLossSummary` projection with deterministic
+  create of a visibility-selected `HarvestLossSummary` projection with
+  deterministic
   88-byte key `harvest-loss-summary-v1:<scope_sha256>`, strict Gregorian date
   bound validation, canonical payload/source digests from one bounded core
   harvest snapshot (Verified/Published only, required location, optional
@@ -142,7 +174,8 @@ append-only; no production state migration is claimed.
   post-await receipt recheck, changed-input conflict and duplicate-key
   `AlreadyExists`.
 - `analytics_create_traceability_summary(input, idempotency_key)`: owner-only
-  create of a **Private** `TraceabilityBatchCertificateSummary` projection with
+  create of a visibility-selected `TraceabilityBatchCertificateSummary`
+  projection with
   deterministic 88-byte key `traceability-summary-v1:<scope_sha256>`, strict
   Gregorian bounds and stored-date validation, canonical payload/source digests
   from one bounded core batch/certificate snapshot (per-family 512 scan,
@@ -150,20 +183,21 @@ append-only; no production state migration is claimed.
   candidates/missing certificate batches fail closed), exact replay, post-await
   receipt recheck, changed-input conflict and duplicate-key `AlreadyExists`.
 - `analytics_create_forms_capital_summary(input, idempotency_key)`: owner-only
-  create of a **Private** `FormsCapitalSummary` projection with deterministic
+  create of a visibility-selected `FormsCapitalSummary` projection with
+  deterministic
   81-byte key `forms-capital-v1:<scope_sha256>`, canonical payload/source
   digests across the four bounded Forms families, exact replay, post-await
   receipt recheck, changed-input conflict and duplicate-key `AlreadyExists`.
 - `analytics_create_workflow_outbox_summary(input, idempotency_key)`:
-  owner-only create of a **Private** organization-scoped
+  owner-only create of a visibility-selected organization-scoped
   `WorkflowOutboxSummary` projection with deterministic 84-byte key
   `workflows-outbox-v1:<scope_sha256>`, canonical payload/source digests from
   one bounded core schedule/outbox snapshot, exact replay, post-await receipt
   recheck, conflict/duplicate handling and org-level authorization for read,
   snapshot, export and lifecycle transitions.
 - `analytics_create_provider_operations_summary(input, idempotency_key)`:
-  owner-only create of a **Private** `ProviderOperationsSummary` projection
-  with deterministic 87-byte key `provider-operations-v1:<scope_sha256>`,
+  owner-only create of a visibility-selected `ProviderOperationsSummary`
+  projection with deterministic 87-byte key `provider-operations-v1:<scope_sha256>`,
   canonical payload/source digests from one bounded provider config/request
   snapshot (sandbox-only), exact replay, post-await receipt recheck,
   conflict/duplicate handling and metadata-only snapshot/export gates.
@@ -213,24 +247,27 @@ append-only; no production state migration is claimed.
 
 ## Evidence
 
-- Manifest artifact (Phase 9 combined Traceability + Forms + Workflows/provider
-  local manifest-equivalent measurement): `kokonut_analytics` **1,123,152 bytes
-  / 1096.8 KiB** (27 methods, far under the current 8192 KiB per-canister
-  budget); core companion artifact **5,287,592 bytes / 5163.7 KiB** (3028.3
-  KiB headroom under the owner-approved 8192 KiB budget, 264 methods); Forms
-  artifact **907,083 bytes / 885.8 KiB** (26 methods); provider artifact
-  **778,853 bytes / 760.6 KiB** (15 methods). Earlier Phase 7 values (830.3
-  KiB manifest / 896.6 KiB raw / 824.9 KiB shrink-only) were historical.
+- Manifest artifact (local manifest-equivalent measurement at this
+  visibility implementation head): `kokonut_analytics` **1,140,495 bytes /
+  1113.8 KiB** (27 methods, far under the current 8192 KiB per-canister
+  budget); core companion artifact **5,271,811 bytes / 5148.3 KiB** (3043.7 KiB
+  headroom under the owner-approved 8192 KiB budget, 264 methods); Forms
+  artifact **907,979 bytes / 886.7 KiB** (26 methods); provider artifact
+  **779,488 bytes / 761.2 KiB** (15 methods). Earlier slice and Phase 7 values
+  are historical; reviewed-head CI manifest evidence is recorded in the ledger
+  after merge.
 - Contract check: **27 service methods** match the Candid source and manifest
   artifact (Phase 9 adds summary creation methods appending
   `ProjectionKind::TrueCostStatementSummary`,
   `ProjectionKind::VerifiedMetricValuesSummary`,
   `ProjectionKind::HarvestLossSummary`,
   `ProjectionKind::TraceabilityBatchCertificateSummary`,
-  `ProjectionKind::FormsCapitalSummary`, `ProjectionKind::WorkflowOutboxSummary`
-  and `ProjectionKind::ProviderOperationsSummary`, plus Forms/provider trust
-  configuration/getters; core source methods bring the core contract to **264
-  methods**).
+  `ProjectionKind::FormsCapitalSummary`,
+  `ProjectionKind::WorkflowOutboxSummary` and
+  `ProjectionKind::ProviderOperationsSummary`, Forms/provider trust
+  configuration/getters; the visibility slice extends the seven input records
+  without adding a service method; core source methods bring the core contract
+  to **264 methods**).
 - PocketIC installs core + analytics, configures both trust directions,
   creates organization/location/member, and proves:
   - owner create, member/outsider denial, exact replay, private list/read;
@@ -246,8 +283,8 @@ append-only; no production state migration is claimed.
   - upgrade persistence for records/receipts;
   - revoked member replay denial and exact replay after re-grant;
   - Phase 9 True cost statement summary reporting: core integration-scoped
-    bounded snapshot, canonical payload/source digest vectors, Private-only
-    visibility/public-null gate, owner-only create, replay/conflict/duplicate,
+    bounded snapshot, canonical payload/source digest vectors, visibility/
+    public-null gate, owner-only create, replay/conflict/duplicate,
     snapshot digest-equality and Json/record_count=1 metadata-only exports,
     paging, audit and upgrade persistence
     (`true_cost_statement_summary.rs` and core
@@ -255,29 +292,38 @@ append-only; no production state migration is claimed.
   - Phase 9 Metrics verified-values summary reporting: Analytics-only core
     source denial checks, Verified inclusion/Draft/Rejected exclusion, location
     filtering, null-period unbounded overlap, canonical digest vectors,
-    Private-only/public-null, owner-only creation, replay/conflict/duplicate,
+    visibility/public-null, owner-only creation, replay/conflict/duplicate,
     generic-kind rejection, snapshot/export metadata gates, paging, audit and
     upgrade persistence (`metric_values_summary.rs`).
   - Phase 9 Traceability batch/certificate summary reporting: core
     integration/requester denial, batch/certificate location and date filtering,
     strict bound and stored-date validation, malformed stored candidate
     fail-closed, current certificate lifecycle status, canonical digests,
-    Private-only/public-null, owner-only creation, replay/conflict/duplicate,
+    visibility/public-null, owner-only creation, replay/conflict/duplicate,
     generic-kind rejection, snapshot/export metadata gates, paging, audit and
     upgrade persistence (`traceability_summary.rs`).
   - Phase 9 Forms capital summary reporting: Forms/analytics controller-only
     trust configuration, source caller/outsider/registered-agent denial,
     verified/published valuation filtering, all four families, canonical
-    digests, Private-only/public-null, owner-only creation, replay/conflict/
+    digests, visibility/public-null, owner-only creation, replay/conflict/
     duplicate, generic-kind rejection, snapshot/export metadata gates, audit
     and Forms/analytics upgrade persistence (`forms_capital_summary.rs`).
   - Phase 9 Workflow outbox / Provider operations summary reporting:
     organization-scoped workflow creation/read/snapshot/export/lifecycle with
     no location required, provider trust configuration and sandbox config/
     request summary including independent human disposition, canonical digest
-    vectors, Private-only/public-null, replay/conflict/duplicate, generic-kind
+    vectors, visibility/public-null, replay/conflict/duplicate, generic-kind
     rejection, snapshot/export metadata gates and provider/analytics upgrade
     persistence (`workflows_provider_summary.rs`).
+  - Phase 9 Partner summary visibility storage slice (`summary_visibility.rs`):
+    invalid visibility/consent/summary combinations and Public input rejected
+    before source calls across all seven summary create methods; Partner
+    metadata persisted/readable by members and never public; changed visibility
+    conflict, duplicate scope key `AlreadyExists`; org-scoped Partner workflow
+    summary and visibility metadata survive upgrade. Canister unit tests cover
+    legacy pre-upgrade receipt decoding for all seven summary inputs with
+    Private/None/false defaults and old Candid wire requests omitting new
+    optional fields.
 - `scripts/ci-icp-pocket-ic.sh` builds, shrinks, metadata-wraps, endpoint
   checks, contract-checks, and tests the analytics artifact.
 

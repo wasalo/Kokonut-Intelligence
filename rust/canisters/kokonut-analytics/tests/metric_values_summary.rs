@@ -587,7 +587,29 @@ fn metric_values_summary_reporting_enforces_scope_visibility_metadata_replay_and
         location_id: location.id.clone(),
         period_start_ns: None,
         period_end_ns: None,
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
+    assert!(matches!(
+        update::<ApiResult<Projection>>(
+            &pic,
+            analytics,
+            owner,
+            "analytics_create_metric_values_summary",
+            encode_args((
+                MetricValuesSummaryInput {
+                    visibility: Some(ProjectionVisibility::Public),
+                    public_summary: Some("missing consent".to_owned()),
+                    public_consent: Some(false),
+                    ..all_input.clone()
+                },
+                "metric-summary-visibility-bad-public".to_owned()
+            ))
+            .unwrap(),
+        ),
+        Err(AnalyticsCanisterError::InvalidInput(_))
+    ));
     assert!(matches!(
         update::<ApiResult<Projection>>(
             &pic,
@@ -680,6 +702,9 @@ fn metric_values_summary_reporting_enforces_scope_visibility_metadata_replay_and
                 MetricValuesSummaryInput {
                     period_start_ns: Some(1),
                     period_end_ns: Some(2),
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                     ..all_input.clone()
                 },
                 "metric-summary-create-1".to_owned()
@@ -708,6 +733,9 @@ fn metric_values_summary_reporting_enforces_scope_visibility_metadata_replay_and
                 MetricValuesSummaryInput {
                     period_start_ns: Some(5),
                     period_end_ns: Some(4),
+                    visibility: Some(ProjectionVisibility::Private),
+                    public_summary: None,
+                    public_consent: Some(false),
                     ..all_input.clone()
                 },
                 "metric-summary-bad-period".to_owned()
@@ -746,6 +774,9 @@ fn metric_values_summary_reporting_enforces_scope_visibility_metadata_replay_and
         location_id: location.id.clone(),
         period_start_ns: Some(3),
         period_end_ns: Some(4),
+        visibility: Some(ProjectionVisibility::Private),
+        public_summary: None,
+        public_consent: Some(false),
     };
     let null_period_projection = update::<ApiResult<Projection>>(
         &pic,

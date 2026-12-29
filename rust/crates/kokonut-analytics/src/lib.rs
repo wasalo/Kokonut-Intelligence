@@ -59,6 +59,20 @@ pub enum ProjectionKind {
     /// Phase 9 Provider operations summary (appended; never reorder).
     ProviderOperationsSummary,
 }
+impl ProjectionKind {
+    pub fn is_summary(self) -> bool {
+        matches!(
+            self,
+            Self::TrueCostStatementSummary
+                | Self::VerifiedMetricValuesSummary
+                | Self::HarvestLossSummary
+                | Self::TraceabilityBatchCertificateSummary
+                | Self::FormsCapitalSummary
+                | Self::WorkflowOutboxSummary
+                | Self::ProviderOperationsSummary
+        )
+    }
+}
 pub const TRUE_COST_STATEMENT_SCOPE_SCHEMA: &str = "true_cost_statement_scope.v1";
 pub const TRUE_COST_STATEMENT_PROJECTION_KEY_PREFIX: &str = "truecost-statement-v1:";
 
@@ -2207,6 +2221,31 @@ fn digest(value: &str, field: &str) -> Result<String, AnalyticsError> {
     Ok(v.to_owned())
 }
 
+pub fn summary_visibility_metadata(
+    visibility: ProjectionVisibility,
+    public_summary: Option<String>,
+    public_consent: bool,
+) -> Result<(Option<String>, bool), AnalyticsError> {
+    match visibility {
+        ProjectionVisibility::Private | ProjectionVisibility::Partner => {
+            if public_consent {
+                return Err(AnalyticsError::InvalidInput(
+                    "public consent only applies to public visibility".to_owned(),
+                ));
+            }
+            if public_summary.is_some() {
+                return Err(AnalyticsError::InvalidInput(
+                    "public summary only applies to public visibility".to_owned(),
+                ));
+            }
+            Ok((None, false))
+        }
+        ProjectionVisibility::Public => Err(AnalyticsError::InvalidInput(
+            "public visibility enablement is a separate authorization change".to_owned(),
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2260,6 +2299,47 @@ mod tests {
         assert!(!public.source_digest.is_empty());
         assert!(!public.payload_digest.is_empty());
     }
+    #[test]
+    fn summary_visibility_metadata_enforces_visibility_rules() {
+        assert_eq!(
+            summary_visibility_metadata(ProjectionVisibility::Private, None, false).unwrap(),
+            (None, false)
+        );
+        assert_eq!(
+            summary_visibility_metadata(ProjectionVisibility::Partner, None, false).unwrap(),
+            (None, false)
+        );
+        assert!(matches!(
+            summary_visibility_metadata(ProjectionVisibility::Private, Some("x".into()), false),
+            Err(AnalyticsError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            summary_visibility_metadata(ProjectionVisibility::Partner, None, true),
+            Err(AnalyticsError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            summary_visibility_metadata(
+                ProjectionVisibility::Public,
+                Some("Public summary.".into()),
+                true
+            ),
+            Err(AnalyticsError::InvalidInput(_))
+        ));
+    }
+
+    #[test]
+    fn summary_kinds_are_classified() {
+        assert!(ProjectionKind::TrueCostStatementSummary.is_summary());
+        assert!(ProjectionKind::VerifiedMetricValuesSummary.is_summary());
+        assert!(ProjectionKind::HarvestLossSummary.is_summary());
+        assert!(ProjectionKind::TraceabilityBatchCertificateSummary.is_summary());
+        assert!(ProjectionKind::FormsCapitalSummary.is_summary());
+        assert!(ProjectionKind::WorkflowOutboxSummary.is_summary());
+        assert!(ProjectionKind::ProviderOperationsSummary.is_summary());
+        assert!(!ProjectionKind::ImpactSummary.is_summary());
+        assert!(!ProjectionKind::PartnerReport.is_summary());
+    }
+
     #[test]
     fn independent_review_and_invalid_transition() {
         let mut p = projection(ProjectionVisibility::Private, false, None);

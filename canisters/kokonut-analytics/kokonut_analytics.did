@@ -93,35 +93,56 @@ type TrueCostStatementSummaryInput = record {
   location_id : text;
   period_start_ns : opt nat64;
   period_end_ns : opt nat64;
+  visibility : opt ProjectionVisibility;
+  public_summary : opt text;
+  public_consent : opt bool;
 };
 type MetricValuesSummaryInput = record {
   organization_id : text;
   location_id : text;
   period_start_ns : opt nat64;
   period_end_ns : opt nat64;
+  visibility : opt ProjectionVisibility;
+  public_summary : opt text;
+  public_consent : opt bool;
 };
 type HarvestLossSummaryInput = record {
   organization_id : text;
   location_id : text;
   harvest_date_from : opt text;
   harvest_date_to : opt text;
+  visibility : opt ProjectionVisibility;
+  public_summary : opt text;
+  public_consent : opt bool;
 };
 type TraceabilitySummaryInput = record {
   organization_id : text;
   location_id : text;
   harvest_date_from : opt text;
   harvest_date_to : opt text;
+  visibility : opt ProjectionVisibility;
+  public_summary : opt text;
+  public_consent : opt bool;
 };
 type FormsCapitalSummaryInput = record {
   organization_id : text;
   location_id : text;
+  visibility : opt ProjectionVisibility;
+  public_summary : opt text;
+  public_consent : opt bool;
 };
 type WorkflowOutboxSummaryInput = record {
   organization_id : text;
+  visibility : opt ProjectionVisibility;
+  public_summary : opt text;
+  public_consent : opt bool;
 };
 type ProviderOperationsSummaryInput = record {
   organization_id : text;
   location_id : text;
+  visibility : opt ProjectionVisibility;
+  public_summary : opt text;
+  public_consent : opt bool;
 };
 type ProjectionTransitionInput = record {
   organization_id : text;
