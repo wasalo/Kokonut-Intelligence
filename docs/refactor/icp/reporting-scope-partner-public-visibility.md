@@ -157,7 +157,7 @@ Proposed bounded addition (conditional on owner confirmation):
 
 ## 5. Proposed contract, budget, tests and rollback boundary
 
-- **Contract change:** the six summary Candid input record types and existing
+- **Contract change:** the seven summary Candid input record types and existing
   generated TypeScript bindings/client wrappers are extended with the new
   fields; `analytics_retract_projection` is added to `kokonut_analytics.did`
   if section 4 is confirmed. `python3 scripts/check_icp_contract.py`,
