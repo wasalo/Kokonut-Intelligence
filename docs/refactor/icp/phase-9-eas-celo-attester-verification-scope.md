@@ -28,7 +28,11 @@ remain the controlling records.
   `allowedAttesters(signer)` is true (and resolver owner/code hash still match)
   before any attestation request/sign/submit. Today that check is an off-chain
   operator step with no on-canister query; a manual omission or a later resolver
-  revocation/owner change could go unnoticed until submission fails on-chain.
+  revocation/removal of the signer could go unnoticed until submission fails
+  on-chain. A resolver owner change alone does not necessarily block submission
+  while the signer remains allowed because `onAttest`/`onRevoke` gate only on
+  `allowedAttesters[attestation.attester]`, but it changes who controls future
+  authorization and may go unnoticed without explicit owner evidence.
 
 ## 2. Options for owner confirmation
 
@@ -42,8 +46,8 @@ method, Candid type, state field or budget change.
 - **Pros:** zero code/Candid/state change; no new RPC call path; owner controls
   operational checklist.
 - **Cons:** manual evidence is easy to omit or become stale after a resolver
-  revocation/owner change; not enforced by the canister before signing or
-  submission.
+  revocation/removal of the signer (and, for governance evidence, a resolver
+  owner change); not enforced by the canister before signing or submission.
 
 ### Option B1 — add a read-only controller-only status method (proposed)
 
