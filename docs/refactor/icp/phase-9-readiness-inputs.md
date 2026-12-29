@@ -249,6 +249,11 @@ security review input are recorded there; owner acknowledged the temporary
 1-of-3 threshold on 28 Dec 2026 as a development-velocity choice and plans to
 change it later, with no change made here. No secret value is recorded.
 
+The source-enforced ordering, owner-gated steps, evidence fields and stop
+conditions are in the
+[Celo mainnet production activation plan](phase-9-eas-celo-production-activation-plan.md)
+(planning only; no live step authorized).
+
 Production inputs still PENDING or separately gated:
 
 - Production RPC provider/SLA/failover boundary; read-only verification used
