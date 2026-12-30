@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#526)
+## 1. Exact-commit evidence ledger (#249–#528)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -241,6 +241,8 @@ substituted for reviewed-head evidence.
 | #524 | Celo mainnet attester-verification scope proposal | `3496f3bd0edd78d60a1c74f4861d13dcf4553665` | `ca8d5d7a70e07ad3f04315c194263054e90e83cd` | `52645834446` | `52645834466` | `52645834371` |
 | #525 | Record #523 and #524 in exact-commit ledger | `5fdc489c51081b59d7491364bb41780131c595f4` | `acd1136940792c15ac4dba8347b9c94f2a2adda4` | `52649166448` | `52649166263` | `52649166373` |
 | #526 | Add Celo metric schema registration scope packet | `6eb964fd17b5c864eb4da511d176129a85af63aa` | `419e053eee00594e296fbeda561bd6342437be14` | `52698332088` | `52698331944` | `52698332015` |
+| #527 | Record #525 and #526 in exact-commit ledger | `b8800b535f9f53ab7cb370a86c7d67c15721bb64` | `62ce3460c70ea40b23e56c0458e86a24c39c89a6` | `52767617457` | `52767617449` | `52767617445` |
+| #528 | Add Celo chain config and signer scope packet | `0048535be30757d208a0f9dbc22c79594167cfff` | `e5b2331cc3bb2ed6cd62d997645ecc504038485c` | `52771643659` | `52771643611` | `52771643602` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -512,6 +514,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #524 | Celo mainnet attester-verification scope proposal (docs-only, owner confirmation required; not approved/implemented): recorded source gap that `verify_attestation_chain` verifies chain/code/schema/resolver owner but not `allowedAttesters(signer)`, and presented options A external read-only, B1 controller-only read-only status method, B2 gates both canister sign/submit paths (raw-tx access via `get_my_attestation_signature` unchanged; Codex P2s fixed on `7f85f52b`/`199c8249`/`3496f3bd`) or defer; linked activation plan/readiness inputs; no source/Candid/deployment/live change |
 | #525 | Exact-commit ledger refresh for #523/#524 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #523/#524 and extended ledger range through #524; no historical run ID repointed |
 | #526 | Celo mainnet `Kokonut Metric` schema registration scope packet (docs-only, owner approval required; not authorized/executed): recorded exact schema text/UID/resolver/revocable/contract addresses/code hashes and SchemaRegistry `register`/`getSchema` authority/immutability facts, owner approval gates, read-only preflight, single execution/evidence steps, stop/rollback boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/chain transaction/deployment change |
+| #527 | Exact-commit ledger refresh for #525/#526 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #525/#526 and extended ledger range through #526; source-build passed after rerun; no historical run ID repointed |
+| #528 | Celo mainnet chain configuration, verification and signer-derivation scope packet (docs-only, owner approval required; not authorized/executed): recorded controller-only configure/verify/signer source behavior, validation rules, public HTTPS RPC and no-default confirmations, stable IDs 28/29, public read config, EVM RPC read path/budgets, fixed derivation path and cache/conflict semantics, explicit no allowedAttesters check, owner approval gates, read-only preflight, execution/evidence steps, stop/recovery boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/deployment/chain transaction/attestation change |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
