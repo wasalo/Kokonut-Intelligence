@@ -256,6 +256,9 @@ conditions are in the
 (planning only; no live step authorized). The owner-approval scope packet for
 the first live step is
 [Celo mainnet Kokonut Metric schema registration scope](phase-9-eas-celo-schema-registration-scope.md)
+(owner approval required; not authorized or executed). The owner-approval
+scope packet for chain configuration, verification and signer derivation is
+[Celo mainnet chain configuration and signer scope](phase-9-eas-celo-chain-config-and-signer-scope.md)
 (owner approval required; not authorized or executed). An optional
 source-level attester-verification scope proposal is in
 [Celo mainnet attester-verification scope](phase-9-eas-celo-attester-verification-scope.md)
