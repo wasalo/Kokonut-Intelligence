@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#530)
+## 1. Exact-commit evidence ledger (#249–#532)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -245,6 +245,8 @@ substituted for reviewed-head evidence.
 | #528 | Add Celo chain config and signer scope packet | `0048535be30757d208a0f9dbc22c79594167cfff` | `e5b2331cc3bb2ed6cd62d997645ecc504038485c` | `52771643659` | `52771643611` | `52771643602` |
 | #529 | Add Celo resolver attester scope packet | `e1d12ba5472ef683aa3f9ae8f2eec605357e8bf5` | `fa14dbce66b61f1a2fefa804e937666c006f02f8` | `52781760049` | `52781759989` | `52781760059` |
 | #530 | Record #527 and #528 in exact-commit ledger | `a8daf6606f993b446a27fdd3704084c73453756b` | `a4edb02540bb2550db53df9d25765eb848012b24` | `52781873487` | `52781873527` | `52781873436` |
+| #531 | Add Celo attestation execution scope packet | `323a9777afcc1c66bd13670a7a83d86b2809a213` | `27062af9a8b440e62e59a991524d92fdd875fa2e` | `52832760428` | `52832760425` | `52832760447` |
+| #532 | Record #529 and #530 in exact-commit ledger | `f95faf7652e9dc95652f278c314f7bb85921369f` | `6b43d415ecd4d4fa2f2ce865439a2444633a2aa4` | `52827561552` | `52827561462` | `52827561458` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -520,6 +522,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #528 | Celo mainnet chain configuration, verification and signer-derivation scope packet (docs-only, owner approval required; not authorized/executed): recorded controller-only configure/verify/signer source behavior, validation rules, public HTTPS RPC and no-default confirmations, stable IDs 28/29, public read config, EVM RPC read path/budgets, fixed derivation path and cache/conflict semantics, explicit no allowedAttesters check, owner approval gates, read-only preflight, execution/evidence steps, stop/recovery boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/deployment/chain transaction/attestation change |
 | #529 | Celo mainnet resolver Safe `addAttester(signer)` scope packet (docs-only, owner approval required; not authorized/executed): recorded KokonutResolver source/observed facts (`addAttester`/`removeAttester` onlyOwner, zero-address check/`AttesterAdded` event, no already-allowed guard, `allowedAttesters`/`onAttest`/`onRevoke` gate, observed 1-of-3 Safe threshold caveat, PENDING derived signer), owner prerequisites/approval gates, read-only preflight, single Safe CALL transaction evidence, post-confirmation readback/event/legacy-state checks, stop/recovery boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/Safe transaction/resolver change |
 | #530 | Exact-commit ledger refresh for #527/#528 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #527/#528 and extended ledger range through #528; source-build passed after rerun for #530; no historical run ID repointed |
+| #531 | Celo mainnet first live attestation request/signing/submission/reconciliation scope packet (docs-only, owner approval required; not authorized/executed): recorded source behavior for request eligibility/content-addressed intent/idempotency, controller-only exact EIP-1559 signing bounds/no-broadcast, exact-raw-tx submit with Submitted/Ambiguous handling, reconcile receipt/status/confirmation-depth/Attested event and Failed/Ambiguous/Reorged semantics, local-depth confirmation caveat and public/private boundary; owner approval gates, read-only preflight (forbidding `get_attestation_signer` as preflight state-change), execution/evidence steps and stop/recovery boundaries (Codex P2 fixes on 9c55036d keeping Ambiguous reconcilable and 323a9777 keeping signer derivation out of preflight); linked activation plan/readiness inputs; no source/Candid/chain/metric-selection change |
+| #532 | Exact-commit ledger refresh for #529/#530 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #529/#530 and extended ledger range through #530; no historical run ID repointed |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
