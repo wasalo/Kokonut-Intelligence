@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#524)
+## 1. Exact-commit evidence ledger (#249–#526)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -239,6 +239,8 @@ substituted for reviewed-head evidence.
 | #522 | Record #520 and #521 in exact-commit ledger | `98b7c4f1f0073b4b11b2e2456d117e45e84006be` | `77aaf013484c0c9ea71a6863b86e74e34baab99a` | `52614150337` | `52614150278` | `52614150494` |
 | #523 | Refresh synthetic import rehearsal at #522 | `e3bc917ab08be63139ce7e4d91d4aa3b476c41e6` | `fa31dcb1666445b72085c7d9e4b4331ed26fc35a` | `52628802821` | `52628802765` | `52628802736` |
 | #524 | Celo mainnet attester-verification scope proposal | `3496f3bd0edd78d60a1c74f4861d13dcf4553665` | `ca8d5d7a70e07ad3f04315c194263054e90e83cd` | `52645834446` | `52645834466` | `52645834371` |
+| #525 | Record #523 and #524 in exact-commit ledger | `5fdc489c51081b59d7491364bb41780131c595f4` | `acd1136940792c15ac4dba8347b9c94f2a2adda4` | `52649166448` | `52649166263` | `52649166373` |
+| #526 | Add Celo metric schema registration scope packet | `6eb964fd17b5c864eb4da511d176129a85af63aa` | `419e053eee00594e296fbeda561bd6342437be14` | `52698332088` | `52698331944` | `52698332015` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -508,6 +510,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #522 | Exact-commit ledger refresh for #520/#521 (docs-only): added #520/#521 rows and outcomes and extended the ledger range through #521; source-build passed on attempt 3 after two 20-minute timeouts; no historical run ID repointed. Synthetic/disposable import rehearsal was then refreshed locally against this `77aaf013` tree (ten retirement evidence documents valid, ten fixtures valid, `kokonut-import` 8 unit + 1 integration passed, pytest 13 passed; local run has no separate CI run IDs — see [synthetic rehearsal](phase-9-synthetic-import-rehearsal.md)). |
 | #523 | Synthetic import rehearsal refresh (docs-only): refreshed rehearsal status at #522 merge `77aaf013` and re-ran ten retirement evidence documents/fixtures, `kokonut-import` 8 unit + 1 integration tests and pytest 13 tests; added #522 ledger row/outcome on `e3bc917a` (Codex P1 fix) and updated readiness-inputs rehearsal wording; no real-source/import/production/browser/retirement claim |
 | #524 | Celo mainnet attester-verification scope proposal (docs-only, owner confirmation required; not approved/implemented): recorded source gap that `verify_attestation_chain` verifies chain/code/schema/resolver owner but not `allowedAttesters(signer)`, and presented options A external read-only, B1 controller-only read-only status method, B2 gates both canister sign/submit paths (raw-tx access via `get_my_attestation_signature` unchanged; Codex P2s fixed on `7f85f52b`/`199c8249`/`3496f3bd`) or defer; linked activation plan/readiness inputs; no source/Candid/deployment/live change |
+| #525 | Exact-commit ledger refresh for #523/#524 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #523/#524 and extended ledger range through #524; no historical run ID repointed |
+| #526 | Celo mainnet `Kokonut Metric` schema registration scope packet (docs-only, owner approval required; not authorized/executed): recorded exact schema text/UID/resolver/revocable/contract addresses/code hashes and SchemaRegistry `register`/`getSchema` authority/immutability facts, owner approval gates, read-only preflight, single execution/evidence steps, stop/rollback boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/chain transaction/deployment change |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
