@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#522)
+## 1. Exact-commit evidence ledger (#249–#524)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -237,6 +237,8 @@ substituted for reviewed-head evidence.
 | #520 | Record #519 in exact-commit ledger | `43e66fdbf31dda16d952cbc0618695e7378c9856` | `5391ca21b29acd45e547e6e5c5d1b890361337af` | `52592104485` | `52592104435` | `52592104438` |
 | #521 | Celo mainnet production activation plan | `b98c830812c6875ee6c1bc8595a6bd6b35eb3009` | `a9b748573ae06d6c8af44a96b29b677748a24ec4` | `52607358214` | `52607358331` | `52607358269` |
 | #522 | Record #520 and #521 in exact-commit ledger | `98b7c4f1f0073b4b11b2e2456d117e45e84006be` | `77aaf013484c0c9ea71a6863b86e74e34baab99a` | `52614150337` | `52614150278` | `52614150494` |
+| #523 | Refresh synthetic import rehearsal at #522 | `e3bc917ab08be63139ce7e4d91d4aa3b476c41e6` | `fa31dcb1666445b72085c7d9e4b4331ed26fc35a` | `52628802821` | `52628802765` | `52628802736` |
+| #524 | Celo mainnet attester-verification scope proposal | `3496f3bd0edd78d60a1c74f4861d13dcf4553665` | `ca8d5d7a70e07ad3f04315c194263054e90e83cd` | `52645834446` | `52645834466` | `52645834371` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -504,6 +506,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #520 | Exact-commit ledger refresh for #519 (docs-only): added #519 reviewed-head/merge/CI/Security/ICP-foundation run row and outcome; fixed Codex P3 ledger heading range and missing #518 entry on `0979afeb`/`43e66fdb`; no historical run ID repointed |
 | #521 | Celo mainnet production activation plan (docs-only, owner-gated): added `phase-9-eas-celo-production-activation-plan.md` with source-enforced dependency order (schema registration before chain verification; configure+verify chain before `get_attestation_signer`; separate resolver Safe `addAttester` plus explicit `allowedAttesters` read-only check; eligible intent → controller sign/submit/reconcile), owner approval gates/evidence/stop/recovery fields and non-claims; corrected production scope §4 ordering and linked from readiness inputs; Codex P2 fixed on `b98c8308` (same-PR ledger evidence rule); no live action, schema/code/Candid/deployment change or acceptance claim |
 | #522 | Exact-commit ledger refresh for #520/#521 (docs-only): added #520/#521 rows and outcomes and extended the ledger range through #521; source-build passed on attempt 3 after two 20-minute timeouts; no historical run ID repointed. Synthetic/disposable import rehearsal was then refreshed locally against this `77aaf013` tree (ten retirement evidence documents valid, ten fixtures valid, `kokonut-import` 8 unit + 1 integration passed, pytest 13 passed; local run has no separate CI run IDs — see [synthetic rehearsal](phase-9-synthetic-import-rehearsal.md)). |
+| #523 | Synthetic import rehearsal refresh (docs-only): refreshed rehearsal status at #522 merge `77aaf013` and re-ran ten retirement evidence documents/fixtures, `kokonut-import` 8 unit + 1 integration tests and pytest 13 tests; added #522 ledger row/outcome on `e3bc917a` (Codex P1 fix) and updated readiness-inputs rehearsal wording; no real-source/import/production/browser/retirement claim |
+| #524 | Celo mainnet attester-verification scope proposal (docs-only, owner confirmation required; not approved/implemented): recorded source gap that `verify_attestation_chain` verifies chain/code/schema/resolver owner but not `allowedAttesters(signer)`, and presented options A external read-only, B1 controller-only read-only status method, B2 gates both canister sign/submit paths (raw-tx access via `get_my_attestation_signature` unchanged; Codex P2s fixed on `7f85f52b`/`199c8249`/`3496f3bd`) or defer; linked activation plan/readiness inputs; no source/Candid/deployment/live change |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
