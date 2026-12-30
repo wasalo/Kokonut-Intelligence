@@ -253,8 +253,11 @@ change it later, with no change made here. No secret value is recorded.
 The source-enforced ordering, owner-gated steps, evidence fields and stop
 conditions are in the
 [Celo mainnet production activation plan](phase-9-eas-celo-production-activation-plan.md)
-(planning only; no live step authorized). An optional source-level
-attester-verification scope proposal is in
+(planning only; no live step authorized). The owner-approval scope packet for
+the first live step is
+[Celo mainnet Kokonut Metric schema registration scope](phase-9-eas-celo-schema-registration-scope.md)
+(owner approval required; not authorized or executed). An optional
+source-level attester-verification scope proposal is in
 [Celo mainnet attester-verification scope](phase-9-eas-celo-attester-verification-scope.md)
 (owner confirmation required; not approved or implemented).
 
