@@ -79,17 +79,21 @@ Add one read-only verification/update method (working name:
   review. It would change core method count (currently 264) and likely require
   a new Candid result/record type.
 
-### Option B2 — gate signing/submission on a fresh attester check
+### Option B2 — gate both signing and submission on a fresh attester check
 
-In addition to B1, make `sign_attestation_intent` or
-`submit_attestation_intent` require a successful attester verification before
-signing/broadcast (possibly caching a verification timestamp/config hash in
-stable state).
+In addition to B1, gate **both** `sign_attestation_intent` and
+`submit_attestation_intent` on a fresh successful `allowedAttesters(signer)`
+check (the sign call must not return raw transaction bytes when unauthorized,
+and the submit call must re-check immediately before broadcast because a
+sign-only check can go stale and a submit-only gate still leaves signing
+returning raw bytes a controller could broadcast directly). Any caching must
+define freshness/invalidation semantics or be omitted in favor of a fresh check
+at each call.
 
-- **Pros:** strongest pre-broadcast enforcement; prevents signing/submitting
-  with a revoked/unauthorized signer if the RPC check succeeds.
+- **Pros:** strongest pre-broadcast enforcement; prevents signing or
+  submitting with a revoked/unauthorized signer if the RPC check succeeds.
 - **Cons:** changes authorization/write-path behavior and introduces an extra
-  RPC dependency and cached-state invalidation semantics (resolver change,
+  RPC dependency and cached-state invalidation semantics (resolver revocation,
   owner change, config update, pending-intent recovery); requires a more
   detailed owner-approved contract and security review. Not recommended for
   initial production activation without reviewer agreement.
@@ -104,8 +108,10 @@ Owner confirms one option in an owner-authored record/PR:
       in a later owner-approved PR (recommended if automated verification is
       desired); exact method name, result type and whether any cached state is
       stored remain for that PR's scope confirmation.
-- [ ] **Option B2:** implement B1 plus signing/submission gate (requires
-      additional owner-approved contract, failure/retry invariants and review).
+- [ ] **Option B2:** implement B1 plus gates on **both**
+      `sign_attestation_intent` and `submit_attestation_intent` (requires
+      additional owner-approved contract, failure/retry/invalidation invariants
+      and review; a partial gate on only one call is not B2).
 - [ ] Defer this decision until independent security/cryptographic review
       feedback and production key/controller/recovery decisions are recorded.
 
