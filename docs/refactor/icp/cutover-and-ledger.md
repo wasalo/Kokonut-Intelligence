@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#528)
+## 1. Exact-commit evidence ledger (#249–#530)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -243,6 +243,8 @@ substituted for reviewed-head evidence.
 | #526 | Add Celo metric schema registration scope packet | `6eb964fd17b5c864eb4da511d176129a85af63aa` | `419e053eee00594e296fbeda561bd6342437be14` | `52698332088` | `52698331944` | `52698332015` |
 | #527 | Record #525 and #526 in exact-commit ledger | `b8800b535f9f53ab7cb370a86c7d67c15721bb64` | `62ce3460c70ea40b23e56c0458e86a24c39c89a6` | `52767617457` | `52767617449` | `52767617445` |
 | #528 | Add Celo chain config and signer scope packet | `0048535be30757d208a0f9dbc22c79594167cfff` | `e5b2331cc3bb2ed6cd62d997645ecc504038485c` | `52771643659` | `52771643611` | `52771643602` |
+| #529 | Add Celo resolver attester scope packet | `e1d12ba5472ef683aa3f9ae8f2eec605357e8bf5` | `fa14dbce66b61f1a2fefa804e937666c006f02f8` | `52781760049` | `52781759989` | `52781760059` |
+| #530 | Record #527 and #528 in exact-commit ledger | `a8daf6606f993b446a27fdd3704084c73453756b` | `a4edb02540bb2550db53df9d25765eb848012b24` | `52781873487` | `52781873527` | `52781873436` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -516,6 +518,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #526 | Celo mainnet `Kokonut Metric` schema registration scope packet (docs-only, owner approval required; not authorized/executed): recorded exact schema text/UID/resolver/revocable/contract addresses/code hashes and SchemaRegistry `register`/`getSchema` authority/immutability facts, owner approval gates, read-only preflight, single execution/evidence steps, stop/rollback boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/chain transaction/deployment change |
 | #527 | Exact-commit ledger refresh for #525/#526 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #525/#526 and extended ledger range through #526; source-build passed after rerun; no historical run ID repointed |
 | #528 | Celo mainnet chain configuration, verification and signer-derivation scope packet (docs-only, owner approval required; not authorized/executed): recorded controller-only configure/verify/signer source behavior, validation rules, public HTTPS RPC and no-default confirmations, stable IDs 28/29, public read config, EVM RPC read path/budgets, fixed derivation path and cache/conflict semantics, explicit no allowedAttesters check, owner approval gates, read-only preflight, execution/evidence steps, stop/recovery boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/deployment/chain transaction/attestation change |
+| #529 | Celo mainnet resolver Safe `addAttester(signer)` scope packet (docs-only, owner approval required; not authorized/executed): recorded KokonutResolver source/observed facts (`addAttester`/`removeAttester` onlyOwner, zero-address check/`AttesterAdded` event, no already-allowed guard, `allowedAttesters`/`onAttest`/`onRevoke` gate, observed 1-of-3 Safe threshold caveat, PENDING derived signer), owner prerequisites/approval gates, read-only preflight, single Safe CALL transaction evidence, post-confirmation readback/event/legacy-state checks, stop/recovery boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/Safe transaction/resolver change |
+| #530 | Exact-commit ledger refresh for #527/#528 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #527/#528 and extended ledger range through #528; source-build passed after rerun for #530; no historical run ID repointed |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
