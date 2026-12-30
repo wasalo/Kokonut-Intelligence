@@ -86,12 +86,18 @@ In addition to B1, gate **both** `sign_attestation_intent` and
 check (the sign call must not return raw transaction bytes when unauthorized,
 and the submit call must re-check immediately before broadcast because a
 sign-only check can go stale and a submit-only gate still leaves signing
-returning raw bytes a controller could broadcast directly). Any caching must
-define freshness/invalidation semantics or be omitted in favor of a fresh check
-at each call.
+returning raw bytes). Any caching must define freshness/invalidation semantics
+or be omitted in favor of a fresh check at each call.
 
-- **Pros:** strongest pre-broadcast enforcement; prevents signing or
-  submitting with a revoked/unauthorized signer if the RPC check succeeds.
+- **Pros:** enforces the check on both canister signing and canister submission
+  paths; prevents those calls from succeeding with a revoked/unauthorized
+  signer if the RPC check succeeds. This covers the canister submission path
+  only: an already-signed raw transaction can still be obtained earlier through
+  `get_my_attestation_signature` (callers with `ReadRegistry`, not just
+  controllers) and broadcast directly outside the canister. The resolver still
+  rejects an unauthorized attestation on-chain, but such a broadcast can incur
+  gas. A stronger guarantee would require a separate scope decision on
+  raw-transaction access/disclosure.
 - **Cons:** changes authorization/write-path behavior and introduces an extra
   RPC dependency and cached-state invalidation semantics (resolver revocation,
   owner change, config update, pending-intent recovery); requires a more
@@ -109,15 +115,21 @@ Owner confirms one option in an owner-authored record/PR:
       desired); exact method name, result type and whether any cached state is
       stored remain for that PR's scope confirmation.
 - [ ] **Option B2:** implement B1 plus gates on **both**
-      `sign_attestation_intent` and `submit_attestation_intent` (requires
-      additional owner-approved contract, failure/retry/invalidation invariants
-      and review; a partial gate on only one call is not B2).
+      `sign_attestation_intent` and `submit_attestation_intent` for the canister
+      submission path; raw-transaction access through
+      `get_my_attestation_signature` remains unchanged unless separately scoped
+      (requires additional owner-approved contract, failure/retry/invalidation
+      invariants and review; a partial gate on only one call is not B2).
 - [ ] Defer this decision until independent security/cryptographic review
       feedback and production key/controller/recovery decisions are recorded.
 
 No checkbox is pre-checked. If Option B1/B2 is selected, the implementation
 will be a separate focused PR with:
 - owner-confirmed method/record contract and Candid diff;
+- for B2, explicit documentation/tests that gates cover the canister
+  sign/submit calls while raw-transaction disclosures through
+  `get_my_attestation_signature` remain unchanged unless the owner separately
+  scopes an access change;
 - controller-only/verified-config/signer-state guards and wrong-owner/code/
   resolver/RPC/ABI failure tests using the existing deterministic EVM RPC mock
   pattern and PocketIC upgrade/state checks where applicable;
