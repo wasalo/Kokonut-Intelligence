@@ -30,7 +30,7 @@ policy remain owner inputs.
 | Intent result | New intent records org/location/value/metric key/formula/value/unit/scale/period bounds/input digest/public summary/reviewer/reviewed_at/publisher/chain/EAS/resolver/schema UID/claim digest/`eas_data`, status `Approved`, created timestamp, audit `attestation_intent_approved`; `eas_data` is the closed ABI tuple of schema fields and digests (public summary and raw source records are not written on-chain; claim digest binds the public summary) |
 | Read helpers | `get_my_attestation_intent`, `list_my_attestation_intents`, `get_my_attestation_signature` and `get_my_attestation_submission` require organization `ReadRegistry`; they return stored state only and perform no signature/broadcast/chain write |
 | `sign_attestation_intent(AttestationSigningRequest)` | Update; controller-only (non-controller gets `NotFound`); request has `organization_id`, `intent_id`, `gas_limit`, `max_fee_per_gas_wei`, `max_priority_fee_per_gas_wei`; if a signed record already exists for org/intent, returns it unchanged (replay returns original even if request fields differ) |
-| Sign preconditions | Intent must be `Approved`; chain config must be `verified=true`; intent chain/EAS/resolver/schema UID must match config; `get_attestation_signer()` must succeed and `pending_intent_id` must be `None` or this intent id; only one unresolved pending signer intent is allowed |
+| Sign preconditions | Intent must be `Approved`; chain config must be `verified=true`; intent chain/EAS/resolver/schema UID must match config; `get_attestation_signer()` must succeed and `pending_intent_id` must be `None` or this intent id; only one unresolved pending signer intent is allowed. The sign method calls `get_attestation_signer()` internally (an update that can derive/persist signer state if the cache is missing/mismatched), so signer derivation is not a read-only preflight action |
 | Transaction bounds | Source `Eip1559Transaction::new` rejects `gas_limit` outside `1..=10_000_000`, `max_fee_per_gas_wei` outside `1..=10_000_000_000_000`, `max_priority_fee_per_gas_wei > max_fee_per_gas_wei`, data over `131_072` bytes, zero chain/destination or other invalid values; there are no source defaults for gas/fee fields; the owner selects actual production values within these source bounds |
 | Signing path | Reads pending nonce via configured EVM RPC `eth_getTransactionCount(signer, "pending")`; builds EIP-1559 type-2 transaction with destination EAS, value `0`, data = intent `eas_data`, empty access list; derives signing hash, calls threshold ECDSA with configured signer key/path, checks 64-byte signature and recovery id against signer public key, derives transaction hash, persists exact signed raw transaction and updates intent `Signed` + signer `pending_intent_id`; audit `attestation_intent_signed`; **does not broadcast** |
 | `submit_attestation_intent(organization_id, intent_id)` | Update; controller-only; requires stored signed transaction and verified config; if submission is terminal (`Confirmed`/`Failed`/`Reorged`) returns it without sending; otherwise calls configured EVM RPC `eth_sendRawTransaction` with exact stored raw bytes; returned hash matching signed hash becomes `Submitted`; different hash or RPC error becomes `Ambiguous` with failure text; increments attempts, records first/last timestamp and audit `attestation_intent_submitted`/`attestation_submission_ambiguous`; never creates a replacement nonce or different raw transaction |
@@ -103,9 +103,14 @@ data):
 2. Re-read the target canister's public `get_attestation_chain_config()` and
    the approved release/CI/Security/ICP evidence; confirm `verified=true`,
    `production_mode=true`, `key_name=key_1`, configured chain `42220`, exact
-   EAS/resolver/schema UID, and that the controller-only signer view matches
-   the approved derived signer address/public key with no conflicting pending
-   intent.
+   EAS/resolver/schema UID, and compare against the recorded owner-approved
+   step 5 `get_attestation_signer()` evidence (address, public key, chain/key,
+   derivation path). Do **not** call controller-only `get_attestation_signer()`
+   as a read-only preflight check: the source method is an update that derives
+   and persists signer state when the cache is missing or mismatched. If a new
+   signer read is needed, it is a separately owner-approved state-changing
+   execution step, not preflight; use existing read helpers/recorded evidence
+   to confirm no conflicting pending signer/attestation state.
 3. Read the selected metric through owner-approved organization-scoped read
    paths and confirm all eligibility facts in §2; record public metric fields,
    `input_digest`, public summary approval reference, reviewer/publisher
