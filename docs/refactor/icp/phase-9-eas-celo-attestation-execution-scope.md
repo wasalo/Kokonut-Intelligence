@@ -150,8 +150,8 @@ owner-approved path and recorded; this packet authorizes nothing by itself.
    status (`Submitted`/`Ambiguous`), transaction hash, attempts, first/last
    timestamps, failure text if any and audit action. `Submitted` means the RPC
    acknowledged the exact signed hash; `Ambiguous` or any send error/different
-   hash stops for reviewed reconciliation — never replace, nonce-bump or
-   re-sign.
+   hash stops further submission/replacement and moves to reviewed
+   reconciliation — never replace, nonce-bump or re-sign.
 4. **Reconcile to terminal observation:** named controller calls
    `reconcile_attestation_intent` through the owner-approved reconciliation
    procedure until a terminal observation is recorded. Record receipt
@@ -160,9 +160,15 @@ owner-approved path and recorded; this packet authorizes nothing by itself.
    matching `Attested` event topics/data, attestation UID if present, status
    (`Submitted`/`Confirmed`/`Failed`/`Ambiguous`/`Reorged`), timestamps,
    attempts and audit actions. Below required confirmations stays `Submitted`
-   (no premature `Confirmed`); a missing receipt/block change after
-   confirmation becomes `Reorged`; any non-`Confirmed` terminal/ambiguous state
-   stops for separate owner recovery.
+   (no premature `Confirmed`); `Ambiguous` and `Submitted` remain on the
+   reconciliation path and are resolvable by receipt/block/event observation;
+   a missing receipt/block change after confirmation becomes `Reorged`.
+   Terminal `Confirmed` is recorded only after receipt, confirmation-depth and
+   expected-event checks; terminal `Failed`/`Reorged` stops for separate owner
+   recovery. If reconciliation remains `Ambiguous` because the receipt/status
+   or RPC observation is unavailable, keep it on the reconciliation path (not
+   terminal), preserve evidence and avoid replacement/nonce/re-sign without
+   separate owner approval.
 5. **Independent verification and evidence:** record a read-only independent
    check of chain ID, transaction/receipt/event and UID, schema/resolver/
    allowed attester state, and public projection/allowlist boundaries; record
@@ -193,10 +199,13 @@ owner-approved path and recorded; this packet authorizes nothing by itself.
   or new nonce without separately reviewed owner recovery. Retries reuse exact
   stored raw bytes; terminal `Confirmed`/`Failed`/`Reorged` states are not
   re-sent by submit.
-- **Non-confirmed terminal state:** `Failed`, `Ambiguous` or `Reorged` stops;
-  no automatic re-attestation, revocation, replacement transaction, key
-  change, resolver change or public-projection mutation occurs. Preserve all
+- **Non-confirmed terminal state:** terminal `Failed` or `Reorged` stops; no
+  automatic re-attestation, revocation, replacement transaction, key change,
+  resolver change or public-projection mutation occurs. Preserve all
   state/audit/chain evidence and require separate owner-approved recovery.
+  `Submitted` and `Ambiguous` remain on the reconciliation path and are not
+  treated as terminal; if reconciliation cannot resolve them, preserve
+  evidence and require owner review rather than replacing the transaction.
 - **Confirmed then changed:** receipt disappearance or block change after
   confirmation records `Reorged`; no automatic retry. Owner/operator must
   review chain/monitoring/incident evidence and any separately approved
