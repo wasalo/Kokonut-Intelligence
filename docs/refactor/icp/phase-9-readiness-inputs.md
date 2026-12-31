@@ -48,21 +48,21 @@ recording only; all production gates remain open.
   ([production scope](phase-9-eas-celo-production-scope.md),
   [owner decision forms](phase-9-owner-decision-forms.md)).
 
-**Current baseline (updated 29 Dec 2026):** `develop` after PR #517 merge
-`ffd417c557cfe144d19604b825d6a0a37243fe84` (source tree changed by #515
-Partner/Public summary visibility storage inputs and #517 Public summary
-enablement/owner-only retraction; see
-[exact-commit ledger](cutover-and-ledger.md)); **264 core methods**, **26 Forms
-methods**, **15 provider methods** and **28 analytics methods**; latest
-reviewed-head core manifest-equivalent artifact at #517 reviewed head
-`6149f152` (ICP foundation run `52468058346`) is **5,270,612 bytes / 5147.1
-KiB** (**3044.9 KiB headroom** under the owner-approved 8192 KiB budget,
-raised from 5120 KiB on 28 December 2026 per
-[wasm-opt-packaging.md](wasm-opt-packaging.md)); Forms manifest artifact is
-**906,437 bytes / 885.2 KiB**, provider **779,982 bytes / 761.7 KiB**, and
-analytics **1,145,815 bytes / 1119.0 KiB**. The owner-confirmed Partner/Public
-summary visibility and owner-only retraction scope is implemented
-([scope](reporting-scope-partner-public-visibility.md),
+**Current baseline (updated 31 Dec 2026):** `develop` after docs/ledger-only
+merges through #536 (`610a766c`); the source tree last changed at PR #517 merge
+`ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public summary
+visibility storage inputs and #517 Public summary enablement/owner-only
+retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
+through #535). Contract **264 core methods**, **26 Forms methods**, **15
+provider methods** and **28 analytics methods**; latest reviewed-head core
+manifest-equivalent artifact at #517 reviewed head `6149f152` (ICP foundation
+run `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (**3044.9 KiB
+headroom** under the owner-approved 8192 KiB budget, raised from 5120 KiB on 28
+December 2026 per [wasm-opt-packaging.md](wasm-opt-packaging.md)); Forms
+manifest artifact is **906,437 bytes / 885.2 KiB**, provider **779,982 bytes /
+761.7 KiB**, and analytics **1,145,815 bytes / 1119.0 KiB**. The
+owner-confirmed Partner/Public summary visibility and owner-only retraction
+scope is implemented ([scope](reporting-scope-partner-public-visibility.md),
 [evidence](partner-public-summary-visibility-reporting.md)); retention/TTL/
 legal-hold, partner reader identity/query and legacy parity/cutover remain
 `PENDING — owner input`. Current source remains the authority for
@@ -70,12 +70,17 @@ implementation details and tests; all unfilled owner fields below remain
 `PENDING — owner input`.
 
 **Preparation artifacts refreshed/prepared 28 Dec 2026; synthetic rehearsal
-re-run 29 Dec 2026 at #522 (`77aaf013`):** the synthetic/disposable rehearsal
-was re-run at the current head
+re-run 29 Dec 2026 at #522 (`77aaf013`); Celo activation scope packets
+prepared 30 Dec 2026:** the synthetic/disposable rehearsal was re-run at the
+current head
 ([phase-9-synthetic-import-rehearsal.md](phase-9-synthetic-import-rehearsal.md)),
 the structured per-domain real-source owner input manifest was prepared
 ([phase-9-owner-input-manifest.md](phase-9-owner-input-manifest.md)), and the
-per-domain decision packets were refreshed to the current baseline; all
+per-domain decision packets were refreshed to the current baseline. The
+Celo production [activation plan](phase-9-eas-celo-production-activation-plan.md)
+and owner-gated scope packets (schema registration, production deployment,
+chain configuration/signer derivation, resolver attester authorization and
+attestation execution) are planning-only; no live step is authorized. All
 unfilled owner values remain `PENDING — owner input`.
 
 ## 1. Independent cryptographic and security review

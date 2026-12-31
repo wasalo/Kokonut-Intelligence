@@ -492,23 +492,28 @@ Nothing claimed as production.
 
 ## Test coverage
 
-**Current baseline (29 Dec 2026):** `python3 scripts/check_icp_contract.py`
+**Current baseline (31 Dec 2026):** `python3 scripts/check_icp_contract.py`
 passes **264 core service methods**; all **141** seeded metric keys are
 implemented; latest reviewed-head core manifest-equivalent artifact at #517
 reviewed head `6149f152` (ICP foundation run `52468058346`) is **5,270,612
 bytes / 5147.1 KiB** (**3044.9 KiB headroom** under the owner-approved 8192
 KiB budget; 264 core / 26 Forms / 15 provider / 28 analytics methods); the
 latest evidence ledger is maintained in
-[cutover-and-ledger.md](cutover-and-ledger.md); `develop` is at
-`ffd417c557cfe144d19604b825d6a0a37243fe84` after #517 (Partner/Public summary
-visibility and owner-only summary retraction:
-[evidence](partner-public-summary-visibility-reporting.md)). Phase 9
-preparation records are the [readiness inputs](phase-9-readiness-inputs.md),
+[cutover-and-ledger.md](cutover-and-ledger.md). The source tree last changed
+at the #517 merge `ffd417c557cfe144d19604b825d6a0a37243fe84` (Partner/Public
+summary visibility and owner-only summary retraction:
+[evidence](partner-public-summary-visibility-reporting.md)); `develop` is at
+`610a766c` after docs/ledger-only merges through #536 and the exact-commit
+ledger records reviewed heads through #535. Phase 9 preparation records are
+the [readiness inputs](phase-9-readiness-inputs.md),
 [owner decision forms](phase-9-owner-decision-forms.md),
 [synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md),
 [owner input manifest](phase-9-owner-input-manifest.md) and
-[acceptance matrix](phase-9-adelphi-acceptance-matrix.md); all unfilled owner
-inputs remain `PENDING — owner input`. The earlier Phase 7 baseline (**396
+[acceptance matrix](phase-9-adelphi-acceptance-matrix.md); Celo production
+activation is decomposed into owner-gated [activation plan](phase-9-eas-celo-production-activation-plan.md)
+and scope packets for schema registration, production deployment, chain
+configuration/signer derivation, resolver attester authorization and
+attestation execution. All unfilled owner inputs remain `PENDING — owner input`. The earlier Phase 7 baseline (**396
 PocketIC tests, 237 frontend tests, 185 core methods**) is historical; current
 per-suite totals and exact-head run IDs are recorded in the latest domain
 evidence and [cutover-and-ledger.md](cutover-and-ledger.md). Rows below

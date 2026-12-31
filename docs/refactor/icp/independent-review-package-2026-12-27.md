@@ -21,9 +21,11 @@ claimed. Internal/agent tests and review are engineering evidence only.
   bindings and the analytics frontend UI, not the cryptographic/security files
   listed below. Docs-only PR #512
   (`898d5b724b517750b9ff4fca73c748ea3be58960`) and #513/#514/#516 docs also
-  leave the listed hashes unchanged. Exact reviewer-frozen head/file hashes
-  and any later changes must be recorded by the owner when a reviewer is
-  named; recompute at engagement.
+  leave the listed hashes unchanged. Docs/ledger-only changes through #536
+  merge `610a766c` (including the Celo production activation scope packets)
+  also leave the source tree and listed hashes unchanged. Exact
+  reviewer-frozen head/file hashes and any later changes must be recorded by
+  the owner when a reviewer is named; recompute at engagement.
 - Reviewers must be independent cryptographers/security reviewers with
   protocol-composition scope, not only primitive names. Reviewer name/date/
   exact head/findings/disposition/re-review evidence remain PENDING.
