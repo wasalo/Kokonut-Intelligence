@@ -187,6 +187,12 @@ export type AssignmentType = { 'Delegate' : null } |
   { 'Primary' : null } |
   { 'Representative' : null } |
   { 'Interim' : null };
+export interface AttestationAttesterStatus {
+  'allowed' : boolean,
+  'signer_address' : string,
+  'chain_id' : bigint,
+  'resolver_address' : string,
+}
 export interface AttestationChainConfig {
   'verified' : boolean,
   'production_mode' : boolean,
@@ -2897,6 +2903,10 @@ export type ResultAgentTaskPage = { 'Ok' : AgentTaskPage } |
   { 'Err' : CoreError };
 export type ResultAssignment = { 'Ok' : Assignment } |
   { 'Err' : CoreError };
+export type ResultAttestationAttesterStatus = {
+    'Ok' : AttestationAttesterStatus
+  } |
+  { 'Err' : CoreError };
 export type ResultAttestationChainConfig = { 'Ok' : AttestationChainConfig } |
   { 'Err' : CoreError };
 export type ResultAttestationSignerView = { 'Ok' : AttestationSignerView } |
@@ -4736,6 +4746,10 @@ export interface _SERVICE {
       string,
     ],
     ResultWorkerSafetyObservation
+  >,
+  'verify_attestation_attester' : ActorMethod<
+    [],
+    ResultAttestationAttesterStatus
   >,
   'verify_attestation_chain' : ActorMethod<[], ResultAttestationChainConfig>,
   'verify_farm_activity' : ActorMethod<

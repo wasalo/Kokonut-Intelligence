@@ -11,18 +11,20 @@ is claimed.
 
 ## Current implementation baseline (documentation reference)
 
-- `develop` after docs/ledger-only merges through #536 (`610a766c`); the source
-  tree last changed at PR #517 merge
-  `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public summary
-  visibility storage inputs and #517 Public summary enablement/owner-only
-  retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
-  through #535).
-- Core contract: **264 core service methods**; latest reviewed-head core
+- Current source includes the owner-selected Option B2 attester-verification
+  slice after docs/ledger-only merges through #538 (`6457ac8a`); prior source
+  merge was PR #517 `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515
+  Partner/Public summary visibility storage inputs and #517 Public summary
+  enablement/owner-only retraction; see
+  [exact-commit ledger](cutover-and-ledger.md)).
+- Core contract: **265 core service methods**; historical reviewed-head core
   manifest-equivalent artifact at #517 reviewed head `6149f152` (ICP
-  foundation run `52468058346`) is **5,270,612 bytes / 5147.1 KiB**
-  (**3044.9 KiB headroom** under the owner-approved 8192 KiB repository budget,
-  raised from 5120 KiB on 28 December 2026 per
-  [wasm-opt-packaging.md](wasm-opt-packaging.md)). Forms **26 methods**
+  foundation run `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (264
+  methods), and current Option B2 local manifest-equivalent is **5,280,974
+  bytes / 5157.2 KiB** (**3034.8 KiB headroom** under the owner-approved 8192
+  KiB repository budget, raised from 5120 KiB on 28 December 2026 per
+  [wasm-opt-packaging.md](wasm-opt-packaging.md); exact-head CI run recorded in
+  the subsequent ledger refresh). Forms **26 methods**
   (906,437 bytes / 885.2 KiB), provider **15 methods** (779,982 bytes / 761.7
   KiB), analytics **28 methods** (1,145,815 bytes / 1119.0 KiB) adding
   `analytics_create_true_cost_statement_summary`,
@@ -69,7 +71,9 @@ is claimed.
   owner-gated scope packets for schema registration, production deployment,
   chain configuration/signer derivation, resolver attester authorization and
   attestation execution were prepared 30 Dec 2026; all remain owner approval
-  required and unexecuted. **All unfilled
+  required and unexecuted. Owner-selected Option B2 attester verification
+  (controller-only `verify_attestation_attester` plus fresh sign/submit gates;
+  raw-tx read unchanged) is implemented in source without live action. **All unfilled
   owner value fields remain PENDING** in
   [phase-9 readiness inputs](phase-9-readiness-inputs.md) and
   [owner decision forms](phase-9-owner-decision-forms.md): production key/
@@ -110,7 +114,7 @@ present" means repository tests/documentation exist for the capability; it is
 | 14 | All state survives a canister upgrade | PocketIC upgrade persistence suites across core/analytics/forms/ops/strategy/field/import/provider and slice-specific tests | Test evidence present; pilot acceptance owner pending |
 | 15 | Pending workflow is restored after upgrade | Workflow schedule/outbox upgrade persistence tests (including W1b replay lineage) | Test evidence present; pilot acceptance owner pending |
 | 16 | EAS submission records chain ID, contract, schema, transaction and confirmation state | Core Phase 4 attestation chain config/signed-transaction/submission records and tests; ops read-only chain observation records/tests; Celo mainnet production scope verified read-only at block `86609622` ([production scope](phase-9-eas-celo-production-scope.md)); owner-gated [activation plan](phase-9-eas-celo-production-activation-plan.md) and [scope packets](phase-9-eas-celo-schema-registration-scope.md) prepared | **Partial / owner gates:** Celo mainnet production scope confirmed for recording/planning only; new `Kokonut Metric` schema not registered, canister signer not authorized, no production chain configuration or live EAS submission; remaining chain/import owner inputs PENDING |
-| 17 | Chain failure does not falsely mark claim as attested | Core attestation/submission state separation and failure/retry/confirmation tests; no live chain write; production scope record identifies open signer/schema/RPC/finality gates; [attestation execution scope](phase-9-eas-celo-attestation-execution-scope.md) records failure/ambiguous/reorged boundaries | **Partial / owner gate:** live failure/reorg/canary evidence not produced; Celo mainnet production schema/signer/configuration/live-write gates PENDING |
+| 17 | Chain failure does not falsely mark claim as attested | Core attestation/submission state separation and failure/retry/confirmation tests; Option B2 fresh resolver attester gates on sign/submit; no live chain write; production scope record identifies open signer/schema/RPC/finality gates; [attestation execution scope](phase-9-eas-celo-attestation-execution-scope.md) records failure/ambiguous/reorged boundaries | **Partial / owner gate:** live failure/reorg/canary evidence not produced; Celo mainnet production schema/signer/configuration/live-write gates PENDING |
 | 18 | Public page displays only approved public fields | Analytics `analytics_public_projection` allowlist tests (Published + Public + explicit consent + non-empty summary); private/partner/non-consent denial tests; public projection docs | **Partial / owner gate:** rendered tests/anonymous captures only; signed-in Orca public-page acceptance deferred (OD-02) |
 | 19 | Public proof independently checked against relevant chain and/or certified ICP response | Core/analytics digest and chain-read tests/documentation; Celo mainnet contract/schema read-only verification recorded in [production scope](phase-9-eas-celo-production-scope.md); activation plan and scope packets record owner-gated evidence steps; no populated public proof or live chain anchor | **Open / owner gate:** independent public proof and live Celo mainnet attestation confirmation evidence not produced |
 | 20 | Unit, PocketIC, frontend and security tests pass on exact commit | Reviewed-head CI/Security/ICP runs recorded in [exact-commit ledger](cutover-and-ledger.md) for merged slices; local contract/clippy/frontend/secret checks in slice evidence docs | **Evidence per merged head; final pilot-acceptance head run and owner acceptance pending** |

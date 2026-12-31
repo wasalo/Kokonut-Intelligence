@@ -4082,6 +4082,16 @@ export const idlFactory = ({ IDL }) => {
     'source_system' : IDL.Opt(IDL.Text),
     'to_actor_type' : IDL.Opt(IDL.Text),
   });
+  const AttestationAttesterStatus = IDL.Record({
+    'allowed' : IDL.Bool,
+    'signer_address' : IDL.Text,
+    'chain_id' : IDL.Nat64,
+    'resolver_address' : IDL.Text,
+  });
+  const ResultAttestationAttesterStatus = IDL.Variant({
+    'Ok' : AttestationAttesterStatus,
+    'Err' : CoreError,
+  });
 
   return IDL.Service({
     'accept_agent_task' : IDL.Func(
@@ -5491,6 +5501,11 @@ export const idlFactory = ({ IDL }) => {
           IDL.Text,
         ],
         [ResultWorkerSafetyObservation],
+        [],
+      ),
+    'verify_attestation_attester' : IDL.Func(
+        [],
+        [ResultAttestationAttesterStatus],
         [],
       ),
     'verify_attestation_chain' : IDL.Func(

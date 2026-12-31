@@ -10,22 +10,20 @@ claimed. Internal/agent tests and review are engineering evidence only.
 
 ## Exact review head and freeze
 
-- **Prepared base (refreshed 29 Dec 2026 through #515/#517):**
-  `develop` after PR #517 (`Public summary enablement and owner-only summary
-  retraction`), merge commit
-  `ffd417c557cfe144d19604b825d6a0a37243fe84`; the source-file hashes below
-  were recomputed from that tree and are unchanged from the #511 merge
-  `271a6630ccd30e13e458cc52df3d6f24dfd9abee` (initial #495 package 27 Dec
-  2026; prior refreshes followed metrics #499, Harvest #504 and
-  outbox/provider #511 work). #515/#517 changed analytics source/Candid/
-  bindings and the analytics frontend UI, not the cryptographic/security files
-  listed below. Docs-only PR #512
-  (`898d5b724b517750b9ff4fca73c748ea3be58960`) and #513/#514/#516 docs also
-  leave the listed hashes unchanged. Docs/ledger-only changes through #536
-  merge `610a766c` (including the Celo production activation scope packets)
-  also leave the source tree and listed hashes unchanged. Exact
-  reviewer-frozen head/file hashes and any later changes must be recorded by
-  the owner when a reviewer is named; recompute at engagement.
+- **Prepared base (recorded 29 Dec 2026 at #517; source has since advanced
+  with owner-selected Option B2 attester verification):** the hashes below are
+  the #517 merge `ffd417c557cfe144d19604b825d6a0a37243fe84` baseline from the
+  original package (initial #495 package 27 Dec 2026; prior refreshes followed
+  metrics #499, Harvest #504 and outbox/provider #511 work; #515/#517 changed
+  analytics source/Candid/bindings and analytics frontend UI). Docs-only
+  changes through #538 (`6457ac8aa68c6f537f68415c32338343ba6e535c`) leave those
+  listed hashes unchanged, but
+  the Option B2 implementation changes
+  `rust/canisters/kokonut-core/src/lib.rs` and
+  `rust/canisters/kokonut-core/tests/upgrade_persistence.rs`; those two table
+  hashes are updated to the current working tree, and all listed hashes must
+  be recomputed for the exact review head before a reviewer is named. Exact reviewer-frozen head/file hashes and any later changes must be
+  recorded by the owner when a reviewer is named; recompute at engagement.
 - Reviewers must be independent cryptographers/security reviewers with
   protocol-composition scope, not only primitive names. Reviewer name/date/
   exact head/findings/disposition/re-review evidence remain PENDING.
@@ -33,14 +31,14 @@ claimed. Internal/agent tests and review are engineering evidence only.
   production key/cycle use and confidential pilot payload ingestion remain
   prohibited.
 
-## File hashes (SHA-256, #517 merge `ffd417c5` source tree)
+## File hashes (SHA-256, current Option B2 source tree after #538; unchanged files from #517 source tree)
 
 | File | SHA-256 |
 |---|---|
 | `rust/crates/kokonut-identity/src/observation.rs` | `20777b3b746a938bbf1f6d6253acb3b7cc29adc83582519b434c407a744cef7a` |
 | `rust/crates/kokonut-identity/src/recovery.rs` | `b1c03bbc2457d7e09105719f083139d471cd1390b414b3f852a90be508c54251` |
-| `rust/canisters/kokonut-core/src/lib.rs` | `4c50eafd1a9aadb34252e1609c7f1a665591199c953ad1d27068bae8ea10aa31` |
-| `rust/canisters/kokonut-core/tests/upgrade_persistence.rs` | `863d79c66986e925c10b0735a9d5bde2f5debd7405537c441b197479b5aa0ee1` |
+| `rust/canisters/kokonut-core/src/lib.rs` | `3b3c98295f4f204f06b4675e6ca059fcd877d207e49d716a034f0e5433492940` |
+| `rust/canisters/kokonut-core/tests/upgrade_persistence.rs` | `a9f6662f215b90ed360165e6c3dd7ae8863f04b5cc84fadce5180d48d3e7157c` |
 | `rust/canisters/kokonut-ops/src/lib.rs` | `d4a3fce2978cb06a8c563b72ee46e85e59b9080b28cf34007cf6508db840fcfd` |
 | `rust/crates/kokonut-policy/src/lib.rs` | `7eeb10b68d3279fa55605b4232128971944c10135a12ba2ae07d7697ce1ff2f2` |
 | `apps/frontend/apps/control-plane/src/modules/general-operations/encryptedObservationData.ts` | `7b72214590686560dfbc2c640e70ea069919fec74b7e7d2adc1ba2cfbae56b9c` |

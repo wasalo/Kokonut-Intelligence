@@ -493,18 +493,21 @@ Nothing claimed as production.
 ## Test coverage
 
 **Current baseline (31 Dec 2026):** `python3 scripts/check_icp_contract.py`
-passes **264 core service methods**; all **141** seeded metric keys are
-implemented; latest reviewed-head core manifest-equivalent artifact at #517
+passes **265 core service methods**; all **141** seeded metric keys are
+implemented. Historical reviewed-head core manifest-equivalent artifact at #517
 reviewed head `6149f152` (ICP foundation run `52468058346`) is **5,270,612
-bytes / 5147.1 KiB** (**3044.9 KiB headroom** under the owner-approved 8192
-KiB budget; 264 core / 26 Forms / 15 provider / 28 analytics methods); the
-latest evidence ledger is maintained in
-[cutover-and-ledger.md](cutover-and-ledger.md). The source tree last changed
-at the #517 merge `ffd417c557cfe144d19604b825d6a0a37243fe84` (Partner/Public
-summary visibility and owner-only summary retraction:
+bytes / 5147.1 KiB** (264 core methods); the current owner-selected Option B2
+attester-verification implementation local manifest-equivalent is **5,280,974
+bytes / 5157.2 KiB** (**3034.8 KiB headroom** under the owner-approved 8192
+KiB budget; 265 core / 26 Forms / 15 provider / 28 analytics methods; exact-head
+CI run recorded by the ledger refresh after merge); the latest evidence ledger
+is maintained in [cutover-and-ledger.md](cutover-and-ledger.md). The source
+tree last changed with the Option B2 attester-verification slice after #538;
+prior source merge was #517 `ffd417c557cfe144d19604b825d6a0a37243fe84`
+(Partner/Public summary visibility and owner-only summary retraction:
 [evidence](partner-public-summary-visibility-reporting.md)); `develop` is at
-`610a766c` after docs/ledger-only merges through #536 and the exact-commit
-ledger records reviewed heads through #535. Phase 9 preparation records are
+`6457ac8a` after docs/ledger-only merges through #538 and the exact-commit
+ledger records reviewed heads through #537. Phase 9 preparation records are
 the [readiness inputs](phase-9-readiness-inputs.md),
 [owner decision forms](phase-9-owner-decision-forms.md),
 [synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md),
@@ -513,7 +516,10 @@ the [readiness inputs](phase-9-readiness-inputs.md),
 activation is decomposed into owner-gated [activation plan](phase-9-eas-celo-production-activation-plan.md)
 and scope packets for schema registration, production deployment, chain
 configuration/signer derivation, resolver attester authorization and
-attestation execution. All unfilled owner inputs remain `PENDING — owner input`. The earlier Phase 7 baseline (**396
+attestation execution. Owner-selected Option B2 attester verification is
+implemented in source (controller-only `verify_attestation_attester` plus
+fresh sign/submit gates; raw-tx disclosure unchanged); live actions remain
+unauthorized. All unfilled owner inputs remain `PENDING — owner input`. The earlier Phase 7 baseline (**396
 PocketIC tests, 237 frontend tests, 185 core methods**) is historical; current
 per-suite totals and exact-head run IDs are recorded in the latest domain
 evidence and [cutover-and-ledger.md](cutover-and-ledger.md). Rows below
