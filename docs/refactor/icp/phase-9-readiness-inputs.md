@@ -263,6 +263,9 @@ scope packet for chain configuration, verification and signer derivation is
 scope packet for the resolver Safe `addAttester(signer)` action is
 [Celo mainnet resolver attester scope](phase-9-eas-celo-resolver-attester-scope.md)
 (owner approval required; not authorized or executed). The owner-approval
+scope packet for production canister deployment/upgrade is
+[Celo mainnet production deployment scope](phase-9-eas-celo-production-deployment-scope.md)
+(owner approval required; not authorized or executed). The owner-approval
 scope packet for the first live attestation request, signing, submission and
 reconciliation is
 [Celo mainnet attestation execution scope](phase-9-eas-celo-attestation-execution-scope.md)
