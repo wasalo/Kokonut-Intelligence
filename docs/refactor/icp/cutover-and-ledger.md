@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#533)
+## 1. Exact-commit evidence ledger (#249–#535)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -248,6 +248,8 @@ substituted for reviewed-head evidence.
 | #531 | Add Celo attestation execution scope packet | `323a9777afcc1c66bd13670a7a83d86b2809a213` | `27062af9a8b440e62e59a991524d92fdd875fa2e` | `52832760428` | `52832760425` | `52832760447` |
 | #532 | Record #529 and #530 in exact-commit ledger | `f95faf7652e9dc95652f278c314f7bb85921369f` | `6b43d415ecd4d4fa2f2ce865439a2444633a2aa4` | `52827561552` | `52827561462` | `52827561458` |
 | #533 | Record #531 and #532 in exact-commit ledger | `e5c98d782fb4322d334d4211403af7d5b65bc2ab` | `020c12e7689b1f3cd3bcb7de85463ba69a1286f9` | `52839010859` | `52839010889` | `52839011079` |
+| #534 | Record #533 in exact-commit ledger | `19dd357d54c430988a7f0bd3d38dab7c4770d5e9` | `4cff02ab3d260e2beb2529797a411c8d1bbbd7a8` | `52845778019` | `52845777984` | `52845777987` |
+| #535 | Add Celo production deployment scope packet | `47719684fdb8aa88bbf01990952aa3a8cbfa5da1` | `f97d98ca249611e24e9ccf7bee1666fe4ed5060b` | `52884037122` | `52884037136` | `52884037119` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -526,6 +528,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #531 | Celo mainnet first live attestation request/signing/submission/reconciliation scope packet (docs-only, owner approval required; not authorized/executed): recorded source behavior for request eligibility/content-addressed intent/idempotency, controller-only exact EIP-1559 signing bounds/no-broadcast, exact-raw-tx submit with Submitted/Ambiguous handling, reconcile receipt/status/confirmation-depth/Attested event and Failed/Ambiguous/Reorged semantics, local-depth confirmation caveat and public/private boundary; owner approval gates, read-only preflight (forbidding `get_attestation_signer` as preflight state-change), execution/evidence steps and stop/recovery boundaries (Codex P2 fixes on 9c55036d keeping Ambiguous reconcilable and 323a9777 keeping signer derivation out of preflight); linked activation plan/readiness inputs; no source/Candid/chain/metric-selection change |
 | #532 | Exact-commit ledger refresh for #529/#530 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #529/#530 and extended ledger range through #530; no historical run ID repointed |
 | #533 | Exact-commit ledger refresh for #531/#532 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #531/#532 and extended ledger range through #532; source-build passed after rerun for #533; no historical run ID repointed |
+| #534 | Exact-commit ledger refresh for #533 (docs-only): added reviewed-head/merge/CI/Security/ICP run row and outcome for #533 and extended ledger range through #533; no historical run ID repointed |
+| #535 | Celo mainnet production canister deployment/upgrade scope packet (docs-only, owner approval required; not authorized/executed): recorded ICP `icp.yaml` nine-canister manifest/build-recipe/budget facts, local verified deploy/upgrade vs documented-not-run mainnet path, ADR-ICP-008 owner controller/cycles input, no ICP production deploy script distinction from legacy Compose scripts, `reinstall` state-loss boundary, owner approval gates (step 2 schema evidence, exact release provenance, target canisters/controllers/cycles, `DEPLOY_CONFIRM=yes`, monitoring/backup/rollback/review, no-secret check), read-only preflight, execution/post-deploy evidence, stop/recovery boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/deployment/chain/controller change |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
