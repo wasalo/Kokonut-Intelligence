@@ -1,11 +1,23 @@
 # Phase 8 — Domain closure and retirement readiness plan
 
-**Status:** owner-approved scope recorded 23 Dec 2026; implementation pending.
-This plan records the post-metrics phase of the ICP-native refactor. It does
-**not** retire any domain, delete legacy code/data, authorize production
-deployment, live providers/chain/import, controller transfer, or record
-production/domain acceptance. Every domain remains evidence-collection / owner
-decision pending until the owner records a separate decision.
+**Status:** owner-approved scope recorded 23 Dec 2026; implementation slices
+merged through Phase 9; remaining owner decisions pending. This plan records
+the post-metrics phase of the ICP-native refactor. It does **not** retire any
+domain, delete legacy code/data, authorize production deployment, live
+providers/chain/import, controller transfer, or record production/domain
+acceptance. Every domain remains evidence-collection / owner decision pending
+until the owner records a separate decision.
+
+**Implementation update (31 Dec 2026):** the Phase 9 remaining slice contracts
+and reporting slices have been implemented; current source tree last changed
+at #517 merge `ffd417c557cfe144d19604b825d6a0a37243fe84` and docs/ledger is
+through #536 merge `610a766c` (reviewed heads in the ledger through #535).
+Current contract is **264 core methods** with the reviewed-head core
+manifest-equivalent artifact at **5,270,612 bytes / 5147.1 KiB** (3044.9 KiB
+headroom under the owner-approved 8192 KiB budget, raised from 5120 KiB on
+28 December 2026). See [Phase 9 readiness inputs](phase-9-readiness-inputs.md)
+and the [acceptance matrix](phase-9-adelphi-acceptance-matrix.md); no domain
+retirement, browser acceptance or production acceptance is claimed.
 
 **Baseline:** `develop` at
 `950da4c40eea9d0fcb24e799adda8ce4ea82fc8e` (ledger through #419). All 141
@@ -90,7 +102,7 @@ Each wave follows the established small-increment pattern:
 | Wave | Concern | Status | Depends / owner input |
 |---|---|---|---|
 | 0 | **Metrics closure** — close G1; record G2 residual source unknowns as non-blocking for formula implementation; close G3 by owner disposition (20 legacy calculator modules + 221 ad hoc helpers retained reference-only, no deletion, no automatic canonical mapping); keep G4 reporting/export (OD-04 docs-only) and G5 browser gate (OD-02) open; record Metrics evidence for owner decision | docs closure implemented 23 Dec 2026; owner decision pending | Owner dispositions recorded above; domain retirement decision remains owner-only pending with G4/G5 open |
-| 1 | **True cost T5 — LCA + GRI** — LCA assessment Option A bounded core record implemented 23 Dec 2026 in [lca-assessment.md](lca-assessment.md); GRI indicator Option B reporting-only/deferred in [gri-indicator-disposition.md](gri-indicator-disposition.md); ledger refresh follows separately | LCA implemented 23 Dec 2026; GRI reporting/consumer parity remains OD-04 | Owner confirmed exact LCA contract; implementation PR + ledger pending merge |
+| 1 | **True cost T5 — LCA + GRI** — LCA assessment Option A bounded core record implemented 23 Dec 2026 in [lca-assessment.md](lca-assessment.md); GRI indicator Option B reporting-only/deferred in [gri-indicator-disposition.md](gri-indicator-disposition.md); later T1b/reporting slices and ledger refreshes recorded separately | LCA/T1b/reporting implementation recorded through Phase 9; GRI reporting/consumer parity remains OD-04 | Owner confirmed exact LCA contract; implementation and ledger recorded |
 | 2 | **Traceability R3–R5/R7** — owner selections recorded 23 Dec 2026: R3 quality measurements in [traceability-quality-fields.md](traceability-quality-fields.md), R4 non-chain certificate metadata in [traceability-certificate-fields.md](traceability-certificate-fields.md), R5 provenance mapping + location_name in [traceability-provenance-fields.md](traceability-provenance-fields.md); R7 reporting/consumer scope deferred in [traceability-secondary-consumer-disposition.md](traceability-secondary-consumer-disposition.md) | R3, R4 and R5 implemented 23 Dec 2026; R7 reporting/consumer scope deferred | other lifecycle/statuses and R7 remain OD-04/OD-14 scope |
 | 3 | **Inventory + harvest IH1–IH4** — owner selections recorded 23 Dec 2026: IH1 item attributes in [inventory fields](inventory-harvest-inventory-fields.md), IH2 harvest notes/evidence_hashes in [harvest fields](inventory-harvest-harvest-fields.md), IH3 bounded HarvestHandlingRecord in [harvest handling record](harvest-handling-record.md); IH4 mapping-only disposition recorded; IH5 reporting/consumer deferred; IH6 Orca gate open | IH1, IH2 and IH3 implemented 23 Dec 2026; IH4 mapping recorded; IH5 deferred; IH6 open | IH4 mapping recorded; IH5/IH6 OD-04/OD-02 scope |
 | 4 | **Workflows + providers W4/W5/W6** — W5 mapping-only recorded 24 Dec 2026 in [role capability mapping](workflows-providers-role-capability-mapping.md); W4 schedule definition fields explicitly owner-deferred 25 Dec 2026 in [W4 schedule fields disposition](workflows-w4-schedule-fields-disposition.md); W6 observability/reporting explicitly owner-deferred 25 Dec 2026 in [W6 observability/reporting disposition](workflows-w6-observability-reporting-disposition.md) (legacy metrics/dashboards reference; no telemetry pipeline/reporting parity); completion metadata (W3) explicitly owner-deferred 26 Dec 2026 in [W3 completion metadata disposition](workflows-w3-completion-metadata-disposition.md) (legacy task-run completion/timing/error/log/heartbeat fields reference; no core field/raw logs/heartbeat/per-attempt history); live providers remain OD-08 deferred | W5 mapping-only recorded 24 Dec 2026; W4/W6 explicit deferrals recorded 25 Dec 2026; W3 explicit deferral recorded 26 Dec 2026 | OD-12 owner confirmation needed for consumer cutover and sink/provider adapters; G6 owner-only open |
@@ -113,8 +125,9 @@ A slice is complete only with:
   and upgrade-persistence PocketIC coverage;
 - frontend data-layer/rendered tests where a human workflow exists, and no
   browser-acceptance claim without actual signed-in Orca evidence;
-- measured manifest artifact size/hash within the **5120 KiB** repository
-  budget (owner-raised 21 Dec 2026);
+- measured manifest artifact size/hash within the current owner-approved
+  **8192 KiB** repository budget (owner-raised 28 December 2026, previously
+  5120 KiB raised 21 December 2026);
 - checks passing: `cargo fmt --all --check`, Clippy with `-D warnings`,
   unit/differential tests, `./scripts/ci-icp-pocket-ic.sh`, frontend
   typecheck/test/build where touched, contract/retirement fixture checks,

@@ -11,11 +11,12 @@ is claimed.
 
 ## Current implementation baseline (documentation reference)
 
-- `develop` after PR #517 merge
-  `ffd417c557cfe144d19604b825d6a0a37243fe84` (source tree changed by #515
-  Partner/Public summary visibility storage inputs and #517 Public summary
-  enablement/owner-only retraction; see
-  [exact-commit ledger](cutover-and-ledger.md)).
+- `develop` after docs/ledger-only merges through #536 (`610a766c`); the source
+  tree last changed at PR #517 merge
+  `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public summary
+  visibility storage inputs and #517 Public summary enablement/owner-only
+  retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
+  through #535).
 - Core contract: **264 core service methods**; latest reviewed-head core
   manifest-equivalent artifact at #517 reviewed head `6149f152` (ICP
   foundation run `52468058346`) is **5,270,612 bytes / 5147.1 KiB**
@@ -63,7 +64,12 @@ is claimed.
   Celo mainnet (`42220`) production EAS scope and ICP-native threshold-ECDSA
   path confirmed for scope recording/planning only; no schema registration,
   resolver change, chain configuration, deployment or live write authorized
-  ([production scope](phase-9-eas-celo-production-scope.md)). **All unfilled
+  ([production scope](phase-9-eas-celo-production-scope.md)). The
+  [activation plan](phase-9-eas-celo-production-activation-plan.md) and
+  owner-gated scope packets for schema registration, production deployment,
+  chain configuration/signer derivation, resolver attester authorization and
+  attestation execution were prepared 30 Dec 2026; all remain owner approval
+  required and unexecuted. **All unfilled
   owner value fields remain PENDING** in
   [phase-9 readiness inputs](phase-9-readiness-inputs.md) and
   [owner decision forms](phase-9-owner-decision-forms.md): production key/
@@ -103,10 +109,10 @@ present" means repository tests/documentation exist for the capability; it is
 | 13 | Evidence digest verification succeeds and tampering is detected | Observation payload/evidence digest tamper-detection unit/PocketIC tests; export/analytics digest binding tests | Test evidence present; pilot acceptance owner pending |
 | 14 | All state survives a canister upgrade | PocketIC upgrade persistence suites across core/analytics/forms/ops/strategy/field/import/provider and slice-specific tests | Test evidence present; pilot acceptance owner pending |
 | 15 | Pending workflow is restored after upgrade | Workflow schedule/outbox upgrade persistence tests (including W1b replay lineage) | Test evidence present; pilot acceptance owner pending |
-| 16 | EAS submission records chain ID, contract, schema, transaction and confirmation state | Core Phase 4 attestation chain config/signed-transaction/submission records and tests; ops read-only chain observation records/tests; Celo mainnet production scope verified read-only at block `86609622` ([production scope](phase-9-eas-celo-production-scope.md)) | **Partial / owner gates:** Celo mainnet production scope confirmed for recording/planning only; new `Kokonut Metric` schema not registered, canister signer not authorized, no production chain configuration or live EAS submission; remaining chain/import owner inputs PENDING |
-| 17 | Chain failure does not falsely mark claim as attested | Core attestation/submission state separation and failure/retry/confirmation tests; no live chain write; production scope record identifies open signer/schema/RPC/finality gates | **Partial / owner gate:** live failure/reorg/canary evidence not produced; Celo mainnet production schema/signer/configuration/live-write gates PENDING |
+| 16 | EAS submission records chain ID, contract, schema, transaction and confirmation state | Core Phase 4 attestation chain config/signed-transaction/submission records and tests; ops read-only chain observation records/tests; Celo mainnet production scope verified read-only at block `86609622` ([production scope](phase-9-eas-celo-production-scope.md)); owner-gated [activation plan](phase-9-eas-celo-production-activation-plan.md) and [scope packets](phase-9-eas-celo-schema-registration-scope.md) prepared | **Partial / owner gates:** Celo mainnet production scope confirmed for recording/planning only; new `Kokonut Metric` schema not registered, canister signer not authorized, no production chain configuration or live EAS submission; remaining chain/import owner inputs PENDING |
+| 17 | Chain failure does not falsely mark claim as attested | Core attestation/submission state separation and failure/retry/confirmation tests; no live chain write; production scope record identifies open signer/schema/RPC/finality gates; [attestation execution scope](phase-9-eas-celo-attestation-execution-scope.md) records failure/ambiguous/reorged boundaries | **Partial / owner gate:** live failure/reorg/canary evidence not produced; Celo mainnet production schema/signer/configuration/live-write gates PENDING |
 | 18 | Public page displays only approved public fields | Analytics `analytics_public_projection` allowlist tests (Published + Public + explicit consent + non-empty summary); private/partner/non-consent denial tests; public projection docs | **Partial / owner gate:** rendered tests/anonymous captures only; signed-in Orca public-page acceptance deferred (OD-02) |
-| 19 | Public proof independently checked against relevant chain and/or certified ICP response | Core/analytics digest and chain-read tests/documentation; Celo mainnet contract/schema read-only verification recorded in [production scope](phase-9-eas-celo-production-scope.md); no populated public proof or live chain anchor | **Open / owner gate:** independent public proof and live Celo mainnet attestation confirmation evidence not produced |
+| 19 | Public proof independently checked against relevant chain and/or certified ICP response | Core/analytics digest and chain-read tests/documentation; Celo mainnet contract/schema read-only verification recorded in [production scope](phase-9-eas-celo-production-scope.md); activation plan and scope packets record owner-gated evidence steps; no populated public proof or live chain anchor | **Open / owner gate:** independent public proof and live Celo mainnet attestation confirmation evidence not produced |
 | 20 | Unit, PocketIC, frontend and security tests pass on exact commit | Reviewed-head CI/Security/ICP runs recorded in [exact-commit ledger](cutover-and-ledger.md) for merged slices; local contract/clippy/frontend/secret checks in slice evidence docs | **Evidence per merged head; final pilot-acceptance head run and owner acceptance pending** |
 
 ## 2. Per-domain closure decision matrix (owner decisions pending)
@@ -142,7 +148,9 @@ separately per domain after reviewing the linked evidence and open owner gates.
    authorization, RPC/provider/finality, production key/controller/cycles,
    monitoring/security review and deployment/live-write approvals; verified
    production scope facts are in
-   [production scope](phase-9-eas-celo-production-scope.md)).
+   [production scope](phase-9-eas-celo-production-scope.md) and the
+   owner-gated step sequence/scope packets are in
+   [activation plan](phase-9-eas-celo-production-activation-plan.md)).
 2. **Reporting scope confirmations:** the six bounded metadata-only reporting
    slices — True cost statement summary, Metrics verified-values summary,
    Harvest loss summary, Traceability batch/certificate summary, Forms
