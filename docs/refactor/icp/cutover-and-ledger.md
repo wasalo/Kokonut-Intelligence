@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#535)
+## 1. Exact-commit evidence ledger (#249–#537)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -250,6 +250,8 @@ substituted for reviewed-head evidence.
 | #533 | Record #531 and #532 in exact-commit ledger | `e5c98d782fb4322d334d4211403af7d5b65bc2ab` | `020c12e7689b1f3cd3bcb7de85463ba69a1286f9` | `52839010859` | `52839010889` | `52839011079` |
 | #534 | Record #533 in exact-commit ledger | `19dd357d54c430988a7f0bd3d38dab7c4770d5e9` | `4cff02ab3d260e2beb2529797a411c8d1bbbd7a8` | `52845778019` | `52845777984` | `52845777987` |
 | #535 | Add Celo production deployment scope packet | `47719684fdb8aa88bbf01990952aa3a8cbfa5da1` | `f97d98ca249611e24e9ccf7bee1666fe4ed5060b` | `52884037122` | `52884037136` | `52884037119` |
+| #536 | Record #534 and #535 in exact-commit ledger | `1634f79dd7c8f428abce5a79b8c156956be2be0a` | `610a766c57e01f7185a49b37d61e50e621dc6193` | `52886658979` | `52886658960` | `52886658969` |
+| #537 | Refresh Phase 9 tracking baseline through #536 | `f4100c199001896c4ec5b0b6e891f837a0c12d99` | `db05f74dc7afa95eeb1f44e477226a8507b8b9c5` | `52903991262` | `52903991146` | `52903991204` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -530,6 +532,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #533 | Exact-commit ledger refresh for #531/#532 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #531/#532 and extended ledger range through #532; source-build passed after rerun for #533; no historical run ID repointed |
 | #534 | Exact-commit ledger refresh for #533 (docs-only): added reviewed-head/merge/CI/Security/ICP run row and outcome for #533 and extended ledger range through #533; no historical run ID repointed |
 | #535 | Celo mainnet production canister deployment/upgrade scope packet (docs-only, owner approval required; not authorized/executed): recorded ICP `icp.yaml` nine-canister manifest/build-recipe/budget facts, local verified deploy/upgrade vs documented-not-run mainnet path, ADR-ICP-008 owner controller/cycles input, no ICP production deploy script distinction from legacy Compose scripts, `reinstall` state-loss boundary, owner approval gates (step 2 schema evidence, exact release provenance, target canisters/controllers/cycles, `DEPLOY_CONFIRM=yes`, monitoring/backup/rollback/review, no-secret check), read-only preflight, execution/post-deploy evidence, stop/recovery boundaries and non-claims; linked activation plan/readiness inputs; no source/Candid/deployment/chain/controller change |
+| #536 | Exact-commit ledger refresh for #534/#535 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #534/#535 and extended ledger range through #535; source-build passed after rerun for #536; no historical run ID repointed |
+| #537 | Phase 9 tracking baseline refresh through #536 (docs-only): updated README/readiness-inputs/owner-input-manifest/acceptance-matrix/Phase-8-plan/independent-review-package baselines to docs/ledger #536 and source tree last changed at #517; linked Celo activation plan and owner-gated scope packets (schema registration, deployment, chain config/signer, resolver attester, attestation execution); updated stale Phase 8 status/budget/ledger wording and docs-only unchanged-hash note; no source/Candid/chain/deployment/owner approval/acceptance change |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
