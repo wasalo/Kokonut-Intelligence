@@ -1,10 +1,12 @@
 # Celo mainnet attestation attester-verification scope proposal (owner confirmation required)
 
 **Status:** owner-selected **Option B2** recorded 31 Dec 2026; focused
-implementation prepared in this PR (see §3). **No live-action authorization is
-implied.** No deployment, chain configuration, resolver change, schema
-registration, key/cycle custody or live attestation is authorized by this
-record. The confirmed
+implementation merged in #539
+(`4b8f0edfb25476972806270ccdebe8ca0caa2f0a`) after review on exact head
+`ca2c4666c0b9ba1965bb1d3cab8ae46bca67acf6` (see §3). **No live-action
+authorization is implied.** No deployment, chain configuration, resolver
+change, schema registration, key/cycle custody or live attestation is
+authorized by this record. The confirmed
 [Celo mainnet production scope](phase-9-eas-celo-production-scope.md) and the
 owner-gated [production activation plan](phase-9-eas-celo-production-activation-plan.md)
 remain the controlling records.
@@ -76,7 +78,7 @@ Add one read-only verification/update method (working name:
   omission risk while keeping read-only semantics.
 - **Cons:** adds one core service method and Candid response type; requires
   EVM RPC mock/PocketIC tests, Candid/bindings sync, budget measurement and
-  review. It would change core method count (currently 264) and likely require
+  review. It would change the core method count (then 264) and likely require
   a new Candid result/record type.
 
 ### Option B2 — gate both signing and submission on a fresh attester check
@@ -167,16 +169,19 @@ canister signing/submission path. Raw-transaction access through
   method (core **264 → 265** methods); generated TS bindings are refreshed.
   Local manifest-equivalent core artifact is **5,280,974 bytes / 5157.2 KiB**
   (**3034.8 KiB headroom** under the owner-approved 8192 KiB budget; no budget
-  increase requested). Exact-head CI/Security/ICP run IDs are recorded in the
-  ledger refresh after merge.
+  increase requested). Merged in #539 (`4b8f0edf`) after independent review on
+  exact head `ca2c4666`; reviewed-head runs passed: CI `53048726907`, Security
+  `53048726915`, ICP foundation `53048726884` (including `manifest-build` job
+  `164273736359`, whose built core module `d628e547…wasm` measured 5,279,775
+  bytes; exact-commit ledger row and outcomes recorded through #540).
 - **No live action:** no live chain write, resolver/Safe change, schema
   registration, deployment, signing/submission of a production attestation,
   secret/private-key handling or owner acceptance is claimed.
 
 ## 4. Non-claims and references
 
-This record includes a focused owner-selected source implementation only. It
-does not authorize or claim schema registration, resolver
+This record includes a focused owner-selected source implementation merged in
+#539 only. It does not authorize or claim schema registration, resolver
 `addAttester`/`removeAttester`, chain configuration, deployment, production
 key/cycles/controller custody, live attestation submission, independent review
 completion, production acceptance or domain retirement. All live owner inputs

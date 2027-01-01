@@ -10,15 +10,17 @@ until the owner records a separate decision.
 
 **Implementation update (31 Dec 2026):** the Phase 9 remaining slice contracts
 and reporting slices have been implemented, and the owner-selected Option B2
-attester-verification source slice is added after docs/ledger merges through
-#538 (`6457ac8a`); prior source merge was #517
-`ffd417c557cfe144d19604b825d6a0a37243fe84`. Current contract is **265 core
-methods** with a local manifest-equivalent artifact of **5,280,974 bytes /
-5157.2 KiB** (3034.8 KiB headroom under the owner-approved 8192 KiB budget,
-raised from 5120 KiB on 28 December 2026; historical #517 reviewed-head
-measurement 5,270,612 bytes / 5147.1 KiB / 264 methods). See
-[Phase 9 readiness inputs](phase-9-readiness-inputs.md) and the
-[acceptance matrix](phase-9-adelphi-acceptance-matrix.md); no domain
+attester-verification source slice merged in #539 (`4b8f0edf`); docs/ledger is
+through #540 (`d0d30522`, reviewed heads through #539), and the prior source
+merge was #517 `ffd417c557cfe144d19604b825d6a0a37243fe84`. Current contract is
+**265 core methods** with a local manifest-equivalent artifact of **5,280,974
+bytes / 5157.2 KiB** (3034.8 KiB headroom under the owner-approved 8192 KiB
+budget, raised from 5120 KiB on 28 December 2026; historical #517 reviewed-head
+measurement 5,270,612 bytes / 5147.1 KiB / 264 methods; #539 reviewed head
+`ca2c4666` ICP foundation run `53048726884` passed the 265-method contract
+check and its `manifest-build` job built the core module `d628e547…wasm` at
+5,279,775 bytes). See [Phase 9 readiness inputs](phase-9-readiness-inputs.md)
+and the [acceptance matrix](phase-9-adelphi-acceptance-matrix.md); no domain
 retirement, browser acceptance or production acceptance is claimed.
 
 **Baseline:** `develop` at
