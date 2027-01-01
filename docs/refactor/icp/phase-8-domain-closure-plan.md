@@ -11,7 +11,7 @@ until the owner records a separate decision.
 **Implementation update (31 Dec 2026):** the Phase 9 remaining slice contracts
 and reporting slices have been implemented, and the owner-selected Option B2
 attester-verification source slice merged in #539 (`4b8f0edf`); docs/ledger is
-through #548 (`80aafe4d`, reviewed heads through #547), and the prior source
+through #550 (`8d893243`, reviewed heads through #549), and the prior source
 merge was #517 `ffd417c557cfe144d19604b825d6a0a37243fe84`. Current contract is
 **265 core methods** with a local manifest-equivalent artifact of **5,280,974
 bytes / 5157.2 KiB** (3034.8 KiB headroom under the owner-approved 8192 KiB
