@@ -173,7 +173,7 @@ canister signing/submission path. Raw-transaction access through
   exact head `ca2c4666`; reviewed-head runs passed: CI `53048726907`, Security
   `53048726915`, ICP foundation `53048726884` (including `manifest-build` job
   `164273736359`, whose built core module `d628e547…wasm` measured 5,279,775
-  bytes; exact-commit ledger row and outcomes recorded through #540).
+  bytes; exact-commit ledger row and outcomes recorded through #541).
 - **No live action:** no live chain write, resolver/Safe change, schema
   registration, deployment, signing/submission of a production attestation,
   secret/private-key handling or owner acceptance is claimed.
