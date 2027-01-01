@@ -50,11 +50,11 @@ recording only; all production gates remain open.
 
 **Current baseline (updated 31 Dec 2026):** current source includes the
 owner-selected Option B2 attester-verification slice merged through #539
-(`4b8f0edf`), with `develop` at docs/ledger #546 (`2384bb34`); the prior source
+(`4b8f0edf`), with `develop` at docs/ledger #548 (`80aafe4d`); the prior source
 merge was #517 `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public
 summary visibility storage inputs and #517 Public summary enablement/owner-only
 retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
-through #545). Contract **265 core methods**, **26 Forms methods**, **15
+through #547). Contract **265 core methods**, **26 Forms methods**, **15
 provider methods** and **28 analytics methods**; historical reviewed-head core
 manifest-equivalent artifact at #517 reviewed head `6149f152` (ICP foundation
 run `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (264 core methods), and

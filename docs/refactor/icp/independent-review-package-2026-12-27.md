@@ -17,7 +17,7 @@ claimed. Internal/agent tests and review are engineering evidence only.
   package (initial #495 package 27 Dec 2026; prior refreshes followed metrics
   #499, Harvest #504 and outbox/provider #511 work; #515/#517 changed analytics
   source/Candid/bindings and analytics frontend UI). Docs-only changes through
-  #546 (`2384bb349e426527087aec008036f1dd347ed04c`) leave those listed hashes
+  #548 (`80aafe4d8e639bf43ce7404a0d7bae72e60e5357`) leave those listed hashes
   unchanged, but the Option B2 implementation merged in #539
   (`4b8f0edfb25476972806270ccdebe8ca0caa2f0a`) changes
   `rust/canisters/kokonut-core/src/lib.rs` and
